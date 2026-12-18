@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bbops live · demo</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+  <!--
+    This page stands for "a page made elsewhere, in code".
+    All bbops live asks of it: roles as an attribute (see ../ROLES.md).
+      source    the feature starts here
+      obstacle  it flows around this (large text: around the letters themselves)
+      target    it flows towards this
+      light     this element lights it
+      trigger   a click here sends a pulse
+  -->
+  <nav class="nav" data-live="source">
+    <span class="brand">Lumen</span>
+    <a href="#">Collection</a>
+    <a href="#">Story</a>
+    <a href="#">Stores</a>
+  </nav>
+
+  <main class="hero">
+    <section class="copy">
+      <h1 data-live="obstacle">Light that flows<br>around your words</h1>
+      <p class="lede" data-live="obstacle">
+        Lumen 01 is a lamp blown from a single piece of glass. No shade, no screws,
+        just a warm glow that softens the room. Made in a small edition, numbered
+        and signed.
+      </p>
+      <div class="actions">
+        <a class="cta" href="#" data-live="target">See the lamp</a>
+        <button class="ghost" data-live="trigger">Send a pulse</button>
+        <button class="ghost" data-live-audio>Listen to the room</button>
+      </div>
+    </section>
+
+    <figure class="product" data-live="obstacle light">
+      <div class="glass"></div>
+      <figcaption><strong>Lumen 01</strong><span>€ 189</span></figcaption>
+    </figure>
+  </main>
+
+  <div class="floor" data-live="source"></div>
+
+  <section class="more">
+    <h2 data-live="obstacle trigger" data-live-on="visible">Blown, not built</h2>
+    <p data-live="obstacle">
+      Every Lumen starts as a gather of molten glass on the end of a pipe. It is
+      turned, blown and shaped in one go, which is why no two are quite the same.
+    </p>
+  </section>
+
+  <!-- Test panel; not part of the page and not part of bbops live. -->
+  <aside id="hud">
+    <pre id="stats">loading…</pre>
+    <div class="buttons">
+      <button data-feature="flow">flow</button>
+      <button data-feature="smoke">smoke</button>
+      <button data-feature="spread">spread</button>
+      <button id="b-mode">boxes</button>
+      <button id="b-mask">mask</button>
+      <button id="b-jump">jump layout</button>
+      <button id="b-still">still image</button>
+      <button id="b-q">quality</button>
+      <button id="b-back">backend</button>
+      <button id="b-theme">theme</button>
+      <button id="b-hide">×</button>
+    </div>
+  </aside>
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

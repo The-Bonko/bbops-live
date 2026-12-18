@@ -1,0 +1,131 @@
+/* The page itself. Nothing here knows about bbops live. The background colour
+   sits on <html>; the live layer shows through everything that has no
+   background of its own. */
+
+html { background: #05060a; }
+body {
+  margin: 0;
+  color: #eef0f6;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+.nav {
+  display: flex; gap: 28px; align-items: baseline;
+  padding: 22px clamp(20px, 5vw, 64px);
+  font-size: 15px;
+}
+.nav .brand { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-right: auto; }
+.nav a { color: #b8bdcc; text-decoration: none; }
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: clamp(24px, 5vw, 80px);
+  align-items: center;
+  padding: clamp(24px, 6vh, 90px) clamp(20px, 5vw, 64px) 64px;
+}
+.copy { max-width: 640px; }
+
+h1 {
+  font-size: clamp(42px, 6.4vw, 96px);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 28px;
+}
+.lede { font-size: clamp(17px, 1.4vw, 20px); line-height: 1.6; color: #c4c8d4; margin: 0 0 36px; max-width: 34em; }
+
+.cta {
+  display: inline-block;
+  padding: 16px 28px;
+  border-radius: 999px;
+  background: #ffb45c;
+  color: #1a1206;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.product {
+  margin: 0;
+  padding: 36px 28px 24px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: grid; justify-items: center; gap: 22px;
+}
+.glass {
+  width: min(260px, 60vw); aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 34%, #fff7e6 0 6%, transparent 22%),
+    radial-gradient(circle at 50% 55%, #ffcf8a 0%, #e08a3a 45%, rgba(120, 50, 10, 0.2) 72%, transparent 73%);
+  box-shadow: 0 0 120px 20px rgba(255, 170, 80, 0.25);
+}
+.product figcaption { display: flex; gap: 16px; font-size: 18px; }
+.product figcaption span { color: #ffb45c; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.ghost {
+  font: inherit; font-weight: 600; color: #eef0f6; cursor: pointer;
+  padding: 15px 24px; border-radius: 999px;
+  background: transparent; border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.ghost:hover { border-color: rgba(255, 255, 255, 0.6); }
+html.live-audio [data-live-audio] { border-color: #ffb45c; color: #ffb45c; }
+.cta { transition: box-shadow 0.3s ease; }
+.cta.live-arrived { box-shadow: 0 0 0 6px rgba(255, 180, 92, 0.35), 0 0 60px 10px rgba(255, 180, 92, 0.5); }
+
+.floor { height: 10px; margin: 0 clamp(20px, 5vw, 64px); }
+.more { padding: 30vh clamp(20px, 5vw, 64px) 40vh; max-width: 720px; }
+.more h2 { font-size: clamp(34px, 4.4vw, 64px); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 24px; }
+.more p { font-size: clamp(17px, 1.4vw, 20px); line-height: 1.6; color: #c4c8d4; margin: 0; }
+
+/* Narrow screen: everything stacked. */
+@media (max-width: 820px) {
+  .hero { grid-template-columns: 1fr; }
+  .nav { gap: 18px; }
+}
+
+/* "Jump layout": the test button swaps the columns and shrinks the heading,
+   to imitate a layout that jumps without resizing the window. */
+body.alt .hero { grid-template-columns: 1fr 1.4fr; }
+body.alt .copy { order: 2; }
+body.alt h1 { font-size: clamp(34px, 4.6vw, 70px); }
+@media (max-width: 820px) {
+  body.alt .hero { grid-template-columns: 1fr; }
+  body.alt .product { padding: 18px; }
+  body.alt .glass { width: 140px; }
+}
+
+/* No WebGPU and no WebGL2: bbops live puts class "live-none" on <html>.
+   The page simply works; a fixed glow keeps the mood. */
+html.live-none body {
+  background:
+    radial-gradient(60vw 60vh at 72% 46%, rgba(255, 170, 80, 0.13), transparent 70%),
+    radial-gradient(70vw 50vh at 20% 10%, rgba(70, 110, 220, 0.10), transparent 70%);
+  background-attachment: fixed;
+}
+
+/* A light version of the same page (?theme=light). */
+html.light { background: #f3efe6; }
+html.light body { color: #15171c; }
+html.light .nav a, html.light .lede, html.light .more p { color: #4a4e59; }
+html.light .ghost { color: #15171c; border-color: rgba(0, 0, 0, 0.3); }
+html.light .product { background: rgba(0, 0, 0, 0.04); border-color: rgba(0, 0, 0, 0.08); }
+
+/* ---- test panel ---- */
+#hud {
+  position: fixed; right: 10px; bottom: 10px; z-index: 10;
+  background: rgba(10, 12, 20, 0.82); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px; padding: 8px 10px;
+  font: 11px/1.4 ui-monospace, Consolas, monospace; color: #9fe0a8;
+  max-width: calc(100vw - 20px);
+}
+#hud pre { margin: 0 0 6px; white-space: pre-wrap; font: inherit; }
+#hud .buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+#hud button {
+  font: inherit; color: #dfe; background: #1d2333; border: 1px solid #39425a;
+  border-radius: 6px; padding: 4px 8px;
+}
+#hud button.on { background: #2f5d3a; border-color: #58a56a; }
+#hud.min pre, #hud.min button:not(#b-hide) { display: none; }

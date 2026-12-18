@@ -2,8 +2,9 @@
 
     python serve.py
 
-- http://localhost:8000/fase1/        for this computer
-- https://<lan-ip>:8443/fase1/        for a phone on the same wifi
+- http://localhost:8000/runtime/demo/     for this computer
+- https://<lan-ip>:8443/runtime/demo/     for a phone on the same wifi
+(the phase 1 proof is at /fase1/)
 
 WebGPU only works in a secure context. localhost counts as secure, a LAN IP
 over http does not; hence the https port with a self-signed certificate
@@ -68,14 +69,14 @@ def main():
     ip = lan_ip()
     plain = http.server.ThreadingHTTPServer(("0.0.0.0", 8000), Handler)
     threading.Thread(target=plain.serve_forever, daemon=True).start()
-    print("this computer:  http://localhost:8000/fase1/")
+    print("this computer:  http://localhost:8000/runtime/demo/")
     try:
         ensure_cert(ip)
         secure = http.server.ThreadingHTTPServer(("0.0.0.0", 8443), Handler)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(CERT, KEY)
         secure.socket = ctx.wrap_socket(secure.socket, server_side=True)
-        print(f"phone:          https://{ip}:8443/fase1/")
+        print(f"phone:          https://{ip}:8443/runtime/demo/")
         secure.serve_forever()
     except (OSError, subprocess.CalledProcessError) as e:
         print("no https (is openssl missing?):", e)

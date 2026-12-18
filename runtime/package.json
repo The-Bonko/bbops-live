@@ -1,0 +1,17 @@
+{
+  "name": "bbops-live",
+  "version": "0.1.0",
+  "description": "Living web features at VFX quality (particles, smoke, light) that run behind an ordinary web page. The page marks elements with roles; the text stays real HTML.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./auto": "./src/auto.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["src", "README.md", "ROLES.md", "LICENSE"],
+  "sideEffects": ["./src/auto.js"],
+  "keywords": ["webgpu", "webgl2", "particles", "fluid", "vfx", "wgsl"],
+  "repository": { "type": "git", "url": "git+https://github.com/The-Bonko/bbops-live.git", "directory": "runtime" },
+  "license": "MIT"
+}
