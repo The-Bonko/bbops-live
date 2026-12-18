@@ -1,14 +1,14 @@
-"""Lokale server voor bbops live.
+"""Local server for bbops live.
 
     python serve.py
 
-- http://localhost:8000/fase1/        voor deze computer
-- https://<lan-ip>:8443/fase1/        voor de telefoon op hetzelfde wifi
+- http://localhost:8000/fase1/        for this computer
+- https://<lan-ip>:8443/fase1/        for a phone on the same wifi
 
-WebGPU werkt alleen in een veilige context. localhost telt als veilig, een
-LAN-IP via http niet; daarom de https-poort met een zelfgemaakt certificaat
-(.cert/, staat in .gitignore). De telefoon waarschuwt daarvoor één keer:
-kies "toch doorgaan".
+WebGPU only works in a secure context. localhost counts as secure, a LAN IP
+over http does not; hence the https port with a self-signed certificate
+(.cert/, listed in .gitignore). The phone warns about it once: choose
+"proceed anyway".
 """
 
 import http.server
@@ -29,7 +29,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=ROOT, **kwargs)
 
     def send_head(self):
-        # Nooit .cert/, .git/ enzovoort uitserveren: de https-poort staat open op het LAN.
+        # Never serve .cert/, .git/ and the like: the https port is open on the LAN.
         rel = os.path.relpath(self.translate_path(self.path), ROOT)
         if rel.startswith("..") or any(p.startswith(".") and p != "." for p in rel.split(os.sep)):
             self.send_error(404)
@@ -68,17 +68,17 @@ def main():
     ip = lan_ip()
     plain = http.server.ThreadingHTTPServer(("0.0.0.0", 8000), Handler)
     threading.Thread(target=plain.serve_forever, daemon=True).start()
-    print("deze computer:  http://localhost:8000/fase1/")
+    print("this computer:  http://localhost:8000/fase1/")
     try:
         ensure_cert(ip)
         secure = http.server.ThreadingHTTPServer(("0.0.0.0", 8443), Handler)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(CERT, KEY)
         secure.socket = ctx.wrap_socket(secure.socket, server_side=True)
-        print(f"telefoon:       https://{ip}:8443/fase1/")
+        print(f"phone:          https://{ip}:8443/fase1/")
         secure.serve_forever()
     except (OSError, subprocess.CalledProcessError) as e:
-        print("geen https (openssl ontbreekt?):", e)
+        print("no https (is openssl missing?):", e)
         threading.Event().wait()
 
 

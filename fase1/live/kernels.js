@@ -1,42 +1,42 @@
-// bbops live — de kernels. Eén bron voor elke backend.
+// bbops live — the kernels. One source for every backend.
 //
-// De kernels staan hier één keer, in WGSL. WebGPU gebruikt ze letterlijk.
-// Voor WebGL2 zet toGLSL() dezelfde tekst om naar GLSL ES 3.00. Dat kan
-// omdat de kernels zich aan een klein dialect houden:
+// The kernels are written once, in WGSL. WebGPU uses them as they are. For
+// WebGL2, toGLSL() turns the same text into GLSL ES 3.00. That works because
+// the kernels keep to a small dialect:
 //
-//   - elke let/var/const heeft een expliciet type      let x: f32 = 1.0;
-//   - floats altijd met een punt                         2.0, niet 2
-//   - geen vergelijkingen op vectoren, geen swizzle-toewijzing in één keer
-//   - parameters worden niet overschreven (kopieer eerst naar een var)
-//   - functies staan vóór hun gebruik
-//   - geen namen die in GLSL of WGSL gereserveerd zijn (out, step, target,
-//     filter, sample, mod, self …)
+//   - every let/var/const has an explicit type         let x: f32 = 1.0;
+//   - floats always have a point                         2.0, not 2
+//   - no comparisons on vectors
+//   - parameters are never overwritten (copy to a var first)
+//   - functions are defined before they are used
+//   - no names that GLSL or WGSL reserve (out, step, target, filter,
+//     sample, mod, self …)
 //
-// Een kernel praat nooit zelf met buffers of textures. De backend levert
-// maskRaw(c), fieldRaw(c), densRaw(c) en pressRaw(c); alles daarboven is
-// gedeeld.
+// A kernel never touches a buffer or a texture itself. The backend supplies
+// maskRaw(c), fieldRaw(c), densRaw(c) and pressRaw(c); everything above that
+// is shared.
 //
-// Rasterruimte: één cel = `cell` CSS-pixels van het venster.
-//   masker  R = hindernis, G = doel
-//   veld    x = kosten tot het doel (om hindernissen heen)
-//           y = diepte in een hindernis (afstand tot vrije ruimte)
-//           z = afstand tot de dichtstbijzijnde hindernis (max. nearR)
-//   dichtheid = deeltjes per cel, vorige frame
-//   druk    xy = duwrichting weg van drukke plekken
+// Grid space: one cell = `cell` CSS pixels of the viewport.
+//   mask      R = obstacle, G = target
+//   field     x = cost to the target (around obstacles)
+//             y = depth inside an obstacle (distance to free space)
+//             z = distance to the nearest obstacle (capped at nearR)
+//   density   particles per cell, from the previous frame
+//   pressure  xy = push away from crowded places
 //
-// Parameters, voor elke kernel dezelfde 16 vec4's:
+// Parameters, the same 16 vec4s for every kernel:
 //   P0  (gridW, gridH, cell, dt)
-//   P1  (frame, actieveDeeltjes, snelheid, sturing)
-//   P2  (turbulentie, shiftX, shiftY, tijd)
-//   P3  (lampX, lampY, lampStraal, lampAan)
-//   P4  lampRechthoek (x0, y0, x1, y1)
-//   P5  (renderW, renderH, puntgrootte, toonMasker)
-//   P6  (aantalBronnen, levensduur, intensiteit, veldStride)
-//   P7  (viewW, viewH, druk, randkosten)
-//   P8..P11  bronrechthoeken (x0, y0, x1, y1)
-//   P12 (ontsnapsnelheid, nearR, randTurbulentie, schaduwstappen)
-//   P13 (gemiddeldeDichtheid, 0, 0, 0)
-// Lengtes en snelheden in cellen, tenzij er CSS bij staat.
+//   P1  (frame, activeParticles, speed, steer)
+//   P2  (turbulence, shiftX, shiftY, time)
+//   P3  (lampX, lampY, lampRadius, lampOn)
+//   P4  lampRect (x0, y0, x1, y1)
+//   P5  (renderW, renderH, pointSize, showMask)
+//   P6  (sourceCount, life, intensity, fieldStride)
+//   P7  (viewW, viewH, pressure, edgeCost)
+//   P8..P11  source rects (x0, y0, x1, y1)
+//   P12 (escapeSpeed, nearR, edgeTurbulence, shadowSteps)
+//   P13 (meanDensity, 0, 0, 0)
+// Lengths and speeds are in cells, unless marked CSS.
 
 export const DT = 1 / 60;
 export const MAX_SOURCES = 4;
@@ -66,7 +66,7 @@ export function packParams(U, s) {
   return U;
 }
 
-// ---------------------------------------------------------------- gedeeld
+// ---------------------------------------------------------------- shared
 export const K_COMMON = /* wgsl */ `
 const INF: f32 = 1e9;
 struct Particle { pos: vec2f, vel: vec2f, age: f32, gen: f32, light: f32, vis: f32 };
@@ -89,12 +89,12 @@ fn inGrid(c: vec2i) -> bool {
 }
 `;
 
-// ------------------------------------------------------------------- veld
-// Jacobi-relaxatie op een 8-buurraster, zonder "min met jezelf": het veld
-// herstelt dus ook als een hindernis verdwijnt of het doel verspringt.
-// Dicht bij een hindernis kost een stap meer (randkosten). De kortste route
-// houdt daardoor afstand en waaiert uit rond een hoek, in plaats van er als
-// één lijn langs te schuren.
+// ------------------------------------------------------------------- field
+// Jacobi relaxation on an 8-neighbour grid, without "min with yourself", so
+// the field also recovers when an obstacle disappears or the target jumps.
+// A step costs more close to an obstacle (edge cost). The shortest route
+// therefore keeps its distance and fans out around a corner, instead of
+// scraping past it as a single line.
 export const K_RELAX = /* wgsl */ `
 fn relaxCell(c: vec2i) -> vec4f {
   let m: vec4f = maskRaw(c);
@@ -124,15 +124,15 @@ fn relaxCell(c: vec2i) -> vec4f {
 }
 `;
 
-// ------------------------------------------------------------------- druk
-// Deeltjes duwen elkaar uit drukke plekken weg: dat houdt een stroom breed.
-// Per cel: min de gradiënt van de dichtheid, gedeeld door de dichtheid ter
-// plaatse (plus het gemiddelde). Een even groot relatief verschil duwt dus
-// overal even hard; anders gaat het in een drukke stroom trillen. Gemeten
-// over 5×5 cellen met een Gauss-gewicht. Zonder dat gewicht
-// ziet de druk patronen van precies een paar cellen breed niet en klonteren
-// de deeltjes tot een rooster. Een hindernis of de rand telt als "even vol
-// als hier", anders zou de druk deeltjes juist de muur in duwen.
+// ------------------------------------------------------------------- pressure
+// Particles push each other out of crowded places, which keeps a stream wide.
+// Per cell: minus the gradient of the density, divided by the local density
+// (plus the mean). An equal relative difference then pushes equally hard
+// everywhere; otherwise a dense stream starts to vibrate. Measured over 5×5
+// cells with a Gaussian weight. Without that weight the pressure cannot see
+// patterns that are exactly a few cells wide, and the particles clump into
+// a lattice. An obstacle or the edge counts as "as full as here", otherwise
+// the pressure would push particles into the wall.
 export const K_PRESS = /* wgsl */ `
 fn pressCell(c: vec2i) -> vec4f {
   if (maskRaw(c).r > 0.5) { return vec4f(0.0); }
@@ -151,7 +151,7 @@ fn pressCell(c: vec2i) -> vec4f {
 }
 `;
 
-// --------------------------------------------------------------- deeltjes
+// --------------------------------------------------------------- particles
 export const K_STEP = /* wgsl */ `
 fn maskAt(c: vec2i) -> vec4f {
   if (!inGrid(c)) { return vec4f(0.0); }
@@ -161,15 +161,15 @@ fn fieldAt(c: vec2i) -> vec4f {
   if (!inGrid(c)) { return vec4f(INF, 0.0, P[12].y, 0.0); }
   return fieldRaw(c);
 }
-// Dicht voor een deeltje: een hindernis, of buiten het venster. De rand van
-// het venster is een muur, anders lekt de stroom langs de zijkant weg.
+// Closed to a particle: an obstacle, or outside the viewport. The viewport
+// edge is a wall, otherwise the stream leaks away along the side.
 fn solid(p: vec2f) -> bool {
   let c: vec2i = vec2i(floor(p));
   if (!inGrid(c)) { return true; }
   return maskRaw(c).r > 0.5;
 }
 
-// Gradiënt van de kosten tot het doel.
+// Gradient of the cost to the target.
 fn geoGradAt(c: vec2i) -> vec2f {
   let f0: f32 = fieldAt(c).x;
   if (f0 >= INF * 0.5) { return vec2f(0.0); }
@@ -192,7 +192,7 @@ fn geoGrad(p: vec2f) -> vec2f {
   return mix(a, b, t.y);
 }
 
-// Gradiënt van de diepte in een hindernis: wijst naar binnen.
+// Gradient of the depth inside an obstacle: points inward.
 fn depthAt(c: vec2i) -> f32 { return min(fieldAt(c).y, 64.0); }
 fn depthGradAt(c: vec2i) -> vec2f {
   return vec2f(depthAt(c + vec2i(1, 0)) - depthAt(c - vec2i(1, 0)),
@@ -207,7 +207,7 @@ fn depthGrad(p: vec2f) -> vec2f {
   return mix(a, b, t.y);
 }
 
-// Druk, tussen de cellen in vloeiend gemaakt.
+// Pressure, smoothed between cells.
 fn pressAtCell(c: vec2i) -> vec2f {
   if (!inGrid(c)) { return vec2f(0.0); }
   return pressRaw(c).xy;
@@ -244,9 +244,8 @@ fn curl(p: vec2f, t: f32) -> vec2f {
   return vec2f(ny1 - ny0, -(nx1 - nx0)) / (2.0 * e);
 }
 
-// Geboorte bij een bron. Met delay > 0 slaapt het deeltje eerst een
-// willekeurige tijd: zo komt een groep die tegelijk verdween niet als één
-// plop terug.
+// Birth at a source. With delay > 0 the particle first sleeps for a random
+// time, so a group that vanished together does not come back as one pop.
 fn spawn(i: u32, gen: f32, delay: f32) -> Particle {
   var q: Particle;
   let s: u32 = u32(gen);
@@ -298,12 +297,12 @@ fn stepParticle(i: u32, q0: Particle) -> Particle {
   let cellI: vec2i = vec2i(floor(q.pos));
   let here: vec4f = maskAt(cellI);
   if (q.age >= lifeOf(i, q.gen) || here.g > 0.5) { return spawn(i, q.gen + 1.0, 0.0); }
-  // Buiten beeld geraakt (scrollen, kleiner venster): later opnieuw geboren.
+  // Left the viewport (scrolling, smaller window): reborn later.
   if (!inGrid(cellI)) { return spawn(i, q.gen + 1.0, 1.0); }
 
   var visWant: f32 = 1.0;
   if (here.r > 0.5) {
-    // In een hindernis beland (de layout sprong): naar buiten, niet opnieuw geboren.
+    // Ended up inside an obstacle (the layout jumped): move out, no rebirth.
     visWant = 0.0;
     let e: vec2f = depthGrad(q.pos);
     let el: f32 = length(e);
@@ -311,8 +310,8 @@ fn stepParticle(i: u32, q0: Particle) -> Particle {
     var dir: vec2f = vec2f(0.0, 1.0);
     if (el > 0.02) { dir = -e / el; }
     else if (vl > 0.001) { dir = q.vel / vl; }
-    // Snel naar buiten, maar zonder die vaart mee te nemen: buiten gaat het
-    // deeltje op gewone snelheid verder.
+    // Out quickly, but without keeping that speed: outside, the particle
+    // carries on at normal speed.
     q.vel = dir * P[1].z;
     q.pos = q.pos + dir * P[12].x * dt;
   } else {
@@ -345,7 +344,7 @@ fn stepParticle(i: u32, q0: Particle) -> Particle {
 }
 `;
 
-// ---------------------------------------------------------------- tekenen
+// ---------------------------------------------------------------- draw
 export const K_DRAW = /* wgsl */ `
 fn particleFade(i: u32, q: Particle) -> f32 {
   if (q.gen < 0.5 || q.age < 0.0) { return 0.0; }
@@ -358,7 +357,7 @@ fn particleColor(q: Particle, fade: f32) -> vec3f {
   let warm: vec3f = vec3f(1.0, 0.58, 0.24);
   return (base + warm * q.light * 2.6) * fade * P[6].z;
 }
-// Schermpositie in NDC, y omhoog.
+// Screen position in NDC, y up.
 fn particleNdc(q: Particle) -> vec2f {
   let css: vec2f = q.pos * P[0].z;
   return vec2f(css.x / P[7].x * 2.0 - 1.0, 1.0 - css.y / P[7].y * 2.0);
@@ -368,16 +367,16 @@ fn spriteShape(uv: vec2f) -> f32 {
   let f: f32 = max(1.0 - dot(uv, uv), 0.0);
   return f * f;
 }
-// Dichtheidspas: elk deeltje telt mee in de vier cellen eromheen, verdeeld
-// naar afstand. Met hele cellen (elk deeltje in precies één cel) springt de
-// dichtheid zodra een deeltje een celrand passeert, en dat geeft een rooster.
+// Density pass: each particle counts in the four cells around it, weighted
+// by distance. With whole cells (each particle in exactly one cell) the
+// density jumps whenever a particle crosses a cell edge, which gives a lattice.
 fn densityUv(q: Particle, corner: vec2f) -> vec2f { return (q.pos + corner) / vec2f(grid()); }
 fn densityWeight(uv: vec2f) -> f32 { return max(1.0 - abs(uv.x), 0.0) * max(1.0 - abs(uv.y), 0.0); }
 fn countsForDensity(q: Particle) -> bool { return q.gen > 0.5 && q.age >= 0.0; }
 `;
 
-// ----------------------------------------------------------------- beeld
-// c = opgetelde deeltjes (HDR), px = pixel van boven-links, m = masker.
+// ----------------------------------------------------------------- image
+// c = summed particles (HDR), px = pixel from the top left, m = mask.
 export const K_COMP = /* wgsl */ `
 fn compose(c: vec3f, px: vec2f, m: vec4f) -> vec3f {
   let gpos: vec2f = px / P[5].xy * P[7].xy / P[0].z;
@@ -388,13 +387,13 @@ fn compose(c: vec3f, px: vec2f, m: vec4f) -> vec3f {
     col = mix(col, vec3f(1.0, 0.15, 0.15), m.r * 0.55);
     col = mix(col, vec3f(0.15, 1.0, 0.3), m.g * 0.55);
   }
-  // Ruis van één stap tegen banding in het donkere verloop.
+  // One step of noise against banding in the dark gradient.
   let dither: f32 = rnd(u32(px.x), u32(px.y), 3u) - 0.5;
   return col + dither / 255.0;
 }
 `;
 
-// ---------------------------------------------------- WGSL-dialect → GLSL
+// ---------------------------------------------------- WGSL dialect → GLSL
 const TYPES = {
   f32: 'float', i32: 'int', u32: 'uint',
   vec2f: 'vec2', vec3f: 'vec3', vec4f: 'vec4',
@@ -416,6 +415,6 @@ export function toGLSL(src) {
     .replace(/\b(?:let|var)\s+(\w+)\s*:\s*(\w+)\s*(=|;)/g, (_, n, t, e) => `${ty(t)} ${n}${e === '=' ? ' =' : ';'}`)
     .replace(/\b(?:f32|i32|u32|vec[234][fiu])\b/g, ty);
   const left = out.match(/\b(let|var|fn)\b[^\n]*/);
-  if (left) throw new Error('kernel buiten het dialect: ' + left[0]);
+  if (left) throw new Error('kernel outside the dialect: ' + left[0]);
   return out;
 }

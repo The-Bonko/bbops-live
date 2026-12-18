@@ -1,19 +1,19 @@
-// bbops live — backend WebGL2, de terugval voor apparaten zonder WebGPU.
+// bbops live — WebGL2 backend, the fallback for devices without WebGPU.
 //
-// Dezelfde kernels als WebGPU (kernels.js, omgezet met toGLSL), alleen de
-// invoer en uitvoer verschillen: WebGL2 heeft geen compute en geen
-// storage-buffers. Het veld en de deeltjes staan daarom in float-textures,
-// en elke kernel draait als een fragment-shader die naar een texture tekent.
+// The same kernels as WebGPU (kernels.js, converted with toGLSL); only the
+// input and output differ. WebGL2 has no compute and no storage buffers, so
+// the field and the particles live in float textures, and each kernel runs
+// as a fragment shader that draws into a texture.
 //
-//   veld      RGBA32F, twee textures om en om
-//   deeltjes  twee RGBA32F-textures per toestand: (pos, vel) en (age, gen, light, vis)
-//   dichtheid RGBA16F, deeltjes als kleine vierkantjes opgeteld
+//   field      RGBA32F, two textures in turn
+//   particles  two RGBA32F textures per state: (pos, vel) and (age, gen, light, vis)
+//   density    RGBA16F, particles summed as small squares
 //
-// Nodig: EXT_color_buffer_float (tekenen naar float-textures).
+// Needs EXT_color_buffer_float (drawing into float textures).
 
 import { K_COMMON, K_RELAX, K_PRESS, K_STEP, K_DRAW, K_COMP, toGLSL } from './kernels.js';
 
-const PW = 512; // breedte van de deeltjes-textures
+const PW = 512; // width of the particle textures
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -128,15 +128,15 @@ void main() {
 export async function create(canvas, opt) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false,
     powerPreference: 'high-performance', preserveDrawingBuffer: false });
-  if (!gl) throw new Error('geen WebGL2');
-  if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('WebGL2 zonder float-textures om naar te tekenen');
+  if (!gl) throw new Error('no WebGL2');
+  if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('WebGL2 without float textures to draw into');
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-  const adapterName = (dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || 'onbekend';
+  const adapterName = (dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || 'unknown';
 
   const N = opt.particles;
   const PH = Math.ceil(N / PW);
   const api = { name: 'webgl2', adapterName, N, maxSteps: 16, allocW: 0, allocH: 0, lost: false, errors: [] };
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); api.lost = true; console.warn('WebGL-context verloren'); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); api.lost = true; console.warn('WebGL context lost'); });
 
   function program(vsSrc, fsSrc, label) {
     const sh = (type, src) => {
@@ -145,14 +145,14 @@ export async function create(canvas, opt) {
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
         const msg = `${label}: ${gl.getShaderInfoLog(s)}`;
         api.errors.push(msg);
-        throw new Error('WebGL2-shader ' + msg);
+        throw new Error('WebGL2 shader ' + msg);
       }
       return s;
     };
     const p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, vsSrc)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fsSrc));
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`WebGL2-programma ${label}: ${gl.getProgramInfoLog(p)}`);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`WebGL2 program ${label}: ${gl.getProgramInfoLog(p)}`);
     const loc = (n) => gl.getUniformLocation(p, n);
     return { p, P: loc('P'), maskT: loc('maskT'), fieldT: loc('fieldT'), densT: loc('densT'), pressT: loc('pressT'), hdrT: loc('hdrT'), partA: loc('partA'), partB: loc('partB') };
   }
@@ -176,18 +176,18 @@ export async function create(canvas, opt) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     textures.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0));
     gl.drawBuffers(textures.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('WebGL2: framebuffer onvolledig');
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('WebGL2: framebuffer incomplete');
     return f;
   }
   const f32 = (w, h, data) => tex(w, h, gl.RGBA32F, gl.RGBA, gl.FLOAT, data);
   const f16 = (w, h) => tex(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT);
 
-  // Deeltjes: zelfde begintoestand als in WebGPU.
+  // Particles: the same initial state as in WebGPU.
   const initA = new Float32Array(PW * PH * 4), initB = new Float32Array(PW * PH * 4);
   for (let i = 0; i < N; i++) initB[i * 4] = -((i * 0.6180339887) % 1) * 2.5;
   const partsT = [0, 1].map(() => ({ a: f32(PW, PH, initA), b: f32(PW, PH, initB) }));
   const partsF = partsT.map((t) => fbo(t.a, t.b));
-  let cur = 0; // partsT[cur] is de geldige toestand
+  let cur = 0; // partsT[cur] is the valid state
 
   let maskTex, densTex, densF, pressTex, pressF, fieldT, fieldF, fcur = 0, hdr = null, hdrF = null, hdrW = 0, hdrH = 0;
   function alloc(w, h, nearR) {
@@ -217,7 +217,7 @@ export async function create(canvas, opt) {
       }
     },
     uploadMask(maskCanvas) {
-      // Het hele maskercanvas (even groot als de texture); rij 0 = bovenkant.
+      // The whole mask canvas (same size as the texture); row 0 = top.
       gl.bindTexture(gl.TEXTURE_2D, maskTex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, maskCanvas);
@@ -287,7 +287,7 @@ export async function create(canvas, opt) {
         bind(0, hdr, prComp.hdrT); bind(1, maskTex, prComp.maskT);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
-      // Laat geen texture gebonden die straks een tekendoel is.
+      // Leave no texture bound that will be a draw target next.
       for (let u = 0; u < 5; u++) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, null); }
     },
     done: () => { gl.finish(); return Promise.resolve(); },

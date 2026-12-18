@@ -1,8 +1,8 @@
-// bbops live — backend WebGPU.
+// bbops live — WebGPU backend.
 //
-// Alleen invoer en uitvoer: buffers, textures en passes. Alle rekenregels
-// komen uit kernels.js. Het veld en de deeltjes staan in storage-buffers en
-// worden met compute-passes bijgewerkt.
+// Input and output only: buffers, textures and passes. All the maths comes
+// from kernels.js. The field and the particles live in storage buffers and
+// are updated with compute passes.
 
 import { K_COMMON, K_RELAX, K_PRESS, K_STEP, K_DRAW, K_COMP } from './kernels.js';
 
@@ -111,23 +111,23 @@ const COMP = HEAD + /* wgsl */ `
 }
 `;
 
-const SLOTS = 16; // meeste simulatiestappen in één frame
+const SLOTS = 16; // most simulation steps in one frame
 
 export async function create(canvas, opt) {
-  if (!navigator.gpu) throw new Error('geen WebGPU in deze browser (of geen veilige context)');
+  if (!navigator.gpu) throw new Error('no WebGPU in this browser (or no secure context)');
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-  if (!adapter) throw new Error('geen WebGPU-adapter');
+  if (!adapter) throw new Error('no WebGPU adapter');
   const device = await adapter.requestDevice();
   const info = adapter.info || {};
-  const adapterName = [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'onbekend';
+  const adapterName = [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'unknown';
   const ctx = canvas.getContext('webgpu');
-  if (!ctx) throw new Error('geen webgpu-context op het canvas');
+  if (!ctx) throw new Error('no webgpu context on the canvas');
   const format = navigator.gpu.getPreferredCanvasFormat();
   ctx.configure({ device, format, alphaMode: 'opaque' });
 
   const N = opt.particles;
   const api = { name: 'webgpu', adapterName, N, maxSteps: SLOTS, allocW: 0, allocH: 0, lost: false };
-  device.lost.then((e) => { api.lost = true; console.warn('WebGPU-device verloren:', e.message); });
+  device.lost.then((e) => { api.lost = true; console.warn('WebGPU device lost:', e.message); });
 
   const errors = [];
   const mod = (code, label) => {
@@ -156,9 +156,9 @@ export async function create(canvas, opt) {
   const drawPipe = render(DRAW, 'draw', { format: 'rgba16float', blend: add }, 'triangle-strip');
   const compPipe = render(COMP, 'comp', { format }, 'triangle-list');
   const bad = await device.popErrorScope();
-  if (bad) throw new Error('WebGPU-kernels: ' + (errors[0] || bad.message));
+  if (bad) throw new Error('WebGPU kernels: ' + (errors[0] || bad.message));
 
-  // Deeltjes: gespreide start (age < 0 = slapend), generatie 0 = nooit geboren.
+  // Particles: staggered start (age < 0 = asleep), generation 0 = never born.
   const init = new Float32Array(N * 8);
   for (let i = 0; i < N; i++) init[i * 8 + 4] = -((i * 0.6180339887) % 1) * 2.5;
   const parts = device.createBuffer({ size: N * 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC });
@@ -208,7 +208,7 @@ export async function create(canvas, opt) {
 
   Object.assign(api, {
     errors,
-    // Raster groot genoeg voor het hele scherm: verslepen maakt dan niets nieuws aan.
+    // A grid big enough for the whole screen: resizing then allocates nothing.
     ensureGrid(gridW, gridH, nearR) {
       if (gridW > api.allocW || gridH > api.allocH) {
         alloc(Math.max(gridW, api.allocW, Math.ceil(screen.width * 1.1 / opt.cell) + 2),
@@ -246,7 +246,7 @@ export async function create(canvas, opt) {
       const cp = enc.beginComputePass();
       cp.setPipeline(relaxPipe);
       const wx = Math.ceil(f.gridW / 8), wy = Math.ceil(f.gridH / 8);
-      const iters = f.iters & ~1; // even: het resultaat eindigt in fieldA
+      const iters = f.iters & ~1; // even: the result ends up in fieldA
       for (let k = 0; k < iters; k++) { cp.setBindGroup(0, bgRelax[k & 1]); cp.dispatchWorkgroups(wx, wy); }
       if (f.steps > 0) {
         cp.setPipeline(stepPipe);
@@ -263,7 +263,7 @@ export async function create(canvas, opt) {
       device.queue.submit([enc.finish()]);
     },
     done: () => device.queue.onSubmittedWorkDone(),
-    // Alle deeltjes teruglezen, voor de determinisme-controle.
+    // Read back all particles, for the determinism check.
     async readParticles() {
       const rb = device.createBuffer({ size: N * 32, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
       const enc = device.createCommandEncoder();

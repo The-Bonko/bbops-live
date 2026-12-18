@@ -1,36 +1,36 @@
 <!doctype html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bbops live · fase 1</title>
+<title>bbops live · phase 1</title>
 <link rel="stylesheet" href="page.css">
 </head>
 <body>
   <!--
-    Deze pagina staat voor "een pagina die elders in code gemaakt is".
-    Het enige wat bbops live ervan vraagt: rollen als attribuut, en live.js.
-      source    hier ontstaan de deeltjes
-      obstacle  hier stromen ze omheen (grote tekst: om de letters zelf)
-      target    hier stromen ze naartoe
-      light     dit element verlicht ze
+    This page stands for "a page made elsewhere, in code".
+    All bbops live asks of it: roles as an attribute, and live.js.
+      source    particles are born here
+      obstacle  they flow around this (large text: around the letters themselves)
+      target    they flow towards this
+      light     this element lights them
   -->
   <nav class="nav" data-live="source">
     <span class="brand">Lumen</span>
-    <a href="#">Collectie</a>
-    <a href="#">Verhaal</a>
-    <a href="#">Winkels</a>
+    <a href="#">Collection</a>
+    <a href="#">Story</a>
+    <a href="#">Stores</a>
   </nav>
 
   <main class="hero">
     <section class="copy">
-      <h1 data-live="obstacle">Licht dat om<br>je woorden stroomt</h1>
+      <h1 data-live="obstacle">Light that flows<br>around your words</h1>
       <p class="lede" data-live="obstacle">
-        Lumen 01 is een lamp uit één stuk geblazen glas. Geen kap, geen schroeven,
-        alleen een warme gloed die de kamer zachter maakt. Gemaakt in een kleine
-        oplage, genummerd en gesigneerd.
+        Lumen 01 is a lamp blown from a single piece of glass. No shade, no screws,
+        just a warm glow that softens the room. Made in a small edition, numbered
+        and signed.
       </p>
-      <a class="cta" href="#" data-live="target">Bekijk de lamp</a>
+      <a class="cta" href="#" data-live="target">See the lamp</a>
     </section>
 
     <figure class="product" data-live="obstacle light">
@@ -41,15 +41,15 @@
 
   <script type="module" src="live/live.js"></script>
 
-  <!-- Testpaneel; hoort niet bij de pagina en niet bij live.js. -->
+  <!-- Test panel; not part of the page and not part of live.js. -->
   <aside id="hud">
-    <pre id="stats">laden…</pre>
+    <pre id="stats">loading…</pre>
     <div class="buttons">
-      <button id="b-mode">kaders</button>
-      <button id="b-mask">masker</button>
-      <button id="b-jump">spring layout</button>
-      <button id="b-still">stil beeld</button>
-      <button id="b-q">kwaliteit</button>
+      <button id="b-mode">boxes</button>
+      <button id="b-mask">mask</button>
+      <button id="b-jump">jump layout</button>
+      <button id="b-still">still image</button>
+      <button id="b-q">quality</button>
       <button id="b-back">backend</button>
       <button id="b-hide">×</button>
     </div>
