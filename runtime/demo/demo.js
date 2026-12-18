@@ -33,7 +33,7 @@ function show() {
     `grid ${st.gridW}×${st.gridH} (cell ${o.cell}px)  ${o.iters} it/frame\n` +
     `render ${st.renderW}×${st.renderH} (scale ${o.scale}, dpr ${devicePixelRatio})\n` +
     `mask ${st.maskMs.toFixed(2)} ms  rebuilt ${st.maskBuilds}×  ${st.letterEls} element(s) as letters\n` +
-    (live.audio?.active ? `sound ${[...live.audio.levels].map((x) => x.toFixed(2)).join(' ')}\n` : '') +
+    (live.audio?.active ? `sound ${[...live.audio.levels].map((x) => x.toFixed(2)).join(' ')}\n` : live.audio?.error ? `sound: ${live.audio.error}\n` : '') +
     `gpu ${st.adapter}` + (st.tried.length ? '\nfailed: ' + st.tried.join('; ') : '');
 }
 setInterval(show, 1000); show();
@@ -56,3 +56,13 @@ $('b-hide').onclick = () => $('hud').classList.toggle('min');
 
 // The page reacts to the feature: a wave of "spread" that reaches the button.
 document.addEventListener('bbops-live:arrive', (e) => console.debug('arrived at', e.target, e.detail));
+
+// Sound: the button says what happened, so a blocked microphone is not silent.
+const mic = document.querySelector('button[data-live-audio]');
+if (mic) {
+  const label = mic.textContent;
+  if (st.backend === 'none') mic.hidden = true;
+  document.addEventListener('bbops-live:audio', (e) => {
+    mic.textContent = e.detail.active ? 'Listening · tap to stop' : e.detail.error ? 'No microphone: ' + e.detail.error : label;
+  });
+}

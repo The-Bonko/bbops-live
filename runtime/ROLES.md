@@ -95,6 +95,7 @@ Events:
 |---|---|---|
 | `bbops-live:ready` | `document` | the feature has started (or has decided it cannot); `event.detail` is the same object `mount()` returns |
 | `bbops-live:arrive` | a `target` element, bubbles | a wave of `spread` reached it; `event.detail.from` is `source` or `trigger`. The element also gets the class `live-arrived` for 0.7 seconds |
+| `bbops-live:audio` | `document` | sound started, stopped or was refused; `event.detail` is `{ active, source, error }` |
 
 The canvas itself is `canvas.bbops-live`.
 

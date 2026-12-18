@@ -81,8 +81,8 @@ export function createInput() {
   // ---------------------------------------------------------------- sound
   // An extra, never a condition. It starts only after the visitor did
   // something: pressed a button (microphone) or played an <audio>/<video>.
-  const audio = { level: [0, 0, 0, 0], active: false, source: '' };
-  let ac = null, analyser = null, bins = null, node = null, stream = null;
+  const audio = { level: [0, 0, 0, 0], active: false, source: '', error: '' };
+  let ac = null, analyser = null, bins = null, node = null, stream = null, peak = 0.1;
   const elementNodes = new WeakMap();
   function ensure() {
     if (!ac) {
@@ -90,12 +90,18 @@ export function createInput() {
       analyser = ac.createAnalyser();
       analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.6;
       bins = new Uint8Array(analyser.frequencyBinCount);
+      // Some browsers only run nodes that lead to the output: a silent path.
+      const mute = ac.createGain(); mute.gain.value = 0;
+      analyser.connect(mute); mute.connect(ac.destination);
     }
-    if (ac.state === 'suspended') ac.resume();
+    if (ac.state !== 'running') ac.resume().catch(() => {});
   }
-  function setActive(source) {
-    audio.active = !!source; audio.source = source || '';
+  // The page hears about it: class live-audio on <html> and the event
+  // bbops-live:audio with { active, source, error }.
+  function setActive(source, error = '') {
+    audio.active = !!source; audio.source = source || ''; audio.error = error;
     document.documentElement.classList.toggle('live-audio', audio.active);
+    document.dispatchEvent(new CustomEvent('bbops-live:audio', { detail: { active: audio.active, source: audio.source, error } }));
   }
   function stopAudio() {
     try { node?.disconnect(analyser); } catch {}
@@ -106,10 +112,21 @@ export function createInput() {
   }
   async function useMic() {
     stopAudio(); ensure();
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('this page may not use the microphone (it needs https)');
+      // Phones clean up a call: echo cancelling and noise suppression remove
+      // exactly the room sound this wants to hear.
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch (err) {
+      setActive('', err.name === 'NotAllowedError' ? 'the microphone is blocked for this site' : err.message);
+      throw err;
+    }
+    ensure(); // a permission prompt can suspend the context: wake it again
     node = ac.createMediaStreamSource(stream);
     node.connect(analyser);
+    peak = 0.1;
     setActive('mic');
+    return true;
   }
   function useElement(el) {
     stopAudio(); ensure();
@@ -128,7 +145,11 @@ export function createInput() {
       return s / (Math.max(1, b - a) * 255);
     };
     const bass = band(20, 250), mid = band(250, 2000), high = band(2000, 9000);
-    audio.level[0] = (bass + mid + high) / 3; audio.level[1] = bass; audio.level[2] = mid; audio.level[3] = high;
+    // A quiet room and a loud club should both move the feature: levels are
+    // relative to the loudest moment of the last half minute or so.
+    peak = Math.max(peak * 0.9995, bass, mid, high, 0.1);
+    const g = 1 / peak;
+    audio.level[0] = (bass + mid + high) / 3 * g; audio.level[1] = bass * g; audio.level[2] = mid * g; audio.level[3] = high * g;
     return audio.level;
   }
   // In the page: data-live-audio on an <audio>/<video> follows that element
@@ -143,13 +164,13 @@ export function createInput() {
     const el = e.target.closest?.('[data-live-audio]');
     if (!el || el.matches('audio, video')) return;
     if (audio.source === 'mic') stopAudio();
-    else useMic().catch((err) => { console.warn('bbops live: no microphone:', err.message); setActive(''); });
+    else useMic().catch((err) => console.warn('bbops live: no microphone:', err.message));
   });
 
   return {
     pointer, pulses, audio, sample, updatePulses, readAudio, fire,
     get scrollVel() { return scrollVel; },
-    api: { mic: useMic, element: useElement, stop: stopAudio, get active() { return audio.active; }, get levels() { return audio.level; } },
+    api: { mic: useMic, element: useElement, stop: stopAudio, get active() { return audio.active; }, get levels() { return audio.level; }, get error() { return audio.error; } },
     destroy() { stopAudio(); ac?.close(); off.forEach((f) => f()); },
   };
 }

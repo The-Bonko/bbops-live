@@ -151,6 +151,7 @@ live.pulse(element)           // fire a trigger by hand (the element needs data-
 live.audio.mic()              // start the microphone (call it from a click)
 live.audio.element(audioEl)   // follow an <audio> or <video>
 live.audio.stop()
+live.audio.active, live.audio.error   // is it listening; why not, as a sentence
 live.destroy()                // remove everything; mount() again to switch feature
 live.st                       // numbers for a test panel: fps, grid size, particles in use …
 ```
@@ -179,7 +180,7 @@ The event bubbles, so one listener on `document` is enough. Only `spread` sends 
 - **Reduced motion** (`prefers-reduced-motion`): the simulation runs unseen for a moment and shows one still image. When the layout changes, or after `live.set()`, it computes a new one. `live.backend` stays what it was and `<html>` gets `live-still`; you do not pass `still: true` for this.
 - **A device that cannot keep up:** `flow` first uses fewer particles, each brighter. Under 30 fps it becomes a still image.
 - **A lost GPU context:** it starts again, twice at most.
-- **Sound** never starts by itself and nothing depends on it.
+- **Sound** never starts by itself and nothing depends on it. Levels are relative to the loudest recent moment, so a quiet room also moves the feature. When sound starts, stops or is refused, `document` gets the event `bbops-live:audio` with `detail: { active, source, error }`. Show `error` to the visitor: a browser that has the microphone blocked refuses without asking, and otherwise the button seems to do nothing.
 
 ## Determinism and offline rendering
 
