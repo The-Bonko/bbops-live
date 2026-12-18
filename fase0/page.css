@@ -1,0 +1,99 @@
+/* De pagina zelf. Niets hierin weet van de simulatie, behalve dat de
+   achtergrond doorzichtig is zodat het canvas erachter zichtbaar blijft. */
+
+html { background: #05060a; }
+body {
+  margin: 0;
+  color: #eef0f6;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+.nav, .hero { position: relative; z-index: 1; }
+
+.nav {
+  display: flex; gap: 28px; align-items: baseline;
+  padding: 22px clamp(20px, 5vw, 64px);
+  font-size: 15px;
+}
+.nav .brand { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-right: auto; }
+.nav a { color: #b8bdcc; text-decoration: none; }
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: clamp(24px, 5vw, 80px);
+  align-items: center;
+  padding: clamp(24px, 6vh, 90px) clamp(20px, 5vw, 64px) 64px;
+}
+.copy { max-width: 640px; }
+
+h1 {
+  font-size: clamp(42px, 6.4vw, 96px);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 28px;
+}
+.lede { font-size: clamp(17px, 1.4vw, 20px); line-height: 1.6; color: #c4c8d4; margin: 0 0 36px; max-width: 34em; }
+
+.cta {
+  display: inline-block;
+  padding: 16px 28px;
+  border-radius: 999px;
+  background: #ffb45c;
+  color: #1a1206;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.product {
+  margin: 0;
+  padding: 36px 28px 24px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: grid; justify-items: center; gap: 22px;
+}
+.glass {
+  width: min(260px, 60vw); aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 34%, #fff7e6 0 6%, transparent 22%),
+    radial-gradient(circle at 50% 55%, #ffcf8a 0%, #e08a3a 45%, rgba(120, 50, 10, 0.2) 72%, transparent 73%);
+  box-shadow: 0 0 120px 20px rgba(255, 170, 80, 0.25);
+}
+.product figcaption { display: flex; gap: 16px; font-size: 18px; }
+.product figcaption span { color: #ffb45c; }
+
+/* Smal scherm: alles onder elkaar. */
+@media (max-width: 820px) {
+  .hero { grid-template-columns: 1fr; }
+  .nav { gap: 18px; }
+}
+
+/* "Spring layout": de testknop wisselt de kolommen om en verkleint de kop,
+   om een omspringende layout na te bootsen zonder venster te verslepen. */
+body.alt .hero { grid-template-columns: 1fr 1.4fr; }
+body.alt .copy { order: 2; }
+body.alt h1 { font-size: clamp(34px, 4.6vw, 70px); }
+@media (max-width: 820px) {
+  body.alt .hero { grid-template-columns: 1fr; }
+  body.alt .product { padding: 18px; }
+  body.alt .glass { width: 140px; }
+}
+
+/* ---- testpaneel ---- */
+#hud {
+  position: fixed; right: 10px; bottom: 10px; z-index: 10;
+  background: rgba(10, 12, 20, 0.82); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px; padding: 8px 10px;
+  font: 11px/1.4 ui-monospace, Consolas, monospace; color: #9fe0a8;
+  max-width: calc(100vw - 20px);
+}
+#hud pre { margin: 0 0 6px; white-space: pre-wrap; font: inherit; }
+#hud .buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+#hud button {
+  font: inherit; color: #dfe; background: #1d2333; border: 1px solid #39425a;
+  border-radius: 6px; padding: 4px 8px;
+}
+#hud.min pre, #hud.min button:not(#b-hide) { display: none; }
