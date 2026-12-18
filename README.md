@@ -2,7 +2,7 @@
 
 Living web features at VFX quality (particles, light, interaction) that run on top of an ordinary web page. The text stays real HTML. The page gives elements a role as an attribute, and one small script connects those roles to a simulation on the GPU.
 
-This is an early proof, not a package. No licence has been chosen yet.
+This is an early proof, not a package.
 
 ## See it
 
@@ -38,3 +38,7 @@ python serve.py
 Then open `http://localhost:8000/fase1/`. For a phone on the same wifi the script also starts an https port, because WebGPU only works in a secure context.
 
 URL options: `?backend=webgpu|webgl2|none`, `?q=low|high`, `?still=1`.
+
+## Licence
+
+[MIT](LICENSE).
