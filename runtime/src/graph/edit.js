@@ -1,0 +1,979 @@
+// bbops live — changing a graph.
+//
+// Every edit of a graph is a function here, on the plain JSON of the graph: add a node, wire it, set a
+// parameter, take it away, fold nodes into a subnet, check the result. No page, no editor, no state of its
+// own, so the studio and a script (or an agent) change a graph in exactly the same way. New editing logic
+// belongs here, and not in the studio: the studio adds the mouse, the selection and the drawing.
+//
+//   import { describe } from './nodes.js';
+//   const library = describe(), graph = { format: 2, nodes: {}, wires: [] };
+//   const at = levelOf(graph, [], library);            // the top; ['n5'] is the inside of the subnet n5
+//   const a = addNode(at, 'shape', 40, 80), b = addNode(at, 'blur', 280, 80), o = addNode(at, 'output', 520, 80);
+//   connect(at, [a, 'out'], [b, 'source']); connect(at, [b, 'out'], [o, 'source']);
+//   setParam(at, b, 'radius', 20);
+//   validate(graph, library);                          // [] when nothing is wrong
+//
+// An edit changes the graph it is given, in place (take a structuredClone first to keep the old one), and
+// nothing else. The same edits on the same graph give the same graph, ids included. What an edit gives back
+// is named at each function; one that cannot be done gives null or false and leaves the graph as it was.
+// A level inside a node of the library is locked: to look at, until makeEditable().
+
+import { inferTypes, converts, PORT, portable, paramOf, sinkOf } from './types.js';
+import { SUM, asNode, driveOf, everyOf, inBeats, inSeconds, moveMotion, paramOfDrive, setDrive, shapeOf, sumNode } from './modulate.js';
+import { MOST_CHANNELS, NOT_A_NAME, channelsOf, conductorIn, freshChannels, freshDrive, newChannel, tempoAt, tempoOf } from './conductor.js';
+import { MOST_KEYS, limitsOf, trackOf } from './tracks.js';
+import { DELAY_MOST, stepsOf } from './delay.js';
+import { meant } from './advice.js';
+import { MOST_STATES, STATE, STATE_BY, STATE_NAME, canState, differing, differs, glides, nearest } from './states.js';
+import { presetValues, presetable } from './presets.js';
+import { defOf, insideOf, ends, flatten, flatOut, levelAt, safeName, emptySubnet, target, PATH } from './subnet.js';
+
+export const PLUS = '+';        // the last port of a Subnet Input or Output: a wire there makes a new port
+export const NODE_WIDE = 172;   // how wide the studio draws a node: what is added beside one keeps clear of it
+const ROOM = 60;
+
+// ---------------------------------------------------------------- a level
+// The place an edit works at: { root, path, library, g, prefix, owner, locked }. g is the graph of that
+// level, prefix what its nodes are called by in the flat graph, owner the subnet node around it (null at the
+// top). Null when the path leads nowhere.
+export function levelOf(root, path, library) {
+  const at = levelAt(root, path, library);
+  if (!at) return null;
+  at.g.nodes ||= {}; at.g.wires ||= [];
+  let g = root, locked = false;
+  for (const id of path) { const n = g.nodes[id]; if (n.type !== 'subnet') locked = true; g = insideOf(n, library); }
+  return { root, path, library, g: at.g, prefix: at.prefix, owner: at.owner, locked };
+}
+const def = (at, id) => defOf(at.g.nodes[id], at.library);
+// The path of a node of this level, as graph.view and graph.camera hold it.
+export const pathOf = (at, id) => [...at.path, id].join(PATH);
+export const isEnd = (n) => n?.type === 'subin' || n?.type === 'subout';
+// A Camera or a Camera Blend: one of those can be the camera of the project (graph.camera).
+export const isCam = (type) => type === 'cameraview' || type === 'cameramix';
+// Is the display flag of a graph on one of those?
+export function camShown(root, library) {
+  const path = String(root?.view || '').split(PATH), id = path.pop();
+  return !!id && isCam(levelAt(root, path, library)?.g.nodes?.[id]?.type);
+}
+export function newId(g) { let i = 1; while (g.nodes['n' + i]) i++; return 'n' + i; }
+const hasTypes = (library) => Object.values(library).some((d) => d.outs); // the library of an older runtime has none
+
+// The types of the wires of a level, read from the flat graph (what goes through a subnet is only known there).
+export function typesAt(at, flat = flatten(at.root, at.library)) {
+  const { g, prefix, library } = at, ft = inferTypes(flat, library);
+  const out = (id, port) => ft.out(...flatOut(prefix, g, id, port, library));
+  const wants = (id, input) => {
+    const d = def(at, id);
+    if (paramOf(d, input)) return { type: 'value' };
+    const i = d?.in.find((x) => x.name === input);
+    return { type: i?.type || 'any', label: i?.label, takes: i?.takes };
+  };
+  return {
+    out, wants,
+    into(id, input) { const w = at.g.wires.find((x) => x.to[0] === id && x.to[1] === input); return w ? out(...w.from) : null; },
+    wire(w) {
+      const from = out(...w.from), to = wants(...w.to);
+      return { from, to, converts: from.type !== to.takes && converts(from.type, to.type), label: !!(to.label && from.label && to.label !== from.label) };
+    },
+  };
+}
+// Points, a camera, a light, a surface and curves only go into an input that asks for them, and such an input takes nothing else.
+// takes: a type that input takes besides (the Points of an Adjust node).
+export const fits = (a, b, takes) => (!!takes && a === takes) || !['points', 'camera', 'light', 'surface', 'cells', 'curves', 'volume', 'audio'].some((t) => (a === t) !== (b === t));
+
+// ---------------------------------------------------------------- nodes
+// Can a node of this type be added here? An Output only at the top (there may be
+// several: each is a render of its own); the end nodes of a subnet come with it.
+export function addable(at, type) {
+  const d = at.library[type];
+  return !!d && !d.hidden && !at.locked && !(d.sink && at.path.length);
+}
+// A new node; gives its id. params: what differs from how it starts, as an entry of the catalogue has it. From version 2 of its type on it remembers that version (see "version" in nodes.js).
+export function addNode(at, type, x = 0, y = 0, params = null) {
+  const { g, root, library } = at, id = newId(g), d = library[type];
+  g.nodes[id] = { type, ...(d?.version > 1 ? { version: d.version } : null), x: Math.round(x), y: Math.round(y), params: { ...(d?.fresh || {}), ...structuredClone(params || {}) } };
+  if (type === 'subnet') Object.assign(g.nodes[id], { title: 'Subnet', graph: emptySubnet() });
+  if (type === 'conductor') Object.assign(g.nodes[id], { channels: freshChannels(), drives: { move: freshDrive() } });
+  if (isCam(type) && root.camera === undefined) root.camera = pathOf(at, id); // the first camera is the one you look through
+  return id;
+}
+// A block comes as a pair: a new Block Begin brings its End, and a new End its Begin, wired straight
+// through with room for nodes in between. Gives the id of the other one, or null for any other node.
+export function addPair(at, id) {
+  const { g, library } = at, n = g.nodes[id], d = def(at, id);
+  const other = d?.pair || Object.keys(library).find((t) => (d?.begin ? library[t].end : d?.end ? library[t].begin : false));
+  if (!other) return null;
+  const twin = addNode(at, other, n.x + (d.begin ? 1 : -1) * 2 * (NODE_WIDE + ROOM), n.y);
+  const [b, e] = d.begin ? [id, twin] : [twin, id];
+  g.nodes[b].block = e;
+  connect(at, [b, def(at, b).out[0]], [e, def(at, e).in[0].name]);
+  return twin;
+}
+// Take nodes away, with their wires. The two ends of a subnet stay. Says whether there was anything to do.
+export function removeNodes(at, ids) {
+  const { g, root, owner } = at;
+  if (at.locked) return false;
+  for (const id of ids) {
+    if (isEnd(g.nodes[id])) continue;
+    const me = pathOf(at, id);
+    delete g.nodes[id];
+    g.wires = g.wires.filter((w) => w.from[0] !== id && w.to[0] !== id);
+    if (owner?.refs) owner.refs = owner.refs.filter((r) => r.node !== id);
+    if (!owner && keeper(at)?.refs) { const top = keeper(at); top.refs = top.refs.filter((r) => r.node !== id); if (!top.refs.length) delete top.refs; }
+    if (root.view === me || String(root.view || '').startsWith(me + PATH)) { delete root.view; delete root.viewOut; }
+    if (!at.path.length && root.output === id) delete root.output;
+    if (root.camera === me || String(root.camera || '').startsWith(me + PATH)) {
+      // the camera you looked through is gone: another one of this level, else never chosen again
+      const other = Object.keys(g.nodes).find((k) => isCam(g.nodes[k].type));
+      if (other) root.camera = pathOf(at, other); else delete root.camera;
+    }
+  }
+  return ids.length > 0;
+}
+// Nodes with the wires between them (and frames and notes), to paste here or elsewhere. Shares the nodes with the graph: keep it as JSON.
+export function copyNodes(at, ids, notes = []) {
+  const some = new Set(ids);
+  return {
+    nodes: Object.fromEntries(ids.filter((id) => !isEnd(at.g.nodes[id])).map((id) => [id, at.g.nodes[id]])),
+    wires: at.g.wires.filter((w) => some.has(w.from[0]) && some.has(w.to[0])),
+    ...(notes.length ? { notes: notes.map((id) => at.g.notes[id]) } : {}),
+  };
+}
+// Put a copy into this level, a little to the side; gives the new ids.
+export function pasteNodes(at, copy, dx = 30, dy = 30) {
+  const { g, library } = at, map = {};
+  if (at.locked) return [];
+  copy = JSON.parse(JSON.stringify(copy));
+  for (const [id, n] of Object.entries(copy.nodes)) {
+    if (library[n.type]?.sink && !addable(at, n.type)) continue; // an Output only at the top
+    map[id] = newId(g);
+    g.nodes[map[id]] = { ...n, x: n.x + dx, y: n.y + dy };
+  }
+  // A copied Block Begin points at the copy of its End; without one it has none.
+  for (const id of Object.values(map)) {
+    const n = g.nodes[id];
+    if (n.block) { if (map[n.block]) n.block = map[n.block]; else delete n.block; }
+    for (const d of Object.values(n.drives || {})) if (d.pick && map[d.pick[0]]) d.pick[0] = map[d.pick[0]];
+  }
+  for (const w of copy.wires) if (map[w.from[0]] && map[w.to[0]]) g.wires.push({ from: [map[w.from[0]], w.from[1]], to: [map[w.to[0]], w.to[1]], ...(w.range ? { range: w.range } : {}), ...(w.add ? { add: true } : {}), ...(w.delay ? { delay: w.delay } : {}) });
+  return Object.values(map);
+}
+// The frames and notes of a copy; gives the new ids.
+export const pasteNotes = (at, copy, dx = 30, dy = 30) => (at.locked ? [] : (copy.notes || []).map((n) => addNote(at, n.kind, { ...n, x: n.x + dx, y: n.y + dy })));
+// Switch 'bypass' (pass the first input on) or 'fold' (no picture on the node) of some nodes on or off; without
+// "on" it goes on, or off when all of them have it. Says whether there was anything to do.
+export function flagNodes(at, ids, flag, on) {
+  const { g } = at;
+  ids = ids.filter((id) => def(at, id) && !def(at, id).sink && !(flag === 'bypass' && isEnd(g.nodes[id])));
+  if (!ids.length || (flag === 'bypass' && at.locked)) return false;
+  on ??= !ids.every((id) => g.nodes[id][flag]);
+  for (const id of ids) { if (on) g.nodes[id][flag] = true; else delete g.nodes[id][flag]; }
+  return true;
+}
+
+// ---------------------------------------------------------------- wires
+// Wire an output to an input: connect(at, [id, output], [id, input]). An input takes one wire, so one that was
+// there goes. 'p:' + a parameter is that parameter as an input. False when it does not fit.
+export function connect(at, from, to) {
+  const { g, library, owner } = at;
+  if (from[0] === to[0] || at.locked) return false;
+  if (from[1] === PLUS && to[1] === PLUS) return false;
+  if (from[1] !== PLUS && to[1] !== PLUS && hasTypes(library)) {
+    const t = inferTypes(g, library), a = t.out(from[0], from[1]).type, b = t.wants(to[0], to[1]);
+    if (!fits(a, b.type, b.takes)) return false;
+  }
+  // A wire from the "+" of the Input: a new input of the subnet, or (onto a
+  // parameter) a new parameter of it, with the range and the value of that one.
+  if (from[1] === PLUS) {
+    const n = g.nodes[from[0]], k = paramOf(def(at, to[0]), to[1]), taken = endNames(at);
+    if (n?.type !== 'subin') return false;
+    if (k) {
+      const p = def(at, to[0]).params[k], name = safeName(k, taken, 'value');
+      // Its keys go out with it: what moves the slider is now outside.
+      const inner = g.nodes[to[0]];
+      if (owner) moveMotion(inner, k, owner, name);
+      (n.knobs ||= []).push({ name, v: +(inner.params?.[k] ?? p.v), min: p.min, max: p.max, ...(p.help ? { help: p.help } : {}), ...(p.step ? { step: p.step } : {}), ...(p.soft ? { soft: [...p.soft] } : {}) });
+      from = [from[0], name];
+    } else {
+      const name = safeName(to[1] === PLUS ? 'in' : to[1], taken, 'in');
+      (n.ports ||= []).push({ name });
+      from = [from[0], name];
+    }
+  }
+  // A wire onto the "+" of the Output: a new output of the subnet.
+  if (to[1] === PLUS) {
+    const n = g.nodes[to[0]];
+    if (n?.type !== 'subout') return false;
+    const name = safeName(from[1], (n.ports || []).map((p) => p.name), 'out');
+    (n.ports ||= []).push({ name });
+    to = [to[0], name];
+  }
+  g.wires = g.wires.filter((w) => !(w.to[0] === to[0] && w.to[1] === to[1])); // an input takes one wire
+  g.wires.push({ from, to });
+  showPort(at, to);
+  return true;
+}
+// Take wires of this level away (the wires themselves, as they are in the graph). Says whether any went.
+export function unwire(at, wires) {
+  if (at.locked) return false;
+  const gone = new Set(wires), before = at.g.wires.length;
+  at.g.wires = at.g.wires.filter((w) => !gone.has(w));
+  return at.g.wires.length !== before;
+}
+// Two wires into the inputs of a node change places: the first two, from the top, that fit in each other's input.
+// Two inputs of the same type go first, so the mask of a Blend stays where it is while a and b are both wired.
+// Wires into parameters stay. False when there are no two that can.
+export function swapInputs(at, id) {
+  const { g, library } = at, d = def(at, id);
+  if (at.locked || !d) return false;
+  const typed = hasTypes(library), t = typed && typesAt(at), wants = (w) => t.wants(...w.to);
+  const list = (d.in || []).map((i) => g.wires.find((w) => w.to[0] === id && w.to[1] === i.name)).filter(Boolean);
+  const pairs = list.flatMap((a, i) => list.slice(i + 1).map((b) => [a, b]));
+  const into = (w, v) => { const i = wants(v); return fits(t.out(...w.from).type, i.type, i.takes); };
+  const can = typed ? pairs.filter(([a, b]) => into(a, b) && into(b, a)) : pairs;
+  const [a, b] = (typed && can.find(([x, y]) => wants(x).type === wants(y).type)) || can[0] || [];
+  if (!a) return false;
+  [a.to, b.to] = [b.to, a.to];
+  return true;
+}
+// How a wire into a parameter works: range [what 0 becomes, what 1 becomes], and add: true to add to the slider
+// instead of taking its place, and delay: how many seconds later it arrives (delay.js).
+export function shapeWire(wire, { range, add, delay }) {
+  if (range) { if (range[0] === 0 && range[1] === 1) delete wire.range; else wire.range = range; }
+  if (add !== undefined) { if (add) wire.add = true; else delete wire.add; }
+  if (delay !== undefined) { if (stepsOf(delay)) wire.delay = Math.min(DELAY_MOST, +delay); else delete wire.delay; }
+}
+// The wire into the first input of a node: what a bypassed node passes on.
+export function firstWire(at, id) { const d = def(at, id); return d?.in[0] && !d.in[0].aside && at.g.wires.find((w) => w.to[0] === id && w.to[1] === d.in[0].name); }
+// The node lets go of all its wires. What came into its first input goes on to everything it fed.
+export function shakeLoose(at, id) {
+  const { g } = at, outs = g.wires.filter((w) => w.from[0] === id);
+  if ((!outs.length && !g.wires.some((w) => w.to[0] === id)) || at.locked || isEnd(g.nodes[id])) return false;
+  const first = firstWire(at, id);
+  g.wires = g.wires.filter((w) => w.from[0] !== id && w.to[0] !== id);
+  if (first) for (const o of outs) connect(at, first.from, o.to);
+  return true;
+}
+// Put a node in between the two ends of a wire.
+export function insertOn(at, wire, id) {
+  const d = def(at, id);
+  if (at.locked || !d?.in.length || !d.out.length) return false;
+  unwire(at, [wire]);
+  connect(at, wire.from, [id, d.in[0].name]); connect(at, [id, d.out[0]], wire.to);
+  return true;
+}
+// The conversion on a wire becomes a Convert node, set to what the wire did. Gives its id.
+export function insertConvert(at, wire, x, y, types = typesAt(at)) {
+  const info = types.wire(wire);
+  if (at.locked || !info.converts || !at.library.convert) return null;
+  const id = addNode(at, 'convert', x, y);
+  at.g.nodes[id].params.to = info.to.type;
+  unwire(at, [wire]);
+  connect(at, wire.from, [id, 'source']); connect(at, [id, 'out'], wire.to);
+  return id;
+}
+// A new Output with nothing wired in shows nothing. Give it the end of the graph: the picked node, else the
+// node furthest to the right that nothing reads yet, else what the shown Output gets. Gives the node it took.
+export function feed(at, id, picked) {
+  const { g, library, root } = at, d = def(at, id);
+  const input = d?.in[0]?.name, gives = (n) => n !== id && g.nodes[n] && def(at, n)?.out.length;
+  if (!d?.sink || !input) return undefined;
+  const loose = Object.keys(g.nodes).filter((n) => gives(n) && !g.wires.some((w) => w.from[0] === n));
+  const from = gives(picked) ? picked : loose.sort((a, b) => g.nodes[b].x - g.nodes[a].x)[0];
+  if (from) { connect(at, [from, def(at, from).out[0]], [id, input]); return from; }
+  const sink = at.path.length ? undefined : sinkOf(root, library);
+  const w = g.wires.find((x) => x.to[0] === sink && x.to[0] !== id && x.to[1] === input);
+  if (w) connect(at, w.from, [id, input]);
+  return w?.from[0];
+}
+
+// ---------------------------------------------------------------- parameters
+// Write a number, a colour, a choice or a text. A parameter of a subnet is written where it lives (see target in
+// subnet.js). False when the node has no such parameter or no such choice. It is the slider itself: keys, a Drive
+// or a wire on that parameter go before it.
+export function setParam(at, id, k, v) {
+  const p = def(at, id)?.params?.[k], t = p && target(at.prefix, at.g, id, k, at.library);
+  if (!t || at.locked || (p.choice && !p.choice.map(String).includes(String(v)))) return false;
+  writeParam(t, v);
+  return true;
+}
+// The same for a target that is known already: { node, param }, with "state" the state a change goes into when it is
+// not the one where the slider "state" stands. In a node with states a slider that differs is written into that
+// state. What it was is remembered until you go to another state: a new state leaves this one as it was.
+export function writeParam(t, v) {
+  const { node, param } = t, params = (node.params ||= {});
+  if (node.states && param === STATE) { if (nearest(node) !== nearest(node, v)) delete node.was; } else if (node.states && !(node.type === 'subnet' && !knobOf(node, param))) {
+    const mine = differs(node, param) ? node.states[t.state ?? nearest(node)].params : params;
+    const old = mine[param] ?? (node.type === 'subnet' ? knobOf(node, param).v : undefined);
+    if (!(param in (node.was || {}))) (node.was ||= {})[param] = old ?? null; // null: it stood at its default
+    mine[param] = v;
+  }
+  params[param] = v;
+}
+// Put a node on one of its presets (presets.js), by name; null is its defaults. It writes the sliders once, as setParam does.
+export function applyPreset(at, id, name) {
+  const d = def(at, id), preset = name === null ? null : d?.presets?.find((s) => s.name === name);
+  if (!d || at.locked || preset === undefined) return false;
+  for (const [k, v] of Object.entries(presetValues(d, preset))) setParam(at, id, k, v);
+  return true;
+}
+const knobOf = (n, k) => ends(n.graph).inn?.knobs?.find((x) => x.name === k);
+
+// ---------------------------------------------------------------- states
+// A node kept in a few positions, with one slider "state" that glides between them (states.js). All of these
+// change the list; what the slider "state" of the node stands at goes along, and so do its keys.
+const eachStop = (n, f) => { // f: where a whole state goes to; a place in between stays, within the list
+  const max = n.states.length - 1, to = (v) => Math.min(max, Math.max(0, Number.isInteger(v) ? f(v) : v));
+  n.params[STATE] = to(+n.params[STATE] || 0);
+  for (const key of n.keys?.[STATE] || []) key.v = to(key.v);
+};
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const firstFree = (n) => { let i = n.states.length + 1; while (n.states.some((s) => s.name === 'State ' + i)) i++; return 'State ' + i; };
+// Keep the node as it stands as a new state, and go there. The sliders that changed since you came to the state you
+// were on are what differs; that state gets back what they were. now: the numbers to keep, { param: number }, when
+// those are not the ones written in the node (keys, or a place between two states). from: the state you were on.
+// Gives the place of the new one, or null.
+export function saveState(at, id, { name, now = {}, from } = {}) {
+  const n = at.g.nodes[id], d = n && def(at, id), can = canState(d);
+  if (at.locked || !can.length || n.states?.length >= MOST_STATES) return null;
+  const params = (n.params ||= {});
+  if (!n.states) { n.states = [{ name: name || 'State 1', params: {} }]; params[STATE] = 0; delete n.was; return 0; }
+  const i = from ?? nearest(n), here = n.states[i].params, was = n.was || {}, made = {};
+  const before = (k) => (k in was ? was[k] ?? d.params[k].v : null);
+  for (const k of differing(n)) {
+    made[k] = now[k] ?? here[k];
+    if (k in was) here[k] = before(k);
+  }
+  for (const k of can) if (k in was && !(k in made) && !same(before(k), params[k] ?? d.params[k].v)) {
+    made[k] = params[k] ?? d.params[k].v;
+    for (const s of n.states) s.params[k] = before(k);
+  }
+  n.states.push({ name: name || firstFree(n), params: structuredClone(made) });
+  delete n.was;
+  Object.assign(params, structuredClone(made));
+  params[STATE] = n.states.length - 1;
+  return params[STATE];
+}
+// Put the node on a state: its slider "state" goes there, and what you change from here on goes into that one.
+export function goState(at, id, i) {
+  const n = at.g.nodes[id];
+  if (at.locked || !n?.states?.[i]) return false;
+  delete n.was;
+  n.params[STATE] = i;
+  Object.assign(n.params, structuredClone(n.states[i].params));
+  return true;
+}
+export function renameState(at, id, i, name) {
+  const s = at.g.nodes[id]?.states?.[i];
+  if (at.locked || !s || !String(name).trim()) return false;
+  s.name = String(name).trim();
+  return true;
+}
+// Change the order, which is the way "state" glides: the state at i changes places with the one at j.
+export function moveState(at, id, i, j) {
+  const n = at.g.nodes[id], list = n?.states;
+  if (at.locked || !list?.[i] || !list[j] || i === j) return false;
+  [list[i], list[j]] = [list[j], list[i]];
+  eachStop(n, (v) => (v === i ? j : v === j ? i : v));
+  return true;
+}
+// Take a state away. With one left there is nothing to glide between: the node stands in that one, and what moved
+// "state" goes. With the last one the node has no states any more.
+export function removeState(at, id, i) {
+  const n = at.g.nodes[id];
+  if (at.locked || !n?.states?.[i]) return false;
+  delete n.was;
+  n.states.splice(i, 1);
+  if (n.states.length > 1) eachStop(n, (v) => (v > i ? v - 1 : v));
+  if (n.states.length) Object.assign(n.params, structuredClone(n.states[nearest(n)].params));
+  if (n.states.length < 2) {
+    moveMotion(n, STATE, null);
+    delete n.params[STATE_BY]; delete n.params[STATE_NAME];
+    at.g.wires = at.g.wires.filter((w) => !(w.to[0] === id && w.to[1] === PORT + STATE));
+    if (n.ports) { n.ports = n.ports.filter((k) => k !== STATE); if (!n.ports.length) delete n.ports; }
+    if (n.states.length) { n.states[0].params = {}; n.params[STATE] = 0; } else { delete n.states; delete n.params[STATE]; }
+  }
+  return true;
+}
+// Let a slider differ between the states, or be the same in all of them. When it starts to differ, the other states
+// get what it was when you came to this one; when it stops, all get what it is here.
+export function splitState(at, id, k, on, from) {
+  const n = at.g.nodes[id], d = n && def(at, id);
+  if (at.locked || !glides(n) || !canState(d).includes(k) || differs(n, k) === !!on) return false;
+  const i = from ?? nearest(n), v = (differs(n, k) ? n.states[i].params[k] : n.params[k]) ?? d.params[k].v;
+  if (on) n.states.forEach((s, j) => { s.params[k] = structuredClone(j !== i && n.was && k in n.was ? n.was[k] ?? d.params[k].v : v); });
+  else { for (const s of n.states) delete s.params[k]; n.params[k] = v; }
+  if (n.was) delete n.was[k];
+  return true;
+}
+
+// A wire into a parameter makes that parameter a port of its node.
+export function showPort(at, to) {
+  const n = at.g.nodes[to[0]], k = paramOf(def(at, to[0]), to[1]);
+  if (n && k && !n.ports?.includes(k)) (n.ports ||= []).push(k);
+}
+// Show a parameter as a port, or take the port (and its wire) away again. Null when that cannot be done,
+// else { wires }: did a wire come or go along?
+export function togglePort(at, id, k) {
+  const { g, owner } = at, n = g.nodes[id];
+  if (!n || at.locked || !portable(def(at, id)?.params?.[k])) return null;
+  if (!n.ports?.includes(k)) { (n.ports ||= []).push(k); return { wires: false }; }
+  n.ports = n.ports.filter((x) => x !== k);
+  if (!n.ports.length) delete n.ports;
+  const before = g.wires.length;
+  // The parameter of the subnet that only drove this one gives its keys back.
+  const w = g.wires.find((x) => x.to[0] === id && x.to[1] === PORT + k), src = w && g.nodes[w.from[0]];
+  if (src?.type === 'subin' && owner && g.wires.filter((x) => x.from[0] === w.from[0] && x.from[1] === w.from[1]).length === 1) moveMotion(owner, w.from[1], n, k);
+  g.wires = g.wires.filter((x) => !(x.to[0] === id && x.to[1] === PORT + k));
+  return { wires: g.wires.length !== before };
+}
+// A free place in front of a node, for what is going to feed it.
+function before(g, n) {
+  const x = n.x - NODE_WIDE - 70, below = Object.values(g.nodes).filter((o) => Math.abs(o.x - x) < NODE_WIDE).map((o) => o.y);
+  let y = n.y; while (below.some((b) => Math.abs(b - y) < 130)) y += 140;
+  return { x, y };
+}
+// The Drive of a slider becomes a Modulate node with a wire to that slider: the same numbers, now to be seen. Gives its id.
+// A wire that added to the slider as well goes on doing so, through a Math that adds the two up.
+export function openDrive(at, id, k) {
+  const { g } = at, n = g.nodes[id], d = driveOf(n, k);
+  if (!d || at.locked) return null;
+  const was = g.wires.find((w) => w.to[0] === id && w.to[1] === PORT + k && w.add);
+  let sum = null;
+  if (was) { sum = newId(g); g.nodes[sum] = { ...sumNode(), ...before(g, n), ports: ['value'] }; }
+  const made = newId(g);
+  g.nodes[made] = { ...asNode(d), ...before(g, sum ? g.nodes[sum] : n) };
+  if (d.source === 'value' && d.pick && g.nodes[d.pick[0]]) g.wires.push({ from: [...d.pick], to: [made, 'value'] });
+  g.wires = g.wires.filter((w) => !(w.to[0] === id && w.to[1] === PORT + k));
+  if (sum) g.wires.push({ from: was.from, to: [sum, SUM], ...(was.range ? { range: was.range } : {}), ...(was.delay ? { delay: was.delay } : {}) }, { from: [made, 'out'], to: [sum, 'a'] });
+  g.wires.push({ from: [sum || made, 'out'], to: [id, PORT + k], ...(d.add ? { add: true } : {}) });
+  showPort(at, [id, PORT + k]);
+  setDrive(n, k, null);
+  return made;
+}
+// The keys of a slider become a Keys node with a wire to that slider. Everything that made the slider move goes
+// along: what comes after the last key, a Drive, and a wire that added to it. Gives its id, or null when there are
+// no keys, or when the slider takes no wire (a colour, a choice, a number of a Text).
+export function pullKeys(at, id, k) {
+  const { g, library } = at, n = g.nodes[id], p = def(at, id)?.params?.[k], t = p && target(at.prefix, g, id, k, library);
+  if (!t || at.locked || !portable(p) || !trackOf(t.node, t.param) || n.type === 'keys') return null;
+  const made = newId(g), value = +(t.node.params?.[t.param] ?? p.v), { min, max } = limitsOf(p, (q) => t.node.params?.[q]);
+  g.nodes[made] = { type: 'keys', ...before(g, n), params: { value, ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) }, ranges: { value: [...(n.ranges?.[k] || p.soft || [min ?? 0, max ?? 1])] } };
+  if (library.keys.version > 1) g.nodes[made].version = library.keys.version;
+  moveMotion(t.node, t.param, g.nodes[made], 'value');
+  const was = g.wires.find((w) => w.to[0] === id && w.to[1] === PORT + k);
+  if (was) {
+    g.wires = g.wires.filter((w) => w !== was);
+    if (was.add) { g.wires.push({ ...was, to: [made, PORT + 'value'] }); showPort(at, [made, PORT + 'value']); }
+  }
+  g.wires.push({ from: [made, 'out'], to: [id, PORT + k] });
+  showPort(at, [id, PORT + k]);
+  return made;
+}
+
+// ---------------------------------------------------------------- the Conductor (conductor.js)
+const channelOf = (n, name) => channelsOf(n).find((c) => c.name === name);
+const channelWord = (n, text, not) => safeName(text, [...NOT_A_NAME, ...channelsOf(n).map((c) => c.name).filter((x) => x !== not)], 'channel');
+// A new channel of a Conductor: { name, v, min, max, soft, step, help }. Gives its name, or null.
+export function addChannel(at, id, { name = 'channel', ...more } = {}) {
+  const n = at.g.nodes[id];
+  if (at.locked || n?.type !== 'conductor' || channelsOf(n).length >= MOST_CHANNELS) return null;
+  const c = newChannel(channelWord(n, name), more);
+  (n.channels ||= []).push(c);
+  return c.name;
+}
+// Change a channel: patch { name, v, min, max, soft, help }, or null to take it away with its wires. A new name goes into
+// every wire and every Drive that used the old one. False when there is none.
+export function setChannel(at, id, name, patch) {
+  const { g } = at, n = g.nodes[id], c = n?.type === 'conductor' && channelOf(n, name);
+  if (!c || at.locked) return false;
+  const mine = (w) => w.from[0] === id && w.from[1] === name || w.to[0] === id && w.to[1] === PORT + name;
+  const heard = Object.values(g.nodes).flatMap((o) => Object.values(o.drives || {})).filter((d) => d.pick?.[0] === id && d.pick[1] === name);
+  if (patch === null) {
+    n.channels = n.channels.filter((x) => x !== c);
+    g.wires = g.wires.filter((w) => !mine(w));
+    for (const d of heard) delete d.pick;
+    moveMotion(n, name, null);
+    for (const o of [n.params, n.ranges, n.was, ...(n.states || []).map((s) => s.params)]) if (o) delete o[name];
+    if (n.ports) { n.ports = n.ports.filter((k) => k !== name); if (!n.ports.length) delete n.ports; }
+    return true;
+  }
+  const { name: to, ...rest } = patch;
+  for (const [k, v] of Object.entries(rest)) if (v === undefined || v === '') delete c[k]; else c[k] = v;
+  if (c.min > c.max) [c.min, c.max] = [c.max, c.min];
+  const next = to === undefined ? name : channelWord(n, to, name);
+  if (next === name) return true;
+  for (const w of g.wires.filter(mine)) { if (w.from[0] === id) w.from = [id, next]; else w.to = [id, PORT + next]; }
+  for (const d of heard) d.pick = [id, next];
+  moveMotion(n, name, n, next);
+  for (const o of [n.params, n.ranges, n.was, ...(n.states || []).map((s) => s.params)]) if (o && name in o) { o[next] = o[name]; delete o[name]; }
+  if (n.ports) n.ports = n.ports.map((k) => (k === name ? next : k));
+  c.name = next;
+  return true;
+}
+// One place up (-1) or down (1).
+export function moveChannel(at, id, name, step) {
+  const list = at.g.nodes[id]?.channels, i = list?.findIndex((c) => c.name === name) ?? -1;
+  if (at.locked || i < 0 || !list[i + step]) return false;
+  [list[i], list[i + step]] = [list[i + step], list[i]];
+  return true;
+}
+// A slider goes to a Conductor: what moves it (its keys, its Drive, a wire that adds) or else the number itself becomes a
+// channel, with a wire back, and the picture stays as it was. to: which Conductor; left out: the first of this level, or
+// a new one. Keys alone, or a Drive alone, become a movement between 0 and 1 with their numbers on the wire, so that the
+// channel can go to other sliders too. Gives { id, name }, or null when the slider takes no wire or has one already.
+export function canConduct(at, id, k) {
+  const { g, library } = at, n = g.nodes[id], p = def(at, id)?.params?.[k], t = p && target(at.prefix, g, id, k, library);
+  return !!t && !at.locked && portable(p) && n.type !== 'conductor' && !(glides(t.node) && (k === STATE || differs(t.node, t.param))) && !g.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k && !w.add);
+}
+export function sendToConductor(at, id, k, to = null) {
+  if (!canConduct(at, id, k)) return null;
+  const { g, library, root, path } = at, n = g.nodes[id], p = def(at, id).params[k], t = target(at.prefix, g, id, k, library), tempo = tempoAt(root, path);
+  let c = to ?? conductorIn(g);
+  if (c !== null && (g.nodes[c]?.type !== 'conductor' || channelsOf(g.nodes[c]).length >= MOST_CHANNELS)) return null;
+  if (c === null) { c = newId(g); g.nodes[c] = { type: 'conductor', ...before(g, n), params: {}, channels: [] }; if (tempo !== tempoOf(g.nodes[c])) g.nodes[c].params.tempo = tempo; }
+  const lead = g.nodes[c], was = g.wires.find((w) => w.to[0] === id && w.to[1] === PORT + k), value = +(t.node.params?.[t.param] ?? p.v);
+  const keys = trackOf(t.node, t.param), d = driveOf(t.node, t.param), { min, max } = limitsOf(p, (q) => t.node.params?.[q]);
+  let range = null, more = { v: p.v, min: min ?? 0, max: max ?? 1, soft: [...(n.ranges?.[k] || p.soft || [min ?? 0, max ?? 1])], ...(p.step ? { step: p.step } : {}) }, now = value;
+  if (d && !d.add && !was && shapeOf(d) !== 'expression') range = [+paramOfDrive(d, 'from'), +paramOfDrive(d, 'to')];
+  else if (keys && !d && !was) range = [Math.min(...keys.map((q) => q.v)), Math.max(...keys.map((q) => q.v))];
+  if (range && !(Math.abs(range[1] - range[0]) > 1e-9)) range = null;
+  const unit = (v) => (v - range[0]) / (range[1] - range[0]);
+  if (range) { const e = [min ?? range[0], max ?? range[1]].map(unit); more = { v: 0, min: Math.min(0, ...e), max: Math.max(1, ...e), soft: [0, 1] }; now = Math.min(more.max, Math.max(more.min, unit(value))); }
+  const name = addChannel(at, c, { name: p.label || k, ...more });
+  moveMotion(t.node, t.param, lead, name);
+  if (d) setDrive(lead, name, { ...inSeconds(d, tempo), ...(inBeats(d) && tempo === tempoOf(lead) ? { tempo: 'beats', beats: paramOfDrive(d, 'beats') } : {}), ...(range ? { from: 0, to: 1 } : {}) });
+  else if (range) lead.keys[name] = keys.map((q) => ({ ...q, v: unit(q.v) }));
+  (lead.params ||= {})[name] = now;
+  if (was) { g.wires = g.wires.filter((w) => w !== was); g.wires.push({ ...was, to: [c, PORT + name] }); showPort(at, [c, PORT + name]); }
+  g.wires.push({ from: [c, name], to: [id, PORT + k], ...(range && (range[0] !== 0 || range[1] !== 1) ? { range } : {}) });
+  showPort(at, [id, PORT + k]);
+  return { id: c, name };
+}
+// The channels of a Conductor become the nodes they stand for: keys a Keys, a Drive a Modulate, a number a Value. Their
+// wires stay as they are. The Conductor goes, unless something still counts in its beats. Gives the new ids, or null.
+export function openConductor(at, id) {
+  const { g, root, path, library } = at, n = g.nodes[id];
+  if (at.locked || n?.type !== 'conductor' || !channelsOf(n).length || glides(n)) return null;
+  const tempo = tempoOf(n), leads = conductorIn(g) === id, time = g.wires.find((w) => w.to[0] === id && w.to[1] === 'time'), ids = [];
+  for (const [i, c] of [...channelsOf(n)].entries()) {
+    const keys = trackOf(n, c.name), own = driveOf(n, c.name), d = own && (leads ? own : inSeconds(own, tempo)), into = g.wires.find((w) => w.to[0] === id && w.to[1] === PORT + c.name), made = newId(g), value = +(n.params?.[c.name] ?? c.v);
+    const asleep = !!n.mute?.[c.name], alone = d && !d.add && !keys && !into && !asleep, place = { x: n.x, y: n.y + i * 170, name: c.name };
+    if (alone) {
+      g.nodes[made] = { ...asNode(d), ...place };
+      if (d.source === 'value' && d.pick && g.nodes[d.pick[0]]) g.wires.push({ from: [...d.pick], to: [made, 'value'] });
+    } else {
+      g.nodes[made] = { type: keys ? 'keys' : 'value', ...place, params: { value, ...(keys ? { min: c.min, max: c.max } : {}) }, ranges: { value: [...(c.soft || [c.min, c.max])] } };
+      const was = library[g.nodes[made].type].version; if (was > 1) g.nodes[made].version = was;
+      moveMotion(n, c.name, g.nodes[made], 'value');
+      if (d) setDrive(g.nodes[made], 'value', d);
+      if (into) { g.wires.push({ ...into, to: [made, PORT + 'value'] }); showPort(at, [made, PORT + 'value']); }
+      if (keys && time) g.wires.push({ from: [...time.from], to: [made, 'time'] });
+    }
+    for (const w of g.wires) if (w.from[0] === id && w.from[1] === c.name) w.from = [made, 'out'];
+    for (const o of Object.values(g.nodes)) for (const q of Object.values(o.drives || {})) if (q.pick?.[0] === id && q.pick[1] === c.name) q.pick = [made, 'out'];
+    ids.push(made);
+  }
+  g.wires = g.wires.filter((w) => w.to[0] !== id && w.from[0] !== id);
+  n.channels = []; n.params = Object.fromEntries(Object.entries(n.params || {}).filter(([k]) => k === 'tempo' || k === 'bar'));
+  for (const k of ['keys', 'drives', 'mute', 'after', 'ranges', 'ports']) delete n[k];
+  const counts = (level) => Object.values(level?.nodes || {}).some((o) => (o.type === 'modulate' && inBeats(o.params)) || Object.values(o.drives || {}).some(inBeats) || counts(o.graph));
+  if (!(leads && counts(g))) delete g.nodes[id]; else n.y -= 170;
+  return ids;
+}
+
+// ---------------------------------------------------------------- frames and notes
+// What you write beside the nodes: a frame (a coloured box with a title around some of them) or a note (a piece
+// of paper with text). They belong to a level, in g.notes, and the compiler never looks at them:
+//
+//   g.notes = { f1: { kind: 'frame', x, y, w, h, text: 'Light', colour: 'blue' },
+//               t1: { kind: 'note', x, y, w, h, text: 'why this works', colour: 'yellow' } }
+//
+// What lies in a frame is in it: nothing is written down on either side, so dragging a node out takes it out.
+// tall(id) is the height of a node as it is drawn. A graph without any has no "notes" at all.
+export const NOTE_COLOURS = ['grey', 'red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+export const NOTE_MIN = { frame: [120, 70], note: [90, 50] };
+const EDGE = 24, TITLE = 34; // the room a frame keeps around its nodes, and above them for the title
+const TALL = () => 120;
+
+// A new frame or note; gives its id, or null on a level that is locked.
+export function addNote(at, kind, { x = 0, y = 0, w, h, text = '', colour } = {}) {
+  const { g } = at, min = NOTE_MIN[kind];
+  if (at.locked || !min) return null;
+  const letter = kind === 'frame' ? 'f' : 't';
+  let i = 1; while (g.notes?.[letter + i]) i++;
+  (g.notes ||= {})[letter + i] = { kind, x: Math.round(x), y: Math.round(y), w: Math.round(Math.max(min[0], w ?? (kind === 'frame' ? 420 : 200))), h: Math.round(Math.max(min[1], h ?? (kind === 'frame' ? 260 : 110))),
+    text, colour: NOTE_COLOURS.includes(colour) ? colour : kind === 'frame' ? 'blue' : 'yellow' };
+  return letter + i;
+}
+// The box around some nodes and notes of this level, [x0, y0, x1, y1], or null for none.
+export function boxOf(at, ids, notes = [], tall = TALL) {
+  const all = [...ids.filter((id) => at.g.nodes[id]).map((id) => { const n = at.g.nodes[id]; return [n.x, n.y, n.x + NODE_WIDE, n.y + tall(id)]; }),
+    ...notes.filter((id) => at.g.notes?.[id]).map((id) => { const n = at.g.notes[id]; return [n.x, n.y, n.x + n.w, n.y + n.h]; })];
+  return all.length ? [0, 1, 2, 3].map((k) => Math[k < 2 ? 'min' : 'max'](...all.map((b) => b[k]))) : null;
+}
+// A frame around some nodes (and notes); gives its id.
+export function frameAround(at, ids, { notes = [], tall, ...rest } = {}) {
+  const b = boxOf(at, ids, notes, tall);
+  return b && addNote(at, 'frame', { ...rest, x: b[0] - EDGE, y: b[1] - TITLE, w: b[2] - b[0] + 2 * EDGE, h: b[3] - b[1] + TITLE + EDGE });
+}
+// Give a frame the place and size that go around these nodes and notes.
+export function fitFrame(at, id, ids, notes = [], tall = TALL) {
+  const b = boxOf(at, ids, notes, tall);
+  return !!b && setNote(at, id, { x: b[0] - EDGE, y: b[1] - TITLE, w: b[2] - b[0] + 2 * EDGE, h: b[3] - b[1] + TITLE + EDGE });
+}
+// What is in a frame, as { nodes, notes }: the nodes with their middle in it, and the notes and smaller frames that lie in it whole.
+export function inFrame(at, id, tall = TALL) {
+  const { g } = at, f = g.notes?.[id];
+  if (f?.kind !== 'frame') return { nodes: [], notes: [] };
+  const has = (x, y) => x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h;
+  return {
+    nodes: Object.keys(g.nodes).filter((k) => has(g.nodes[k].x + NODE_WIDE / 2, g.nodes[k].y + tall(k) / 2)),
+    notes: Object.keys(g.notes).filter((k) => { const n = g.notes[k]; return k !== id && has(n.x, n.y) && has(n.x + n.w, n.y + n.h) && (n.w !== f.w || n.h !== f.h); }),
+  };
+}
+// Change one: { x, y, w, h, text, colour }. False when it is not there, or not a colour there is.
+export function setNote(at, id, patch) {
+  const n = at.g.notes?.[id];
+  if (!n || at.locked || (patch.colour !== undefined && !NOTE_COLOURS.includes(patch.colour))) return false;
+  for (const k of ['x', 'y', 'w', 'h']) if (Number.isFinite(patch[k])) n[k] = Math.round(k === 'w' || k === 'h' ? Math.max(NOTE_MIN[n.kind][k === 'w' ? 0 : 1], patch[k]) : patch[k]);
+  if (patch.text !== undefined) n.text = String(patch.text);
+  if (patch.colour !== undefined) n.colour = patch.colour;
+  return true;
+}
+// Move a frame with everything in it, or a note.
+export function moveNote(at, id, dx, dy, tall) {
+  if (!at.g.notes?.[id] || at.locked) return false;
+  const { nodes, notes } = inFrame(at, id, tall);
+  for (const n of [...nodes.map((k) => at.g.nodes[k]), ...[id, ...notes].map((k) => at.g.notes[k])]) { n.x = Math.round(n.x + dx); n.y = Math.round(n.y + dy); }
+  return true;
+}
+// Take frames and notes away; the nodes in a frame stay. Says whether there was anything to do.
+export function removeNotes(at, ids) {
+  const { g } = at, some = ids.filter((id) => g.notes?.[id]);
+  if (at.locked || !some.length) return false;
+  for (const id of some) delete g.notes[id];
+  if (!Object.keys(g.notes).length) delete g.notes;
+  return true;
+}
+
+// ---------------------------------------------------------------- what is shown
+// The camera of the project: every Render Points without a camera of its own looks through it,
+// whatever node is shown, and in a render too. No id is the choice to look straight from the front.
+export function setCamera(at, id) {
+  const { root, library } = at;
+  root.camera = id ? pathOf(at, id) : '';
+  const vp = String(root.view || '').split(PATH), shown = root.view && levelAt(root, vp.slice(0, -1), library)?.g.nodes?.[vp[vp.length - 1]];
+  if (isCam(shown?.type)) { delete root.view; delete root.viewOut; } // the camera that was looked through with the display flag lets go
+}
+// A graph with a camera and no choice made yet (an older one, or a camera that was pasted in): choose one, by
+// preference a camera that is wired to nothing, so taking a camera out of the flow keeps you looking through it.
+export function adoptCamera(at) {
+  const { g, root } = at;
+  if (root.camera !== undefined || at.locked) return;
+  const cams = Object.keys(g.nodes).filter((k) => isCam(g.nodes[k].type));
+  if (cams.length) root.camera = pathOf(at, cams.find((k) => !g.wires.some((w) => w.from[0] === k)) || cams[0]);
+}
+// The display flag: show this node (with "out" one output of a node that has several). On the node that has it
+// already, or without an id, it goes back to the Output. On an Output it makes that one the Output that is shown
+// (graph.output; the first needs no name). False for a lamp, which is no picture.
+export function setView(at, id, out) {
+  const { g, root } = at, me = id && pathOf(at, id), d = id && def(at, id);
+  if (id && out !== undefined) {
+    if (root.view === me && root.viewOut === out) return setView(at, null);
+    root.view = me; root.viewOut = out;
+    return true;
+  }
+  if (id && isCam(g.nodes[id]?.type)) {
+    // On a camera: look through that one, whatever is wired into a Render Points (the Output stays what you
+    // see). Once more, or the flag on another node, and every Render Points has its own camera again.
+    if (root.view === me) delete root.view; else { root.view = me; root.camera = me; }
+    delete root.viewOut;
+    return true;
+  }
+  if (id && d?.outs?.[d.out[0]]?.type === 'light') return false;
+  if (id && d?.sink && !at.path.length) { if (id === Object.keys(g.nodes).find((k) => def(at, k)?.sink)) delete root.output; else root.output = id; }
+  if (!id || d?.sink || (root.view === me && !root.viewOut)) delete root.view; else root.view = me;
+  delete root.viewOut;
+  return true;
+}
+
+// ---------------------------------------------------------------- subnets
+// The names the Input of this level has given away: its ports, its knobs, and the refs of the subnet.
+function endNames(at) {
+  const { inn } = ends(at.g);
+  return [STATE, ...(inn?.ports || []).map((p) => p.name), ...(inn?.knobs || []).map((k) => k.name), ...(keeper(at)?.refs || []).map((r) => r.name)];
+}
+// Who holds the references of this level: the subnet around it, or at the top of a comp its Input node (what a comp
+// puts outside besides numbers: a colour, a text, a choice, which every Comp node sets for itself).
+function keeper(at) { return at.owner || ends(at.g).inn || null; }
+// Every node of the library on the way to this level becomes a subnet of your own, with the graph the library
+// gave it. Nothing changes in the picture (the nodes inside keep their names), and what the library does to that
+// node later no longer reaches your copy. Gives the level again, now open, or null when it was open already.
+export function makeEditable(at) {
+  const { root, path, library } = at;
+  if (!at.locked) return null;
+  let g = root;
+  for (const id of path) {
+    const n = g.nodes[id], d = library[n.type];
+    if (n.type !== 'subnet' && d?.inside) {
+      const presets = structuredClone(d.presets);
+      Object.assign(n, { from: n.type, type: 'subnet', title: d.title, help: d.help, graph: JSON.parse(JSON.stringify(insideOf(n, library))), ...(n.type === 'modulate' ? { params: { ...n.params, every: everyOf(n.params, root.duration, tempoAt(root, path.slice(0, path.indexOf(id)))) } } : {}) });
+      const { inn } = ends(n.graph);
+      if (inn && presets) inn.presets = presets;
+    }
+    g = insideOf(n, library);
+  }
+  return levelOf(root, path, library);
+}
+// Fold nodes into a subnet; gives its id. Every wire that left the selection becomes a port: one input for each
+// thing that came in, one output for each thing that went out. tall(id) is the height of a node as it is drawn.
+// notes: the frames and notes that go along.
+export function collapse(at, some, tall = TALL, notes = []) {
+  const { g, root, owner, library } = at;
+  const ids = some.filter((id) => def(at, id) && !def(at, id).sink && !isEnd(g.nodes[id]));
+  if (!ids.length || at.locked) return null;
+  // A block stays whole: a Begin takes its End along, and an End its Begin.
+  for (const [id, n] of Object.entries(g.nodes)) if (n.block && (ids.includes(id) !== ids.includes(n.block))) { for (const x of [id, n.block]) if (!ids.includes(x) && g.nodes[x]) ids.push(x); }
+  const inside = new Set(ids), sub = newId(g);
+  const xs = ids.map((id) => g.nodes[id].x), ys = ids.map((id) => g.nodes[id].y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys.map((y, i) => y + tall(ids[i])));
+  const inner = { nodes: {}, wires: [] };
+  for (const id of ids) { inner.nodes[id] = g.nodes[id]; delete g.nodes[id]; }
+  const along = notes.filter((id) => g.notes?.[id]);
+  if (along.length) { inner.notes = Object.fromEntries(along.map((id) => [id, g.notes[id]])); removeNotes(at, along); }
+  const iid = newId(inner); inner.nodes[iid] = { type: 'subin', x: x0 - (NODE_WIDE + 90), y: y0, ports: [], knobs: [] };
+  const oid = newId(inner); inner.nodes[oid] = { type: 'subout', x: x1 + NODE_WIDE + 90, y: y0, ports: [] };
+  const ins = new Map(), outs = new Map(), keep = [];
+  for (const w of g.wires) {
+    const a = inside.has(w.from[0]), b = inside.has(w.to[0]);
+    if (a && b) inner.wires.push(w);
+    else if (b) {
+      // Comes in: one port for every source, named after the first input it feeds.
+      const key = w.from.join('.');
+      if (!ins.has(key)) { const name = safeName(w.to[1].startsWith(PORT) ? w.to[1].slice(PORT.length) : w.to[1], [...ins.values()], 'in'); ins.set(key, name); inner.nodes[iid].ports.push({ name }); keep.push({ from: w.from, to: [sub, name] }); }
+      inner.wires.push({ ...w, from: [iid, ins.get(key)] }); // with its range and its delay
+    } else if (a) {
+      const key = w.from.join('.');
+      if (!outs.has(key)) { const name = safeName(w.from[1], [...outs.values()], 'out'); outs.set(key, name); inner.nodes[oid].ports.push({ name }); inner.wires.push({ from: w.from, to: [oid, name] }); }
+      keep.push({ ...w, from: [sub, outs.get(key)] });
+    } else keep.push(w);
+  }
+  // Nothing went out: the last node of the selection is what the subnet gives.
+  if (!outs.size) {
+    const of = (id) => defOf(inner.nodes[id], library), last = ids.filter((id) => of(id)?.out.length).sort((p, q) => inner.nodes[q].x - inner.nodes[p].x)[0];
+    if (last) { inner.nodes[oid].ports.push({ name: 'out' }); inner.wires.push({ from: [last, of(last).out[0]], to: [oid, 'out'] }); }
+  }
+  g.wires = keep;
+  g.nodes[sub] = { type: 'subnet', title: 'Subnet', x: Math.round((x0 + x1) / 2), y: Math.round((y0 + y1) / 2 - 40), params: {}, graph: inner };
+  // The display flag was on one of them: it is inside now.
+  if (root.view) for (const id of ids) {
+    const was = pathOf(at, id);
+    if (root.view === was) root.view = pathOf(at, sub) + PATH + id;
+    else if (String(root.view).startsWith(was + PATH)) root.view = pathOf(at, sub) + PATH + id + String(root.view).slice(was.length);
+  }
+  if (owner?.refs) owner.refs = owner.refs.filter((r) => !inside.has(r.node));
+  if (!owner && keeper(at)?.refs) { const top = keeper(at); top.refs = top.refs.filter((r) => !inside.has(r.node)); if (!top.refs.length) delete top.refs; }
+  return sub;
+}
+// Change a port or a knob of one of the two end nodes of this level: patch { name, help, min, … }, or null to take
+// it away. A new name goes into every wire that used the old one, here and one level up. False when there is none.
+export function endPort(at, id, name, patch) {
+  const { g, root, path, owner, library } = at;
+  const n = g.nodes[id], up = levelAt(root, path.slice(0, -1), library)?.g, me = path[path.length - 1];
+  if (!isEnd(n) || at.locked) return false;
+  const it = [...(n.ports || []), ...(n.knobs || [])].find((p) => p.name === name);
+  if (!it) return false;
+  if (patch === null) {
+    // Take it away, with its wires on both sides.
+    if (n.ports) n.ports = n.ports.filter((p) => p !== it);
+    if (n.knobs) n.knobs = n.knobs.filter((p) => p !== it);
+    if (n.type === 'subin') renamePanel(n, name, null);
+    g.wires = g.wires.filter((w) => !(w.from[0] === id && w.from[1] === name) && !(w.to[0] === id && w.to[1] === name));
+    if (up) up.wires = up.wires.filter((w) => !(n.type === 'subin' ? w.to[0] === me && (w.to[1] === name || w.to[1] === PORT + name) : w.from[0] === me && w.from[1] === name));
+    if (owner?.params) delete owner.params[name];
+    for (const s of owner?.states || []) delete s.params[name];
+    if (owner) moveMotion(owner, name, null);
+    if (owner?.ports) owner.ports = owner.ports.filter((k) => k !== name);
+    return true;
+  }
+  const { name: to, ...rest } = patch;
+  Object.assign(it, rest);
+  for (const [k, v] of Object.entries(rest)) if (v === undefined || v === '') delete it[k];
+  if (to !== undefined && to !== name) {
+    const taken = n.type === 'subin' ? endNames(at) : (n.ports || []).map((p) => p.name);
+    const next = safeName(to, taken.filter((t) => t !== name), n.type === 'subin' ? 'in' : 'out');
+    it.name = next;
+    if (n.type === 'subin') renamePanel(n, name, next);
+    for (const w of g.wires) { if (w.from[0] === id && w.from[1] === name) w.from[1] = next; if (w.to[0] === id && w.to[1] === name) w.to[1] = next; }
+    if (up) for (const w of up.wires) {
+      if (n.type === 'subin' && w.to[0] === me && w.to[1] === name) w.to[1] = next;
+      if (n.type === 'subin' && w.to[0] === me && w.to[1] === PORT + name) w.to[1] = PORT + next;
+      if (n.type === 'subout' && w.from[0] === me && w.from[1] === name) w.from[1] = next;
+    }
+    if (owner?.params && name in owner.params) { owner.params[next] = owner.params[name]; delete owner.params[name]; }
+    if (owner) moveMotion(owner, name, owner, next);
+    for (const p of [...(owner?.states || []).map((s) => s.params), owner?.was || {}]) if (name in p) { p[next] = p[name]; delete p[name]; }
+    if (owner?.ports) owner.ports = owner.ports.map((k) => (k === name ? next : k));
+  }
+  return true;
+}
+// ---------------------------------------------------------------- the panel of a subnet
+// What the subnet around this level shows as parameters, from top to bottom: [{ name, tab, help, knob }]. First what
+// has no section (the main parameters), then section by section. knob: a number; else it is a ref.
+export function panelOf(at) {
+  if (at.owner?.type !== 'subnet') return [];
+  const all = Object.entries(defOf({ ...at.owner, states: undefined }, at.library).params).map(([name, p]) => ({ name, tab: p.tab || '', help: p.help || '', knob: !!p.knob }));
+  return ['', ...new Set(all.map((p) => p.tab).filter(Boolean))].flatMap((tab) => all.filter((p) => p.tab === tab));
+}
+// A name that changed or went (to: null), in the order and in the presets.
+function renamePanel(inn, name, to) {
+  if (inn.order) inn.order = inn.order.flatMap((k) => (k === name ? (to ? [to] : []) : [k]));
+  for (const s of inn.presets || []) if (name in s.params) { if (to) s.params[to] = s.params[name]; delete s.params[name]; }
+}
+const shownAs = (at, name) => ends(at.g).inn?.knobs?.find((k) => k.name === name) || at.owner?.refs?.find((r) => r.name === name);
+// Change how a parameter stands in that panel: { tab, help }. An empty tab puts it on top, with the main parameters.
+// name: another name, for a ref (a knob is a port as well: endPort).
+export function setShown(at, name, { tab, help, name: to }) {
+  const it = !at.locked && shownAs(at, name);
+  if (!it) return false;
+  const ref = !!it.param;
+  if (tab !== undefined) { if (tab || ref) it.tab = tab; else delete it.tab; } // a ref without one has the section of the parameter inside
+  if (help !== undefined) { if (help) it.help = help; else delete it.help; }
+  if (ref && to !== undefined && to !== name) {
+    it.name = safeName(to, endNames(at).filter((k) => k !== name), 'value');
+    const { inn } = ends(at.g);
+    if (inn) renamePanel(inn, name, it.name);
+  }
+  return true;
+}
+// One place up (-1) or down (1). Within its section; the first or the last of a section takes the whole section past
+// the next one. The main parameters stay on top.
+export function moveShown(at, name, step) {
+  const { inn } = ends(at.g), list = panelOf(at), me = list.find((p) => p.name === name);
+  if (!inn || !me || at.locked) return false;
+  const tabs = [...new Set(list.map((p) => p.tab))], groups = tabs.map((t) => list.filter((p) => p.tab === t));
+  const g = tabs.indexOf(me.tab), mine = groups[g], i = mine.indexOf(me);
+  if (mine[i + step]) [mine[i], mine[i + step]] = [mine[i + step], mine[i]];
+  else if (me.tab && groups[g + step] && tabs[g + step]) [groups[g], groups[g + step]] = [groups[g + step], groups[g]];
+  else return false;
+  inn.order = groups.flat().map((p) => p.name);
+  return true;
+}
+// Keep how a subnet of your own stands now as a preset that comes with it. now: { param: number } for what is not
+// the number written in the node (keys). The same name again writes over it. Gives the name.
+export function savePreset(at, id, name, now = {}) {
+  const n = at.g.nodes[id], inn = n?.type === 'subnet' && ends(n.graph).inn, d = inn && def(at, id);
+  if (!inn || at.locked || !presetable(d).length) return null;
+  const list = (inn.presets ||= []);
+  name = String(name ?? '').trim();
+  if (!name) { let i = list.length + 1; while (list.some((s) => s.name === 'Preset ' + i)) i++; name = 'Preset ' + i; }
+  const params = Object.fromEntries(presetable(d).map((k) => [k, structuredClone(now[k] ?? (d.params[k].ref ? d.params[k].v : n.params?.[k] ?? d.params[k].v))]));
+  const old = list.find((s) => s.name === name);
+  if (old) old.params = params; else list.push({ name, params });
+  return name;
+}
+// Another name for a preset of the subnet with this inside, or null to take it away.
+export function setPreset(at, name, to) {
+  const { inn } = ends(at.g), it = inn?.presets?.find((s) => s.name === name);
+  if (!it || at.locked) return false;
+  if (to === null) { inn.presets = inn.presets.filter((s) => s !== it); if (!inn.presets.length) delete inn.presets; return true; }
+  to = String(to).trim();
+  if (!to || inn.presets.some((s) => s !== it && s.name === to)) return false;
+  it.name = to;
+  return true;
+}
+// Show a parameter of a node on the subnet this level is the inside of, or take it in again. A number goes out as
+// a knob of the Input with a wire to the parameter (so one knob can drive more of them); anything else (a colour,
+// a choice, text, code) cannot travel over a wire and goes out as a reference. Gives what togglePort gives.
+export function promote(at, id, k) {
+  const { g, owner } = at, n = g.nodes[id], p = def(at, id)?.params?.[k];
+  if (!n || !p || at.locked) return null; // (without a subnet around it: the top level of a comp, whose knobs every Comp node sets for itself)
+  let { iid } = ends(g);
+  if (!iid && (portable(p) || !owner)) {
+    const ns = Object.keys(g.nodes).filter((x) => def(at, x)).map((x) => g.nodes[x]);
+    iid = newId(g);
+    g.nodes[iid] = { type: 'subin', x: Math.min(...ns.map((o) => o.x)) - (NODE_WIDE + 90), y: Math.min(...ns.map((o) => o.y)), ports: [], knobs: [] };
+  }
+  if (portable(p)) {
+    if (g.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k)) return togglePort(at, id, k); // it was out: back in
+    connect(at, [iid, PLUS], [id, PORT + k]);
+    return { wires: true };
+  }
+  const keep = owner || g.nodes[iid], had = (keep.refs || []).find((r) => r.node === id && r.param === k);
+  if (had) { keep.refs = keep.refs.filter((r) => r !== had); const { inn } = ends(g); if (inn) renamePanel(inn, had.name, null); }
+  else (keep.refs ||= []).push({ name: safeName(k, endNames(at), 'value'), node: id, param: k });
+  if (!keep.refs.length) delete keep.refs;
+  return { wires: false };
+}
+// Is a parameter of a node of this level shown on the subnet around it?
+export const promoted = (at, id, k) => (keeper(at)?.refs || []).some((r) => r.node === id && r.param === k) ||
+  (at.g.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k && at.g.nodes[w.from[0]]?.type === 'subin' && at.g.nodes[w.from[0]].knobs?.some((x) => x.name === w.from[1])));
+
+// ---------------------------------------------------------------- checking
+// What is wrong with a graph, without building it: [{ path, id, message }], with path the subnets on the way and
+// id the node (null for the graph as a whole). [] when it found nothing. The compiler still has the last word: a
+// kernel of your own, a loop and a limit of the GPU only show there. Reads the graph and leaves it as it is.
+export function validate(root, library) {
+  const found = [];
+  (function level(path) {
+    const g = path.length ? levelAt(root, path, library)?.g : root, nodes = g?.nodes || {}, wires = g?.wires || [];
+    const say = (id, message) => found.push({ path, id, message });
+    if (!path.length && !sinkOf(root, library)) say(null, 'the graph has no Output node');
+    for (const [id, n] of Object.entries(nodes)) {
+      const d = defOf(n, library);
+      if (!d) { say(id, `there is no node of type "${n.type}"${meant(n.type, Object.keys(library).filter((t) => !library[t].hidden)).replace(/ \(it has.*/, '')}`); continue; }
+      if ((n.version || 1) > (d.version || 1)) say(id, `${d.title} is of version ${n.version}, and this library knows version ${d.version || 1}`);
+      for (const [k, v] of Object.entries(n.params || {})) {
+        const p = d.params[k];
+        if (p?.choice && !p.choice.map(String).includes(String(v))) say(id, `${d.title}: "${k}" cannot be "${v}" (choose ${p.choice.join(', ')})`);
+        else if (p && typeof p.v === 'number' && !p.choice && !Number.isFinite(+v)) say(id, `${d.title}: "${k}" has to be a number`);
+      }
+      if (n.states) {
+        const keep = canState(d), names = differing(n);
+        if (n.states.length > MOST_STATES) say(id, `${d.title}: at most ${MOST_STATES} states`);
+        for (const s of n.states) {
+          if (names.length !== Object.keys(s.params || {}).length || names.some((k) => !(k in s.params))) say(id, `${d.title}: state "${s.name}" does not hold the same sliders as the first`);
+          for (const [k, v] of Object.entries(s.params || {})) if (!keep.includes(k)) say(id, `${d.title}: "${k}" cannot be part of a state`); else if (typeof d.params[k].v === 'number' && !Number.isFinite(+v)) say(id, `${d.title}: "${k}" of state "${s.name}" has to be a number`);
+        }
+      }
+      if (n.type === 'keys' && n.keys?.value?.length > MOST_KEYS && wires.some((w) => w.to[0] === id && w.to[1] === 'time')) say(id, `${d.title}: at most ${MOST_KEYS} keys when a wire goes into "time"`);
+      if (n.type === 'conductor') {
+        const names = channelsOf(n).map((c) => c.name);
+        for (const c of channelsOf(n)) if (safeName(c.name) !== c.name || NOT_A_NAME.includes(c.name) || names.filter((x) => x === c.name).length > 1) say(id, `${d.title}: a channel cannot be called "${c.name}"`); else if (![c.v, c.min, c.max].every(Number.isFinite)) say(id, `${d.title}: channel "${c.name}" needs a default, a min and a max`);
+        if (names.length > MOST_CHANNELS) say(id, `${d.title}: at most ${MOST_CHANNELS} channels`);
+      }
+      if (d.begin && n.block && !defOf(nodes[n.block], library)?.end) say(id, `${d.title}: its end ("${n.block}") is not there`);
+      if (n.type === 'subnet') level([...path, id]);
+    }
+    for (const [id, n] of Object.entries(g?.notes || {})) {
+      if (!NOTE_MIN[n?.kind]) say(null, `note "${id}" is no frame and no note`);
+      else if (!['x', 'y', 'w', 'h'].every((k) => Number.isFinite(n[k]))) say(null, `${n.kind} "${id}" has no place or size`);
+      else if (!NOTE_COLOURS.includes(n.colour)) say(null, `${n.kind} "${id}" cannot be "${n.colour}" (choose ${NOTE_COLOURS.join(', ')})`);
+    }
+    // Is the type of what a node gives known at this level? Not behind a subnet or a port of one: that takes the flat graph.
+    const known = (id, seen = new Set()) => {
+      if (seen.has(id)) return true;
+      seen.add(id);
+      return !isEnd(nodes[id]) && !insideOf(nodes[id], library) && wires.every((w) => w.to[0] !== id || !nodes[w.from[0]] || known(w.from[0], seen));
+    };
+    const into = new Set(), types = inferTypes(g, library);
+    for (const w of wires) {
+      const [a, b] = [w.from[0], w.to[0]], da = defOf(nodes[a], library), db = defOf(nodes[b], library);
+      if (!nodes[a] || !nodes[b]) { say(nodes[b] ? b : nodes[a] ? a : null, `a wire (${w.from.join('.')} to ${w.to.join('.')}) hangs on a node that is not there`); continue; }
+      if (!da || !db) continue;
+      if (!da.out.includes(w.from[1])) say(a, `${da.title} has no output "${w.from[1]}"${meant(w.from[1], da.out)}`);
+      else if (!db.in.some((i) => i.name === w.to[1]) && !paramOf(db, w.to[1])) say(b, `${db.title} has no input "${w.to[1]}"${meant(w.to[1], [...db.in.map((i) => i.name), ...(w.to[1].startsWith(PORT) ? Object.keys(db.params).filter((k) => portable(db.params[k])).map((k) => PORT + k) : [])])}`);
+      else if (known(a) && !isEnd(nodes[b]) && !insideOf(nodes[b], library)) {
+        const from = types.out(...w.from).type, { type: to, takes } = types.wants(...w.to);
+        if (!fits(from, to, takes)) say(b, `${db.title}: "${w.to[1]}" ${to === 'any' ? 'does not take' : `asks for ${to}, not`} ${from}`);
+      }
+      if (w.delay !== undefined && !(w.delay >= 0 && w.delay <= DELAY_MOST)) say(b, `${db.title}: the delay of the wire into "${w.to[1]}" has to be 0 to ${DELAY_MOST} seconds`);
+      else if (w.delay && !paramOf(db, w.to[1])) say(b, `${db.title}: only a wire into a slider can have a delay, not one into "${w.to[1]}"`);
+      const key = w.to.join(' ');
+      if (into.has(key)) say(b, `${db.title}: two wires go into "${w.to[1]}"`);
+      into.add(key);
+    }
+  })([]);
+  return found;
+}

@@ -1,0 +1,1711 @@
+// bbops live studio — the node editor.
+//
+// A graph reads from left to right: inputs of a node on its left side,
+// outputs on its right. The habits are the ones node tools share:
+//
+//   drag the background, or the middle button     move the view
+//   wheel                                         zoom at the cursor
+//   Tab, double click or right click              add a node (type to search); with a node selected what
+//                                                 usually follows it is on top, and comes wired to it
+//   drag from a port to a port                    wire; near a port that fits a dashed line shows where it
+//                                                 will click in (Ctrl: no magnet); drop on nothing to add a node there
+//   drag a wire off an input                      unplug it
+//   drag a wire itself                            take the end nearest to the cursor to another port
+//   hold Y and drag across wires                  cut them
+//   Shift+Y                                       swap two wires of the selected node: a goes to b, b to a
+//   shake a node while dragging it                shake it loose: its wires go, and
+//                                                 what came in is passed on to what it fed
+//   drop a loose node on a wire                   put it in between
+//   T, or the small bar under the title           fold the picture of a node away
+//   click, Shift+click, Shift+drag                select (Esc or a click on nothing lets go)
+//   Delete                                        remove what is selected
+//   Ctrl+D, Ctrl+C, Ctrl+V                        duplicate, copy, paste
+//   R or V, or the blue flag, or double click     display that node on the canvas
+//   Q or B, or the yellow flag                    bypass: pass the first input on
+//   click a wire                                  inspect it: the numbers that run through it
+//   F                                             fit the graph in view
+//   L                                             tidy: lay the nodes out in columns
+//   Enter or I, or the arrow in its head          dive into a node that holds a graph
+//   U                                             back out, to the level above
+//   Ctrl+G                                        fold what is selected into a subnet
+//   G                                             a frame around what is selected (or an empty one); while a Camera is
+//                                                 displayed and no other node is selected, the floor grid (studio.js)
+//   O                                             the overview: the whole level as a small map; click or drag in it to go there
+//   N                                             a note; double click on a note or the title of a frame to write
+//
+// Frames and notes (graph.notes, see edit.js) are for the reader: the runtime never looks at them. A frame is
+// taken by its title or a corner, so the rest of it stays background to pan over, and what lies in it moves along.
+//
+// Flags, as in Houdini. Exactly one node has the display flag: the Output
+// unless you give it to another node. Any node can have the bypass flag.
+//
+// Every wire has a type, and shows it in its colour: mono light grey, vector
+// blue, color pink, a value thin and green. A port has the colour of what it
+// gives or asks for. Where a wire is converted to fit its input it carries a
+// small mark; click the mark to make that conversion a Convert node.
+//
+// A block is a Block Begin and its Block End (the Begin carries the id of the
+// End, node.block). They are added as a pair, and a frame is drawn around the
+// two and everything wired between them: that part runs on its own result.
+//
+// A node shows a small picture of what it makes (thumbs()). A wire shows
+// whether anything flows through it: dim when nothing on the way to the
+// displayed node uses it, solid when it carries a still picture, moving when
+// what it carries changes in time.
+//
+// Zoomed out, a node becomes a card with its name in large letters: ports, flags and signs go away until you
+// zoom in again, or have a wire in the hand. Over a node or a wire everything it reads and everything that reads
+// it lights up, and the rest dims. Over an output a small picture (or the number) of what it gives appears; the
+// display flag stays where it is.
+//
+// A subnet is a node that holds a graph (runtime/src/graph/subnet.js). The
+// editor shows one level at a time: the graph itself, or the inside of the
+// subnet the path leads to. Inside, an Input node on the left and an Output
+// node on the right carry the ports of the subnet; a wire from or to their "+"
+// makes a new port. Nothing is built again when you dive in or come out: the
+// display flag is one flag for the whole graph (graph.view is a path), and
+// what the editor shows of a level (types, pictures, what flows) it reads from
+// the flat graph the runtime runs, in which every node inside a subnet has the
+// path as a prefix of its name.
+//
+// The editor changes the graph object it was given and reports every change:
+// onChange({ rebuild }) with rebuild = true when the kernels have to be built
+// again (nodes, wires, flags) and false for a node that only moved.
+//
+// What an edit does to the graph is not here but in runtime/src/graph/edit.js, as functions on the plain
+// JSON that a script or an agent uses too. This file adds the mouse, the keys, the selection and the drawing.
+// New editing logic goes there.
+
+import { migrate, converts, PORT, portable, paramOf, sinkOf } from '../runtime/src/graph/types.js';
+import * as edit from '../runtime/src/graph/edit.js';
+import { iconOf } from './icons.js';
+import { fmt, paint } from './inspect.js';
+import { alive } from './points.js';
+import { after, before } from './follow.js';
+import { layout, placeChain, seen, usesSel, SEL } from '../runtime/src/graph/chain.js';
+import { catalogue, find } from '../runtime/src/graph/catalogue.js';
+import { trackOf } from '../runtime/src/graph/tracks.js';
+import { driveOf, isMuted } from '../runtime/src/graph/modulate.js';
+import { onClock } from '../runtime/src/graph/expr.js';
+import { defOf, insideOf, ends, flatten, flatOut, flatIds, levelAt, PATH, SEP } from '../runtime/src/graph/subnet.js';
+
+const { PLUS, isCam, isEnd, fits } = edit;
+const W = edit.NODE_WIDE, HEAD = 26, ROW = 20, PAD = 6, THUMB = 97, WAVE = 50;
+const FAR = 0.6, MID = 0.8; // below this zoom a node is a card with its name; below MID the smallest signs go
+// What a conversion on a wire does, in words.
+const CONVERSION = { 'color>mono': 'its brightness', 'vector>mono': 'its x', 'mono>vector': '(x, x)', 'vector>color': '(x, y, 0), opaque', 'color>vector': 'its red and green' };
+const conversion = (from, to) => CONVERSION[(from === 'value' ? 'mono' : from) + '>' + to] || 'converted';
+const SVG = 'http://www.w3.org/2000/svg';
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const calm = () => matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+export function createEditor(root, { library, onChange, onSelect, onDraw = () => {}, onWire = () => {}, onPath = () => {}, onPeek = () => {}, onWave = null, onLibrary = null, starts = () => [] }) {
+  // Is a Camera displayed, with nothing else selected that a frame could go around?
+  const cameraKey = () => edit.camShown(whole, library) && !picked.size && [...sel].every((id) => edit.isCam(graph.nodes[id]?.type));
+  let whole = { nodes: {}, wires: [] }; // the whole graph
+  let graph = whole;                    // the level that is shown: the graph, or the inside of a subnet
+  let path = [], prefix = '', owner = null, locked = false; // where that level is (see setLevel)
+  let here = edit.levelOf(whole, path, library); // the same as edit.js wants it
+  const views = [];                     // the view of every level above this one
+  let flat = whole, live = new Set(), flows = new Set(); // the graph as the runtime runs it, and what is live and what moves in it
+  const view = { x: 40, y: 30, k: 1 };
+  const sel = new Set();
+  const picked = new Set();             // the frames and notes that are selected: they go whenever the nodes are let go
+  sel.clear = () => { Set.prototype.clear.call(sel); picked.clear(); };
+  let editing = null;                   // the frame or note that is written in now
+  let wrong = [], wrongHere = new Map(); // what is wrong, as [{ path, id, flat, message }] (see flag), and node of this level -> what is wrong with it or inside it
+  let overRow = null; // the slider under a wire in the hand
+  let selWire = null, drag = null, mouse = { x: 0, y: 0 }, clipboard = null, idle = new Set(), moving = new Set();
+  let showThumbs = true, playing = true, cutting = false, lastClick = { id: null, at: 0 };
+  const pictures = new Map(); // node id -> the canvas with its small picture
+  let pictured = new Set();   // nodes the page sent a picture for
+  let loadCard = 0;           // what the picture takes on the video card in ms, when it is measured
+  let load = null;            // node id -> its share of the work (0..1) while the load is shown
+  let loadFlat = null;        // the same as the page gave it: by the names of the flat graph
+  let tiles = [];             // the names of the flat graph the page last sent a picture for
+  const typed = Object.values(library).some((d) => d.outs); // an older runtime knows no types
+  let types = null;           // the type of every wire, worked out at every draw
+
+  root.tabIndex = 0;
+  root.classList.add('graph');
+  const world = el('div', { className: 'world' });
+  const wires = document.createElementNS(SVG, 'svg');
+  wires.setAttribute('class', 'wires');
+  const layer = el('div', { className: 'nodes' });
+  const band = el('div', { className: 'band', hidden: true });
+  const menu = el('div', { className: 'addmenu', hidden: true });
+  const tip = el('div', { className: 'wiretip', hidden: true });
+  const back = el('div', { className: 'frames' }), paper = el('div', { className: 'papers' }); // frames lie behind the wires, notes before them
+  const ghosts = document.createElementNS(SVG, 'svg'); // a chain that is only proposed (see ghost)
+  ghosts.setAttribute('class', 'ghosts');
+  world.append(back, wires, paper, layer, ghosts);
+  const map = document.createElementNS(SVG, 'svg'); // the overview
+  map.setAttribute('class', 'minimap'); map.style.display = 'none';
+  let mapped = false, mapArea = null; // is it shown, and the part of the level that it shows: { x, y, k }
+  // Why a wire did not stay: a short word beside the mouse, for a few seconds.
+  const refusal = el('div', { className: 'wiretip refuse', hidden: true });
+  let refusalTimer = 0;
+  root.append(world, band, map, tip, refusal);
+  document.body.append(menu); // the palette lies above everything
+
+  const def = (id) => defOf(graph.nodes[id], library);
+  // The inputs of a node: its own, then the parameters that are shown as a
+  // port; on a Subnet Output a "+" that makes a new one.
+  const ins = (d, n) => {
+    const ks = (Array.isArray(n?.ports) && !isEnd(n) ? n.ports : []).filter((k) => portable(d.params?.[k]));
+    // Inputs that grow (Camera Blend, Math): the first few, and one more each time the last one shown is wired.
+    let base = d.in;
+    if (d.grow && n) {
+      const wired = new Set(graph.wires.filter((w) => graph.nodes[w.to[0]] === n).map((w) => w.to[1]));
+      const last = d.grow.names.reduce((a, name, i) => (wired.has(name) ? i : a), -1);
+      const hide = new Set(d.grow.names.slice(Math.max(d.grow.min, last + 2)));
+      base = d.in.filter((i) => !hide.has(i.name));
+    }
+    const list = ks.length ? [...base, ...ks.map((k) => ({ name: PORT + k, param: k, type: 'value', help: `drives the parameter "${k}"` + (d.params[k].help ? ': ' + d.params[k].help : '') + '\nOf a field it takes the number at the middle of the canvas.' }))] : base;
+    return n?.type === 'subout' && !locked ? [...list, { name: PLUS, type: 'any', plus: true, help: 'Drop a wire here: it becomes a new output of the subnet' }] : list;
+  };
+  // The outputs of a node; on a Subnet Input a "+" that makes a new one.
+  // (outputs that go with inputs that grow, such as the ages of a Scenes: as many as there are wired inputs)
+  const outs = (d, n) => {
+    if (d.grow?.outs && n) {
+      const mine = (w) => graph.nodes[w.to[0]] === n, theirs = (w) => graph.nodes[w.from[0]] === n, wired = new Set(graph.wires.filter(mine).map((w) => w.to[1])), used = new Set(graph.wires.filter(theirs).map((w) => w.from[1]));
+      return d.out.filter((o) => { const i = d.grow.outs.indexOf(o); return i < 0 || i < d.grow.min || wired.has(d.grow.names[i]) || used.has(o); });
+    }
+    // (a Director: an "on" for every state it has; a Blend Space: a weight for every point)
+    if (d.perState && n) {
+      const from = d.perStateFrom || 'states', k = String(n.params?.[from] ?? d.params[from].v).split(from === 'states' ? ',' : /[\n;]/).filter((x) => x.replace(/#.*/, '').trim()).length, used = new Set(graph.wires.filter((w) => graph.nodes[w.from[0]] === n).map((w) => w.from[1]));
+      return d.out.filter((o) => !o.startsWith(d.perState) || +o.slice(d.perState.length) < k || used.has(o));
+    }
+    return n?.type === 'subin' && !locked ? [...d.out, PLUS] : d.out;
+  };
+  const rows = (d, n) => Math.max(ins(d, n).length, outs(d, n).length, 1);
+  const number = (d) => hub(d) || d.outs?.[d.out[0]]?.type === 'value'; // gives one number: nothing to draw
+  const moved = new Set(['modulate', 'keys', 'lfo', 'wander', 'envelope', 'band', 'audioin', 'audiohub', 'onset', 'beat', 'sections'].map((k) => library[k]).filter(Boolean));
+  const hub = (d) => d?.inside === 'conductor'; // a Conductor: a curve for every channel, beside its output
+  const waves = (d) => !!onWave && (moved.has(d) || hub(d)); // one number, but how it moves can be drawn (onWave)
+  const drawable = (d) => !d.sink && (!number(d) || waves(d));
+  const tall = (d, n) => showThumbs && !n?.fold && drawable(d); // shows its picture
+  const body = (d, n) => (tall(d, n) ? Math.max(rows(d, n) * ROW + PAD * 2, hub(d) ? 0 : waves(d) && d !== library.modulate ? WAVE : THUMB) : rows(d, n) * ROW + PAD * 2);
+  const height = (d, n) => HEAD + body(d, n);
+  const hOf = (id) => height(def(id), graph.nodes[id]);
+  const tallOf = (id) => (def(id) ? hOf(id) : 40);
+  const portY = (n, i) => n.y + HEAD + PAD + ROW * i + ROW / 2;
+  const inAt = (id, name) => { const n = graph.nodes[id], i = Math.max(0, ins(def(id), n).findIndex((p) => p.name === name)); return [n.x, portY(n, i)]; };
+  const outAt = (id, name) => { const n = graph.nodes[id], i = Math.max(0, outs(def(id), n).indexOf(name)); return [n.x + W, portY(n, i)]; };
+  const toWorld = (cx, cy) => { const r = root.getBoundingClientRect(); return [(cx - r.left - view.x) / view.k, (cy - r.top - view.y) / view.k]; };
+  const bend = (a, b) => Math.max(30, Math.abs(b[0] - a[0]) / 2);
+  const curve = (a, b) => { const d = bend(a, b); return `M${a[0]} ${a[1]}C${a[0] + d} ${a[1]} ${b[0] - d} ${b[1]} ${b[0]} ${b[1]}`; };
+  const changed = (rebuild) => { edit.adoptCamera(here); draw(); onChange({ rebuild }); };
+  // The one node that is selected from here on, after an edit.
+  const pickOnly = (id) => { sel.clear(); sel.add(id); selWire = null; onSelect(id); };
+  // The Output that is shown: the one the graph names (graph.output), else the first.
+  const sinkId = () => (path.length ? undefined : sinkOf(whole, library));
+  // The display flag is one flag for the whole graph: a path ('n5/n3'). It is
+  // on a node of this level, somewhere else, or (no path) on the Output.
+  const full = (id) => edit.pathOf(here, id);
+  const viewHere = () => {
+    if (!whole.view) return null;
+    const ids = String(whole.view).split(PATH), last = ids.pop();
+    return ids.join(PATH) === path.join(PATH) && graph.nodes[last] && def(last) ? last : null;
+  };
+  const viewLost = () => !whole.view || !levelAt(whole, String(whole.view).split(PATH).slice(0, -1), library)?.g.nodes?.[String(whole.view).split(PATH).pop()];
+  const shown = () => viewHere() || (viewLost() ? sinkId() : undefined);
+  const holdsView = (id) => !!whole.view && !viewLost() && String(whole.view).startsWith(full(id) + PATH);
+  const opens = (id) => graph.nodes[id]?.type !== 'conductor' && !!insideOf(graph.nodes[id], library); // (inside a Conductor are only its wires)
+  const through = (id) => edit.firstWire(here, id); // what a bypassed node passes on
+
+  // The Block End of a Block Begin, when it has one.
+  const endOf = (id) => { const e = graph.nodes[id]?.block; return def(id)?.begin && e && def(e)?.end ? e : null; };
+  // Every block as a box around its Begin, its End and what is wired between them.
+  function frames() {
+    const step = (from, forward) => { const got = new Set(); (function walk(id) { for (const w of graph.wires) { const next = forward ? (w.from[0] === id ? w.to[0] : null) : (w.to[0] === id ? w.from[0] : null); if (next && !got.has(next) && def(next)) { got.add(next); walk(next); } } })(from); return got; };
+    return Object.keys(graph.nodes).filter(endOf).map((b) => {
+      const e = endOf(b), after = step(b, true), before = step(e, false);
+      const ids = [b, e, ...[...after].filter((id) => before.has(id))];
+      const x0 = Math.min(...ids.map((id) => graph.nodes[id].x)) - 16, y0 = Math.min(...ids.map((id) => graph.nodes[id].y)) - 30;
+      const x1 = Math.max(...ids.map((id) => graph.nodes[id].x + W)) + 16, y1 = Math.max(...ids.map((id) => graph.nodes[id].y + hOf(id))) + 16;
+      const n = Math.round(+(graph.nodes[e].params?.iterations ?? 1));
+      return `<rect class="frame" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="14"/><text class="frametag" x="${x0 + 12}" y="${y0 + 18}">Block${n > 1 ? ' · ' + n + ' times per step' : ''}</text>`;
+    });
+  }
+  // The graph as the runtime runs it: without subnets (subnet.js). What is
+  // live in it (on the way to the displayed node) and what moves in it (its
+  // output changes in time) says the same about the nodes of this level.
+  function readFlat() {
+    try { flat = flatten(whole, library); } catch { flat = { nodes: {}, wires: [] }; }
+    const fdef = (id) => library[flat.nodes[id]?.type];
+    const first = (id) => { const d = fdef(id); return d?.in[0] && flat.wires.find((w) => w.to[0] === id && w.to[1] === d.in[0].name); };
+    live = new Set();
+    function walk(id) {
+      if (!id || live.has(id) || !flat.nodes[id]) return;
+      live.add(id);
+      const n = flat.nodes[id], d = fdef(id);
+      if (d?.begin && n.block && fdef(n.block)?.end) walk(n.block); // a Block Begin reads its End, without a wire
+      if (n.bypass && !d?.sink) { walk(first(id)?.from[0]); return; }
+      for (const w of flat.wires) if (w.to[0] === id) walk(w.from[0]);
+    }
+    // A camera that is shown is looked through: the picture still is the Output's.
+    const camShown = flat.view && isCam(flat.nodes[flat.view]?.type);
+    walk(flat.view && flat.nodes[flat.view] && !camShown ? flat.view : sinkOf(flat, library));
+    if (camShown) walk(flat.view);
+    // The project's camera is looked through by every live Render Points that has no camera wired in.
+    // A shown node of points or a volume gets a reader of the moment (compile.js), and that looks through the project camera.
+    const shownKind = flat.view && fdef(flat.view) && !fdef(flat.view).sink ? fdef(flat.view).outs?.[flat.viewOut && fdef(flat.view).outs[flat.viewOut] ? flat.viewOut : fdef(flat.view).out[0]]?.type : '';
+    if (flat.camera && flat.nodes[flat.camera] && (shownKind === 'points' || shownKind === 'volume' || [...live].some((id) => ['renderpoints', 'renderlines', 'volumesurface', 'volumerender'].includes(flat.nodes[id].type) && !flat.wires.some((w) => w.to[0] === id && w.to[1] === 'camera')))) walk(flat.camera);
+    // A node that tells the page something (Event Out) is read by nothing, and still does its work.
+    for (const id of Object.keys(flat.nodes)) if (fdef(id)?.event && !flat.nodes[id].bypass) walk(id);
+    const memo = new Map();
+    const moves = (id, at) => {
+      if (memo.has(id)) return memo.get(id);
+      const n = flat.nodes[id], d = fdef(id);
+      if (!d || at.has(id)) return false;
+      at.add(id);
+      let m;
+      if (n.bypass && !d.sink) { const w = first(id); m = !!w && moves(w.from[0], at); }
+      else {
+        const ticks = n.type === 'math' && n.params?.op === 'expression' && onClock(n.params.expr); // it reads the clock
+        const still = n.type === 'noise' && +(n.params?.speed ?? d.params.speed?.v) === 0 && !+n.params?.driftX && !+n.params?.driftY || typeof d.moves === 'string' && !+n.params?.[d.moves];
+        m = (d.moves && !still) || ticks || Object.keys(n.keys || {}).some((k) => n.keys[k].length > 1) || flat.wires.some((w) => w.to[0] === id && moves(w.from[0], at));
+      }
+      at.delete(id);
+      memo.set(id, m);
+      return m;
+    };
+    flows = new Set(Object.keys(flat.nodes).filter((id) => moves(id, new Set())));
+  }
+  const mine = (id) => flatIds(prefix, graph, id, library, flat);
+  // Nodes that nothing on the way to the displayed node uses.
+  const findIdle = () => new Set(Object.keys(graph.nodes).filter((id) => graph.nodes[id].type !== 'layout' && !mine(id).some((f) => live.has(f)))); // (a Layout has no wires: it works by name)
+  // Nodes whose output changes in time: by themselves, or because of what comes in.
+  function findMoving() {
+    return new Set(Object.keys(graph.nodes).filter((id) => {
+      const n = graph.nodes[id], inner = insideOf(n, library);
+      const ids = inner ? mine(id).filter((f) => f.startsWith(prefix + id + SEP + ends(inner).oid + SEP)) : mine(id); // of a subnet: what leaves it
+      return ids.some((f) => flows.has(f));
+    }));
+  }
+  // What animates the sliders of a node: keys, a Drive, or a wire from a Keys or a Modulate node (also through
+  // nodes that only work on that number). Of a subnet also what is animated inside it. Null when nothing does.
+  // keys, drive: is there any of that kind, and is it on: 'on', 'asleep' or ''.
+  function animated(g, id) {
+    const n = g.nodes[id], d = defOf(n, library), by = new Map(), kind = { keys: '', drive: '' };
+    const sort = (q, on) => { if (kind[q] !== 'on') kind[q] = on ? 'on' : 'asleep'; };
+    const add = (k, what, on = true) => { sort(/Modulate|Drive/.test(what) ? 'drive' : 'keys', on); const r = by.get(k) || by.set(k, { how: [], on: false }).get(k); r.how.push(what); r.on ||= on; };
+    const source = (from, seen, port) => {
+      const s = g.nodes[from];
+      if (s?.type === 'conductor') { // only the channel the wire comes from
+        const way = from + '.' + port, w = g.wires.find((q) => q.to[0] === from && q.to[1] === PORT + port);
+        if (seen.has(way)) return null;
+        seen.add(way);
+        return trackOf(s, port) || driveOf(s, port) ? defOf(s, library).title : w ? source(w.from[0], seen, w.from[1]) : null;
+      }
+      if (!s || seen.has(from)) return null;
+      if (s.type === 'keys' || s.type === 'modulate') return defOf(s, library).title;
+      const sd = defOf(s, library);
+      if (!sd || !(number(sd) || typeof sd.outs?.[sd.out[0]]?.type === 'object')) return null; // a Math gives the type that comes in
+      seen.add(from);
+      for (const w of g.wires) if (w.to[0] === from) { const t = source(w.from[0], seen, w.from[1]); if (t) return t; }
+      return null;
+    };
+    for (const k of Object.keys(n.keys || {})) if (trackOf(n, k)) add(k, 'keys', !isMuted(n, k));
+    for (const k of Object.keys(n.drives || {})) if (driveOf(n, k)) add(k, 'Drive', !isMuted(n, k));
+    for (const w of g.wires) if (w.to[0] === id && w.to[1].startsWith(PORT)) { const t = source(w.from[0], new Set(), w.from[1]); if (t) add(w.to[1].slice(PORT.length), 'wire from ' + t); }
+    const inner = ['modulate', 'conductor'].includes(n.type) ? null : insideOf(n, library);
+    const within = inner ? Object.keys(inner.nodes).map((i) => animated(inner, i)).filter(Boolean) : [];
+    if (!by.size && !within.length) return null;
+    const lines = [...by].map(([k, r]) => `${d?.params?.[k]?.label || k}: ${r.how.join(' + ')}${r.on ? '' : ' (off)'}`);
+    for (const r of within) for (const q of ['keys', 'drive']) if (r[q]) sort(q, r[q] === 'on');
+    if (within.length) lines.push(`${within.length} animated node${within.length > 1 ? 's' : ''} inside`);
+    return { ...kind, title: 'Animated\n' + lines.join('\n') };
+  }
+  // In the head of the node: an orange diamond for keys and a green ~ for a Drive, the marks their sliders have.
+  const movedMarks = (id) => { const a = animated(graph, id); return ['keys', 'drive'].filter((q) => a?.[q]).map((q) => el('i', { className: 'moved ' + (q === 'keys' ? 'bykeys' : 'bydrive') + (a[q] === 'on' ? '' : ' asleep'), textContent: q === 'keys' ? '' : '~', title: a.title })); };
+  const levelTypes = () => edit.typesAt(here, flat); // the type of every wire of this level
+  // The node of the flat graph whose picture stands for a node of this level:
+  // of a subnet its first output, of an end node its first port.
+  function tileOf(id) {
+    const d = def(id), n = graph.nodes[id];
+    if (!d) return null;
+    if (n.type === 'subout') return n.ports?.[0] ? prefix + id + SEP + n.ports[0].name : null;
+    if (n.type === 'subin' || insideOf(n, library)) return d.out[0] ? flatOut(prefix, graph, id, d.out[0], library)[0] : null;
+    return prefix + id;
+  }
+
+  function picture(id) {
+    let c = pictures.get(id);
+    if (!c) { c = el('canvas', { className: 'thumb', width: 192, height: 108 }); pictures.set(id, c); }
+    return c;
+  }
+
+  // The name on a card, as large as fits: it aims at 12 pixels on the screen, breaks between words, and a word stays whole.
+  const pen = document.createElement('canvas').getContext('2d'), wide = new Map();
+  const wordWide = (word) => { // at a size of 100
+    if (!wide.has(word)) { pen.font = `600 100px ${getComputedStyle(root).fontFamily}`; wide.set(word, pen.measureText(word).width); }
+    return wide.get(word);
+  };
+  function nameSize(title, h) {
+    const words = title.split(/\s+/).filter(Boolean).map(wordWide), gap = wordWide(' '), room = W - 18;
+    for (let s = Math.round(Math.min(60, 12 / view.k)); s > 13; s--) {
+      const most = room * 100 / s;
+      let lines = 1, x = 0;
+      for (const w of words) { if (x && x + gap + w > most) { lines++; x = w; } else x += (x ? gap : 0) + w; }
+      if (Math.max(...words, 0) <= most && lines * s * 1.1 <= h - 8) return s;
+    }
+    return 13;
+  }
+
+  // ------------------------------------------------------------------ draw
+  function draw() {
+    world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`;
+    const grid = 24 * view.k * (view.k < 0.35 ? 4 : view.k < 0.7 ? 2 : 1); // zoomed out there are fewer dots
+    root.style.backgroundSize = `${grid}px ${grid}px`;
+    root.style.backgroundPosition = `${view.x}px ${view.y}px`;
+    world.style.setProperty('--up', Math.min(3, Math.max(1, 0.8 / view.k)).toFixed(2)); // the title of a frame stays readable from afar
+    drawNotes();
+    const far = view.k < FAR;
+    root.classList.toggle('far', far); // cards with a name; over a picture the dots show only then (studio.css)
+    root.classList.toggle('mid', view.k < MID);
+    root.classList.toggle('wiring', !!drag?.wire);
+    world.style.setProperty('--thick', Math.min(3, Math.max(1, 0.75 / view.k)).toFixed(2)); // wires and rings stay visible from afar
+    readFlat();
+    idle = findIdle(); moving = findMoving();
+    // The nodes of this level that the last error is about (or hold one that is).
+    wrongHere = new Map();
+    wrong.forEach((loc, index) => {
+      const full = [...loc.path, loc.id];
+      if (full.length <= path.length || !path.every((x, i) => full[i] === x)) return;
+      const id = full[path.length];
+      wrongHere.set(id, [...(wrongHere.get(id) || []), { message: loc.message, flat: loc.flat, soft: loc.soft, index, inside: full.length > path.length + 1 }]);
+    });
+    types = typed ? levelTypes() : null;
+    pictured = new Set(Object.keys(graph.nodes).filter((id) => waves(def(id)) || tiles.includes(tileOf(id))));
+    if (loadFlat) {
+      const share = {};
+      for (const id of Object.keys(graph.nodes)) share[id] = mine(id).reduce((a, f) => a + (loadFlat[f] || 0), 0);
+      load = { share, card: loadCard, max: Math.max(1e-9, ...Object.values(share)) };
+    } else load = null;
+    root.classList.toggle('locked', locked);
+    const on = shown(), aimed = (id, side, name) => { const a = drag?.wire?.aim; return a && a.id === id && a.side === side && a.name === name ? ' aim' : ''; };
+    for (const id of pictures.keys()) if (!graph.nodes[id]) pictures.delete(id);
+    layer.replaceChildren(...Object.entries(graph.nodes).map(([id, n]) => {
+      const d = defOf(n, library);
+      if (!d) return el('div', { className: 'node unknown' + wrongClass(id), textContent: n.type, title: 'This studio does not know a node of this type', style: `left:${n.x}px;top:${n.y}px` });
+      const net = opens(id), end = isEnd(n);
+      const used = new Set(graph.wires.filter((w) => w.to[0] === id).map((w) => w.to[1]));
+      const ports = el('div', { className: 'ports' });
+      const inp = ins(d, n);
+      inp.forEach((p, i) => {
+        // An input that takes what comes has the colour of what is wired in.
+        const t = !types ? '' : p.type !== 'any' && !(p.takes && types.into(id, p.name)?.type === p.takes) ? p.type : types.into(id, p.name)?.type || 'any';
+        ports.append(el('div', { className: `port in t-${t}` + (p.param ? ' param' : '') + (p.plus ? ' plus' : '') + (used.has(p.name) ? ' wired' : '') + aimed(id, 'in', p.name), title: (p.help || p.name) + (types ? `\n${p.type === 'any' ? 'takes any type' : 'asks for ' + p.type}${p.takes ? ', or ' + p.takes : ''}${p.label ? ' (' + p.label + ')' : ''}` : ''), style: `top:${PAD + i * ROW}px` },
+          el('i', { className: 'dot' }), el('span', { textContent: (p.param && d.params[p.param]?.label) || p.param || p.name })));
+      });
+      const outp = outs(d, n);
+      outp.forEach((name, i) => {
+        if (name === PLUS) { ports.append(el('div', { className: 'port out plus t-any', title: 'Drag a wire from here to an input: it becomes a new input of the subnet.\nDrag it onto a slider: that parameter shows on the subnet.', style: `top:${PAD + i * ROW}px` }, el('span', { textContent: name }), el('i', { className: 'dot' }))); return; }
+        const t = types?.out(id, name), knob = n.type === 'subin' && n.knobs?.some((k) => k.name === name);
+        ports.append(el('div', { className: `port out t-${t?.type || ''}` + (knob ? ' param' : '') + aimed(id, 'out', name) + (on === id && d.out.length > 1 && (whole.viewOut || d.out[0]) === name ? ' shown' : ''), style: `top:${PAD + i * ROW}px` }, el('span', { textContent: name }), el('i', { className: 'dot' })));
+      });
+      [...ports.children].forEach((p, i) => { p.dataset.node = id; p.dataset.port = i < inp.length ? inp[i].name : outp[i - inp.length]; });
+      const flag = (kind, title) => { const f = el('button', { type: 'button', className: 'flag ' + kind, title }); f.dataset.flag = kind; f.dataset.id = id; return f; };
+      const head = el('header', {},
+        d.sink || end ? '' : flag('bypass', 'Bypass: pass the first input on unchanged (Q)'),
+        el('span', { className: 'title' }, ...(iconOf(n.type) ? [el('b', { className: 'ic', innerHTML: iconOf(n.type) })] : []), d.title),
+        d.group === 'Volume' || d.title === 'Camera' || /\b3D$/.test(d.title) ? el('i', { className: 'world3d', textContent: '3D', title: 'Works in 3D space' }) : '',
+        net ? flag('dive', 'Dive in: show what is inside this node (Enter or I)') : '',
+        wrongHere.has(id) ? el('span', { className: 'bad', textContent: '!', title: wrongHere.get(id).map((w) => w.message).join('\n') }) : '',
+        load && load.share[id] >= 0.02 ? el('span', { className: 'load', title: load.card ? 'What it takes on the video card per picture' : 'A guess of its share of the work per frame', textContent: load.card ? (load.share[id] * load.card).toFixed(2) + ' ms' : Math.round(load.share[id] * 100) + '%' }) : '',
+        ...movedMarks(id),
+        n.params?.in && d.params.in?.blocks ? el('i', { className: 'inblock', textContent: 'in ' + n.params.in, title: 'It stands in the block "' + n.params.in + '" of a Layout' }) : '',
+        d.state ? el('i', { className: 'mem', title: 'Has memory: it updates every step' }) : '',
+        showThumbs && drawable(d) ? flag('fold', n.fold ? 'Show the picture (T)' : 'Fold the picture away (T)') : '',
+        flag('display', 'Display: show this node on the canvas (R)'));
+      const inner = el('div', { className: 'body', style: `height:${body(d, n)}px` });
+      if (tall(d, n)) inner.append(waves(d) ? onWave(picture(id), id, n, prefix + id, [W, body(d, n)]) : picture(id));
+      inner.append(ports);
+      const node = el('div', {
+        className: `node g-${d.group.toLowerCase()}${sel.has(id) ? ' sel' : ''}${on === id ? ' shown' : ''}${whole.camera && whole.camera === full(id) ? ' through' : ''}${n.bypass && !d.sink ? ' bypassed' : ''}${net ? ' net' : ''}${end ? ' end' : ''}${holdsView(id) ? ' viewin' : ''}` +
+          `${idle.has(id) ? ' idle' : ''}${moving.has(id) && !idle.has(id) ? ' moving' : ''}${tall(d, n) ? ' pictured' : ''}${pictured.has(id) ? '' : ' blank'}${n.fold ? ' folded' : ''}${wrongClass(id)}${load && load.share[id] > 0 ? ' heated' : ''}`,
+        style: `left:${n.x}px;top:${n.y}px;width:${W}px;height:${height(d, n)}px;--name:${far ? nameSize(d.title, height(d, n)) : Math.min(16, Math.max(13, 10.4 / view.k)).toFixed(1)}px` + (load && load.share[id] > 0 ? `;--heat:${(load.share[id] / load.max).toFixed(3)}` : ''),
+      }, head, inner);
+      head.title = d.help + (holdsView(id) ? '\nThe display flag is on a node inside.' : '');
+      node.dataset.id = id;
+      return node;
+    }));
+    const paths = frames().concat(graph.wires.map((w, i) => {
+      if (!def(w.from[0]) || !def(w.to[0])) return '';
+      const d = curve(outAt(...w.from), inAt(...w.to));
+      // A wire is dead when its target is idle, or bypassed and this is not its first input.
+      const t = graph.nodes[w.to[0]];
+      const dead = idle.has(w.to[0]) || (t.bypass && !def(w.to[0]).sink && through(w.to[0]) !== w);
+      const flows = !dead && !w.mute && moving.has(w.from[0]);
+      const info = types?.wire(w), end = inAt(...w.to);
+      return `<path class="hit" data-wire="${i}" d="${d}"/><path class="wire t-${info?.from.type || ''}${selWire === i ? ' sel' : ''}${dead ? ' idle' : ''}${w.mute ? ' muted' : ''}${drag?.over === i ? ' drop' : ''}" data-w="${i}" d="${d}"/>` +
+        (flows ? `<path class="flow" data-w="${i}" d="${d}"/>` : '') +
+        // Converted on the way in: a mark in the colour of what it becomes.
+        (info?.converts ? `<rect class="mark t-${info.to.type}" data-mark="${i}" x="${end[0] - 19}" y="${end[1] - 4.5}" width="9" height="9" rx="2" transform="rotate(45 ${end[0] - 14.5} ${end[1]})"><title>Converted from ${info.from.type} to ${info.to.type}: ${conversion(info.from.type, info.to.type)}. Click to make it a Convert node.</title></rect>` : '');
+    }));
+    if (drag?.wire) {
+      const { at, to, fromOut, aim: a } = drag.wire;
+      paths.push(`<path class="wire new" d="${fromOut ? curve(at, to) : curve(to, at)}"/>`);
+      if (a) paths.push(`<path class="wire aim" d="M${to[0]} ${to[1]}L${a.at[0]} ${a.at[1]}"/><circle class="aim" cx="${a.at[0]}" cy="${a.at[1]}" r="9"/>`);
+    }
+    if (drag?.cut) paths.push(`<polyline class="cut" points="${drag.cut.map((p) => p.join(',')).join(' ')}"/>`);
+    wires.innerHTML = paths.join('');
+    applyLit();
+    drawMap();
+    root.classList.toggle('flowing', playing);
+    onDraw();
+    reportWire();
+  }
+
+  // The wire that is selected is the one the studio inspects: say so when it
+  // changes (a different wire, or none), not at every draw.
+  let reported = '';
+  // An output as something to look at (the "subject" of context.js).
+  function outputAt(id, out) {
+    const t = types?.out(id, out);
+    return { from: [id, out], fromTitle: def(id).title, flat: flatOut(prefix, graph, id, out, library), type: t?.type || null, label: t?.label || null }; // flat: where the runtime has it
+  }
+  function reportWire() {
+    const w = selWire != null && graph.wires[selWire], ok = w && def(w.from[0]) && def(w.to[0]);
+    const key = ok ? `${w.from}|${w.to}` : '';
+    if (key === reported) return;
+    reported = key;
+    if (!ok) { onWire(null); return; }
+    const info = types?.wire(w);
+    onWire({
+      ...outputAt(...w.from), to: w.to, toTitle: def(w.to[0]).title,
+      type: info?.from.type || null, label: info?.from.label || null,
+      converts: info?.converts ? { to: info.to.type, how: conversion(info.from.type, info.to.type) } : null,
+    });
+  }
+
+  // What moves along the wires. One number for all of them, so a redraw of
+  // the wires (while dragging a node) does not start the motion again.
+  let flow = 0, last = 0;
+  (function run(now) {
+    if (playing && last && root.isConnected && root.clientWidth) { flow -= Math.min(now - last, 100) * 0.045; wires.style.setProperty('--flow', flow.toFixed(1)); }
+    last = now;
+    requestAnimationFrame(run);
+  })(0);
+
+  // ------------------------------------------------------ frames and notes
+  function drawNotes() {
+    if (editing) return; // the field that is written in stays where it is
+    const lists = { frame: [], note: [] };
+    for (const [id, n] of Object.entries(graph.notes || {})) {
+      if (!lists[n.kind]) continue;
+      const on = picked.has(id), frame = n.kind === 'frame';
+      const box = el('div', { className: `n${n.kind} nc-${n.colour}${on ? ' sel' : ''}${n.text ? '' : ' empty'}`, style: `left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px` },
+        el('div', { className: 'ntext', textContent: n.text || (frame ? 'Frame' : 'Note'), title: locked ? '' : frame ? 'Drag to move the frame with what is in it. Double-click to change the title.' : 'Double-click to write' }));
+      box.dataset.note = id;
+      if (on && !locked) {
+        for (const c of ['nw', 'ne', 'sw', 'se']) { const grip = el('i', { className: 'ncorner ' + c, title: 'Drag to resize' }); grip.dataset.corner = c; box.append(grip); }
+        if (picked.size === 1 && !sel.size) box.append(el('div', { className: 'nswatch' }, ...edit.NOTE_COLOURS.map((c) => { const b = el('i', { className: `nc-${c}${c === n.colour ? ' on' : ''}`, title: c }); b.dataset.colour = c; return b; })));
+      }
+      lists[n.kind].push(box);
+    }
+    // A big frame lies under a small one.
+    back.replaceChildren(...lists.frame.sort((a, b) => parseFloat(b.style.width) * parseFloat(b.style.height) - parseFloat(a.style.width) * parseFloat(a.style.height)));
+    paper.replaceChildren(...lists.note);
+  }
+  // Everything that goes along with the selection: the nodes, the frames and notes, and what lies in those frames.
+  function held() {
+    const nodes = new Set(sel), notes = new Set(picked);
+    for (const id of picked) { const r = edit.inFrame(here, id, tallOf); r.nodes.forEach((x) => nodes.add(x)); r.notes.forEach((x) => notes.add(x)); }
+    return { nodes: [...nodes], notes: [...notes] };
+  }
+  // The overview: every node and frame of this level as a block, and a line around what you see of it now.
+  const MAP_W = 240, MAP_H = 160;
+  function drawMap() {
+    map.style.display = mapped ? '' : 'none';
+    if (!mapped) return;
+    const seen = [-view.x / view.k, -view.y / view.k, (root.clientWidth - view.x) / view.k, (root.clientHeight - view.y) / view.k], all = bounds();
+    if (!drag?.map || !mapArea) { // while you drag in it the map itself stands still
+      const b = all ? [Math.min(all[0], seen[0]), Math.min(all[1], seen[1]), Math.max(all[2], seen[2]), Math.max(all[3], seen[3])] : seen;
+      const k = Math.min((MAP_W - 12) / Math.max(1, b[2] - b[0]), (MAP_H - 12) / Math.max(1, b[3] - b[1]));
+      mapArea = { k, x: MAP_W / 2 - k * (b[0] + b[2]) / 2, y: MAP_H / 2 - k * (b[1] + b[3]) / 2 };
+    }
+    const { x, y, k } = mapArea, on = shown();
+    const box = (cls, l, t, w, h) => `<rect class="${cls}" x="${(x + l * k).toFixed(1)}" y="${(y + t * k).toFixed(1)}" width="${Math.max(2, w * k).toFixed(1)}" height="${Math.max(2, h * k).toFixed(1)}" rx="1"/>`;
+    const notes = Object.entries(graph.notes || {}).filter(([, n]) => edit.NOTE_COLOURS.includes(n.colour)).sort(([, a], [, b]) => (a.kind === 'note') - (b.kind === 'note') || b.w * b.h - a.w * a.h);
+    map.setAttribute('viewBox', `0 0 ${MAP_W} ${MAP_H}`);
+    map.innerHTML = notes.map(([id, n]) => box(`m${n.kind === 'frame' ? 'frame' : 'note'} nc-${n.colour}${picked.has(id) ? ' sel' : ''}`, n.x, n.y, n.w, n.h)).join('') +
+      Object.entries(graph.nodes).map(([id, n]) => box('mnode' + (on === id ? ' shown' : '') + (sel.has(id) ? ' sel' : '') + wrongClass(id), n.x, n.y, W, tallOf(id))).join('') +
+      box('mview', seen[0], seen[1], seen[2] - seen[0], seen[3] - seen[1]);
+  }
+  // Bring the place under the cursor in the map to the middle of the view.
+  function goMap(e) {
+    const r = map.getBoundingClientRect(), gx = ((e.clientX - r.left) / r.width * MAP_W - mapArea.x) / mapArea.k, gy = ((e.clientY - r.top) / r.height * MAP_H - mapArea.y) / mapArea.k;
+    view.x = root.clientWidth / 2 - gx * view.k; view.y = root.clientHeight / 2 - gy * view.k;
+    draw();
+  }
+  const grab = () => { if (locked) return { move: [], marks: [] }; const { nodes, notes } = held(); return { move: nodes.map((s) => [s, graph.nodes[s].x, graph.nodes[s].y]), marks: notes.map((s) => [s, graph.notes[s].x, graph.notes[s].y]) }; };
+  // A new frame goes around what is selected; without a selection, and for a note, it comes at that place.
+  function addNote(kind, [x, y]) {
+    const id = kind === 'frame' && (sel.size || picked.size) ? edit.frameAround(here, [...sel], { notes: [...picked], tall: tallOf }) : edit.addNote(here, kind, { x, y });
+    if (!id) return;
+    sel.clear(); picked.add(id); selWire = null; onSelect(null);
+    changed(false);
+    writeNote(id);
+  }
+  // From a button: in the middle of what you see, or below that where nothing lies yet.
+  function addNoteHere(kind) {
+    const r = root.getBoundingClientRect(), [w, h] = kind === 'frame' ? [420, 260] : [200, 110];
+    let [x, y] = toWorld(r.left + r.width / 2, r.top + r.height / 2).map((v, i) => Math.round(v - [w, h][i] / 2));
+    const taken = [...Object.keys(graph.nodes).map((id) => edit.boxOf(here, [id], [], tallOf)), ...Object.keys(graph.notes || {}).map((id) => edit.boxOf(here, [], [id]))];
+    for (let hit; (hit = taken.find((b) => b[0] < x + w + 10 && b[2] > x - 10 && b[1] < y + h + 10 && b[3] > y - 10)); ) y = Math.round(hit[3] + 20);
+    if (!(kind === 'frame' && (sel.size || picked.size)) && view.y + (y + h) * view.k > r.height) view.y = r.height / 2 - (y + h / 2) * view.k; // it came below what you see: go there
+    addNote(kind, [x, y]);
+  }
+  function writeNote(id) {
+    const n = graph.notes?.[id], host = [...back.children, ...paper.children].find((x) => x.dataset.note === id);
+    if (!n || !host || locked || editing) return;
+    const line = n.kind === 'frame', at = here;
+    const box = el(line ? 'input' : 'textarea', { className: 'nedit', value: n.text, spellcheck: false, placeholder: line ? 'Title of the frame' : 'Write a note' });
+    const done = () => {
+      if (editing !== box) return;
+      const more = line ? 0 : box.scrollHeight + 2; // the paper grows with the text
+      editing = null;
+      if (box.value !== n.text) { edit.setNote(at, id, { text: box.value, h: Math.max(n.h, more) }); changed(false); } else draw();
+    };
+    box.onblur = done;
+    box.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape' || (e.key === 'Enter' && (line || e.ctrlKey || e.metaKey))) { e.preventDefault(); done(); root.focus({ preventScroll: true }); } };
+    editing = box;
+    host.querySelector('.ntext').replaceChildren(box);
+    box.focus({ preventScroll: true }); box.select();
+  }
+
+  // ---------------------------------------------------------------- change
+  const addable = (type) => edit.addable(here, type);
+  // How far a wire of type a is from what an input of type b wants: 0 is the same, undefined does not fit.
+  function cost(a, b) {
+    if (!a?.type || !b?.type) return 5;
+    if (!fits(a.type, b.type, b.takes)) return undefined;
+    if (a.type === b.takes) return 4;
+    return (b.type === 'any' ? 4 : converts(a.type, b.type) ? 30 : a.type !== b.type ? 6 : 0) + (a.label && b.label && a.label !== b.label ? 12 : 0);
+  }
+  // Every node that the node reads (up), or that reads it: a wire to one of those would make a loop.
+  // (not through a number the runtime gives, such as the age of a scene: that may go back into the scene)
+  const given = ([id, out]) => !!graph.nodes[id] && !!def(id)?.given?.includes(out);
+  function reach(id, up) {
+    const got = new Set([id]), todo = [id];
+    while (todo.length) { const at = todo.pop(); for (const w of graph.wires) { if (given(w.from)) continue; const n = up ? (w.to[0] === at ? w.from[0] : null) : (w.from[0] === at ? w.to[0] : null); if (n && !got.has(n)) { got.add(n); todo.push(n); } } }
+    return got;
+  }
+  // The magnet: the port a wire in the hand would click into when it is let go here, or null.
+  // The nearest port counts, and of ports that are about as near the one that makes most sense: the
+  // same type, still free, and no loop. The port right under the cursor always wins.
+  const MAGNET = 130; // pixels on the screen
+  function aim(d, cx, cy) {
+    const w = d.wire, [x, y] = toWorld(cx, cy), me = w.port[0], side = w.fromOut ? 'in' : 'out';
+    const loop = w.fromOut && given(w.port) ? new Set() : reach(me, w.fromOut), mine = w.port[1] === PLUS || !types ? null : w.fromOut ? types.out(...w.port) : types.wants(...w.port);
+    const wired = new Set(graph.wires.map((v) => v.to.join(' ')));
+    let best = null, least = Infinity;
+    for (const [id, n] of Object.entries(graph.nodes)) {
+      const nd = def(id);
+      if (!nd || id === me) continue;
+      const over = x > n.x && x < n.x + W && y > n.y && y < n.y + hOf(id);
+      const list = w.fromOut ? ins(nd, n).map((p) => [p.name, p.param]) : outs(nd, n).map((name) => [name]);
+      list.forEach(([name, param], i) => {
+        if (name === PLUS && w.port[1] === PLUS) return;
+        const at = w.fromOut ? inAt(id, name) : outAt(id, name), dx = (at[0] - x) * view.k, dy = (at[1] - y) * view.k;
+        const on = Math.hypot(dx, dy) < 12 || (over && Math.abs(at[1] - y) < ROW / 2 && (w.fromOut ? x < n.x + W / 2 : x > n.x + W / 2));
+        const far = over ? Math.min(Math.hypot(dx, dy), Math.abs(dy) * 0.5) : Math.hypot(dx, dy);
+        const was = d.was && d.was[0] === id && d.was[1] === name; // a wire that is pulled off must be able to leave
+        if (!on && (far > Math.min(MAGNET, 200 * view.k) * (was ? 0.25 : d.unplugged ? 0.6 : 1) || loop.has(id))) return;
+        const theirs = name === PLUS || !types ? null : w.fromOut ? types.wants(id, name) : types.out(id, name);
+        const c = mine && theirs ? (w.fromOut ? cost(mine, theirs) : cost(theirs, mine)) : 5;
+        if (c === undefined) return;
+        const score = far + c + (name === PLUS ? 40 : 0) + (w.fromOut ? (wired.has(id + ' ' + name) ? 45 : 0) + (param && mine?.type !== 'value' ? 20 : 0) : Math.min(i, 3) * 6) - (on ? 1000 : 0);
+        if (score < least) { least = score; best = { id, name, at, side }; }
+      });
+    }
+    return best;
+  }
+  const connect = (from, to) => edit.connect(here, from, to);
+  // The small button beside a slider: show the parameter as a port, or take
+  // the port (and its wire) away again.
+  function togglePort(id, k) { const r = edit.togglePort(here, id, k); if (r) changed(r.wires); }
+  function openDrive(id, k) {
+    const made = edit.openDrive(here, id, k);
+    if (made) { pickOnly(made); changed(true); }
+    return made;
+  }
+  // The channels of a Conductor, and a slider that becomes one (edit.js).
+  const conductor = {
+    add: (id, more) => { const name = edit.addChannel(here, id, more); if (name) changed(true); return name; },
+    set: (id, name, patch) => { if (edit.setChannel(here, id, name, patch)) changed(true); },
+    move: (id, name, step) => { if (edit.moveChannel(here, id, name, step)) changed(true); },
+    can: (id, k) => edit.canConduct(here, id, k),
+    send(id, k, to = null) { const got = edit.sendToConductor(here, id, k, to); if (got) changed(true); return got; },
+    open(id) { const ids = edit.openConductor(here, id); if (ids) { sel.clear(); for (const x of ids) sel.add(x); onSelect(ids.length === 1 ? ids[0] : null); changed(true); } return ids; },
+  };
+  function pullKeys(id, k) {
+    const made = edit.pullKeys(here, id, k);
+    if (made) { pickOnly(made); changed(true); }
+  }
+  // The numbers the nodes of this level give, for a Drive that listens to one: [node, output, text].
+  function numbers(not) {
+    const t = levelTypes();
+    return Object.keys(graph.nodes).filter((id) => id !== not && def(id)).flatMap((id) => def(id).out.filter((o) => t.out(id, o).type === 'value').map((o) => [id, o, `${def(id).title}${def(id).out.length > 1 ? ' · ' + o : ''} (${id})`]));
+  }
+  // + - * / on a selected node: a Math node with that operation right behind its output, wired in
+  // (as in cables.gl), and the cursor in the value of b, to type the number.
+  const QUICK = { '+': 'add', '-': 'subtract', '*': 'multiply', '/': 'divide' };
+  function quickMath(op) {
+    const from = [...sel][0], n = graph.nodes[from];
+    if (sel.size !== 1 || !n || locked || !addable('math') || !def(from)?.out.length) return false;
+    const x = n.x + W + 60;
+    let y = n.y;
+    while (Object.values(graph.nodes).some((o) => Math.abs(o.x - x) < W && Math.abs(o.y - y) < 70)) y += 80; // not on top of another node
+    const id = edit.addNode(here, 'math', x, y);
+    edit.setParam(here, id, 'op', op);
+    if (!connect([from, def(from).out[0]], [id, 'a'])) { edit.removeNodes(here, [id]); return false; } // points and cameras are no numbers
+    pickOnly(id);
+    changed(true);
+    // the panel is drawn by the studio: wait for its field, then put the cursor in it
+    for (const wait of [30, 120, 300]) setTimeout(() => { const f = document.querySelector('[data-k="value"] input[type=number]'); if (f && document.activeElement !== f && !f.disabled) { f.focus(); f.select(); } }, wait);
+    return true;
+  }
+  // The conversion on a wire becomes a node of its own, set to what the wire did.
+  function insertConvert(i) {
+    const w = graph.wires[i];
+    if (!w || !types) return;
+    const a = outAt(...w.from), b = inAt(...w.to);
+    const id = edit.insertConvert(here, w, (a[0] + b[0]) / 2 - W / 2, (a[1] + b[1]) / 2 - HEAD - PAD - ROW / 2, types);
+    if (id) { pickOnly(id); changed(true); }
+  }
+  function remove() {
+    if (locked) return;
+    const any = selWire != null || sel.size, noted = edit.removeNotes(here, [...picked]);
+    if (selWire != null) edit.unwire(here, [graph.wires[selWire]]);
+    edit.removeNodes(here, [...sel]);
+    selWire = null; sel.clear(); onSelect(null);
+    if (any || noted) changed(!!any);
+  }
+  function copy() { const { nodes, notes } = held(); if (nodes.length || notes.length) clipboard = JSON.stringify(edit.copyNodes(here, nodes, notes)); }
+  function paste() {
+    if (!clipboard || locked) return;
+    const what = JSON.parse(clipboard), made = edit.pasteNodes(here, what), notes = edit.pasteNotes(here, what);
+    sel.clear(); made.forEach((id) => sel.add(id)); notes.forEach((id) => picked.add(id)); selWire = null;
+    onSelect(sel.size === 1 ? [...sel][0] : null);
+    changed(made.length > 0);
+  }
+  function refuse(e, from, to) {
+    let a, b;
+    try { const t = levelTypes(); a = t.out(...from).type; b = t.wants(...to); } catch { return; }
+    if (!a || !b?.type || a === b.type) return;
+    const text = a === 'volume' ? 'A volume has no picture of its own. Put a Volume Render (clouds, smoke) or a Volume Surface (solids) behind it: their picture can go on to a Shade or the Output.'
+      : `"${to[1]}" asks for ${b.type}, and this output gives ${a}.`;
+    const r = root.getBoundingClientRect();
+    refusal.textContent = text; refusal.hidden = false;
+    refusal.style.left = Math.max(4, Math.min(e.clientX - r.left + 14, r.width - 224)) + 'px';
+    refusal.style.top = Math.max(4, Math.min(e.clientY - r.top + 14, r.height - refusal.offsetHeight - 6)) + 'px';
+    clearTimeout(refusalTimer); refusalTimer = setTimeout(() => { refusal.hidden = true; }, 5000);
+  }
+  function setCamera(id, pick) { edit.setCamera(here, id); if (pick && id && isCam(graph.nodes[id]?.type)) pickOnly(id); changed(true); }
+  function setView(id) {
+    const cam = id && isCam(graph.nodes[id]?.type) && whole.view !== full(id);
+    if (!edit.setView(here, id)) return;
+    if (cam) pickOnly(id); // a camera you look through is selected: its numbers are the ones you see move
+    changed(true);
+  }
+  // Display one output of a node that has several (a click on its name).
+  function setViewOut(id, name) { edit.setView(here, id, name); changed(true); }
+  function swap(id) { if (edit.swapInputs(here, id)) { selWire = null; changed(true); } }
+  function toggleBypass(ids) { if (edit.flagNodes(here, ids, 'bypass')) changed(true); }
+  function toggleFold(ids) { if (edit.flagNodes(here, ids, 'fold')) changed(false); }
+  // A node that hangs on nothing can be dropped on a wire: this is the wire
+  // under the cursor, if the node being dragged could go in between.
+  function wireUnder(id, at) {
+    const d = def(id);
+    if (locked || !d?.in.length || !d.out.length || graph.wires.some((w) => w.from[0] === id || w.to[0] === id)) return null;
+    let best = null, near = 14 / view.k;
+    graph.wires.forEach((w, i) => {
+      if (!def(w.from[0]) || !def(w.to[0])) return;
+      for (const q of along(outAt(...w.from), inAt(...w.to))) { const far = Math.hypot(q[0] - at[0], q[1] - at[1]); if (far < near) { near = far; best = i; } }
+    });
+    return best;
+  }
+  function fit() {
+    const all = bounds();
+    if (!all) { view.x = 40; view.y = 30; view.k = 1; draw(); return; }
+    const [x0, y0, x1, y1] = all;
+    const w = root.clientWidth || 800, h = root.clientHeight || 300;
+    view.k = Math.min(1, (w - 80) / (x1 - x0), (h - 110) / (y1 - y0));
+    view.k = Math.max(0.2, view.k);
+    view.x = (w - (x1 - x0) * view.k) / 2 - x0 * view.k;
+    view.y = (h - (y1 - y0) * view.k) / 2 - y0 * view.k + 12;
+    draw();
+  }
+  // Tidy: every node one column to the right of the furthest node it reads
+  // from, and in its column as close as it gets to the height of its inputs.
+  function tidy() {
+    const ids = Object.keys(graph.nodes).filter(def), depth = {};
+    // A frame goes around the nodes it had, the small ones first; the notes in it move with it.
+    const size = (id) => graph.notes[id].w * graph.notes[id].h;
+    const around = Object.keys(graph.notes || {}).filter((id) => graph.notes[id].kind === 'frame').sort((a, b) => size(a) - size(b)).map((id) => [id, edit.inFrame(here, id, tallOf)]).filter(([, r]) => r.nodes.length);
+    const deep = (id, path) => {
+      if (id in depth) return depth[id];
+      if (path.has(id)) return 0; // a loop through a solver
+      path.add(id);
+      let m = 0;
+      for (const w of graph.wires) if (w.to[0] === id && def(w.from[0])) m = Math.max(m, deep(w.from[0], path) + 1);
+      path.delete(id);
+      return (depth[id] = m);
+    };
+    ids.forEach((id) => deep(id, new Set()));
+    const mid = (id) => graph.nodes[id].y + hOf(id) / 2;
+    for (let c = 0; c <= Math.max(0, ...Object.values(depth)); c++) {
+      const col = ids.filter((id) => depth[id] === c).map((id) => {
+        const from = graph.wires.filter((w) => w.to[0] === id && def(w.from[0]) && depth[w.from[0]] < c).map((w) => mid(w.from[0]));
+        return { id, wish: from.length ? from.reduce((a, b) => a + b, 0) / from.length : mid(id) };
+      }).sort((a, b) => a.wish - b.wish);
+      let floor = -Infinity;
+      for (const { id, wish } of col) {
+        const n = graph.nodes[id], h = hOf(id);
+        n.x = 40 + c * (W + 70);
+        n.y = Math.round(Math.max(c ? wish - h / 2 : 40, floor));
+        if (!c && floor === -Infinity) n.y = 40;
+        floor = n.y + h + 22;
+      }
+    }
+    const went = new Set();
+    for (const [id, { nodes, notes }] of around) {
+      const f = graph.notes[id], x = f.x, y = f.y, put = () => edit.fitFrame(here, id, nodes, notes.filter((k) => went.has(k)), tallOf);
+      put();
+      for (const k of notes) if (graph.notes[k].kind === 'note' && !went.has(k)) { edit.moveNote(here, k, f.x - x, f.y - y); went.add(k); }
+      put(); went.add(id);
+    }
+    fit();
+    onChange({ rebuild: false });
+  }
+
+  // ------------------------------------------------------------ in and out
+  // The level that is shown. locked: a node on the way here belongs to the
+  // library, so this is to look at, not to change.
+  function setLevel(p) {
+    const at = edit.levelOf(whole, p, library);
+    if (!at) return false;
+    here = at; ({ path, prefix, owner, locked } = at); graph = at.g;
+    return true;
+  }
+  // Where a node of the flat graph is in the graph as it is edited: the path of
+  // subnets and the id. A node that only exists in the flat graph (the
+  // knob of a subnet) comes back as the subnet itself.
+  // Red for a mistake, orange for what builds but is most likely not meant (advice.js).
+  const wrongClass = (id) => (!wrongHere.has(id) ? '' : wrongHere.get(id).every((w) => w.soft) ? ' soft' : ' wrong');
+  function locate(flat) {
+    const p = [];
+    for (;;) {
+      const at = levelAt(whole, p, library);
+      if (!at) return null;
+      const ids = Object.keys(at.g.nodes || {});
+      const same = ids.find((id) => flat === at.prefix + id);
+      if (same) return { path: p, id: same };
+      const into = ids.find((id) => flat.startsWith(at.prefix + id + SEP) && insideOf(at.g.nodes[id], library));
+      if (!into) return p.length ? { path: p.slice(0, -1), id: p[p.length - 1] } : null;
+      p.push(into);
+    }
+  }
+  const crumbs = () => { let g = whole; return path.map((id) => { const n = g.nodes[id], t = defOf(n, library)?.title || id; g = insideOf(n, library); return t; }); };
+  const bounds = () => edit.boxOf(here, Object.keys(graph.nodes).filter(def), Object.keys(graph.notes || {}), hOf);
+  const at = (v) => `translate(${v.x}px, ${v.y}px) scale(${v.k})`;
+  const grow = (from) => { if (!calm()) world.animate([{ transform: at(from), opacity: 0.25 }, { transform: at(view), opacity: 1 }], { duration: 230, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }); };
+  // Dive into a node that holds a graph: it grows until it fills the work area.
+  function enter(id) {
+    if (!opens(id)) return;
+    const n = graph.nodes[id], r = { x: view.x + n.x * view.k, y: view.y + n.y * view.k, w: W * view.k, h: hOf(id) * view.k };
+    views.push({ ...view });
+    setLevel([...path, id]);
+    sel.clear(); selWire = null; pictures.clear();
+    fit();
+    const b = bounds();
+    if (b) { const k = Math.min(r.w / (b[2] - b[0]), r.h / (b[3] - b[1])); grow({ x: r.x - b[0] * k, y: r.y - b[1] * k, k }); }
+    onSelect(null); onPath(crumbs());
+    root.focus({ preventScroll: true });
+  }
+  // Straight to another level, with the way back out as if you dived in step by step.
+  function goTo(p) {
+    let same = 0;
+    while (same < path.length && same < p.length && path[same] === p[same]) same++;
+    if (same < path.length) { const back = views[same]; setLevel(path.slice(0, same)); views.length = same; if (back) Object.assign(view, back); }
+    while (path.length < p.length) { views.push({ ...view }); if (!setLevel(p.slice(0, path.length + 1))) { views.pop(); break; } fit(); }
+    sel.clear(); selWire = null; pictures.clear();
+    draw(); onSelect(null); onPath(crumbs());
+  }
+  // Back out, to the level that many steps up: the graph shrinks back into
+  // the node you came from, and that one stays selected.
+  function leave(depth = path.length - 1) {
+    if (depth < 0 || depth >= path.length) return;
+    const child = path[depth], back = views[depth];
+    setLevel(path.slice(0, depth));
+    views.length = depth;
+    if (back) Object.assign(view, back);
+    sel.clear(); selWire = null; pictures.clear();
+    if (graph.nodes[child]) sel.add(child);
+    draw();
+    const n = graph.nodes[child];
+    if (n && def(child)) {
+      const r = { x: view.x + n.x * view.k, y: view.y + n.y * view.k, w: W * view.k, h: hOf(child) * view.k };
+      const z = Math.min((root.clientWidth || 800) / r.w, (root.clientHeight || 400) / r.h);
+      grow({ x: (view.x - r.x) * z, y: (view.y - r.y) * z, k: view.k * z });
+    }
+    onSelect(sel.size === 1 ? child : null); onPath(crumbs());
+    root.focus({ preventScroll: true });
+  }
+
+  // "Make editable": what is looked at becomes a subnet of your own.
+  function makeEditable() {
+    if (!edit.makeEditable(here)) return;
+    setLevel(path);
+    onPath(crumbs());
+    changed(true);
+  }
+  // Fold what is selected into a subnet.
+  function collapse() {
+    const { nodes, notes } = held(), sub = edit.collapse(here, nodes, tallOf, notes);
+    if (sub) { pickOnly(sub); changed(true); }
+  }
+  // The ports and knobs of the two end nodes of this level (the parameters panel of an Input or Output node lists them).
+  function endPort(id, name, patch) { if (edit.endPort(here, id, name, patch)) changed(true); }
+  // Show a parameter of a node on the subnet this level is the inside of, or take it in again.
+  function promote(id, k) { const r = edit.promote(here, id, k); if (r) changed(r.wires); }
+  const promoted = (id, k) => edit.promoted(here, id, k);
+  // The panel of the subnet this level is the inside of: the order, the sections, the help and the presets. No kernel changes.
+  const panel = {
+    list: () => edit.panelOf(here),
+    set: (name, patch) => { if (edit.setShown(here, name, patch)) changed(false); },
+    move: (name, step) => { if (edit.moveShown(here, name, step)) changed(false); },
+    drop: (name) => { const r = owner?.refs?.find((x) => x.name === name); if (r) promote(r.node, r.param); },
+    preset: (name, to) => { if (edit.setPreset(here, name, to)) changed(false); else draw(); },
+  };
+  // Keep how a subnet of your own stands now as a preset of it.
+  function savePreset(id, name, now) { const made = edit.savePreset(here, id, name, now); if (made) changed(false); return made; }
+
+  // Cut: every wire the stroke crosses goes.
+  function cross(a, b, c, d) {
+    const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
+  }
+  function along(a, b) {
+    const d = bend(a, b), p1 = [a[0] + d, a[1]], p2 = [b[0] - d, b[1]], pts = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24, u = 1 - t;
+      pts.push([0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * b[k]));
+    }
+    return pts;
+  }
+  function cut(stroke) {
+    if (locked) { draw(); return; }
+    const hit = graph.wires.filter((w) => {
+      if (!def(w.from[0]) || !def(w.to[0])) return false;
+      const pts = along(outAt(...w.from), inAt(...w.to));
+      for (let i = 1; i < pts.length; i++) for (let j = 1; j < stroke.length; j++) if (cross(pts[i - 1], pts[i], stroke[j - 1], stroke[j])) return true;
+      return false;
+    });
+    if (!edit.unwire(here, hit)) { draw(); return; }
+    selWire = null;
+    changed(true);
+  }
+
+  // -------------------------------------------------------------- add menu
+  // What logically comes after the selected node: { ids, from: the output it is wired to, kind, title }, or null.
+  function follows() {
+    const id = sel.size === 1 ? [...sel][0] : null;
+    if (!id || locked || !def(id)?.out.length || isEnd(graph.nodes[id])) return null;
+    const from = [id, shown() === id && whole.viewOut ? whole.viewOut : def(id).out[0]], kind = types?.out(...from)?.type || null;
+    const ids = after(graph.nodes[id].type, kind).filter((t) => { const d = library[t]; return d && addable(t) && !(d.sink && sinkId()) && inputFor(d, kind); }).slice(0, 6);
+    return { ids, from, kind, title: def(id).title };
+  }
+  // The search palette. Opens at a place in the graph (Tab, double click in
+  // the empty, right click). `pending` is a wire that was dropped on nothing:
+  // the palette then shows only what that wire can go into (or come out of),
+  // and the new node is wired to it. With nothing typed it shows the nodes
+  // used last and the favourites, and the shelves as filters.
+  const RECENT = 'bbops-live-studio:recent', FAVS = 'bbops-live-studio:favs';
+  const stored = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: not kept */ } };
+  // Does a node take a wire of this type in, or give a wire into an input of this type?
+  // "My nodes": subnets saved from the editor, kept in this browser (not in the
+  // project file: a graph that uses one holds its own copy, so a file never
+  // depends on what is saved here). They are listed in the palette as a shelf.
+  const MINE = 'bbops-live-studio:mynodes', MY = 'my:';
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const savedNodes = () => stored(MINE).filter((e) => e && typeof e.title === 'string' && e.graph);
+  const mineEntries = () => savedNodes().map((e) => [MY + e.title, { ...defOf({ type: 'subnet', graph: e.graph, refs: e.refs, params: e.params }, library),
+    title: e.title, group: 'My nodes', help: e.help || 'A subnet you saved. Add it and it is a copy of its own.', also: [], saved: e }]);
+  // A frame and a note are in the palette too, on a shelf of their own.
+  const NOTE = 'note:';
+  const noteEntries = () => [
+    [NOTE + 'frame', { title: 'Frame', group: 'Notes', help: 'A coloured box with a title. With nodes selected it goes around them. What lies in it moves along (G)', in: [], out: [], also: ['Box', 'Group', 'Backdrop', 'Network box'] }],
+    [NOTE + 'note', { title: 'Note', group: 'Notes', help: 'A piece of paper with text in the graph (N)', in: [], out: [], also: ['Sticky', 'Comment', 'Text'] }]];
+  const motion = (n) => Object.fromEntries(['keys', 'after', 'drives', 'mute', 'states', 'was'].filter((q) => n[q]).map((q) => [q, clone(n[q])]));
+  function saveMine(id) {
+    const n = graph.nodes[id];
+    if (!n || n.type !== 'subnet' || locked) return null;
+    const title = (n.title || 'Subnet').trim() || 'Subnet';
+    keep(MINE, [...savedNodes().filter((e) => e.title !== title), { title, help: n.help || '', params: clone(n.params || {}), ...motion(n), refs: clone(n.refs || []), graph: clone(n.graph) }]);
+    return title;
+  }
+  // Everything that can be added on this level, as [type, what it is]: for the palette, and for the library panel.
+  const stock = () => [...Object.entries(library).filter(([type]) => addable(type)), ...(locked ? [] : [...mineEntries(), ...noteEntries()])];
+  const toggleFav = (type) => { const favs = stored(FAVS); keep(FAVS, favs.includes(type) ? favs.filter((t) => t !== type) : [...favs, type]); };
+  const takes = (d, t) => d.net || d.in.some((i) => i.type === 'any' || i.takes === t || !converts(t, i.type));
+  // The input of a node that suits a wire of this type best: the first that takes it as it is, else the first it can be converted for.
+  const inputFor = (d, t) => {
+    let best = null, least = Infinity;
+    for (const i of d.in || []) { const c = cost(t ? { type: t } : null, { type: i.type || 'any', takes: i.takes }); if (c !== undefined && c < least) { least = c; best = i.name; } }
+    return best;
+  };
+  const gives = (d, t) => d.net || d.out.some((o) => { const y = d.outs?.[o]?.type; return typeof y !== 'string' || !converts(y, t); });
+  // The palette (Tab). With nothing typed it is a calm list: favourites and recent, then the shelves,
+  // and a shelf opens its nodes beside it (as the Tab menu of Houdini). Typing gives one flat list.
+  // It hangs on the page itself, above everything (the timeline too).
+  let menuAt = [0, 0], pending = null, menuNext = null, menuPick = 0, menuItems = [], menuShelf = '', subPick = -1, subItems = [], refill = null;
+  function openMenu(cx, cy, wire = null, place = null) {
+    if (locked) return;
+    menuAt = place || toWorld(cx, cy); pending = wire; menuShelf = ''; subPick = -1;
+    // What the wire in hand carries: the palette keeps to what accepts it.
+    let want = null;
+    if (wire && types) want = wire.fromOut ? types.out(...wire.port)?.type : types.wants(...wire.port)?.type;
+    if (want === 'any') want = null;
+    const suits = (d) => !pending ? true : pending.fromOut ? (want ? takes(d, want) : d.net || d.in.length) : (want ? gives(d, want) : d.net || d.out.length);
+    // What logically comes next: after the selected node (a pick comes wired to it), or after the wire in the hand.
+    const ahead = wire ? null : follows(), one = !!ahead, src = ahead ? ahead.from : wire?.port, srcType = src && graph.nodes[src[0]].type;
+    const next = ahead ? ahead.ids : !src ? [] : (wire.fromOut ? after(srcType, src[1] !== PLUS ? types?.out(...src)?.type : null) : before(srcType)).filter((t) => { const d = library[t]; return d && addable(t) && !(d.sink && sinkId()) && suits(d); }).slice(0, 6);
+    menuNext = ahead;
+    const search = el('input', { type: 'text', placeholder: pending ? `Add a node for this wire${want ? ' (' + want + ')' : ''}` : 'Add a node: type to search', spellcheck: false });
+    const list = el('div', { className: 'list' }), sub = el('div', { className: 'sub', hidden: true });
+    const all = () => stock().filter(([, d]) => suits(d));
+    const tone = (g) => 'g-' + g.toLowerCase().replace(/\s+/g, '-');
+    // One node as a row: its picture (or the dot of its shelf), its name, a star.
+    const row = (type, d, on, hint = false, more = null) => { // more: a choice of it, from the catalogue
+      const favs = stored(FAVS), fav = favs.includes(type);
+      const star = el('span', { className: 'star' + (fav ? ' on' : ''), textContent: fav ? '★' : '☆', title: fav ? 'Take out of the favourites' : 'Keep in the favourites', onclick: (e) => { e.stopPropagation(); toggleFav(type); fill(); search.focus(); } });
+      const gone = d.saved && el('span', { className: 'star', textContent: '✕', title: 'Remove from my nodes', onclick: (e) => { e.stopPropagation(); keep(MINE, savedNodes().filter((x) => x.title !== d.saved.title)); fill(); } });
+      const ic = iconOf(type); // a small line drawing in the colour of the shelf (the pictures of thumbs.js are in the library panel)
+      return el('button', { type: 'button', className: (on ? 'on ' : '') + tone(d.group), title: more?.help || d.help, onclick: () => choose(type, hint, more?.params) },
+        ic ? el('b', { className: 'ic', innerHTML: ic }) : el('i'), el('span', { textContent: more?.name || d.title }), more ? el('em', { textContent: d.title }) : gone || star); // the word you look for first: a long title is cut off
+    };
+    const fill = () => {
+      const q = search.value.trim().toLowerCase(), recent = stored(RECENT), favs = stored(FAVS), pool = all();
+      const rows = []; // [heading or null, { type, d } or { shelf }]
+      if (q) {
+        // Titles that start with it first, then the rest, then the choices with that name.
+        menuShelf = ''; subPick = -1;
+        const byType = new Map(pool);
+        find(catalogue(Object.fromEntries(pool)).filter((e) => e.kind !== 'preset'), q).forEach((e) => rows.push([null, { type: e.type, d: byType.get(e.type), more: e.kind === 'node' ? null : e }]));
+        // Whole graphs to begin from: a recipe or an example. Not at the end of a wire: they have no place for it.
+        if (!pending) find(starts(), q).slice(0, 5).forEach((e, i) => rows.push([i ? null : 'Recipes and examples', { start: e }]));
+      } else {
+        const byType = new Map(pool);
+        const top = (title, ids) => ids.filter((t) => byType.has(t)).forEach((t, i) => rows.push([i ? null : title, { type: t, d: byType.get(t), hint: ids === next }]));
+        top(src && !one && !wire.fromOut ? 'Before ' + def(src[0]).title : src ? 'After ' + def(src[0]).title : '', next);
+        const rest = (ids) => ids.filter((t) => !next.includes(t));
+        top('Favourites', rest(favs)); top('Recent', rest(recent.filter((t) => !favs.includes(t))).slice(0, 4));
+        [...new Set(pool.map(([, d]) => d.group))].forEach((g, i) => rows.push([i || !rows.length ? null : 'Shelves', { shelf: g, count: pool.filter(([, d]) => d.group === g).length }]));
+      }
+      menuItems = rows.map((x) => x[1]);
+      menuPick = Math.min(menuPick, Math.max(0, menuItems.length - 1));
+      if (!q && !menuItems.some((it) => it.shelf === menuShelf)) { menuShelf = ''; subPick = -1; }
+      list.replaceChildren(...rows.flatMap(([head, it], i) => {
+        const on = i === menuPick && subPick < 0;
+        const item = it.shelf
+          ? el('button', { type: 'button', className: 'shelf ' + tone(it.shelf) + (on ? ' on' : '') + (it.shelf === menuShelf ? ' open' : ''), onpointerenter: () => { if (menuShelf !== it.shelf) { menuShelf = it.shelf; menuPick = i; subPick = -1; fill(); } }, onclick: () => { menuShelf = it.shelf; menuPick = i; subPick = 0; fill(); search.focus(); } },
+            el('i'), el('span', { textContent: it.shelf }), el('em', { textContent: '▸' }))
+          : it.start ? el('button', { type: 'button', className: 'start' + (on ? ' on' : ''), title: `${it.start.help} Adds ${Object.keys(layout(it.start.chain)).length} nodes.`, onclick: () => begin(it.start) },
+            iconOf(it.start.types[0]) ? el('b', { className: 'ic', innerHTML: iconOf(it.start.types[0]) }) : el('i'), el('span', { textContent: it.start.title }), el('em', { textContent: it.start.kind }))
+          : row(it.type, it.d, on, it.hint, it.more);
+        if (!it.shelf) item.addEventListener('pointerenter', () => { if (menuShelf) { menuShelf = ''; subPick = -1; menuPick = i; fill(); } });
+        return head ? [el('h4', { textContent: head }), item] : [item];
+      }));
+      if (!menuItems.length) list.replaceChildren(el('p', { className: 'none', textContent: pending && want ? `No node takes ${want} here.` : 'No node with that name.' }));
+      // The open shelf: its nodes beside the list, level with its row.
+      subItems = menuShelf ? pool.filter(([, d]) => d.group === menuShelf) : [];
+      sub.hidden = !subItems.length;
+      if (subItems.length) {
+        subPick = Math.min(subPick, subItems.length - 1);
+        sub.replaceChildren(...subItems.map(([type, d], i) => row(type, d, i === subPick)));
+        const at = list.querySelector('.shelf.open'), m = menu.getBoundingClientRect();
+        const two = subItems.length > 12; // a long shelf goes in two columns
+        sub.classList.toggle('two', two); sub.style.setProperty('--rows', Math.ceil(subItems.length / 2));
+        const left = m.right + (two ? 400 : 190) > innerWidth; // no room at the right: it opens to the left
+        sub.style.left = left ? 'auto' : '100%'; sub.style.right = left ? '100%' : 'auto';
+        sub.style.maxHeight = Math.min(innerHeight - 16, 520) + "px";
+        const h = Math.min(sub.scrollHeight, innerHeight - 16, 520), want2 = (at ? at.getBoundingClientRect().top : m.top) - 6;
+        sub.style.top = Math.max(8, Math.min(want2, innerHeight - 8 - h)) - m.top + 'px';
+        sub.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+      }
+      (subPick < 0 ? list.querySelector('.on') : null)?.scrollIntoView({ block: 'nearest' });
+    };
+    refill = fill;
+    search.oninput = () => { menuPick = 0; fill(); };
+    search.onkeydown = (e) => {
+      const inSub = subPick >= 0 && subItems.length, it = menuItems[menuPick];
+      if (e.key === 'ArrowDown') { if (inSub) subPick = Math.min(subPick + 1, subItems.length - 1); else { menuPick = Math.min(menuPick + 1, menuItems.length - 1); menuShelf = menuItems[menuPick]?.shelf || ''; } fill(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { if (inSub) subPick = Math.max(subPick - 1, 0); else { menuPick = Math.max(menuPick - 1, 0); menuShelf = menuItems[menuPick]?.shelf || ''; } fill(); e.preventDefault(); }
+      else if (e.key === 'ArrowRight' && !search.value && it?.shelf) { menuShelf = it.shelf; subPick = 0; fill(); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft' && !search.value && inSub) { subPick = -1; fill(); e.preventDefault(); }
+      else if (e.key === 'Enter') { if (inSub) choose(subItems[subPick][0]); else if (it?.shelf) { menuShelf = it.shelf; subPick = 0; fill(); } else if (it?.start) begin(it.start); else if (it) choose(it.type, it.hint, it.more?.params); e.preventDefault(); }
+      else if (e.key === 'Tab' && e.shiftKey && onLibrary) { toLibrary(); e.preventDefault(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { closeMenu(); e.preventDefault(); }
+      e.stopPropagation();
+    };
+    // The same list as a panel that stays open, with what is typed here.
+    const toLibrary = () => { const q = search.value; closeMenu(); onLibrary(q); };
+    const more = onLibrary && el('button', { type: 'button', className: 'tolib', title: 'Open the library: this list as a panel that stays open, with topics, presets and a deeper search (Shift+Tab)', onclick: toLibrary, innerHTML: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M10 5v14"/></svg>' });
+    menu.replaceChildren(el('div', { className: 'mhead' }, search, more || ''), list, sub);
+    menu.hidden = false;
+    document.body.classList.add('palette'); // the parameters next to a node step aside while it is open
+    menuPick = 0; fill();
+    const h = menu.offsetHeight;
+    menu.style.left = Math.max(8, Math.min(cx, innerWidth - 324)) + 'px';
+    menu.style.top = Math.max(8, Math.min(cy, innerHeight - h - 8)) + 'px';
+    fill(); // once more, now that the place is known (the open shelf hangs off it)
+    search.focus();
+  }
+  const begin = (e) => { closeMenu(); addChain(e.chain); };
+  function closeMenu() { if (menu.hidden) return; menu.hidden = true; refill = null; document.body.classList.remove('palette'); pending = null; root.focus({ preventScroll: true }); }
+  addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest?.('.addmenu')) closeMenu(); }, true);
+  addEventListener('blur', () => closeMenu()); // a click in the canvas (another window inside the page)
+  // The Tab key away from the graph (over the picture, for example): the palette at that place, and
+  // the new node goes behind the selected node, or to the middle of what you see of the graph.
+  function palette(cx, cy) {
+    if (!menu.hidden) { closeMenu(); return; }
+    const r = root.getBoundingClientRect(), picked = sel.size === 1 && graph.nodes[[...sel][0]];
+    const mid = toWorld(r.left + r.width / 2, r.top + r.height / 2);
+    openMenu(cx, cy, null, picked ? [picked.x + W + 60 + W / 2, picked.y + HEAD + PAD + ROW / 2] : [mid[0], mid[1]]);
+  }
+  // The first place from (x, y) down where a new node does not lie on another one.
+  function room(x, y) {
+    while (Object.entries(graph.nodes).some(([id, o]) => def(id) && Math.abs(o.x - x) < W + 10 && y < o.y + hOf(id) + 16 && o.y < y + HEAD + THUMB + 30)) y += 20;
+    return [x, y + HEAD + PAD + ROW / 2];
+  }
+  // Add something from the library panel. at: where it was dropped, as { x, y } on the screen (on a wire: in between),
+  // or null: behind the selected node, else in the middle of what you see. next: one of follows(), wired to that node.
+  // False when nothing can be added here.
+  function add(type, params = null, at = null, next = false) {
+    if (!stock().some(([t]) => t === type)) return false;
+    const r = root.getBoundingClientRect(), one = sel.size === 1 && graph.nodes[[...sel][0]], note = type.startsWith(NOTE);
+    const mid = toWorld(r.left + r.width / 2, r.top + r.height / 2), p = at && toWorld(at.x, at.y);
+    closeMenu(); pending = null; if (next) menuNext = follows();
+    menuAt = p ? (note ? p : [p[0] - W / 2, p[1] + PAD + ROW / 2]) : note ? mid : one ? room(one.x + W + 60, one.y) : room(mid[0] - W / 2, mid[1] - 60);
+    choose(type, next && !!menuNext, params, p);
+    const n = !note && sel.size === 1 && graph.nodes[[...sel][0]];
+    if (n && !at) { // bring it into view, no further than needed
+      const x = view.x + n.x * view.k, y = view.y + n.y * view.k, w = W * view.k, h = hOf([...sel][0]) * view.k;
+      const dx = Math.min(0, r.width - 40 - x - w) || Math.max(0, 40 - x), dy = Math.min(0, r.height - 40 - y - h) || Math.max(0, 70 - y);
+      if (dx || dy) { view.x += dx; view.y += dy; draw(); }
+    }
+    return true;
+  }
+  // hint: one of the suggestions behind the selected node. It comes right behind that node, wired to it.
+  // params: what differs from a new node, for a choice or a preset from the catalogue. on: a place in the graph; a wire there gets the node in between.
+  // ---- a chain of nodes as an answer (chain.js, ask.js): first as a ghost, then placed
+  const alone = () => { const id = sel.size === 1 ? [...sel][0] : null; return id && !isEnd(graph.nodes[id]) && def(id)?.out.length ? id : null; };
+  // A free place for it: to the right of the selected node, else in the middle of what you see.
+  function spotFor(chain) {
+    const at = Object.values(layout(chain)), id = alone(), n = id && graph.nodes[id], r = root.getBoundingClientRect(), mid = toWorld(r.left + r.width / 2, r.top + r.height / 2);
+    const wide = Math.max(...at.map((p) => p[0])) + W, high = Math.max(...at.map((p) => p[1])) + HEAD + THUMB;
+    const x = Math.round(n ? n.x + W + 60 : mid[0] - wide / 2);
+    let y = Math.round(n ? n.y : mid[1] - high / 2);
+    const hit = () => Object.entries(graph.nodes).some(([k, o]) => def(k) && at.some(([a, b]) => Math.abs(o.x - x - a) < W + 10 && y + b < o.y + hOf(k) + 16 && o.y < y + b + HEAD + THUMB + 30));
+    while (hit()) y += 20;
+    return [x, y];
+  }
+  function ghost(chain) {
+    ghosts.replaceChildren();
+    if (!chain || locked) return;
+    const [x, y] = spotFor(chain), at = layout(chain), id = alone(), make = (tag, attrs, text = '') => { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.textContent = text; return e; };
+    const port = (k, out) => (k === SEL ? id && outAt(id, out) : at[k] && [x + at[k][0] + (out ? W : 0), y + at[k][1] + HEAD + PAD + ROW / 2]);
+    for (const w of chain.wires) { const a = port(w.from[0], w.from[1]), b = port(w.to[0]); if (a && b) ghosts.append(make('path', { d: curve(a, b) })); }
+    for (const [k, p] of Object.entries(at)) ghosts.append(make('rect', { x: x + p[0], y: y + p[1], width: W, height: HEAD + 46, rx: 8 }), make('text', { x: x + p[0] + 12, y: y + p[1] + 19 }, defOf(chain.nodes[k], library)?.title || ''));
+  }
+  // Gives { ids, shown } of placeChain, or null. One step to undo.
+  function addChain(chain) {
+    if (locked) return null;
+    const made = placeChain(here, chain, ...spotFor(chain), alone());
+    ghost(null);
+    if (!made.ids.length) return null;
+    selWire = null; pickOnly(made.ids[0]); changed(true);
+    const xs = made.ids.map((id) => graph.nodes[id].x), ys = made.ids.map((id) => graph.nodes[id].y), r = root.getBoundingClientRect();
+    const [x0, y0, x1, y1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs) + W, Math.max(...made.ids.map((id) => graph.nodes[id].y + hOf(id)))];
+    if (x0 * view.k + view.x < 30 || y0 * view.k + view.y < 60 || x1 * view.k + view.x > r.width - 30 || y1 * view.k + view.y > r.height - 30) { // all of it in view
+      view.k = Math.min(view.k, (r.width - 80) / (x1 - x0), (r.height - 130) / (y1 - y0));
+      view.x = (r.width - (x0 + x1) * view.k) / 2; view.y = (r.height + 30 - (y0 + y1) * view.k) / 2; draw();
+    }
+    return made;
+  }
+  // Keep a chain in My nodes, folded into one node. question: what it answered, so Ask finds it again by that.
+  function keepChain(chain, question) {
+    const g = { format: 2, nodes: clone(chain.nodes), wires: clone(chain.wires) }, at = layout(chain), id = alone();
+    if (usesSel(chain)) { if (!id) return null; g.nodes[SEL] = { ...clone(graph.nodes[id]), x: -240, y: 0 }; }
+    for (const [k, p] of Object.entries(at)) Object.assign(g.nodes[k], { x: p[0], y: p[1] });
+    for (const n of Object.values(g.nodes)) { n.x ??= 0; n.y ??= 0; }
+    const made = edit.collapse(edit.levelOf(g, [], library), Object.keys(g.nodes).filter((k) => !defOf(g.nodes[k], library)?.sink)), n = g.nodes[made];
+    if (!n) return null;
+    const taken = new Set(savedNodes().map((e) => e.title)); let title = chain.title;
+    for (let i = 2; taken.has(title); i++) title = `${chain.title} ${i}`;
+    keep(MINE, [...savedNodes(), { title, help: `${question}. ${chain.why || ''}`.trim(), params: {}, refs: [], graph: clone(n.graph) }]);
+    return title;
+  }
+  function choose(type, hint = false, params = null, on = null) {
+    if (type.startsWith(NOTE)) {
+      const at = menuAt;
+      keep(RECENT, [type, ...stored(RECENT).filter((t) => t !== type)].slice(0, 12));
+      closeMenu(); addNote(type.slice(NOTE.length), at);
+      return;
+    }
+    const wire = pending, next = hint ? menuNext : null, behind = next && graph.nodes[next.from[0]];
+    if (behind) menuAt = room(behind.x + W + 60, behind.y);
+    keep(RECENT, [type, ...stored(RECENT).filter((t) => t !== type)].slice(0, 12));
+    const id = edit.addNode(here, type.startsWith(MY) ? 'subnet' : type, menuAt[0] - (wire && !wire.fromOut ? W : 0), menuAt[1] - HEAD - PAD - ROW / 2, params);
+    if (type.startsWith(MY)) {
+      const e = savedNodes().find((x) => MY + x.title === type);
+      if (e) Object.assign(graph.nodes[id], { title: e.title, help: e.help || undefined, params: clone(e.params || {}), ...motion(e), refs: e.refs?.length ? clone(e.refs) : undefined, graph: clone(e.graph) });
+    }
+    const d = def(id);
+    edit.addPair(here, id);
+    const into = (kind) => inputFor(d, kind) || d.in[0]?.name;
+    if (wire?.fromOut && d.in.length) connect(wire.port, [id, into(wire.port[1] === PLUS ? null : types?.out(...wire.port)?.type)]);
+    if (wire && !wire.fromOut && d.out.length) connect([id, d.out[0]], wire.port);
+    if (next) connect(next.from, [id, into(next.kind)]);
+    else if (!wire) edit.feed(here, id, sel.size === 1 ? [...sel][0] : null);
+    const between = on && wireUnder(id, on);
+    if (between != null) edit.insertOn(here, graph.wires[between], id);
+    closeMenu();
+    pickOnly(id);
+    changed(true);
+  }
+
+  // --------------------------------------------------------------- pointer
+  root.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.addmenu, .nedit')) return;
+    if (!menu.hidden) closeMenu();
+    hideTip(); light(null, 0);
+    root.focus({ preventScroll: true });
+    const port = e.target.closest('.port'), node = e.target.closest('.node'), flag = e.target.closest('.flag'), hit = e.target.closest('.hit');
+    if (e.button === 2) return;
+    const mark = e.target.closest('.mark');
+    if (mark && e.button === 0 && !cutting) { insertConvert(+mark.dataset.mark); return; }
+    try { root.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
+    const start = { cx: e.clientX, cy: e.clientY };
+    if (e.target.closest('.minimap')) { if (e.button === 0) { drag = { map: true, ...start }; goMap(e); } return; }
+    if (cutting && e.button === 0) { drag = { cut: [toWorld(e.clientX, e.clientY)] }; return; }
+    if (flag && e.button === 0) {
+      const id = flag.dataset.id, kind = flag.dataset.flag;
+      if (kind === 'display') setView(id); else if (kind === 'fold') toggleFold([id]); else if (kind === 'dive') enter(id); else toggleBypass([id]);
+      return;
+    }
+    const note = e.target.closest('[data-note]');
+    if (note && e.button === 0) {
+      const id = note.dataset.note, { colour } = e.target.dataset, { corner } = e.target.dataset;
+      if (colour) { if (edit.setNote(here, id, { colour })) changed(false); return; }
+      if (corner) { drag = { size: id, corner, was: { ...graph.notes[id] }, ...start }; return; }
+      if (e.shiftKey) { if (picked.has(id)) picked.delete(id); else picked.add(id); }
+      else if (!picked.has(id)) { sel.clear(); picked.add(id); }
+      selWire = null; onSelect(sel.size === 1 ? [...sel][0] : null);
+      drag = { ...grab(), note: id, ...start, moved: false, over: null, lastX: e.clientX, dir: 0, turns: [] };
+      draw();
+    } else if (port && e.button === 0 && locked) {
+      // To look at, not to change: a click on a port is a click on its node.
+      const id = port.dataset.node;
+      if (!sel.has(id)) { sel.clear(); sel.add(id); }
+      selWire = null; onSelect(sel.size === 1 ? [...sel][0] : null); draw();
+    } else if (port && e.button === 0) {
+      const p = [port.dataset.node, port.dataset.port], to = toWorld(e.clientX, e.clientY);
+      if (port.classList.contains('out')) drag = { wire: { fromOut: true, port: p, at: outAt(...p), to }, ...start, pick: def(p[0]).out.length > 1 };
+      else {
+        // An input that is wired gives its wire back to the hand; a free one starts a new wire backwards.
+        const i = graph.wires.findIndex((w) => w.to[0] === p[0] && w.to[1] === p[1]);
+        if (i >= 0) { const [w] = graph.wires.splice(i, 1); drag = { wire: { fromOut: true, port: w.from, at: outAt(...w.from), to }, unplugged: true, back: [i, w], was: w.to, ...start, on: p[0] }; }
+        else drag = { wire: { fromOut: false, port: p, at: inAt(...p), to }, ...start, on: p[0] };
+      }
+      selWire = null; draw();
+    } else if (node?.dataset.id && e.button === 0) {
+      const id = node.dataset.id;
+      if (e.shiftKey) { if (sel.has(id)) sel.delete(id); else sel.add(id); }
+      else if (!sel.has(id)) { sel.clear(); sel.add(id); }
+      selWire = null;
+      onSelect(sel.size === 1 ? [...sel][0] : null);
+      drag = { ...grab(), ...start, moved: false, over: null, lastX: e.clientX, dir: 0, turns: [], one: id };
+      draw();
+    } else if (hit && e.button === 0) {
+      // A click selects the wire (and inspects it); a drag takes hold of it.
+      sel.clear(); selWire = +hit.dataset.wire; onSelect(null);
+      drag = locked ? { look: true } : { grab: graph.wires[selWire], ...start }; draw();
+    } else if (e.shiftKey && e.button === 0) {
+      drag = { box: true, ...start };
+    } else {
+      drag = { pan: true, ...start, x: view.x, y: view.y, moved: false };
+    }
+  });
+  root.addEventListener('pointermove', (e) => {
+    mouse = { x: e.clientX, y: e.clientY };
+    if (!drag) { hover(e); return; }
+    const dx = e.clientX - drag.cx, dy = e.clientY - drag.cy;
+    if (drag.map) goMap(e);
+    else if (drag.grab) {
+      // Pulled far enough: the wire comes loose at the end nearest to the
+      // cursor and hangs from its other end, like a wire drawn from that port.
+      const w = drag.grab, i = graph.wires.indexOf(w);
+      if (Math.abs(dx) + Math.abs(dy) < 5 || i < 0) return;
+      const at = toWorld(e.clientX, e.clientY), a = outAt(...w.from), b = inAt(...w.to);
+      graph.wires.splice(i, 1); selWire = null;
+      const atInput = Math.hypot(at[0] - b[0], at[1] - b[1]) <= Math.hypot(at[0] - a[0], at[1] - a[1]);
+      drag = { wire: atInput ? { fromOut: true, port: w.from, at: a, to: at } : { fromOut: false, port: w.to, at: b, to: at }, unplugged: true, was: atInput ? w.to : w.from, cx: drag.cx, cy: drag.cy };
+      draw();
+    }
+    else if (drag.cut) { drag.cut.push(toWorld(e.clientX, e.clientY)); draw(); }
+    else if (drag.wire) {
+      drag.wire.to = toWorld(e.clientX, e.clientY);
+      // Over a panel there is no port to click into (a slider there takes the wire itself); Ctrl switches the magnet off.
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      drag.wire.aim = !e.ctrlKey && Math.hypot(dx, dy) >= 4 && (root.contains(under) || under?.closest?.('#gizmos')) ? aim(drag, e.clientX, e.clientY) : null;
+      // The slider in a panel that it will drive when you let go here.
+      const row = drag.wire.fromOut && under?.closest?.('[data-param]');
+      if (row !== overRow) { overRow?.classList.remove('wireover'); row?.classList.add('wireover'); overRow = row; }
+      draw();
+    }
+    else if (drag.size) {
+      const { was, corner } = drag, x = dx / view.k, y = dy / view.k, min = edit.NOTE_MIN[was.kind], left = corner[1] === 'w', top = corner[0] === 'n';
+      const w = Math.max(min[0], was.w + (left ? -x : x)), h = Math.max(min[1], was.h + (top ? -y : y));
+      edit.setNote(here, drag.size, { w, h, x: left ? was.x + was.w - w : was.x, y: top ? was.y + was.h - h : was.y });
+      drag.moved = true; draw();
+    }
+    else if (drag.move) {
+      if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+      for (const [id, x, y] of drag.move) { graph.nodes[id].x = Math.round(x + dx / view.k); graph.nodes[id].y = Math.round(y + dy / view.k); }
+      for (const [id, x, y] of drag.marks) { graph.notes[id].x = Math.round(x + dx / view.k); graph.notes[id].y = Math.round(y + dy / view.k); }
+      // Shaking: four quick turns from left to right and back.
+      const step = e.clientX - drag.lastX;
+      if (Math.abs(step) > 7 && !drag.marks.length) {
+        const dir = Math.sign(step), now = performance.now();
+        if (drag.dir && dir !== drag.dir) drag.turns.push(now);
+        drag.dir = dir; drag.lastX = e.clientX;
+        drag.turns = drag.turns.filter((t) => now - t < 550);
+        if (drag.turns.length >= 4) { drag.turns = []; for (const [id] of drag.move) if (edit.shakeLoose(here, id)) drag.shaken = true; }
+      }
+      drag.over = drag.move.length === 1 && !drag.marks.length && !drag.shaken ? wireUnder(drag.move[0][0], toWorld(e.clientX, e.clientY)) : null;
+      draw();
+    } else if (drag.pan) {
+      if (Math.abs(dx) + Math.abs(dy) > 2) { drag.moved = true; root.classList.add('panning'); }
+      view.x = drag.x + dx; view.y = drag.y + dy; draw();
+    } else if (drag.box) {
+      const r = root.getBoundingClientRect();
+      Object.assign(band.style, { left: Math.min(drag.cx, e.clientX) - r.left + 'px', top: Math.min(drag.cy, e.clientY) - r.top + 'px', width: Math.abs(dx) + 'px', height: Math.abs(dy) + 'px' });
+      band.hidden = false;
+    }
+  });
+  function clicked(id, e) {
+    const now = performance.now();
+    if (id && lastClick.id === id && now - lastClick.at < 400 && !e.shiftKey) { lastClick = { id: null, at: 0 }; if (opens(id)) enter(id); else setView(id); }
+    else lastClick = { id, at: now };
+  }
+  root.addEventListener('pointerup', (e) => {
+    const d = drag; drag = null;
+    root.classList.remove('panning'); overRow?.classList.remove('wireover'); overRow = null;
+    if (!d) return;
+    if (d.map) { draw(); return; }
+    if (d.cut) { cut(d.cut); return; }
+    if (d.wire && d.cx !== undefined && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < 4) {
+      // A click on a port without dragging is a click on its node: the ports
+      // cover most of a node, and a click there must not take a wire off or
+      // move the display flag. Only on the node that is displayed already, a
+      // click on an output name picks that output.
+      if (d.back) graph.wires.splice(d.back[0], 0, d.back[1]);
+      const id = d.on || d.wire.port[0];
+      if (d.pick && shown() === id) { draw(); setViewOut(id, d.wire.port[1]); return; }
+      if (e.shiftKey) { if (sel.has(id)) sel.delete(id); else sel.add(id); } else if (!sel.has(id)) { sel.clear(); sel.add(id); }
+      selWire = null; onSelect(sel.size === 1 ? [...sel][0] : null); draw();
+      clicked(id, e);
+      return;
+    }
+    if (d.wire) {
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const port = under?.closest?.('.port'), node = under?.closest?.('.node');
+      let done = false;
+      // Dropped on a slider in the parameters: the wire drives that parameter.
+      const row = !port && d.wire.fromOut && under?.closest?.('[data-param]');
+      if (row && graph.nodes[row.dataset.node] && paramOf(def(row.dataset.node), PORT + row.dataset.param)) {
+        done = connect(d.wire.port, [row.dataset.node, PORT + row.dataset.param]);
+      } else if (d.wire.aim) {
+        const p = [d.wire.aim.id, d.wire.aim.name];
+        done = d.wire.fromOut ? connect(d.wire.port, p) : connect(p, d.wire.port);
+      } else if (port && port.classList.contains(d.wire.fromOut ? 'in' : 'out')) {
+        const p = [port.dataset.node, port.dataset.port];
+        done = d.wire.fromOut ? connect(d.wire.port, p) : connect(p, d.wire.port);
+      } else if (node?.dataset.id && node.dataset.id !== d.wire.port[0]) {
+        // Dropped on a node: take its first free input (or its first output).
+        const id = node.dataset.id, nd = def(id);
+        const free = nd.in.find((i) => !graph.wires.some((w) => w.to[0] === id && w.to[1] === i.name)) || (graph.nodes[id].type === 'subout' ? { name: PLUS } : nd.in[0]);
+        if (d.wire.fromOut && free) done = connect(d.wire.port, [id, free.name]);
+        if (!d.wire.fromOut && nd.out[0]) done = connect([id, nd.out[0]], d.wire.port);
+      } else if (!node && !d.unplugged && root.contains(under)) {
+        draw(); openMenu(e.clientX, e.clientY, d.wire);
+        return;
+      }
+      if (!done && d.wire.fromOut) {
+        const id = port?.dataset.node || node?.dataset.id, into = port?.dataset.port || (id && def(id)?.in[0]?.name);
+        if (id && into && id !== d.wire.port[0] && into !== PLUS) refuse(e, d.wire.port, [id, into]);
+      }
+      changed(done || !!d.unplugged);
+    } else if (d.size) { if (d.moved) changed(false);
+    } else if (d.move) {
+      const w = d.over != null && graph.wires[d.over];
+      if (w) {
+        // Dropped on a wire: in between.
+        edit.insertOn(here, w, d.move[0][0]);
+        changed(true);
+      } else if (d.moved || d.shaken) changed(!!d.shaken);
+      else if (d.note) {
+        const now = performance.now(), key = NOTE + d.note, twice = lastClick.id === key && now - lastClick.at < 400 && !e.shiftKey;
+        lastClick = twice ? { id: null, at: 0 } : { id: key, at: now };
+        if (twice) writeNote(d.note);
+      }
+      else {
+        // Two clicks on the same node: display it. Counted here, because the
+        // nodes are drawn again after the first click and the browser then
+        // sees no double click.
+        clicked(d.move.length === 1 ? d.move[0][0] : d.move.length ? false : d.one, e);
+      }
+    } else if (d.pan) {
+      if (!d.moved && (sel.size || picked.size || selWire != null)) { sel.clear(); selWire = null; onSelect(null); draw(); }
+    } else if (d.box) {
+      band.hidden = true;
+      const a = toWorld(Math.min(d.cx, e.clientX), Math.min(d.cy, e.clientY)), b = toWorld(Math.max(d.cx, e.clientX), Math.max(d.cy, e.clientY));
+      for (const [id, n] of Object.entries(graph.nodes)) {
+        if (def(id) && n.x < b[0] && n.x + W > a[0] && n.y < b[1] && n.y + hOf(id) > a[1]) sel.add(id);
+      }
+      for (const [id, n] of Object.entries(graph.notes || {})) if (n.x > a[0] && n.y > a[1] && n.x + n.w < b[0] && n.y + n.h < b[1]) picked.add(id); // a frame only when it is in the box whole
+      onSelect(sel.size === 1 ? [...sel][0] : null); draw();
+    }
+  });
+  root.addEventListener('pointerleave', () => { hideTip(); light(null); });
+
+  // What is under the cursor lights up with everything it reads and everything that reads it.
+  let lit = null, litNext = null, litWait = 0; // { id } or { wire }
+  const sameLit = (a, b) => a?.id === b?.id && a?.wire === b?.wire;
+  function light(what, wait = lit ? 60 : 140) { // a moment later, so nothing flickers while the cursor passes by
+    if (sameLit(what, litNext) && wait) return;
+    litNext = what; clearTimeout(litWait);
+    const go = () => { lit = litNext; applyLit(); };
+    if (wait) litWait = setTimeout(go, wait); else go();
+  }
+  function chain({ id, wire }) {
+    const nodes = new Set(), lines = new Set();
+    const walk = (from, up) => {
+      const seen = new Set([from]), todo = [from];
+      while (todo.length) {
+        const at = todo.pop();
+        nodes.add(at);
+        const next = [];
+        for (const w of graph.wires) if (w[up ? 'to' : 'from'][0] === at) { lines.add(w); next.push(w[up ? 'from' : 'to'][0]); }
+        // A Block Begin reads its End, without a wire.
+        if (up) { if (endOf(at)) next.push(endOf(at)); } else next.push(...Object.keys(graph.nodes).filter((b) => endOf(b) === at));
+        for (const n of next) if (!seen.has(n)) { seen.add(n); todo.push(n); }
+      }
+    };
+    if (wire) { lines.add(wire); walk(wire.from[0], true); walk(wire.to[0], false); } else { walk(id, true); walk(id, false); }
+    return { nodes, lines };
+  }
+  function applyLit() {
+    const there = lit && !drag && (lit.wire ? graph.wires.includes(lit.wire) : !!graph.nodes[lit.id]);
+    const on = there ? chain(lit) : null, show = !!on?.lines.size; // a node that hangs on nothing dims nothing
+    root.classList.toggle('hovering', show);
+    for (const n of layer.children) n.classList.toggle('lit', show && on.nodes.has(n.dataset.id));
+    for (const p of wires.querySelectorAll('[data-w], [data-mark]')) p.classList.toggle('lit', show && on.lines.has(graph.wires[+(p.dataset.w ?? p.dataset.mark)]));
+  }
+
+  // Over an output: what it gives. The picture of the node when that shows this output, else the page is asked
+  // for it, the way it is for a wire that is inspected. Nothing is displayed or built for it.
+  let peek = null, peekWait = 0; // { id, out, flat, box }
+  function hideTip() { tip.hidden = true; clearTimeout(peekWait); if (peek) { const asked = peek.asked; peek = null; if (asked) onPeek(null); } }
+  function peekAt(id, out) {
+    if (peek?.id === id && peek.out === out) return;
+    hideTip();
+    peek = { id, out };
+    peekWait = setTimeout(() => showPeek(id, out), 220);
+  }
+  function showPeek(id, out) {
+    const d = def(id), n = graph.nodes[id];
+    if (!d || !outs(d, n).includes(out)) { hideTip(); return; }
+    const t = types?.out(id, out), own = pictured.has(id) && pictures.has(id) && d.out[0] === out && !number(d);
+    const box = el('div', { className: 'peek' }), notes = [];
+    if (n.type === 'subin' && n.knobs?.some((k) => k.name === out)) notes.push('A parameter of the subnet.');
+    if (d.out.length > 1 && shown() === id) notes.push('Click to display this output.');
+    Object.assign(peek, { box, own, flat: flatOut(prefix, graph, id, out, library) });
+    tip.replaceChildren(box, el('p', { textContent: `${d.title} · ${out}` }),
+      ...(t ? [el('p', { className: 'kind t-' + t.type, textContent: `gives ${t.type}${t.label ? ' (' + t.label + ')' : ''}` })] : []),
+      ...(notes.length ? [el('small', { textContent: notes.join(' ') })] : []));
+    if (own) copyPeek();
+    else if (!showThumbs) box.replaceChildren(el('small', { textContent: 'Previews are off (P).' }));
+    else if (!peek.flat || ['camera', 'light', 'surface', 'cells', 'curves', 'volume', 'audio'].includes(t?.type)) box.remove(); // no numbers at a place
+    else { peek.asked = true; box.append(el('small', { textContent: 'Reading…' })); onPeek(peek.flat); }
+    tip.hidden = false;
+    placePeek();
+  }
+  // Beside the port, so the node stays in sight; at the edge of the pane on the other side of the node.
+  function placePeek() {
+    const r = root.getBoundingClientRect(), [x, y] = outAt(peek.id, peek.out), px = view.x + x * view.k, py = view.y + y * view.k, w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(4, px + 18 + w > r.width ? px - W * view.k - w - 12 : px + 18) + 'px';
+    tip.style.top = Math.max(4, Math.min(py - 20, r.height - h - 6)) + 'px';
+  }
+  const canvasOf = (w, h) => { let c = peek.box.querySelector('canvas'); if (!c) { c = el('canvas'); peek.box.replaceChildren(c); } if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; };
+  function copyPeek() { const src = pictures.get(peek.id); if (src) canvasOf(src.width, src.height).getContext('2d').drawImage(src, 0, 0); }
+  // The answer of the page (the message "inspected").
+  function peeked(m) {
+    if (!peek?.asked || tip.hidden || m.node !== peek.flat[0] || m.out !== peek.flat[1]) return;
+    if (m.picture) canvasOf(m.picture.w, m.picture.h).getContext('2d').putImageData(paint(m), 0, 0);
+    else peek.box.replaceChildren(el(m.missing || m.error ? 'small' : 'b', { textContent: m.missing || m.error ? 'This output cannot be read now.' 
+      : m.points ? `${Array.from({ length: m.points.rows }, (_, i) => +alive(m.points.data, i)).reduce((a, b) => a + b, 0).toLocaleString('en-US')} of ${m.points.rows.toLocaleString('en-US')} points` : fmt(m.value) }));
+    placePeek();
+  }
+
+  // Over a wire: what flows through it, with the picture of where it comes from.
+  function hover(e) {
+    const hit = e.target.closest?.('.hit'), w = hit && graph.wires[+hit.dataset.wire], on = e.target.closest?.('.node')?.dataset.id;
+    light(w ? { wire: w } : on ? { id: on } : null);
+    const port = e.target.closest?.('.port.out:not(.plus)');
+    if (port) { peekAt(port.dataset.node, port.dataset.port); return; }
+    if (!w || !def(w.from[0]) || !def(w.to[0])) { hideTip(); return; }
+    if (peek) hideTip();
+    const from = def(w.from[0]), to = def(w.to[0]), r = root.getBoundingClientRect();
+    const kids = [el('p', { textContent: `${from.title} · ${w.from[1]}  →  ${to.title} · ${w.to[1]}` })];
+    const src = pictures.get(w.from[0]);
+    if (showThumbs && src && pictured.has(w.from[0]) && !waves(def(w.from[0])) && from.out[0] === w.from[1]) {
+      const c = el('canvas', { width: src.width, height: src.height });
+      c.getContext('2d').drawImage(src, 0, 0);
+      kids.unshift(c);
+    }
+    const dead = idle.has(w.to[0]);
+    const info = types?.wire(w);
+    if (info) {
+      const name = (t) => t.type + (t.label ? ' (' + t.label + ')' : '');
+      kids.push(el('p', { className: 'kind t-' + info.from.type, textContent: name(info.from) + (info.converts ? `  →  ${info.to.type}: ${conversion(info.from.type, info.to.type)}` : '') }));
+      if (info.label) kids.push(el('small', { textContent: `${to.title} expects a ${info.to.label} here. ` }));
+    }
+    kids.push(el('small', { textContent: dead ? 'Not used by the displayed node' : moving.has(w.from[0]) ? 'Changes in time' : 'A still picture' }));
+    tip.replaceChildren(...kids);
+    tip.hidden = false;
+    tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 220) + 'px';
+    tip.style.top = Math.min(e.clientY - r.top + 14, r.height - 170) + 'px';
+  }
+
+  root.addEventListener('wheel', (e) => {
+    if (e.target.closest('.addmenu')) return;
+    e.preventDefault();
+    const r = root.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const k = Math.min(2, Math.max(0.2, view.k * Math.exp(-e.deltaY * 0.0015)));
+    hideTip();
+    view.x = mx - (mx - view.x) * (k / view.k); view.y = my - (my - view.y) * (k / view.k); view.k = k;
+    draw();
+  }, { passive: false });
+  root.addEventListener('dblclick', (e) => {
+    if (e.target.closest('.addmenu')) return;
+    // The pointer is captured by the editor, so ask what lies under it.
+    const under = document.elementFromPoint(e.clientX, e.clientY), node = under?.closest?.('.node');
+    if (under?.closest?.('.flag, [data-note], .minimap')) return;
+    if (!node && !under?.closest?.('.hit')) openMenu(e.clientX, e.clientY); // on a node: see the pointerup, which counts the clicks itself
+  });
+  root.addEventListener('contextmenu', (e) => { if (e.target.closest('.nedit')) return; e.preventDefault(); if (!e.target.closest('.addmenu, .minimap')) openMenu(e.clientX, e.clientY); });
+  // The keys work as soon as the cursor is over the graph, without a click first.
+  root.addEventListener('pointerenter', () => { if (!document.activeElement || document.activeElement === document.body) root.focus({ preventScroll: true }); });
+  const setCutting = (on) => { cutting = on; root.classList.toggle('cutting', on); };
+  root.addEventListener('keyup', (e) => { if (e.key.toLowerCase() === 'y') setCutting(false); });
+  root.addEventListener('blur', () => setCutting(false));
+  root.addEventListener('keydown', (e) => {
+    if (e.target !== root) return;
+    lastClick = { id: null, at: 0 }; // a click, a key and a click are no double click
+    const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
+    const spot = () => { const r = root.getBoundingClientRect(), inside = mouse.x > r.left && mouse.x < r.right && mouse.y > r.top && mouse.y < r.bottom; return [inside ? mouse.x : r.left + 80, inside ? mouse.y : r.top + 60]; };
+    if (e.key === 'Tab' && e.shiftKey && onLibrary) onLibrary();
+    else if (e.key === 'Tab') openMenu(...spot());
+    else if (e.key === 'Escape') { if (sel.size || picked.size || selWire != null) { sel.clear(); selWire = null; onSelect(null); draw(); } } // let go of the selection (and its handles on the canvas)
+    else if (e.key === 'Delete' || e.key === 'Backspace') remove();
+    else if (mod && key === 'd') { copy(); paste(); }
+    else if (mod && key === 'c') copy();
+    else if (mod && key === 'v') paste();
+    else if (mod && key === 'a') { Object.keys(graph.nodes).forEach((id) => sel.add(id)); Object.keys(graph.notes || {}).forEach((id) => picked.add(id)); onSelect(null); draw(); }
+    else if (mod && key === 'g') collapse();
+    else if (mod) return;
+    else if ((key === 'i' || e.key === 'Enter') && sel.size === 1 && opens([...sel][0])) enter([...sel][0]);
+    else if (key === 'u' && path.length) leave();
+    else if (key === 'y' && e.shiftKey) { if (!e.repeat && !cutting && sel.size === 1) swap([...sel][0]); }
+    else if (key === 'y') setCutting(true);
+    else if (key === 'f') fit();
+    else if (key === 'g' && cameraKey()) return; // the floor grid: studio.js answers it
+    else if (key === 'g' || key === 'n') addNote(key === 'g' ? 'frame' : 'note', toWorld(...spot()));
+    else if (key === 'l') tidy();
+    else if ((key === 'v' || key === 'r') && sel.size === 1) setView([...sel][0]);
+    else if ((key === 'q' || key === 'b') && sel.size) toggleBypass([...sel]);
+    else if (key === 't' && sel.size) toggleFold([...sel]);
+    else if (QUICK[e.key] && !mod && !e.altKey && quickMath(QUICK[e.key])) { /* done */ }
+    else return;
+    e.preventDefault();
+  });
+  let wantFit = false; // set while the editor has no size yet (hidden)
+  new ResizeObserver(() => { if (wantFit && root.clientWidth) { wantFit = false; fit(); } else draw(); }).observe(root);
+
+  return {
+    set(g, keepView = false) {
+      whole = g; whole.nodes ||= {}; whole.wires ||= [];
+      editing = null; lastClick = { id: null, at: 0 };
+      if (typed) migrate(whole, library); // port names of an older graph
+      // A graph from before the nodes carried a picture: give it the room.
+      if (!whole.ui) {
+        whole.ui = { v: 2 };
+        for (const n of Object.values(whole.nodes)) { n.x = Math.round(n.x * 1.2); n.y = Math.round(n.y * 1.75); }
+      }
+      // The same place in the new graph (after undo), or the top when it is gone.
+      const before = path.join(PATH);
+      let p = keepView ? [...path] : [];
+      while (p.length && !levelAt(whole, p, library)) p.pop();
+      setLevel(p); views.length = p.length;
+      if (p.join(PATH) !== before) { pictures.clear(); sel.clear(); }
+      graph.wires.forEach((w) => edit.showPort(here, w.to));
+      for (const id of [...sel]) if (!graph.nodes[id]) sel.delete(id);
+      for (const id of [...picked]) if (!graph.notes?.[id]) picked.delete(id);
+      selWire = null;
+      if (keepView && p.join(PATH) === before) draw(); else { wantFit = !root.clientWidth; fit(); }
+      onSelect(sel.size === 1 ? [...sel][0] : null);
+      onPath(crumbs());
+    },
+    get graph() { return graph; },   // the level that is shown
+    get whole() { return whole; },
+    // Where the shown level is: the path of subnets, as ids and as titles, the
+    // prefix its nodes have in the runtime, and the subnet node around it.
+    get level() { return { path: [...path], titles: crumbs(), prefix, owner, locked }; },
+    saveMine, def, enter, leave, collapse, makeEditable, promote, promoted, endPort, panel, savePreset,
+    opens,
+    togglePort, openDrive, pullKeys, numbers, conductor,
+    // A wire from an output of this level into a slider, as dropping it there does (the channels of Motion).
+    wireTo(from, to) { const done = connect(from, to); if (done) changed(true); return !!done; },
+    get selected() { return sel.size === 1 ? [...sel][0] : null; },
+    get selection() { return [...sel]; },
+    get pickedNotes() { return [...picked]; },
+    get shown() { return shown(); },
+    cameraKey,
+    isIdle: (id) => idle.has(id),
+    // What is wrong, as [{ node, message }] with node an id of the flat graph ([] clears it). Gives the ones that were found.
+    flag(list) {
+      const next = list.map(({ node, message, soft }) => { const loc = locate(node); return loc && { ...loc, flat: node, message, ...(soft ? { soft } : {}) }; }).filter(Boolean);
+      if (JSON.stringify(next) !== JSON.stringify(wrong)) { wrong = next; draw(); }
+      return wrong;
+    },
+    // What is wrong with a node of this level, or with a node inside it.
+    wrongAt: (id) => wrongHere.get(id) || [],
+    flatOf: (id) => (graph.nodes[id] ? mine(id) : []), // its names in the running graph
+    // Is this node of the flat graph the node id of this level, or inside it?
+    holds: (id, flat) => mine(id).includes(flat),
+    // Go to one of them: its level, the node in the middle and selected.
+    reveal(i = 0) {
+      const loc = wrong[i];
+      if (!loc) return;
+      if (loc.path.join(PATH) !== path.join(PATH)) goTo(loc.path);
+      this.focus(loc.id);
+      root.focus({ preventScroll: true });
+    },
+    // Where a node is on screen, for what the studio hangs next to it.
+    rectOf(id) {
+      const n = graph.nodes[id], d = def(id);
+      if (!n || !d) return null;
+      const r = root.getBoundingClientRect(), left = r.left + view.x + n.x * view.k, top = r.top + view.y + n.y * view.k;
+      return { left, top, right: left + W * view.k, bottom: top + height(d, n) * view.k };
+    },
+    // The small pictures: one bitmap of cols × cols tiles, ids row by row.
+    // The ids are the names of the flat graph; every node of this level takes
+    // the tile that stands for it (tileOf).
+    thumbs({ bitmap, ids, cols, tile: [tw, th] }) {
+      const before = tiles.join();
+      tiles = ids;
+      if (showThumbs) for (const id of Object.keys(graph.nodes)) {
+        const i = ids.indexOf(tileOf(id));
+        if (i < 0 || waves(def(id))) continue;
+        const c = picture(id);
+        if (c.width !== tw || c.height !== th) { c.width = tw; c.height = th; }
+        c.getContext('2d').drawImage(bitmap, (i % cols) * tw, Math.floor(i / cols) * th, tw, th, 0, 0, tw, th);
+      }
+      bitmap.close?.();
+      if (peek?.own && !tip.hidden) copyPeek();
+      if (before !== tiles.join() || [...layer.querySelectorAll('.node.pictured.blank')].some((n) => ids.includes(tileOf(n.dataset.id)))) draw();
+    },
+    peeked,
+    setMap(on) { if (mapped !== !!on) { mapped = !!on; drawMap(); } },
+    addNote: addNoteHere,
+    setThumbs(on) { if (showThumbs !== !!on) { showThumbs = !!on; draw(); } },
+    setPlaying(on) { if (playing !== !!on) { playing = !!on; root.classList.toggle('flowing', playing); } },
+    // Add a node from outside (the library): at a place on screen when that
+    // lies in the editor, else in the middle of what is in view.
+    add(type, cx, cy) {
+      const r = root.getBoundingClientRect();
+      if (!addable(type)) return null;
+      const inside = cx > r.left && cx < r.right && cy > r.top && cy < r.bottom;
+      let [x, y] = inside ? toWorld(cx, cy) : toWorld(r.left + r.width / 2, r.top + r.height / 2);
+      x -= W / 2; y -= HEAD;
+      // In the middle there may be a node already: go down until there is room.
+      while (!inside && Object.values(graph.nodes).some((n) => Math.abs(n.x - x) < W + 10 && Math.abs(n.y - y) < 130)) y += 140;
+      const id = edit.addNode(here, type, x, y);
+      edit.addPair(here, id);
+      const from = edit.feed(here, id, sel.size === 1 ? [...sel][0] : null);
+      if (from && !inside) { graph.nodes[id].x = graph.nodes[from].x + W + 60; graph.nodes[id].y = graph.nodes[from].y; } // next to what it shows
+      pickOnly(id);
+      changed(true);
+      root.focus({ preventScroll: true });
+      return id;
+    },
+    // A new node behind an output of one of this level, wired from it, under the others that are wired there already.
+    addBehind(from, out, type, input, params = null) {
+      const n = graph.nodes[from];
+      if (!n || !addable(type) || locked) return null;
+      const there = graph.wires.filter((w) => w.from[0] === from && w.from[1] === out).map((w) => graph.nodes[w.to[0]]).filter(Boolean);
+      const y = there.length ? Math.max(...there.map((q) => q.y + hOf(Object.keys(graph.nodes).find((k) => graph.nodes[k] === q)))) + 24 : n.y;
+      const id = edit.addNode(here, type, n.x + W + 60, y, params);
+      edit.connect(here, [from, out], [id, input]);
+      pickOnly(id);
+      changed(true);
+      return id;
+    },
+    // Colour the nodes by their share of the work: { id: share } or null.
+    // The shares come by the names of the flat graph; a subnet shows the sum of what is inside it.
+    // card: what the picture takes on the video card in ms, when that is measured (else 0: the shares are a guess).
+    setLoad(shares, card = 0) {
+      // A measured time is never twice the same: only a change that says something draws the nodes again.
+      const near = (a, b) => Math.abs(a * card - b * loadCard) <= Math.max(0.02, 0.1 * b * loadCard);
+      if (card && loadCard && shares && loadFlat && Object.keys({ ...shares, ...loadFlat }).every((k) => near(shares[k] || 0, loadFlat[k] || 0))) return;
+      if (card === loadCard && JSON.stringify(shares) === JSON.stringify(loadFlat)) return;
+      loadFlat = shares; loadCard = card; draw();
+    },
+    // Select a node and bring it into view. A name of the flat graph leads to
+    // the node of this level it belongs to.
+    focus(id) {
+      if (!graph.nodes[id]) id = Object.keys(graph.nodes).find((k) => mine(k).includes(id));
+      const n = graph.nodes[id];
+      if (!n) return;
+      sel.clear(); sel.add(id); selWire = null; onSelect(id);
+      const r = root.getBoundingClientRect();
+      view.x = r.width / 2 - (n.x + W / 2) * view.k; view.y = r.height / 2 - (n.y + 40) * view.k;
+      draw();
+    },
+    // The first output of a node, to look at; null when it has none.
+    outputOf(id) { const d = def(id), out = d && outs(d, graph.nodes[id])[0]; return out ? outputAt(id, out) : null; },
+    // Go to a node by its name in the running graph, also on another level.
+    goToFlat(flat) {
+      const loc = locate(flat);
+      if (!loc) return;
+      if (loc.path.join(PATH) !== path.join(PATH)) goTo(loc.path);
+      this.focus(loc.id);
+    },
+    // As a click on the node does: the graph stays where it is.
+    select(id) { if (!graph.nodes[id]) return; sel.clear(); sel.add(id); selWire = null; onSelect(id); draw(); },
+    deselectWire() { if (selWire != null) { selWire = null; draw(); } },
+    // Does this node (an Adjust node) work on points now? Its panel then shows which number of them.
+    onPoints: (id) => !!graph.nodes[id] && def(id)?.in[0]?.takes === 'points' && levelTypes().into(id, def(id).in[0].name)?.type === 'points',
+    // Does a volume go into a node that takes one besides a picture (a Cache)?
+    onVolume: (id) => !!graph.nodes[id] && def(id)?.in[0]?.takes === 'volume' && levelTypes().into(id, def(id).in[0].name)?.type === 'volume',
+    draw, fit, tidy, openMenu, palette, stock, add, toggleFav, ghost, addChain, keepChain, saved: savedNodes, get subject() { const id = alone(); return id && { id, node: graph.nodes[id], seen: seen(here, id, library) }; }, get locked() { return locked; }, follows, recent: () => stored(RECENT), favourites: () => stored(FAVS), isFav: (type) => stored(FAVS).includes(type), setView, setViewOut, setCamera, toggleBypass, toggleFold,
+  };
+}

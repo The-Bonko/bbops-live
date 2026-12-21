@@ -6,7 +6,13 @@ Living web features at VFX quality (particles, light, interaction) that run on t
 
 [`runtime/`](runtime/) is the runtime as a package: three features (particles, smoke, waves), cursor, scroll and sound as input, and the agreement about roles written down. Its [README](runtime/README.md) is all you need to add it to a page; the roles are in [ROLES.md](runtime/ROLES.md).
 
+## The studio
+
+[`studio/`](studio/) is the studio: an empty canvas that you build on with nodes (shapes, real text, noise, filters, solvers), with a library on the left and a clock at the bottom. The result is a small preset file that runs on its own, fullscreen, or on a page of yours. A page is optional; when you load one, roles in its code tie it to the graph. How to use it is in the [README of the runtime](runtime/README.md#the-studio).
+
 ## See it
+
+[The studio](https://bbops.live/): an early preview. It opens on a small graph to play with; "Start from" at the top left holds the examples.
 
 [The demo](https://bbops.live/runtime/demo/): one page with roles and all three features of the package.
 
@@ -39,7 +45,7 @@ The simulation runs at a fixed time step of 1/60 and is deterministic: two equal
 python serve.py
 ```
 
-Then open `http://localhost:8000/runtime/demo/` (the package, with all three features) or `http://localhost:8000/fase1/` (the first proof). For a phone on the same wifi the script also starts an https port, because WebGPU only works in a secure context.
+Then open `http://localhost:8000/studio/` (the studio), `http://localhost:8000/runtime/demo/` (the package, with all three features) or `http://localhost:8000/fase1/` (the first proof). For a phone on the same wifi the script also starts an https port, because WebGPU only works in a secure context.
 
 URL options: `?backend=webgpu|webgl2|none`, `?q=low|high`, `?still=1`.
 

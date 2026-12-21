@@ -1,0 +1,117 @@
+// bbops live — projects: a file that holds several comps.
+//
+// A comp is a graph with a name, a format and a timeline of its own: a title, a menu, a whole screen. A project is the
+// list of them, and says which one is the main comp, the one a page shows.
+//
+//   { bbopsLive: 1, feature: 'graph', quality: 'auto',
+//     main: 'c1',
+//     comps: [{ id: 'c1', name: 'Main', format: '1920x1080', graph: { nodes, wires, duration, loop } },
+//             { id: 'c2', name: 'Button', graph: { … } }] }
+//
+// A file of before holds one graph ({ graph }). It reads as a project with one comp, and a project with one comp that has
+// no name and no format of its own is written as such a file again, so nothing changes for work that does not use comps.
+//
+// "format" is the size of the canvas the comp is made for ('1920x1080', or 'fit' for as large as the screen); without one
+// the comp follows the place it is shown in. The length of the timeline and Loop are in the graph, as they always were.
+//
+// Everything here is a pure function on plain data: the studio and an agent make the same edits with it. Nothing here
+// changes the project it is given; an edit returns a new one (the graphs inside are shared, not copied).
+
+export const MAIN_NAME = 'Main';
+const FORMAT = /^(fit|\d{2,4}x\d{2,4})$/;
+
+const copy = (v) => JSON.parse(JSON.stringify(v));
+export const isProject = (file) => !!file && Array.isArray(file.comps) && file.comps.length > 0;
+export const compOf = (p, id) => p.comps.find((c) => c.id === id) || null;
+export const mainOf = (p) => compOf(p, p.main) || p.comps[0];
+export function newCompId(p) { let i = 1; while (p.comps.some((c) => c.id === 'c' + i)) i++; return 'c' + i; }
+// A name nobody has yet: "Button", "Button 2", "Button 3".
+export function freeName(p, name, but = '') {
+  const base = String(name ?? '').trim().slice(0, 80) || 'Comp', taken = new Set(p.comps.filter((c) => c.id !== but).map((c) => c.name));
+  if (!taken.has(base)) return base;
+  const stem = base.replace(/ \d+$/, ''); let i = 2; while (taken.has(`${stem} ${i}`)) i++;
+  return `${stem} ${i}`;
+}
+const tidy = (c) => { const out = { id: c.id, name: c.name }; if (c.format && FORMAT.test(c.format)) out.format = c.format; out.graph = c.graph; return out; };
+
+// A file in either shape as a project. A list that is not sound (no graph, the same id twice) is mended, not refused.
+export function readProject(file) {
+  if (!isProject(file)) return { main: 'c1', comps: [{ id: 'c1', name: MAIN_NAME, graph: file?.graph || null }] };
+  const p = { main: '', comps: [] };
+  for (const c of file.comps) {
+    if (!c || typeof c !== 'object' || !c.graph) continue;
+    const id = typeof c.id === 'string' && /^[A-Za-z][A-Za-z0-9]*$/.test(c.id) && !compOf(p, c.id) ? c.id : newCompId(p);
+    p.comps.push(tidy({ id, name: freeName(p, c.name), format: c.format, graph: c.graph }));
+  }
+  if (!p.comps.length) return readProject({ graph: file.graph });
+  p.main = compOf(p, file.main) ? file.main : p.comps[0].id;
+  return p;
+}
+// The graph a page shows of a file: its main comp.
+export const mainGraph = (file) => (isProject(file) ? mainOf(readProject(file)).graph : file?.graph) || null;
+// Is this a project that a file of before can hold: one comp, as it came.
+export const isPlain = (p) => p.comps.length === 1 && p.comps[0].name === MAIN_NAME && !p.comps[0].format;
+// What goes into the file: the keys of "head" first, then the graph or the comps, then those of "tail".
+export function fileOf(p, head = {}, tail = {}) {
+  return isPlain(p) ? { ...head, graph: p.comps[0].graph, ...tail } : { ...head, main: mainOf(p).id, comps: p.comps.map(tidy), ...tail };
+}
+
+// ------------------------------------------------------------------ edits
+const EMPTY = () => ({ format: 2, nodes: { n1: { type: 'output', x: 520, y: 120 } }, wires: [] });
+const withComps = (p, comps, main = p.main) => ({ ...p, main, comps });
+// A new comp at the end: empty, or with the graph it is given. Answers the project and the id of the new comp.
+export function addComp(p, { name = 'Comp', graph = null, format } = {}) {
+  const id = newCompId(p);
+  return { project: withComps(p, [...p.comps, tidy({ id, name: freeName(p, name), format, graph: graph || EMPTY() })]), id };
+}
+export function renameComp(p, id, name) {
+  const text = String(name ?? '').trim();
+  if (!compOf(p, id) || !text) return p;
+  return withComps(p, p.comps.map((c) => (c.id === id ? tidy({ ...c, name: freeName(p, text, id) }) : c)));
+}
+// A copy of its own, right after the one it was made of.
+export function duplicateComp(p, id) {
+  const c = compOf(p, id); if (!c) return { project: p, id: null };
+  const made = tidy({ ...c, id: newCompId(p), name: freeName(p, c.name), graph: copy(c.graph) }), at = p.comps.indexOf(c);
+  return { project: withComps(p, [...p.comps.slice(0, at + 1), made, ...p.comps.slice(at + 1)]), id: made.id };
+}
+// The last comp stays. When the main comp goes, the first one left is the main comp.
+export function removeComp(p, id) {
+  if (p.comps.length < 2 || !compOf(p, id)) return p;
+  const comps = p.comps.filter((c) => c.id !== id);
+  return withComps(p, comps, p.main === id ? comps[0].id : p.main);
+}
+export const setMain = (p, id) => (compOf(p, id) ? withComps(p, p.comps, id) : p);
+export const setFormat = (p, id, format) => withComps(p, p.comps.map((c) => (c.id === id ? tidy({ ...c, format: FORMAT.test(format || '') ? format : undefined }) : c)));
+export const setGraph = (p, id, graph) => withComps(p, p.comps.map((c) => (c.id === id ? tidy({ ...c, graph }) : c)));
+
+// ------------------------------------------------------------- Comp nodes
+// A Comp node shows a comp of the project (instances.js). What that comp puts outside (the knobs of an Input node at
+// its top level) are numbers of the Comp node itself: "v_<name>", with keys of their own on the timeline it stands in.
+export const WRAP = 'k'; // the Subnet node the graph of a shown comp is put in
+// The comp a Comp node names: by its name, or by its id.
+export const compFor = (comps, name) => (comps || []).find((c) => c.name === name) || (comps || []).find((c) => c.id === name) || null;
+// The knobs a comp puts outside: [{ name, v, min, max, help, key, param }]. key: the number of the built comp it stands
+// for; param: the parameter of a Comp node that sets it.
+export function knobsOf(comp) {
+  for (const [id, n] of Object.entries(comp?.graph?.nodes || {})) if (n.type === 'subin') return (n.knobs || []).map((k) => ({ ...k, key: `${WRAP}_${id}_${k.name}_value`, param: 'v_' + k.name }));
+  return [];
+}
+// What a comp puts outside that is not a number over a wire (a colour, a text, a choice, a number of a Text): [{ name, node, param }],
+// kept on the Input node at its top level. Every Comp node has its own value for each, as for a knob.
+export function refsOf(comp) {
+  for (const n of Object.values(comp?.graph?.nodes || {})) if (n.type === 'subin') return n.refs || [];
+  return [];
+}
+// The comps Comp nodes can show now: the studio and a page say so before a graph is read or built.
+const shown = { comps: null };
+export const showComps = (comps) => { shown.comps = Array.isArray(comps) ? comps : null; };
+// The comp a Comp node shows, among those.
+export const shownComp = (node) => compFor(shown.comps, node?.params?.comp ?? '');
+// The parameters a Comp node has on top of those of its type: one for every knob of the comp it shows.
+// (And one for everything else the comp puts outside: compParams in subnet.js.)
+export function knobParams(node) {
+  const comp = compFor(shown.comps, node?.params?.comp ?? ''), out = {};
+  for (const k of knobsOf(comp)) out[k.param] = { v: k.v, min: k.min, max: k.max, label: k.name, help: k.help || `"${k.name}" of ${comp.name}, for this node alone`, wire: false, knob: true, ...(k.step ? { step: k.step } : {}), ...(k.soft ? { soft: k.soft } : {}), ...(k.tab ? { tab: k.tab } : {}) };
+  return out;
+}

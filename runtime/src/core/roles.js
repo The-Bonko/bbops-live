@@ -6,6 +6,9 @@
 // The mask is a small canvas, one pixel per grid cell:
 //   R  obstacle     G  target     B  source
 
+import { pane } from './pane.js';
+import { stretchWord } from '../graph/textfit.js';
+
 const LETTER_MIN_CELLS = 8; // text smaller than this many cells becomes a box
 const PAD = 3;              // CSS px of margin around obstacles
 
@@ -14,7 +17,7 @@ export const ROLES = ['obstacle', 'source', 'target', 'light', 'trigger'];
 export function readRoles() {
   const items = [];
   for (const el of document.querySelectorAll('[data-live]')) {
-    const r = el.getBoundingClientRect();
+    const r = pane.rect(el.getBoundingClientRect());
     if (!r.width && !r.height) continue; // not laid out (display: none)
     items.push({ el, roles: new Set(el.dataset.live.trim().split(/\s+/)), r });
   }
@@ -24,11 +27,11 @@ export function readRoles() {
 // Two signatures: where everything is in the viewport (decides the mask) and
 // where in the document (decides whether the layout really changed).
 export function signatures(items, extra) {
-  let view = innerWidth + 'x' + innerHeight + extra, doc = view;
+  let view = pane.w + 'x' + pane.h + extra, doc = view;
   for (const { r, roles, el } of items) {
     const size = ',' + r.width.toFixed(1) + ',' + r.height.toFixed(1) + [...roles].join('') + (el.dataset.liveShape || '');
     view += '|' + r.left.toFixed(1) + ',' + r.top.toFixed(1) + size;
-    doc += '|' + (r.left + scrollX).toFixed(0) + ',' + (r.top + scrollY).toFixed(0) + size;
+    doc += '|' + (r.left + pane.scrollX).toFixed(0) + ',' + (r.top + pane.scrollY).toFixed(0) + size;
   }
   return { view, doc };
 }
@@ -41,21 +44,25 @@ export function createMask() {
   const stats = { letterEls: 0, fontErr: { words: 0, mean: 0, max: 0 } };
 
   // Letters as obstacle: redraw every word in the font of the page.
-  function drawLetters(ctx, el) {
+  function drawLetters(ctx, el, margin = true) {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
       const cs = getComputedStyle(node.parentElement);
       ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+      ctx.fontStretch = stretchWord(cs.fontStretch);
+      // A canvas has no switch for ligatures; any space between the letters turns them off as well.
+      if (cs.fontVariantLigatures === 'none' && parseFloat(ctx.letterSpacing) === 0) ctx.letterSpacing = '0.001px';
       const asc = ctx.measureText('Hg').fontBoundingBoxAscent;
       for (const m of node.textContent.matchAll(/\S+/g)) {
         range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
-        const r = range.getClientRects()[0];
-        if (!r) continue;
+        const on = range.getClientRects()[0];
+        if (!on) continue;
+        const r = pane.rect(on);
         const word = cs.textTransform === 'uppercase' ? m[0].toUpperCase() : m[0];
         ctx.fillText(word, r.left, r.top + asc);
-        ctx.strokeText(word, r.left, r.top + asc);
+        if (margin) ctx.strokeText(word, r.left, r.top + asc);
         const err = Math.abs(ctx.measureText(word).width - r.width);
         stats.fontErr.words++; stats.fontErr.mean += err; stats.fontErr.max = Math.max(stats.fontErr.max, err);
       }
@@ -66,7 +73,7 @@ export function createMask() {
   // the source rects, in cells. mode 'boxes' turns letter shapes off.
   function build(items, cell, w, h, mode) {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
@@ -79,7 +86,7 @@ export function createMask() {
     let lamp = null;
     const g = (r) => [r.left / cell, r.top / cell, r.right / cell, r.bottom / cell];
     for (const { el, roles, r } of items) {
-      if ((r.bottom < 0 || r.top > innerHeight) && !roles.has('light')) continue;
+      if ((r.bottom < 0 || r.top > pane.h) && !roles.has('light')) continue;
       if (roles.has('target')) { ctx.fillStyle = '#00ff00'; ctx.fillRect(r.left, r.top, r.width, r.height); }
       if (roles.has('source')) { ctx.fillStyle = '#0000ff'; ctx.fillRect(r.left, r.top, r.width, r.height); sources.push(g(r)); }
       if (roles.has('obstacle')) {
@@ -105,7 +112,45 @@ export function createMask() {
     return { lamp, sources };
   }
 
-  return { canvas, build, stats };
+  // The letters of the Text nodes of a graph, one colour channel per node:
+  // the plain shape of the letters, without the margin obstacles get.
+  // fine: the same letters at one texel per CSS pixel (w and h are then in
+  // pixels and cell is 1), for the picture itself: a kernel that draws the
+  // picture reads these, so letters under a Warp or a Transform stay sharp.
+  const textCanvas = document.createElement('canvas'), fineCanvas = document.createElement('canvas');
+  function buildText(texts, cell, w, h, fine = false) {
+    const to = fine ? fineCanvas : textCanvas;
+    if (to.width !== w || to.height !== h) { to.width = w; to.height = h; }
+    const ctx = to.getContext('2d', { willReadFrequently: true });
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+    ctx.setTransform(1 / cell, 0, 0, 1 / cell, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.textBaseline = 'alphabetic';
+    for (const { el, channel } of texts) {
+      ctx.fillStyle = ['#ff0000', '#00ff00', '#0000ff'][channel];
+      drawLetters(ctx, el, false);
+    }
+  }
+
+  // The Text nodes as the page shows them, drawn into a picture: each in its own colour and
+  // as visible as it is on the page. k: pixels of the picture per CSS pixel.
+  function drawTexts(ctx, texts, k) {
+    ctx.save();
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.textBaseline = 'alphabetic';
+    for (const { el } of texts) {
+      const cs = getComputedStyle(el), a = parseFloat(cs.opacity);
+      if (!(a > 0)) continue;
+      ctx.globalAlpha = a; ctx.fillStyle = cs.color;
+      drawLetters(ctx, el, false);
+    }
+    ctx.restore();
+  }
+
+  return { canvas, build, textCanvas, fineCanvas, buildText, drawTexts, stats };
 }
 
 // Is the page light or dark? Decides whether a feature draws as light or ink.

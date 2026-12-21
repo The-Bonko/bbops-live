@@ -1,14 +1,18 @@
 // bbops live — WebGPU backend.
 //
 // Runs a compiled feature (see compile() in dialect.js). Knows nothing about
-// any feature: only grids, particles and the four kinds of pass.
+// any feature: only grids, particles and the kinds of pass.
 //
 //   grids      float textures; a grid that a pass both reads and writes has
 //              two, used in turn
 //   particles  one storage buffer, updated in place
-//   cells and particles passes run as compute, splat and image as render
+//   cells, particles and scatter passes run as compute, splat and image as render
 
-import { P_COUNT } from './dialect.js';
+import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, mistake, withMore, finer } from './dialect.js';
+import { createTimes } from './times.js';
+
+// A pass that draws points with a depth buffer: the nearest covers.
+const isDeep = (p) => p.blend === 'depth' || p.blend === 'nearest';
 
 const UBYTES = P_COUNT * 16;
 const SLOTS = 16; // most simulation steps in one frame
@@ -20,35 +24,103 @@ const FULL_VS = /* wgsl */ `
 }
 `;
 
-export async function create(canvas, prog, opt) {
-  if (!navigator.gpu) throw new Error('no WebGPU in this browser (or no secure context)');
-  const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-  if (!adapter) throw new Error('no WebGPU adapter');
-  const device = await adapter.requestDevice();
+// One device for the whole page, and it stays: a graph that is built again gets the same one. What lives on
+// the device beside a graph (a model, later) then does not have to be loaded again. It can do 16-bit floats
+// in a kernel where the video card can, which such a model needs; our own kernels do not use them.
+let shared = null;
+const running = new Set(); // what has to hear that the device is gone
+export function gpu() {
+  return (shared ||= (async () => {
+    if (!navigator.gpu) throw new Error('no WebGPU in this browser (or no secure context)');
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    if (!adapter) throw new Error('no WebGPU adapter');
+    const requiredFeatures = ['shader-f16', 'subgroups', 'timestamp-query'].filter((f) => adapter.features.has(f));
+    // An adapter gives one device, so a second try needs a new adapter.
+    const device = await adapter.requestDevice({ requiredFeatures }).catch(async () => (await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })).requestDevice());
+    device.lost.then((e) => { shared = null; for (const tell of [...running]) tell(e); });
+    return { adapter, device };
+  })().catch((e) => { shared = null; throw e; }));
+}
+
+// Pipelines that were made, for as long as the device lives: most kernels of a graph that is built again are the same
+// to the letter. The key holds everything a pipeline is made of. The ones used longest ago go first.
+const MOST_KEPT = 240;
+const kept = new WeakMap(); // device -> Map(key -> promise of { pipe, bgl })
+// They are made beside the work of the page (create…PipelineAsync): the picture that runs does not wait for them.
+// now: made at once instead, and given back as it is (for a pass that is asked for in the middle of a picture).
+function pipelineOf(device, kind, code, entries, rest, module, groupLayouts = [], now = false) {
+  if (!kept.has(device)) kept.set(device, new Map());
+  const all = kept.get(device), key = JSON.stringify([kind, entries, rest, groupLayouts]) + code;
+  let made = all.get(key);
+  all.delete(key);
+  if (!made || now && !made.got) {
+    const bgl = entries && device.createBindGroupLayout({ entries });
+    const layout = entries ? device.createPipelineLayout({ bindGroupLayouts: [bgl, ...groupLayouts.map((e) => device.createBindGroupLayout({ entries: e }))] }) : 'auto';
+    const m = module(code);
+    const desc = kind === 'compute' ? { layout, compute: { module: m, entryPoint: 'main' } }
+      : { layout, vertex: { module: m, entryPoint: 'vs' }, fragment: { module: m, entryPoint: 'fs', targets: rest.targets }, ...(rest.depthStencil ? { depthStencil: rest.depthStencil } : null), primitive: { topology: rest.topology } };
+    if (now) made = { got: { pipe: kind === 'compute' ? device.createComputePipeline(desc) : device.createRenderPipeline(desc), bgl } };
+    else {
+      const one = made = { got: null };
+      one.promise = (kind === 'compute' ? device.createComputePipelineAsync(desc) : device.createRenderPipelineAsync(desc)).then((pipe) => (one.got = { pipe, bgl }));
+      one.promise.catch(() => { if (all.get(key) === one) all.delete(key); }); // one that does not build says so again the next time
+    }
+  }
+  made.promise ||= Promise.resolve(made.got);
+  all.set(key, made);
+  if (all.size > MOST_KEPT) all.delete(all.keys().next().value);
+  return now ? made.got : made.promise;
+}
+
+// guest: it works beside the backend of the page, for a comp that is shown as a node (instances.js). It never draws on a
+// canvas of its own.
+// later: the kernels that only the studio uses may come after the picture: a pass that is not there yet is skipped,
+// waits(name) says so, and onReady is called when one has come. Without it they are all there before this returns.
+// gently: the kernels are handed to the video card one per picture instead of all at once. A picture that runs
+// meanwhile (of another backend on this device) waits behind everything that was handed over before it, and all the
+// kernels of a graph at once hold it up for a few pictures.
+const breath = () => new Promise((done) => { const t = setTimeout(done, 50); requestAnimationFrame(() => { clearTimeout(t); done(); }); });
+export async function create(canvas, prog, opt, guest = false, later = false, gently = false) {
+  const { adapter, device } = await gpu();
   const info = adapter.info || {};
   const adapterName = [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'unknown';
   const ctx = canvas.getContext('webgpu');
   if (!ctx) throw new Error('no webgpu context on the canvas');
   const format = navigator.gpu.getPreferredCanvasFormat();
-  ctx.configure({ device, format, alphaMode: 'premultiplied' });
+  const setup = { device, format, alphaMode: 'premultiplied' };
+  ctx.configure(setup);
 
   const N = prog.N;
-  const api = { name: 'webgpu', adapterName, N, maxSteps: SLOTS, allocW: 0, allocH: 0, lost: false, onLost: null, errors: [] };
-  let destroyed = false;
-  device.lost.then((e) => {
-    api.lost = true;
-    if (!destroyed) { console.warn('bbops live: WebGPU device lost:', e.message); api.onLost?.(); }
-  });
+  const api = { name: 'webgpu', adapterName, N, maxSteps: SLOTS, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set() };
+  const gone = (e) => { running.delete(gone); api.lost = true; console.warn('bbops live: WebGPU device lost:', e.message); api.onLost?.(); };
+  running.add(gone);
+  // The device stays when this graph goes, so everything made for it is given back by hand.
+  const own = new Set();
+  // What every texture takes on the card, in bytes, so a test can see memory come and go (memory() below).
+  const held = new Map(), texel = (f) => (f.startsWith('depth') ? 4 : (f.startsWith('rgba') || f.startsWith('bgra') ? 4 : f.startsWith('rg') ? 2 : 1) * (parseInt(f.replace(/^[a-z]+/, ''), 10) || 8) / 8);
+  const texture = (d) => { const t = device.createTexture(d); own.add(t); held.set(t, d.size[0] * d.size[1] * texel(d.format)); return t; };
+  const drop = (t) => { if (t) { own.delete(t); held.delete(t); t.destroy(); } };
+  const release = () => { running.delete(gone); api.lost = true; own.forEach((x) => x.destroy()); own.clear(); ctx.unconfigure(); };
 
   const texFormat = (g) => (prog.grids[g].prec === 'f16' ? 'rgba16float' : 'rgba32float');
   const { COMPUTE, VERTEX, FRAGMENT } = GPUShaderStage;
   const add = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
+  const most = { color: { operation: 'max', srcFactor: 'one', dstFactor: 'one' }, alpha: { operation: 'max', srcFactor: 'one', dstFactor: 'one' } };
+  const over = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } };
 
   // ------------------------------------------------------------- pipelines
-  const passes = {};
-  device.pushErrorScope('validation');
+  const passes = {}, said = [], wrong = []; // what the compiler says of each module, and the functions it is about
+  // A kernel of the studio (extra: the small pictures, the probe, the watch) that does not build is left out: it must
+  // never stop the picture. broken holds the names of those.
+  const leaveOut = (name, why) => { if (api.broken.has(name)) return; api.broken.add(name); console.warn(`bbops live: left out "${name}", which only the studio uses: ${why}`); };
+  const tried = []; // the extra kernels that are still being checked
+  const coming = []; // the pipelines that are being made
+  const scopes = []; // what the device says of every kernel
   for (const [name, p] of Object.entries(prog.passes)) {
-    const vis = p.kind === 'cells' || p.kind === 'particles' ? COMPUTE : p.kind === 'splat' ? VERTEX | FRAGMENT : FRAGMENT;
+    if (gently && scopes.length) await breath();
+    device.pushErrorScope('validation');
+    if (p.extra) device.pushErrorScope('validation');
+    const vis = p.kind === 'cells' || p.kind === 'particles' || p.kind === 'scatter' ? COMPUTE : p.kind === 'splat' ? VERTEX | FRAGMENT : FRAGMENT;
     const entries = [{ binding: 0, visibility: vis, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: UBYTES } }];
     let decl = `@group(0) @binding(0) var<uniform> P: array<vec4f, ${P_COUNT}>;\n`;
     let b = 1;
@@ -58,19 +130,15 @@ export async function create(canvas, prog, opt) {
       entries.push({ binding: b++, visibility: vis, texture: { sampleType: 'unfilterable-float' } });
     }
     const body = prog.common + p.code;
-    let code, pipe;
-    const layoutOf = () => {
-      const bgl = device.createBindGroupLayout({ entries });
-      return { bgl, layout: device.createPipelineLayout({ bindGroupLayouts: [bgl] }) };
-    };
+    let code;
     const module = (text) => {
       const m = device.createShaderModule({ code: text, label: name });
-      m.getCompilationInfo().then((ci) => ci.messages.forEach((x) => {
-        if (x.type === 'error') { api.errors.push(`${name}:${x.lineNum} ${x.message}`); console.error('bbops live kernel', name, x.lineNum, x.message); }
-      }));
+      if (!p.extra) said.push(m.getCompilationInfo().then((ci) => ci.messages.forEach((x) => {
+        if (x.type === 'error') { api.errors.push(`${name}:${x.lineNum} ${x.message}`); wrong.push(mistake(text, x.lineNum, x.message)); console.error('bbops live kernel', name, x.lineNum, x.message); }
+      })));
       return m;
     };
-    let bgl, layout;
+    let make, extra = null; // make: the promise of the pipeline
 
     if (p.kind === 'cells') {
       decl += `@group(0) @binding(${b}) var dstT: texture_storage_2d<${texFormat(p.to)}, write>;\n`;
@@ -79,11 +147,11 @@ export async function create(canvas, prog, opt) {
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let c = vec2i(id.xy);
-  if (!inGrid(c)) { return; }
+  let size = ${prog.grids[p.to].twice ? 'vec2i(textureDimensions(dstT))' : prog.grids[p.to].full ? 'vec2i(P[2].zw)' : prog.grids[p.to].size ? `vec2i(${prog.grids[p.to].size.join(', ')})` : `vec2i(ceil(P[0].xy / ${prog.grids[p.to].scale.toFixed(4)}))`}; // the grid may be coarser than the page's, or finer, or of a size of its own
+  if (c.x >= size.x || c.y >= size.y) { return; }
   textureStore(dstT, c, ${p.fn}(c));
 }`;
-      ({ bgl, layout } = layoutOf());
-      pipe = device.createComputePipeline({ layout, compute: { module: module(code), entryPoint: 'main' } });
+      make = (now) => pipelineOf(device, 'compute', code, entries, null, module, [], now);
     } else if (p.kind === 'particles') {
       decl += `@group(0) @binding(${b}) var<storage, read_write> parts: array<Particle>;\n`;
       entries.push({ binding: b, visibility: COMPUTE, buffer: { type: 'storage' } });
@@ -94,8 +162,81 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if (i >= u32(P[1].z)) { return; }
   parts[i] = ${p.fn}(i, parts[i]);
 }`;
-      ({ bgl, layout } = layoutOf());
-      pipe = device.createComputePipeline({ layout, compute: { module: module(code), entryPoint: 'main' } });
+      make = (now) => pipelineOf(device, 'compute', code, entries, null, module, [], now);
+    } else if (p.kind === 'scatter') {
+      // Whole numbers only: their sum is the same in every order, which a sum of fractions is not. A sum has 64 bits
+      // (atomicAdd gives what was there, so the part that does not fit goes into the second word): it never overflows.
+      decl += `@group(0) @binding(${b}) var<storage, read_write> sums: array<atomic<u32>>;\n`;
+      entries.push({ binding: b, visibility: COMPUTE, buffer: { type: 'storage' } });
+      const [w, h] = prog.grids[p.to].size;
+      code = decl + body + /* wgsl */ `
+fn addTo(at: u32, v: f32) {
+  let n: i32 = i32(round(clamp(v, -${SCATTER_MOST}.0, ${SCATTER_MOST}.0) * ${SCATTER_UNIT}.0));
+  if (n == 0) { return; }
+  let u: u32 = bitcast<u32>(n);
+  let was: u32 = atomicAdd(&sums[at], u);
+  let up: u32 = select(0u, 1u, was + u < was) + select(0u, 0xffffffffu, n < 0);
+  if (up != 0u) { atomicAdd(&sums[at + 1u], up); }
+}
+@group(1) @binding(0) var<uniform> many: vec4u;
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= many.x) { return; }
+  let q = ${p.point}(id.x);
+  for (var k = 0u; k < ${p.per}u; k++) {
+    let s = ${p.fn}(q, k);
+    let c = vec2i(floor(s.pos.xy));
+    if (s.pos.z < 0.5 || c.x < 0 || c.y < 0 || c.x >= ${w} || c.y >= ${h}) { continue; }
+    let at = u32(c.y * ${w} + c.x) * 8u;
+    addTo(at, s.col.x); addTo(at + 2u, s.col.y); addTo(at + 4u, s.col.z); addTo(at + 6u, s.col.w);
+  }
+}`;
+      const manyE = [{ binding: 0, visibility: COMPUTE, buffer: { type: 'uniform' } }], manyL = device.createBindGroupLayout({ entries: manyE });
+      make = (now) => pipelineOf(device, 'compute', code, entries, null, module, [manyE], now);
+      const many = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const sums = device.createBuffer({ size: w * h * 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      own.add(many); own.add(sums);
+      const total = pipelineOf(device, 'compute', /* wgsl */ `
+@group(0) @binding(0) var<storage, read> sums: array<vec2u>;
+@group(0) @binding(1) var dst: texture_storage_2d<${texFormat(p.to)}, write>;
+fn sum(i: u32) -> f32 {
+  let s = sums[i]; let low = bitcast<i32>(s.x); let high = bitcast<i32>(s.y);
+  return select(f32(high) * 4294967296.0 + f32(s.x), f32(low), high == (low >> 31u)) / ${SCATTER_UNIT}.0;
+}
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= ${w}u || id.y >= ${h}u) { return; }
+  let i = (id.y * ${w}u + id.x) * 4u;
+  textureStore(dst, vec2i(id.xy), vec4f(sum(i), sum(i + 1u), sum(i + 2u), sum(i + 3u)));
+}`, null, null, (code) => device.createShaderModule({ label: name + ' total', code }));
+      coming.push(total.then((t) => { passes[name].total = t.pipe; }));
+      extra = { sums, many, total: null, manyGroup: device.createBindGroup({ layout: manyL, entries: [{ binding: 0, resource: { buffer: many } }] }) };
+    } else if (p.kind === 'splat' && p.free) {
+      // Points without a pool: the kernel works each one out from its row number.
+      code = decl + (p.more ? withMore(body, p.more) : body) + /* wgsl */ `
+struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) col: vec4f, @location(2) fw: f32${p.more ? `, @location(3) more: vec${p.more === 4 ? 4 : 2}f` : ''} };
+@vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VO {
+  var o: VO;
+  let corner = vec2f(f32(vi & 1u), f32(vi >> 1u)) * 2.0 - 1.0;
+  let s = ${p.fn}(ii, corner);${p.more ? '\n  o.more = s.more;' : ''}
+  o.uv = corner;
+  o.fw = s.fw;
+  o.col = s.col;
+  o.pos = vec4f(s.pos.x * 2.0 - 1.0, 1.0 - s.pos.y * 2.0, ${p.blend === 'depth' ? 'clamp(s.pos.w, 0.0, 1.0)' : '0.0'}, 1.0);
+  if (s.pos.z < 0.5) { o.pos = vec4f(2.0, 2.0, 0.0, 1.0); }
+  return o;
+}
+${p.z ? `struct FO { @location(0) c: vec4f, @builtin(frag_depth) z: f32 };
+@fragment fn fs(i: VO) -> FO {
+  let c = ${p.frag}(i.uv, i.col, i.fw${p.more ? ', i.more' : ''});
+  if (c.a < 0.0) { discard; }
+  return FO(c, clamp(${p.z}(i.uv, i.col, i.fw${p.more ? ', i.more' : ''}), 0.0, 1.0));
+}`
+  : `@fragment fn fs(i: VO) -> @location(0) vec4f { let c = ${p.frag}(i.uv, i.col, i.fw${p.more ? ', i.more' : ''});${isDeep(p) ? ' if (c.a < 0.0) { discard; }' : ''} return c; }`}`;
+      // A fragment with an alpha below 0 is no part of the point (only asked for with "depth").
+      // "depth": the nearest point covers, whatever the order of the rows (s.pos.w is the depth, 0 near).
+      const rest = { targets: [{ format: texFormat(p.to), ...(p.blend === 'nearest' ? null : { blend: p.blend === 'add' ? add : p.blend === 'max' ? most : over }) }],
+        ...(isDeep(p) ? { depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' } } : null), topology: 'triangle-strip' };
+      make = (now) => pipelineOf(device, 'render', code, entries, rest, module, [], now);
     } else if (p.kind === 'splat') {
       decl += `@group(0) @binding(${b}) var<storage, read> parts: array<Particle>;\n`;
       entries.push({ binding: b, visibility: VERTEX, buffer: { type: 'read-only-storage' } });
@@ -113,12 +254,8 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
   return o;
 }
 @fragment fn fs(i: VO) -> @location(0) vec4f { return ${p.frag}(i.uv, i.col); }`;
-      ({ bgl, layout } = layoutOf());
-      const m = module(code);
-      pipe = device.createRenderPipeline({ layout,
-        vertex: { module: m, entryPoint: 'vs' },
-        fragment: { module: m, entryPoint: 'fs', targets: [{ format: p.to === 'image' ? 'rgba16float' : texFormat(p.to), blend: add }] },
-        primitive: { topology: 'triangle-strip' } });
+      const rest = { targets: [{ format: p.to === 'image' ? 'rgba16float' : texFormat(p.to), blend: add }], topology: 'triangle-strip' };
+      make = (now) => pipelineOf(device, 'render', code, entries, rest, module, [], now);
     } else {
       if (prog.hasSum) {
         decl += `@group(0) @binding(${b}) var sumT: texture_2d<f32>;\n`;
@@ -129,20 +266,27 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
   let sum = ${prog.hasSum ? 'textureLoad(sumT, vec2i(fc.xy), 0)' : 'vec4f(0.0)'};
   return ${p.fn}(fc.xy, sum);
 }`;
-      ({ bgl, layout } = layoutOf());
-      const m = module(code);
-      pipe = device.createRenderPipeline({ layout,
-        vertex: { module: m, entryPoint: 'vs' },
-        fragment: { module: m, entryPoint: 'fs', targets: [{ format }] },
-        primitive: { topology: 'triangle-list' } });
+      make = (now) => pipelineOf(device, 'render', code, entries, { targets: [{ format }], topology: 'triangle-list' }, module, [], now);
     }
-    passes[name] = { ...p, name, pipe, bgl };
+    const q = passes[name] = { ...p, name, pipe: null, bgl: null, make: null, ...extra };
+    const take = (made) => made.then((m) => { q.pipe = m.pipe; q.bgl = m.bgl; });
+    // A pass that is only asked for now and then (the probe of a wire) is
+    // built the first time it runs: its kernel holds every node. (One that fills a model is there from the start: its grid is read at once.)
+    if (p.lazy && p.extra) q.make = (now) => (now ? Object.assign(q, make(true)) : take(make()));
+    else if (p.extra) {
+      const built = take(make()).then(() => { if (later && !api.lost) api.onReady?.(); }, (e) => { if (!api.lost) leaveOut(name, e.message); });
+      if (!later) tried.push(built);
+    } else coming.push(take(make()));
+    if (p.extra) { const seen = device.popErrorScope().then((e) => { if (e && !api.lost) leaveOut(name, e.message); }, () => {}); if (!later) tried.push(seen); }
+    scopes.push(device.popErrorScope());
   }
-  const bad = await device.popErrorScope();
+  const scope = Promise.all(scopes).then((list) => list.find(Boolean) || null), all = await Promise.allSettled(coming);
+  const bad = await scope || all.find((r) => r.status === 'rejected')?.reason;
+  await Promise.all(tried);
   if (bad) {
-    await new Promise((r) => setTimeout(r, 50)); // let the compiler messages arrive
-    device.destroy(); destroyed = true;
-    throw new Error('WebGPU kernels: ' + (api.errors[0] || bad.message));
+    await Promise.all(said); // let the compiler messages arrive
+    release();
+    throw Object.assign(new Error('WebGPU kernels: ' + (api.errors[0] || bad.message)), { wrong });
   }
 
   // ------------------------------------------------------------- resources
@@ -152,48 +296,106 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
     const init = new Float32Array(N * 8);
     for (let i = 0; i < N; i++) init[i * 8 + 4] = -((i * 0.6180339887) % 1) * 2.5;
     parts = device.createBuffer({ size: N * 32, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC });
+    own.add(parts);
     device.queue.writeBuffer(parts, 0, init);
   }
   const ubuf = device.createBuffer({ size: UBYTES * SLOTS, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  own.add(ubuf);
 
-  let maskTex = null, sum = null, sumW = 0, sumH = 0;
+  const picture = (w, h) => texture({ size: [w, h], format: 'rgba8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+  let imageTex = picture(1, 1); // the picture of an Image node
+  let maskTex = null, textTex = null, fineTex = null, sum = null, sumW = 0, sumH = 0;
+  // The letters at one texel per CSS pixel: only when a pass reads them.
+  const wantsFine = Object.values(prog.passes).some((p) => p.reads.includes('fine'));
+  const blank = () => Object.fromEntries(prog.sheets.map((n) => [n, picture(1, 1)]));
+  const sheets = blank(); // drawn curves, each as large as the image
+  const lent = {}; // a picture another backend made (lend below), in the place of the sheet of that name
+  const special = (r) => lent[r] || sheets[r] || (r === 'mask' ? maskTex : r === 'text' ? textTex : r === 'fine' ? fineTex : r === 'image' ? imageTex : null);
   const grids = {};   // name -> { tex: [a, b?], view: [..], cur }
   const groups = new Map();
 
-  function alloc(w, h) {
-    api.allocW = w; api.allocH = h;
-    maskTex?.destroy();
-    maskTex = device.createTexture({ size: [w, h], format: 'rgba8unorm',
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+  let fullW = 1, fullH = 1; // the size of the grids that are as large as the image
+  const fullOf = (g, w, h) => { const k = g.twice ? finer(w, h) : 1; return [w * k, h * k]; };
+  const sizeOf = (g, w, h) => (g.full ? fullOf(g, fullW, fullH) : g.size ? g.size : [Math.ceil(w / g.scale), Math.ceil(h / g.scale)]);
+  function fit(rw, rh) {
+    fullW = rw; fullH = rh;
     for (const [name, g] of Object.entries(prog.grids)) {
-      grids[name]?.tex.forEach((t) => t.destroy());
+      const [w, h] = fullOf(g, rw, rh);
+      if (!g.full || (grids[name].w === w && grids[name].h === h)) continue;
+      const t = texture({ size: [w, h], format: texFormat(name), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST });
+      grids[name].tex.forEach(drop);
+      grids[name] = { tex: [t], view: [t.createView()], cur: 0, w, h };
+      groups.clear();
+    }
+  }
+  const anyFull = Object.values(prog.grids).some((g) => g.full);
+  const small = (w, h) => texture({ size: [w, h], format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+  const fineOf = (w, h) => (wantsFine ? picture(w * opt.cell * (api.fineK || 1), h * opt.cell * (api.fineK || 1)) : picture(1, 1));
+  // masks false: only the grids (of the set that is in place, see enter). missing: only the grids that are not there.
+  function alloc(w, h, all = false, masks = true, missing = false) {
+    api.allocW = w; api.allocH = h;
+    if (masks) {
+      drop(maskTex); drop(textTex); drop(fineTex);
+      maskTex = small(w, h);
+      textTex = small(w, h); // letters of Text nodes (graphs)
+      fineTex = fineOf(w, h);
+    }
+    for (const [name, g] of Object.entries(prog.grids)) {
+      // A grid of a size of its own (points, a cell per button) does not depend on the page: it keeps what it holds when the page grows.
+      if (missing ? grids[name] : g.size && grids[name] && !all) continue;
+      grids[name]?.tex.forEach(drop); drop(grids[name]?.depth); drop(grids[name]?.was); drop(grids[name]?.mid);
+      const [gw, gh] = sizeOf(g, w, h);
       const tex = [];
       for (let k = 0; k < (g.twin ? 2 : 1); k++) {
-        const t = device.createTexture({ size: [w, h], format: texFormat(name),
+        const t = texture({ size: [gw, gh], format: texFormat(name),
           usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT |
                  GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST });
         if (g.init && g.prec !== 'f16') {
-          const a = new Float32Array(w * h * 4);
+          const a = new Float32Array(gw * gh * 4);
           for (let i = 0; i < a.length; i += 4) a.set(g.init, i);
-          device.queue.writeTexture({ texture: t }, a, { bytesPerRow: w * 16 }, [w, h]);
+          device.queue.writeTexture({ texture: t }, a, { bytesPerRow: gw * 16 }, [gw, gh]);
         }
         tex.push(t);
       }
-      grids[name] = { tex, view: tex.map((t) => t.createView()), cur: 0 };
+      grids[name] = { tex, view: tex.map((t) => t.createView()), cur: 0, w: gw, h: gh };
     }
     groups.clear();
   }
 
+  // Pictures that wait for their numbers before they go to the canvas (type.js).
+  const pictures = [];
+  function waiting(i, w, h) {
+    if (!pictures.length) ctx.configure({ ...setup, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST });
+    if (pictures[i]?.width === w && pictures[i].height === h) return pictures[i];
+    drop(pictures[i]);
+    return pictures[i] = texture({ size: [w, h], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+  }
+
+  // A pass that is built the first time it runs (make), or one that is still on its way (later). In the studio (later)
+  // it is made beside the picture; else at once, as a page or a test that reads it right after the step needs it.
+  function begin(p) {
+    if (!p.make || p.busy) return p.busy || null;
+    device.pushErrorScope('validation');
+    const out = (e) => { if (e && !api.lost) leaveOut(p.name, e.message); };
+    if (later) p.busy = p.make().then(() => { if (!api.lost) api.onReady?.(); }, out);
+    else { p.make(true); p.busy = Promise.resolve(); }
+    device.popErrorScope().then(out, () => {});
+    return p.busy;
+  }
+
   // The bind group of a pass, for the textures that are current right now.
-  function group(p) {
+  function group(p, to = p.to) {
     let key = p.name;
-    for (const r of p.reads) if (r !== 'mask') key += grids[r].cur;
-    if (p.kind === 'cells') key += '>' + grids[p.to].cur;
+    for (const r of p.reads) if (grids[r]) key += grids[r].seen ? 'm' : grids[r].cur;
+    if (p.kind === 'cells') key += '>' + (to !== p.to ? to : '') + grids[to].cur;
     let g = groups.get(key);
     if (g) return g;
     const res = [{ buffer: ubuf, size: UBYTES }];
-    for (const r of p.reads) res.push(r === 'mask' ? maskTex.createView() : grids[r].view[grids[r].cur]);
-    if (p.kind === 'cells') { const t = grids[p.to]; res.push(t.view[t.tex.length > 1 && p.reads.includes(p.to) ? 1 - t.cur : t.cur]); }
+    for (const r of p.reads) res.push(grids[r] ? grids[r].seen || grids[r].view[grids[r].cur] : special(r).createView());
+    if (p.kind === 'cells') { const t = grids[to]; res.push(t.view[t.tex.length > 1 && p.reads.includes(to) ? 1 - t.cur : t.cur]); }
+    else if (p.kind === 'scatter') res.push({ buffer: p.sums });
+    else if (p.kind === 'splat' && p.free) { /* nothing more to bind */ }
     else if (p.kind === 'particles' || p.kind === 'splat') res.push({ buffer: parts });
     else if (prog.hasSum) res.push(sum.createView());
     g = device.createBindGroup({ layout: p.bgl, entries: res.map((resource, binding) => ({ binding, resource })) });
@@ -201,66 +403,238 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
     return g;
   }
 
+  // Two states of a grid mixed into a third, for the picture at a moment between two steps. Of points
+  // only those that are the same point in both: one that was born again in between stays where it is now.
+  const mixers = {};
+  let mixPart = null;
+  function mixer(format) {
+    if (mixers[format]) return mixers[format];
+    const names = ['was', 'now', 'ageWas', 'ageNow', 'lifeWas', 'lifeNow'];
+    const module = device.createShaderModule({ label: 'between', code: `@group(0) @binding(0) var<uniform> part: vec4f;
+${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`).join('\n')}
+@group(0) @binding(7) var dst: texture_storage_2d<${format}, write>;
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
+  let c = vec2i(id.xy);
+  let size = vec2i(textureDimensions(now));
+  if (c.x >= size.x || c.y >= size.y) { return; }
+  let b = textureLoad(now, c, 0);
+  let points = part.y > 0.5;
+  let same = textureLoad(lifeWas, c, 0).w >= 0.0 && textureLoad(lifeNow, c, 0).w >= 0.0 && textureLoad(ageNow, c, 0).w >= textureLoad(ageWas, c, 0).w;
+  if (points && !same) { textureStore(dst, c, b); return; }
+  textureStore(dst, c, mix(textureLoad(was, c, 0), b, part.x));
+}` });
+    const entries = [{ binding: 0, visibility: COMPUTE, buffer: { type: 'uniform' } },
+      ...names.map((_, i) => ({ binding: i + 1, visibility: COMPUTE, texture: { sampleType: 'unfilterable-float' } })),
+      { binding: 7, visibility: COMPUTE, storageTexture: { access: 'write-only', format } }];
+    const bgl = device.createBindGroupLayout({ entries });
+    return mixers[format] = { bgl, pipe: device.createComputePipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [bgl] }), compute: { module, entryPoint: 'main' } }) };
+  }
+
   const clear = { loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] };
+  const spaces = new Map(), dropGrid = (g) => { g.tex.forEach(drop); drop(g.depth); drop(g.was); drop(g.mid); };
+  let here = ''; // the set of grids that is in place (see enter)
+
+  // How long every pass takes on the video card (api.timing): a time before and after it, read back a moment later.
+  const CLOCKS = 256, times = device.features.has('timestamp-query') ? createTimes() : null;
+  let clocks = null; // { set, resolve, free: [buffers to read from] }
+  function clockOf() {
+    if (!times?.on) return null;
+    if (!clocks) {
+      const size = CLOCKS * 16, resolve = device.createBuffer({ size, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
+      const free = Array.from({ length: 4 }, () => device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }));
+      const set = device.createQuerySet({ type: 'timestamp', count: CLOCKS * 2 });
+      [set, resolve, ...free].forEach((x) => own.add(x));
+      clocks = { set, resolve, free };
+    }
+    const back = clocks.free.pop();
+    if (!back) return null; // all of them are still on their way: this picture is not measured
+    const names = [];
+    return {
+      of(name) { if (names.length >= CLOCKS) return null; const k = names.push(name) - 1; return { timestampWrites: { querySet: clocks.set, beginningOfPassWriteIndex: k * 2, endOfPassWriteIndex: k * 2 + 1 } }; },
+      close(enc) { if (names.length) { enc.resolveQuerySet(clocks.set, 0, names.length * 2, clocks.resolve, 0); enc.copyBufferToBuffer(clocks.resolve, 0, back, 0, names.length * 16); } },
+      read() {
+        if (!names.length) { clocks.free.push(back); return; }
+        back.mapAsync(GPUMapMode.READ, 0, names.length * 16).then(() => {
+          const t = new BigUint64Array(back.getMappedRange(0, names.length * 16).slice(0));
+          back.unmap(); clocks.free.push(back);
+          times.add(names.map((n, k) => [n, Number(t[k * 2 + 1] - t[k * 2]) / 1e6]));
+        }, () => {});
+      },
+    };
+  }
 
   Object.assign(api, {
     // A grid big enough for the whole screen: resizing then allocates nothing.
     ensureGrid(gridW, gridH) {
       if (gridW > api.allocW || gridH > api.allocH) {
-        alloc(Math.max(gridW, api.allocW, Math.ceil(screen.width * 1.1 / opt.cell) + 2),
+        // (exact: an offline render has one size and needs no room to grow)
+        if (api.exact) alloc(Math.max(gridW, api.allocW), Math.max(gridH, api.allocH));
+        else alloc(Math.max(gridW, api.allocW, Math.ceil(screen.width * 1.1 / opt.cell) + 2),
               Math.max(gridH, api.allocH, Math.ceil(screen.height * 1.1 / opt.cell) + 2));
       }
     },
-    uploadMask(maskCanvas, gridW, gridH) {
-      device.queue.copyExternalImageToTexture({ source: maskCanvas }, { texture: maskTex }, [gridW, gridH]);
+    // Every grid as it was before the first step.
+    reset() { if (api.allocW) alloc(api.allocW, api.allocH, true); },
+    uploadMask(maskCanvas, gridW, gridH, which = 'mask') {
+      if (which === 'fine') { if (wantsFine) device.queue.copyExternalImageToTexture({ source: maskCanvas }, { texture: fineTex }, [maskCanvas.width, maskCanvas.height]); return; }
+      device.queue.copyExternalImageToTexture({ source: maskCanvas }, { texture: which === 'text' ? textTex : maskTex }, [gridW, gridH]);
     },
-    // f: { params: Float32Array[], run: [{ pass, repeat, slot }], gridW, gridH, activeN, rw, rh }
+    // A picture of any size, kept as colour times coverage.
+    uploadImage(source, w, h) {
+      drop(imageTex);
+      imageTex = picture(w, h);
+      device.queue.copyExternalImageToTexture({ source }, { texture: imageTex, premultipliedAlpha: true }, [w, h]);
+      groups.clear();
+    },
+    // A picture as large as the image, drawn again now and then (the curves of a Rasterize).
+    // box: only this part of it is another than before.
+    uploadSheet(name, source, w, h, box = null) {
+      if (sheets[name].width !== w || sheets[name].height !== h) { drop(sheets[name]); sheets[name] = picture(w, h); groups.clear(); box = null; }
+      const [x, y, bw, bh] = box || [0, 0, w, h];
+      if (bw && bh) device.queue.copyExternalImageToTexture({ source, origin: [x, y] }, { texture: sheets[name], origin: [x, y], premultipliedAlpha: true }, [bw, bh]);
+    },
+    // The first rows of a 32-bit grid of a fixed size.
+    writeRows(gridName, rows, data) {
+      const g = grids[gridName];
+      for (const t of g.tex) device.queue.writeTexture({ texture: t }, data, { bytesPerRow: g.w * 16 }, [g.w, rows]);
+    },
+    // w cells of one row, from cell (x, y); from: where they start in data, in numbers.
+    writeSpan(gridName, x, y, w, data, from) {
+      const g = grids[gridName];
+      for (const t of g.tex) device.queue.writeTexture({ texture: t, origin: { x, y } }, data, { offset: from * 4, bytesPerRow: w * 16 }, [w, 1]);
+    },
+    // f: { params: Float32Array[], run: [{ pass, repeat, slot, to }], gridW, gridH, activeN, rw, rh }
+    // to: another grid of the same kind than the pass names. { clear: grid }: that grid as it was before the first step.
     frame(f) {
       if (api.lost) return;
-      if (canvas.width !== f.rw || canvas.height !== f.rh) { canvas.width = f.rw; canvas.height = f.rh; }
+      const wait = f.hold === undefined ? null : waiting(f.hold, f.rw, f.rh);
+      if (!guest && !wait && (canvas.width !== f.rw || canvas.height !== f.rh)) { canvas.width = f.rw; canvas.height = f.rh; }
       if (prog.hasSum && (!sum || sumW !== f.rw || sumH !== f.rh)) {
-        sum?.destroy();
-        sum = device.createTexture({ size: [f.rw, f.rh], format: 'rgba16float',
+        drop(sum);
+        sum = texture({ size: [f.rw, f.rh], format: 'rgba16float',
           usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
         sumW = f.rw; sumH = f.rh; groups.clear();
       }
+      if (anyFull) fit(f.rw, f.rh);
       f.params.forEach((U, s) => device.queue.writeBuffer(ubuf, UBYTES * s, U));
 
-      const enc = device.createCommandEncoder();
+      // An extra pass goes to the GPU apart from the rest: a list of commands with a mistake in it is thrown away
+      // as a whole, and the steps of the simulation must not go with it.
+      const main = device.createCommandEncoder(), lists = [main], clock = clockOf();
+      let enc = main;
       const n = f.activeN;
-      const wx = Math.ceil(f.gridW / 8), wy = Math.ceil(f.gridH / 8);
+
       for (const it of f.run) {
-        const p = passes[it.pass];
+        const extra = passes[it.pass]?.extra;
+        if (extra && api.broken.has(it.pass)) continue;
+        if (extra) lists.push(enc = device.createCommandEncoder()); else enc = main;
+        if (it.clear) {
+          const g = grids[it.clear], first = prog.grids[it.clear].prec !== 'f16' && prog.grids[it.clear].init;
+          for (const view of [...g.view, ...(g.was ? [g.was.createView()] : [])]) enc.beginRenderPass({ colorAttachments: [{ view, ...clear, ...(first ? { clearValue: [...first] } : null) }] }).end();
+          continue;
+        }
+        const p = passes[it.pass], to = it.to || p.to, timed = (!extra && clock?.of(it.pass)) || {};
         const off = [(it.slot || 0) * UBYTES];
+        if (!p.pipe) begin(p);
+        if (!p.pipe) continue; // not there yet (see later)
         if (p.kind === 'cells') {
-          const cp = enc.beginComputePass();
+          const cp = enc.beginComputePass(timed);
           cp.setPipeline(p.pipe);
-          const t = grids[p.to], flip = t.tex.length > 1 && p.reads.includes(p.to);
+          const t = grids[to], flip = t.tex.length > 1 && p.reads.includes(to), sc = prog.grids[to].scale;
+          const fixed = prog.grids[to].size || prog.grids[to].full;
+          const wx = Math.ceil((fixed ? t.w : Math.ceil(f.gridW / sc)) / 8), wy = Math.ceil((fixed ? t.h : Math.ceil(f.gridH / sc)) / 8);
           for (let k = 0; k < (it.repeat || 1); k++) {
-            cp.setBindGroup(0, group(p), off);
+            cp.setBindGroup(0, group(p, to), off);
             cp.dispatchWorkgroups(wx, wy);
-            if (flip) t.cur = 1 - t.cur;
+            if (flip && !p.keep) t.cur = 1 - t.cur;
+            for (const g of p.flips || []) if (grids[g].tex.length > 1) grids[g].cur = 1 - grids[g].cur;
           }
           cp.end();
         } else if (p.kind === 'particles') {
-          const cp = enc.beginComputePass();
+          const cp = enc.beginComputePass(timed);
           cp.setPipeline(p.pipe); cp.setBindGroup(0, group(p), off);
           cp.dispatchWorkgroups(Math.ceil(n / 64));
+          cp.end();
+        } else if (p.kind === 'scatter') {
+          const many = Math.max(0, Math.round(it.count || 0)), t = grids[to];
+          device.queue.writeBuffer(p.many, 0, new Uint32Array([many, 0, 0, 0]));
+          enc.clearBuffer(p.sums);
+          const cp = enc.beginComputePass(timed);
+          if (many) { cp.setPipeline(p.pipe); cp.setBindGroup(0, group(p), off); cp.setBindGroup(1, p.manyGroup); cp.dispatchWorkgroups(Math.ceil(many / 64)); }
+          let all = groups.get(p.name + '=' + t.cur);
+          if (!all) groups.set(p.name + '=' + t.cur, all = device.createBindGroup({ layout: p.total.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: p.sums } }, { binding: 1, resource: t.view[t.cur] }] }));
+          cp.setPipeline(p.total); cp.setBindGroup(0, all); cp.dispatchWorkgroups(Math.ceil(t.w / 8), Math.ceil(t.h / 8));
           cp.end();
         } else if (p.kind === 'splat') {
           const toImage = p.to === 'image';
           const view = toImage ? sum.createView() : grids[p.to].view[grids[p.to].cur];
-          const rp = enc.beginRenderPass({ colorAttachments: [{ view, ...clear }] });
-          if (!toImage) rp.setViewport(0, 0, f.gridW, f.gridH, 0, 1);
-          rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); rp.draw(4, n); rp.end();
+          let deep = null;
+          if (p.free && isDeep(p)) {
+            const g = grids[p.to];
+            g.depth ||= texture({ size: [g.w, g.h], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+            deep = { view: g.depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' };
+          }
+          const rp = enc.beginRenderPass({ ...timed, colorAttachments: [{ view, ...clear }], ...(deep ? { depthStencilAttachment: deep } : null) });
+          const sc = toImage ? 1 : prog.grids[p.to].scale;
+          if (!toImage && prog.grids[p.to].size) rp.setViewport(0, 0, grids[p.to].w, grids[p.to].h, 0, 1); // a grid of a size of its own (the slices of a volume)
+          else if (!toImage && !prog.grids[p.to].full) rp.setViewport(0, 0, Math.ceil(f.gridW / sc), Math.ceil(f.gridH / sc), 0, 1);
+          const many = p.free ? Math.max(0, Math.round(it.count || 0)) : n;
+          rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); if (many) rp.draw(4, many); rp.end();
         } else {
-          const rp = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), ...clear }] });
+          const rp = enc.beginRenderPass({ ...timed, colorAttachments: [{ view: (wait || ctx.getCurrentTexture()).createView(), ...clear }] });
           rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); rp.draw(3); rp.end();
         }
       }
+      clock?.close(main);
+      for (const l of lists) device.queue.submit([l.finish()]);
+      clock?.read();
+    },
+    // A picture that was drawn with "hold" goes to the canvas.
+    show(i) {
+      const t = pictures[i];
+      if (api.lost || !t) return;
+      if (canvas.width !== t.width || canvas.height !== t.height) { canvas.width = t.width; canvas.height = t.height; }
+      const enc = device.createCommandEncoder();
+      enc.copyTextureToTexture({ texture: t }, { texture: ctx.getCurrentTexture() }, [t.width, t.height]);
       device.queue.submit([enc.finish()]);
     },
+    // Is this pass still being made? One that is built the first time it runs begins now. prepare() waits for it.
+    waits(name) { const p = passes[name]; if (!p || p.pipe || api.broken.has(name)) return false; begin(p); return true; },
+    async prepare(name) { const p = passes[name]; if (p && !p.pipe && !api.broken.has(name)) await begin(p); },
+    timing: (on) => times?.start(on),
+    times: () => times?.read() || null, // { pass: ms per picture }, or null: not asked for, not there yet, or not possible
     done: () => device.queue.onSubmittedWorkDone(),
+    memory: () => { let n = 0; for (const b of held.values()) n += b; return n; }, // bytes of the textures this backend holds now
+    // Keep what these grids hold now, to mix from after the next step. list: "blends" of a graph.
+    remember(list) {
+      const enc = device.createCommandEncoder();
+      for (const { grid } of list) {
+        const g = grids[grid];
+        g.was ||= texture({ size: [g.w, g.h], format: texFormat(grid), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+        enc.copyTextureToTexture({ texture: g.tex[g.cur] }, { texture: g.was }, [g.w, g.h]);
+      }
+      device.queue.submit([enc.finish()]);
+    },
+    // Until it is called again every pass reads these grids as they were at "part" of the way from
+    // what was remembered to now. Nothing (or part 1) puts them back: the state itself is not touched.
+    between(list, part) {
+      for (const g of Object.values(grids)) g.seen = null;
+      if (part >= 1 || !list.length) return;
+      mixPart ||= [0, 1].map(() => { const b = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); own.add(b); return b; });
+      mixPart.forEach((b, points) => device.queue.writeBuffer(b, 0, new Float32Array([part, points, 0, 0])));
+      const enc = device.createCommandEncoder(), cp = enc.beginComputePass();
+      for (const { grid, life } of list) {
+        const g = grids[grid], m = mixer(texFormat(grid)), [age, span] = (life || [grid, grid]).map((n) => grids[n]);
+        if (!g.mid) { g.mid = texture({ size: [g.w, g.h], format: texFormat(grid), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING }); g.midView = g.mid.createView(); }
+        const res = [{ buffer: mixPart[life ? 1 : 0] }, ...[g.was, g.tex[g.cur], age.was, age.tex[age.cur], span.was, span.tex[span.cur]].map((t) => t.createView()), g.midView];
+        cp.setPipeline(m.pipe);
+        cp.setBindGroup(0, device.createBindGroup({ layout: m.bgl, entries: res.map((resource, binding) => ({ binding, resource })) }));
+        cp.dispatchWorkgroups(Math.ceil(g.w / 8), Math.ceil(g.h / 8));
+      }
+      cp.end();
+      device.queue.submit([enc.finish()]);
+      for (const { grid } of list) grids[grid].seen = grids[grid].midView;
+    },
     // The whole state as raw floats, for the determinism check: the particles,
     // or else the named grid.
     async readState(gridName) {
@@ -270,9 +644,9 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
         copy = (enc, rb) => enc.copyBufferToBuffer(parts, 0, rb, 0, size);
       } else {
         const g = grids[gridName], bpp = prog.grids[gridName].prec === 'f16' ? 8 : 16;
-        const row = Math.ceil(api.allocW * bpp / 256) * 256;
-        size = row * api.allocH;
-        copy = (enc, rb) => enc.copyTextureToBuffer({ texture: g.tex[g.cur] }, { buffer: rb, bytesPerRow: row }, [api.allocW, api.allocH]);
+        const row = Math.ceil(g.w * bpp / 256) * 256;
+        size = row * g.h;
+        copy = (enc, rb) => enc.copyTextureToBuffer({ texture: g.tex[g.cur] }, { buffer: rb, bytesPerRow: row }, [g.w, g.h]);
       }
       const rb = device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
       const enc = device.createCommandEncoder();
@@ -282,6 +656,35 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
       const out = new Uint32Array(rb.getMappedRange().slice(0));
       rb.unmap(); rb.destroy();
       return out;
+    },
+    // A whole 32-bit grid as floats (or its first rows): { w, h, data } with w * h * 4 numbers.
+    async readGrid(gridName, rows = 0) {
+      const g = grids[gridName], h = rows || g.h, half = prog.grids[gridName].prec === 'f16';
+      if (half && typeof Float16Array === 'undefined') return null; // an older browser: no way to read halves
+      const row = Math.ceil(g.w * (half ? 8 : 16) / 256) * 256;
+      const rb = device.createBuffer({ size: row * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const enc = device.createCommandEncoder();
+      enc.copyTextureToBuffer({ texture: g.tex[g.cur] }, { buffer: rb, bytesPerRow: row }, [g.w, h]);
+      device.queue.submit([enc.finish()]);
+      await rb.mapAsync(GPUMapMode.READ);
+      const raw = rb.getMappedRange().slice(0);
+      const all = half ? new Float16Array(raw) : new Float32Array(raw), data = new Float32Array(g.w * h * 4), per = row / (half ? 2 : 4);
+      for (let y = 0; y < h; y++) data.set(all.subarray(y * per, y * per + g.w * 4), y * g.w * 4);
+      rb.unmap(); rb.destroy();
+      return { w: g.w, h, data };
+    },
+    // The same without holding up the work that goes on (here reading never does). rows: only the first ones.
+    readLater: (gridName, rows) => api.readGrid(gridName, rows),
+    // Fill a grid with numbers read from a grid of the same size (readGrid).
+    // Says whether it did.
+    writeGrid(gridName, w, h, data) {
+      const g = grids[gridName];
+      if (!g || g.w !== w || g.h !== h || data.length !== w * h * 4) return false;
+      const half = prog.grids[gridName].prec === 'f16';
+      if (half && typeof Float16Array === 'undefined') return false;
+      const bytes = half ? new Float16Array(data) : data;
+      for (const t of g.tex) device.queue.writeTexture({ texture: t }, bytes, { bytesPerRow: w * (half ? 8 : 16) }, [w, h]);
+      return true;
     },
     // One cell of a 32-bit grid.
     async readCell(gridName, x, y) {
@@ -295,7 +698,42 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
       rb.unmap(); rb.destroy();
       return out;
     },
-    destroy() { destroyed = true; api.lost = true; device.destroy(); },
+    // The texture of a grid, for what fills or reads one beside the kernels (depths.js).
+    gridTexture: (name) => grids[name].tex[grids[name].cur],
+    // ------------------------------------------------------------- instances
+    // A comp that is shown more than once is built once: one set of pipelines here, and for every instance a set of
+    // grids of its own (instances.js). enter(key) puts the grids of one instance in place, new ones when it has none;
+    // everything else then works on those. The backend of the page itself never calls it.
+    built: () => Object.values(passes).filter((p) => p.pipe).length, // pipelines that were made: the same for one instance and for twelve
+    enter(key) {
+      if (key !== here) {
+        spaces.set(here, { grids: { ...grids }, groups: new Map(groups), w: api.allocW, h: api.allocH, sheets: { ...sheets }, ...(api.ownText ? { text: textTex, fine: fineTex } : null) });
+        for (const k of Object.keys(grids)) delete grids[k];
+        groups.clear();
+        let s = spaces.get(key); spaces.delete(key); here = key;
+        Object.assign(sheets, s?.sheets || blank()); // (drawn curves are of the instance as well)
+        if (s && (s.w !== api.allocW || s.h !== api.allocH)) { Object.values(s.grids).forEach(dropGrid); drop(s.text); drop(s.fine); s = null; } // the page grew in between
+        if (s) { Object.assign(grids, s.grids); for (const [k, g] of s.groups) groups.set(k, g); }
+        // ownText (instances.js sets it): the letters of Text nodes are of the instance as well, so every one can say its own words.
+        if (api.ownText) { textTex = s?.text || (api.allocW ? small(api.allocW, api.allocH) : null); fineTex = s?.fine || (api.allocW ? fineOf(api.allocW, api.allocH) : null); }
+      }
+      if (api.allocW && Object.keys(prog.grids).some((n) => !grids[n])) alloc(api.allocW, api.allocH, false, false, true);
+    },
+    // Give the grids of an instance back to the video card: all of them, or the ones that are named.
+    free(key, names = null) {
+      const drawn = key === here ? sheets : spaces.get(key)?.sheets;
+      if (!names && drawn) for (const n of Object.keys(drawn)) if (drawn[n].width > 1) { drop(drawn[n]); drawn[n] = picture(1, 1); }
+      const set = key === here ? grids : spaces.get(key)?.grids;
+      if (!set) return;
+      for (const n of names || Object.keys(set)) if (set[n]) { dropGrid(set[n]); delete set[n]; }
+      if (key === here) groups.clear(); else spaces.get(key).groups.clear();
+    },
+    // The grids that are in place as they were before the first step.
+    again() { if (api.allocW) alloc(api.allocW, api.allocH, true, false); },
+    // A picture another backend on this device made, read here as the sheet of that name; null takes it away.
+    lend(name, t) { if ((lent[name] || null) !== (t || null)) { if (t) lent[name] = t; else delete lent[name]; groups.clear(); } },
+    destroy: release,
+    device, // for what shares it
   });
   return api;
 }

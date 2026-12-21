@@ -3,9 +3,17 @@
 // Everything here is input to the simulation. None of it is required: without
 // a cursor, without triggers and without sound a feature simply runs.
 
+import { pane } from './pane.js';
 import { MAX_PULSES } from './dialect.js';
 
 const MAX_SPEED = 3000; // CSS px per second
+// The keys a graph can ask for, in the order of U.keyAt<n>: "any" is every key.
+export const KEYS = ['any', 'space', 'enter', 'left', 'right', 'up', 'down', 'shift', 'w', 'a', 's', 'd'];
+
+// One AudioContext for the page, kept when a graph is mounted again: an <audio> or <video> can only ever be connected
+// to one, so the next mount takes over the same element (and the same context).
+let SHARED = null, EARS = null; // EARS: the module of the ear (earworklet.js) added to SHARED
+const ELEMENT_NODES = new WeakMap();
 
 export function createInput() {
   const off = [];
@@ -14,7 +22,7 @@ export function createInput() {
   // --------------------------------------------------------------- cursor
   const pointer = { x: 0, y: 0, vx: 0, vy: 0, on: false, down: false };
   let px = 0, py = 0, seen = false;
-  on(window, 'pointermove', (e) => { px = e.clientX; py = e.clientY; if (!seen) { pointer.x = px; pointer.y = py; seen = true; } pointer.on = true; }, { passive: true });
+  on(window, 'pointermove', (e) => { px = e.clientX; py = e.clientY; if (!seen) { [pointer.x, pointer.y] = pane.point(px, py); seen = true; } pointer.on = true; }, { passive: true });
   on(window, 'pointerdown', (e) => { px = e.clientX; py = e.clientY; pointer.on = true; pointer.down = true; }, { passive: true });
   const up = (e) => { pointer.down = false; if (e.pointerType !== 'mouse') pointer.on = false; };
   on(window, 'pointerup', up, { passive: true });
@@ -30,14 +38,75 @@ export function createInput() {
     const s = Math.max(seconds, 1 / 240);
     const clamp = (v) => Math.max(-MAX_SPEED, Math.min(MAX_SPEED, v));
     if (seen) {
-      pointer.vx += (clamp((px - pointer.x) / s) - pointer.vx) * 0.5;
-      pointer.vy += (clamp((py - pointer.y) / s) - pointer.vy) * 0.5;
-      pointer.x = px; pointer.y = py;
+      const [x, y] = pane.point(px, py);
+      pointer.vx += (clamp((x - pointer.x) / s) - pointer.vx) * 0.5;
+      pointer.vy += (clamp((y - pointer.y) / s) - pointer.vy) * 0.5;
+      pointer.x = x; pointer.y = y;
     }
     const dy = scrollY - lastScrollY;
     lastScrollY = scrollY;
     scrollVel += (clamp(dy / s) - scrollVel) * 0.5;
     return dy;
+  }
+
+  // ---------------------------------------------------------------- events
+  // A click or a key is a moment, not a number. It is kept as the sim time it
+  // happened, so a node can ask "seconds since" (U.time - U.pressAt). Events
+  // are noted when they come in and stamped once per frame (stamp), so a run
+  // that is stepped by hand sees them at the same step every time.
+  const NEVER = -1e6;
+  const KEY_OF = Object.fromEntries(KEYS.map((k, i) => [k, i]));
+  const marks = { press: NEVER, release: NEVER, wheel: 0, page: 0, keys: new Float32Array(KEYS.length).fill(NEVER), held: 0, code: 0 };
+  const todo = { press: false, release: false, keys: new Set() };
+  const keyOf = (e) => (e.key === ' ' ? 'space' : e.key === 'ArrowLeft' ? 'left' : e.key === 'ArrowRight' ? 'right' : e.key === 'ArrowUp' ? 'up'
+    : e.key === 'ArrowDown' ? 'down' : e.key === 'Enter' ? 'enter' : e.key === 'Shift' ? 'shift' : e.key.length === 1 ? e.key.toLowerCase() : '');
+  const typing = (t) => t?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName || '');
+  on(window, 'pointerdown', () => { todo.press = true; }, { passive: true });
+  on(window, 'pointerup', () => { todo.release = true; }, { passive: true });
+  on(window, 'keydown', (e) => {
+    if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = KEY_OF[keyOf(e)];
+    if (k !== undefined) marks.held |= 1 << k;
+    if (!e.repeat) { if (k !== undefined) todo.keys.add(k); todo.keys.add(0); }
+    if (e.key.length === 1) marks.code = e.key.toLowerCase().charCodeAt(0); else if (!e.repeat) marks.code = 0;
+  });
+  on(window, 'keyup', (e) => { const k = KEY_OF[keyOf(e)]; if (k !== undefined) marks.held &= ~(1 << k); });
+  on(window, 'blur', () => { marks.held = 0; });
+  on(window, 'wheel', (e) => { marks.wheel += e.deltaY / Math.max(innerHeight, 1) * (e.deltaMode === 1 ? 16 : 1); }, { passive: true });
+  // What the page gives to a Page In, by name, with the sim time it came: a run that gets the same at the same steps
+  // is the same run. The page calls bbopsLive.input(name, value) or sends the event below.
+  const given = new Map(); // name -> [{ at, v }], the oldest first
+  let giving = [];
+  const give = (name, value) => {
+    if (value === undefined || value === null || typeof value === 'object') { console.warn(`bbops live: "${name}" from the page needs a number or a text`); return; }
+    const v = typeof value === 'string' && !value.trim() ? NaN : Number(value);
+    giving.push([String(name), Number.isFinite(v) ? v : null, String(value)]); // (a word is for the Texts: no Page In counts with it)
+  };
+  on(document, 'bbops-live:input', (e) => { if (e.detail) give(e.detail.name, e.detail.value); });
+  // What was given last at a time: { at, v, length }, or null. v: the last number, null when only words came. length: of the text.
+  const pageAt = (name, time) => { const list = given.get(name), q = list?.findLast((x) => x.at <= time); return q ? { at: q.at, v: q.v ?? list.findLast((x) => x.at <= time && x.v !== null)?.v ?? null, length: [...q.s].length } : null; };
+  // The same as a text, for {name} in a Text: undefined while nothing was given.
+  const wordAt = (name, time) => given.get(name)?.findLast((q) => q.at <= time)?.s;
+
+  // Once per frame, with the sim time of the first step of it.
+  // What was clicked and typed while nothing ran is not for now.
+  const forget = () => { todo.press = todo.release = false; todo.keys.clear(); };
+  function stamp(time) {
+    if (todo.press) marks.press = time;
+    if (todo.release) marks.release = time;
+    for (const k of todo.keys) marks.keys[k] = time;
+    // (the number the page gave last still counts when time runs back, but then it was always there)
+    for (const [name, list] of given) if (list[list.length - 1].at > time) given.set(name, [{ at: NEVER, v: list.findLast((q) => q.v !== null)?.v ?? null, s: list[list.length - 1].s }]);
+    for (const [name, v, s] of giving) { if (!given.has(name)) given.set(name, []); const list = given.get(name); list.push({ at: time, v, s }); if (list.length > 1000) list.shift(); }
+    giving = [];
+    todo.press = todo.release = false; todo.keys.clear();
+    // Time ran backwards (restart, scrubbing): what lies ahead did not happen yet.
+    if (marks.press > time) marks.press = NEVER;
+    if (marks.release > time) marks.release = NEVER;
+    for (let k = 0; k < marks.keys.length; k++) if (marks.keys[k] > Math.fround(time)) marks.keys[k] = NEVER; // (they are kept as 32 bits: rounded up, a press of this very step would count as one that is still to come)
+    marks.page = Math.max(0, Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
+    marks.held = (marks.held & ~1) | (marks.held >> 1 ? 1 : 0);
+    return marks;
   }
 
   // -------------------------------------------------------------- triggers
@@ -83,16 +152,34 @@ export function createInput() {
   // something: pressed a button (microphone) or played an <audio>/<video>.
   const audio = { level: [0, 0, 0, 0], active: false, source: '', error: '' };
   let ac = null, analyser = null, bins = null, node = null, stream = null, peak = 0.1;
-  const elementNodes = new WeakMap();
+  // For an Audio In that listens live (core/audio.js): the last samples as they are, and a take that is recorded.
+  let wide = null, tap = null, recorder = null, parts = [];
+  // Every sample, from the ear on the audio thread: a ring of RING samples, got of them so far; read: where the next
+  // step of 1/60 s ends.
+  const RING = 1 << 16, ring = new Float32Array(RING);
+  let ear = null, got = 0, read = 0;
+  const elementNodes = ELEMENT_NODES;
   function ensure() {
     if (!ac) {
-      ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (!SHARED || SHARED.state === 'closed') SHARED = new (window.AudioContext || window.webkitAudioContext)();
+      ac = SHARED;
       analyser = ac.createAnalyser();
       analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.6;
       bins = new Uint8Array(analyser.frequencyBinCount);
       // Some browsers only run nodes that lead to the output: a silent path.
       const mute = ac.createGain(); mute.gain.value = 0;
       analyser.connect(mute); mute.connect(ac.destination);
+      wide = ac.createAnalyser(); wide.fftSize = 2048; wide.smoothingTimeConstant = 0; wide.connect(mute);
+      tap = ac.createMediaStreamDestination();
+      if (ac.audioWorklet) {
+        if (EARS?.ac !== ac) EARS = { ac, ready: ac.audioWorklet.addModule(new URL('./earworklet.js', import.meta.url)) };
+        EARS.ready.then(() => {
+          if (ear || !ac) return;
+          ear = new AudioWorkletNode(ac, 'bbops-ear', { numberOfOutputs: 0 });
+          ear.port.onmessage = (e) => { const p = e.data; for (let i = 0; i < p.length; i++) ring[(got + i) % RING] = p[i]; got += p.length; };
+          node?.connect(ear);
+        }).catch((e) => console.warn('bbops live: no ear on the audio thread, live sound is looked at per frame:', e.message));
+      }
     }
     if (ac.state !== 'running') ac.resume().catch(() => {});
   }
@@ -104,7 +191,8 @@ export function createInput() {
     document.dispatchEvent(new CustomEvent('bbops-live:audio', { detail: { active: audio.active, source: audio.source, error } }));
   }
   function stopAudio() {
-    try { node?.disconnect(analyser); } catch {}
+    try { node?.disconnect(analyser); node?.disconnect(wide); node?.disconnect(tap); if (ear) node?.disconnect(ear); } catch {}
+    got = read = 0;
     stream?.getTracks().forEach((t) => t.stop());
     node = stream = null;
     audio.level.fill(0);
@@ -123,7 +211,7 @@ export function createInput() {
     }
     ensure(); // a permission prompt can suspend the context: wake it again
     node = ac.createMediaStreamSource(stream);
-    node.connect(analyser);
+    node.connect(analyser); node.connect(wide); node.connect(tap); if (ear) node.connect(ear);
     peak = 0.1;
     setActive('mic');
     return true;
@@ -132,7 +220,7 @@ export function createInput() {
     stopAudio(); ensure();
     let n = elementNodes.get(el);
     if (!n) { n = ac.createMediaElementSource(el); n.connect(ac.destination); elementNodes.set(el, n); }
-    node = n; node.connect(analyser);
+    node = n; node.connect(analyser); node.connect(wide); node.connect(tap); if (ear) node.connect(ear);
     setActive('element');
   }
   function readAudio() {
@@ -168,9 +256,41 @@ export function createInput() {
   });
 
   return {
-    pointer, pulses, audio, sample, updatePulses, readAudio, fire,
+    pointer, pulses, audio, marks, give, pageAt, wordAt, sample, stamp, forget, updatePulses, readAudio, fire,
     get scrollVel() { return scrollVel; },
-    api: { mic: useMic, element: useElement, stop: stopAudio, get active() { return audio.active; }, get levels() { return audio.level; }, get error() { return audio.error; } },
-    destroy() { stopAudio(); ac?.close(); off.forEach((f) => f()); },
+    api: { mic: useMic, element: useElement, stop: stopAudio, get active() { return audio.active; }, get levels() { return audio.level; }, get error() { return audio.error; },
+      // The last 2048 samples of what it hears, into a Float32Array; false when it hears nothing.
+      // With the ear: the next 1/60 s of sound in order, every step its own (it waits for nothing: when the steps run
+      // ahead of the sound it gives the last again, when they are more than a quarter second behind it catches up).
+      samples(into) {
+        if (!audio.active || !wide) return false;
+        if (ac.state !== 'running') ac.resume().catch(() => {});
+        if (!ear || got < into.length) { wide.getFloatTimeDomainData(into); return true; }
+        const step = ac.sampleRate / 60;
+        read = read ? read + step : got;
+        if (read > got) read = got;
+        if (got - read > ac.sampleRate / 4) read = got - step;
+        const end = Math.round(read);
+        for (let i = 0; i < into.length; i++) { const j = end - into.length + i; into[i] = j < 0 || j < got - RING ? 0 : ring[j % RING]; }
+        return true;
+      },
+      get ear() { return !!ear && got > 0; },
+      get rate() { return ac?.sampleRate || 44100; },
+      // A take: from now on what it hears is kept, until done() gives it as a file (a Blob).
+      record() {
+        if (!audio.active || !tap || recorder) return false;
+        parts = []; recorder = new MediaRecorder(tap.stream);
+        recorder.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+        recorder.start(250);
+        return true;
+      },
+      get recording() { return !!recorder; },
+      done() {
+        if (!recorder) return Promise.resolve(null);
+        const r = recorder; recorder = null;
+        return new Promise((ok) => { r.onstop = () => ok(new Blob(parts, { type: r.mimeType || 'audio/webm' })); r.stop(); });
+      },
+    },
+    destroy() { stopAudio(); try { analyser?.disconnect(); wide?.disconnect(); ear?.port.close(); } catch {} ear = null; off.forEach((f) => f()); }, // (the context stays: see SHARED)
   };
 }

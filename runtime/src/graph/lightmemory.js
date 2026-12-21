@@ -1,0 +1,509 @@
+// bbops live — the memory of light: what makes a picture out of rays that are left to chance.
+//
+// A matte mirror, or matte glass, is the mean of many rays that each go a slightly different way. There is time for a
+// few per place and step, and that is noise. So the rays of a Shade with "matte" are a picture of their own, which is
+// kept over the steps and smoothed along the surface before the Shade looks at it. Hidden nodes do that, put in by
+// resolveLightMemory() before compiling:
+//
+//   lighteye      the camera now and one step ago, and whether this step follows on the last one (a grid of 5 x 2)
+//   lightface     the part "facing" of the Shade, one value per cell of the canvas: its normal (x, y), how rough it is
+//                 and how far (below 0: no such rays here)
+//   lightfront    how far the surface is, how far it was one step ago, and over how many steps its light is kept
+//   lightrays     what the rays met: the part "glint" (the mirror) or "glass" (through it), with in w how much of them
+//                 met something
+//   lightprobe    one ray per place that goes the same way every time. Where it meets the same as one picture ago,
+//                 nothing changed in the light there
+//   lightmoved    where a probe met something else, and 16 cells around it: the places near it look much the same way,
+//                 so a few hundred probes speak for each place and a small thing that changes is not missed
+//   lightmemory   the mean over the steps. A place looks up where its surface was one step ago, as the camera tells, and
+//                 takes over what was kept there when the depth matches. What is kept never strays from what the rays
+//                 around it say now, so a moving reflection leaves no trail
+//   lightmet      for a mirror and for glass: where the ray of a place lands in the world, and where in the picture that
+//                 was seen one step ago. What is seen in a surface does not move along with the surface
+//   lightgrain    for those too: how much grain the kept light still has, measured over the last pictures and around the
+//                 place, and over how many pictures it is kept
+//   lightsoft     smooths along the surface, not across an edge, as wide as that grain asks for, and not across a
+//                 change that is larger than the grain (as SVGF does). lightwide, for bounced light: wider where little was kept
+//
+// The light that shapes throw on each other ("bounce") is the third of these. Mirror, glass and bounce each have a probe,
+// rays, a memory and a filter of their own, and share the others.
+//
+// Light that settles. While something changes, light is kept over at most 32 pictures and held to what the rays say now.
+// Where the probes around a place all meet what they met before, nothing changed: every picture then counts the same,
+// up to 512 of them, and nothing is held back. So a picture that stands still loses its grain, and stays as it is. A
+// picture drawn again without a step (the timeline is paused) adds rays the same way; index.js keeps drawing until it
+// has settled ("refines" of the compiled graph).
+//
+// This memory is no simulation. After a jump in time, and for a picture drawn again without a step, it starts again
+// with more rays. For target Render nothing is kept at all: every picture stands on its own, with many rays. So the
+// timeline can still jump in a graph that has no other memory ("light" in its definition, see compile.js).
+//
+// Chance comes from the place, the number of the step and the number of the ray, so two runs give the same picture.
+
+import { LENS } from './shade.js';
+
+const PARTS = ['lens', 'row0', 'row1', 'row2'];
+const KEPT = 32; // pictures it remembers at most while something changes
+export const SETTLED = 512; // and where nothing does: after that many the rays come round again
+const MOVING = 16; // the same for a mirror or glass: what they show changes faster than the surface they are on
+const FIRST = 16; // what a picture that starts anew counts for: it has many rays at once
+export const ALONE = 'U.shadow > 96.0'; // the quality of a Render: nothing is kept
+
+// The normal out of a lightface: it faces the viewer.
+const NORMAL = (f) => `vec3f(${f}.xy, sqrt(max(1.0 - dot(${f}.xy, ${f}.xy), 0.0)))`;
+const spot = (c) => c.fn('spot', 'vec3f', () => `  let lens: vec4f = ${LENS(c)};
+  return vec3f((p - U.grid * 0.5) / max(lens.y * mix(1.0, lens.x / max(far, 0.01 * lens.x), lens.z), 0.0001), lens.x - far);`, ', far: f32');
+const raw = (c, g) => `  return ${g}Raw(clamp(vec2i(floor(p)), vec2i(0), vec2i(U.cells) - vec2i(1)));`;
+const hidden = { hidden: true, group: 'Utility', params: {} };
+
+export const lightEye = {
+  ...hidden, title: 'Light Eye', help: 'Remembers the camera of one step ago.', in: [], types: { out: 'value' },
+  state: {
+    prec: 'f32', size: [5, 2], light: true,
+    step: (c) => `  if (c.y > 0) { return ${c.grid}Raw(vec2i(c.x, 0)); }
+${PARTS.map((k, i) => `  if (c.x == ${i}) { return ${k === 'lens' ? LENS(c) : c.in(k, 'U.grid * 0.5')}; }\n`).join('')}  let old: vec4f = ${c.grid}Raw(vec2i(4, 0));
+  let on: f32 = U.frame - old.x;
+  let go: bool = old.y > 0.5 && on > -0.1 && on < 1.1;
+  // w: how many pictures were drawn again without a step, so those get rays of their own.
+  return vec4f(U.frame, 1.0, select(0.0, 1.0, go), select(0.0, old.w + select(0.0, 1.0, on < 0.5), go));`,
+  },
+  out: { out: (c) => `  return ${c.grid}Raw(vec2i(p));` },
+};
+
+const hold = (title, help, prec) => ({
+  ...hidden, title, help, in: [{ name: 'source' }], types: { out: 'value' },
+  hold: { prec, scale: () => 1, steps: [{ to: '', body: (c) => `  return ${c.in('source')};` }] },
+  out: { out: (c) => raw(c, c.grid) },
+});
+export const lightFace = hold('Light Face', 'Where the surface of a Shade faces, and how far it is.', 'f32');
+export const lightRays = hold('Light Rays', 'What the rays of a Shade met.', 'f16');
+
+// What the one ray of a place met that goes the same way in every picture (the parts "...Probe" of a Shade). w: below 0
+// where that is not what it met one picture ago.
+export const lightProbe = {
+  ...hidden, title: 'Light Probe', help: 'Tells where the light of a Shade changed.', in: [], types: { out: 'value' },
+  state: {
+    prec: 'f32', light: true,
+    step: (c) => `  let now: vec4f = ${c.in('source')};
+  let old: vec4f = ${c.grid}Raw(c);
+  let more: f32 = abs(now.w) + 1.0;
+  let same: bool = now.x == old.x && now.y == old.y && now.z == old.z && more == abs(old.w);
+  return vec4f(now.xyz, select(-more, more, same));`,
+  },
+  out: { out: (c) => raw(c, c.grid) },
+};
+const WAYS = ['probe', 'probeG', 'probeB'];
+const REACH = 8, STRIDE = 2; // every second probe, 16 cells each way
+const near = (dir, read) => `  var moved: f32 = 0.0;
+  for (var k: i32 = -${REACH}; k <= ${REACH}; k++) {
+    let q: vec2f = p + ${dir} * f32(k * ${STRIDE});
+${read}  }
+  return vec4f(moved);`;
+export const lightMoved = {
+  ...hidden, title: 'Light Moved', help: 'Where the light of a Shade changed, or near there.', in: [], types: { out: 'value' },
+  hold: {
+    prec: 'f16', scale: () => 1,
+    steps: [
+      { to: 'b', body: (c) => near('vec2f(1.0, 0.0)', WAYS.filter((k) => c.wired(k)).map((k) => `    if (${c.in(k, 'q')}.w < 0.0) { moved = 1.0; }\n`).join('')) },
+      { to: '', body: (c) => { c.read(c.gridB); return near('vec2f(0.0, 1.0)', `    if (${c.gridB}Raw(clamp(vec2i(floor(q)), vec2i(0), vec2i(U.cells) - vec2i(1))).x > 0.5) { moved = 1.0; }\n`); } },
+    ],
+  },
+  out: { out: (c) => raw(c, c.grid) },
+};
+
+const eyeAt = (c) => (x, y) => c.in('eye', `vec2f(${x}.5, ${y}.5)`);
+// Where a place v in front of the camera was one step ago, as "v" again (var v has to be there).
+const turnBack = (c) => { const eye = eyeAt(c); return c.wired('row0') ? `  let a0: vec4f = ${eye(1, 0)};
+  let a1: vec4f = ${eye(2, 0)};
+  let a2: vec4f = ${eye(3, 0)};
+  let u: vec3f = v - vec3f(a0.w, a1.w, a2.w);
+  let w: vec4f = vec4f(a0.xyz * u.x + a1.xyz * u.y + a2.xyz * u.z, 1.0);
+  v = vec3f(dot(${eye(1, 1)}, w), dot(${eye(2, 1)}, w), dot(${eye(3, 1)}, w));
+` : ''; };
+// The cell of the canvas, less a half, where a place v in front of the camera "lens" is seen.
+const seenAt = (v, then) => `U.grid * 0.5 + ${v}.xy * (lens.y * mix(1.0, lens.x / max(${then}, 0.01 * lens.x), lens.z)) - U.shift - 0.5`;
+// The four cells around the place "q". each: kernel text for such a cell, with "cell" its place and "g" how much it counts.
+const four = (each) => `  for (var k: i32 = 0; k < 4; k++) {
+    let o: vec2f = vec2f(f32(k % 2), f32(k / 2));
+    let cell: vec2f = floor(q) + o + 0.5;
+    if (cell.x < 0.0 || cell.y < 0.0 || cell.x > U.cells.x || cell.y > U.cells.y) { continue; }
+    let g: f32 = mix(1.0 - t.x, t.x, o.x) * mix(1.0 - t.y, t.y, o.y);
+${each}  }
+`;
+// Where a place of the surface was one step ago ("v", "then" far, seen at "q"), and the cells around it whose depth matches.
+const before = (c, far, n, each) => `  var v: vec3f = ${spot(c)}(p, ${far});
+${turnBack(c)}  let lens: vec4f = ${eyeAt(c)(0, 1)};
+  let then: f32 = lens.x - v.z;
+  let q: vec2f = ${seenAt('v', 'then')};
+  let t: vec2f = fract(q);
+  let near: f32 = 1.0 + 0.003 * then + 2.0 * length(${n}.xy) / max(${n}.z, 0.05);
+${four(each)}`;
+const fresh = (c) => `${ALONE} || ${c.in('eye', 'vec2f(4.5, 0.5)')}.z < 0.5`;
+
+export const lightFront = {
+  ...hidden, title: 'Light Front', help: 'How far a surface is and was, and how long its light is kept.', in: [], types: { out: 'value' },
+  state: {
+    prec: 'f32', light: true,
+    step: (c) => `  let face: vec4f = ${c.in('face')};
+  let old: vec4f = ${c.grid}Raw(c);
+  if (face.w < 0.0) { return vec4f(-1.0, old.x, 0.0, ${KEPT}.0); }
+  if (${fresh(c)}) { return vec4f(face.w, old.x, ${FIRST}.0, ${KEPT}.0); }
+  let n: vec3f = ${NORMAL('face')};
+  // w: for how many pictures no probe near this place met something else than before. What was kept from before a
+  // change has to wear off first, so the light only settles after as many quiet pictures as are kept.
+  var quiet: f32 = min(old.w + 1.0, ${KEPT}.0);
+  if (${c.in('moved')}.x > 0.5) { quiet = 0.0; }
+  var count: f32 = 0.0;
+  var all: f32 = 0.0;
+${before(c, 'face.w', 'n', `    let was: vec4f = ${c.grid}Raw(vec2i(cell));
+    if (was.x < 0.0 || abs(was.x - then) > near) { continue; }
+    count = count + was.z * g;
+    all = all + g;
+`)}  if (all < 0.05) { return vec4f(face.w, old.x, 1.0, ${KEPT}.0); }
+  return vec4f(face.w, old.x, min(floor(count / all + 0.5) + 1.0, select(${KEPT}.0, ${SETTLED}.0, quiet >= ${KEPT}.0)), quiet);`,
+  },
+  out: { out: (c) => raw(c, c.grid) },
+};
+
+// What a mirror or glass shows moves in another way than the surface itself: it goes along with what is seen in it. So
+// this looks up at which place of the picture one step ago the same ray landed where the ray of this place lands now.
+// xyz: where it lands; w: how far that place is from here, in steps of 1/32 cell (x + 4096 y, 2048 is no distance),
+// -1 when it was not found, -2 without such rays.
+const FINE = 32, HALF = 2048;
+const moveOf = (w) => `(vec2f(${w} - floor(${w} / 4096.0) * 4096.0, floor(${w} / 4096.0)) - ${HALF}.0) / ${FINE}.0`;
+export const lightMet = {
+  ...hidden, title: 'Light Met', help: 'Where what a mirror or glass shows was one step ago.', in: [], types: { out: 'value' },
+  state: {
+    prec: 'f32', light: true,
+    step: (c) => {
+      // The change of the place where rays land from one cell to the next: of both sides the smallest, so not across the edge of a shape.
+      const slope = (x, y) => { const at = (s) => `${c.grid}Raw(clamp(c + vec2i(${x}, ${y}) * ${s}, vec2i(0), last))`; return c.fn(x ? 'acrossX' : 'acrossY', 'vec3f', () => `  let last: vec2i = vec2i(U.cells) - vec2i(1);
+  let a: vec4f = ${at(1)};
+  let b: vec4f = ${at(-1)};
+  let da: vec3f = a.xyz - mid;
+  let db: vec3f = mid - b.xyz;
+  if (a.w < -1.5) { return select(db, vec3f(0.0), b.w < -1.5); }
+  return select(db, da, b.w < -1.5 || dot(da, da) < dot(db, db));`, ', c: vec2i, mid: vec3f'); };
+      // From a first guess to the place where the rays landed on "aim" (in xy), by steps along those changes. z: 1 when found.
+      const seek = () => c.fn('seek', 'vec3f', () => `  var q: vec2f = guess;
+  for (var k: i32 = 0; k < 5; k++) {
+    if (q.x < 0.0 || q.y < 0.0 || q.x >= U.cells.x || q.y >= U.cells.y) { break; }
+    let cell: vec2i = vec2i(floor(q));
+    let old: vec4f = ${c.grid}Raw(cell);
+    if (old.w < -1.5) { break; }
+    let e: vec3f = aim - old.xyz;
+    if (dot(e, e) == 0.0) { return vec3f(vec2f(cell) + 0.5, 1.0); }
+    let x: vec3f = ${slope(1, 0)}(p, cell, old.xyz);
+    let y: vec3f = ${slope(0, 1)}(p, cell, old.xyz);
+    let xx: f32 = dot(x, x);
+    let yy: f32 = dot(y, y);
+    let xy: f32 = dot(x, y);
+    let det: f32 = xx * yy - xy * xy;
+    if (det <= 0.0001 * xx * yy) { break; }
+    let d: vec2f = vec2f(dot(x, e) * yy - dot(y, e) * xy, dot(y, e) * xx - dot(x, e) * xy) / det;
+    let rest: vec3f = e - x * d.x - y * d.y;
+    q = vec2f(cell) + 0.5 + clamp(d, vec2f(-16.0), vec2f(16.0));
+    if (abs(d.x) <= 1.0 && abs(d.y) <= 1.0) { return vec3f(q, select(0.0, 1.0, dot(rest, rest) < 0.5 * (xx + yy) + 0.01)); }
+  }
+  return vec3f(q, 0.0);`, ', guess: vec2f, aim: vec3f');
+      return `  let now: vec4f = ${c.in('source')};
+  let face: vec4f = ${c.in('face')};
+  if (now.w < 0.0 || face.w < 0.0) { return vec4f(0.0, 0.0, 0.0, -2.0); }
+  if (${fresh(c)}) { return vec4f(now.xyz, -1.0); }
+  let old: vec4f = ${c.grid}Raw(c);
+  if (old.w > -1.5 && now.x == old.x && now.y == old.y && now.z == old.z) { return vec4f(now.xyz, ${HALF * 4097}.0); }
+  // Two guesses: where the image of it would be behind a flat mirror, and where the surface itself was.
+  let lens: vec4f = ${eyeAt(c)(0, 1)};
+  let at: vec3f = ${spot(c)}(p, face.w);
+  let see: vec3f = normalize(vec3f(at.xy * -lens.z, max(lens.x - at.z, 0.01 * lens.x)));
+  var found: vec3f = vec3f(0.0);
+  for (var k: i32 = 0; k < 2; k++) {
+    var v: vec3f = at;
+    if (k == 0) {
+      if (now.z > 9000000.0) { continue; }
+      var home: vec3f = at;
+${c.wired('row0') ? `      let b0: vec4f = ${eyeAt(c)(1, 0)};
+      let b1: vec4f = ${eyeAt(c)(2, 0)};
+      let b2: vec4f = ${eyeAt(c)(3, 0)};
+      let m: vec3f = at - vec3f(b0.w, b1.w, b2.w);
+      home = b0.xyz * m.x + b1.xyz * m.y + b2.xyz * m.z;
+` : ''}      v = at - see * distance(home + vec3f(U.grid * 0.5, 0.0), now.xyz);
+    }
+${turnBack(c)}    let then: f32 = lens.x - v.z;
+    found = ${seek()}(p, ${seenAt('v', 'then')} + 0.5, now.xyz);
+    if (found.z > 0.5) { break; }
+  }
+  let gone: vec2f = floor((found.xy - p) * ${FINE}.0 + 0.5) + ${HALF}.0;
+  if (found.z < 0.5 || min(gone.x, gone.y) < 0.0 || max(gone.x, gone.y) > 4095.0) { return vec4f(now.xyz, -1.0); }
+  return vec4f(now.xyz, gone.x + 4096.0 * gone.y);`;
+    },
+  },
+  out: { out: (c) => raw(c, c.grid) },
+};
+
+// What this node held one step ago at the place of now: "sum" over "all", looked up at "q". With "met" that is where the
+// same thing was seen in this surface, when that was found ("along" is then true), or else where the surface itself was.
+const lookup = (c) => `  var sum: vec4f = vec4f(0.0);
+  var all: f32 = 0.0;
+  var v: vec3f = ${spot(c)}(p, face.w);
+${turnBack(c)}  let lens: vec4f = ${eyeAt(c)(0, 1)};
+  let then: f32 = lens.x - v.z;
+  var q: vec2f = ${seenAt('v', 'then')};
+  var t: vec2f = fract(q);
+${c.wired('met') ? '  var along: bool = false;\n' : ''}  let near: f32 = 1.0 + 0.003 * then + 2.0 * length(n.xy) / max(n.z, 0.05);
+${c.wired('met') ? `  // Where the same thing was seen in this surface one step ago, when that was found.
+  let met: f32 = ${c.in('met')}.w;
+  if (met >= 0.0) {
+    let own: vec2f = q;
+    q = p + ${moveOf('met')} - 0.5;
+    t = fract(q);
+${c.wired('row0') ? `    let m: vec3f = a0.xyz * n.x + a1.xyz * n.y + a2.xyz * n.z;
+    let was: vec3f = vec3f(dot(${eyeAt(c)(1, 1)}.xyz, m), dot(${eyeAt(c)(2, 1)}.xyz, m), dot(${eyeAt(c)(3, 1)}.xyz, m));
+` : '    let was: vec3f = n;\n'}${four(`    let far: f32 = ${c.in('front', 'cell')}.y;
+    if (far < 0.0) { continue; }
+    let there: vec3f = vec3f((cell - U.grid * 0.5 + U.shift) / max(lens.y * mix(1.0, lens.x / max(far, 0.01 * lens.x), lens.z), 0.0001), lens.x - far);
+    // (it has to be the same surface, which may be round)
+    if (abs(dot(was, there - v)) > 1.0 + 0.003 * then + 0.35 * distance(there, v)) { continue; }
+    sum = sum + ${c.grid}Raw(vec2i(cell)) * g;
+    all = all + g;
+`)}    along = all >= 0.05;
+    if (!along) { q = own; t = fract(q); sum = vec4f(0.0); all = 0.0; }
+  }
+  if (all == 0.0) {
+` : ''}${four(`    let far: f32 = ${c.in('front', 'cell')}.y;
+    if (far < 0.0 || abs(far - then) > near) { continue; }
+    sum = sum + ${c.grid}Raw(vec2i(cell)) * g;
+    all = all + g;
+`)}${c.wired('met') ? '  }\n' : ''}`;
+
+// How much grain the kept light of a place still has. x, y: the mean of how bright its rays were and of the square of
+// that, over the last pictures; z: over how many pictures its light is kept; w: the grain of it, as a spread.
+const LUM = 'vec3f(0.3, 0.5, 0.2)';
+export const lightGrain = {
+  ...hidden, title: 'Light Grain', help: 'How much grain kept light still has.', in: [], types: { out: 'value' },
+  state: {
+    prec: 'f32', light: true,
+    step: (c) => `  let now: vec4f = ${c.in('rays')};
+  let front: vec4f = ${c.in('front')};
+  let face: vec4f = ${c.in('face')};
+  if (front.x < 0.0 || face.w < 0.0) { return vec4f(0.0); }
+  let bright: f32 = dot(now.rgb, ${LUM});
+  // Around this place: that sees the grain of one picture at once, but takes what is drawn there for grain as well.
+  var mean: f32 = 0.0;
+  var square: f32 = 0.0;
+  var many: f32 = 0.0;
+  for (var y: i32 = -2; y <= 2; y++) {
+    for (var x: i32 = -2; x <= 2; x++) {
+      let s: vec4f = ${c.in('rays', 'p + vec2f(f32(x), f32(y))')};
+      if (s.w < 0.0) { continue; }
+      let l: f32 = dot(s.rgb, ${LUM});
+      mean = mean + l;
+      square = square + l * l;
+      many = many + 1.0;
+    }
+  }
+  mean = mean / max(many, 1.0);
+  let around: f32 = max(square / max(many, 1.0) - mean * mean, 0.0);
+  if (${fresh(c)}) { return vec4f(bright, bright * bright, ${FIRST}.0, sqrt(around)); }
+  let n: vec3f = ${NORMAL('face')};
+${lookup(c)}  if (all < 0.05) { return vec4f(bright, bright * bright, 1.0, sqrt(around)); }
+  sum = sum / all;
+  var most: f32 = ${MOVING}.0;
+  if (!along) { most = ${KEPT}.0; }
+  if (front.w >= ${KEPT}.0) { most = ${SETTLED}.0; }
+  let count: f32 = min(floor(sum.z + 0.5) + 1.0, most);
+  let part: f32 = max(1.0 / count, 0.1);
+  let one: f32 = mix(sum.x, bright, part);
+  let two: f32 = mix(sum.y, bright * bright, part);
+  // Over the pictures: that also sees what changes. So the smallest of both, once there are a few pictures.
+  var grain: f32 = around;
+  if (count > 3.5) { grain = min(grain, max(two - one * one, 0.0)); }
+  return vec4f(one, two, count, sqrt(grain / count));`,
+  },
+  out: { out: (c) => raw(c, c.grid) },
+};
+
+// Between four cells a picture gets softer every time it is looked up. This reads sharper (Catmull-Rom, 16 cells), where
+// all of those hold light; w is below 0 where they do not.
+const sharp = (c) => c.fn('sharp', 'vec4f', () => { const part = c.fn('part', 'f32', () => `  if (k == 0) { return ((2.0 - t) * t - 1.0) * t * 0.5; }
+  if (k == 1) { return ((3.0 * t - 5.0) * t * t + 2.0) * 0.5; }
+  if (k == 2) { return ((4.0 - 3.0 * t) * t + 1.0) * t * 0.5; }
+  return (t - 1.0) * t * t * 0.5;`, ', k: i32, t: f32'); return `  let o: vec2i = vec2i(floor(q));
+  let t: vec2f = fract(q);
+  let last: vec2i = vec2i(U.cells) - vec2i(1);
+  var sum: vec4f = vec4f(0.0);
+  for (var j: i32 = 0; j < 4; j++) {
+    for (var i: i32 = 0; i < 4; i++) {
+      let s: vec4f = ${c.grid}Raw(clamp(o + vec2i(i - 1, j - 1), vec2i(0), last));
+      if (s.w < 0.0) { return vec4f(0.0, 0.0, 0.0, -1.0); }
+      sum = sum + s * (${part}(p, i, t.x) * ${part}(p, j, t.y));
+    }
+  }
+  return max(sum, vec4f(0.0));`; }, ', q: vec2f');
+
+export const lightMemory = {
+  ...hidden, title: 'Light Memory', help: 'The mean of the rays over the last steps.', in: [], types: { out: 'value' },
+  state: {
+    prec: 'f32', light: true,
+    step: (c) => `  let now: vec4f = ${c.in('rays')};
+  let front: vec4f = ${c.in('front')};
+  let count: f32 = ${c.wired('grain') ? `${c.in('grain')}.z` : 'front.z'};
+  if (front.x < 0.0 || count < 1.5 || ${fresh(c)}) { return now; }
+  let face: vec4f = ${c.in('face')};
+  let n: vec3f = ${NORMAL('face')};
+${lookup(c)}  if (all < 0.05) { return now; }
+  sum = sum / all;
+  if (all > 0.999 && max(abs(q.x - floor(q.x + 0.5)), abs(q.y - floor(q.y + 0.5))) > 0.01) {
+    let fine: vec4f = ${sharp(c)}(p, q);
+    if (fine.w >= 0.0) { sum = fine; }
+  }
+  if (front.w < ${KEPT}.0) {
+    // Something changed not long ago. What the rays around this place say now: the kept light stays within that.
+    var mean: vec4f = vec4f(0.0);
+    var square: vec4f = vec4f(0.0);
+    var many: f32 = 0.0;
+    for (var y: i32 = -2; y <= 2; y++) {
+      for (var x: i32 = -2; x <= 2; x++) {
+        let s: vec4f = ${c.in('rays', 'p + vec2f(f32(x), f32(y))')};
+        if (s.w < 0.0) { continue; }
+        mean = mean + s;
+        square = square + s * s;
+        many = many + 1.0;
+      }
+    }
+    mean = mean / max(many, 1.0);
+    let wide: vec4f = sqrt(max(square / max(many, 1.0) - mean * mean, vec4f(0.0))) * 0.5 + 0.002;
+    sum = clamp(sum, mean - wide, mean + wide);
+  }
+  return mix(sum, now, 1.0 / count);`,
+  },
+  out: { out: (c) => raw(c, c.grid) },
+};
+
+// One way of the smoothing: along x first, then along y. A neighbour counts when it lies in the plane of this place and
+// faces the same way.
+// wide: kernel text for how far to smooth, with "face" at hand.
+const smooth = (c, read, dir, wide, calm) => `  ${calm ? 'var' : 'let'} here: vec4f = ${read('p')};
+  let front: vec4f = ${c.in('front')};
+  if (front.x < 0.0) { return vec4f(0.0, 0.0, 0.0, -1.0); }
+  let face: vec4f = ${c.in('face')};
+  let n: vec3f = ${NORMAL('face')};
+  let at: vec3f = ${spot(c)}(p, face.w);
+${calm ? `  // One ray in many that meets a lamp leaves a bright speck, much brighter than all around it: in light the
+  // brightest is a hundred times the rest. No place is brighter than the brightest of the eight around it.
+  // (The share of the rays that met something goes with its light, or the rest of the sky would not add up.)
+  var most: vec4f = vec4f(0.0);
+  var beside: f32 = 0.0;
+  for (var y: i32 = -1; y <= 1; y++) {
+    for (var x: i32 = -1; x <= 1; x++) {
+      if (x == 0 && y == 0) { continue; }
+      let s: vec4f = ${read('p + vec2f(f32(x), f32(y))')};
+      if (s.w >= 0.0) { most = max(most, s); beside = beside + 1.0; }
+    }
+  }
+  if (beside > 2.5) { here = min(here, most); }
+` : ''}${c.wired('grain') ? `  // The grain around here: the more there is the wider this smooths, and the more a neighbour may differ. Light that
+  // settles gets narrower by the number of its pictures, as it always did.
+  var grain: f32 = 0.0;
+  var cells: f32 = 0.0;
+  for (var y: i32 = -1; y <= 1; y++) {
+    for (var x: i32 = -1; x <= 1; x++) {
+      let s: vec4f = ${c.in('grain', 'p + vec2f(f32(x), f32(y))')};
+      if (s.z > 0.5) { grain = grain + s.w; cells = cells + 1.0; }
+    }
+  }
+  grain = grain / max(cells, 1.0);
+${asLight(c) ? `  // How much of that the eye sees: in the dark a little light is a lot.
+  let shown: f32 = sqrt(max(dot(here.rgb, ${LUM}), 0.0));
+  grain = grain / (2.0 * max(shown, 0.03));
+` : ''}  var sigma: f32 = clamp(grain * 255.0, 0.3, 8.0);
+${asLight(c) ? '' : `  if (front.w >= ${KEPT}.0) { sigma = clamp(${wide} / max(${c.in('grain')}.z, 1.0), 0.3, sigma); }
+`}  let tone: f32 = 1.0 / (grain + 0.002);
+` : `  let sigma: f32 = clamp(${wide} / max(front.z, 1.0), 0.3, 8.0);
+`}  let gap: f32 = max(sigma * 2.5 / 8.0, 1.0);
+  var sum: vec4f = here;
+  var all: f32 = 1.0;
+  for (var k: i32 = -8; k <= 8; k++) {
+    let d: f32 = floor(f32(k) * gap + 0.5);
+    let g: f32 = exp(-0.5 * d * d / (sigma * sigma));
+    if (k == 0 || g < 0.01) { continue; }
+    let q: vec2f = p + ${dir} * d;
+    if (q.x < 0.0 || q.y < 0.0 || q.x > U.cells.x || q.y > U.cells.y) { continue; }
+    let there: vec4f = ${c.in('face', 'q')};
+    if (there.w < 0.0) { continue; }
+    let off: f32 = dot(n, ${spot(c)}(q, there.w) - at) / (1.0 + 0.002 * face.w);
+    let v: vec4f = ${read('q')};
+    let w: f32 = g * exp(-off * off${!c.wired('grain') ? '' : asLight(c) ? ` - abs(sqrt(max(dot(v.rgb, ${LUM}), 0.0)) - shown) * tone` : ` - abs(dot(v.rgb - here.rgb, ${LUM})) * tone`}) * pow(max(dot(n, ${NORMAL('there')}), 0.0), 16.0);
+    sum = sum + v * w;
+    all = all + w;
+  }
+  return sum / all;`;
+// Is what is kept an amount of light (a Shade with "tone"), or a colour of the screen?
+const asLight = (c) => c.choice('kind') === 'light';
+const softer = (wide) => ({
+  ...hidden, title: 'Light Soft', help: 'Smooths kept light along a surface.', in: [], types: { out: 'value' },
+  params: { kind: { v: 'screen', choice: ['screen', 'light'], help: 'what it smooths: colours of the screen, or amounts of light' } },
+  hold: {
+    prec: 'f16', scale: () => 1,
+    steps: [
+      { to: 'b', body: (c) => smooth(c, (q) => c.in('kept', q), 'vec2f(1.0, 0.0)', wide, asLight(c)) },
+      { to: '', body: (c) => { c.read(c.gridB); const text = smooth(c, (q) => `${c.gridB}Raw(clamp(vec2i(floor(${q})), vec2i(0), vec2i(U.cells) - vec2i(1)))`, 'vec2f(0.0, 1.0)', wide);
+        // (with "denoise" of the Shade below 1 the bare rays of this picture show through)
+        return c.wired('quiet') ? text.replace('  return sum / all;', `  return mix(${c.in('rays')}, sum / all, ${c.in('quiet')}.x);`) : text; } },
+    ],
+  },
+  out: { out: (c) => raw(c, c.grid) },
+});
+export const lightSoft = softer('60.0 * face.z');
+export const lightWide = softer('120.0'); // for light from all around, which has no sharp parts
+
+// Every Shade with a world that says something about "bounce", or about "matte" and mirrors it or is seen through. After the cameras.
+export function resolveLightMemory(graph) {
+  const nodes = graph?.nodes || {}, wires = graph?.wires || [];
+  const into = (id, input) => wires.find((w) => w.to[0] === id && w.to[1] === input);
+  const speaks = (id, k) => nodes[id]?.params?.[k] !== undefined || !!nodes[id]?.keys?.[k]?.length || !!into(id, 'p:' + k);
+  const clear = (id) => speaks(id, 'clear') || !!into(id, 'clearMap');
+  // Seen through: by its own slider, or by that of a surface with a look of its own.
+  const glass = (id) => clear(id) || wires.some((w) => w.to[0] === id && /^s\dlook$/.test(w.to[1]) && clear(w.from[0]));
+  // A metal is a mirror too: by its own slider, or that of a surface.
+  const mirror = (id) => speaks(id, 'reflections') || speaks(id, 'metal') || wires.some((w) => w.to[0] === id && /^s\dmetal$/.test(w.to[1]));
+  const out = { ...graph, nodes: { ...nodes }, wires: [...wires] };
+  let any = false;
+  for (const id of Object.keys(nodes)) {
+    if (nodes[id].type !== 'shade' || nodes[id].bypass || !into(id, 'world') || !(speaks(id, 'matte') || speaks(id, 'bounce'))) continue;
+    const matte = speaks(id, 'matte');
+    const ways = [...(matte && mirror(id) ? [['glint', 'soft', '']] : []), ...(matte && glass(id) ? [['glass', 'softGlass', 'G']] : []),
+      ...(speaks(id, 'bounce') ? [['bounced', 'softBounce', 'B']] : [])];
+    if (!ways.length) continue;
+    any = true;
+    const add = (name, type) => { const key = `${id}_${name}`; out.nodes[key] = { type, x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id }; return key; };
+    const join = (from, port, to, input) => out.wires.push({ from: [from, port], to: [to, input] });
+    const camera = (to, parts) => { for (const k of parts) { const w = into(id, k); if (w) join(...w.from, to, k); } };
+    const eye = add('eye', 'lighteye'), face = add('face', 'lightface'), front = add('front', 'lightfront'), moved = add('moved', 'lightmoved');
+    join(moved, 'out', front, 'moved');
+    camera(eye, PARTS); camera(front, PARTS);
+    join(eye, 'out', id, 'eye'); join(eye, 'out', front, 'eye');
+    join(id, 'facing', face, 'source'); join(face, 'out', front, 'face'); join(face, 'out', id, 'face');
+    for (const [part, input, G] of ways) {
+      const rays = add('rays' + G, 'lightrays'), kept = add('kept' + G, 'lightmemory'), soft = add('soft' + G, G === 'B' ? 'lightwide' : 'lightsoft');
+      const probe = add('probe' + G, 'lightprobe');
+      if (G !== 'B') {
+        // (bounced light belongs to the surface itself and has no sharp parts: there the plain lookup and filter do as well)
+        const met = add('met' + G, 'lightmet'), grain = add('grain' + G, 'lightgrain');
+        for (const to of [met, grain]) { camera(to, PARTS); join(eye, 'out', to, 'eye'); join(face, 'out', to, 'face'); }
+        join(id, part + 'Met', met, 'source');
+        join(rays, 'out', grain, 'rays'); join(front, 'out', grain, 'front');
+        for (const to of [grain, kept]) join(met, 'out', to, 'met');
+        for (const to of [kept, soft]) join(grain, 'out', to, 'grain');
+      }
+      join(id, part + 'Probe', probe, 'source'); join(probe, 'out', moved, 'probe' + G);
+      camera(kept, PARTS); camera(soft, ['lens']);
+      join(id, part, rays, 'source'); join(rays, 'out', kept, 'rays'); join(eye, 'out', kept, 'eye');
+      for (const to of [kept, soft]) { join(face, 'out', to, 'face'); join(front, 'out', to, 'front'); }
+      if (speaks(id, 'denoise')) { join(id, 'quiet', soft, 'quiet'); join(rays, 'out', soft, 'rays'); }
+      if ((nodes[id].params?.tone ?? 'off') !== 'off') out.nodes[soft].params = { kind: 'light' };
+      join(kept, 'out', soft, 'kept'); join(soft, 'out', id, input);
+    }
+  }
+  return any ? out : graph;
+}

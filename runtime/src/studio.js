@@ -1,0 +1,412 @@
+// bbops live — the page's side of the studio.
+//
+// The studio shows the page in a frame and cannot reach into it (the page may
+// live on another address), so the two talk with messages. This file is only
+// loaded once a studio has said hello; index.js decides whether that studio
+// is allowed. A visitor of the live page never downloads it.
+//
+// Every message is an object { bbopsLive: <type>, … }.
+//
+//   studio → page
+//     hello                           (answered with "state")
+//     set       { params }            change parameters while it runs
+//     timeline  { tracks, duration, loop, range, late }   keys on sliders, by the name of the parameter (null: none
+//                                     any more), the length of the project, and the part of it that plays
+//                                     again and again ([from, to] in steps, or null); late: other delays of
+//                                     wires, { name: seconds } (graph/delay.js)
+//     mount     { feature, quality, params }   start again with these
+//               { graph, quality }             … or with a graph of nodes
+//               … with seek: step on to that step afterwards; with frame:
+//               start the clock at that step, and keep what the blocks and
+//               solvers of the running graph held; with floor: draw the
+//               floor grid while the graph shows a Camera; with awake: numbers
+//               that stay in the kernels (see mount() in index.js)
+//     still     { on }                freeze or resume
+//     pause     { on }                stop or start the clock
+//     step      { n }                 n steps forward while paused
+//     seek      { frame }             go to that step: at once when the graph has no memory, else by
+//                                     stepping there, from 0 when it lies back (a built-in
+//                                     feature can only go forward: the studio mounts it again)
+//     previews  { on }                send a small picture of every node
+//     inspect   { list: [{ node, out }] }  send what comes out of these outputs, a few times
+//                                     a second, in turns ([] stops it; { node, out } is a list of one)
+//     mask      { on }                show the mask of the roles
+//     pulse     { index }             fire the trigger with that index
+//     highlight { index | null, scroll }   outline one element with a role
+//
+//   page → studio
+//     state     everything the panel needs (see state() below)
+//     stats     a few numbers, twice a second (with the guessed load per node)
+//     roles     the elements with a role, whenever that list changes
+//     thumbs    the small pictures of the nodes: one bitmap of tiles
+//     record    { on }   tell 'driven' at every picture, for a view that draws it
+//     driven    { frame, values }   what every Modulate and Drive gives now, by its name in the flat graph
+//     inspected the numbers of the wire asked for (see inspectTick() below)
+//     drag      a file is being dragged over the page
+//
+// The studio never changes the page itself: no text, no layout, no styles.
+
+import { playRange } from './graph/tracks.js';
+
+const PROTOCOL = 1;
+
+export function connect({ origin, mount, features, contract, live, options }) {
+  const send = (type, data) => window.parent.postMessage({ bbopsLive: type, ...data }, origin);
+  // The nodes this runtime knows, so the studio draws exactly those. An older
+  // runtime has none, and the studio then leaves its node editor closed.
+  let library = null;
+  const ready = import('./graph/nodes.js').then((m) => { library = m.describe(); }, () => {});
+  const sendState = () => ready.then(() => send('state', state()));
+  let roleEls = [], roleSig = '';
+
+  function readRoles() {
+    roleEls = [...document.querySelectorAll('[data-live]')];
+    return roleEls.map((el, index) => ({
+      index,
+      roles: el.dataset.live.trim().split(/\s+/),
+      tag: el.tagName.toLowerCase() + (el.id ? '#' + el.id : ''),
+      text: (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60),
+      shape: el.dataset.liveShape || '',
+      on: el.dataset.liveOn || '',
+      hidden: !el.getClientRects().length,
+    }));
+  }
+
+  function state() {
+    const l = live();
+    if (!l) return { protocol: PROTOCOL, contract, mounted: false, library, features: Object.keys(features), url: location.href, title: document.title };
+    const f = l._feature;
+    return {
+      protocol: PROTOCOL, contract, mounted: true,
+      url: location.href, title: document.title,
+      features: Object.keys(features),
+      feature: l.feature,
+      custom: !features[l.feature] || features[l.feature] !== f, // a feature object of the page's own
+      qualities: Object.keys(f.quality),
+      quality: l.st.quality,                    // the one in use
+      qualityAsked: options().quality || 'auto', // what the page asked for
+      fixed: Object.keys(Object.values(f.quality)[0] || {}), // belong to the quality, not to the look
+      backend: l.backend, tone: l.st.tone, tried: l.st.tried, wrong: l.st.wrong,
+      values: { ...f.curves?.values, ...l.opt }, defaults: { ...f.curves?.values, ...l.defaults },
+      ui: f.ui || {}, asleep: f.asleep || [], words: f.words || {}, // the words of a choice with keys that are in the kernels
+      cuts: (f.scenes?.list || []).filter((s) => s.each).map((s) => s.id), // the Scenes whose kernels hold every kind of transition
+      behind: f.delays ? { seen: [...f.delays.seen], keys: f.delays.tracks.map((t) => t.from), wires: Object.keys(f.delays.wires) } : null, // wires with a delay (graph/delay.js)
+      graph: l.graph, library, answered,
+      still: l.st.still, stillWhy: l.st.stillWhy, mask: l.st.debugMask, paused: l.st.paused,
+      frame: l.shown(),
+    };
+  }
+
+  // Only counted while the studio shows it.
+  let wantTimes = false;
+  const timeIt = (l) => { l.timing?.(wantTimes); return (wantTimes && l.times?.()) || null; };
+  let soundSig = '', soundOf = null;
+  function stats() {
+    const l = live();
+    if (!l) return;
+    const { st } = l;
+    const ft = st.frameTimes.slice(-90);
+    const avg = ft.reduce((a, b) => a + b, 0) / (ft.length || 1);
+    send('stats', {
+      fps: ft.length > 10 && !st.still ? 1000 / avg : 0, ms: avg, worst: ft.length > 10 ? Math.max(...ft) : 0,
+      backend: st.backend, adapter: st.adapter, quality: st.quality,
+      still: st.still, stillWhy: st.stillWhy, paused: st.paused, frame: l.shown(), stateless: !!l.stateless,
+      catching: st.catching ?? null, // on its way, unseen, to the start of the range that plays
+      grid: [st.gridW, st.gridH], render: [st.renderW, st.renderH],
+      particles: st.opt.particles ? [Math.round(st.activeN), st.opt.particles] : null,
+      view: [innerWidth, innerHeight],
+      layouts: l.layouts?.() || {}, // how far every Layout is towards its tall arrangement
+      models: l.models?.() || [], // how every Live Depth is doing
+      fallbacks: l.fallbacks?.() || [], // what runs lower than asked, and why
+      problems: l.problems?.() || [], // what went wrong in a node while it runs: [{ node, message }]
+      // Where the work of a graph is, per node (see "the load" in compile.js): in ms of the video card where the browser can
+      // say that (measured), else a guess.
+      load: l._feature.load?.({ cell: st.opt.cell, scale: st.opt.scale, iters: st.opt.iters, dpr: Math.min(devicePixelRatio || 1, st.opt.maxDpr), w: innerWidth, h: innerHeight, view: l.inView?.() }, timeIt(l)) || null,
+    });
+    const roles = readRoles(), sig = JSON.stringify(roles);
+    if (sig !== roleSig) { roleSig = sig; send('roles', { roles }); }
+    // The sound of the Audio In nodes and the numbers of their Bands, for the Audio view: again when they changed (the
+    // tables of the files only when another file is there, they are large).
+    if (soundOf !== l) { soundOf = l; soundSig = ''; } // (a new mount counts from 0 again)
+    const sounds = l.sounds?.() || { version: -1, tables: {}, columns: {} }, files = Object.entries(sounds.tables).map(([k, t]) => k + t.src + t.steps).join();
+    const heard = JSON.stringify(Object.entries(sounds.live || {}).map(([k, x]) => [k, x.from, x.recording, x.hears])); // (not how far it is: that changes every step)
+    if (`${sounds.version}|${heard}|${files}` !== soundSig) {
+      const fresh = !soundSig.endsWith('|' + files) || !soundSig;
+      soundSig = `${sounds.version}|${heard}|${files}`;
+      send('sounds', { columns: sounds.columns, marks: sounds.marks, live: sounds.live || {}, ...(fresh ? { tables: sounds.tables } : null) });
+    }
+  }
+
+  // The outline around an element the studio points at. It lives on top of
+  // the page and is removed again; the element itself is not touched.
+  let marker = null, marked = null, raf = 0;
+  function place() {
+    if (!marker || !marked) return;
+    const r = marked.getBoundingClientRect();
+    Object.assign(marker.style, { left: r.left - 3 + 'px', top: r.top - 3 + 'px', width: r.width + 6 + 'px', height: r.height + 6 + 'px' });
+    raf = requestAnimationFrame(place);
+  }
+  function highlight(index, scroll) {
+    cancelAnimationFrame(raf);
+    marked = index == null ? null : roleEls[index] || null;
+    if (!marked) { marker?.remove(); marker = null; return; }
+    if (!marker) {
+      marker = document.createElement('div');
+      marker.setAttribute('aria-hidden', 'true');
+      Object.assign(marker.style, { position: 'fixed', zIndex: '2147483600', pointerEvents: 'none', boxSizing: 'border-box',
+        border: '2px solid #ffb45c', borderRadius: '6px', boxShadow: '0 0 0 1px rgba(0,0,0,0.6), 0 0 24px rgba(255,180,92,0.5)' });
+      document.body.append(marker);
+    }
+    if (scroll) marked.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    place();
+  }
+
+  // To the picture of a step, with the clock held while it gets there. The studio counts pictures, from 0, and the page
+  // the steps it took: the picture of step 100 is there after 101 steps.
+  // Only the last time asked for counts: a drag along the line asks for many.
+  let seekBusy = false, seekNext = null;
+  async function seekTo(frame) {
+    seekNext = frame;
+    if (seekBusy) return;
+    seekBusy = true;
+    try {
+      while (seekNext !== null) {
+        const l = live(), f = seekNext;
+        seekNext = null;
+        if (!l || l.jump(f + 1)) { if (l) stats(); continue; }
+        if (f + 1 < l.st.frame) l.jump(0);
+        await forward(l, f + 1);
+      }
+    } finally { seekBusy = false; }
+  }
+  async function forward(l, frame) { // frame: how many steps it has to have taken
+    const was = l.st.paused;
+    l.setPaused(true);
+    for (let tries = 0; tries < 4 && l.st.frame < frame; tries++) await l.run(frame - l.st.frame);
+    l.setPaused(was);
+    stats();
+  }
+
+  // The small pictures on the nodes, a few times a second while the studio asks.
+  // They cost the GPU a good part of a frame each time (a Points tile looks at every point in every pixel),
+  // so how often they come follows what they cost: never more than about a tenth of the time.
+  let range = null; // the part of the timeline that plays again and again (graph.ui.range), or null
+  let wantThumbs = false, thumbBusy = false, thumbWait = 0, thumbEvery = 200;
+  const again = (extra) => mount({ ...options(), src: undefined, previews: true, later: true, hold: !!live()?.st.paused, _instant: true, stale: undefined, ...extra });
+  setInterval(() => {
+    const l = live();
+    if (!wantThumbs || thumbBusy || late || !l?.graph) return; // late: another graph is on its way, this one is not started again
+    if ((thumbWait -= 200) > 0) return;
+    if (!l._feature.atlas) { // the page started this graph itself, without previews
+      thumbBusy = true;
+      again({ graph: l.graph, quality: options().quality }).then(() => { if (range) live()?.setTimeline({ range }); }).catch(() => {}).finally(() => { thumbBusy = false; });
+      return;
+    }
+    const t0 = performance.now(), t = l.thumbs();
+    if (!t) return;
+    window.parent.postMessage({ bbopsLive: 'thumbs', ...t }, origin, [t.bitmap]);
+    thumbBusy = true;
+    l._done().catch(() => {}).finally(() => { thumbBusy = false; thumbEvery = Math.min(4000, Math.max(200, (performance.now() - t0) * 10)); thumbWait = thumbEvery - 200; });
+  }, 200);
+
+  // What runs through a wire. The runtime draws the wire's values into a
+  // coarse grid and reads it back; here that becomes a summary (lowest, highest,
+  // mean per channel, and how many numbers are not finite) and a picture of at
+  // most 160 cells across, for the studio to draw. A value is one number.
+  // More than one wire is read by taking turns: the probe holds one at a time.
+  let wants = [], turn = 0, tries = 0, readAt = 0, inspectBusy = false;
+  const FIELD = 160;
+  async function inspectTick() {
+    const l = live();
+    if (!wants.length || inspectBusy || late || !l?.graph) return;
+    if (performance.now() - readAt < Math.max(50, 190 / wants.length)) return; // each about five times a second
+    const want = wants[turn % wants.length], next = () => { turn++; tries = 0; readAt = performance.now(); };
+    inspectBusy = true;
+    try {
+      if (!l._feature.probe) { // started without previews: start again with them
+        await again({ graph: l.graph, quality: options().quality }).then(() => { if (range) live()?.setTimeline({ range }); }).catch(() => {});
+        return;
+      }
+      const index = l.probes.findIndex(([id, out]) => id === want.node && out === want.out);
+      const type = index >= 0 ? l._feature.types(want.node, want.out) : null;
+      if (index < 0) { next(); send('inspected', { node: want.node, out: want.out, missing: true }); return; }
+      l.inspect(index);
+      const r = await l.readProbe(type.type === 'value');
+      if (!r) { if (++tries > 20) next(); return; } // not drawn yet; one that never is does not hold up the others
+      next();
+      if (!wants.includes(want)) return;
+      const { w, h, data } = r, n = w * h;
+      if (r.points) { // a table: a row of 24 numbers for every point, as the kernels have them (lengths in cells of "cell" pixels)
+        const msg = { node: want.node, out: want.out, type: 'points', label: type.label || null, frame: r.frame, paused: l.st.paused, page: [innerWidth, innerHeight], cell: r.cell, points: { ...r.points, data } };
+        window.parent.postMessage({ bbopsLive: 'inspected', ...msg }, origin, [data.buffer]);
+        return;
+      }
+      const lo = [Infinity, Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity, -Infinity], sum = [0, 0, 0, 0];
+      let bad = 0, len = [Infinity, -Infinity];
+      for (let i = 0; i < n; i++) {
+        let finite = true;
+        for (let k = 0; k < 4; k++) {
+          const v = data[i * 4 + k];
+          if (!Number.isFinite(v) || Math.abs(v) > 1e8) { finite = false; continue; } // 1e9: "not reached"
+          if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; sum[k] += v;
+        }
+        if (!finite) bad++;
+        else if (type.type === 'vector') { const m = Math.hypot(data[i * 4], data[i * 4 + 1]); if (m < len[0]) len[0] = m; if (m > len[1]) len[1] = m; }
+      }
+      const ok = n - bad;
+      const stride = Math.max(1, Math.ceil(Math.max(w, h) / FIELD));
+      const pw = Math.ceil(w / stride), ph = Math.ceil(h / stride);
+      let picture = null;
+      if (n > 1) {
+        picture = new Float32Array(pw * ph * 4);
+        for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) picture.set(data.subarray((y * stride * w + x * stride) * 4, (y * stride * w + x * stride) * 4 + 4), (y * pw + x) * 4);
+      }
+      const msg = {
+        node: want.node, out: want.out, type: type.type, label: type.label || null, frame: l.shown(), paused: l.st.paused,
+        cells: [w, h], scale: stride * 4, // one number of the picture is this many cells of the page
+        lo, hi, mean: sum.map((v) => (ok ? v / ok : 0)), bad, total: n, length: type.type === 'vector' ? len : null,
+        value: n === 1 ? data[0] : null, picture: picture ? { w: pw, h: ph, data: picture } : null,
+        page: [innerWidth, innerHeight], precision: 'float32',
+      };
+      window.parent.postMessage({ bbopsLive: 'inspected', ...msg }, origin, picture ? [picture.buffer] : []);
+    } catch (err) {
+      next();
+      send('inspected', { node: want.node, out: want.out, error: String(err.message || err) });
+    } finally { inspectBusy = false; }
+  }
+  setInterval(inspectTick, 50);
+  // What every Drive gives now, for the number beside its slider and its wave in the timeline.
+  // While the Motion view is open (recording) it is asked at every picture, a few questions at a time.
+  let watching = 0, watchedAt = '', recording = false, askedAt = -1, askedWhen = 0;
+  const look = async () => {
+    const l = live();
+    if (watching >= (recording ? 4 : 1) || !l?._feature?.watch || recording && askedAt === l.st.frame && performance.now() - askedWhen < 60) return;
+    watching++; askedAt = l.st.frame; askedWhen = performance.now();
+    try {
+      const frame = l.shown(), values = await l.readWatch(recording), sig = frame + JSON.stringify(values);
+      if (values && sig !== watchedAt) { watchedAt = sig; send('driven', { frame, values }); }
+    } catch { /* started again in the meantime */ }
+    watching--;
+  };
+  setInterval(() => { if (!recording) look(); }, 60);
+  // A live Audio In: what it heard lately, ten times a second, for its wave on the node and the Audio view.
+  let liveAt = -1;
+  setInterval(() => {
+    const l = live(), got = l?.heardLately?.(300);
+    if (!got || !Object.keys(got).length) return;
+    const sig = Object.values(got).map((x) => x.k).join();
+    if (sig === liveAt) return;
+    liveAt = sig; send('livesound', { inputs: got });
+  }, 100);
+  const record = () => { if (!recording) return; look(); requestAnimationFrame(record); };
+
+  let answered = false, begun = null; // answered: what runs is what the studio asked for, not what the page began with (begun)
+  let mounting = 0, late = null; // late: numbers and keys that came while a graph was being built; the new one gets them too
+  window.addEventListener('message', async (e) => {
+    if (e.source !== window.parent || e.origin !== origin) return;
+    const m = e.data, l = live();
+    switch (m?.bbopsLive) {
+      case 'hello': sendState(); roleSig = ''; soundSig = ''; stats(); break;
+      case 'set': {
+        if (late) Object.assign(late.params, m.params);
+        l?.set(m.params || {}, !!late);
+        break;
+      }
+      case 'still': l?.setStill(!!m.on); break;
+      case 'mask': l?.setDebugMask(!!m.on); break;
+      case 'pause': if (late) late.paused = !!m.on; l?.setPaused(!!m.on); stats(); break;
+      case 'step': if (l?.st.paused) { await l.run(Math.max(1, m.n | 0)); stats(); } break;
+      case 'seek': await seekTo(Math.max(0, m.frame | 0)); break;
+      case 'timeline': {
+        if (late) late.timeline = { ...late.timeline, ...m, tracks: { ...late.timeline?.tracks, ...m.tracks }, late: { ...late.timeline?.late, ...m.late } };
+        if (m.range !== undefined) range = m.range;
+        l?.setTimeline(m);
+        break;
+      }
+      case 'take': { const src = await l?.take?.(!!m.on); send('take', { id: m.id, on: !!m.on, src: m.on ? null : src }); soundSig = ''; break; }
+      case 'record': { const was = recording; recording = !!m.on; if (recording && !was) record(); break; }
+      case 'previews': wantThumbs = !!m.on; break;
+      case 'timing': wantTimes = !!m.on; stats(); break;
+      case 'inspect':
+        wants = (m.list || (m.node ? [m] : [])).map(({ node, out }) => wants.find((w) => w.node === node && w.out === out) || { node, out });
+        readAt = 0;
+        if (!wants.length) l?.inspect(-1);
+        break;
+      case 'pulse': if (roleEls[m.index]) l?.pulse(roleEls[m.index]); break;
+      case 'highlight': highlight(m.index, m.scroll); break;
+      case 'mount': {
+        // Start again from what the page asked for, with the studio's choice
+        // of feature, quality and parameters on top. The preset file is not
+        // read again: the studio now holds the values.
+        const own = typeof options().feature === 'object' ? options().feature : null;
+        const feature = own && own.name === m.feature ? own : m.feature;
+        const id = ++mounting;
+        late = { params: {}, timeline: null };
+        range = playRange(m.graph);
+        if (!answered) begun = l;
+        try {
+          // A graph that was built again while the clock ran (frame, no seek)
+          // keeps what its blocks and solvers held.
+          const keep = !!m.graph && m.frame !== undefined && m.seek === undefined;
+          const ran = keep && !!live()?.graph;
+          await again({ feature, graph: m.graph || undefined, comps: m.comps || undefined, quality: m.quality, params: m.params || {}, keep, was: m.was, floor: !!m.floor, awake: m.awake || [],
+            stale: () => id !== mounting }); // a newer graph came while this one waited or was built: only that one is built
+          const was = ran && live() ? live().st.from : null; // the step it really was at when it went: it ran on while this one was built
+          if (id === mounting) {
+            const p = late; late = null;
+            if (Object.keys(p.params).length) live()?.set(p.params, true);
+            if (p.timeline) live()?.setTimeline(p.timeline);
+            if (p.paused !== undefined) live()?.setPaused(p.paused);
+          }
+          if (id === mounting && m.seek > 0 && live()) await forward(live(), (m.seek | 0) + 1);
+          // The graph was built again while the clock ran: carry on from that
+          // time, so nothing jumps back to time 0.
+          // A paused graph without memory takes one step for its first picture: that step ends where it was, and
+          // the studio hears it at once, so a key that is put down right after it lands on the same frame.
+          else if (id === mounting && (was ?? m.frame) > 0 && live()) { // (was: steps, m.frame: the picture that was there)
+            const l = live(), f = was ?? (m.frame | 0) + 1;
+            if (l.stateless && l.st.paused && !l.st.settled) { l.st.frame = f - 1; await l.run(1); } else l.st.frame = f;
+            if (live() === l) stats();
+          }
+          // Last, when it stands at its step: before that it would be on its way to the start of the range.
+          if (id === mounting && range) live()?.setTimeline({ range });
+        } catch (err) {
+          if (id === mounting) late = null;
+          if (id === mounting) send('error', { message: String(err.message || err), nodes: err.nodes, running: !!live() && live().st.backend !== 'none' }); // running: what ran before still does
+        }
+        break; // "bbops-live:ready" sends the new state
+      }
+    }
+  });
+  // A file dragged over the page would be dropped on the page. Tell the
+  // studio, so it can catch the drop itself (a preset file from the explorer).
+  // Looking through a Camera as in Houdini and Maya: Alt + left drag tumbles, Alt + middle drag pans,
+  // Alt + right drag (or the wheel with Alt) dollies. The page only reports the drag; the studio knows
+  // which Camera it is for and writes its parameters.
+  {
+    let nav = null;
+    const sendNav = (phase, e, extra) => send('nav', { phase, button: nav?.button, dx: nav ? e.clientX - nav.x : 0, dy: nav ? e.clientY - nav.y : 0, h: innerHeight, ...extra });
+    window.addEventListener('pointerdown', (e) => {
+      if (!e.altKey) return;
+      e.preventDefault(); e.stopPropagation();
+      nav = { button: e.button, x: e.clientX, y: e.clientY };
+      try { document.documentElement.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ }
+      sendNav('start', e);
+    }, true);
+    window.addEventListener('pointermove', (e) => { if (nav) { e.stopPropagation(); sendNav('move', e); } }, true);
+    const stop = (e) => { if (!nav) return; e.stopPropagation(); sendNav('end', e); nav = null; };
+    window.addEventListener('pointerup', stop, true); window.addEventListener('pointercancel', stop, true);
+    window.addEventListener('contextmenu', (e) => { if (e.altKey || nav) e.preventDefault(); }, true);
+    window.addEventListener('wheel', (e) => { if (!e.altKey) return; e.preventDefault(); send('nav', { phase: 'wheel', deltaY: e.deltaY, h: innerHeight }); }, { capture: true, passive: false });
+  }
+
+  window.addEventListener('dragenter', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) send('drag'); });
+  // The page (or the studio) mounted again: tell the studio what runs now.
+  document.addEventListener('bbops-live:ready', (e) => { if (late && e.detail !== begun) answered = true; sendState(); });
+  setInterval(stats, 500);
+  // The start and the end of such an unseen stretch are told at once, so the line does not run on meanwhile.
+  let wasCatching = null;
+  setInterval(() => { const c = live()?.st.catching ?? null; if (c !== wasCatching) { wasCatching = c; stats(); } }, 50);
+  sendState();
+  roleSig = ''; stats();
+}

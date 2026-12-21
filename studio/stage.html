@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canvas</title>
+<link rel="icon" href="data:,">
+<style>
+  /* The empty canvas of the studio: nothing but a dark page. Everything on it
+     comes from the graph. */
+  html { background: #08090b; color: #fff; height: 100%; }
+  body { margin: 0; height: 100%; overflow: hidden; }
+</style>
+</head>
+<body>
+<script type="module">
+  import { mount } from '../runtime/src/index.js';
+  // ?src=some.live.json shows a saved canvas on its own, for a screen without the studio.
+  const q = new URLSearchParams(location.search), src = q.get('src');
+  // ?render: an offline render of the studio drives this page by hand (studio/render.js),
+  // so it is the same page, with the same background and fonts, as the canvas you work on.
+  if (q.has('render')) window.bbopsMount = mount;
+  else mount(src ? { src } : { graph: { nodes: { n1: { type: 'output', x: 520, y: 120 } }, wires: [] } });
+</script>
+</body>
+</html>

@@ -1,0 +1,1327 @@
+// bbops live — volumes: the seventh type of a wire.
+//
+// A volume says something about every place in space. In a kernel it is a function of a place,
+//
+//   fn(p: vec3f) -> vec4f      p.xy in cells of the canvas, as a field; p.z in cells towards the viewer, 0 in the canvas
+//
+// and it has rows with a name, each a function of its own:
+//
+//   sdf        x: the distance to the surface in cells, below 0 inside. A true distance, or less: a ray may
+//              always walk that far without passing a surface, so every kernel can march it
+//   color      the colour of the shape that is nearest, and in w how much it has one of its own (0: none, so
+//              whoever reads it picks one)
+//   velocity   xyz, in CSS pixels per second
+//   density    x: how much there is, 1 inside
+//   id         x: which piece
+//   heat       x: how hot it is there: 0 is cold, 1 is the heat of a source. Hot smoke rises and glows
+//   own        xyz: the place in the space of the shape that is nearest, its middle at 0 and along its own axes, in cells; w 1.
+//              w 0: that shape has no space of its own, so whoever reads it takes the world. A Map lays a texture in it
+//   ownb       the same for the other shape of a rounded join (Volume Combine "smooth"), with in w how much of its texture
+//              flows over there, 0 to 0.5. Only read when there is such a join
+//
+// A row only exists when a node reads it. A node says which rows it makes ("volume" in its definition); a row
+// it does not make comes from the volume wired into its "through" input, or is the plain answer (density 1
+// inside the surface, no colour, no speed, piece 0).
+//
+// Outside a block a volume is only that function: nothing is stored. Two nodes store one, as an atlas of
+// slices (every layer of z a tile in one 2D texture, the same on both backends): Volume Cache (a function, worked
+// out once per picture) and Points to Volume (points drawn into it). The box of a stored volume lies around the middle of
+// the canvas ("width", "height" and "depth" of the node), with n x n x n cells.
+// A Volume Cache stores the row "sdf", or "density" (its choice "keep"); more rows can follow under the same names.
+//
+// Volume Surface walks a ray through a volume for every cell (sphere tracing) and gives what a Render Points
+// gives: depth, normal and a mask, by the agreement on the camera (shade.js), for a Shade or a Depth Composite.
+// Volume Render looks at the row "density" instead: smoke, which has no surface.
+
+import { LENS, NOTHING, TONE, VIEW_PARTS, lightOf, linear, litLamps, onScreen, onScreenOver } from './shade.js';
+import { UNIT, boxOf } from './box.js';
+import { EDGE } from './smoothedge.js';
+import { FINER } from '../core/dialect.js';
+import { fluid3dNode, shareOf } from './mpm.js';
+
+export const VOLUME_ROWS = ['sdf', 'color', 'velocity', 'density', 'id', 'heat', 'own', 'ownb'];
+export const VOLUME_LIBS = {
+  volnone: `fn volNone(p: vec3f) -> vec4f { return vec4f(${NOTHING}); }\n`, // the distance to nothing
+  volzero: 'fn volZero(p: vec3f) -> vec4f { return vec4f(0.0); }\n',
+};
+// What a row is when no node makes it. sdf: kernel text for the distance at p.
+export const plainRow = (row, sdf) => (row === 'density' ? `  return vec4f(clamp(0.5 - ${sdf}, 0.0, 1.0));` : '  return vec4f(0.0);');
+
+// ------------------------------------------------------------------ the atlas
+// n slices of n x n cells, side by side in rows of "cols". box: kernel text that says where the box is (boxOf below).
+export const atlasOf = (n) => { const cols = Math.ceil(Math.sqrt(n)); return { n, cols, size: [cols * n, Math.ceil(n / cols) * n] }; };
+export const atlasReader = (g, { n, cols, box }) => /* wgsl */ `
+fn ${g}Cell(c: vec2i, s: i32) -> vec4f {
+  let last: i32 = ${n - 1};
+  let t: i32 = clamp(s, 0, last);
+  return ${g}Raw(vec2i(t % ${cols}, t / ${cols}) * ${n} + clamp(c, vec2i(0), vec2i(last)));
+}
+fn ${g}Slice(q: vec2f, s: i32) -> vec4f {
+  let c: vec2i = vec2i(floor(q));
+  let t: vec2f = fract(q);
+  let a: vec4f = mix(${g}Cell(c, s), ${g}Cell(c + vec2i(1, 0), s), t.x);
+  let b: vec4f = mix(${g}Cell(c + vec2i(0, 1), s), ${g}Cell(c + vec2i(1, 1), s), t.x);
+  return mix(a, b, t.y);
+}
+// Between the cells of the box; outside it, what its side holds.
+fn ${g}Vol(p: vec3f) -> vec4f {
+${box}  let v: vec3f = (p - lo) / size * ${n}.0 - 0.5;
+  let s: f32 = floor(v.z);
+  return mix(${g}Slice(v.xy, i32(s)), ${g}Slice(v.xy, i32(s) + 1), v.z - s);
+}
+`;
+const RES = { v: '64', choice: ['32', '48', '64', '96', '128', '192', '256'], help: 'how many cells the box has each way: more is sharper, and eight times the work for twice the number' };
+const BOX = {
+  width: { tab: 'Box', v: 100, min: 5, max: 400, wire: false, help: 'how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells' },
+  height: { tab: 'Box', v: 100, min: 5, max: 400, wire: false, help: 'how high the box is, in % of the canvas height' },
+  depth: { tab: 'Box', v: 100, min: 5, max: 400, wire: false, help: 'how deep the box is, in % of the canvas height: half in front of the canvas and half behind it' },
+};
+// The place of cell c of the atlas in space, and the distance from a place to the box.
+const cellPlace = (c, a) => `  let tile: vec2i = c / ${a.n};
+  let layer: i32 = tile.y * ${a.cols} + tile.x;
+${boxOf(c)}  let at: vec3f = lo + (vec3f(vec2f(c - tile * ${a.n}), f32(layer)) + 0.5) / ${a.n}.0 * size;
+`;
+const inBox = (c) => `${boxOf(c)}  let b: vec3f = clamp(p, lo, lo + size);
+`;
+
+// ------------------------------------------------------------------ shapes
+// p turned into the space of a shape: its middle at 0, its own axes.
+const turnedTo = (c, u = c.u) => `  var q: vec3f = p - vec3f(U.grid * vec2f(${u('x')}, ${u('y')}) * 0.01, ${u('z')} * ${UNIT});
+  let ay: f32 = radians(${u('turn')});
+  let ax: f32 = radians(${u('tilt')});
+  let az: f32 = radians(${u('roll')});
+  q = vec3f(q.x * cos(az) + q.y * sin(az), q.y * cos(az) - q.x * sin(az), q.z);
+  q = vec3f(q.x, q.y * cos(ax) + q.z * sin(ax), q.z * cos(ax) - q.y * sin(ax));
+  q = vec3f(q.x * cos(ay) - q.z * sin(ay), q.y, q.z * cos(ay) + q.x * sin(ay));
+`;
+const local = (c) => `${turnedTo(c)}  let h: vec3f = vec3f(${c.u('width')}, ${c.u('height')}, ${c.u('depth')}) * 0.5 * ${UNIT};
+`;
+const SHAPES3D = {
+  sphere: '  return vec4f(length(q) - h.x);',
+  box: (c) => `  let r: f32 = clamp(${c.u('round')}, 0.0, 1.0) * min(h.x, min(h.y, h.z));
+  let e: vec3f = abs(q) - h + vec3f(r);
+  return vec4f(length(max(e, vec3f(0.0))) + min(max(e.x, max(e.y, e.z)), 0.0) - r);`,
+  capsule: `  let r: f32 = min(h.x, h.y);
+  let along: f32 = clamp(q.y, r - h.y, h.y - r);
+  return vec4f(length(q - vec3f(0.0, along, 0.0)) - r);`,
+  torus: `  let tube: f32 = min(h.z, h.x * 0.5);
+  return vec4f(length(vec2f(length(q.xy) - (h.x - tube), q.z)) - tube);`,
+  cylinder: `  let e: vec2f = vec2f(length(q.xz) - h.x, abs(q.y) - h.y);
+  return vec4f(length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0));`,
+  // A cylinder without what is inside it: open at the top, with a wall and a bottom.
+  cup: (c) => `  let wall: f32 = min(${c.has('wall') ? c.u('wall') : '4.0'} * ${UNIT}, min(h.x, h.y));
+  let side: f32 = length(q.xz);
+  let e: vec2f = vec2f(side - h.x, abs(q.y) - h.y);
+  let i: vec2f = vec2f(side - h.x, q.y - h.y) + vec2f(wall);
+  return vec4f(max(length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0), -(length(max(i, vec2f(0.0))) + min(max(i.x, i.y), 0.0))));`,
+};
+const PLACE = {
+  x: { tab: 'Place', v: 50, min: -100, max: 200, soft: [0, 100], help: 'the middle, in % of the canvas width' },
+  y: { tab: 'Place', v: 50, min: -100, max: 200, soft: [0, 100], help: 'the middle, in % of the canvas height' },
+  z: { tab: 'Place', v: 0, min: -400, max: 400, soft: [-100, 100], help: 'the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas' },
+};
+
+// The colour of a shape. It only exists once the graph speaks of it; until then the shape has none (c.tinted of compile.js).
+const COLOUR = { wakes: true, late: true, label: 'color', v: [0.8, 0.8, 0.8], help: 'the colour of this shape. A Volume Surface gives it in "surface" and "color", and it shows in mirrors, through glass and in bounced light' };
+const ownColour = (c) => (c.has('colour') ? `  return vec4f(${c.u('colour')}, 1.0);` : '  return vec4f(0.0);');
+
+const shape3d = {
+  group: 'Volume', title: 'Shape 3D', gizmo: { kind: 'space' }, also: ['SDF', 'Sphere', 'Box', 'Capsule', 'Torus', 'Cylinder', 'Cup', 'Glass', 'Bowl', 'Primitive', 'Solid'],
+  help: 'A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup. It is a distance to its surface at every place, so nothing is stored and it is sharp at every size. ' +
+    'Look at it with a Volume Surface and a Shade, cut it with a Volume Slice, join it with a Volume Combine, or let points collide with it (Point Collide). Select it and drag the arrows in the picture to move it, also while a simulation runs.',
+  in: [], types: { out: 'volume' },
+  params: {
+    shape: { tab: 'Shape', v: 'sphere', choice: Object.keys(SHAPES3D), help: 'which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus faces you, with "depth" as the thickness of its tube' },
+    ...PLACE,
+    width: { tab: 'Place', v: 40, min: 0, max: 400, soft: [0, 100], help: 'in % of the canvas height' },
+    height: { tab: 'Place', v: 40, min: 0, max: 400, soft: [0, 100], help: 'in % of the canvas height' },
+    depth: { tab: 'Place', v: 40, min: 0, max: 400, soft: [0, 100], help: 'in % of the canvas height' },
+    turn: { tab: 'Place', v: 0, min: -180, max: 180, help: 'around the upright axis, in degrees' },
+    tilt: { tab: 'Place', v: 0, min: -180, max: 180, help: 'forwards or backwards, in degrees' },
+    roll: { tab: 'Place', v: 0, min: -180, max: 180, help: 'in the plane of the canvas, in degrees' },
+    round: { show: { shape: ['box'] }, tab: 'Shape', v: 0, min: 0, max: 1, help: 'rounds the corners and edges of a box' },
+    wall: { show: { shape: ['cup'] }, tab: 'Shape', late: true, wakes: true, v: 4, min: 0.1, max: 100, soft: [1, 20], help: 'for a cup: how thick its wall and bottom are, in % of the canvas height' },
+    colour: { tab: 'Shape', ...COLOUR },
+  },
+  out: { out: () => '' },
+  volume: { sdf: (c) => { const s = SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (typeof s === 'function' ? s(c) : s); }, color: ownColour,
+    own: (c) => `${local(c)}  return vec4f(q, 1.0);` },
+};
+
+// An Extrude is put in space as a Shape 3D is, around the middle of the canvas its flat shape lies in. These numbers only
+// exist once the graph speaks of one of them: until then the kernel is the plain one, straight behind the flat shape, and
+// the solid has no space of its own (a Map on it lies in the world). A new Extrude starts with all of them, so the first drag builds nothing.
+const STANDS = { tab: 'Place', wakes: true, late: true };
+const MOVES = {
+  x: { ...PLACE.x, ...STANDS, help: 'where the middle of the canvas of the flat shape goes, in % of the canvas width: 50 leaves it where it is' },
+  y: { ...PLACE.y, ...STANDS, help: 'the same, in % of the canvas height: 50 leaves it where it is' },
+};
+const TURNS = {
+  turn: { ...STANDS, v: 0, min: -180, max: 180, help: 'around the upright axis, in degrees. It turns around the middle of the canvas of the flat shape: keep a Text in the middle and move it with "x" and "y" here' },
+  tilt: { ...STANDS, v: 0, min: -180, max: 180, help: 'forwards or backwards, in degrees' },
+  roll: { ...STANDS, v: 0, min: -180, max: 180, help: 'in the plane of the canvas, in degrees' },
+  scale: { ...STANDS, v: 1, min: 0.01, max: 20, soft: [0.1, 4], help: 'how large the whole solid is, with its thickness and its round edges: 2 is twice as large. Much larger than 1 shows the cells of a mask: set "grid" to fine then' },
+};
+const REST = Object.fromEntries(Object.entries({ ...MOVES, ...TURNS }).map(([k, p]) => [k, p.v]));
+const STANDING = Object.keys(REST);
+const stands = (c) => STANDING.some((k) => c.has(k));
+const standing = (c) => turnedTo(c, (k) => (k === 'z' || c.has(k) ? c.u(k) : REST[k].toFixed(1)));
+
+const extrude = {
+  group: 'Volume', title: 'Extrude', gizmo: { kind: 'space' }, together: STANDING, also: ['SDF', 'Text 3D', 'Letters 3D', 'Thickness', 'Solid', 'Prism'],
+  help: 'Gives a flat shape a thickness: it becomes a solid, as a volume. Wire in the "distance" of a Shape, a Distance or a Mono to SDF. A Text or any other mask works too: its distance is then worked out for you (a Mono to SDF in between). ' +
+    'So letters become solid letters. Move, turn and scale the solid in the tab Place, or select it and drag the arrows in the picture; the flat shape stays as it is.',
+  in: [{ name: 'distance', type: 'mono', label: 'distance', help: 'the flat shape: how far each place is from its edge, in pixels, negative inside. A mask (a Text, a picture) is turned into a distance first' }],
+  types: { out: 'volume' },
+  fresh: { edge: 'smooth', ...REST },
+  params: {
+    depth: { v: 20, min: 0, max: 400, soft: [0, 100], help: 'how thick, in % of the canvas height' },
+    ...MOVES,
+    z: { tab: 'Place', v: 0, min: -400, max: 400, soft: [-100, 100], help: 'where its middle lies, in % of the canvas height: above 0 is towards you' },
+    ...TURNS,
+    round: { v: 0, min: 0, max: 200, soft: [0, 30], px: true, help: 'rounds the edges between the front and the sides, in pixels' },
+    grid: { tab: 'Advanced', v: 'half', choice: ['fine', 'full', 'half', 'quarter'], help: 'for a mask: the resolution its distance is worked out at; "fine" is twice as fine as the grid of the canvas' },
+    edge: EDGE,
+    colour: COLOUR,
+  },
+  out: { out: () => '' },
+  volume: { color: ownColour, sdf: (c) => (stands(c) ? `${standing(c)}  let size: f32 = max(${c.has('scale') ? c.u('scale') : '1.0'}, 0.0001);
+  q = q / size;
+  let r: f32 = max(${c.u('round')}, 0.0);
+  let e: vec2f = vec2f(${c.wired('distance') ? `${c.in('distance', 'q.xy + U.grid * 0.5')}.x / U.cell` : NOTHING}, abs(q.z) - ${c.u('depth')} * 0.5 * ${UNIT}) + vec2f(r);
+  return vec4f((length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0) - r) * size);` : `  let r: f32 = max(${c.u('round')}, 0.0);
+  let e: vec2f = vec2f(${c.wired('distance') ? `${c.in('distance', 'p.xy')}.x / U.cell` : NOTHING}, abs(p.z - ${c.u('z')} * ${UNIT}) - ${c.u('depth')} * 0.5 * ${UNIT}) + vec2f(r);
+  return vec4f(length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0) - r);`),
+    // (not scaled, as the width of a Shape 3D does not scale its texture)
+    own: (c) => (stands(c) ? `${standing(c)}  return vec4f(q, 1.0);` : '  return vec4f(0.0);') },
+};
+// Before compiling: a mask into an Extrude gets a Mono to SDF in between.
+export function resolveExtrudes(graph, types) {
+  const nodes = graph?.nodes || {}, add = [];
+  for (const w of graph?.wires || []) if (nodes[w.to[0]]?.type === 'extrude' && w.to[1] === 'distance' && !nodes[w.to[0]].bypass && types(graph).out(w.from[0], w.from[1]).label !== 'distance') add.push(w);
+  if (!add.length) return graph;
+  const out = { ...graph, nodes: { ...nodes }, wires: (graph.wires || []).filter((w) => !add.includes(w)) };
+  for (const w of add) {
+    const id = w.to[0] + '_sdf', { grid = 'half', edge = 'cells' } = nodes[w.to[0]].params || {};
+    out.nodes[id] = { type: 'monosdf', x: nodes[w.to[0]].x, y: nodes[w.to[0]].y, params: { grid, edge } };
+    out.wires.push({ from: w.from, to: [id, 'source'] }, { from: [id, 'out'], to: w.to });
+  }
+  return out;
+}
+
+const volumeCombine = {
+  group: 'Volume', title: 'Volume Combine', also: ['SDF', 'Union', 'Subtract', 'Intersect', 'Boolean', 'Smooth union', 'Merge'],
+  help: 'Joins two volumes: both together, only where they overlap, the first without the second, or both with a rounded join. The density (smoke) follows, without the rounding. Each keeps its own colour, which flows over in a rounded join; the other rows come from "a".',
+  in: [{ name: 'a', type: 'volume', help: 'the first volume' }, { name: 'b', type: 'volume', help: 'the second volume' }],
+  types: { out: 'volume' },
+  params: {
+    mode: { v: 'union', choice: ['union', 'intersect', 'subtract', 'smooth'], help: 'both shapes, only where they overlap, a without b, or both with a rounded join' },
+    smooth: { show: { mode: ['smooth'] }, v: 30, min: 0, max: 400, soft: [0, 100], px: true, help: 'for "smooth": how wide the rounded join is, in pixels' },
+  },
+  out: { out: () => '' },
+  volume: {
+    through: 'a',
+    sdf: (c) => {
+      const a = `${c.vol('a')}(p).x`, b = `${c.vol('b')}(p).x`, mode = c.choice('mode');
+      if (!c.wired('a') || !c.wired('b')) return `  return vec4f(${c.wired('b') && mode !== 'subtract' && mode !== 'intersect' ? b : mode === 'intersect' && !c.wired('b') ? NOTHING : a});`;
+      if (mode === 'intersect') return `  return vec4f(max(${a}, ${b}));`;
+      if (mode === 'subtract') return `  return vec4f(max(${a}, -(${b})));`;
+      if (mode === 'smooth') return `  let a: f32 = ${a};
+  let b: f32 = ${b};
+  let k: f32 = max(${c.u('smooth')}, 0.0001);
+  let t: f32 = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return vec4f(mix(b, a, t) - k * t * (1.0 - t));`;
+      return `  return vec4f(min(${a}, ${b}));`;
+    },
+    // The colour of the one whose surface this is; in a rounded join they flow into each other.
+    color: (c) => {
+      const a = `${c.vol('a', 'color')}(p)`, b = `${c.vol('b', 'color')}(p)`, mode = c.choice('mode');
+      if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
+      if (!c.wired('a')) return `  return ${b};`;
+      const gap = `${c.vol('b')}(p).x - ${c.vol('a')}(p).x`;
+      if (mode === 'smooth') return `  return mix(${b}, ${a}, clamp(0.5 + 0.5 * (${gap}) / max(${c.u('smooth')}, 0.0001), 0.0, 1.0));`;
+      return `  if (${gap} ${mode === 'intersect' ? '<' : '>='} 0.0) { return ${a}; }\n  return ${b};`;
+    },
+    // The space of the one whose surface this is. In a rounded join there is a seam where they meet: two places do not mix.
+    own: (c) => {
+      const a = `${c.vol('a', 'own')}(p)`, b = `${c.vol('b', 'own')}(p)`, mode = c.choice('mode');
+      if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
+      if (!c.wired('a')) return `  return ${b};`;
+      return `  if (${c.vol('b')}(p).x - ${c.vol('a')}(p).x ${mode === 'intersect' ? '<' : '>='} 0.0) { return ${a}; }\n  return ${b};`;
+    },
+    // In a rounded join: the space of the other one, with in w how much of its texture flows over (as its colour does).
+    // Of a join further up the chain only the one that counts most is kept.
+    ownb: (c) => {
+      const mode = c.choice('mode'), rows = (s) => [`${c.vol(s, 'own')}(p)`, `${c.vol(s, 'ownb')}(p)`];
+      const [a, ab] = rows('a'), [b, bb] = rows('b');
+      if (!c.wired('b') || mode === 'subtract') return `  return ${ab};`;
+      if (!c.wired('a')) return `  return ${bb};`;
+      const gap = `${c.vol('b')}(p).x - ${c.vol('a')}(p).x`;
+      if (mode !== 'smooth') return `  if (${gap} ${mode === 'intersect' ? '<' : '>='} 0.0) { return ${ab}; }\n  return ${bb};`;
+      return `  let t: f32 = clamp(0.5 + 0.5 * (${gap}) / max(${c.u('smooth')}, 0.0001), 0.0, 1.0);
+  if (t >= 0.5) {
+    let other: vec4f = ${b};
+    let inner: vec4f = ${ab};
+    if (inner.w > (1.0 - t) * other.w) { return inner; }
+    return vec4f(other.xyz, (1.0 - t) * other.w);
+  }
+  let other: vec4f = ${a};
+  let inner: vec4f = ${bb};
+  if (inner.w > t * other.w) { return inner; }
+  return vec4f(other.xyz, t * other.w);`;
+    },
+    heat: (c) => (c.choice('mode') === 'union' || c.choice('mode') === 'smooth' ? `  return max(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p));` : `  return ${c.vol('a', 'heat')}(p);`),
+    density: (c) => {
+      const a = `${c.vol('a', 'density')}(p).x`, b = `${c.vol('b', 'density')}(p).x`, mode = c.choice('mode');
+      return `  return vec4f(${mode === 'intersect' ? `min(${a}, ${b})` : mode === 'subtract' ? `${a} * clamp(1.0 - ${b}, 0.0, 1.0)` : `max(${a}, ${b})`});`;
+    },
+  },
+};
+
+// ------------------------------------------------------------------ a cloud: density in a shape
+const cloud = {
+  group: 'Volume', title: 'Cloud', also: ['Smoke', 'Fog', 'Mist', 'Density', 'Volume noise', 'Steam', 'Pyro'],
+  help: 'Fills a volume with smoke that stands still: thick inside, with a soft edge that a noise in space makes billow. Wire a Shape 3D, an Extrude or a Volume Combine into it, and a Volume Render behind it to light it. ' +
+    'A Cache with "keep" on density in between makes it faster.',
+  in: [{ name: 'volume', type: 'volume', help: 'the shape that is filled with smoke' }],
+  types: { out: 'volume' },
+  params: {
+    amount: { v: 1, min: 0, max: 10, soft: [0, 3], help: 'how thick the smoke is inside' },
+    soft: { v: 60, min: 1, max: 1000, soft: [5, 200], px: true, help: 'how far in from the edge the smoke reaches its full thickness, in pixels' },
+    billow: { tab: 'Noise', v: 110, min: 0, max: 2000, soft: [0, 300], px: true, help: 'how far the noise pushes the edge in and out, in pixels' },
+    scale: { tab: 'Noise', v: 22, min: 1, max: 400, soft: [5, 100], help: 'how large the largest billows are, in % of the canvas height' },
+    layers: { tab: 'Noise', v: '4', choice: ['1', '2', '3', '4', '5', '6'], help: 'how many noises on top of each other, each half as large: more gives finer wisps and costs more' },
+    seed: { tab: 'Noise', v: 0, min: 0, max: 1000, step: 1, help: 'another number is another cloud' },
+  },
+  out: { out: () => '' },
+  volume: {
+    through: 'volume',
+    density: (c) => {
+      if (!c.wired('volume')) return '  return vec4f(0.0);';
+      c.lib('noises');
+      return `  let d: f32 = ${c.vol('volume')}(p).x;
+  let push: f32 = ${c.u('billow')};
+  if (d > push) { return vec4f(0.0); }
+  var q: vec3f = (p - vec3f(U.grid * 0.5, 0.0)) / max(${c.u('scale')} * ${UNIT}, 0.0001) + vec3f(500.0, 500.0, 500.0 + ${c.u('seed')} * 17.0);
+  var sum: f32 = 0.0;
+  var w: f32 = 0.5;
+  let many: i32 = min(${+c.choice('layers')}, i32(U.view.x) + ${+c.choice('layers')});
+  for (var k: i32 = 0; k < many; k++) {
+    sum = sum + (pnoise(q) - 0.5) * w;
+    q = q * 2.03 + vec3f(17.3, 9.1, 5.7);
+    w = w * 0.5;
+  }
+  return vec4f(smoothstep(0.0, max(${c.u('soft')}, 0.0001), -(d + sum * 2.0 * push)) * ${c.u('amount')});`;
+    },
+  },
+};
+
+const volumeSlice = {
+  group: 'Volume', title: 'Volume Slice', also: ['Cut', 'Section', 'Cross section', 'Volume to field'],
+  help: 'A flat cut through a volume, as a picture: "out" is 1 inside the volume, "distance" is how far every place of the cut is from the surface, in pixels, negative inside. Move "z" to walk through the volume.',
+  in: [{ name: 'volume', type: 'volume', help: 'the volume to cut' }],
+  types: { out: { type: 'mono', label: 'mask' }, distance: { type: 'mono', label: 'distance' } },
+  params: {
+    z: { v: 0, min: -400, max: 400, soft: [-100, 100], help: 'where the cut lies, in % of the canvas height: 0 is the canvas itself, above 0 is towards you' },
+    edge: { v: 1, min: 0.5, max: 200, help: 'softness of the edge of "out", in pixels' },
+  },
+  out: {
+    out: (c) => `  return vec4f(1.0 - smoothstep(-0.5, 0.5, ${c.vol('volume')}(vec3f(p, ${c.u('z')} * ${UNIT})).x * U.cell / max(${c.u('edge')}, 0.5)));`,
+    distance: (c) => `  return vec4f(${c.vol('volume')}(vec3f(p, ${c.u('z')} * ${UNIT})).x * U.cell);`,
+  },
+};
+
+const volumeCache = {
+  group: 'Volume', title: 'Volume Cache', also: ['Bake', 'Voxels', 'Grid', 'Store', 'Atlas'],
+  help: 'Keeps a volume in a box of cells, worked out once per picture, so what reads it often (a Volume Surface, many points that collide) does not work the whole chain out again and again. ' +
+    'It is as sharp as its cells: a low "resolution" rounds corners off. Outside the box the volume is what the side of the box holds.',
+  in: [{ name: 'volume', type: 'volume', help: 'the volume to keep' }],
+  types: { out: 'volume' },
+  params: { keep: { v: 'distance', choice: ['distance', 'density'], help: 'what is kept: the distance to the surface (for a Volume Surface, rays and points that collide), or the density (for a Volume Render). The other one is still worked out again and again' }, resolution: RES, ...BOX },
+  hold: {
+    prec: 'f16', scale: () => 1,
+    steps: (c0) => { const a = atlasOf(+c0.choice('resolution')), dense = c0.choice('keep') === 'density'; return [{ to: '', size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }),
+      body: (c) => `${cellPlace(c, a)}  return ${dense ? `vec4f(${c.vol('volume', 'density')}(at).x)` : `vec4f(clamp(${c.vol('volume')}(at).x, -60000.0, 60000.0))`};` }]; },
+  },
+  out: { out: () => '' },
+  volume: {
+    through: 'volume',
+    sdf: (c) => (c.choice('keep') === 'density' ? `  return ${c.vol('volume')}(p);` : `${inBox(c)}  return vec4f(${c.grid}Vol(b).x + length(p - b));`),
+    // (outside the box there is no smoke)
+    density: (c) => (c.choice('keep') === 'density' ? `${inBox(c)}  if (distance(p, b) > 0.001) { return vec4f(0.0); }
+  return ${c.grid}Vol(b);` : `  return ${c.vol('volume', 'density')}(p);`),
+  },
+};
+
+const SLICES = { show: { as: ['shape'] }, v: '8', choice: ['4', '8', '16', '32'], help: 'how many layers of the box one point is drawn into. A point reaches as far in depth as these layers do: raise it when large points look cut off at the front and the back (it costs as much more)' };
+const pointsToVolume = {
+  group: 'Volume', title: 'Points to Volume', also: ['Points to Density', 'Density', 'Dust', 'Fog', 'Smoke', 'Rasterize points', 'SDF', 'Voxels', 'Metaballs', 'Particles to volume', 'Surface', 'Splat'],
+  help: 'Makes a volume out of points, kept in a box of cells. With "as: shape" every point is a ball of its own size and all together are one solid shape. With "as: density" it counts how many points are where: thick where many are close together, for a Volume Render, as dust or smoke (it also holds how fast they move there). It is worked out again every picture, so it follows points that move. ' +
+    'Look at it with a Volume Surface and a Shade, or let other points collide with it. Points outside the box (the tab Box) are left out; a smaller box is sharper, and a point should be at least as large as a cell of the box.',
+  in: [{ name: 'points', type: 'points', help: 'the points; z is their depth, so a Camera does not go in front of this node but into the Volume Surface behind it' }],
+  types: { out: 'volume' },
+  params: {
+    as: { v: 'shape', choice: ['shape', 'density'], fixed: true, help: '"shape": a solid skin around the points, for a Volume Surface. "density": dust, for a Volume Render' },
+    amount: { when: { as: ['density'] }, port: true, v: 1, min: 0, max: 1000, soft: [0, 10], help: 'for "density": how much every point adds. At 1 it is as thick as full smoke where there is one point in every cube of 1% of the canvas height' },
+    scale: { show: { as: ['shape'] }, v: 1, min: 0, max: 20, help: 'makes every ball larger or smaller' },
+    band: { show: { as: ['shape'] }, v: 12, min: 1, max: 200, soft: [1, 50], px: true, help: 'how far around the balls the distance is known, in pixels. Further away it is this much: enough for a ray or a point that comes nearer' },
+    resolution: RES, slices: SLICES, ...BOX,
+  },
+  hold: {
+    prec: 'f16', scale: () => 1,
+    steps: (c0) => { const a = atlasOf(+c0.choice('resolution')), k = +c0.choice('slices'); return [{ to: '', size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }),
+      count: 'points', per: k, more: true, blend: () => 'max',
+      // One square per point and layer: the layers around the point, each cut to its own tile.
+      splat: (c) => `  let q: Point = ${c.pts('points')}(i / ${k}u);
+${boxOf(c)}  let reach: f32 = q.size * ${c.u('scale')} + ${c.u('band')};
+  let vz: f32 = (q.pos.z - lo.z) / size.z * ${a.n}.0;
+  let layer: i32 = i32(floor(vz - ${k / 2}.0 + 0.5)) + i32(i % ${k}u);
+  let dz: f32 = (f32(layer) + 0.5 - vz) * size.z / ${a.n}.0;
+  let ok: bool = layer >= 0 && layer < ${a.n} && abs(dz) < reach && q.size > 0.0;
+  let at: vec2f = clamp(q.pos.xy + corner * reach, lo.xy, lo.xy + size.xy);
+  var s: Splat;
+  s.pos = vec4f((vec2f(f32(layer % ${a.cols}), f32(layer / ${a.cols})) + (at - lo.xy) / size.xy) / vec2f(${a.cols}.0, ${Math.ceil(a.n / a.cols)}.0), select(0.0, 1.0, ok), 0.5);
+  s.col = vec4f(reach, dz, 0.0, 1.0);
+  s.fw = 1.0 / max(reach, 0.0001);
+  s.more = at - q.pos.xy;
+  return s;`,
+      // How far inside the reach of the point this cell is; the largest of all points stays.
+      frag: () => '  return vec4f(max(col.x - sqrt(dot(more, more) + col.y * col.y), 0.0));',
+    }]; },
+  },
+  out: { out: () => '' },
+  volume: { sdf: (c) => `${inBox(c)}  return vec4f(${c.u('band')} - ${c.grid}Vol(b).x + length(p - b));` },
+};
+
+// ------------------------------------------------------------------ Volume Surface
+// One ray per cell. Kept as a Render Points keeps its surface: x and y of the normal, the depth in pixels, and 1 where there is something.
+const rows = (c) => (c.wired('row0') ? VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('')
+  : '  let row0: vec4f = vec4f(1.0, 0.0, 0.0, 0.0);\n  let row1: vec4f = vec4f(0.0, 1.0, 0.0, 0.0);\n  let row2: vec4f = vec4f(0.0, 0.0, 1.0, 0.0);\n');
+// fine: for grid "picture", where an outline may not lie a third of a pixel too far out: a ray goes on until it is nearer.
+const march = (c, fine = false) => {
+  const sdf = c.vol('volume'), n = +c.choice('steps');
+  return `  let lens: vec4f = ${LENS(c)};
+${rows(c)}  // The ray in front of the camera: from the eye through this place of the canvas, or straight ahead without a vanishing point.
+  let sp: vec2f = (p - U.grid * 0.5) / max(lens.y, 0.0001);
+  var ov: vec3f = vec3f(sp, lens.x);
+  var dv: vec3f = vec3f(0.0, 0.0, -1.0);
+  if (lens.z > 0.5) { ov = vec3f(0.0, 0.0, lens.x); dv = normalize(vec3f(sp, -lens.x)); }
+  // The same ray in the space of the volume.
+  let o: vec3f = row0.xyz * (ov.x - row0.w) + row1.xyz * (ov.y - row1.w) + row2.xyz * (ov.z - row2.w) + vec3f(U.grid * 0.5, 0.0);
+  let d: vec3f = row0.xyz * dv.x + row1.xyz * dv.y + row2.xyz * dv.z;
+  let far: f32 = 2.0 * lens.x + 4.0 * (U.grid.x + U.grid.y);
+  // (a number of rounds the compiler does not know, or the D3D compiler under WebGL2 writes the loop out)
+  let many: i32 = min(${n}, i32(U.view.x) + ${n});
+  var t: f32 = 0.02 * lens.x * lens.z;
+  var hit: f32 = 0.0;
+  for (var k: i32 = 0; k < many; k++) {
+    let gap: f32 = ${sdf}(o + d * t).x;
+    if (gap < ${fine ? '0.005 + 0.00005 * t' : '0.03 + 0.0005 * t'}) { hit = 1.0; break; }
+    t = t + gap;
+    if (t > far) { break; }
+  }
+${fine ? `  // Out of steps along a rim: near enough is a hit too.
+  if (hit < 0.5 && t <= far && ${sdf}(o + d * t).x < 0.03 + 0.0005 * t) { hit = 1.0; }
+` : ''}  if (hit < 0.5) { return vec4f(0.0, 0.0, ${NOTHING}, 0.0); }
+  // A distance that is not exact (letters from a grid, a rounded join) lets a ray step a little into the shape: back to its skin.
+  for (var k: i32 = 0; k < 3; k++) { t = t + ${sdf}(o + d * t).x; }
+  let at: vec3f = o + d * t;
+  let e: vec2f = vec2f(0.35, -0.35);
+  var n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(at + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(at + vec3f(e.y, e.y, e.x)).x
+    + vec3f(e.y, e.x, e.y) * ${sdf}(at + vec3f(e.y, e.x, e.y)).x + vec3f(e.x, e.x, e.x) * ${sdf}(at + vec3f(e.x, e.x, e.x)).x;
+  n = n / max(length(n), 0.000001);
+  return vec4f(dot(row0.xyz, n), dot(row1.xyz, n), (lens.x - (ov.z + dv.z * t)) * U.cell, 1.0);`;
+};
+// On grid "picture" the rays go through the pixels of the image, and then two along each side of a pixel where the shape
+// ends, where one part of it stands in front of another and on a sharp fold. Everywhere else the four pixels around a
+// place lie in one plane, and what is between them is known without a ray.
+const asPicture = (c) => c.choice('grid') === 'picture';
+const ray = (c) => c.fn('ray', 'vec4f', () => march(c, true));
+const between = (c) => {
+  const a = c.grid + '_a'; c.read(a);
+  return `  let q: vec2f = p * U.cell / U.view * U.render - 0.5;
+  let o: vec2f = floor(q);
+  let t: vec2f = fract(q);
+  let last: vec2i = vec2i(U.render) - vec2i(1);
+  let s0: vec4f = ${a}Raw(clamp(vec2i(o), vec2i(0), last));
+  let s1: vec4f = ${a}Raw(clamp(vec2i(o) + vec2i(1, 0), vec2i(0), last));
+  let s2: vec4f = ${a}Raw(clamp(vec2i(o) + vec2i(0, 1), vec2i(0), last));
+  let s3: vec4f = ${a}Raw(clamp(vec2i(o) + vec2i(1, 1), vec2i(0), last));
+  let all: f32 = s0.w + s1.w + s2.w + s3.w;
+  if (all < 0.5) { return s0; }
+  let lens: vec4f = ${LENS(c)};
+  let n: vec3f = vec3f(s0.xy, sqrt(max(1.0 - dot(s0.xy, s0.xy), 0.0)));
+  let step2: vec2f = U.view / U.render / U.cell; // from pixel to pixel, in cells
+  let at: vec3f = ${place(c)}(p, s0.z / U.cell);
+  let wide: f32 = length(${place(c)}(p + step2, s0.z / U.cell).xy - at.xy);
+  var flat2: bool = all > 3.5;
+  for (var k: i32 = 1; k < 4; k++) {
+    var s: vec4f = s1;
+    if (k == 2) { s = s2; }
+    if (k == 3) { s = s3; }
+    let there: vec3f = ${place(c)}(p + step2 * vec2f(f32(k & 1), f32(k >> 1u)), s.z / U.cell);
+    let m: vec3f = vec3f(s.xy, sqrt(max(1.0 - dot(s.xy, s.xy), 0.0)));
+    if (dot(n, m) < 0.98 || abs(dot(n, there - at)) > 0.2 * wide) { flat2 = false; }
+  }
+  if (!flat2) { return ${ray(c)}(p); }
+  return mix(mix(s0, s1, t.x), mix(s2, s3, t.x), t.y);`;
+};
+// The place in front of the camera that is seen at p and lies "far" away, in cells.
+const place = (c) => c.fn('place', 'vec3f', () => `  let lens: vec4f = ${LENS(c)};
+  return vec3f((p - U.grid * 0.5) / max(lens.y * mix(1.0, lens.x / max(far, 0.01 * lens.x), lens.z), 0.0001), lens.x - far);`, ', far: f32');
+// Kernel text: the place p in texels of the kept surface, the last of those, and the surface between them.
+const texelOf = (c) => (asPicture(c) ? `p * U.cell / U.view * U.render * ${FINER}` : `p / ${c.scale}`);
+const lastOf = (c) => (asPicture(c) ? `vec2i(U.render * ${FINER})` : `vec2i(ceil(U.grid / ${c.scale}))`);
+const keptAt = (c) => (asPicture(c) ? c.fn('keptAt', 'vec4f', () => `  let last: vec2i = ${lastOf(c)} - vec2i(1);
+  let q: vec2f = ${texelOf(c)} - 0.5;
+  let o: vec2i = vec2i(floor(q));
+  let t: vec2f = fract(q);
+  let a: vec4f = mix(${c.grid}Raw(clamp(o, vec2i(0), last)), ${c.grid}Raw(clamp(o + vec2i(1, 0), vec2i(0), last)), t.x);
+  let b: vec4f = mix(${c.grid}Raw(clamp(o + vec2i(0, 1), vec2i(0), last)), ${c.grid}Raw(clamp(o + vec2i(1, 1), vec2i(0), last)), t.x);
+  return mix(a, b, t.y);`) : `${c.grid}At`);
+const volumeSurface = {
+  group: 'Volume', title: 'Volume Surface', also: ['Raymarch', 'Sphere trace', 'Render volume', 'SDF render', '3D', 'Ray'],
+  help: 'Shows the surface of a volume: one ray per cell walks to it. "out" is a plain grey look at it; Wire "surface" into a Shade to light it, with the colours of the shapes. "depth", "normal" and "mask" are its parts, and what a Depth Composite needs to put it between points. ' +
+    'Wire a Camera in to look from another side; a Shade behind it uses the same camera.',
+  in: [{ name: 'volume', type: 'volume', help: 'the volume to look at' },
+    { name: 'camera', type: 'camera', help: 'a Camera (or a Camera Blend) to look through; without one you look straight from the front' }],
+  types: { out: 'color', depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, mask: { type: 'mono', label: 'mask' }, surface: 'surface', color: 'color' },
+  params: {
+    steps: { v: '64', choice: ['32', '64', '128', '256'], help: 'how many steps a ray may take. Too few leaves holes along the rim of a shape and behind thin parts' },
+    grid: { v: 'full', choice: ['picture', 'fine', 'full', 'half'], help: 'how fine the surface is worked out; "picture" goes with the pixels of the picture and looks closer along every edge, for a Shade with "edges" on smooth; "fine" is twice as fine as the grid of the canvas (four times the work)' },
+  },
+  hold: {
+    prec: 'f32',
+    scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
+    steps: (c0) => (asPicture(c0) ? [{ to: 'a', full: 'one', body: (c) => `  return ${ray(c)}(p);` }, { to: '', full: 'one', twice: true, body: between }] : [{ to: '', body: march }]),
+  },
+  out: {
+    out: (c) => `  let s: vec4f = ${keptAt(c)}(p);
+  let m: vec2f = s.xy / max(s.w, 0.0001);
+  let n: vec3f = vec3f(m, sqrt(max(1.0 - dot(m, m), 0.0)));
+  return vec4f(vec3f(0.1 + 0.9 * max(dot(n, vec3f(-0.4575, -0.5490, 0.7000)), 0.0)) * s.w, s.w);`,
+    // Halfway between two depths there is nothing: of the four cells around a place the nearest one that holds something counts.
+    depth: (c) => `  let last: vec2i = ${lastOf(c)} - vec2i(1);
+  let q: vec2f = ${texelOf(c)} - 0.5;
+  let o: vec2i = vec2i(floor(q));
+  let t: vec2f = fract(q);
+  var best: f32 = -1.0;
+  var d: f32 = ${NOTHING};
+  for (var k: i32 = 0; k < 4; k++) {
+    let a: vec2i = vec2i(k & 1, k >> 1u);
+    let s: vec4f = ${c.grid}Raw(clamp(o + a, vec2i(0), last));
+    let w: f32 = mix(1.0 - t.x, t.x, f32(a.x)) * mix(1.0 - t.y, t.y, f32(a.y));
+    if (s.w > 0.5 && w > best) { best = w; d = s.z; }
+  }
+  return vec4f(d);`,
+    normal: (c) => `  let s: vec4f = ${keptAt(c)}(p);
+  let m: vec2f = s.xy / max(s.w, 0.0001);
+  return vec4f(s.xy, sqrt(max(1.0 - dot(m, m), 0.0)) * s.w, s.w);`,
+    mask: (c) => `  return vec4f(${keptAt(c)}(p).w);`,
+    surface: () => '  return vec4f(0.0);', // all of it on one wire: see surfacerig.js
+    // The colour of the shape that is seen here, light grey where it has none.
+    color: (c) => (c.tinted('volume') ? `  let lens: vec4f = ${LENS(c)};
+${rows(c)}  let away: f32 = ${c.fn('seen', 'f32', () => volumeSurface.out.depth(c).replace('return vec4f(d);', 'return d / U.cell;'))}(p);
+  let cover: f32 = ${keptAt(c)}(p).w;
+  if (cover <= 0.0 || away * U.cell >= ${NOTHING}) { return vec4f(0.8, 0.8, 0.8, 1.0) * cover; }
+  let ov: vec3f = vec3f((p - U.grid * 0.5) / max(lens.y, 0.0001) * mix(1.0, away / lens.x, lens.z), lens.x - away);
+  let at: vec3f = row0.xyz * (ov.x - row0.w) + row1.xyz * (ov.y - row1.w) + row2.xyz * (ov.z - row2.w) + vec3f(U.grid * 0.5, 0.0);
+  let own: vec4f = ${c.vol('volume', 'color')}(at);
+  return vec4f(mix(vec3f(0.8), own.rgb, own.w), 1.0) * cover;` : `  return vec4f(0.8, 0.8, 0.8, 1.0) * ${keptAt(c)}(p).w;`),
+  },
+  // For a Map (surfacerig.js wires them in): at the place that is seen, where that is in the space of its shape, and which
+  // way the surface faces in that space. w 0: no surface there, or a shape without a space of its own.
+  parts: {
+    own: (c) => `${hitAt(c)}  return ${c.vol('volume', 'own')}(at);`,
+    ownnormal: (c) => turned(c, 'own'),
+    // The same for the other shape of a rounded join, with in w how much of it is seen here (Volume Combine, "ownb").
+    ownb: (c) => `${hitAt(c)}  return ${c.vol('volume', 'ownb')}(at);`,
+    ownbnormal: (c) => turned(c, 'ownb'),
+  },
+};
+// The normal of the surface turned into the space of the shape that row (own or ownb) speaks of: how that space turns
+// here, from a step of one cell each way. A space only turns, so a step is one cell long there too; a longer one goes
+// over a seam into another space, and then the step the other way counts.
+const turned = (c, row) => {
+  const own = c.vol('volume', row), axis = (k) => `vec3f(${['1.0, 0.0, 0.0', '0.0, 1.0, 0.0', '0.0, 0.0, 1.0'][k]})`;
+  return `${hitAt(c)}  let o: vec4f = ${own}(at);
+  if (o.w <= 0.0) { return vec4f(0.0); }
+  let s: vec4f = ${keptAt(c)}(p);
+  let m: vec2f = s.xy / max(s.w, 0.0001);
+  let nv: vec3f = vec3f(m, sqrt(max(1.0 - dot(m, m), 0.0)));
+  let n: vec3f = row0.xyz * nv.x + row1.xyz * nv.y + row2.xyz * nv.z;
+${['x', 'y', 'z'].map((a, k) => `  var j${a}: vec3f = ${own}(at + ${axis(k)}).xyz - o.xyz;
+  if (abs(length(j${a}) - 1.0) > 0.01) { j${a} = o.xyz - ${own}(at - ${axis(k)}).xyz; }
+`).join('')}  let t: vec3f = jx * n.x + jy * n.y + jz * n.z;
+  if (dot(t, t) < 0.000001) { return vec4f(0.0); }
+  return vec4f(normalize(t), 1.0);`;
+};
+// Kernel text: "at", the place in space (from the top left of the canvas) that is seen at p, with the rows of the camera.
+// Where nothing is seen it returns 0.
+const hitAt = (c) => `  let lens: vec4f = ${LENS(c)};
+${rows(c)}  let away: f32 = ${c.fn('seen', 'f32', () => volumeSurface.out.depth(c).replace('return vec4f(d);', 'return d / U.cell;'))}(p);
+  if (${keptAt(c)}(p).w <= 0.0 || away * U.cell >= ${NOTHING}) { return vec4f(0.0); }
+  let ov: vec3f = vec3f((p - U.grid * 0.5) / max(lens.y, 0.0001) * mix(1.0, away / lens.x, lens.z), lens.x - away);
+  let at: vec3f = row0.xyz * (ov.x - row0.w) + row1.xyz * (ov.y - row1.w) + row2.xyz * (ov.z - row2.w) + vec3f(U.grid * 0.5, 0.0);
+`;
+
+// ------------------------------------------------------------------ Volume Render
+// Smoke has no surface: light is gathered and lost all along a ray (Beer's law). First the light: for every cell of a
+// coarse box how much of each lamp still gets there through the smoke, four lamps to an atlas. Then one ray per cell of
+// the picture through the box, in even steps, that asks the density and that box. Nothing is left to chance.
+const LAMPS = 4; // lamps in one atlas: one per channel
+const VIEWED = (c) => `${rows(c)}`;
+// How fast light is lost: at a density of 1 and "density" 1 a tenth of the height of the canvas lets 1/e through.
+const LOSS = (c) => `max(${c.u('density')}, 0.0) / (0.1 * U.grid.y)`;
+// The lamps at a place q in space (from the middle of the canvas): la, lb, lc and the way there with how much arrives, l.
+const lampLines = (c, list, first) => list.map(([a, b, cc], i) => { const k = first + i; return `  let la${k}: vec4f = ${a};
+  let lb${k}: vec4f = ${b};
+  let lc${k}: vec4f = ${cc};
+${c.wired('lamp0a') ? `  let l${k}: vec4f = lampAt(vec4f(la${k}.xy - U.grid * 0.5, la${k}.zw), lb${k}, lc${k}, q);
+` : `  var l${k}: vec4f = lampAt(la${k}, lb${k}, lc${k}, q);
+  l${k} = vec4f(row0.xyz * l${k}.x + row1.xyz * l${k}.y + row2.xyz * l${k}.z, l${k}.w); // the light of the node itself stays with the viewer
+`}`; }).join('');
+// Things in the smoke: how much of a lamp gets past the volume in "world", from a cell of the light box. The same walk as
+// the shadow of a Shade (rays.js). A cell just inside a thing does not count the thing itself on the side of the lamp, or
+// the smoke against its lit side would be dark.
+const solid = (c) => c.fn('solid', 'f32', () => `  if (lc.y < 0.5) { return 1.0; }
+  var far: f32 = 2.0 * (U.grid.x + U.grid.y);
+  if (la.w < 0.5) { far = distance(vec3f(la.xy, la.z), at); }
+  let wide: f32 = 0.02 + 0.5 * max(lc.x, 0.0);
+  let many: i32 = max(i32(U.shadow), 16);
+  let first: f32 = ${c.vol('world')}(at).x;
+  var t: f32 = select(1.0, -2.0 * first + 1.0, first < 0.0);
+  var open: f32 = 1.0;
+  for (var k: i32 = 0; k < many; k++) {
+    if (t >= far || open <= -1.0) { break; }
+    let gap: f32 = ${c.vol('world')}(at + way * t).x;
+    open = min(open, gap / (wide * t + 0.5));
+    t = t + clamp(abs(gap), 0.5, 0.1 * far);
+  }
+  open = max(open, -1.0);
+  return 0.25 * (1.0 + open) * (1.0 + open) * (2.0 - open);`, ', at: vec3f, way: vec3f, la: vec4f, lc: vec4f');
+const lightBody = (c, lampsOf, n, first) => {
+  const a = atlasOf(n), list = lampsOf(c, '0.3').slice(first, first + LAMPS), rho = c.vol('volume', 'density');
+  c.lib('lights');
+  return `${cellPlace(c, a)}  let q: vec3f = at - vec3f(U.grid * 0.5, 0.0);
+${rows(c)}${lampLines(c, list, first)}  let loss: f32 = ${LOSS(c)} * max(${c.u('shadow')}, 0.0);
+  let many: i32 = max(i32(U.shadow) / 2, 8);
+  var left: vec4f = vec4f(1.0);
+${list.map((_, i) => { const k = first + i; return `  {
+    let way: vec3f = l${k}.xyz + vec3f(0.00000137);
+    let ends: vec3f = max((lo - at) / way, (lo + size - at) / way);
+    var far: f32 = min(ends.x, min(ends.y, ends.z));
+    if (la${k}.w < 0.5) { far = min(far, distance(vec3f(la${k}.xy - U.grid * 0.5, la${k}.z), q)); }
+    let stride: f32 = far / f32(many);
+    var sum: f32 = 0.0;
+    for (var j: i32 = 0; j < many; j++) { sum = sum + max(${rho}(at + way * (stride * (f32(j) + 0.5))).x, 0.0); }
+    left.${'xyzw'[i]} = exp(-sum * stride * loss)${c.wired('world') ? ` * ${solid(c)}(p, at, way, la${k}, lc${k})` : ''};
+  }
+`; }).join('')}  return left;`;
+};
+// The light of what glows, in the smoke around it: a coarse box (grid "e") in which every cell gives its own glow and
+// passes on the mean of its six neighbours, less what the smoke in it takes. A round carries the light one cell on, so
+// after GLOW_ROUNDS rounds a flame lights the smoke within a few cells of it, and more faintly further off. Outside
+// the box it is dark. first: the first pass, which has nothing to pass on yet.
+const GLOW_CELLS = 32, GLOW_ROUNDS = 32;
+const glowing = (c) => c.choice('show') === 'lit' && c.keeps('volume', 'heat');
+const glowBody = (c, first) => { const a = atlasOf(GLOW_CELLS), g = c.grid + '_e'; if (!first) c.read(g); return `${cellPlace(c, a)}  if (layer >= ${a.n}) { return vec4f(0.0); }
+  let q: vec3i = vec3i(c - tile * ${a.n}, layer);
+  let wide: f32 = size.y / ${a.n}.0;
+  let heat: f32 = max(${c.vol('volume', 'heat')}(at).x, 0.0);
+  var own: vec3f = vec3f(0.0);
+  if (heat > 0.001) { own = pow(max(${lightOf(c, c.u('glowColour'))}, vec3f(0.0001)), vec3f(1.0 / heat)) * (${c.u('glow')} * heat * wide / (0.1 * U.grid.y)); }
+${first ? '  return vec4f(own, 1.0);' : `  var sum: vec3f = vec3f(0.0);
+${AXES.map(([x, e]) => `  if (q.${x} > 0) { sum = sum + ${cellAt(g, `q - ${e}`)}.rgb; }
+  if (q.${x} < ${a.n - 1}) { sum = sum + ${cellAt(g, `q + ${e}`)}.rgb; }
+`).join('')}  let lets: f32 = exp(-max(${c.vol('volume', 'density')}(at).x, 0.0) * ${LOSS(c)} * wide * 0.5);
+  return vec4f(own + sum * (lets * 0.98 / 6.0), 1.0);`}`; };
+// Light that bounces on from puff to puff: a coarse box (grid "m") in which every cell holds the lamp light that the
+// smoke in it scatters, and passes on the mean of its six neighbours. What a cell passes on depends on its smoke: thick
+// smoke hands on as much as "scatter" says (a bright cloud nearly all, soot nearly nothing), thin air lets most of it
+// go, since light there leaves and does not come back. After SPREAD_ROUNDS rounds the lit side of a cloud lights the
+// smoke behind it and its own shadow side. Worked out from nothing in every picture.
+const SPREAD_CELLS = 32, SPREAD_ROUNDS = 64;
+const spreads = (c) => c.choice('show') === 'lit' && c.choice('bounces') === 'spread';
+const spreadBody = (c, lampsOf, first) => { const a = atlasOf(SPREAD_CELLS), g = c.grid + '_m', { first: lamps, list } = litLamps(c, lampsOf(c, '0.3')); c.lib('lights'); if (!first) c.read(g);
+  for (let k = 0; k < list.length; k += LAMPS) c.read(`${c.grid}_l${k / LAMPS}`);
+  return `${cellPlace(c, a)}  if (layer >= ${a.n}) { return vec4f(0.0); }
+  let cq: vec3i = vec3i(c - tile * ${a.n}, layer);
+  let q: vec3f = at - vec3f(U.grid * 0.5, 0.0);
+${rows(c)}${lamps}  let wide: f32 = size.y / ${a.n}.0;
+  let thick: f32 = 1.0 - exp(-max(${c.vol('volume', 'density')}(at).x, 0.0) * ${LOSS(c)} * wide);
+  let white: f32 = clamp(${c.u('scatter')}, 0.0, 1.0);
+  // (light that walks from cell to cell gets as far as the root of its number of steps, so thick smoke has to hand on
+  // nearly all of it to get anywhere: 0.9 at a "scatter" of 0.6, 0.995 at 1)
+  let hands: f32 = min(1.0 - 0.25 * (1.0 - white), 0.995);
+  var own: vec3f = vec3f(0.0);
+${list.map((l, k) => (k % LAMPS ? '' : `  let sun${k / LAMPS}: vec4f = ${c.grid}_l${k / LAMPS}Vol(at);
+`) + lampLines(c, [l], k) + `  own = own + lb${k}.rgb * (l${k}.w * sun${Math.floor(k / LAMPS)}.${'xyzw'[k % LAMPS]});
+`).join('')}  own = own * (thick * white);
+${first ? '  return vec4f(own, 1.0);' : `  var sum: vec3f = vec3f(0.0);
+${AXES.map(([x, e]) => `  if (cq.${x} > 0) { sum = sum + ${cellAt(g, `cq - ${e}`)}.rgb; }
+  if (cq.${x} < ${a.n - 1}) { sum = sum + ${cellAt(g, `cq + ${e}`)}.rgb; }
+`).join('')}  return vec4f(own + sum * (mix(0.6, hands, thick) / 6.0), 1.0);`}`; };
+// The light from all around, in the smoke: for every cell of a coarse box (grid "s") how open it is to the outside, the
+// mean of what gets out of the box along fourteen ways (the six sides and the eight corners). Deep in a cloud and in its
+// folds little of the surroundings gets in, so they go dark, and the edge keeps its soft light.
+const SKY_CELLS = 32, SKY_STEPS = 12;
+const SKY_WAYS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => [k & 1 ? 0.57735 : -0.57735, k & 2 ? 0.57735 : -0.57735, k & 4 ? 0.57735 : -0.57735])];
+const shaded = (c) => c.choice('show') === 'lit' && c.choice('sky') === 'on';
+const skyWay = (c) => c.fn('skyWay', 'f32', () => `  let w: vec3f = way + vec3f(0.00000137);
+  let ends: vec3f = max((lo - at) / w, (lo + size - at) / w);
+  let stride: f32 = min(ends.x, min(ends.y, ends.z)) / ${SKY_STEPS}.0;
+  var sum: f32 = 0.0;
+  for (var j: i32 = 0; j < ${SKY_STEPS}; j++) { sum = sum + max(${c.vol('volume', 'density')}(at + w * (stride * (f32(j) + 0.5))).x, 0.0); }
+  return exp(-sum * stride * loss);`, ', at: vec3f, way: vec3f, lo: vec3f, size: vec3f, loss: f32');
+const skyBody = (c) => `${cellPlace(c, atlasOf(SKY_CELLS))}  let loss: f32 = ${LOSS(c)} * max(${c.u('shadow')}, 0.0);
+  var open: f32 = 0.0;
+${SKY_WAYS.map((w) => `  open = open + ${skyWay(c)}(p, at, vec3f(${w.map((v) => v.toFixed(5)).join(', ')}), lo, size, loss);
+`).join('')}  return vec4f(open / ${SKY_WAYS.length}.0);`;
+// A picture that stands still gets finer ("dither" on "settle"). A picture drawn again without a step, the timeline is
+// paused, starts its rays at another part of a step and is added to the mean of the ones before, so the grain of the
+// dither goes and what is left is the smoke as many more steps would show it. Two small grids say when that may:
+//   k   64 rays over the picture that start the same way every time (PROBES), now and one picture ago
+//   n   the step it was drawn at, and how many pictures were added since without anything changing
+// A probe that meets something else (the camera, a lamp, a slider) starts it again, and so does every step: while it
+// plays, and in a Render, every picture stands on its own and is the same every time. As the memory of light is
+// (lightmemory.js), this is no simulation.
+const PROBES = 8, SETTLES = 64; // probes each way; pictures that are added at most
+const ALONE = 'U.shadow > 96.0'; // the quality of a Render: nothing is kept
+const settles = (c) => c.choice('show') === 'lit' && c.choice('dither') === 'settle';
+const probeBody = (c, lampsOf) => { const g = c.grid + '_k'; c.read(g); const ray = c.fn('probeRay', 'vec4f', () => through(c, lampsOf, 'lit', true));
+  return `  if (c.y > 0) { return ${g}Raw(vec2i(c.x, 0)); }
+  return ${ray}((vec2f(f32(c.x % ${PROBES}), f32(c.x / ${PROBES})) + 0.5) / ${PROBES}.0 * U.grid);`; };
+const countBody = (c) => { const g = c.grid + '_n'; c.read(g); c.read(c.grid + '_k'); return `  let old: vec4f = ${g}Raw(vec2i(0, 0));
+  var same: bool = true;
+  for (var i: i32 = 0; i < ${PROBES * PROBES}; i++) {
+    let a: vec4f = ${c.grid}_kRaw(vec2i(i, 0));
+    let b: vec4f = ${c.grid}_kRaw(vec2i(i, 1));
+    let off: vec4f = abs(a - b);
+    if (max(max(off.x, off.y), max(off.z, off.w)) > 0.00001) { same = false; }
+  }
+  let still: bool = old.y > 0.5 && abs(U.frame - old.x) < 0.5 && same && !(${ALONE});
+  return vec4f(U.frame, 1.0, select(0.0, min(old.z + 1.0, ${SETTLES}.0), still), 0.0);`; };
+// what: 'lit', 'density' (how much there is, without any light) or 'depth' (where half of what is seen is smoke).
+// probe: one of the rays that say whether anything changed, which starts the same way every time.
+const through = (c, lampsOf, what, probe = false) => {
+  const n = +c.choice('steps'), rho = c.vol('volume', 'density'), { first: lamps, list } = what === 'lit' ? litLamps(c, lampsOf(c, '0.3')) : { first: '', list: [] }, inLight = what === 'lit' && linear(c), fire = what === 'lit' && c.keeps('volume', 'heat') ? c.vol('volume', 'heat') : null, tint = what === 'lit' && c.keeps('volume', 'color') ? c.vol('volume', 'color') : null;
+  if (list.length) c.lib('lights');
+  for (let k = 0; k < list.length; k += LAMPS) c.read(`${c.grid}_l${k / LAMPS}`);
+  const halo = what === 'lit' && glowing(c), settle = what === 'lit' && !probe && settles(c), dither = !probe && c.choice('dither') !== 'off';
+  if (settle) { c.read(c.grid + '_n'); c.read(c.grid); }
+  if (halo) c.read(c.grid + '_e');
+  const sky = what === 'lit' && shaded(c), spread = what === 'lit' && spreads(c);
+  if (spread) c.read(c.grid + '_m');
+  if (sky) c.read(c.grid + '_s');
+  return `  let lens: vec4f = ${LENS(c)};
+${rows(c)}  let sp: vec2f = (p - U.grid * 0.5) / max(lens.y, 0.0001);
+  var ov: vec3f = vec3f(sp, lens.x);
+  var dv: vec3f = vec3f(0.0, 0.0, -1.0);
+  if (lens.z > 0.5) { ov = vec3f(0.0, 0.0, lens.x); dv = normalize(vec3f(sp, -lens.x)); }
+  let o: vec3f = row0.xyz * (ov.x - row0.w) + row1.xyz * (ov.y - row1.w) + row2.xyz * (ov.z - row2.w) + vec3f(U.grid * 0.5, 0.0);
+  let d: vec3f = row0.xyz * dv.x + row1.xyz * dv.y + row2.xyz * dv.z + vec3f(0.00000137); // (never straight along a side of the box)
+${boxOf(c)}  // Where the ray goes into the box and where it leaves it, or meets what stands in the smoke.
+  let ta: vec3f = (lo - o) / d;
+  let tb: vec3f = (lo + size - o) / d;
+  let near: vec3f = min(ta, tb);
+  let away: vec3f = max(ta, tb);
+  let start: f32 = max(max(near.x, max(near.y, near.z)), 0.02 * lens.x * lens.z);
+  var end: f32 = min(away.x, min(away.y, away.z));
+${c.wired('depth') ? `  end = min(end, ${c.in('depth')}.x / U.cell / max(-dv.z, 0.0001));
+` : ''}  let none: vec4f = ${what === 'depth' ? `vec4f(${NOTHING})` : 'vec4f(0.0)'};
+  if (end <= start) { return none; }
+  let many: i32 = min(${n}, i32(U.view.x) + ${n});
+  let stride: f32 = length(size) / ${n}.0;
+  let loss: f32 = ${LOSS(c)};
+${dither ? `  // Every ray starts a part of a step further, another part for every cell of the picture: the layers that even steps
+  // leave in thin smoke turn into a fine grain. The same pattern in every picture, so nothing flickers.
+  let shift: f32 = fract(sin(dot(floor(p), vec2f(12.9898, 78.233))) * 43758.5453${settle ? ` + ${c.grid}_nRaw(vec2i(0, 0)).z * 0.61803399` : ''});
+` : ''}
+  var left: f32 = 1.0;
+${what === 'lit' ? `  var sum: vec3f = vec3f(0.0);
+  let g: f32 = clamp(${c.u('forward')}, -0.95, 0.95);
+  let soft: vec3f = ${lightOf(c, c.u('environment'))} * ${c.u('ambient')};
+${lamps}${fire && inLight ? `  let ember: vec3f = ${lightOf(c, c.u('glowColour'))};\n` : ''}  let bounce: f32 = clamp(${c.u('scatter')}, 0.0, 1.0);
+` : ''}  for (var j: i32 = 0; j < many; j++) {
+    let t0: f32 = start + stride * ${dither ? '(f32(j) + shift - 0.5)' : 'f32(j)'};
+    if (t0 >= end || left < 0.003) { break; }
+    let piece: f32 = min(stride, end - t0)${dither ? ' - max(start - t0, 0.0)' : ''};
+    let at: vec3f = o + d * (${dither ? 'max(t0, start)' : 't0'} + 0.5 * piece);
+    let there: f32 = max(${rho}(at).x, 0.0);
+${fire ? `    // What is hot gives light of its own, smoke or not: dark and deep in colour when it is barely warm, towards white above 1.
+    let heat: f32 = max(${fire}(at).x, 0.0);
+    if (heat > 0.001) { sum = sum + pow(max(${inLight ? 'ember' : c.u('glowColour')}, vec3f(0.0001)), vec3f(1.0 / heat)) * (${c.u('glow')} * heat * left * piece / (0.1 * U.grid.y)); }
+` : ''}    if (there <= 0.0) { continue; }
+    let lets: f32 = exp(-there * loss * piece);
+${what === 'depth' ? `    if (left * lets < 0.5) { return vec4f((t0 + piece * log(left / 0.5) / max(there * loss * piece, 0.000001)) * -dv.z * U.cell); }
+` : what === 'lit' ? `    let q: vec3f = at - vec3f(U.grid * 0.5, 0.0);
+    var lit: vec3f = soft${sky ? ` * ${c.grid}_sVol(at).x` : ''};
+${halo ? `    lit = lit + ${c.grid}_eVol(at).rgb * ${c.u('glowLight')}; // the light of what glows nearby
+` : ''}${list.map((l, k) => (k % LAMPS ? '' : `    let sun${k / LAMPS}: vec4f = ${c.grid}_l${k / LAMPS}Vol(at);
+    // (light that bounces on from puff to puff gets further than light that goes straight)
+    let on${k / LAMPS}: vec4f = ${spread ? `sun${k / LAMPS}` : `mix(sun${k / LAMPS}, sqrt(sqrt(max(sun${k / LAMPS}, vec4f(0.0)))), bounce)`};\n`) + lampLines(c, [l], k) + `    lit = lit + lb${k}.rgb * (l${k}.w * on${Math.floor(k / LAMPS)}.${'xyzw'[k % LAMPS]} * (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * dot(l${k}.xyz, d), 0.0001), 1.5));\n`).join('')}${spread ? `    lit = lit + ${c.grid}_mVol(at).rgb * ${c.u('spread')}; // the light that came by way of other smoke
+` : ''}${tint ? `    let own: vec4f = ${tint}(at);
+    lit = lit * mix(vec3f(1.0), ${lightOf(c, 'own.rgb')}, clamp(own.a, 0.0, 1.0)); // the colour the smoke has there
+` : ''}    sum = sum + lit * (left * (1.0 - lets));
+` : ''}    left = left * lets;
+  }
+${settle ? `  // Still: the mean of this picture and the ones that were added before it.
+  let seen: f32 = ${c.grid}_nRaw(vec2i(0, 0)).z;
+  let fresh: vec4f = vec4f(sum * ${lightOf(c, c.u('colour'))}, 1.0 - left);
+  if (seen < 0.5) { return fresh; }
+  return mix(${c.grid}Raw(c), fresh, 1.0 / (seen + 1.0));` : `  return ${what === 'depth' ? 'none' : what === 'lit' ? `vec4f(sum * ${lightOf(c, c.u('colour'))}, 1.0 - left)` : 'vec4f(1.0 - left)'};`}`;
+};
+const OWN_LIGHT = { free: 'light', tab: 'Default light' };
+// With "tone" the grids hold amounts of light, and only what leaves the node is a colour of the screen.
+const asLight = (c) => c.choice('show') === 'lit' && linear(c);
+// lampsOf: the lamps of a reader, from nodes.js.
+export const volumeRenderNode = (lampsOf) => ({
+  group: 'Volume', title: 'Volume Render', also: ['Smoke', 'Fog', 'Cloud', 'Raymarch', 'Density', 'Volumetric', 'Absorption', 'Pyro', '3D'], mask: false,
+  help: 'Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side. Wire a Cloud (or a Cache behind it) into "volume", and a Light. ' +
+    'A solid volume looks like thick smoke in its shape. Only what lies in the box (the tab Box) is seen. ' +
+    'Wire the depth of a Volume Surface or a Render Points into "depth" and its picture into "behind", and things stand in the smoke.',
+  in: [{ name: 'volume', type: 'volume', help: 'the volume whose density is shown' },
+    { name: 'behind', type: 'color', help: 'the picture behind the smoke, and of what stands in it (see "depth")' },
+    { name: 'depth', type: 'mono', label: 'depth', help: 'how far what stands in the smoke is from the camera, in pixels: smoke behind it is not seen. Made with the same camera' },
+    { name: 'world', type: 'volume', help: 'solid shapes that keep the light from the smoke behind them: the volume of what stands in it. Give a Shade the same in its "world", and this smoke in its "smoke"' },
+    { name: 'camera', type: 'camera', help: 'a Camera (or a Camera Blend) to look through; without one you look straight from the front' },
+    { name: 'light', type: 'light', help: 'a Light, or a row of Lights. Nothing wired: the default light of this node' }],
+  types: { out: 'color', smoke: 'color', depth: { type: 'mono', label: 'depth' } },
+  refines: (params) => (params.dither === 'settle' && (params.show || 'lit') === 'lit' ? SETTLES : 0), // pictures a paused graph draws again (compile.js)
+  // What a Volume Render made in the editor starts with: it adds up in light, as a Shade does. An older graph keeps what it had.
+  fresh: { tone: 'film' },
+  onAsk: ['depth'], // the depth is a pass of its own: only made when something reads it
+  params: {
+    show: { v: 'lit', choice: ['lit', 'density'], help: '"lit" is smoke in the light; "density" shows only how much smoke there is, in white' },
+    density: { v: 3, min: 0, max: 200, soft: [0, 20], help: 'how quickly the smoke closes: at 1, a tenth of the canvas height of full smoke lets about a third of the light through' },
+    colour: { v: [0.9, 0.9, 0.92], help: 'the colour of the smoke' },
+    shadow: { tab: 'Light', v: 1, min: 0, max: 4, soft: [0, 2], help: 'how much the smoke keeps light from the smoke behind it: 0 is no shadow, 1 is as dense as it looks' },
+    scatter: { tab: 'Light', v: 0.25, min: 0, max: 1, help: 'how much of the light bounces on inside the smoke, which softens its shadow: 0 is dark soot, 1 a bright cloud' },
+    bounces: { label: 'scattering', tab: 'Light', v: 'simple', choice: ['simple', 'spread'], help: 'how light bounces on inside the smoke. "simple" only lifts the shadows by "scatter". "spread" lets the light really travel from puff to puff: the lit side of a cloud lights its own shadow side and the smoke behind it, as far as "scatter" lets it' },
+    spread: { label: 'spread light', tab: 'Light', late: true, show: { bounces: ['spread'] }, v: 1, min: 0, max: 10, soft: [0, 3], help: 'for "spread": how bright the light is that came by way of other smoke' },
+    forward: { tab: 'Light', v: 0.2, min: -0.9, max: 0.9, help: 'where the smoke sends the light: above 0 it glows when the lamp is behind it, below 0 when the lamp is behind you, 0 is every way the same' },
+    environment: { tab: 'Light', v: [0.55, 0.7, 1.0], help: 'the colour of what is all around' },
+    ambient: { tab: 'Light', v: 0.12, min: 0, max: 3, help: 'soft light from all around, so the dark side is not black' },
+    sky: { label: 'ambient shadow', tab: 'Light', v: 'off', choice: ['off', 'on'], help: '"on" lets the smoke keep the light from all around out of itself: the folds and the inside of a cloud go dark, the edge stays soft. With it "ambient" can go much higher. "off" is the same light everywhere' },
+    glow: { tab: 'Glow', late: true, v: 2, min: 0, max: 200, soft: [0, 20], help: 'how bright what is hot glows. It needs a volume that is hot: a Smoke 3D with "heat" on' },
+    glowLight: { label: 'glow light', tab: 'Glow', late: true, v: 1, min: 0, max: 20, soft: [0, 4], help: 'how much the glow lights the smoke around it: a flame in a cloud lights the cloud from inside. 0 is the glow alone' },
+    glowColour: { label: 'glow colour', tab: 'Glow', late: true, v: [1.0, 0.42, 0.1], help: 'the colour of the glow at a heat of 1. Cooler is darker and deeper, hotter goes towards white' },
+    ...TONE('Tone', { show: { show: ['lit'] } }),
+    angle: { ...OWN_LIGHT, v: -150, min: -180, max: 180, help: 'where the light comes from, in degrees: 0 is from the right, -90 from above, -135 from the top left' },
+    elevation: { ...OWN_LIGHT, v: 20, min: 1, max: 90, help: 'how far the light stands in front of the canvas, in degrees: 90 shines from where you look' },
+    intensity: { ...OWN_LIGHT, v: 1.5, min: 0, max: 10, help: 'how bright' },
+    steps: { tab: 'Quality', v: '64', choice: ['32', '64', '128', '256'], help: 'how many steps a ray takes through the box. Too few shows layers in the smoke' },
+    lightGrid: { label: 'light cells', tab: 'Quality', v: '48', choice: ['32', '48', '64', '96', '128'], help: 'how many cells the box has each way for the light in the smoke: more gives sharper shadows, and eight times the work for twice the number' },
+    dither: { tab: 'Quality', v: 'off', choice: ['off', 'on', 'settle'], help: '"on" starts every ray a little further than its neighbour, so the layers that too few steps leave in thin smoke become a fine grain. A Glow or a Depth of Field behind it takes the grain away. "settle" does the same, and a picture that stands still (the timeline is paused) loses that grain within a second: it is drawn again and again, and the pictures are added up. While it plays, and in a Render, it is as "on"' },
+    grid: { tab: 'Quality', v: 'full', choice: ['fine', 'full', 'half'], help: 'how fine the smoke is worked out; "fine" is twice as fine as the grid of the canvas (four times the work)' },
+    ...BOX,
+  },
+  hold: {
+    prec: 'f16',
+    scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
+    steps: (c0) => {
+      const lit = c0.choice('show') === 'lit', n = +c0.choice('lightGrid'), list = [];
+      let many = lit ? 1 : 0; // (the light of the node itself, or the lamps that are wired in)
+      while (lit && c0.wired(`lamp${many}a`)) many++;
+      for (let k = 0; k < many; k += LAMPS) list.push({ to: 'l' + k / LAMPS, size: atlasOf(n).size, atlas: (c) => ({ ...atlasOf(n), box: boxOf(c) }), body: (c) => lightBody(c, lampsOf, n, k) });
+      if (spreads(c0)) { const e = { to: 'm', size: atlasOf(SPREAD_CELLS).size, atlas: (c) => ({ ...atlasOf(SPREAD_CELLS), box: boxOf(c) }) }, k = list.length + 1; list.push({ ...e, body: (c) => spreadBody(c, lampsOf, true) }, { ...e, body: (c) => spreadBody(c, lampsOf, false) }); for (let r = 1; r < SPREAD_ROUNDS; r++) list.push({ ...e, again: k }); }
+      if (shaded(c0)) list.push({ to: 's', size: atlasOf(SKY_CELLS).size, atlas: (c) => ({ ...atlasOf(SKY_CELLS), box: boxOf(c) }), body: skyBody });
+      if (glowing(c0)) { const e = { to: 'e', size: atlasOf(GLOW_CELLS).size, atlas: (c) => ({ ...atlasOf(GLOW_CELLS), box: boxOf(c) }) }, k = list.length + 1; list.push({ ...e, body: (c) => glowBody(c, true) }, { ...e, body: (c) => glowBody(c, false) }); for (let r = 1; r < GLOW_ROUNDS; r++) list.push({ ...e, again: k }); }
+      if (settles(c0)) list.push({ to: 'k', prec: 'f32', size: [PROBES * PROBES, 2], body: (c) => probeBody(c, lampsOf) }, { to: 'n', prec: 'f32', size: [1, 1], body: countBody });
+      list.push({ to: '', body: (c) => through(c, lampsOf, lit ? 'lit' : 'density') });
+      if (c0.asked('depth')) list.push({ to: 'd', prec: 'f32', body: (c) => through(c, lampsOf, 'depth') });
+      return list;
+    },
+  },
+  out: {
+    out: (c) => `  let s: vec4f = ${c.grid}At(p);
+  return ${asLight(c) ? (c.wired('behind') ? onScreenOver(c, 's', c.in('behind')) : onScreen(c, 's')) : c.wired('behind') ? `s + ${c.in('behind')} * (1.0 - s.a)` : 's'};`,
+    smoke: (c) => `  return ${asLight(c) ? onScreen(c, `${c.grid}At(p)`) : `${c.grid}At(p)`};`,
+    depth: (c) => { c.read(c.grid + '_d'); return `  return ${c.grid}_dRaw(clamp(vec2i(floor(p / ${c.scale})), vec2i(0), vec2i(ceil(U.grid / ${c.scale})) - vec2i(1)));`; },
+  },
+});
+
+// ------------------------------------------------------------------ smoke that moves
+// A fluid in a box of cells. Grids: "" holds the speed (xyz, in cells of the canvas per second, each on the low face of
+// its cell, which keeps neighbours from drifting apart into a checkerboard) and the density (w, in the middle); "p" holds the
+// pressure (x), how much the flow piles up (y) and how far the source was at the step before (z, with w 1 once it is
+// known); "w" holds how the flow turns (xyz) and how hard (w). One step: move everything along the flow and add what
+// is new, measure where the flow piles up, find the pressure that undoes it, take it off, and see how the flow turns.
+const FLOW = {
+  amount: { v: 9, min: 0, max: 100, soft: [0, 30], help: 'how much smoke the source gives, per second. 0 stops it; the smoke that is there goes on' },
+  rise: { v: 1100, min: -6000, max: 6000, soft: [-1000, 3000], px: true, help: 'how hard smoke rises; below 0 it sinks, like fog' },
+  curl: { v: 3, min: 0, max: 20, soft: [0, 8], help: 'how much it curls: keeps the small whirls alive that the cells would wipe out' },
+  fade: { v: 5, min: 0.1, max: 600, soft: [0.5, 60], help: 'seconds before it has faded' },
+  push: { tab: 'Motion', v: 1, min: 0, max: 2, help: 'how much a source that moves takes the air along with it' },
+  eddies: { tab: 'Motion', v: 700, min: 0, max: 8000, soft: [0, 2500], px: true, help: 'how hard the air around the smoke is stirred; 0 is still air' },
+  scale: { tab: 'Motion', v: 12, min: 1, max: 200, soft: [4, 60], help: 'how large those eddies are, in % of the canvas height' },
+  drag: { tab: 'Motion', v: 0.2, min: 0, max: 10, soft: [0, 3], help: 'how quickly the flow comes to rest' },
+  speed: { tab: 'Motion', v: 1, min: 0, max: 2, help: 'how fast time goes for the smoke: 0 freezes it' },
+  seed: { tab: 'Motion', v: 0, min: 0, max: 1000, step: 1, help: 'another number gives other eddies' },
+  layers: { tab: 'Motion', v: '1', choice: ['1', '2', '3'], help: 'how many sizes of eddies on top of each other, each half as large and half as strong: more gives finer turbulence' },
+  pressure: { tab: 'Motion', v: 'plain', choice: ['plain', 'two sizes'], help: 'how the pressure is found, which is most of the work. "plain": every round on the grid itself. "two sizes": most rounds on a grid twice as coarse, which reaches further for an eighth of the work, and a few on the grid itself: several times faster, and what makes 192 and 256 cells run live' },
+  carry: { tab: 'Motion', v: 'soft', choice: ['soft', 'crisp'], help: 'how the smoke is carried along the flow. "soft" smears whirls and fine shapes out within seconds; "crisp" looks back at what the carrying lost and puts it back, so whirls keep rolling and edges stay sharp (one more pass and one more grid)' },
+  heat: { tab: 'Heat', v: 'off', choice: ['off', 'on'], help: 'keeps how hot the smoke is, in a grid of its own: new smoke is hot, it cools as it goes, and hot smoke rises harder. A Volume Render makes hot smoke glow (its tab Glow)' },
+  warmth: { tab: 'Heat', show: { heat: ['on'] }, late: true, v: 1, min: 0, max: 10, soft: [0, 3], help: 'how hot the source is. 1 glows in the "glow colour" of a Volume Render, above 1 it goes towards white' },
+  cool: { tab: 'Heat', show: { heat: ['on'] }, late: true, v: 1.2, min: 0.05, max: 120, soft: [0.2, 10], help: 'seconds before the heat is gone: short keeps the glow at the source, like a flame; long lets all the smoke glow' },
+  lift: { tab: 'Heat', show: { heat: ['on'] }, late: true, v: 1500, min: -6000, max: 12000, soft: [0, 5000], px: true, help: 'how hard heat rises, on top of "rise": a flame shoots up and the smoke it leaves slows down as it cools' },
+  tint: { label: 'colour', tab: 'Heat', v: 'plain', choice: ['plain', 'source'], help: '"source": the smoke takes the colour of the shape it comes from (the "color" of a Shape 3D), carries it along and mixes it where two smokes meet. A Volume Render shows it' },
+};
+const crisp = (c) => c.choice('carry') === 'crisp';
+const hot = (c) => c.choice('heat') === 'on';
+const dyed = (c) => c.choice('tint') === 'source';
+// The lowest and the highest of the eight cells around a place, of the number of a cell that "pick" points at: what was
+// carried along may not come out below or above what was there (or a sharp edge would ring).
+const spanOf = (c, a) => c.fn('span', 'vec4f', () => `${boxOf(c)}  let spot: vec3f = clamp((at - lo) / size * ${a.n}.0 - 0.5, vec3f(0.0), vec3f(${a.n - 1}.0));
+  let low: vec3i = vec3i(floor(spot));
+  var least: f32 = 1e30;
+  var most: f32 = -1e30;
+  for (var k: i32 = 0; k < 8; k++) {
+    let one: vec3i = min(low + vec3i(k & 1, (k >> 1u) & 1, k >> 2u), vec3i(${a.n - 1}));
+    let s: f32 = dot(${cellAt(c.grid, 'one')}, pick);
+    least = min(least, s);
+    most = max(most, s);
+  }
+  return vec4f(least, most, 0.0, 0.0);`, ', at: vec3f, pick: vec4f');
+// Where the flow on the three faces of a cell and in its middle goes, from the cell o and its neighbours.
+const FACES = (g) => `${AXES.map(([x, e]) => `  let ${x}1: vec4f = ${cellAt(g, `q + ${e}`)};
+  let ${x}0: vec4f = ${cellAt(g, `q - ${e}`)};
+`).join('')}  let fx: vec3f = vec3f(o.x, 0.25 * (o.y + y1.y + x0.y + ${cellAt(g, 'q + vec3i(-1, 1, 0)')}.y), 0.25 * (o.z + z1.z + x0.z + ${cellAt(g, 'q + vec3i(-1, 0, 1)')}.z));
+  let fy: vec3f = vec3f(0.25 * (o.x + x1.x + y0.x + ${cellAt(g, 'q + vec3i(1, -1, 0)')}.x), o.y, 0.25 * (o.z + z1.z + y0.z + ${cellAt(g, 'q + vec3i(0, -1, 1)')}.z));
+  let fz: vec3f = vec3f(0.25 * (o.x + x1.x + z0.x + ${cellAt(g, 'q + vec3i(1, 0, -1)')}.x), 0.25 * (o.y + y1.y + z0.y + ${cellAt(g, 'q + vec3i(0, 1, -1)')}.y), o.z);
+  let mid: vec3f = 0.5 * vec3f(o.x + x1.x, o.y + y1.y, o.z + z1.z);
+`;
+const AXES = [['x', 'vec3i(1, 0, 0)'], ['y', 'vec3i(0, 1, 0)'], ['z', 'vec3i(0, 0, 1)']];
+// The cell of the box that cell c of the atlas is, as q, and what it needs to read its neighbours.
+const flowCell = (c, a) => `${cellPlace(c, a)}  if (layer >= ${a.n}) { return vec4f(0.0); }
+  let q: vec3i = vec3i(c - tile * ${a.n}, layer);
+  let h: vec3f = size / ${a.n}.0;
+  let dt: f32 = U.dt * max(${c.u('speed')}, 0.0);
+`;
+const cellAt = (g, q) => `${g}Cell((${q}).xy, (${q}).z)`;
+// The pressure beside a cell: outside the box it is 0, so smoke can leave.
+const pressAt = (c, a, pg = c.grid + '_p') => AXES.map(([x, e]) => `  var lo${x}: f32 = 0.0;
+  var hi${x}: f32 = 0.0;
+  if (q.${x} > 0) { lo${x} = ${cellAt(pg, `q - ${e}`)}.x; }
+  if (q.${x} < ${a.n - 1}) { hi${x} = ${cellAt(pg, `q + ${e}`)}.x; }
+`).join('');
+// Walls: the volume in "world". How far a cell is from it, in widths of a cell, is kept in w of the grid of the pressure,
+// with 100 added (1 there means: no walls). From the two cells on either side of a face follows how much of that face is
+// open, 0 to 1, so a slanted wall is no staircase. A wall thinner than two cells lets smoke through.
+const WALLED = 100;
+const walled = (c) => c.wired('world');
+const wallLines = (c) => `  let wide1: f32 = length(h) * 0.57735;
+  let wall: f32 = ${c.vol('world')}(at).x;
+`;
+// Out of the wall, and how fast its surface comes that way: from how far it was a step ago (known in "w0").
+const wallWay = (c) => c.fn('wallWay', 'vec4f', () => { const sdf = c.vol('world'); return `  let e: vec2f = vec2f(0.5, -0.5);
+  var n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(at + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(at + vec3f(e.y, e.y, e.x)).x
+    + vec3f(e.y, e.x, e.y) * ${sdf}(at + vec3f(e.y, e.x, e.y)).x + vec3f(e.x, e.x, e.x) * ${sdf}(at + vec3f(e.x, e.x, e.x)).x;
+  n = n / max(length(n), 0.000001);
+  let came: f32 = (w0 - ${WALLED}.0) * wide1 - wall;
+  if (w0 < 50.0 || dt <= 0.0 || abs(came) < 0.0001 || abs(came) > 8.0 * wide1) { return vec4f(n, 0.0); }
+  return vec4f(n, came / dt);`; }, ', at: vec3f, wall: f32, wide1: f32, w0: f32, dt: f32');
+// How open the faces of a cell are: ax0 the one towards lower x, ax1 the one towards higher x, and so on. own: the text
+// of w of the cell itself.
+const openFaces = (c, a, own, pg = c.grid + '_p') => `  let own: f32 = ${own};
+${AXES.map(([x, e]) => `  var a${x}0: f32 = clamp(own - ${WALLED - 0.5}, 0.0, 1.0);
+  var a${x}1: f32 = a${x}0;
+  if (q.${x} > 0) { a${x}0 = clamp(0.5 * (own + ${cellAt(pg, `q - ${e}`)}.w) - ${WALLED - 0.5}, 0.0, 1.0); }
+  if (q.${x} < ${a.n - 1}) { a${x}1 = clamp(0.5 * (own + ${cellAt(pg, `q + ${e}`)}.w) - ${WALLED - 0.5}, 0.0, 1.0); }
+`).join('')}`;
+const flt2 = (x) => (Number.isInteger(x) ? x + '.0' : String(x));
+// "crisp", second half (MacCormack): carry what was carried back again; half of what that differs from where it began is
+// what the carrying lost. Put back (the smoke in full, the flow for a part: all of it makes the flow grainy), and kept
+// between the lowest and highest of the cells it came from.
+const sharp = (c, a) => { const g = c.grid, h = g + '_a', span = spanOf(c, a); c.read(h); return `  let hat: vec4f = ${h}Raw(c);
+  let lost: vec4f = o - vec4f(${h}Vol(at + fx * dt).x, ${h}Vol(at + fy * dt).y, ${h}Vol(at + fz * dt).z, ${h}Vol(at + mid * dt).w);
+  let sx: vec4f = ${span}(vec2f(0.0), at - fx * dt, vec4f(1.0, 0.0, 0.0, 0.0));
+  let sy: vec4f = ${span}(vec2f(0.0), at - fy * dt, vec4f(0.0, 1.0, 0.0, 0.0));
+  let sz: vec4f = ${span}(vec2f(0.0), at - fz * dt, vec4f(0.0, 0.0, 1.0, 0.0));
+  let sw: vec4f = ${span}(vec2f(0.0), at - mid * dt, vec4f(0.0, 0.0, 0.0, 1.0));
+  let least: vec4f = vec4f(sx.x, sy.x, sz.x, sw.x);
+  let most4: vec4f = vec4f(sx.y, sy.y, sz.y, sw.y);
+  let more: vec4f = hat + vec4f(0.3, 0.3, 0.3, 0.5) * lost;
+  // (smoke that would come out above or below what was there is carried the plain way: a hard limit there makes smoke)
+  let kept: vec4f = vec4f(clamp(more.xyz, least.xyz, most4.xyz), select(hat.w, more.w, more.w >= least.w && more.w <= most4.w));
+  var v: vec3f = kept.xyz * exp(-dt * max(${c.u('drag')}, 0.0));
+`; };
+const FLOW_STEPS = {
+  // The heat (grid "t", x): carried along the flow, cooling, and set to "warmth" where the source is.
+  warm: (c, a) => { const g = c.grid, t = g + '_t', rho = c.vol('source', 'density'), sdf = c.vol('source'); c.read(g); return `${flowCell(c, a)}  let was: vec4f = ${t}Raw(c);
+  if (dt <= 0.0) { return was; }
+  let o: vec4f = ${g}Raw(c);
+  let mid: vec3f = 0.5 * vec3f(o.x + ${cellAt(g, 'q + vec3i(1, 0, 0)')}.x, o.y + ${cellAt(g, 'q + vec3i(0, 1, 0)')}.y, o.z + ${cellAt(g, 'q + vec3i(0, 0, 1)')}.z);
+  let back: vec3f = at - mid * dt;
+  var heat: f32 = ${t}Vol(back).x * exp(-dt / max(${c.u('cool')}, 0.01));
+  if (distance(back, clamp(back, lo, lo + size)) > 0.001) { heat = 0.0; } // the air outside the box is cold
+  if (${sdf}(at).x < length(h) && ${c.u('amount')} > 0.0) {
+    var full: f32 = 0.0;
+    for (var k: i32 = 0; k < 8; k++) {
+      full = full + ${rho}(at + (vec3f(f32(k & 1), f32((k >> 1u) & 1), f32(k >> 2u)) - 0.5) * 0.5 * h).x * 0.125;
+    }
+    heat = max(heat, clamp(full, 0.0, 1.0) * max(${c.u('warmth')}, 0.0));
+  }
+${walled(c) ? `  if (${c.vol('world')}(at).x < -0.5 * length(h) * 0.57735) { heat = 0.0; } // no heat in the wall
+` : ''}  return vec4f(min(heat, 100.0), 0.0, 0.0, 1.0);`; },
+  // The colour (grid "u"): a smoke of its own beside the real one, w how much and xyz the colour times that, so the
+  // colour of a place is xyz / w and the edge of the smoke does not go dark.
+  dye: (c, a) => { const g = c.grid, u = g + '_u', rho = c.vol('source', 'density'), sdf = c.vol('source'), col = c.vol('source', 'color'); c.read(g); return `${flowCell(c, a)}  let was: vec4f = ${u}Raw(c);
+  if (dt <= 0.0) { return was; }
+  let o: vec4f = ${g}Raw(c);
+  let mid: vec3f = 0.5 * vec3f(o.x + ${cellAt(g, 'q + vec3i(1, 0, 0)')}.x, o.y + ${cellAt(g, 'q + vec3i(0, 1, 0)')}.y, o.z + ${cellAt(g, 'q + vec3i(0, 0, 1)')}.z);
+  let back: vec3f = at - mid * dt;
+  var d: vec4f = max(${u}Vol(back), vec4f(0.0)) * exp(-dt / max(${c.u('fade')}, 0.01));
+  if (distance(back, clamp(back, lo, lo + size)) > 0.001) { d = vec4f(0.0); }
+  if (${sdf}(at).x < length(h)) {
+    var full: f32 = 0.0;
+    for (var k: i32 = 0; k < 8; k++) {
+      full = full + ${rho}(at + (vec3f(f32(k & 1), f32((k >> 1u) & 1), f32(k >> 2u)) - 0.5) * 0.5 * h).x * 0.125;
+    }
+    let own: vec4f = ${col}(at);
+    d = d + vec4f(mix(vec3f(1.0), own.rgb, clamp(own.a, 0.0, 1.0)), 1.0) * (full * max(${c.u('amount')}, 0.0) * dt);
+  }
+  return min(d, vec4f(100.0));`; },
+  // "crisp", first half: everything carried along the flow once, the plain way, into a grid of its own.
+  carry: (c, a) => { const g = c.grid; c.read(g); return `${flowCell(c, a)}  let o: vec4f = ${g}Raw(c);
+  if (dt <= 0.0) { return o; }
+${FACES(g)}  return vec4f(${g}Vol(at - fx * dt).x, ${g}Vol(at - fy * dt).y, ${g}Vol(at - fz * dt).z, ${g}Vol(at - mid * dt).w);`; },
+  move: (c, a) => {
+    const g = c.grid, w = g + '_w', rho = c.vol('source', 'density'), sdf = c.vol('source');
+    c.read(g + '_p'); c.read(w); c.lib('noises'); if (hot(c)) c.read(g + '_t');
+    return `${flowCell(c, a)}  let o: vec4f = ${g}Raw(c);
+  if (dt <= 0.0) { return o; } // frozen
+${AXES.map(([x, e]) => `  let ${x}1: vec4f = ${cellAt(g, `q + ${e}`)};
+  let ${x}0: vec4f = ${cellAt(g, `q - ${e}`)};
+`).join('')}  // The speed on each of the three faces and in the middle, and from there back to where it came from.
+  let fx: vec3f = vec3f(o.x, 0.25 * (o.y + y1.y + x0.y + ${cellAt(g, 'q + vec3i(-1, 1, 0)')}.y), 0.25 * (o.z + z1.z + x0.z + ${cellAt(g, 'q + vec3i(-1, 0, 1)')}.z));
+  let fy: vec3f = vec3f(0.25 * (o.x + x1.x + y0.x + ${cellAt(g, 'q + vec3i(1, -1, 0)')}.x), o.y, 0.25 * (o.z + z1.z + y0.z + ${cellAt(g, 'q + vec3i(0, -1, 1)')}.z));
+  let fz: vec3f = vec3f(0.25 * (o.x + x1.x + z0.x + ${cellAt(g, 'q + vec3i(1, 0, -1)')}.x), 0.25 * (o.y + y1.y + z0.y + ${cellAt(g, 'q + vec3i(0, 1, -1)')}.y), o.z);
+  let mid: vec3f = 0.5 * vec3f(o.x + x1.x, o.y + y1.y, o.z + z1.z);
+${crisp(c) ? sharp(c, a) : `  var v: vec3f = vec3f(${g}Vol(at - fx * dt).x, ${g}Vol(at - fy * dt).y, ${g}Vol(at - fz * dt).z) * exp(-dt * max(${c.u('drag')}, 0.0));\n`}${walled(c) ? `  var back: vec3f = at - mid * dt;
+${wallLines(c)}  var rest: f32 = -1.0; // the smoke at "back", beside a wall
+  if (wall < 3.0 * wide1 + length(mid) * dt) {
+    let way: vec4f = ${wallWay(c)}(vec2f(0.0), at, wall, wide1, ${cellAt(g + '_p', 'q')}.w, dt);
+    // What would come out of the wall comes from its surface.
+    back = back + way.xyz * max(-${c.vol('world')}(back).x, 0.0);
+    // The cells in the wall are empty and say nothing about the air beside them: the mean is that of the others.
+    let spot: vec3f = clamp((back - lo) / h - 0.5, vec3f(0.0), vec3f(${a.n - 1}.0));
+    let low: vec3i = vec3i(floor(spot));
+    let part: vec3f = spot - floor(spot);
+    var some: f32 = 0.0;
+    var mean: f32 = 0.0;
+    for (var k: i32 = 0; k < 8; k++) {
+      let up: vec3i = vec3i(k & 1, (k >> 1u) & 1, k >> 2u);
+      let one: vec3i = min(low + up, vec3i(${a.n - 1}));
+      let by: vec3f = mix(1.0 - part, part, vec3f(up));
+      let known: f32 = ${cellAt(g + '_p', 'one')}.w;
+      let count: f32 = by.x * by.y * by.z * select(1.0, 0.0, known > 50.0 && known < ${WALLED - 0.5});
+      some = some + count;
+      mean = mean + count * ${cellAt(g, 'one')}.w;
+    }
+    if (some > 0.001) { rest = mean / some; }
+    // A closed face is never crossed, but the air beside it reads it: it gets the flow just outside the wall, along it.
+    let face: vec3f = vec3f(wall) - 0.5 * h * way.xyz;
+    let out1: vec3f = vec3f(${AXES.map(([x]) => `${g}Vol(at + way.xyz * (0.5 * wide1 - face.${x})).${x}`).join(', ')});
+    let along: vec3f = out1 - way.xyz * (dot(out1, way.xyz) - way.w);
+    v = vec3f(${AXES.map(([x]) => `select(v.${x}, along.${x}, face.${x} < -0.5 * wide1)`).join(', ')});
+  }
+` : '  let back: vec3f = at - mid * dt;\n'}  var d: f32 = max(${walled(c) ? `select(${crisp(c) ? 'kept.w' : `${g}Vol(back).w`}, rest, rest >= 0.0)` : crisp(c) ? 'kept.w' : `${g}Vol(back).w`}, 0.0) * exp(-dt / max(${c.u('fade')}, 0.01));
+  let inside: vec3f = clamp(back, lo, lo + size);
+  if (distance(back, inside) > 0.001) { d = 0.0; } // the air outside the box is clean
+  // The source: how much of this cell it fills.
+  let gap: f32 = ${sdf}(at).x;
+  let wide: f32 = length(h);
+  if (gap < wide) {
+    var full: f32 = 0.0;
+    for (var k: i32 = 0; k < 8; k++) {
+      full = full + ${rho}(at + (vec3f(f32(k & 1), f32((k >> 1u) & 1), f32(k >> 2u)) - 0.5) * 0.5 * h).x * 0.125;
+    }
+    let turn: f32 = vnoise((at - vec3f(U.grid * 0.5, 0.0)) / (4.0 * ${UNIT}) + vec3f(500.0, 500.0 + ${c.u('seed')} * 17.0, 500.0 + U.time * 1.5));
+    d = d + full * max(${c.u('amount')}, 0.0) * (0.3 + 1.4 * turn) * dt;
+    // A source that moves pushes the air in front of it and draws in the air behind it: how far its surface came since
+    // the step before says how fast. At rest it does nothing.
+    let was: vec4f = ${cellAt(g + '_p', 'q')};
+    let came: f32 = was.z - gap;
+    if (was.w > 0.5 && abs(came) > 0.0001 && abs(came) < size.y * 0.2 && ${c.u('amount')} > 0.0) {
+      let slope: vec3f = vec3f(${AXES.map(([x]) => { const e = `vec3f(${AXES.map(([y]) => (x === y ? '0.5' : '0.0')).join(', ')})`; return `${sdf}(at + ${e}).x - ${sdf}(at - ${e}).x`; }).join(', ')});
+      let n: vec3f = slope / max(length(slope), 0.000001);
+      let more: f32 = came / dt - dot(v, n);
+      if (more * came > 0.0) { v = v + n * more * clamp(full, 0.0, 1.0) * min(${c.u('push')}, 2.0); }
+    }
+  }
+${hot(c) ? `  v.y = v.y - ${c.u('lift')} * ${g}_tRaw(c).x * dt; // heat rises (y points down)
+` : ''}  let thick: f32 = clamp(d * 2.0, 0.0, 1.0);
+  if (thick > 0.001) {
+    v.y = v.y - ${c.u('rise')} * thick * dt; // y points down
+    let e: vec3f = (at - vec3f(U.grid * 0.5, 0.0)) / max(${c.u('scale')} * ${UNIT}, 0.0001) + vec3f(500.0 + ${c.u('seed')} * 17.0, 500.0, 500.0);
+    let t: f32 = U.time * 0.4;
+    v = v + (vec3f(vnoise(e + vec3f(0.0, t, 0.0)), vnoise(e + vec3f(31.7, 0.0, t)), vnoise(e + vec3f(t, 57.3, 0.0))) - 0.5) * 2.0 * ${c.u('eddies')} * thick * dt;
+${Array.from({ length: +c.choice('layers') - 1 }, (_, k) => { const f = 2 ** (k + 1); return `    v = v + (vec3f(vnoise(e * ${f}.0 + vec3f(${k + 3}.7, t * ${f}.0, 0.0)), vnoise(e * ${f}.0 + vec3f(31.7, ${k + 5}.3, t * ${f}.0)), vnoise(e * ${f}.0 + vec3f(t * ${f}.0, 57.3, ${k + 7}.1))) - 0.5) * ${flt2(2 / f)} * ${c.u('eddies')} * thick * dt;\n`; }).join('')}    // Around a whirl the air is driven on, towards where it turns the hardest.
+    let whirl: vec4f = ${cellAt(w, 'q')};
+    let hill: vec3f = vec3f(${AXES.map(([x, e]) => `(${cellAt(w, `q + ${e}`)}.w - ${cellAt(w, `q - ${e}`)}.w) / h.${x}`).join(',\n      ')});
+    v = v + cross(hill / max(length(hill), 0.000001), whirl.xyz) * h * ${crisp(c) ? '1.5' : '6.0'} * ${c.u('curl')} * thick * dt;
+  }
+${walled(c) ? '  if (wall < -0.5 * wide1) { d = 0.0; } // no smoke in the wall\n' : ''}  let most: vec3f = size * 4.0; // four times through the box in a second
+  return vec4f(clamp(v, -most, most), min(d, 100.0));`;
+  },
+  // What flows out of a cell minus what flows in, over its six faces. Past the side of the box the flow goes on as it is.
+  pile: (c, a) => { const g = c.grid; c.read(g); return `${flowCell(c, a)}  let o: vec3f = ${g}Raw(c).xyz;
+  var on: vec3f = o;
+${AXES.map(([x, e]) => `  if (q.${x} < ${a.n - 1}) { on.${x} = ${cellAt(g, `q + ${e}`)}.${x}; }
+`).join('')}${walled(c) ? pileWalls(c, a) : `  return vec4f(${g}_pRaw(c).x, dot((on - o) / h, vec3f(1.0)), clamp(${c.vol('source')}(at).x, -100000.0, 100000.0), 1.0);`}`; },
+  press: (c, a, pg = c.grid + '_p') => `${flowCell(c, a)}  let o: vec4f = ${pg}Raw(c);
+${walled(c) ? `${pressAt(c, a, pg)}${openFaces(c, a, 'o.w', pg)}  let k: vec3f = 1.0 / (h * h);
+  let a0: vec3f = vec3f(ax0, ay0, az0) * k;
+  let a1: vec3f = vec3f(ax1, ay1, az1) * k;
+  let all: f32 = dot(a0 + a1, vec3f(1.0));
+  if (all < 0.001 * (k.x + k.y + k.z)) { return vec4f(0.0, o.yzw); } // closed all around
+  return vec4f((dot(a0, vec3f(lox, loy, loz)) + dot(a1, vec3f(hix, hiy, hiz)) - o.y) / all, o.yzw);` : `${pressAt(c, a, pg)}  let k: vec3f = 1.0 / (h * h);
+  return vec4f((dot(vec3f(lox + hix, loy + hiy, loz + hiz), k) - o.y) / (2.0 * (k.x + k.y + k.z)), o.yzw);`}`,
+  // "two sizes", first: what the pressure of the step before still leaves of the piling up, as the mean of the eight cells
+  // that make one cell twice as large. On that coarse grid a round reaches twice as far, and it has an eighth of the cells.
+  gather: (c, a, a2) => { const pg = c.grid + '_p'; c.read(pg); return `${flowCell(c, a2)}  let k: vec3f = 4.0 / (h * h);
+  var sum: f32 = 0.0;
+  for (var j: i32 = 0; j < 8; j++) {
+    let f: vec3i = q * 2 + vec3i(j & 1, (j >> 1u) & 1, j >> 2u);
+    let o: vec4f = ${cellAt(pg, 'f')};
+    var lo: vec3f = vec3f(0.0);
+    var hi: vec3f = vec3f(0.0);
+${walled(c) ? `    var a0: vec3f = vec3f(clamp(o.w - ${WALLED - 0.5}, 0.0, 1.0));
+    var a1: vec3f = a0;
+` : ''}${AXES.map(([x, e]) => `    if (f.${x} > 0) { let s: vec4f = ${cellAt(pg, `f - ${e}`)}; lo.${x} = s.x;${walled(c) ? ` a0.${x} = clamp(0.5 * (o.w + s.w) - ${WALLED - 0.5}, 0.0, 1.0);` : ''} }
+    if (f.${x} < ${a.n - 1}) { let s: vec4f = ${cellAt(pg, `f + ${e}`)}; hi.${x} = s.x;${walled(c) ? ` a1.${x} = clamp(0.5 * (o.w + s.w) - ${WALLED - 0.5}, 0.0, 1.0);` : ''} }
+`).join('')}${walled(c) ? `    let all: f32 = dot((a0 + a1) * k, vec3f(1.0));
+    if (all >= 0.001 * (k.x + k.y + k.z)) { sum = sum + o.y - (dot(a0 * k, lo) + dot(a1 * k, hi) - all * o.x); }` : '    sum = sum + o.y - (dot(lo + hi, k) - 2.0 * (k.x + k.y + k.z) * o.x);'}
+  }
+  return vec4f(0.0, sum * 0.125, 0.0, ${walled(c) ? `${WALLED}.0 + clamp(${c.vol('world')}(at).x / (length(h) * 0.57735), -40.0, 40.0)` : '1.0'});`; },
+  // ... and what the coarse grid found is added to the pressure, between its cells.
+  spread: (c, a) => { const pg = c.grid + '_p', cg = c.grid + '_c'; c.read(cg); return `${flowCell(c, a)}  let o: vec4f = ${pg}Raw(c);
+  if (dt <= 0.0) { return o; }
+  return vec4f(o.x + ${cg}Vol(at).x, o.yzw);`; },
+  // Every face loses the difference in pressure across it: then as much flows into a cell as out of it.
+  even: (c, a) => { c.read(c.grid + '_p'); return `${flowCell(c, a)}  let f: vec4f = ${c.grid}Raw(c);
+  if (dt <= 0.0) { return f; }
+  let o: f32 = ${c.grid}_pRaw(c).x;
+${AXES.map(([x, e]) => `  var lo${x}: f32 = 0.0;
+  if (q.${x} > 0) { lo${x} = ${cellAt(c.grid + '_p', `q - ${e}`)}.x; }
+`).join('')}${walled(c) ? `${openFaces(c, a, `${c.grid}_pRaw(c).w`)}  let less: vec3f = (vec3f(o) - vec3f(lox, loy, loz)) / h;
+  return vec4f(f.xyz - less * ceil(vec3f(ax0, ay0, az0)), f.w);` : '  return vec4f(f.xyz - (vec3f(o) - vec3f(lox, loy, loz)) / h, f.w);'}`; },
+  whirl: (c, a) => { const g = c.grid; c.read(g); return `${flowCell(c, a)}${AXES.map(([x, e]) => `  let d${x}: vec3f = (${cellAt(g, `q + ${e}`)}.xyz - ${cellAt(g, `q - ${e}`)}.xyz) / (2.0 * h.${x});
+`).join('')}  let w: vec3f = vec3f(dy.z - dz.y, dz.x - dx.z, dx.y - dy.x);
+  return vec4f(w, length(w));`; },
+};
+// The same beside walls: only what goes through the open part of a face counts, and a wall that moves pushes with the rest.
+// Where a room is closed all around nothing holds the pressure in place, so it leaks away a little.
+function pileWalls(c, a) {
+  const g = c.grid;
+  return `${wallLines(c)}  let last: vec4f = ${g}_pRaw(c);
+  let here: f32 = ${WALLED}.0 + clamp(wall / wide1, -40.0, 40.0);
+  let gaps0: vec3f = vec3f(${AXES.map(([x, e]) => `${c.vol('world')}(at - vec3f(${e}) * h).x`).join(', ')}) / wide1;
+  let gaps1: vec3f = vec3f(${AXES.map(([x, e]) => `${c.vol('world')}(at + vec3f(${e}) * h).x`).join(', ')}) / wide1;
+  let own: vec3f = vec3f(wall / wide1);
+  let a0: vec3f = clamp(0.5 * (own + mix(own, gaps0, vec3f(min(q, vec3i(1))))) + 0.5, vec3f(0.0), vec3f(1.0));
+  let a1: vec3f = clamp(0.5 * (own + mix(own, gaps1, vec3f(min(vec3i(${a.n - 1}) - q, vec3i(1))))) + 0.5, vec3f(0.0), vec3f(1.0));
+  var sum: f32 = dot((on * a1 - o * a0) / h, vec3f(1.0));
+  if (distance(a0, a1) > 0.0) {
+    let way: vec4f = ${wallWay(c)}(vec2f(0.0), at, wall, wide1, last.w, dt);
+    sum = sum + dot(way.xyz * way.w * (a0 - a1) / h, vec3f(1.0));
+  }
+  return vec4f(last.x * 0.995, sum, clamp(${c.vol('source')}(at).x, -100000.0, 100000.0), here);`;
+}
+const smoke3d = {
+  moves: true,
+  group: 'Volume', title: 'Smoke 3D', also: ['3D Smoke', 'Pyro', 'Fluid', 'Smoke solver', 'Simulation', 'Steam', 'Fog', 'Volume Smoke', 'Simulate'],
+  help: 'Smoke that moves in space: it wells up in the volume wired into "source" (a Shape 3D, letters from an Extrude, Points to Volume), rises, curls and fades. A source that moves takes the air along. ' +
+    'Wire a Volume Render behind it, with the same box (the tab Box). Give "amount" keys to stop the smoke, and "speed" keys to freeze it while a Camera moves around it. ' +
+    'It is worked out step by step, so its memory grows with "resolution": 128 has eight times the cells of 64.',
+  in: [{ name: 'source', type: 'volume', help: 'where smoke comes from' },
+    { name: 'world', type: 'volume', help: 'solid shapes the smoke flows around. One that moves pushes the smoke along. Make them at least two cells thick (see "resolution"), or smoke leaks through. Give the Volume Render the same in its "world" for the shadows' }],
+  types: { out: 'volume' },
+  params: { ...FLOW, resolution: RES, ...BOX },
+  state: {
+    prec: 'f32',
+    steps: (c0) => {
+      const a = atlasOf(+c0.choice('resolution')), step = (to, name, more) => ({ to, size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }), body: (c) => FLOW_STEPS[name](c, a), ...more });
+      const n = +c0.choice('resolution'), a2 = atlasOf(n / 2), coarse = (name, more) => ({ to: 'c', size: a2.size, atlas: (c) => ({ ...a2, box: boxOf(c) }), body: (c) => (name === 'gather' ? FLOW_STEPS.gather(c, a, a2) : FLOW_STEPS.press(c, a2, c.grid + '_c')), ...more });
+      // "two sizes": most of the rounds on a grid twice as coarse, and a quarter of them on the grid itself.
+      const solve = c0.choice('pressure') === 'two sizes' ? [coarse('gather'), coarse('press', { repeat: true }), step('p', 'spread'), step('p', 'press', { repeat: 0.25 })] : [step('p', 'press', { repeat: true })];
+      return [...(hot(c0) ? [step('t', 'warm')] : []), ...(dyed(c0) ? [step('u', 'dye')] : []), ...(crisp(c0) ? [step('a', 'carry')] : []), step('', 'move'), step('p', 'pile'), ...solve, step('', 'even'), step('w', 'whirl')];
+    },
+  },
+  out: { out: () => '' },
+  volume: {
+    sdf: (c) => `${inBox(c)}  return vec4f((0.5 - ${c.grid}Vol(b).w) * size.y / ${c.choice('resolution')}.0 + length(p - b));`, // (about: smoke has no surface)
+    density: (c) => `${inBox(c)}  if (distance(p, b) > 0.001) { return vec4f(0.0); }
+  return vec4f(${c.grid}Vol(b).w);`,
+    velocity: (c) => `${inBox(c)}  return vec4f(${c.grid}Vol(b).xyz * U.cell, 0.0);`,
+    color: (c) => { if (!dyed(c)) return '  return vec4f(0.0);'; c.read(c.grid + '_u'); return `${inBox(c)}  let d: vec4f = ${c.grid}_uVol(b);
+  if (d.w < 0.00001) { return vec4f(0.0); }
+  return vec4f(d.rgb / d.w, 1.0);`; },
+    heat: (c) => { if (!hot(c)) return '  return vec4f(0.0);'; c.read(c.grid + '_t'); return `${inBox(c)}  if (distance(p, b) > 0.001) { return vec4f(0.0); }
+  return vec4f(${c.grid}_tVol(b).x);`; },
+  },
+  keeps: (params, row) => (row === 'heat' ? params.heat === 'on' : row === 'color' ? params.tint === 'source' : true),
+};
+
+// ------------------------------------------------------------------ detail that travels with the smoke
+// A coarse smoke gets fine structure from a noise. A noise that stands still in space would swim through the smoke, so
+// the noise is looked up where the smoke came from: two grids hold, for every cell, how far what is there now has
+// travelled since the grid was last renewed (xyz, in cells of the canvas), carried along by the row "velocity". Such a
+// map stretches the longer it runs, so it is renewed every "hold" seconds, and there are two of them, half a turn
+// apart: each fades in after it is renewed and out before the next time, and the other one covers for it. In w a map
+// keeps how far it is stretched there (0: not at all, 1: twice): a noise that is pulled out too far would turn into
+// fine hatching, so its finest layers are left out there. A grid of one cell, "k", keeps the clock, counted in holds
+// (up to 64, then again from 0): it stands still when "speed" is 0.
+const DETAIL_TURN = 64;
+const detailStep = (c) => `  let dt: f32 = U.dt * max(${c.u('speed')}, 0.0);
+  let turn: f32 = dt / max(${c.u('hold')}, 0.05);
+`;
+const detailClock = (c) => `  let o: vec4f = ${c.grid}_kRaw(vec2i(0));
+${detailStep(c)}  let clock: f32 = o.x + turn;
+  return vec4f(clock - ${DETAIL_TURN}.0 * floor(clock / ${DETAIL_TURN}.0), 0.0, 0.0, 1.0);`;
+const travel = (c, a, half) => { const g = c.grid + (half ? '_b' : ''), vel = c.vol('volume', 'velocity'), off = half ? '0.5' : '0.0'; c.read(c.grid + '_k'); return `${cellPlace(c, a)}  if (layer >= ${a.n}) { return vec4f(0.0); }
+  let q: vec3i = vec3i(c - tile * ${a.n}, layer);
+  let o: vec4f = ${g}Raw(c);
+${detailStep(c)}  if (dt <= 0.0) { return o; }
+  let clock: f32 = ${c.grid}_kRaw(vec2i(0)).x; // (already a step on)
+  if (floor(clock + ${off}) > floor(clock - turn + ${off})) { return vec4f(0.0); } // renewed
+  let back: vec3f = at - ${vel}(at).xyz / U.cell * dt;
+  // How far the map is pulled out here: the longest of what one cell further along each axis has become.
+  let h: vec3f = size / ${a.n}.0;
+${AXES.map(([x, e]) => `  let d${x}: vec3f = (${cellAt(g, `q + ${e}`)}.xyz - ${cellAt(g, `q - ${e}`)}.xyz) / (2.0 * h.${x}) + vec3f(${e});
+`).join('')}  return vec4f(${g}Vol(back).xyz + back - at, max(length(dx), max(length(dy), length(dz))) - 1.0);`; };
+const volumeDetail = {
+  moves: true,
+  group: 'Volume', title: 'Volume Detail', also: ['Upres', 'Simulation upres', 'Wavelet', 'Turbulence', 'Erode', 'Erosion', 'Wisps', 'Detail', 'Refine', 'Pyro'],
+  help: 'Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about. The noise travels with the smoke (it follows the row "velocity" of the volume), so it does not swim. ' +
+    'Wire it between a Smoke 3D and a Volume Render, with the same box (the tab Box). It is worked out for every place that is asked: a Cache with "keep" on density behind it, at 192 or 256, makes it much faster.',
+  in: [{ name: 'volume', type: 'volume', help: 'the smoke: its density is refined, and its velocity says how the detail travels' }],
+  types: { out: 'volume' },
+  params: {
+    erosion: { v: 0.7, min: 0, max: 2, help: 'how much the noise eats away where the smoke is thin: wisps and holes at the edges. Thick smoke stays' },
+    core: { v: 0.5, min: 0.001, max: 20, soft: [0.02, 2], help: 'how thick smoke has to be to count as thick, and stay. Lower it for a thin haze, or the erosion eats all of it' },
+    grain: { v: 0.5, min: 0, max: 2, help: 'how much the noise makes thick smoke thicker and thinner inside' },
+    turbulence: { v: 0, min: 0, max: 400, soft: [0, 60], px: true, help: 'how far the noise pushes the smoke aside, in pixels: curls on the edge that the cells of the smoke are too coarse for (it costs as much again)' },
+    scale: { v: 6, min: 0.2, max: 200, soft: [1, 30], help: 'how large the largest detail is, in % of the canvas height. About two cells of the smoke is where the smoke itself stops' },
+    layers: { tab: 'Noise', v: '3', choice: ['1', '2', '3', '4', '5'], help: 'how many noises on top of each other, each half as large: more gives finer wisps and costs more. Finer than a cell of what reads it (a Cache) shows as grit' },
+    seed: { tab: 'Noise', v: 0, min: 0, max: 1000, step: 1, help: 'another number is another noise' },
+    hold: { tab: 'Motion', v: 1, min: 0.1, max: 30, soft: [0.3, 6], help: 'seconds the detail travels with the smoke before it is renewed. Longer lets the flow stretch it into streaks; shorter keeps it round, and under half a second it starts to swim' },
+    speed: { tab: 'Motion', v: 1, min: 0, max: 2, help: 'how fast time goes for the detail: give it what "speed" of the smoke has, so both freeze together' },
+    resolution: { ...RES, v: '64', help: 'how many cells the map has that says where the smoke came from. It is smooth, so half the cells of the smoke is enough' }, ...BOX,
+  },
+  state: {
+    prec: 'f32',
+    steps: (c0) => { const a = atlasOf(+c0.choice('resolution')); return [{ to: 'k', size: [1, 1], body: (c) => detailClock(c) }, ...[false, true].map((half) => ({ to: half ? 'b' : '', size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }), body: (c) => travel(c, a, half) }))]; },
+  },
+  out: { out: () => '' },
+  volume: {
+    through: 'volume',
+    density: (c) => {
+      if (!c.wired('volume')) return '  return vec4f(0.0);';
+      const g = c.grid, rho = c.vol('volume', 'density'), L = +c.choice('layers'); c.read(g + '_b'); c.read(g + '_k'); c.lib('noises');
+      // The noise at a place of one of the two maps: q is the place the smoke came from, in sizes of the detail.
+      const place = (m, k) => `(p + ${m}.xyz - vec3f(U.grid * 0.5, 0.0)) / wide + vec3f(500.0 + ${c.u('seed')} * 17.0, 500.0, 500.0) + floor(clock + ${k}) * vec3f(7.31, 3.17, 5.93) + ${k} * 40.0`;
+      const fbm = (name, q, m) => `  var ${name}: f32 = 0.0;
+  {
+    var q: vec3f = ${q};
+    var w: f32 = 0.5;
+    var fine: f32 = (1.0 + max(${m}.w, 0.0)) / ${flt2(2 ** (L - 1))}; // how fine this layer has become, against the finest that is wanted
+    for (var k: i32 = 0; k < many; k++) {
+      let some: f32 = clamp(2.0 - fine, 0.0, 1.0);
+      if (some <= 0.0) { break; }
+      ${name} = ${name} + (pnoise(q) - 0.5) * w * some;
+      q = q * 2.03 + vec3f(17.3, 9.1, 5.7);
+      w = w * 0.5;
+      fine = fine * 2.0;
+    }
+  }
+`;
+      return `${inBox(c)}  let ma: vec4f = ${g}Vol(b);
+  let mb: vec4f = ${g}_bVol(b);
+  let clock: f32 = ${g}_kRaw(vec2i(0)).x;
+  let wa: f32 = 1.0 - abs(2.0 * fract(clock) - 1.0);
+  let wb: f32 = 1.0 - wa;
+  let both: f32 = 1.0 / sqrt(wa * wa + wb * wb); // two noises mixed are flatter than one: this keeps the contrast
+  let wide: f32 = max(${c.u('scale')} * ${UNIT}, 0.0001);
+  var at: vec3f = p;
+  let push: f32 = ${c.u('turbulence')};
+  if (push > 0.0) {
+    let qa: vec3f = (${place('ma', '0.0')}) * 0.5;
+    let qb: vec3f = (${place('mb', '0.5')}) * 0.5;
+    let na: vec3f = vec3f(pnoise(qa), pnoise(qa + vec3f(31.7, 0.0, 11.3)), pnoise(qa + vec3f(0.0, 57.3, 23.9))) - 0.5;
+    let nb: vec3f = vec3f(pnoise(qb), pnoise(qb + vec3f(31.7, 0.0, 11.3)), pnoise(qb + vec3f(0.0, 57.3, 23.9))) - 0.5;
+    at = p + (na * wa * clamp(2.0 - (1.0 + max(ma.w, 0.0)) / 3.0, 0.0, 1.0) + nb * wb * clamp(2.0 - (1.0 + max(mb.w, 0.0)) / 3.0, 0.0, 1.0)) * both * 4.0 * push;
+  }
+  let base: f32 = max(${rho}(at).x, 0.0);
+  if (base <= 0.0) { return vec4f(0.0); }
+  let many: i32 = min(${L}, i32(U.view.x) + ${L});
+${fbm('sa', place('ma', '0.0'), 'ma')}${fbm('sb', place('mb', '0.5'), 'mb')}  let n: f32 = clamp(0.5 + (sa * wa + sb * wb) * both * ${(1.7 / (1 - 0.5 ** L)).toFixed(3)}, 0.0, 1.0);
+  // Thin smoke goes where the noise is high, thick smoke stays: "full" is how thick it is, from 0 to 1.
+  let full: f32 = 1.0 - exp(-base / max(${c.u('core')}, 0.0001));
+  let bite: f32 = n * max(${c.u('erosion')}, 0.0);
+  let kept: f32 = clamp((full - bite) / max(1.0 - bite, 0.001), 0.0, 1.0) / max(full, 0.0001);
+  return vec4f(base * kept * max(1.0 + ${c.u('grain')} * (1.0 - 2.0 * n), 0.0));`;
+    },
+  },
+};
+
+// ------------------------------------------------------------------ points that add up in a volume
+const pointsToDensity = {
+  group: 'Volume', title: 'Points to Density', also: ['Scatter', 'Splat', 'Smoke', 'Dust', 'Particles to grid', 'Rasterize points', 'Fog'],
+  help: 'Counts how many points are where, and gives that as a volume: where many points are close together it is thick, where there are few it is thin. Every point adds to the cells around it, and what it adds is always the same in total. ' +
+    'Look at it with a Volume Render, as dust or smoke. It also holds how fast the points move there. For a solid shape out of points, use Points to Volume.',
+  in: [{ name: 'points', type: 'points', help: 'the points; z is their depth, so a Camera does not go in front of this node but into the Volume Render behind it' }],
+  types: { out: 'volume' },
+  params: {
+    amount: { v: 1, min: 0, max: 1000, soft: [0, 10], help: 'how much every point adds. At 1 it is as thick as full smoke where there is one point in every cube of 1% of the canvas height' },
+    resolution: RES, ...BOX,
+  },
+  hold: {
+    prec: 'f32', scale: () => 1,
+    steps: (c0) => { const a = atlasOf(+c0.choice('resolution')); return [{ to: '', size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }), count: 'points', per: 27,
+      point: (c) => `  return ${c.pts('points')}(i);`,
+      // In every cell: x how many points, and yzw their speeds added up.
+      scatter: (c) => `${boxOf(c)}${shareOf(a)}  var s: Splat;
+  s.pos = vec4f(f32(at.z % ${a.cols} * ${a.n} + at.x), f32(at.z / ${a.cols} * ${a.n} + at.y), select(0.0, 1.0, inside && q.size > 0.0 && q.age >= 0.0), 0.0);
+  s.col = vec4f(1.0, q.vel) * w;
+  s.fw = 0.0;
+  return s;` }]; },
+  },
+  out: { out: () => '' },
+  volume: {
+    // Points per cube of 1% of the canvas height, whatever the size of the cells.
+    density: (c) => `${inBox(c)}  if (distance(p, b) > 0.001) { return vec4f(0.0); }
+  let cell: vec3f = size / (${c.choice('resolution')}.0 * ${UNIT});
+  return vec4f(${c.grid}Vol(b).x * ${c.u('amount')} / (cell.x * cell.y * cell.z));`,
+    velocity: (c) => `${inBox(c)}  let v: vec4f = ${c.grid}Vol(b);
+  return vec4f(v.yzw / max(v.x, 0.00001), 0.0);`,
+    sdf: (c) => `${inBox(c)}  return vec4f((0.5 - ${c.grid}Vol(b).x) * size.y / ${c.choice('resolution')}.0 + length(p - b));`, // (about: a cloud of points has no surface)
+  },
+};
+
+// ------------------------------------------------------------------ points that collide with a volume
+// For Point Collide with a wire into "volume". weighs: the text of nodes.js for the weight of a node.
+export const collideVolume = (c, weighs) => {
+  const sdf = c.vol('volume'), sign = c.choice('keep') === 'inside' ? '-' : '';
+  const some = c.wired('mask') || c.has('weight');
+  return `  var q: Point = ${c.pts('points')}(i);
+  let at: vec3f = q.pos;
+  let gap: f32 = ${sign}${sdf}(at).x - ${c.u('margin')};
+${weighs(c)}  if (gap < 0.0 && q.age >= 0.0) {
+    let e: vec2f = vec2f(0.5, -0.5);
+    var n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(at + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(at + vec3f(e.y, e.y, e.x)).x
+      + vec3f(e.y, e.x, e.y) * ${sdf}(at + vec3f(e.y, e.x, e.y)).x + vec3f(e.x, e.x, e.x) * ${sdf}(at + vec3f(e.x, e.x, e.x)).x;
+    n = ${sign}n / max(length(n), 0.000001); // points out of where it may not be
+    q.pos = at - n * gap${some ? ' * w' : ''};
+    let into: f32 = dot(q.vel, n);
+    if (into < 0.0) {
+      let along: vec3f = q.vel - n * into;
+      q.vel = ${some ? 'mix(q.vel, ' : ''}along * ${c.u('slide')} - n * into * ${c.u('bounce')}${some ? ', vec3f(w))' : ''};
+    }
+  }
+  return q;`;
+};
+
+export const VOLUME_NODES = { shape3d, extrude, cloud, volumecombine: volumeCombine, volumeslice: volumeSlice, volumesurface: volumeSurface, volumecache: volumeCache, pointstovolume: pointsToVolume, pointstodensity: pointsToDensity, smoke3d, volumedetail: volumeDetail, fluid3d: fluid3dNode({ atlasOf, RES, BOX }) };

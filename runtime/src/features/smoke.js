@@ -48,6 +48,30 @@ const lookOnLight = {
 };
 const px = ['rise', 'turb', 'cursorPx', 'puffPush'];
 
+// For the studio: the parameters you reach for, in groups, each with a range
+// for its slider and a line of help. Anything not listed lands under "More".
+const ui = {
+  Motion: {
+    emit: [0, 8, 'how much smoke a source gives'],
+    life: [1, 30, 'seconds before smoke has faded'],
+    rise: [-400, 600, 'how hard hot smoke rises; negative makes it sink like fog'],
+    turb: [0, 800, 'how much it curls'],
+    blow: [0, 5, 'how hard a source blows'],
+    pull: [0, 8, 'how hard a target draws'],
+  },
+  Look: {
+    opacity: [0, 3, 'how thick it looks'],
+    color: 'smoke in the ambient light',
+    colorHot: 'fresh smoke',
+    glow: 'the light of the lamp',
+  },
+  Visitor: {
+    cursorPx: [0, 300, 'reach of the cursor'],
+    cursorDrag: [0, 2, 'how much the cursor stirs'],
+    puff: [0, 40, 'how much smoke a trigger gives'],
+  },
+};
+
 const K_WALLS = /* wgsl */ `
 fn wall(c: vec2i) -> bool { return inGrid(c) && maskRaw(c).r > 0.5; }
 `;
@@ -209,7 +233,7 @@ fn compose(px: vec2f, sum: vec4f) -> vec4f {
 
 export const smoke = {
   name: 'smoke',
-  quality, look, lookOnLight, px,
+  quality, look, lookOnLight, px, ui,
   particles: false,
   settle: 420,
   state: 'fluid', // the grid that the determinism check reads

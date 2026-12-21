@@ -1,0 +1,260 @@
+// bbops live — the letters a Render Type puts on points.
+//
+// Two ways to show them, from the same numbers:
+//
+//   drawn   always: the browser draws every letter once into a picture (the sheet), and the GPU puts them on
+//           their points. This is what the graph goes on with.
+//   HTML    on top of that, while the letters reach the picture in place: an element of the page per letter, so
+//           they are as sharp as any text. Their places are read back from the GPU.
+//
+// The numbers of a step arrive a moment after it. So that letters and picture always show the same step, the
+// picture waits: it is drawn into a texture, and goes to the canvas in the same task that sets the letters. That
+// is one frame of delay, only while there are HTML letters. Nothing that is read back goes into the simulation.
+//
+// The text itself stays one element of the page (design.js), hidden but there for a screen reader; the letters
+// are aria-hidden.
+//
+// Per letter, 3 texels in a grid of the rows of Curves to Points:
+//   0  its place in the sheet: x, y, width, height in texels
+//   1  that corner seen from its point (CSS pixels), texels per CSS pixel, the line it stands on seen from its point
+//   2  the size its point has at rest, half its width
+
+import { pane } from '../core/pane.js';
+import { POINTS_W, TEXELS } from '../curves/nodes.js';
+import { stretchWord } from './textfit.js';
+import { bake, stepsBetween } from './typeaxes.js';
+
+export const TYPE_ROWS = 4; // rows of 256 points that can be read back
+// From here on the letters are only drawn (measured in the trial of step 0; the number for a phone is a guess).
+const MOST = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 300 : 1000;
+const PAD = 4;    // clear texels around a letter, so none shows a part of its neighbour
+const RING = 4;   // pictures on their way
+const REST = 30;  // pictures without a change before the letters count as at rest
+
+const canvasFont = (ctx, cs, weight = cs.fontWeight, stretch = stretchWord(cs.fontStretch)) => {
+  ctx.font = `${cs.fontStyle} ${weight} ${cs.fontSize} ${cs.fontFamily}`;
+  ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+  ctx.fontStretch = stretch;
+  if (cs.fontVariantLigatures === 'none' && parseFloat(ctx.letterSpacing) === 0) ctx.letterSpacing = '0.001px'; // (see roles.js)
+  ctx.textBaseline = 'alphabetic';
+  return ctx.measureText('Hg').fontBoundingBoxAscent;
+};
+
+// The sheet of a Text and the rows that say where each letter is in it. list, size: what design.letters() measured.
+// k: texels per CSS pixel it would like to have, most: the largest a side may be.
+// Drawn by the processor (willReadFrequently): the graphics card gives letters other edges from one load of the page to the next.
+function drawSheet(canvas, el, list, size, k, most) {
+  const cs = getComputedStyle(el), ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const asc = canvasFont(ctx, cs), glyphs = new Map();
+  for (const { text } of list) if (!glyphs.has(text)) {
+    const m = ctx.measureText(text);
+    glyphs.set(text, { left: -m.actualBoundingBoxLeft, top: -m.actualBoundingBoxAscent, w: Math.max(0, m.actualBoundingBoxRight + m.actualBoundingBoxLeft), h: Math.max(0, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) });
+  }
+  const order = [...glyphs.values()].sort((a, b) => b.h - a.h);
+  let w = 1, h = 1;
+  // On shelves, the tall ones first; coarser when they do not fit.
+  const pack = () => {
+    const area = order.reduce((s, g) => s + (g.w * k + PAD * 2 + 1) * (g.h * k + PAD * 2 + 1), 0);
+    const wide = Math.max(256, Math.ceil(Math.sqrt(area) * 1.1), ...order.map((g) => Math.ceil(g.w * k) + PAD * 2 + 1));
+    let x = 0, y = 0, shelf = 0; w = 1;
+    for (const g of order) {
+      g.tw = Math.ceil(g.w * k) + PAD * 2 + 1; g.th = Math.ceil(g.h * k) + PAD * 2 + 1;
+      if (x + g.tw > wide) { x = 0; y += shelf; shelf = 0; }
+      g.x = x; g.y = y; x += g.tw; shelf = Math.max(shelf, g.th); w = Math.max(w, x);
+    }
+    h = Math.max(1, y + shelf);
+    return w <= most && h <= most;
+  };
+  while (!pack() && k > 0.05) k *= 0.8;
+  canvas.width = w; canvas.height = h; // (this clears it, and its settings)
+  canvasFont(ctx, cs); ctx.fillStyle = '#fff';
+  for (const [text, g] of glyphs) {
+    // Its ink begins a whole number of texels from the corner; the part that is left over goes into the offset below.
+    ctx.setTransform(k, 0, 0, k, g.x + PAD - g.left * k, g.y + PAD - g.top * k);
+    ctx.fillText(text, 0, 0);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const dpr = devicePixelRatio || 1; // (the browser puts the line a text stands on at a whole pixel)
+  const rows = Math.ceil(list.length / POINTS_W) * TEXELS, row = POINTS_W * 4, data = new Float32Array(rows * row);
+  list.forEach((q, i) => {
+    const g = glyphs.get(q.text), o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * TEXELS * POINTS_W) * 4, base = q.top + asc - q.y;
+    data.set([g.x, g.y, g.tw, g.th], o);
+    data.set([q.left - q.x + g.left - PAD / k, Math.round((q.top + asc) * dpr) / dpr - q.y + g.top - PAD / k, k, base], o + row);
+    data.set([size / 2, q.x - q.left, 0, 0], o + row * 2);
+  });
+  return { w, h, rows, data, asc };
+}
+
+// Letters the text does not have (of a Letter Swap, or of the text it becomes), as if they stood on its first line: their middle on the point.
+function besides(el, list, extra) {
+  if (!extra.length) return list;
+  const cs = getComputedStyle(el), ctx = document.createElement('canvas').getContext('2d'), [{ y, top }] = list;
+  canvasFont(ctx, cs);
+  return [...list, ...extra.map((text) => ({ text, x: 0, y, top, left: -(ctx.measureText(text).width - (parseFloat(ctx.letterSpacing) || 0)) / 2 }))];
+}
+
+// list: the Render Types of a graph ("type" in compile.js): [{ id, text, grid, pivot, html, count }].
+// later(f): do f right before the next picture of the browser.
+export function createType(list, { backend, opt, sharp = 1, most = 4096, missed, fit = () => {} }) {
+  const layer = document.createElement('div');
+  layer.className = 'bbops-live-type';
+  layer.setAttribute('aria-hidden', 'true');
+  Object.assign(layer.style, { position: pane.position(), inset: '0', overflow: 'hidden', pointerEvents: 'none', userSelect: 'none', zIndex: '0' });
+  pane.host().append(layer);
+  const nodes = list.filter((t) => t.html).map((t) => {
+    const el = document.createElement('div');
+    el.dataset.liveType = t.id; el.style.display = 'none';
+    layer.append(el);
+    return { ...t, el, spans: [], last: null, layout: null, n: 0, still: 0, moving: false };
+  });
+  // A weight or a width per letter: a picture and a table of their own, made again when the font or one of the ends changes.
+  const axed = list.filter((t) => t.vary), made = new Map();
+  const weights = (t) => (t.vary === 'width' ? [] : ['weight0', 'weight1'].map((k) => opt[`${t.id}_${k}`]));
+  function layAxes(t, item, list, size) {
+    const cs = getComputedStyle(item.el), weight = +cs.fontWeight || 400, stretch = stretchWord(cs.fontStretch), [w0, w1] = t.vary === 'width' ? [weight, weight] : weights(t);
+    const word = stretch.replace('-', ' '), steps = stepsBetween(w0, w1, ...(t.vary === 'weight' ? [word, word] : t.ends));
+    const b = bake(made.get(t.id) || made.set(t.id, document.createElement('canvas')).get(t.id), list, { set: (ctx, w, s) => canvasFont(ctx, cs, w, s), own: { weight, stretch }, steps, size, tracking: parseFloat(cs.letterSpacing) || 0, align: item.params.align, k: 2 * sharp, most, area: most > 4096 ? 8e6 : 2.5e6 });
+    backend.uploadSheet('type_' + t.id, made.get(t.id), b.w, b.h);
+    backend.writeRows('glyphs_' + t.id, b.rows, b.data);
+  }
+  const sheet = document.createElement('canvas'), range = document.createRange();
+  const layouts = new Map(); // text -> what its letters are now
+  const slots = Array.from({ length: RING }, (_, i) => ({ i, state: 'free' }));
+  let shown = null, age = 0, waits = false, asked = false, dead = false;
+
+  const many = (t) => Math.round(t.count(opt));
+  const showing = (t, inView) => { const n = many(t); return n > 0 && n <= MOST && !!layouts.get(t.text)?.list.length && (!inView || inView.has(t.id)); };
+  const hide = (t) => { if (t.el.style.display !== 'none') t.el.style.display = 'none'; t.last = null; };
+
+  // The elements of a Render Type for a layout: one per point, each with the place of its point in its own box. That is
+  // counted from the left: next to another letter (kerning) the same letter has a narrower box, so another middle.
+  function dress(t, layout, n) {
+    const { css, list, own } = layout, tops = new Map();
+    Object.assign(t.el.style, css);
+    t.spans = Array.from({ length: n }, (_, i) => { const e = document.createElement('span'); e.textContent = list[i % own].text; Object.assign(e.style, { position: 'absolute', left: '0', top: '0', whiteSpace: 'pre' }); return e; });
+    t.el.replaceChildren(...t.spans);
+    t.el.style.display = '';
+    const middle = (e, k) => {
+      const { text, base, half } = list[k];
+      if (!tops.has(text)) { range.selectNodeContents(e); const r = pane.rect(range.getBoundingClientRect()); tops.set(text, [r.left, (r.top + r.bottom) / 2]); }
+      const [left, mid] = tops.get(text);
+      return [left + half, mid, t.pivot === 'baseline' ? base : 0];
+    };
+    t.middle = t.spans.map((e, i) => middle(e, i % own));
+    t.shows = t.spans.map((e, i) => i % own); // which letter of the list it shows
+    // With a Letter Swap any letter can come anywhere: where the middle of each is has to be known before they move.
+    if (t.swaps) {
+      const probe = t.spans[0].cloneNode(); t.el.append(probe);
+      t.middles = list.map((q, k) => { probe.textContent = q.text; return middle(probe, k); });
+      probe.remove();
+    }
+    t.spans.forEach((e, i) => { const [x, y, down] = t.middle[i]; e.style.transformOrigin = `${x}px ${y + down}px`; });
+    t.layout = layout; t.n = n; t.last = null; t.moving = false; t.still = 0;
+  }
+  const glow = (t, on) => { t.moving = on; for (const e of t.spans) e.style.willChange = on ? 'transform' : ''; };
+  // Put the letters where the numbers of a picture say.
+  function set(t, { data, n, layout }) {
+    if (t.layout !== layout || t.n !== n || !t.last) dress(t, layout, n);
+    const last = t.last; let moved = false;
+    for (let i = 0; i < n; i++) {
+      const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * 2 * POINTS_W) * 4, p = o + POINTS_W * 4;
+      const which = t.swaps ? Math.floor(data[p + 3] / 2) : 0, show = which ? which - 1 : i % layout.own, other = show !== t.shows[i];
+      if (other) { t.shows[i] = show; t.middle[i] = t.middles[show]; t.spans[i].textContent = layout.list[show].text; t.spans[i].style.transformOrigin = `${t.middle[i][0]}px ${t.middle[i][1] + t.middle[i][2]}px`; }
+      const at = !other && last && [0, 1, 2, 3].every((k) => last[o + k] === data[o + k]), same = last && [0, 1, 2, 3].every((k) => last[p + k] === data[p + k]);
+      const e = t.spans[i], [x, y] = t.middle[i];
+      if (!at) {
+        moved = true;
+        const grow = data[o + 3];
+        e.style.visibility = grow > 0 ? '' : 'hidden';
+        if (grow > 0) e.style.transform = `translate(${(data[o] - x).toFixed(3)}px,${(data[o + 1] - y).toFixed(3)}px)` + (data[o + 2] ? ` rotate(${data[o + 2].toFixed(5)}rad)` : '') + (Math.abs(grow - 1) > 1e-4 ? ` scale(${grow.toFixed(5)})` : '');
+      }
+      if (!same) {
+        const a = Math.min(1, Math.max(0, data[p + 3] - which * 2)), c = [0, 1, 2].map((k) => Math.round(Math.min(1, Math.max(0, a > 0 ? data[p + k] / a : 0)) * 255));
+        e.style.color = `rgb(${c})`; e.style.opacity = a < 1 ? a.toFixed(4) : '';
+      }
+    }
+    // A layer of its own for every letter while they move keeps it fast; at rest the browser sets them as plain text.
+    if (moved && last) { t.still = 0; if (!t.moving) glow(t, true); } else if (!moved && t.moving && ++t.still > REST) glow(t, false);
+    t.last = data;
+  }
+
+  // The newest picture whose numbers are here goes to the canvas, with its letters.
+  function flush() {
+    asked = false;
+    if (dead) return;
+    let next = null;
+    for (const s of slots) if (s.state === 'ready' && (!next || s.order > next.order)) next = s;
+    if (!next) return;
+    for (const s of slots) if ((s.state === 'ready' && s !== next) || s.state === 'shown') s.state = 'free';
+    backend.show(next.i); fit(...next.page);
+    next.state = 'shown'; shown = next;
+    for (const t of nodes) { const got = next.got.get(t); if (got) set(t, got); else hide(t); }
+    if (waits) { waits = false; missed(); }
+  }
+
+  let order = 0, going = [];
+  return {
+    // The letters of a Text were measured again. extra: letters it does not have itself, that it has to show as well.
+    layout(item, { list, size }, extra) {
+      if (!list.length) { layouts.delete(item.id); return; }
+      for (const t of axed) if (t.text === item.id) layAxes(t, item, list, size);
+      if (!item.typed) return;
+      const own = list.length;
+      list = besides(item.el, list, extra);
+      const s = drawSheet(sheet, item.el, list, size, 2 * sharp, most);
+      backend.uploadSheet('type_' + item.id, sheet, s.w, s.h);
+      backend.writeRows('glyphs_' + item.id, s.rows, s.data);
+      const cs = getComputedStyle(item.el), css = {};
+      for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'letterSpacing', 'fontVariantLigatures']) css[k] = cs[k];
+      layouts.set(item.id, { list: list.map((q) => ({ text: q.text, base: q.top + s.asc - q.y, half: q.x - q.left })), own, css });
+    },
+    // Changes when the letters have to be drawn in other weights.
+    ends: () => axed.map((t) => weights(t).join()).join(' '),
+    // Does the next picture have HTML letters? Then it has to wait for them.
+    wants(inView) {
+      const on = nodes.some((t) => showing(t, inView));
+      if (!on && (shown || going.length)) { // from here on the picture goes straight to the canvas
+        age++; shown = null; going = []; slots.forEach((s) => { s.state = 'free'; }); nodes.forEach(hide);
+      }
+      return on;
+    },
+    // A texture for the next picture; null when all of them are still on their way.
+    take() { const s = slots.find((x) => x.state === 'free'); if (!s) waits = true; return s || null; },
+    // That picture went to the GPU: ask for its numbers. byHand: the caller waits for them (settle).
+    sent(s, inView, byHand) {
+      const mine = age, on = nodes.filter((t) => showing(t, inView));
+      s.state = 'busy'; s.order = ++order; s.got = new Map(); s.page = [pane.w, pane.h];
+      const all = Promise.all(on.map(async (t) => {
+        const n = many(t), layout = layouts.get(t.text), { data } = await backend.readLater(t.grid, Math.ceil(n / POINTS_W) * 2);
+        s.got.set(t, { data, n, layout });
+      })).then(() => {
+        if (dead || mine !== age) return;
+        s.state = 'ready';
+        if (!byHand && !asked) { asked = true; requestAnimationFrame(flush); }
+      }, () => { if (mine === age) s.state = 'free'; }).then(() => { going = going.filter((p) => p !== all); });
+      going.push(all);
+    },
+    flush,
+    async settle() { while (going.length) await Promise.all(going); flush(); },
+    // The picture that is on the canvas again (after something else was drawn there). Says whether there is one.
+    again() { if (!shown) return false; backend.show(shown.i); fit(...shown.page); return true; },
+    // The letters as they stand on the page, drawn into a picture: k pixels of it per CSS pixel.
+    draw(ctx, k) {
+      ctx.save();
+      for (const t of nodes) if (shown && t.last && t.el.style.display !== 'none') {
+        canvasFont(ctx, getComputedStyle(t.el));
+        const data = t.last, { list } = t.layout;
+        for (let i = 0; i < t.n; i++) {
+          const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * 2 * POINTS_W) * 4, p = o + POINTS_W * 4, grow = data[o + 3], a = Math.min(1, Math.max(0, data[p + 3] - (t.swaps ? Math.floor(data[p + 3] / 2) * 2 : 0)));
+          if (!(grow > 0) || !(a > 0)) continue;
+          const { text, base, half } = list[t.shows[i]], down = t.pivot === 'baseline' ? base : 0, c = Math.cos(data[o + 2]) * grow * k, s = Math.sin(data[o + 2]) * grow * k;
+          ctx.setTransform(c, s, -s, c, data[o] * k, (data[o + 1] + down) * k);
+          ctx.globalAlpha = a; ctx.fillStyle = t.spans[i].style.color;
+          ctx.fillText(text, -half, base - down);
+        }
+      }
+      ctx.restore();
+    },
+    destroy() { dead = true; layer.remove(); },
+  };
+}

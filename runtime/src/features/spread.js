@@ -39,6 +39,28 @@ const lookOnLight = {
 };
 const px = ['speed', 'reach', 'grainPx', 'cursorPx'];
 
+// For the studio: the parameters you reach for, in groups, each with a range
+// for its slider and a line of help. Anything not listed lands under "More".
+const ui = {
+  Motion: {
+    speed: [20, 800, 'how fast a wave travels'],
+    period: [0, 15, 'seconds between waves from a source; 0 = only triggers'],
+    reach: [100, 4000, 'distance over which a wave fades'],
+    slow: [1, 20, 'how much slower a wave is inside an obstacle'],
+  },
+  Shape: {
+    rough: [0, 0.95, 'how uneven the front is (0 = smooth)'],
+    grainPx: [10, 400, 'the size of that unevenness'],
+    bands: [0, 10, 'bands per second behind the front'],
+    bandMix: [0, 1, 'how strong the bands are'],
+  },
+  Look: {
+    gain: [0, 3, 'brightness'],
+    color: 'the trail behind a wave',
+    glow: 'the front of a wave',
+  },
+};
+
 // Jacobi relaxation without "min with yourself": a distance that is too
 // small (the seed moved away, the layout jumped) grows back by itself.
 // A step costs more or less from place to place, which gives a wave its
@@ -190,7 +212,7 @@ function observe({ backend, items, pulses, st, opt, DT }) {
 
 export const spread = {
   name: 'spread',
-  quality, look, lookOnLight, px,
+  quality, look, lookOnLight, px, ui,
   particles: false,
   settle: 90,
   state: 'dist',

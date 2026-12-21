@@ -9,6 +9,7 @@
 //   - no comparisons on vectors
 //   - parameters are never overwritten (copy to a var first)
 //   - functions are defined before they are used
+//   - atan2(y, x) for an angle (GLSL calls it atan)
 //   - no names that GLSL or WGSL reserve (out, step, target, filter, sample,
 //     mod, self, input, active, from, of, new, set, get, type, use …)
 //
@@ -17,21 +18,26 @@
 // that is shared.
 //
 // Parameters are read by name: U.speed, U.lampPos. Before compiling, each
-// U.<name> is replaced by its place in one array of vec4s, P. The first 20
+// U.<name> is replaced by its place in one array of vec4s, P. The first 24
 // vec4s are the same for every feature (COMMON below); a feature's own
 // numbers follow from P[20].
 //
 // Grid space: one cell = `cell` CSS pixels of the viewport, (0, 0) top left.
 // Lengths and speeds reach a kernel in cells, times in seconds.
 
+// How many cells a grid "twice" as fine as the image has along a pixel: two, or one when a card may not draw that many. In a kernel FINER.
+export const finer = (w, h) => (Math.max(w, h) > 4096 ? 1 : 2);
+export const FINER = 'select(2.0, 1.0, max(U.render.x, U.render.y) > 4096.0)';
+
 export const DT = 1 / 60;
-export const P_COUNT = 32;       // vec4s in P
-export const FEATURE_BASE = 20;  // first vec4 of the feature's own numbers
+export const P_COUNT = 160;      // vec4s in P (a multiple of 16: WebGPU steps through them in blocks of 256 bytes)
+export const FEATURE_BASE = 24;  // first vec4 of the feature's own numbers
 export const MAX_SOURCES = 4;
 export const MAX_PULSES = 2;
 
 export const COMMON = {
-  grid: 'P[0].xy',        // grid size in cells
+  grid: 'P[0].xy',        // the canvas in cells, as large as it is: 426.67 when the last cell is cut off
+  cells: 'ceil(P[0].xy)', // the whole cells that cover it: the size of the grids
   cell: 'P[0].z',         // CSS px per cell
   dt: 'P[0].w',           // seconds per step; 0 = only shift (scrolling)
   frame: 'P[1].x',        // step number
@@ -62,25 +68,43 @@ export const COMMON = {
   // P[15..16]  pulses: (time it fired, on, 0, 0)
   scroll: 'P[17].xy',     // scroll position: anchors noise to the document
   ink: 'P[17].z',         // 0 = draw as light (dark page), 1 = as ink (light page)
+  inspect: 'P[17].w',     // which wire the probe pass shows (graphs; see compile.js)
+  // Events of the visitor, as the sim time they happened (-1e6: never), so a
+  // node can say "seconds since" as U.time - U.pressAt. Keys: see KEYS in input.js.
+  pressAt: 'P[18].x',     // the pointer went down
+  releaseAt: 'P[18].y',   // ... and up
+  wheel: 'P[18].z',       // how far the wheel turned in all, in screens
+  page: 'P[18].w',        // how far the page is scrolled, 0..1
+  keyAt0: 'P[19].x', keyAt1: 'P[19].y', keyAt2: 'P[19].z', keyAt3: 'P[19].w',
+  keyAt4: 'P[20].x', keyAt5: 'P[20].y', keyAt6: 'P[20].z', keyAt7: 'P[20].w',
+  keyAt8: 'P[21].x', keyAt9: 'P[21].y', keyAt10: 'P[21].z', keyAt11: 'P[21].w',
+  keysHeld: 'P[22].x',    // a bit per key that is down
+  keyCode: 'P[22].y',     // the last key pressed, as its character code
+  fine: 'P[22].z',        // texels of the fine letters per CSS px (1, more in an offline render)
 };
 
 // Numbers in `px` are given in CSS px (or px per second) and reach the kernel
 // in cells. Quality keys that only the script needs are left out of P.
 const NOT_UNIFORM = new Set(['particles', 'cell', 'iters', 'scale', 'maxDpr']);
 
-export function layout(opt, px = []) {
+// Names in `late` (numbers a graph marks as added later) come after everything
+// else, so the others stand where they stood without them.
+export function layout(opt, px = [], late = []) {
   const names = { ...COMMON };
-  const scalars = [], vectors = [];
-  for (const [k, v] of Object.entries(opt)) {
-    if (NOT_UNIFORM.has(k)) continue;
-    if (typeof v === 'number') scalars.push(k);
-    else if (Array.isArray(v)) vectors.push(k);
-  }
+  const scalars = [], vectors = [], after = new Set(late);
   let slot = FEATURE_BASE * 4;
   const at = {};
-  for (const k of scalars) { at[k] = slot; names[k] = `P[${slot >> 2}].${'xyzw'[slot & 3]}`; slot++; }
-  slot = Math.ceil(slot / 4) * 4;
-  for (const k of vectors) { at[k] = slot; names[k] = `P[${slot >> 2}].xyz`; slot += 4; }
+  for (const last of [false, true]) {
+    const s0 = scalars.length, v0 = vectors.length;
+    for (const [k, v] of Object.entries(opt)) {
+      if (NOT_UNIFORM.has(k) || after.has(k) !== last) continue;
+      if (typeof v === 'number') scalars.push(k);
+      else if (Array.isArray(v)) vectors.push(k);
+    }
+    for (const k of scalars.slice(s0)) { at[k] = slot; names[k] = `P[${slot >> 2}].${'xyzw'[slot & 3]}`; slot++; }
+    slot = Math.ceil(slot / 4) * 4;
+    for (const k of vectors.slice(v0)) { at[k] = slot; names[k] = `P[${slot >> 2}].xyz`; slot += 4; }
+  }
   if (slot > P_COUNT * 4) throw new Error('bbops live: too many feature parameters');
   const inCells = new Set(px);
   return {
@@ -103,7 +127,7 @@ export function resolve(src, names) {
 export function packCommon(U, s) {
   U.fill(0);
   const c = s.cell;
-  U.set([s.gridW, s.gridH, c, s.dt], 0);
+  U.set([s.viewW / c, s.viewH / c, c, s.dt], 0); // not rounded: a middle that jumps from cell to cell shakes the picture while the canvas changes size
   U.set([s.frame, s.frame * DT, s.activeN, s.totalN], 4);
   U.set([s.viewW, s.viewH, s.rw, s.rh], 8);
   U.set([s.shiftX / c, s.shiftY / c, s.rw / s.viewW, s.debugMask ? 1 : 0], 12);
@@ -119,7 +143,14 @@ export function packCommon(U, s) {
     U.set(q.rect, 52 + k * 4);
     U.set([q.frame * DT, 1, 0, 0], 60 + k * 4);
   });
-  U.set([s.scrollX / c, s.scrollY / c, s.ink, 0], 68);
+  U.set([s.scrollX / c, s.scrollY / c, s.ink, s.inspect ?? 0], 68);
+  const m = s.marks;
+  if (m) {
+    U.set([m.press, m.release, m.wheel, m.page], 72);
+    U.set(m.keys, 76);
+    U.set([m.held, m.code, 0, 0], 88);
+  }
+  U[90] = s.fine || 1;
   return U;
 }
 
@@ -128,6 +159,19 @@ export const K_COMMON = /* wgsl */ `
 const INF: f32 = 1e9;
 const PULSES: i32 = ${MAX_PULSES};
 struct Particle { pos: vec2f, vel: vec2f, age: f32, gen: f32, light: f32, vis: f32 };
+// A point of a graph: four rows of four numbers, and two more rows that only cost
+// something where a node reads them (see the pool in compile.js). Places and sizes in
+// grid cells, z towards the viewer, colour times coverage. Its id is its row number.
+// nrm is the way a point faces "outwards", home is where it was made or born;
+// a, b, c and d are four numbers of its own, which a node can give a name.
+struct Point { pos: vec3f, age: f32, vel: vec3f, life: f32, col: vec4f, size: f32, turn: f32, a: f32, b: f32, nrm: vec3f, c: f32, home: vec3f, d: f32 };
+// What a point becomes on its way to the picture: pos.xy in parts of the
+// target, pos.z 1 when it is drawn at all; and its colour.
+struct Splat { pos: vec4f, col: vec4f, fw: f32 };
+// A point from its first four rows: it faces the viewer and is at home where it stands.
+fn mkPoint(pos: vec3f, age: f32, vel: vec3f, life: f32, col: vec4f, size: f32, turn: f32, a: f32, b: f32) -> Point {
+  return Point(pos, age, vel, life, col, size, turn, a, b, vec3f(0.0, 0.0, 1.0), 0.0, pos, 0.0);
+}
 
 fn pcg(v: u32) -> u32 {
   let s: u32 = v * 747796405u + 2891336453u;
@@ -137,7 +181,7 @@ fn pcg(v: u32) -> u32 {
 fn rnd(a: u32, b: u32, c: u32) -> f32 {
   return f32(pcg(a ^ pcg(b ^ pcg(c))) >> 8u) / 16777216.0;
 }
-fn grid() -> vec2i { return vec2i(U.grid); }
+fn grid() -> vec2i { return vec2i(U.cells); }
 fn inGrid(c: vec2i) -> bool {
   let g: vec2i = grid();
   return c.x >= 0 && c.y >= 0 && c.x < g.x && c.y < g.y;
@@ -245,9 +289,13 @@ export function toGLSL(src) {
       (_, name, body) => `struct ${name} { ${list(body).map((f) => field(f) + ';').join(' ')} }`)
     .replace(/\bconst\s+(\w+)\s*:\s*(\w+)\s*=/g, (_, n, t) => `const ${ty(t)} ${n} =`)
     .replace(/\b(?:let|var)\s+(\w+)\s*:\s*(\w+)\s*(=|;)/g, (_, n, t, e) => `${ty(t)} ${n}${e === '=' ? ' =' : ';'}`)
-    .replace(/\b(?:f32|i32|u32|vec[234][fiu])\b/g, ty);
+    .replace(/\b(?:f32|i32|u32|vec[234][fiu])\b/g, ty)
+    .replace(/\batan2\(/g, 'atan(');
   const left = out.match(/\b(let|var|fn)\b[^\n]*/);
-  if (left) throw new Error('bbops live: kernel outside the dialect: ' + left[0]);
+  if (left) {
+    const line = out.slice(0, left.index).split('\n').length;
+    throw Object.assign(new Error('bbops live: kernel outside the dialect: ' + left[0]), { wrong: [mistake(out, line, 'WebGL2 asks for a type here, as in let x: f32 = …')] });
+  }
   return out;
 }
 
@@ -259,20 +307,50 @@ vec3 select(vec3 a, vec3 b, bool c) { return c ? b : a; }
 vec4 select(vec4 a, vec4 b, bool c) { return c ? b : a; }
 `;
 
+// What is wrong in a kernel, and in which function of it: { fn, message }. A backend puts a list of these on the
+// error it throws ("wrong"), so whoever made the feature can say where that function came from (nodeOf in compile.js).
+export function mistake(code, line, message) {
+  const lines = code.split('\n');
+  const head = (i) => { const name = /^(?:fn|[A-Za-z]\w*)\s+(\w+)\s*\([^;]*\{\s*$/.exec(lines[i] || '')?.[1]; return name && !/^(if|for|while|switch)$/.test(name) ? name : ''; };
+  let i = line - 1;
+  if (head(i)) i--; // a fault in the head of a function is a bracket left open in the one before it
+  const text = (lines[i] || '').trim();
+  while (i >= 0 && !head(i)) i--;
+  return { fn: head(i), message: message.trim() + (/\w/.test(text) ? `\nin: ${text.slice(0, 160)}` : '') };
+}
+
 // ------------------------------------------------------------------ program
 // Turns a feature into what a backend runs: every kernel with its parameters
 // resolved, plus the list of grids.
 //
 //   pass kinds
 //   cells      fn(c: vec2i) -> vec4f               one value per cell of `to`
+//                                                  (its own cells, when that grid has a scale)
 //   particles  fn(i: u32, q: Particle) -> Particle one step of every particle
 //   splat      vert(i, q, corner) -> vec4f         each particle as a small
 //              color(i, q) -> vec4f                square, summed into grid `to`
 //              frag(uv, color) -> vec4f            or into the image ('image')
+//              … with free: true there is no pool: fn(i, corner) -> Splat
+//              works every point out from its row number (points without
+//              memory), the run entry says how many (count), and blend is
+//              'add', 'over', 'depth' (the nearest point covers) or 'nearest' (the same, kept without
+//              blending, for a 32-bit grid). With z: the name of fn(uv, col, fw) -> f32 every pixel has a
+//              depth of its own, 0 near and 1 far. With more: true the Splat has a fourth
+//              part, more: vec2f, which frag gets as its last argument
+//              A cells pass may say keep: true (write the other half of a
+//              twin grid but do not swap yet) and flips: [grids] (swap these
+//              after this pass): so several passes can read one state and
+//              write the next one together.
+//   scatter    point(i) -> Point                   every point adds to the cells around it, in a grid of a
+//              fn(q: Point, k: u32) -> Splat       size of its own: addition k (of `per`) of point q puts
+//                                                  s.col into the cell s.pos.xy, when s.pos.z is 1. The run
+//                                                  entry says how many points (count). Every addition is
+//                                                  rounded to 1 / SCATTER_UNIT and stays within
+//                                                  SCATTER_MOST, so the order of the points does not matter
 //   image      fn(px: vec2f, sum: vec4f) -> vec4f  one pixel on screen,
 //                                                  premultiplied alpha
 export function compile(feature, opt) {
-  const lay = layout(opt, feature.px);
+  const lay = layout(opt, feature.px, feature.late);
   const passes = {};
   const twin = new Set();   // grids that a pass both reads and writes
   let hasSum = false;
@@ -285,11 +363,22 @@ export function compile(feature, opt) {
   const grids = {};
   for (const [name, g] of Object.entries(feature.grids)) {
     const spec = typeof g === 'string' ? { prec: g } : g;
-    grids[name] = { prec: spec.prec, twin: twin.has(name), init: spec.init ? spec.init(opt) : null };
+    // scale 2: a grid at half the resolution (one cell of it covers 2 × 2 cells of the page)
+    // full: as large as the image, one cell for a pixel; with twice two cells along each side of a pixel (see finer)
+    // size [w, h]: a grid of a fixed size, whatever the canvas (the rows of a pool of points)
+    grids[name] = { prec: spec.prec, twin: twin.has(name), init: spec.init ? spec.init(opt) : null, scale: spec.scale || 1, size: spec.size || null, ...(spec.full ? { full: true } : null), ...(spec.twice ? { twice: true } : null) };
   }
   return {
     N: feature.particles ? Math.round(opt.particles) : 0,
     common: resolve(K_COMMON, lay.names),
     passes, grids, hasSum, lay,
+    sheets: feature.sheets || [], // pictures the size of the image that the script draws and uploads (curves)
   };
 }
+
+// The steps in which a scatter pass counts, and the most one addition may be: together they fit in 32 bits.
+export const SCATTER_UNIT = 65536, SCATTER_MOST = 32000;
+
+// The Splat of a pass with more: true, in WGSL or GLSL: two numbers of its own for the kernel of its pixels.
+// more: 4 makes them four.
+export const withMore = (code, more) => code.replace(/(struct Splat \{[^}]*?)(,?)(\s*\})/, (all, body, comma, end) => (/;\s*$/.test(body) ? `${body} vec${more === 4 ? 4 : 2} more;${end}` : `${body}, more: vec${more === 4 ? 4 : 2}f${end}`));

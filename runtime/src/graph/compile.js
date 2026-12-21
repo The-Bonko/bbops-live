@@ -1,0 +1,2097 @@
+// bbops live — from a graph of nodes to a feature.
+//
+//   const feature = compileGraph(graph);
+//   const live = await mount({ feature });      // or simply mount({ graph })
+//
+// A graph is plain data:
+//
+//   { nodes: { n1: { type: 'noise', x: 40, y: 60, params: { scale: 200 } }, … },
+//     wires: [{ from: ['n1', 'out'], to: ['n2', 'in'] }, …],
+//     (a wire to: ['n2', 'p:scale'] drives the parameter "scale" of n2: see types.js)
+//     detail: 'fine',         optional: how fine it is worked out (draft, normal, fine, finest; see index.js)
+//     view: 'n1',             optional: show this node instead of the Output
+//     viewOut: 'edge' }       optional: which output of that node (the first by default)
+//
+// A node with bypass: true passes its first input on unchanged.
+//
+// Every wire has a type (types.js). Where a wire goes into an input that asks
+// for another type, the conversion is built in right there. Every Adjust and
+// Filter node also has a "mask" input that no definition has to know about.
+//
+// The result is the same kind of description as flow, smoke and spread: grids,
+// kernels and an order. Nodes without memory fold into the kernel that needs
+// them, so only a node with memory (a solver) costs a pass and a grid, and so
+// does a node that holds its result (Cache, Blur): that one has no memory, it
+// only works its input out once per cell instead of once per question. Every
+// such pass belongs to one node and carries its name (s_<node>, h_<node>_<n>),
+// so what a node costs can be measured per pass. Only what the Output (or the
+// viewed node) depends on is built at all.
+//
+// A wire that goes back to an earlier node is fine as long as the loop passes
+// through a solver: it then reads what that solver held one step ago.
+//
+// A block is a loop you build yourself, without a wire that goes back: a Block
+// Begin names its Block End (node.block) and reads the grid of that End, which
+// is a solver like the others. Everything between the two then runs once per
+// step on what the End held, and "iterations" on the End runs it more often.
+
+import { resolveCameras, isCamera } from './camerarig.js';
+import { FLOOR, askFloor, isFloor, layFloor } from './floor.js';
+import { resolveLights } from './lightrig.js';
+import { resolveSurfaces } from './surfacerig.js';
+import { resolveCells } from './cells.js';
+import { K_MASK, K_LAMP, bilinear, P_COUNT, FEATURE_BASE, FINER } from '../core/dialect.js';
+import { NODES, LIBS, describe, autoMask } from './nodes.js';
+import { inferTypes, migrate, outdated, PORT, portable, sinkOf } from './types.js';
+import { createDesign } from './design.js';
+import { blockList, pickedOf, resolveLayouts } from './layout.js';
+import { compParams, flatten, hasSubnets, hasTopKnobs, topKnobs } from './subnet.js';
+import { kinds, resolveDelays } from './delay.js';
+import { trackOf, liveTrack, keyable, DURATION, KEY_TABLE, MOST_KEYS, TABLE_W } from './tracks.js';
+import { steps, withChoices } from './choices.js';
+import { isMuted } from './modulate.js';
+import { resolveFronts } from './fronts.js';
+import { differing, EACH, glides, listOf, STATE, STATE_BY, STATE_NAME } from './states.js';
+import { stepOf as moveOf } from './stagger.js';
+import { ORDER_W } from './order.js';
+import { WAY_ROWS, WAY_W } from '../curves/ways.js';
+import { BECOME, SWAP, picks } from './walk.js';
+import { WALK_ROWS, WALK_W } from './walkplan.js';
+import { AUDIO_MOST, AUDIO_ROWS, AUDIO_W, resolveOnsets, SPECTRUM_MOST, SPECTRUM_READER, SPECTRUM_RING, SPECTRUM_ROWS } from './audio.js';
+import { createRun, resolveDistances, POINT_ROWS } from '../curves/run.js';
+import { resolveArrivals } from './arrival.js';
+import { carried, pointBody } from './perpoint.js';
+import { resolveRipples } from './ripple.js';
+import { resolveScenes } from './scenes.js';
+import { readCues, resolveDirectors, statesOf } from './director.js';
+import { resolveSays } from './says.js';
+import { piecesOf, readPoints } from './blendspace.js';
+import { BESIDE, graphemes } from './letters.js';
+import { layersOf, svgText } from '../curves/svgout.js';
+import { seeAs } from './shade.js';
+import { DEPTH_SIDE } from '../core/models.js';
+import { TRACK_GRID, TRACK_SIDE } from './trackers.js';
+import { resolveLightMemory, SETTLED } from './lightmemory.js';
+import { resolveCaustics } from './caustics.js';
+import { resolveMotion } from './motion.js';
+import { atlasReader, plainRow, resolveExtrudes } from './volume.js';
+
+const QUALITY = {
+  low:   { cell: 4, iters: 32,  scale: 0.5,  maxDpr: 2, shadow: 32 },
+  high:  { cell: 3, iters: 64,  scale: 0.75, maxDpr: 2, shadow: 64 },
+  ultra: { cell: 2, iters: 128, scale: 1,    maxDpr: 2, shadow: 128 },
+};
+const ALL_LIBS = { mask: K_MASK, lamp: K_LAMP, ...LIBS };
+const LIBRARY = describe();
+// The parameters of a node: those of its type, and for a Comp node the knobs of the comp it shows (project.js).
+const paramsOf = (n) => (n.type === 'comp' ? { ...NODES.comp.params, ...compParams(n, NODES) } : NODES[n.type]?.params || {});
+// A film or a camera between its pixels, at its own size; nothing outside it, and nothing before it is there (size 0).
+const filmReader = (g) => /* wgsl */ `
+fn ${g}One(c: vec2i, size: vec2f) -> vec4f {
+  return ${g}Raw(clamp(c, vec2i(0), vec2i(size) - vec2i(1)));
+}
+fn ${g}At(uv: vec2f, size: vec2f) -> vec4f {
+  if (size.x < 1.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return vec4f(0.0); }
+  let q: vec2f = uv * size - 0.5;
+  let c: vec2i = vec2i(floor(q));
+  let t: vec2f = fract(q);
+  let a: vec4f = mix(${g}One(c, size), ${g}One(c + vec2i(1, 0), size), t.x);
+  let b: vec4f = mix(${g}One(c + vec2i(0, 1), size), ${g}One(c + vec2i(1, 1), size), t.x);
+  return mix(a, b, t.y);
+}
+`;
+// The drawn curves of a Rasterize, as large as the picture: one texel per pixel, so the picture reads
+// them exactly. A kernel that works per cell takes the mean over its cell.
+const sheetReader = (g, sharp) => /* wgsl */ `
+fn ${g}${sharp ? 'At' : 'One'}(p: vec2f) -> vec4f {
+  if (p.x < 0.0 || p.y < 0.0 || p.x > U.cells.x || p.y > U.cells.y) { return vec4f(0.0); }
+  let last: vec2i = vec2i(U.render) - vec2i(1);
+  let q: vec2f = p * U.cell * U.render / U.view - 0.5;
+  let c: vec2i = vec2i(floor(q));
+  let t: vec2f = fract(q);
+  let a: vec4f = mix(${g}Raw(clamp(c, vec2i(0), last)), ${g}Raw(clamp(c + vec2i(1, 0), vec2i(0), last)), t.x);
+  let b: vec4f = mix(${g}Raw(clamp(c + vec2i(0, 1), vec2i(0), last)), ${g}Raw(clamp(c + vec2i(1, 1), vec2i(0), last)), t.x);
+  return mix(a, b, t.y);
+}
+` + (sharp ? '' : /* wgsl */ `
+fn ${g}At(p: vec2f) -> vec4f {
+  let n: i32 = clamp(i32(ceil(U.cell * U.pxScale * 0.5)), 1, 4);
+  var acc: vec4f = vec4f(0.0);
+  for (var j: i32 = 0; j < n; j++) {
+    for (var i: i32 = 0; i < n; i++) { acc = acc + ${g}One(p + (vec2f(f32(i), f32(j)) + 0.5) / f32(n) - 0.5); }
+  }
+  return acc / f32(n * n);
+}
+`);
+
+const CONVERT = { 'color>mono': 'colorToMono', 'vector>mono': 'vectorToMono', 'mono>vector': 'monoToVector', 'vector>color': 'vectorToColor', 'color>vector': 'colorToVector' };
+
+// The grid of a node that holds its result, read between its cells. Such a
+// grid can be coarser than the grid of the page (scale 2: half), and has no
+// "outside": beyond its edge it gives its edge.
+const heldSampler = (g, scale) => /* wgsl */ `
+fn ${g}At(p: vec2f) -> vec4f {
+  let last: vec2i = vec2i(ceil(U.grid / ${flt(scale)})) - vec2i(1);
+  let q: vec2f = p / ${flt(scale)} - 0.5;
+  let c: vec2i = vec2i(floor(q));
+  let t: vec2f = fract(q);
+  let a: vec4f = mix(${g}Raw(clamp(c, vec2i(0), last)), ${g}Raw(clamp(c + vec2i(1, 0), vec2i(0), last)), t.x);
+  let b: vec4f = mix(${g}Raw(clamp(c + vec2i(0, 1), vec2i(0), last)), ${g}Raw(clamp(c + vec2i(1, 1), vec2i(0), last)), t.x);
+  return mix(a, b, t.y);
+}
+`;
+
+// A pool of points: one point per texel, its numbers over grids of a fixed size, four
+// numbers per grid. <pool>At(i) reads row i. A row of the grids holds 256 points.
+// Every pool has the first four grids. The fifth (the normal and "c") and the sixth
+// (home and "d") only exist in a pool where a node reads them: "ks" lists the grids
+// a pool has. Without them a point faces the viewer and is at home where it stands.
+export const POOL_W = 256, POOL_H = 256;
+const POINTS_ACROSS = 256; // of the rows a Curves to Points reads (POINTS_W in ../curves/nodes.js)
+const poolReader = (g, ks) => /* wgsl */ `
+fn ${g}At(i: u32) -> Point {
+  let c: vec2i = vec2i(i32(i % ${POOL_W}u), i32(i / ${POOL_W}u));
+  let a: vec4f = ${g}_0Raw(c);
+  let b: vec4f = ${g}_1Raw(c);
+  let d: vec4f = ${g}_3Raw(c);
+  ${ks.length > 4 ? 'var' : 'let'} q: Point = mkPoint(a.xyz, a.w, b.xyz, b.w, ${g}_2Raw(c), d.x, d.y, d.z, d.w);
+${ks.includes(4) ? `  let e: vec4f = ${g}_4Raw(c);
+  q.nrm = e.xyz;
+  q.c = e.w;
+` : ''}${ks.includes(5) ? `  let h: vec4f = ${g}_5Raw(c);
+  q.home = h.xyz;
+  q.d = h.w;
+` : ''}  return q;
+}
+`;
+// The table of a points wire (the studio): the same six, for the first TABLE_MOST rows, TABLE_ROW points beside each other.
+const TABLE_ROW = 64, TABLE_MOST = 16384;
+const POOL_PART = ['vec4f(q.pos, q.age)', 'vec4f(q.vel, q.life)', 'q.col', 'vec4f(q.size, q.turn, q.a, q.b)', 'vec4f(q.nrm, q.c)', 'vec4f(q.home, q.d)'];
+const SLOTS = ['a', 'b', 'c', 'd']; // the four numbers of its own that a point carries
+
+// The grid of a node, read between cells. <grid>At blends the four cells
+// around a place; <grid>Far does the same for a distance, where a cell that
+// nothing has reached must not be blended in (see the lessons in spread.js).
+const samplers = (g) => bilinear(g) + /* wgsl */ `
+fn ${g}Far(p: vec2f) -> f32 {
+  let q: vec2f = p - 0.5;
+  let c: vec2i = vec2i(floor(q));
+  let t: vec2f = fract(q);
+  var acc: f32 = 0.0;
+  var wsum: f32 = 0.0;
+  for (var k: i32 = 0; k < 4; k++) {
+    let o: vec2i = vec2i(k & 1, k >> 1u);
+    let cc: vec2i = c + o;
+    if (!inGrid(cc)) { continue; }
+    let v: f32 = ${g}Raw(cc).x;
+    let w: f32 = mix(1.0 - t.x, t.x, f32(o.x)) * mix(1.0 - t.y, t.y, f32(o.y));
+    if (v < INF * 0.5) { acc = acc + v * w; wsum = wsum + w; }
+  }
+  if (wsum > 0.00001) { return acc / wsum; }
+  return INF;
+}
+`;
+
+// The letters of Text nodes for a kernel that draws the picture (or fills a
+// grid finer than the page's): read from "fine", the same letters at one texel
+// per CSS pixel, so U.cell texels per cell. Kernels that work per cell keep
+// reading "text", where every cell holds how much of it a letter covers.
+const FINE_TEXT = /* wgsl */ `
+fn textAt(p: vec2f) -> vec4f {
+  if (p.x < 0.0 || p.y < 0.0 || p.x > U.cells.x || p.y > U.cells.y) { return vec4f(0.0); }
+  let last: vec2i = vec2i(U.cells * U.cell * U.fine) - vec2i(1);
+  let q: vec2f = p * U.cell * U.fine - 0.5;
+  let c: vec2i = vec2i(floor(q));
+  let t: vec2f = fract(q);
+  let a: vec4f = mix(fineRaw(clamp(c, vec2i(0), last)), fineRaw(clamp(c + vec2i(1, 0), vec2i(0), last)), t.x);
+  let b: vec4f = mix(fineRaw(clamp(c + vec2i(0, 1), vec2i(0), last)), fineRaw(clamp(c + vec2i(1, 1), vec2i(0), last)), t.x);
+  return mix(a, b, t.y);
+}
+`;
+// A number as kernel text: 2 is "2.0", 0.5 stays "0.5".
+const flt = (x) => (Number.isInteger(x) ? x + '.0' : String(x));
+
+// How coarse the probe grid is: one cell for 4 x 4 cells of the page.
+const PROBE_SCALE = 4;
+
+// How many textures one kernel may read: what every WebGPU device and every WebGL2 browser allows. The kernels of
+// the studio (the small pictures, the probe, the watch) read what many nodes read together, so they are split when
+// they need more.
+const MOST_TEXTURES = 16;
+const HEAVY = 80000; // what one kernel of small pictures may weigh (see "spread"): above it the D3D compiler under WebGL2 takes seconds
+
+const hex = (s) => { const n = parseInt(s.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+
+// previews: also build one extra image pass ("atlas") that shows every node in
+// a tile of its own; the studio cuts the small pictures on its nodes from it.
+// floor: the studio looks through a Camera and wants its floor grid in the picture (floor.js).
+// A kernel that would read more textures than one may is cut in two: a part of it gets a picture of its own (a hidden
+// "keep"), as large as the image, and the rest reads that. build() says where, and is asked again with that cut made.
+// How often a step with "repeat" runs: in all the rounds of the quality, or (a number) in that part of them, at least twice.
+const partOf = (repeat, o) => (typeof repeat === 'number' ? Math.max(2, Math.round(o.iters * repeat)) : o.iters);
+export function compileGraph(graph, options = {}) {
+  const cuts = [];
+  for (;;) {
+    try { return build(graph, options, cuts); }
+    catch (e) { if (!e.cut || cuts.length >= 32) throw e; cuts.push(e.cut); }
+  }
+}
+// Displaying a node that gives points, curves or a volume: they are no picture, so a reader of the moment
+// (Render Points, Rasterize, Volume Render or Volume Surface) is put behind it. It is not in the graph, and goes
+// when the display goes. Returns the same graph when nothing is shown that needs one.
+function withPreview(graph, types) {
+  const v = graph?.view, ns = graph?.nodes || {};
+  const outs = v && ns[v] ? Object.keys(NODES[ns[v].type]?.out || {}) : [];
+  const o = outs.includes(graph.viewOut) ? graph.viewOut : outs[0];
+  const kind = o && !NODES[ns[v].type]?.sink ? types.out(v, o).type : '';
+  if (kind !== 'points' && kind !== 'curves' && kind !== 'volume') return graph;
+  return { ...graph, nodes: { ...ns, preview0: kind === 'volume' ? { type: ['cloud', 'smoke3d', 'volumedetail', 'pointstodensity'].includes(ns[v].type) ? 'volumerender' : 'volumesurface', x: 0, y: 0 } : kind === 'curves' ? { type: 'rasterize', x: 0, y: 0 } : { type: 'renderpoints', x: 0, y: 0, params: { blend: 'add', gain: 0.6 } } },
+    wires: [...(graph.wires || []), { from: [v, o], to: ['preview0', kind] }], view: 'preview0', viewOut: undefined };
+}
+// The same graph without its muted wires, also inside subnets; the same graph when nothing is muted.
+const hasMuted = (g) => (g?.wires || []).some((w) => w.mute) || Object.values(g?.nodes || {}).some((n) => n?.type === 'subnet' && hasMuted(n.graph));
+function unmuted(g) {
+  if (!hasMuted(g)) return g;
+  const nodes = Object.fromEntries(Object.entries(g.nodes || {}).map(([id, n]) => [id, n?.type === 'subnet' && hasMuted(n.graph) ? { ...n, graph: unmuted(n.graph) } : n]));
+  return { ...g, nodes, wires: (g.wires || []).filter((w) => !w.mute) };
+}
+function build(graph, { previews = false, floor = false, meters = false, awake = null } = {}, cuts = []) {
+  const woken = new Set(awake || []);
+  // An older graph: read it as today's, and leave the graph itself as it was given.
+  if (graph && outdated(graph, LIBRARY)) { graph = structuredClone(graph); migrate(graph, LIBRARY); }
+  // A muted wire (the Motion view) is left out, so the slider it went into has its own number again.
+  if (graph) graph = unmuted(graph);
+  // Subnets are folded away here: from this line on the graph is flat (subnet.js).
+  const given = graph;
+  if (graph && hasTopKnobs(graph)) graph = topKnobs(graph); // a comp by itself: its knobs at their defaults
+  if (graph && hasSubnets(graph, LIBRARY)) graph = flatten(graph, LIBRARY);
+  // An Onset on a plain number remembers; on sound it does not (audio.js).
+  graph = resolveOnsets(graph);
+  // What lies in front of a wire with a delay gets a twin that runs behind.
+  graph = resolveDelays(graph, NODES);
+  // What a surface wire carries into a Shade becomes plain wires into that Shade (before the cameras, which follow those).
+  graph = resolveSurfaces(graph, LIBRARY, inferTypes);
+  // What a cells wire carries becomes plain wires as well.
+  graph = resolveCells(graph, LIBRARY);
+  // The reader that shows a node of points or a volume looks through the camera of the project too: so it is there
+  // before the cameras are folded in (without a project camera it is put in later, as it always was).
+  if (graph?.view && isCamera(graph.nodes?.[graph.camera])) { try { graph = withPreview(graph, inferTypes(graph, LIBRARY)); } catch { /* a graph that does not type yet: the later pass tells */ } }
+  // A Camera apart from the points becomes the older Camera in front of its Render Points.
+  graph = resolveCameras(floor ? askFloor(graph) : graph);
+  // A Render Points whose "motion" is read remembers where its points were.
+  graph = resolveMotion(graph);
+  // The rays of a matte mirror get their memory.
+  graph = resolveLightMemory(graph);
+  // The light that glass bends together gets its map.
+  graph = resolveCaustics(graph);
+  if (floor) graph = layFloor(graph, LIBRARY, inferTypes);
+  // The lamps of every Light that reaches a reader (a Light Cast) become plain wires into that reader.
+  graph = resolveLights(graph);
+  // The distance of a Rasterize is a Mono to SDF behind it.
+  graph = resolveDistances(graph);
+  // A mask into an Extrude gets its distance worked out.
+  graph = resolveExtrudes(graph, (g) => inferTypes(g, LIBRARY));
+  // A Wave that is simulated takes the seed and the cost of its Distance, and remembers its surface.
+  graph = resolveRipples(graph);
+  // A Distance with the method "fast" holds its result instead of remembering one.
+  graph = resolveArrivals(graph);
+  // A wire that says which arrangement a Layout has.
+  graph = resolveLayouts(graph);
+  // Where what a Director reads comes from (the same two ways); before the Scenes, whose "pick" it may give.
+  graph = resolveDirectors(graph);
+  // The numbers a Text writes: out of the graph, and either plain code or one that is written down as well.
+  graph = resolveSays(graph);
+  // The number on "pick" of a Scenes: one the runtime has, or one that is written down and read back.
+  graph = resolveScenes(graph);
+  // A choice with keys: a version of its node for every word the keys use.
+  graph = withChoices(graph, NODES, (message, id) => Object.assign(new Error(message), { nodes: [id] }));
+  // A node that stands for several: the one that does the work (fronts.js).
+  graph = resolveFronts(graph, LIBRARY, inferTypes);
+  let types = inferTypes(graph, LIBRARY);
+  // Displaying a node that gives points: they are no picture, so a Render Points of the
+  // moment is put behind it (it is not in the graph, and goes when the display goes). Curves get a Rasterize.
+  {
+    const shown = withPreview(graph, types);
+    if (shown !== graph) { graph = shown; types = inferTypes(graph, LIBRARY); }
+  }
+  if (cuts.length) {
+    graph = { ...graph, nodes: { ...graph.nodes }, wires: [...graph.wires] };
+    for (const [id, out] of cuts) {
+      const keep = `${id}_keep_${out}`, n = graph.nodes[id];
+      graph.wires = [...graph.wires.map((w) => (w.from[0] === id && w.from[1] === out ? { ...w, from: [keep, 'out'] } : w)), { from: [id, out], to: [keep, 'source'] }];
+      graph.nodes[keep] = { type: 'keep', x: n.x || 0, y: n.y || 0, owner: n.like || n.owner || id };
+    }
+    types = inferTypes(graph, LIBRARY);
+  }
+  const nodes = graph?.nodes || {};
+  const wired = new Map(); // 'node.input' -> [node, output]
+  const ranged = new Map(); // 'node.p:param' -> [from, to]: what 0 and 1 on the wire become on the slider
+  const added = new Set(); // 'node.p:param' of a wire that adds to the slider (wire.add) instead of taking its place
+  for (const w of graph?.wires || []) { wired.set(w.to[0] + '.' + w.to[1], w.from); if (w.range) ranged.set(w.to[0] + '.' + w.to[1], w.range); if (w.add) added.add(w.to[0] + '.' + w.to[1]); }
+  const title = (id) => NODES[nodes[id]?.type]?.title || id;
+  // An error that says which nodes caused it (ids of the flat graph), so the
+  // editor can point at them.
+  const fail = (message, ...ids) => Object.assign(new Error(message), { nodes: [...new Set(ids.flat().filter((x) => x && nodes[x]).map((x) => nodes[x].like || x))] });
+  const makes = new Map(); // function name -> the node it is made for
+  const clocks = new Set(); // twins that read their own clock (delay.js)
+  // The name of a slider in the running graph. A twin only has those with keys: the others are the sliders of its node.
+  const nameOf = (id, k) => `${nodes[id].twin && !nodes[id].keys?.[k] ? nodes[id].twin : id}_${k}`;
+
+  const fns = new Map();     // name -> { text, deps, reads, libs }, in the order kernels need them
+  const stack = [], busy = new Set();
+  const used = new Set();    // nodes that take part
+  // A parameter with "when" only exists while a choice of its node has one of the named values.
+  // One that "wakes" only exists once the graph says something about it: a value of its own, keys, or a wire.
+  // One with "points" only exists while Points are wired into its Adjust node (perpoint.js).
+  // One with "asked" only exists once something reads the points of its Text.
+  // One that wakes: 'use' always has its place; whether the kernel uses it goes by the same.
+  // … or when the studio asks for it (awake): its slider was touched, or one that belongs to it ("together" in nodes.js).
+  const speaks = (id, k) => nodes[id].params?.[k] !== undefined || (woken.size > 0 && woken.has(`${nodes[id].twin || id}_${k}`)) || !!nodes[id].keys?.[k]?.length || wired.has(id + '.' + PORT + k) || wired.has(id + '.' + EACH + k);
+  // One that is "plain" is for the plain code alone (curves/run.js). One with "outs" only exists while something reads one of those outputs; one with "volume" never does here (fronts.js).
+  const read = (id, outs) => outs.some((o) => (graph.wires || []).some((w) => w.from[0] === id && w.from[1] === o) || (graph.view === id && graph.viewOut === o));
+  const exists = (id, p, k) => (!p.points || perPoint(id)) && !p.volume && (!p.outs || read(id, p.outs)) && (!p.asked || lettered.includes(id)) && !p.plain && (!p.placed || !!(nodes[id].params?.in)) && (p.block === undefined || p.block < blockList(param(id)('rows'), param(id)('tall')).length) && (nodes[id].versions ? nodes[id].versions.some((v) => exists(v, p, k)) : true) && (!p.wakes || p.wakes === 'use' || speaks(id, k)) && (!p.when || !!nodes[id].versions || Object.entries(p.when).every(([ch, vals]) => vals.includes(String(nodes[id].params?.[ch] ?? NODES[nodes[id].type].params[ch].v))));
+  const solvers = [];        // nodes with a grid, as they are found: with memory (state) or holding a result (hold)
+  const held = new Map();    // grid of a node that holds its result -> its scale
+  const atlases = new Map(); // grid that stores a volume as slices -> { n, cols, depth } (volume.js)
+  const gives = new Map();   // function that reads the grid of a node -> that node
+  const images = [];         // Image nodes that take part (one for now)
+  const texts = [];          // Text nodes that take part: each gets a channel of the text mask
+  const models = [];         // Live Depth nodes and trackers that take part: a model fills a grid of each between two frames (core/depths.js, core/trackers.js)
+  const films = [];          // Film In and Camera In nodes that take part: each has a texture the runtime fills (core/films.js)
+  const audios = [], columns = [], spectra = []; // Audio In nodes that take part, and the columns of the grid "audio" (graph/audio.js, core/audio.js)
+  const comps = [];          // Comp nodes that take part: the runtime works their comp out and lends its picture (instances.js)
+  const lettered = [];       // Text nodes whose points are asked for: each gets a grid the runtime fills (letters.js)
+  const typed = [];          // … of those, the ones whose letters a Render Type draws: the runtime uploads them as a picture (type.js)
+  const onPage = () => [...new Set([...texts, ...lettered])]; // every Text that is there
+  const walks = [];          // Point Walk nodes: the runtime works their ways out and uploads them (walkplan.js)
+  const orders = [];         // Point Sort and Point Match nodes: the runtime works out their rows and uploads them (orderplan.js)
+  const followers = [];      // Follow Curve nodes: the runtime uploads the curves as corners with times (curves/ways.js)
+  const becomes = [];        // Point Blend nodes whose letters become those of another Text: [node, that Text]; the runtime says which letter is which
+  const alphabets = new Map(); // the letters a Letter Swap brings along -> where they begin in the list of all of them
+  const hits = [];             // Curve Hit nodes of which a kernel reads a number: the runtime fills it in
+  const sheets = [], feeds = []; // Rasterize and Curves to Points nodes that take part: the runtime uploads what they read
+  // Keys nodes that count on a wire: node -> the place of its track in the table the runtime uploads (tracks.js).
+  const tables = new Map();
+  for (const [id, n] of Object.entries(nodes)) if (NODES[n.type]?.table && wired.has(id + '.time') && !n.bypass) {
+    if ((n.keys?.[NODES[n.type].table]?.length || 0) > MOST_KEYS) throw fail(`${title(id)}: at most ${MOST_KEYS} keys when a wire goes into "time"`, id);
+    tables.set(id, tables.size);
+  }
+  const grid = (id) => 'g_' + id;
+  const trackSide = (id) => (NODES[nodes[id].type].tracks ? TRACK_SIDE[param(id)('quality')] : 0); // of the picture a tracker looks at
+  const now = () => stack[stack.length - 1];
+  // From one type to another, as kernel text around an expression.
+  const convert = (expr, from, to) => {
+    const fn = CONVERT[(from === 'value' ? 'mono' : from) + '>' + to];
+    if (!fn) return expr;
+    now().libs.add('convert');
+    return `${fn}(${expr})`;
+  };
+  // Is something wired to this output of a node, or is it displayed? (onAsk in nodes.js)
+  const isAsked = (id, out) => (graph.wires || []).some((w) => w.from[0] === id && w.from[1] === out) || (graph.view === id && graph.viewOut === out);
+  const scaleOf = (id) => NODES[nodes[id].type].hold?.scale(context(id)) || 1;
+  // The passes of a node that holds its result: a list, or (Glow) a choice of the node decides how many.
+  const stepsOf = (id) => { const s = NODES[nodes[id].type].hold.steps; return typeof s === 'function' ? s(context(id)) : s; };
+  // A node with memory that keeps several grids and fills them one after the other in every step (Smoke 3D): a list of
+  // { to: which grid, size, atlas, body, repeat: in the rounds of the quality (true) or in a part of them (a number), prec }. Steps may share a grid.
+  const passesOf = (id) => { const s = NODES[nodes[id].type].state?.steps; return s ? s(context(id)) : null; };
+  const gridOf = (id, st) => grid(id) + (st.to ? '_' + st.to : '');
+  const pools = new Map();   // grids that are a part of a pool of points -> the parts that pool has
+
+  // ------------------------------------------------ what a point carries
+  // The four numbers of its own (a, b, c, d) get a name from the node that writes them
+  // (names: (get) => ['hover', …], or { name, slot } for a fixed place; keep: a name after it stays off that place). The names travel
+  // along the points wire; this table only exists while building. A name that is a, b, c
+  // or d is that number itself, so older graphs read what they always read.
+  const param = (id) => (k) => nodes[id].params?.[k] ?? NODES[nodes[id].type].params[k]?.v;
+  // An Adjust node with Points wired in works on one number of every point (perpoint.js).
+  const perPoint = (id) => { const d = NODES[nodes[id]?.type]; return !!d?.perPoint && types.into(id, d.in[0].name)?.type === 'points'; };
+  const isNull = (id) => nodes[id]?.type === 'null'; // it hands on whatever comes in, points too (the ports of a subnet are Nulls)
+  const pointsIn = (id) => (NODES[nodes[id].type].in || []).find((i) => i.type === 'points' && !i.aside)?.name ?? (perPoint(id) ? NODES[nodes[id].type].in[0].name : isNull(id) && types.into(id, 'source')?.type === 'points' ? 'source' : undefined);
+  const named = new Map();
+  const namesOf = (id, seen = new Set()) => {
+    if (named.has(id)) return named.get(id);
+    const node = nodes[id], def = node && NODES[node.type];
+    if (!def || seen.has(id)) return {};
+    seen.add(id);
+    const from = pointsIn(id) && wired.get(id + '.' + pointsIn(id));
+    const map = { ...(from ? namesOf(from[0], seen) : {}) };
+    if (!node.bypass && def.names) for (const w of def.names(param(id))) {
+      const name = String(w?.name ?? w ?? '').trim(), fixed = w?.slot || (SLOTS.includes(name) ? name : null);
+      if (!name || (map[name] && !fixed)) continue;
+      if (fixed) { for (const k of Object.keys(map)) if (map[k] === fixed) delete map[k]; if (name !== fixed || w.keep) map[name] = fixed; continue; }
+      const free = SLOTS.find((sl) => !Object.values(map).includes(sl));
+      if (!free) throw fail(`${title(id)}: a point carries four numbers of its own, and "${name}" would be the fifth (there are: ${Object.keys(map).join(', ')})`, id);
+      map[name] = free;
+    }
+    named.set(id, map);
+    return map;
+  };
+  // The number of a point that goes by a name on the points of a node: 'a', 'b', 'c' or 'd'.
+  const slotOf = (id, name, map = namesOf(id)) => {
+    const n = String(name ?? '').trim();
+    if (map[n]) return map[n];
+    if (SLOTS.includes(n)) return n;
+    if (BESIDE.includes(n) && besideOf(id, new Set(), true)) throw fail(`${title(id)}: a point only keeps the "${n}" of its letter while it is the same row: set "number" of the Points Begin to "as source"`, id);
+    throw fail(`${title(id)}: these points carry no number called "${n}"` + (Object.keys(map).length ? ` (there are: ${Object.keys(map).join(', ')}, and a, b, c, d)` : ' (use a, b, c or d, or give one a name with a Point Attribute)'), id);
+  };
+  // Do the points of a node have the rows of the points that come in (a Points Begin with its number "as source")?
+  const follows = (id) => !!NODES[nodes[id].type].follows?.(param(id));
+  // The Text whose letters the points of a node still are, row for row: its table is read through the row number.
+  // anyway: also behind a node that gives them other rows.
+  const besideOf = (id, seen = new Set(), anyway = false) => {
+    const node = nodes[id], def = node && NODES[node.type];
+    if (!def || seen.has(id)) return null;
+    seen.add(id);
+    if (def.letters) return node.bypass ? null : id;
+    if (def.count && !node.bypass && !follows(id) && !(anyway && def.begin)) return null;
+    const from = pointsIn(id) && wired.get(id + '.' + pointsIn(id));
+    return from ? besideOf(from[0], seen, anyway) : null;
+  };
+  // The row in that table as kernel text, for a point that stands in row i behind a node: back through every Point Sort
+  // and Point Match on the way. rowsTo: those nodes, the nearest first.
+  const rowsTo = (id) => {
+    const list = [], seen = new Set();
+    for (let at = id; at && nodes[at] && !seen.has(at) && !(NODES[nodes[at].type].letters && !nodes[at].bypass); at = pointsIn(at) && wired.get(at + '.' + pointsIn(at))?.[0]) { seen.add(at); if (sorts(at)) list.push(at); }
+    return list;
+  };
+  const sorts = (id) => !!NODES[nodes[id].type].reorders && !nodes[id].bypass && rowsIn(id) !== null;
+  const letterRow = (id, i) => rowsTo(id).reduce((e, o) => `${rowFn(o)}(${e})`, i);
+  const rowFn = (id) => call(emit(`n_${id}_row`, 'i: u32', 'u32', () => NODES[nodes[id].type].rowOf(context(id))));
+  // … and back: in which row (an i32, below 0 for none) the letter k stands.
+  const rowBack = (id, k) => rowsTo(id).reverse().reduce((e, o) => `${call(emit(`n_${o}_back`, 'i: i32', 'i32', () => NODES[nodes[o].type].rowBack(context(o))))}(${e})`, k);
+  // The input that says how many points a node gives; null: a Point Match that does not know yet who goes.
+  const rowsIn = (id) => { const other = NODES[nodes[id].type].rowsFrom; return other ? (wired.has(id + '.' + other) ? other : null) : pointsIn(id); };
+  // What the processor knows of some points before a kernel runs: the letters of a Text, the points on curves, a pattern
+  // (or null). Where they are set out: a node that moves them changes nothing about it.
+  const knownOf = (id, out) => {
+    for (const seen = new Set(); id && nodes[id] && !seen.has(id);) {
+      seen.add(id);
+      const n = nodes[id], def = NODES[n.type];
+      if (def.letters) return n.bypass ? null : { text: id, names: BESIDE };
+      if (n.type === 'table') return { table: id, foot: out === 'axis', names: NODES.table.names(param(id)) };
+      if (n.type === 'layout') return n.bypass ? null : { layout: id, pick: pickedOf(param(id)), names: ['width', 'height'] };
+      if (n.type === 'curvestopoints') return { curves: id, names: ['along', 'path'] };
+      if (n.type === 'pattern' || n.type === 'pattern3d') return { pattern: id, kind: n.type, shape: param(id)('pattern'), names: [], sliders: Object.keys(def.params).filter((k) => typeof def.params[k].v === 'number') };
+      if (sorts(id)) { const from = wired.get(id + '.points'), src = from && knownOf(...from); return src && { order: id, names: src.names, text: undefined, of: src }; }
+      if (def.count && !n.bypass && !follows(id)) return null;
+      [id, out] = (pointsIn(id) && wired.get(id + '.' + pointsIn(id))) || [];
+    }
+    return null;
+  };
+  // The runtime asks for these points: they take part, also when no kernel reads them.
+  const takeKnown = (known) => {
+    for (let q = known; q; q = q.of) {
+      if (q.text) { used.add(q.text); if (!lettered.includes(q.text)) lettered.push(q.text); }
+      if (q.curves) { used.add(q.curves); if (!feeds.includes(q.curves)) feeds.push(q.curves); }
+      if (q.table) { used.add(q.table); if (!feeds.includes(q.table)) feeds.push(q.table); }
+      if (q.pattern || q.layout) used.add(q.pattern || q.layout);
+      if (q.order && !orders.includes(q.order)) { used.add(q.order); takeOrder(q.order); }
+    }
+  };
+  const takeOrder = (id) => {
+    if (orders.includes(id)) return;
+    const def = NODES[nodes[id].type], [side, name] = def.needs(param(id)), both = side === 'both', ends = ['points', ...(both ? ['who'] : [])].map((k) => [k, wired.get(id + '.' + k)]).filter(([, from]) => from);
+    if (inBlock(id)) throw fail(`${title(id)}: inside a block every point has to stay in its row: put it in front of the Points Begin, or behind the Points End`, id);
+    if (side) for (const [k, from] of ends) {
+      const known = knownOf(...from), end = k === 'who' ? ' behind "who goes"' : '';
+      if (!known) throw fail(`${title(id)}: for this it has to know the points${end} before the picture is made: use those of a Text, a Point Pattern or a Curves to Points, or choose another order`, id);
+      if (name === 'text') { if (!known.names.includes('word')) throw fail(`${title(id)}: "same letter" needs the points of a Text on both sides`, id); }
+      else if (name !== undefined && !known.names.includes(String(name).trim())) throw fail(`${title(id)}: the points${end} have no number "${name}" that is known before the picture is made` + (known.names.length ? ` (there are: ${known.names.join(', ')})` : ''), id);
+      takeKnown(known);
+    }
+    used.add(id);
+    if (!orders.includes(id)) orders.push(id);
+  };
+  // The Grid Routes a curve comes from: what they have to know of their points, all the way up.
+  const routes = [];
+  const takeRoutes = (id, seen = new Set()) => {
+    if (!id || !nodes[id] || seen.has(id)) return;
+    seen.add(id);
+    const def = NODES[nodes[id].type];
+    if (def?.asks && !nodes[id].bypass && !routes.includes(id)) { // (a node that asks where points are: Grid Route, Points to Curves)
+      const ends = def.asks.map((k) => [k, wired.get(id + '.' + k)]).filter(([, from]) => from).map(([k, from]) => [k, knownOf(...from)]);
+      if (!ends.length && def.asksMaybe) return void ways();
+      for (const [k, known] of ends) if (!known) throw fail(`${title(id)}: it has to know the points in "${k}" before the picture is made: use those of a Text, a Point Pattern or a Curves to Points, or a Table`, id);
+      routes.push(id); used.add(id);
+      for (const [, known] of ends) takeKnown(known);
+    }
+    ways();
+    function ways() { for (const i of def?.in || []) if (i.type === 'curves' || nodes[id].type === 'null') takeRoutes(wired.get(id + '.' + i.name)?.[0], seen); }
+  };
+  // A number from that table as kernel text, or null when a point carries a number of that name itself (or there is no table).
+  const besideText = (id, name) => {
+    const n = String(name ?? '').trim(), from = wired.get(id + '.' + pointsIn(id)), k = BESIDE.indexOf(n);
+    const text = k >= 0 && from && !namesOf(from[0])[n] && besideOf(from[0]);
+    if (!text) return null;
+    return `${call(emit(`n_${text}_beside`, 'i: u32', 'vec4f', () => NODES[nodes[text].type].letters.beside(context(text))))}(${letterRow(from[0], 'i')}).${'xyzw'[k]}`;
+  };
+  // The same on the points that come in, for a node that may write over the number it reads.
+  const slotInto = (id, name) => { const from = wired.get(id + '.' + pointsIn(id)); return slotOf(id, name, from ? namesOf(from[0]) : {}); };
+  // The extra rows of a pool: a Points End keeps the normal (with c) or home (with d) only
+  // when a node after its Begin or after itself reads them (reads: (get, wired) => ['nrm', 'home', a name]).
+  const partsMemo = new Map();
+  const partsOf = (end) => {
+    if (partsMemo.has(end)) return partsMemo.get(end);
+    const begin = Object.keys(nodes).find((k) => nodes[k].block === end && NODES[nodes[k].type]?.begin);
+    const seen = new Set([end, ...(begin ? [begin] : [])]); let at = [...seen];
+    while (at.length) {
+      const next = [];
+      for (const w of graph?.wires || []) if (at.includes(w.from[0]) && !seen.has(w.to[0]) && nodes[w.to[0]] && NODES[nodes[w.to[0]].type]
+        && types.out(w.from[0], w.from[1]).type === 'points') { seen.add(w.to[0]); next.push(w.to[0]); }
+      at = next;
+    }
+    const need = new Set();
+    for (const id of seen) {
+      const def = NODES[nodes[id].type];
+      const each = nodes[id].params?.[STATE_BY] === 'name' ? [nodes[id].params[STATE_NAME] ?? 't'] : [];
+      if (each.length) each.push(moveOf(each[0]));
+      if (nodes[id].bypass || !(def.reads || each.length) || id === begin) continue; // a Begin reads the normal of its source, not of its own block
+      for (const r of [...(def.reads?.(param(id), (name) => wired.has(id + '.' + name)) || []), ...each]) {
+        if (r === 'nrm' || r === 'home') { need.add(r); continue; }
+        let sl = null; try { sl = (perPoint(id) ? slotInto : slotOf)(id, r); } catch { /* the node itself says so when it is built */ }
+        if (sl) need.add(sl);
+      }
+    }
+    const ks = [0, 1, 2, 3, ...(need.has('nrm') || need.has('c') ? [4] : []), ...(need.has('home') || need.has('d') ? [5] : [])];
+    partsMemo.set(end, ks);
+    return ks;
+  };
+  // The Points End that steps what a node works on: the first one downstream.
+  const stepOf = (id) => {
+    const seen = new Set([id]); let at = [id];
+    while (at.length) {
+      const next = [];
+      for (const w of graph?.wires || []) if (at.includes(w.from[0]) && !seen.has(w.to[0])) {
+        const d = NODES[nodes[w.to[0]]?.type];
+        if (d?.pool && !nodes[w.to[0]].bypass) return w.to[0];
+        seen.add(w.to[0]); next.push(w.to[0]);
+      }
+      at = next;
+    }
+    return null;
+  };
+  // Does this node work on the points of a block while it runs (between its Begin and its End)?
+  const inBlock = (id) => {
+    const end = stepOf(id), begin = end && bornOf(end).begin, seen = new Set();
+    for (let at = id; begin && at && nodes[at] && !seen.has(at); at = pointsIn(at) && wired.get(at + '.' + pointsIn(at))?.[0]) { if (at === begin) return true; seen.add(at); }
+    return false;
+  };
+  // How the points of a block are born and die, for its Begin and its End: "waits" when a point can wait
+  // for its birth in another way than by its first delay (a rate, a mask, a Point Kill inside the block).
+  const bornMemo = new Map();
+  const bornOf = (end) => {
+    if (bornMemo.has(end)) return bornMemo.get(end);
+    const begin = Object.keys(nodes).find((k) => nodes[k].block === end && NODES[nodes[k].type]?.begin) || null;
+    const kills = [], seen = new Set(); let at = end;
+    // Back from the End along the points input of every node, up to the Begin.
+    while (at && at !== begin && !seen.has(at)) {
+      seen.add(at);
+      if (NODES[nodes[at]?.type]?.kills && !nodes[at].bypass) kills.push(at);
+      at = nodes[at] && pointsIn(at) ? wired.get(at + '.' + pointsIn(at))?.[0] : null;
+    }
+    const open = !!begin && at === begin && !nodes[begin].bypass;
+    const rate = open && param(begin)('birth') === 'rate', masked = open && wired.has(begin + '.mask');
+    const r = { begin, rate, masked, kills: open ? kills : [], waits: rate || masked || (open && kills.length > 0) };
+    bornMemo.set(end, r);
+    return r;
+  };
+  // The scale of the grid of a node with memory: a number, or a choice of the node.
+  const stateScale = (id) => { const s = NODES[nodes[id].type].state?.scale; return (typeof s === 'function' ? s(context(id)) : s) || 1; };
+  // Its precision: 'f32' or 'f16', or a choice of the node as well.
+  const statePrec = (id) => { const s = NODES[nodes[id].type].state?.prec; return typeof s === 'function' ? s(context(id)) : s; };
+
+  function emit(name, args, type, body) {
+    if (fns.has(name)) return name;
+    if (busy.has(name)) throw fail('the graph has a loop that does not pass through a solver (Trail or Distance)', [...busy].map((b) => makes.get(b)));
+    busy.add(name);
+    const rec = { text: '', deps: new Set(), reads: new Set(), libs: new Set() };
+    stack.push(rec);
+    try {
+      rec.text = `fn ${name}(${args}) -> ${type} {\n${body()}\n}\n`;
+      // A twin behind a wire with a delay has a clock of its own (delay.js).
+      const of = makes.get(name), at = of && (nodes[of].like || of);
+      if (at && nodes[at].late && rec.text.includes('U.time')) { rec.text = rec.text.replace(/\bU\.time\b/g, `U.${at}_clock`); clocks.add(at); }
+    }
+    finally { stack.pop(); busy.delete(name); }
+    fns.set(name, rec);
+    return name;
+  }
+  const call = (name) => { now().deps.add(name); return name; };
+
+  // How many points a wire carries, for these values of the parameters.
+  const countOf = (id, o, seen) => {
+    const node = nodes[id], def = node && NODES[node.type];
+    if (!def || seen.has(id)) return 0;
+    seen.add(id);
+    if (def.count && !node.bypass && !follows(id)) return Math.max(0, Math.floor(def.count((k) => o?.[`${id}_${k}`] ?? node.params?.[k] ?? def.params[k].v, (input) => pointCount(id, input, o, seen))));
+    const input = (!node.bypass && rowsIn(id)) || pointsIn(id), other = widens(id);
+    return Math.max(input ? pointCount(id, input, o, new Set(seen)) : 0, other ? pointCount(id, other, o, new Set(seen)) : 0);
+  };
+  // Another input whose points count as well: a Point Blend of which the letters become those of the other text.
+  const widens = (id) => (!nodes[id].bypass && NODES[nodes[id].type].widens?.(param(id))) || null;
+  // The number of points that come in through an input as kernel text: a number, or the one that the runtime
+  // keeps up to date when they are the letters of a Text (that text can change while the kernels stay).
+  const manyOf = (id, input, seen = new Set()) => {
+    let at = wired.get(id + '.' + input)?.[0];
+    while (at && nodes[at] && !seen.has(at)) {
+      seen.add(at);
+      const def = NODES[nodes[at].type];
+      if ((def?.letters || nodes[at].type === 'table') && !nodes[at].bypass) return `u32(max(U.${at}_n, 1.0) + 0.5)`;
+      if (!def || (def.count && !nodes[at].bypass && !follows(at))) break;
+      if (widens(at)) return `max(${manyOf(at, rowsIn(at) || pointsIn(at), new Set(seen))}, ${manyOf(at, widens(at), new Set(seen))})`;
+      const into = (!nodes[at].bypass && rowsIn(at)) || pointsIn(at);
+      at = into && wired.get(at + '.' + into)?.[0];
+    }
+    return Math.max(1, pointCount(id, input, null)) + 'u';
+  };
+  // Stands for the sliders of every node at once: each number at the most it can be.
+  const MOST = new Proxy({}, { get: (_, key) => { const at = String(key).lastIndexOf('_'), p = NODES[nodes[String(key).slice(0, at)]?.type]?.params?.[String(key).slice(at + 1)]; return typeof p?.v === 'number' && !p.choice ? p.max : undefined; } });
+  const pointCount = (id, input, o, seen = new Set()) => { if (typeof input === 'number') return input; const from = wired.get(id + '.' + input); return from ? countOf(from[0], o, seen) : 0; };
+
+  function context(id) {
+    const node = nodes[id], def = NODES[node.type], own = node.like || id; // own: the node whose sliders it reads (see choices.js)
+    // Points are not a picture: a field input cannot take them.
+    const field = (name, from) => {
+      if (types.out(from[0], from[1]).type === 'curves') throw fail(`${title(id)}: curves cannot go into "${name}" (put a Rasterize in between)`, id);
+      if (types.out(from[0], from[1]).type === 'points') throw fail(`${title(id)}: points cannot go into "${name}" (put Render Points in between)`, id);
+      if (types.out(from[0], from[1]).type === 'surface') throw fail(`${title(id)}: a surface cannot go into "${name}" (put a Shade in between)`, id);
+      if (types.out(from[0], from[1]).type === 'cells' && node.type !== 'null') throw fail(`${title(id)}: cells cannot go into "${name}" (wire the "out" or the "id" of the pattern instead)`, id);
+      if (types.out(from[0], from[1]).type === 'volume') throw fail(`${title(id)}: a volume cannot go into "${name}" (put a Volume Surface or a Volume Slice in between)`, id);
+      if (types.out(from[0], from[1]).type === 'audio' && node.type !== 'null') throw fail(`${title(id)}: sound cannot go into "${name}" (put a Band in between)`, id); // (a Null hands it on: the ports of a subnet)
+    };
+    const c = {
+      id: own, grid: grid(id), gridB: grid(id) + '_b', gridC: grid(id) + '_c', detail: graph.detail,
+      // How many points come in through an input, as they are now (a number in the kernel text).
+      count: (name) => Math.max(1, pointCount(id, name, null)),
+      // The same as a u32 in kernel text, which stays right when the text of a Text changes.
+      many: (name) => manyOf(id, name),
+      // The most that can come in while no choice changes: every slider at its end.
+      most: (name) => Math.max(1, pointCount(id, name, MOST)),
+      // Seconds per step for what this node does to points: the step of the
+      // Points End it leads to (with its Substeps and Time Scale), or a plain step.
+      get dt() {
+        const e = def.pool ? id : stepOf(own);
+        if (!e) return 'U.dt';
+        if (e !== id) call(output(e, 'out'));
+        return `(U.dt * U.${e}_timescale / max(floor(U.${e}_substeps + 0.5), 1.0))`;
+      },
+      // For a Points End, or a node in front of one: how points of that block are born and die (see bornOf).
+      get born() { const e = def.pool ? id : stepOf(own); return e ? bornOf(e) : null; },
+      get inBlock() { return inBlock(own); },
+      // A parameter of the Points End this node leads to.
+      ofEnd(k) { const e = stepOf(own); call(output(e, 'out')); return `U.${e}_${k}`; },
+      // Does this parameter exist in the kernel now (see "wakes" and "when")?
+      has: (k) => exists(id, def.params[k], k) && (def.params[k].wakes !== 'use' || speaks(id, k)),
+      get scale() { return flt(scaleOf(id)); },
+      get scaleOfState() { return flt(stateScale(id)); },
+      convert,
+      typeOf: (name) => types.into(id, name)?.type || null,
+      outType: (name) => types.out(id, name).type,
+      labelOf: (name) => types.into(id, name)?.label || '', // what the numbers on that wire mean
+      // A parameter: its slider, or the number a wire into its port gives (of a
+      // field: the number at the middle of the canvas). A length comes in
+      // CSS pixels, as the slider does. own: kernel text that stands for the slider itself.
+      u: (k, own_k = `U.${nameOf(own, k)}`) => {
+        const from = wired.get(id + '.' + PORT + k), p = def.params?.[k], each = wired.get(id + '.' + EACH + k);
+        if (each) {
+          // Its states, per point (see eachOf): what adds to the slider is the same for all of them.
+          const v = `${eachOf(each[0], Array.isArray(p.v))}(atState, fromState)${p.px ? ' / U.cell' : ''}`;
+          if (now() !== c.body) throw fail(`${title(id)}: "${k}" cannot differ per point: set "stateby" to "slider", or keep "${k}" the same in all states`, id);
+          return from ? `(${v} + ${convert(`${call(output(from[0], from[1]))}(U.grid * 0.5)`, types.out(from[0], from[1]).type, 'mono')}.x${p.px ? ' / U.cell' : ''})` : `(${v})`;
+        }
+        // A colour takes no wire, but for the one from the states of its node.
+        if (from && Array.isArray(p?.v)) return `${call(output(from[0], from[1]))}(U.grid * 0.5).rgb`;
+        if (!from || !portable(p) || types.out(from[0], from[1]).type === 'points') return own_k;
+        let v = convert(`${call(output(from[0], from[1]))}(U.grid * 0.5)`, types.out(from[0], from[1]).type, 'mono') + '.x';
+        const rg = ranged.get(id + '.' + PORT + k);
+        if (rg) v = `mix(${flt(+rg[0])}, ${flt(+rg[1])}, ${v})`;
+        if (p.px) v = `${v} / U.cell`;
+        return added.has(id + '.' + PORT + k) ? `(${own_k} + ${v})` : `(${v})`;
+      },
+      // The keys of a parameter at a number of seconds (kernel text), from the table.
+      keysAt(t, k, low, high) { now().reads.add('keytable'); return `keysAt(${tables.get(id)}, ${t}, U.${nameOf(own, k)}, U.${nameOf(own, low)}, U.${nameOf(own, high)})`; },
+      choice: (k) => node.params?.[k] ?? def.params[k].v,
+      wired: (name) => wired.has(id + '.' + name),
+      asked: (out) => isAsked(own, out),
+      // Do letters of a Text node come in through this input, somewhere upstream?
+      fromText(name) {
+        const seen = new Set();
+        const walk = (to) => {
+          const from = wired.get(to);
+          if (!from || seen.has(from[0])) return false;
+          seen.add(from[0]);
+          const n = nodes[from[0]], d = n && NODES[n.type];
+          if (!d) return false;
+          if (d.out?.[from[1]] && n.type === 'text') return from[1] === 'out';
+          return (d.in || []).some((i) => walk(from[0] + '.' + i.name));
+        };
+        return walk(id + '.' + name);
+      },
+      image() {
+        if (!images.includes(own)) images.push(own);
+        if (images.length > 1) throw fail('a graph can hold one Image node for now', images);
+        now().reads.add('image'); now().libs.add('image');
+      },
+      // The texture of a film or a camera, as the name of a function: fn(uv, size) -> vec4f.
+      film() { const g = 'film_' + own; if (!films.includes(own)) films.push(own); now().reads.add(g); return g + 'At'; },
+      // Another output of this node, as the name of its function.
+      self: (out) => call(output(id, out)),
+      // The sound wired into an input: the function that says where in the file the step is, and the Audio In it
+      // comes from (not its twin: a twin reads the same file). null when nothing is wired in.
+      audio(name) {
+        const from = wired.get(id + '.' + name);
+        if (!from) return null;
+        if (types.out(from[0], from[1]).type !== 'audio') throw fail(`${title(id)}: "${name}" needs sound (the "audio" of an Audio In)`, id);
+        let src = from; // (through the ports of a subnet, which are Nulls in the flat graph, to the Audio In)
+        while (src && nodes[src[0]]?.type === 'null') src = wired.get(src[0] + '.source');
+        if (!src || nodes[src[0]]?.type !== 'audioin') throw fail(`${title(id)}: "${name}" needs the "audio" of an Audio In`, id);
+        return { fn: call(output(from[0], from[1])), of: nodes[src[0]].twin || src[0], at: src[0] };
+      },
+      // The column of an output of this node in the grid "audio", for the sound of an Audio In: its row (graph/audio.js).
+      column(of, out) {
+        const me = node.twin || own, src = nodes[of]?.twin || of;
+        let col = columns.find((x) => x.id === me && x.out === out);
+        if (!col) {
+          if (columns.length >= AUDIO_MOST) throw fail(`${title(id)}: a graph can hold ${AUDIO_MOST} outputs of sound blocks for now`, id);
+          col = { id: me, of: src, row: columns.length, out, type: nodes[me]?.type || node.type, ...(nodes[me]?.listen ? { follows: nodes[me].listen } : null) }; columns.push(col);
+        }
+        if (!audios.includes(src)) audios.push(src);
+        now().reads.add('audio');
+        return col.row;
+      },
+      // The first row of the ring of this Spectrum in the grid "spectrum". a: what audio() gave; length: the uniform
+      // of its length (the runtime fills the steps it can show, core/audio.js).
+      spectrum(a, length) {
+        const src = a.of;
+        let i = spectra.findIndex((x) => x.id === id);
+        if (i < 0) {
+          if (spectra.length >= SPECTRUM_MOST) throw fail(`${title(id)}: a graph can hold ${SPECTRUM_MOST} Spectrum nodes for now`, id);
+          i = spectra.length; spectra.push({ id, of: src, at: a.at, length: /^U\.\w+$/.test(length) ? length.slice(2) : null }); // (null: a wire says it)
+        }
+        if (!audios.includes(src)) audios.push(src);
+        now().reads.add('spectrum');
+        return i * SPECTRUM_ROWS;
+      },
+      // The picture of the comp a Comp node shows, in the same way.
+      comp() { const g = 'comp_' + own; if (!comps.includes(own)) comps.push(own); now().reads.add(g); return g + 'At'; },
+      // What a model made of the picture that comes in, as the name of a function: fn(uv, size) -> vec4f; and the
+      // picture it was made of. See "models" below.
+      depthMap() { const g = 'depth_' + own; if (!models.includes(own)) models.push(own); now().reads.add(g); return g + 'At'; },
+      // The rows a Hand Tracker or Face Tracker found in the picture that comes in (trackers.js).
+      track() { const g = 'track_' + own; if (!models.includes(own)) models.push(own); now().reads.add(g); return g; },
+      seenPicture() { const g = 'seen_' + own; if (!models.includes(own)) models.push(own); held.set(g, 'full'); now().reads.add(g); return g + 'At'; },
+      channel() {
+        if (!texts.includes(id)) texts.push(id);
+        if (texts.length > 3) throw fail('a graph can hold three Text nodes for now', texts);
+        now().texts = [...(now().texts || []), id];
+        return 'rgb'[texts.indexOf(id)];
+      },
+      // The grid with the letters of a Text as points (letters.js).
+      letters() {
+        if (!lettered.includes(id)) lettered.push(id);
+        now().reads.add(grid(id)); now().texts = [...(now().texts || []), id];
+        return grid(id);
+      },
+      // The letters a Render Type puts on its points: those of the Text its points come from, or of the one wired into
+      // "type". rows: the grid that says where each is in the picture "sheet" (type.js), n: how many there are.
+      type() {
+        const other = wired.get(id + '.type'), from = other || wired.get(id + '.points');
+        if (!from) return null;
+        const text = besideOf(from[0]), far = !text && besideOf(from[0], new Set(), true);
+        if (far) throw fail(`${title(id)}: these points are no longer one for every letter: set "number" of the Points Begin to "as source", or wire "points" of the Text into "type"`, id);
+        if (!text) throw fail(`${title(id)}: no Text was found ${other ? 'behind "type"' : 'behind these points: wire "points" of a Text into "type"'}`, id);
+        if (def.type && (node.params?.vary ?? 'off') !== 'off' && c.given(SWAP)) throw fail(`${title(id)}: a letter cannot have a weight or width of its own and change as well: set "vary" to "off", or take out the Letter Swap (and set "letters" of a Point Blend or a Letter Walk to "keep")`, id);
+        if (!lettered.includes(text)) lettered.push(text);
+        // With a weight or a width per letter the Render Type has a picture and a table of its own (typeaxes.js).
+        const by = def.type && (node.params?.vary ?? 'off') !== 'off' ? id : text;
+        if (!typed.includes(by)) typed.push(by);
+        used.add(text);
+        const rows = 'glyphs_' + by, sheet = 'type_' + by;
+        now().texts = [...(now().texts || []), text];
+        const on = from[0], moved = rowsTo(on).length > 0;
+        return { text, row: (i) => letterRow(on, i), back: moved ? (k) => rowBack(on, k) : null, rows: () => { now().reads.add(rows); return rows; }, sheet: () => { now().reads.add(sheet); return sheet; }, n: `U.${text}_n` };
+      },
+      // The table with the ways of a Point Walk, and how many letters have one; null while a wire is missing.
+      walk() {
+        const ends = ['points', 'target'].map((name) => { const from = wired.get(id + '.' + name); return from && [name, besideOf(from[0])]; });
+        if (ends.some((e) => !e)) return null;
+        for (const [name, text] of ends) if (!text) throw fail(`${title(id)}: no Text was found behind "${name}": wire "points" of a Text into it, with only nodes that move points in between`, id);
+        for (const [name] of ends) if (rowsTo(wired.get(id + '.' + name)[0]).length) throw fail(`${title(id)}: it takes the letters in the order of their text: take out the Point Sort or Point Match behind "${name}", and use "order" and "match" of this node`, id);
+        if (!walks.includes(id)) walks.push(id);
+        now().reads.add('walk_' + id);
+        return { grid: 'walk_' + id, n: `U.${ends[0][1]}_n`, to: `U.${ends[1][1]}_n` };
+      },
+      // The table of a Point Sort or a Point Match; rowOf: the row from which the point in row i came.
+      order() {
+        takeOrder(id);
+        now().reads.add('order_' + id);
+        return 'order_' + id;
+      },
+      rowOf: () => `${rowFn(id)}(i)`,
+      // For letters that become those of the Text in "target": the number of the letter in row i there, as a Render Type counts them (SWAP in walk.js).
+      becomes() {
+        const from = wired.get(id + '.target'), text = besideOf(from[0]);
+        if (!text || !besideOf(wired.get(id + '.points')?.[0])) throw fail(`${title(id)}: letters can only become others with the points of a Text on both sides, and the same letters in their rows`, id);
+        if (!lettered.includes(text)) lettered.push(text);
+        if (!becomes.some(([k]) => k === id)) becomes.push([id, text]);
+        const g = 'become_' + id, k = letterRow(from[0], 'i');
+        now().reads.add(g);
+        return `${g}Raw(vec2i(i32((${k}) % ${WALK_W}u), i32((${k}) / ${WALK_W}u))).x`;
+      },
+      // The table with the curves a Follow Curve goes along.
+      ways() { if (!followers.includes(id)) followers.push(id); now().reads.add('way_' + id); return 'way_' + id; },
+      // Letters a Text does not have itself: where they begin in the list of all of those, and how many there are.
+      alphabet(letters) {
+        const list = [...graphemes.segment(String(letters ?? ''))].map((g) => g.segment).filter((g) => g.trim()), key = list.join('\n');
+        if (!alphabets.has(key)) alphabets.set(key, { at: [...alphabets.values()].reduce((s, a) => s + a.many, 0), many: list.length, list });
+        return alphabets.get(key);
+      },
+      // The number of that name on the points that come in, or null when they have none.
+      given: (name) => { const from = wired.get(id + '.' + pointsIn(id)); return (from && namesOf(from[0])[name]) || null; },
+      // What the runtime uploads for a bridge from Curves: the drawn picture, or the rows of points.
+      sheet() { const g = 'sheet_' + id; if (!sheets.includes(id)) sheets.push(id); now().reads.add(g); return g; },
+      hit() { if (!hits.includes(id)) hits.push(id); return 'U.' + id; },
+      rows() { const g = grid(id); if (!feeds.includes(id)) feeds.push(id); now().reads.add(g); return g; },
+      // The points wired into an input, as the name of a function of the row
+      // number: fn(i: u32) -> Point. Nothing wired in: points of no size.
+      // The number of its own that goes by a name on the points this node gives (a, b, c or d as a field of Point).
+      slot: (name) => slotOf(id, name),
+      slotIn: (name) => slotInto(id, name), // … on the points that come in
+      // For reading one of the points that come in, row i, as q: its own number, or one from the table beside the letters of a Text.
+      own: (name) => besideText(id, name) || `q.${slotInto(id, name)}`,
+      besideIn: (name) => besideText(id, name),
+      // The same, or null when the points carry no number of that name.
+      named: (name) => namesOf(id)[name] || null,
+      pts(name) {
+        const from = wired.get(id + '.' + name);
+        if (!from) { c.lib('nopoint'); return 'noPoint'; }
+        if (types.out(from[0], from[1]).type !== 'points') throw fail(`${title(id)}: "${name}" needs points (a Point Pattern, for example)`, id);
+        return call(output(from[0], from[1]));
+      },
+      // A row of the volume wired into an input, as the name of a function of a place in space: fn(p: vec3f) -> vec4f.
+      // Nothing wired: nothing anywhere.
+      vol(name, row = 'sdf') {
+        const from = wired.get(id + '.' + name), none = row === 'sdf' ? ['volnone', 'volNone'] : ['volzero', 'volZero'];
+        if (!from) { c.lib(none[0]); return none[1]; }
+        if (types.out(from[0], from[1]).type !== 'volume') throw fail(`${title(id)}: "${name}" needs a volume (a Shape 3D, for example)`, id);
+        return call(volume(from[0], from[1], row));
+      },
+      // Has any shape in that volume a colour of its own? Without one nobody needs to read the row "color".
+      tinted(name) {
+        const seen = new Set(), look = (key) => {
+          const at = wired.get(key)?.[0], n = nodes[at], def = n && NODES[n.type];
+          if (!def || seen.has(at)) return false;
+          seen.add(at);
+          if (!n.bypass && def.params?.colour?.wakes && speaks(at, 'colour')) return true;
+          return (def.in || []).some((i) => i.type === 'volume' && look(at + '.' + i.name));
+        };
+        return look(id + '.' + name);
+      },
+      // Does a Smoke 3D in that volume keep a row of its own: "heat" (its "heat" is on) or "color" (its "colour" is on)?
+      // Without one nobody needs to read that row. A node that keeps smoke says so itself ("keeps" in its definition) and
+      // does not pass on what goes into it; the others pass on what they get.
+      keeps(name, row) {
+        const seen = new Set(), look = (key) => {
+          const at = wired.get(key)?.[0], n = nodes[at], def = n && NODES[n.type];
+          if (!def || seen.has(at)) return false;
+          seen.add(at);
+          if (!n.bypass && def.keeps) return !!def.keeps(n.params || {}, row);
+          return (def.in || []).some((i) => i.type === 'volume' && look(at + '.' + i.name));
+        };
+        return look(id + '.' + name);
+      },
+      // The node that keeps the volume wired into an input in a box of cells (a Volume Cache, a Smoke 3D), by its id, or
+      // null: then nobody knows how far it reaches.
+      volBox(name) {
+        const seen = new Set();
+        for (let from = wired.get(id + '.' + name)?.[0]; from && !seen.has(from);) {
+          seen.add(from);
+          const n = nodes[from], d = NODES[n?.type], first = (d?.in || []).find((i) => i.type === 'volume');
+          if (!d?.volume) return null;
+          if (!n.bypass && (d.hold || d.state) && d.params.width && d.params.depth) return from;
+          if (!n.bypass && (d.in || []).filter((i) => i.type === 'volume').length > 1) return null;
+          from = first && wired.get(from + '.' + first.name)?.[0];
+        }
+        return null;
+      },
+      inFn(name) {
+        const from = wired.get(id + '.' + name);
+        if (!from) { c.lib('zero'); return 'zero4'; }
+        field(name, from);
+        return call(output(from[0], from[1]));
+      },
+      in(name, at = 'p') {
+        const from = wired.get(id + '.' + name);
+        const port = (def.in || []).find((i) => i.name === name);
+        if (from) field(name, from);
+        if (from) return convert(`${call(output(from[0], from[1]))}(${at})`, types.out(from[0], from[1]).type, port?.type || (name === 'mask' ? 'mono' : 'any'));
+        const d = port?.default;
+        return typeof d === 'function' ? d(c) : d || 'vec4f(0.0)';
+      },
+      // The Block End of a Block Begin. Asking for its output makes it a solver
+      // of this graph, also when nothing else reads it.
+      block() {
+        const e = node.block, en = nodes[e], ed = en && NODES[en.type];
+        if (!ed?.end || en.bypass) return null;
+        return { id: e, type: en.params?.type ?? ed.params.type?.v, u: (k) => { call(output(e, 'out')); return `U.${e}_${k}`; }, out: () => call(output(e, 'out')),
+          // For points: the rows as the End keeps them (its output dresses them up for showing).
+          rows: () => { call(output(e, 'out')); for (const k of partsOf(e)) now().reads.add(`${grid(e)}_${k}`); return `${grid(e)}At`; },
+          born: bornOf(e),
+          // Does the block keep the normal (with c) and home (with d) of a point?
+          keeps: (row) => partsOf(e).includes(row === 'home' ? 5 : 4) };
+      },
+      lib: (name) => now().libs.add(name),
+      read: (g) => now().reads.add(g),
+      // args: more arguments after p, as kernel text (', a: vec4f')
+      fn: (suffix, type, body, args = '') => { if (nodes[own].late) makes.set(`n_${id}_${suffix}`, id); return call(emit(`n_${id}_${suffix}`, 'p: vec2f' + args, type, body)); },
+    };
+    return c;
+  }
+
+  // One slider of a node with states as a function of where a point is along them: at, and base, the state its move
+  // started from. base below 0: the points do not say that, so it is the one before "at", as for the slider "state".
+  function eachOf(id, colour) {
+    used.add(id);
+    return call(emit(`n_${id}_each`, 'at: f32, base: f32', colour ? 'vec3f' : 'f32', () => {
+      const c = context(id), n = +c.choice('n'), type = colour ? 'vec3f' : 'f32';
+      const pick = (name, j) => `  var ${name}: ${type} = ${c.u('v0')};\n` + Array.from({ length: n - 1 }, (_, i) => `  if (${j} == ${i + 1}) { ${name} = ${c.u('v' + (i + 1))}; }\n`).join('');
+      return `  var k: i32 = i32(clamp(floor(at), 0.0, ${n - 2}.0));
+  var t: f32 = clamp(at, -0.5, ${n - 1}.5) - f32(k);
+  if (base >= 0.0) { k = i32(base + 0.5) % ${n}; t = at - base; }
+  let l: i32 = (k + 1) % ${n};
+${pick('lo', 'k')}${pick('hi', 'l')}  if (t == 0.0) { return lo; }
+  if (t == 1.0) { return hi; }
+  return clamp(lo + (hi - lo) * t, ${colour ? 'vec3f(0.0), vec3f(1.0)' : `${c.u('low')}, ${c.u('high')}`});`;
+    }));
+  }
+  // The body of a node that changes points, with the place of the point along the states right behind the line that
+  // reads the point: before the node changes anything about it.
+  function withEach(c, id, body) {
+    const name = nodes[id].params?.[STATE_NAME] ?? 't', step = moveOf(name), from = wired.get(id + '.' + pointsIn(id));
+    if (!from) return `  return ${c.pts(pointsIn(id))}(i);`;
+    const at = c.own(name), base = namesOf(from[0])[step];
+    const text = body(c), line = /^ *var q: Point = [^\n]*\n/.exec(text);
+    if (!line && !text.includes('atState')) return text; // it hands the points on as they are
+    if (!line) throw fail(`${title(id)}: its points cannot have a place of their own along the states: set "stateby" to "slider"`, id);
+    return `${line[0]}  let atState: f32 = ${at};\n  let fromState: f32 = ${base ? `q.${base}` : '-1.0'};\n${text.slice(line[0].length)}`;
+  }
+
+  function output(id, out) {
+    const node = nodes[id], def = node && NODES[node.type];
+    if (!node) throw new Error('a wire comes from a node that is gone');
+    if (!def) throw fail(`there is no node of type "${node.type}"`, id);
+    const body = def.out?.[out] || def.parts?.[out]; // parts: what a Light gives a reader, no port of the editor
+    if (!body) throw fail(`${def.title} has no output "${out}"`, id);
+    // An output that gives points is a function of the row number.
+    const pts = types.out(id, out).type === 'points';
+    if (types.out(id, out).type === 'volume') return volume(id, out);
+    if (types.out(id, out).type === 'curves') throw fail(`${def.title} gives curves, which are no picture yet: put a Rasterize behind it`, id);
+    if ((node.bypass || (pts && isNull(id))) && !def.sink) {
+      // Bypassed: whatever comes into the first input goes on as it is.
+      return emit(`n_${id}_${out}`, pts ? 'i: u32' : 'p: vec2f', pts ? 'Point' : 'vec4f', () => {
+        const from = def.in?.[0] && !def.in[0].aside && wired.get(id + '.' + def.in[0].name);
+        if (pts && def.in?.[0]?.aside) { now().libs.add('nopoint'); return '  return noPoint(i);'; } // (aside: it is told about, and is not what goes through)
+        if (def.in?.[0]?.type === 'curves') { if (pts) now().libs.add('nopoint'); return pts ? '  return noPoint(i);' : '  return vec4f(0.0);'; } // a bridge from Curves
+        if (pts) return `  return ${call(output(from[0], from[1]))}(i);`;
+        if (from && types.out(from[0], from[1]).type === 'points') throw fail(`${def.title} is bypassed, and points are no picture`, id);
+        return `  return ${from ? call(output(from[0], from[1])) + '(p)' : 'vec4f(0.0)'};`;
+      });
+    }
+    used.add(node.like || id);
+    if (node.twin) used.add(node.twin);
+    // A choice with keys: every version of the node, and a number that says which one counts now (choices.js).
+    if (node.versions) return emit(`n_${id}_${out}`, pts ? 'i: u32' : 'p: vec2f', pts ? 'Point' : 'vec4f', () => {
+      makes.set(`n_${id}_${out}`, id);
+      let size = 1;
+      const at = Object.entries(node.words).map(([k, words]) => { const t = `U.${id}_${k}` + (size > 1 ? ` * ${flt(size)}` : ''); size *= words.length; return t; });
+      const give = (v) => (pts ? `${call(output(v, out))}(i)` : convert(`${call(output(v, out))}(p)`, types.out(v, out).type, types.out(id, out).type));
+      return `  let k: f32 = ${at.join(' + ')};\n` + node.versions.map((v, i) => (i < node.versions.length - 1 ? `  if (k < ${i}.5) { return ${give(v)}; }` : `  return ${give(v)};`)).join('\n');
+    });
+    const made = (name) => emit(name, pts ? 'i: u32' : 'p: vec2f', pts ? 'Point' : 'vec4f', () => {
+      makes.set(name, id);
+      const c = context(id);
+      if (def.pool) {
+        if (!solvers.includes(id)) solvers.push(id);
+        for (const k of partsOf(id)) { pools.set(`${grid(id)}_${k}`, partsOf(id)); c.read(`${grid(id)}_${k}`); }
+        gives.set(name, id);
+      } else if (def.state || def.hold) {
+        if (!solvers.includes(id)) solvers.push(id);
+        if (def.hold) for (const st of stepsOf(id)) if (st.full) { held.set(grid(id) + (st.full === 'one' && st.to ? '_' + st.to : ''), 'full'); if (st.full !== 'one') held.set(grid(id) + '_b', 'full'); if (st.full === 'three') held.set(grid(id) + '_c', 'full'); } // two pictures (a Scenes), or one
+        else if (st.atlas) atlases.set(grid(id) + (st.to ? '_' + st.to : ''), st.atlas(c)); // a volume in slices
+        else held.set(grid(id) + (st.to ? '_' + st.to : ''), scaleOf(id) * (st.scale || 1)); // a step may fill a coarser grid (a pyramid)
+        else if (stateScale(id) !== 1) held.set(grid(id), stateScale(id)); // read as a grid of another size
+        c.read(grid(id));
+        gives.set(name, id);
+      }
+      c.body = now();
+      try { return pts && node.params?.[STATE_BY] === 'name' ? withEach(c, id, body) : body(c); } catch (e) { if (e && !e.nodes) e.nodes = [node.like || id]; throw e; }
+    });
+    // Points into an Adjust node: its own text becomes a sum on one number (given), worked out for every point.
+    if (perPoint(id)) return emit(`n_${id}_${out}`, 'i: u32', 'Point', () => {
+      makes.set(`n_${id}_${out}`, id);
+      const c = context(id), first = def.in[0].name, has = carried(def, c.choice).type;
+      const inner = Object.assign(Object.create(c), { typeOf: (name) => (name === first ? has : c.typeOf(name)),
+        in: (name, at) => (name === first ? c.convert('given', has, def.in[0].type || 'any') : c.in(name, at)) });
+      // What the sum gives: as it says in "types", with the number of the point as its source.
+      const t = def.types?.[out]?.type ?? def.types?.[out] ?? 'mono', of = (i) => inner.typeOf(i);
+      const type = typeof t === 'string' ? t : t.param ? c.choice(t.param) : t.from ? of(t.from)
+        : ['color', 'vector'].find((x) => t.widest.some((i) => of(i) === x)) || 'mono';
+      try {
+        const sum = c.fn(out + '_sum', 'vec4f', () => body(inner), ', given: vec4f');
+        return pointBody(c, def, { sum: (p, given) => `${sum}(${p}, ${given})`, type, mask: autoMask(def) && wired.has(id + '.mask') ? `${c.in('mask', 'q.pos.xy')}.x` : '' });
+      } catch (e) { if (e && !e.nodes) e.nodes = [node.like || id]; throw e; }
+    });
+    // (a part is no picture: the mask counts in what is made of it)
+    if (!autoMask(def) || !wired.has(id + '.mask') || def.parts?.[out]) return made(`n_${id}_${out}`);
+    // The mask: where it is 0 the source stays as it was. A node that changes
+    // the type has no source to fall back on and gives nothing there.
+    return emit(`n_${id}_${out}`, 'p: vec2f', 'vec4f', () => {
+      makes.set(`n_${id}_${out}`, id);
+      const c = context(id), first = def.in[0].name, from = wired.get(id + '.' + first);
+      const mine = types.out(id, out).type, same = from && types.out(from[0], from[1]).type === mine;
+      const raw = call(made(`n_${id}_${out}_all`));
+      return `  let m: f32 = clamp(${c.in('mask')}.x, 0.0, 1.0);
+  return ${same ? `mix(${call(output(from[0], from[1]))}(p), ${raw}(p), m)` : `${raw}(p) * m`};`;
+    });
+  }
+
+  // One row of a volume: a function of a place in space (volume.js). A row the node does not make comes from the
+  // volume wired into its "through" input, or is the plain answer.
+  function volume(id, out, row = 'sdf') {
+    const given = isNull(id) && wired.get(id + '.source'); // a port of a subnet, or a Null: the volume behind it
+    if (given && types.out(given[0], given[1]).type === 'volume') { used.add(nodes[id].like || id); return volume(given[0], given[1], row); }
+    const node = nodes[id], def = node && NODES[node.type];
+    if (!def?.volume) throw fail(`${def?.title || id} gives no volume`, id);
+    if (node.versions) throw fail(`${def.title}: a choice of a volume node cannot have keys yet`, node.like || id);
+    const name = `n_${id}_${out}` + (row === 'sdf' ? '' : '_' + row);
+    const pass = (input) => { const from = input && wired.get(id + '.' + input); return from && types.out(from[0], from[1]).type === 'volume' ? `  return ${call(volume(from[0], from[1], row))}(p);` : null; };
+    const plain = () => (row === 'sdf' ? `  return vec4f(1000000000.0);` : plainRow(row, `${call(volume(id, out))}(p).x`));
+    if (node.bypass) return emit(name, 'p: vec3f', 'vec4f', () => pass((def.in || []).find((i) => i.type === 'volume')?.name) || (row === 'sdf' ? plain() : '  return vec4f(0.0);'));
+    used.add(node.like || id);
+    return emit(name, 'p: vec3f', 'vec4f', () => {
+      makes.set(name, id);
+      const c = context(id);
+      if (!def.volume[row]) return pass(def.volume.through) || plain();
+      if (def.hold) {
+        if (!solvers.includes(id)) solvers.push(id);
+        for (const st of stepsOf(id)) if (st.atlas) atlases.set(grid(id) + (st.to ? '_' + st.to : ''), st.atlas(c)); else held.set(grid(id) + (st.to ? '_' + st.to : ''), scaleOf(id) * (st.scale || 1));
+        c.read(grid(id));
+        gives.set(name, id);
+      } else if (def.state) {
+        if (!solvers.includes(id)) solvers.push(id);
+        for (const st of passesOf(id)) if (st.atlas) atlases.set(gridOf(id, st), st.atlas(c));
+        c.read(grid(id));
+        gives.set(name, id);
+      }
+      try { return def.volume[row](c); } catch (e) { if (e && !e.nodes) e.nodes = [node.like || id]; throw e; }
+    });
+  }
+
+  // ------------------------------------------------------------- the image
+  // A graph may hold several Outputs (a landscape and a portrait, say): graph.output names the one
+  // that is shown, the first one without it.
+  const sink = sinkOf(graph, NODES);
+  // A lamp is no picture: displaying a Light shows the Output, lit by it.
+  const lampShown = (id) => { const d = NODES[nodes[id].type]; return d?.types?.[Object.keys(d.out || {})[0]] === 'light'; };
+  const view = graph?.view && nodes[graph.view] && !NODES[nodes[graph.view].type]?.sink && !lampShown(graph.view) ? graph.view : null;
+  if (!view && !sink) throw new Error('the graph has no Output node');
+  emit('compose', 'px: vec2f, sum: vec4f', 'vec4f', () => {
+    let root;
+    if (view) {
+      const outs = Object.keys(NODES[nodes[view].type]?.out || {});
+      const first = outs.includes(graph.viewOut) ? graph.viewOut : outs[0]; // viewOut: which output is shown
+      if (!first) throw fail(`${title(view)} has nothing to show`, view);
+      if (types.out(view, first).type === 'points') throw fail(`${title(view)} gives points, which are no picture yet: display the Render Points behind it`, view);
+      const shown = `${call(output(view, first))}(gpos)`, as = seeAs(types.out(view, first).label);
+      if (as) now().libs.add(as === 'seeId' ? 'seeid' : 'see');
+      root = as ? `${as}(${shown})` : convert(shown, types.out(view, first).type, 'color');
+    } else {
+      used.add(sink);
+      const c = context(sink);
+      root = c.in('source', 'gpos');
+    }
+    now().libs.add('mask'); now().reads.add('mask');
+    return `  let gpos: vec2f = px / U.render * U.view / U.cell;
+  let v: vec4f = ${root};
+  // The picture as it is: colour times coverage, and the coverage.
+  var col: vec3f = min(max(v.rgb, vec3f(0.0)), vec3f(1.0));
+  var a: f32 = clamp(v.a, 0.0, 1.0);
+  if (U.showMask > 0.5) {
+    let m: vec4f = maskAt(vec2i(floor(gpos)));
+    col = col + vec3f(m.r, m.g, m.b) * 0.5;
+    a = max(a, max(m.r, max(m.g, m.b)) * 0.5);
+  }
+  let dither: f32 = rnd(u32(px.x), u32(px.y), 3u) - 0.5;
+  return vec4f(max(col + dither / 255.0, vec3f(0.0)), a);`;
+  });
+
+  // ------------------------------------------------------------ the solvers
+  // Building one solver can bring in the next, so walk the list as it grows.
+  let built = 0;
+  function buildSolvers() {
+    for (; built < solvers.length; built++) {
+      const id = solvers[built], def = NODES[nodes[id].type];
+      if (def.hold) {
+        // One pass per step, each into a grid of the node. p is the place in
+        // cells of the page, whatever the scale of the grid.
+        stepsOf(id).forEach((st, k) => {
+          if (st.again !== undefined) return; // the kernel of an earlier step
+          // A step that draws points: every point as a small square.
+          if (st.splat) {
+            emit(`h_${id}_${k}_f`, `uv: vec2f, col: vec4f, fw: f32${st.more ? `, more: vec${st.more === 4 ? 4 : 2}f` : ''}`, 'vec4f', () => st.frag(context(id)));
+            if (st.z) emit(`h_${id}_${k}_z`, `uv: vec2f, col: vec4f, fw: f32${st.more ? ', more: vec2f' : ''}`, 'f32', () => st.z(context(id)));
+            emit(`h_${id}_${k}`, 'i: u32, corner: vec2f', 'Splat', () => { call(`h_${id}_${k}_f`); if (st.z) call(`h_${id}_${k}_z`); return st.splat(context(id)); });
+            return;
+          }
+          // A step in which every point adds to the cells around it.
+          if (st.scatter) {
+            emit(`h_${id}_${k}_q`, 'i: u32', 'Point', () => st.point(context(id)));
+            emit(`h_${id}_${k}`, 'q: Point, k: u32', 'Splat', () => { call(`h_${id}_${k}_q`); return st.scatter(context(id)); });
+            return;
+          }
+          emit(`h_${id}_${k}`, 'c: vec2i', 'vec4f', () =>
+            (st.full ? `  let p: vec2f = (vec2f(c) + 0.5) / ${st.twice ? `(U.render * ${FINER})` : 'U.render'} * U.view / U.cell;\n` : `  let p: vec2f = (vec2f(c) + 0.5) * ${flt(scaleOf(id) * (st.scale || 1))};\n`) + st.body(context(id)));
+        });
+        continue;
+      }
+      if (def.pool) {
+        // A pool of points: the step gives the new point of a row; a pass per part
+        // writes it (four, or more when the extra rows are read), all reading the state of the step before.
+        emit(`s_${id}`, 'i: u32', 'Point', () => def.pool.step(context(id)));
+        for (const k of partsOf(id)) emit(`s_${id}_${k}`, 'c: vec2i', 'vec4f', () => `  let i: u32 = u32(c.y * ${POOL_W} + c.x);
+  let q: Point = ${call(`s_${id}`)}(i);
+  return ${POOL_PART[k]};`);
+        continue;
+      }
+      if (def.state.steps) {
+        passesOf(id).forEach((st, k) => {
+          if (!st.scatter) return emit(`s_${id}_${k}`, 'c: vec2i', 'vec4f', () => { now().reads.add(gridOf(id, st)); return st.body(context(id)); });
+          emit(`s_${id}_${k}_q`, 'i: u32', 'Point', () => st.point(context(id)));
+          emit(`s_${id}_${k}`, 'q: Point, k: u32', 'Splat', () => { call(`s_${id}_${k}_q`); return st.scatter(context(id)); });
+        });
+        continue;
+      }
+      emit(`s_${id}`, 'c: vec2i', 'vec4f', () => {
+        now().reads.add(grid(id));
+        const sc = stateScale(id);
+        return (sc === 1 ? '  let p: vec2f = vec2f(c) + 0.5;\n' : `  let p: vec2f = (vec2f(c) + 0.5) * ${flt(sc)};\n`) + def.state.step(context(id));
+      });
+    }
+  }
+  // A node that tells the page something (Event Out) takes part although
+  // nothing reads it: index.js looks at its grid a few times per second.
+  const events = [];
+  for (const id of Object.keys(nodes)) {
+    const def = NODES[nodes[id].type];
+    if (!def?.event || nodes[id].bypass) continue;
+    output(id, Object.keys(def.out)[0]);
+    events.push({ id, grid: grid(id), key: id + '_name', name: String(nodes[id].params?.name ?? def.params.name.v) });
+  }
+  buildSolvers();
+  // Where the number on "pick" of a Scenes comes from takes part too, though no kernel asks for it.
+  for (const id of solvers) if (NODES[nodes[id].type].scenes) {
+    if (nodes[id].pickLog) output(nodes[id].pickLog, 'out');
+    if (nodes[id].pickFrom) output(nodes[id].pickFrom.node, nodes[id].pickFrom.out || (nodes[nodes[id].pickFrom.node].type === 'director' ? 'state' : 'out'));
+    if (nodes[id].spaceFrom) output(nodes[id].spaceFrom.log || nodes[id].spaceFrom.node, nodes[id].spaceFrom.log ? 'out' : 'w0'); // (its sliders are numbers the runtime has)
+    buildSolvers(); // (this can bring in the next Scenes: the list grows while it is walked)
+  }
+  // So does what a Director reads.
+  const directors = Object.keys(nodes).filter((id) => nodes[id].type === 'director' && nodes[id].cueInputs);
+  for (const id of directors) {
+    for (const i of Object.values(nodes[id].cueInputs)) output(i.log || i.node, i.log ? 'out' : nodes[i.node].type === 'director' ? 'state' : 'out');
+    output(id, 'state');
+    buildSolvers();
+  }
+
+  // … and what a Text says that only the video card knows. Its other numbers: tells (curves/run.js).
+  const sayLogs = [], tells = [];
+  for (const id of onPage()) for (const [name, s] of Object.entries(nodes[id].says || {})) {
+    if (s.log) { output(s.log, 'out'); buildSolvers(); sayLogs.push({ id, name, node: s.log, range: s.range }); }
+    else { if (nodes[s.from[0]].type === 'director') { output(s.from[0], 'state'); buildSolvers(); } tells.push({ id, name, from: s.from, range: s.range }); }
+  }
+
+  // The picture a model looks at: a pass of its own into a grid as large as the picture, that the runtime asks for
+  // whenever the model can take the next one. It is no part of a frame, and neither is the model.
+  for (let k = 0; k < models.length; k++) { // (the list grows when one looks at what another one made)
+    const id = models[k];
+    const side = trackSide(id);
+    // A tracker looks at the whole canvas, made to fit in a square: from the corner, the mean of four places per pixel.
+    if (side) emit('feed_' + id, 'c: vec2i', 'vec4f', () => `  let k: f32 = max(U.view.x, U.view.y) / (${side}.0 * U.cell);
+  let p: vec2f = vec2f(c) * k;
+  if (p.x * U.cell >= U.view.x || p.y * U.cell >= U.view.y) { return vec4f(0.0); }
+  return (${['0.25, 0.25', '0.75, 0.25', '0.25, 0.75', '0.75, 0.75'].map((o) => context(id).in('source', `(p + vec2f(${o}) * k)`)).join(' + ')}) * 0.25;`);
+    else emit('feed_' + id, 'c: vec2i', 'vec4f', () => `  let p: vec2f = (vec2f(c) + 0.5) / U.render * U.view / U.cell;\n  return ${context(id).in('source')};`);
+    buildSolvers();
+  }
+
+  // ----------------------------------------------------------- the previews
+  // One tile per node, showing its first output. A node that is not on the way
+  // to the Output is built for its preview only. That is undone again when it
+  // cannot be built, when it would put text or a picture on the page, when it
+  // holds code of its own (a mistake in it would stop the whole picture) or
+  // when the parameters no longer fit.
+  let atlas = null, probe = null, watch = null;
+  const drawn = []; // [id, tile] of the nodes that give curves
+  if (previews) {
+    const slots = () => {
+      let n = 1, v = 0; // 1: "shadow" of the quality
+      for (const id of used) for (const [k, p] of Object.entries(NODES[nodes[id].type].params || {})) {
+        if (nodes[id].words?.[k]) n++;
+        if (p.choice || p.code || p.dom || p.text || p.out || !exists(id, p, k)) continue;
+        if (Array.isArray(p.v)) v++; else n++;
+      }
+      return Math.ceil(n / 4) * 4 + v * 4;
+    };
+    // Build something that may not work for a node: put back what it added
+    // (functions, solvers, text, pictures) when it does not.
+    // spare: not when a node would have to hold a result for it, or a Text send its letters, which nobody asked for.
+    const attempt = (make, spare = false) => {
+      const scratch = { text: '', deps: new Set(), reads: new Set(), libs: new Set() };
+      const snap = { gives: new Map(gives), fns: fns.size, used: new Set(used), solvers: solvers.length, built, texts: texts.length, lettered: lettered.length, typed: typed.length, onPage: onPage().length, images: images.length, films: films.length, comps: comps.length, audios: audios.length, columns: columns.length, spectra: spectra.length, models: models.length, sheets: sheets.length, feeds: feeds.length, walks: walks.length, orders: orders.length, followers: followers.length, becomes: becomes.length, held: new Map(held) };
+      stack.push(scratch);
+      try {
+        scratch.libs.add('tile');
+        const text = make();
+        buildSolvers();
+        const fresh = [...used].filter((u) => !snap.used.has(u));
+        if (spare && (solvers.length > snap.solvers || lettered.length > snap.lettered)) throw new Error('holds');
+        if (onPage().length > snap.onPage || images.length > snap.images || films.length > snap.films || comps.length > snap.comps || models.length > snap.models) throw new Error('page');
+        if (fresh.some((u) => Object.values(NODES[nodes[u].type].params || {}).some((p) => p.code && !p.line && !p.points))) throw new Error('code'); // (one line is an expression or a name: that is read here, not passed on)
+        if (fresh.length && slots() > (P_COUNT - FEATURE_BASE) * 4) throw new Error('full');
+        // Neither this kernel nor one of a solver that came in for it may read more textures than fit.
+        if (readsOf(scratch).size > MOST_TEXTURES || [...fns.keys()].slice(snap.fns).some((n) => readsOf(fns.get(n)).size > MOST_TEXTURES)) throw new Error('textures');
+        return { text, scratch };
+      } catch {
+        [...fns.keys()].slice(snap.fns).forEach((k) => fns.delete(k));
+        used.clear(); snap.used.forEach((u) => used.add(u));
+        solvers.length = snap.solvers; built = snap.built; texts.length = snap.texts; lettered.length = snap.lettered; typed.length = snap.typed; images.length = snap.images; films.length = snap.films; comps.length = snap.comps; audios.length = snap.audios; columns.length = snap.columns; spectra.length = snap.spectra; models.length = snap.models; sheets.length = snap.sheets; feeds.length = snap.feeds; walks.length = snap.walks; orders.length = snap.orders; followers.length = snap.followers; becomes.length = snap.becomes;
+        held.clear(); snap.held.forEach((v, k) => held.set(k, v));
+        gives.clear(); snap.gives.forEach((v, k) => gives.set(k, v));
+        return null;
+      } finally { stack.pop(); }
+    };
+    const merge = (into, scratch) => { for (const k of ['deps', 'reads', 'libs']) scratch[k].forEach((x) => into[k].add(x)); };
+    // Every texture that something reads, through all the functions it calls.
+    const readsOf = (rec) => {
+      const got = new Set(), seen = new Set();
+      (function walk(r) { r.reads.forEach((x) => got.add(x)); for (const d of r.deps) if (!seen.has(d)) { seen.add(d); walk(fns.get(d)); } })(rec);
+      return got;
+    };
+    // How much the driver gets to translate for a piece of text: the D3D compiler under WebGL2 writes every function
+    // out again at every place it is called, so a function counts once for each call, with all it calls itself.
+    const weights = new Map();
+    const weigh = (text, deps) => {
+      let w = text.length;
+      for (const d of deps) {
+        if (!weights.has(d)) { weights.set(d, 0); const rec = fns.get(d); weights.set(d, weigh(rec.text, rec.deps)); } // (0 while it is being weighed: a function never calls itself)
+        w += (text.split(d + '(').length - 1) * weights.get(d);
+      }
+      return w;
+    };
+    // Spread parts over as few kernels as it takes: each part (its text, and the scratch it was made in, or none) goes
+    // into the first one where its textures still fit and that does not grow heavier than HEAVY. A kernel that is too
+    // heavy takes the driver under WebGL2 tens of seconds, and it builds on its own beside the others: so a heavy part
+    // (a Shade with rays) gets a kernel of its own, and the build is as slow as the slowest part, not as their sum.
+    // Parts with the same text (an Output draws what its source draws) are one branch and count once.
+    // Gives [{ at: the places of its parts, same: the places per text, deps, reads, libs }].
+    const spread = (parts) => {
+      const groups = [];
+      parts.forEach(([text, scratch], i) => {
+        const mine = scratch ? readsOf(scratch) : new Set(), w = scratch ? weigh(text, scratch.deps) : text.length;
+        let g = groups.find((x) => x.same.has(text) && new Set([...x.all, ...mine]).size <= MOST_TEXTURES);
+        if (g) { g.at.push(i); g.same.get(text).push(i); mine.forEach((x) => g.all.add(x)); return; }
+        g = groups.find((x) => new Set([...x.all, ...mine]).size <= MOST_TEXTURES && x.weight + w <= HEAVY);
+        if (!g) groups.push(g = { at: [], same: new Map(), weight: 0, all: new Set(), deps: new Set(), reads: new Set(), libs: new Set() });
+        g.at.push(i); g.same.set(text, [i]); g.weight += w; mine.forEach((x) => g.all.add(x));
+        if (scratch) merge(g, scratch);
+      });
+      return groups;
+    };
+    // One branch for every text of a set: "if (idx == 3 || idx == 7) { … }".
+    const branches = (set, name, body) => [...set.same].map(([text, at]) => `  if (${at.map((i) => `${name} == ${i}`).join(' || ')}) { ${body(text)} }`).join('\n');
+    const nameOf = (name, k) => (k ? `${name}_${k + 1}` : name); // atlas, atlas_2, atlas_3 …
+    const take = (g) => { for (const k of ['deps', 'reads', 'libs']) g[k].forEach((x) => now()[k].add(x)); };
+    const real = Object.keys(nodes).filter((id) => !nodes[id].like && !nodes[id].owner && !isFloor(id));
+    const tiles = []; // [id, kernel text for its value at gpos, the scratch it was made in]
+    for (const id of real) {
+      const def = NODES[nodes[id].type];
+      if (!def) continue;
+      const first = Object.keys(def.out || {})[0];
+      if (!first && !def.sink) continue;
+      const shows = first ? types.out(id, first) : { type: 'color' };
+      if (shows.type === 'value' || ['camera', 'light', 'surface'].includes(shows.type)) continue; // one number, a view, a lamp or a surface: nothing to draw
+      if (shows.type === 'audio') { if (!audios.includes(id)) audios.push(id); continue; } // nothing to draw, but the studio shows its sound (Audio view)
+      if (shows.type === 'curves') { drawn.push([id, tiles.length]); tiles.push([id, 'vec3f(0.0)']); continue; } // drawn into its tile afterwards (index.js)
+      const made = attempt(() => {
+        if (shows.type === 'volume') {
+          // A volume: seen straight from the front, a short walk along a ray, lit from the top left.
+          const src = output(id, first);
+          const fn = emit(`tv_${id}`, 'gpos: vec2f', 'vec3f', () => `  let many: i32 = min(24, i32(U.view.x) + 24);
+  var z: f32 = U.grid.y;
+  var hit: f32 = 0.0;
+  for (var j: i32 = 0; j < many; j++) {
+    let gap: f32 = ${call(src)}(vec3f(gpos, z)).x;
+    if (gap < 0.25) { hit = 1.0; break; }
+    z = z - gap;
+    if (z < -U.grid.y) { break; }
+  }
+  if (hit < 0.5) { return vec3f(0.0); }
+  let at: vec3f = vec3f(gpos, z);
+  let n: vec3f = normalize(vec3f(${call(src)}(at + vec3f(1.0, 0.0, 0.0)).x - ${call(src)}(at - vec3f(1.0, 0.0, 0.0)).x, ${call(src)}(at + vec3f(0.0, 1.0, 0.0)).x - ${call(src)}(at - vec3f(0.0, 1.0, 0.0)).x, ${call(src)}(at + vec3f(0.0, 0.0, 1.0)).x - ${call(src)}(at - vec3f(0.0, 0.0, 1.0)).x) + vec3f(0.0, 0.0, 0.00001));
+  return vec3f(0.12 + 0.88 * max(dot(n, vec3f(-0.4575, -0.5490, 0.7000)), 0.0));`);
+          return `${call(fn)}(gpos)`;
+        }
+        if (shows.type === 'points') {
+          // Points: at most 96 of them (every one costs every pixel of the tile), spread over the rows, as dots seen from the front.
+          const src = output(id, first), n = Math.max(1, countOf(id, null, new Set()));
+          const many = Math.min(n, 96);
+          const fn = emit(`tp_${id}`, 'gpos: vec2f', 'vec3f', () => `  var acc: vec3f = vec3f(0.0);
+  // Always ${many}, but a number the compiler does not know: with a fixed one the D3D compiler under WebGL2 works the
+  // whole loop out beforehand, which takes seconds for points that go through a noise.
+  let many: i32 = min(${many}, i32(U.view.x) + ${many});
+  let small: f32 = U.grid.y * 0.014; // a point is never smaller than this in a tile
+  for (var j: i32 = 0; j < many; j++) {
+    let q: Point = ${call(src)}(${n > many ? `u32(fract(f32(j) * 0.6180340) * ${n}.0)` : 'u32(j)'}); // spread over all rows
+    let r: f32 = max(q.size, small);
+    let dot: f32 = (1.0 - smoothstep(r * 0.6, r, length(gpos - q.pos.xy))) * select(0.0, 1.0, q.size > 0.0);
+    acc = max(acc, clamp(q.col.rgb, vec3f(0.0), vec3f(1.0)) * dot);
+  }
+  return acc;`);
+          return `${call(fn)}(gpos)`;
+        }
+        if (def.sink) { used.add(id); const c = context(id); return `tileColor(${c.in('source', 'gpos')}, fract(uv))`; }
+        const v = `${call(output(id, first))}(gpos)`;
+        return shows.type === 'vector' ? `tileVector(${v}, ${{ flow: '60.0', direction: '1.0', uv: '0.5' }[shows.label] || '1.0'})`
+          : shows.type === 'color' ? `tileColor(${v}, fract(uv))`
+          : shows.label === 'distance' ? `tileDistance(${v})` : `clamp(${v}.rgb, vec3f(0.0), vec3f(1.0))`;
+      });
+      if (!made) continue;
+      tiles.push([id, made.text, made.scratch]);
+    }
+    // The probe: what runs through a wire, as the numbers themselves. Every
+    // output of every node that can be built gets a place in one kernel; the
+    // studio says which one to draw (U.inspect), only while a wire is open.
+    const probes = [];  // [id, output, kernel text for its value at gpos, the scratch it was made in]
+    for (const id of real) {
+      const def = NODES[nodes[id].type];
+      if (!def || def.sink) continue;
+      for (const out of Object.keys(def.out || {})) {
+        if (['points', 'camera', 'light', 'surface', 'cells', 'curves', 'volume', 'audio'].includes(types.out(id, out).type)) continue; // no numbers at a place
+        if (def.onAsk?.includes(out) && !isAsked(id, out)) continue; // it is not made
+        const made = attempt(() => `${call(output(id, out))}(gpos)`);
+        if (!made) continue;
+        probes.push([id, out, made.text, made.scratch]);
+      }
+    }
+    // Points have no value at a place, but a row of numbers each: a table, read in the same way. Every one has a kernel
+    // of its own, so that only the points you look at are built.
+    const spreadsheets = [];
+    for (const id of real) for (const out of Object.keys(NODES[nodes[id].type]?.out || {})) {
+      if (types.out(id, out).type !== 'points' || NODES[nodes[id].type].onAsk?.includes(out) && !isAsked(id, out)) continue;
+      const made = attempt(() => `${call(output(id, out))}(u32(i))`, true);
+      if (made) spreadsheets.push([id, out, made.text, made.scratch]);
+    }
+    const cols = Math.max(1, Math.ceil(Math.sqrt(tiles.length)));
+    const sets = spread(tiles.map(([, text, scratch]) => [text, scratch]));
+    if (!sets.length) sets.push({ at: [], same: new Map(), deps: new Set(), reads: new Set(), libs: new Set() });
+    // With more than one set, each draws its own tiles and leaves the others clear: thumbs() lays them over each other.
+    const alone = sets.length === 1;
+    sets.forEach((set, k) => emit(nameOf('atlas', k), 'px: vec2f, sum: vec4f', 'vec4f', () => {
+      take(set);
+      return `  let uv: vec2f = px / U.render * ${cols}.0;
+  let tile: vec2f = floor(uv);
+  let idx: i32 = i32(tile.y) * ${cols} + i32(tile.x);
+  let gpos: vec2f = fract(uv) * U.view / U.cell;
+  var v: vec3f = vec3f(0.0);${alone ? '' : '\n  var mine: f32 = 0.0;'}
+${branches(set, 'idx', (text) => `v = ${text};${alone ? '' : ' mine = 1.0;'}`)}
+  return vec4f(v, ${alone ? '1.0' : 'mine'});`;
+    }));
+    atlas = { ids: tiles.map(([id]) => id), cols, drawn, passes: sets.map((_, k) => nameOf('atlas', k)), tiles: sets.map((s) => s.at) };
+    spreadsheets.forEach(([id, , text, scratch], n) => emit(nameOf('table', n), 'c: vec2i', 'vec4f', () => {
+      take(scratch);
+      return `  let i: i32 = c.y * ${TABLE_ROW} + c.x / 6;
+  let k: i32 = c.x % 6;
+  if (i >= ${Math.max(1, countOf(id, MOST, new Set()))}) { return vec4f(0.0); }
+  let q: Point = ${text};
+${POOL_PART.slice(0, 5).map((part, k) => `  if (k == ${k}) { return ${part}; }`).join('\n')}
+  return ${POOL_PART[5]};`;
+    }));
+    if (probes.length || spreadsheets.length) {
+      const sets = spread(probes.map(([, , text, scratch]) => [text, scratch]));
+      sets.forEach((set, n) => emit(nameOf('probe', n), 'c: vec2i', 'vec4f', () => {
+        take(set);
+        return `  let gpos: vec2f = (vec2f(c) + 0.5) * ${PROBE_SCALE}.0;
+  let k: i32 = i32(U.inspect + 0.5);
+  var v: vec4f = vec4f(0.0);
+${branches(set, 'k', (text) => `v = ${text};`)}
+  return v;`;
+      }));
+      const at = (i) => i - probes.length; // the tables come after the fields
+      probe = {
+        list: [...probes, ...spreadsheets].map(([id, out]) => [id, out]), passes: sets.map((_, n) => nameOf('probe', n)), tables: spreadsheets.map((_, n) => nameOf('table', n)),
+        passOf: (i) => (at(i) >= 0 ? nameOf('table', at(i)) : nameOf('probe', sets.findIndex((s) => s.at.includes(i)))),
+        // For points: how many there are with these sliders, how many of them are in the table, and which number has which name.
+        rows: (i, o) => { const t = spreadsheets[at(i)], total = t && countOf(t[0], o, new Set()); return t ? { total, rows: Math.min(total, TABLE_MOST), names: { ...namesOf(t[0]) } } : null; },
+      };
+    }
+    // What every Modulate and Drive gives at this moment, a cell for each: the studio writes it beside the slider.
+    // meters: the studio also asks what comes into them, and the numbers that nobody can know ahead (ahead.js).
+    const live = [], kind = meters && kinds(graph, NODES, false), within = (graph.watch || []).map(([name]) => name + '_');
+    if (meters) for (const [id, n] of Object.entries(nodes)) if (['lfo', 'wander', 'envelope', 'keys'].includes(n.type) && !n.twin && !n.bypass && !tables.has(id) && !perPoint(id) && !within.some((p) => id.startsWith(p)) && kind(id) === 'live') live.push([id, id]);
+    // Every other number that only the page knows (a Pointer, a Button, a Director…), for the channels of Motion. The
+    // name is the node, with ":" and the output when that is not "out".
+    const extra = [];
+    if (meters) {
+      let more = 0;
+      for (const [id, n] of Object.entries(nodes)) {
+        if (more >= 64 || ['lfo', 'wander', 'envelope', 'keys'].includes(n.type) || n.twin || n.bypass || tables.has(id) || perPoint(id) || within.some((p) => id.startsWith(p)) || kind(id) !== 'live') continue;
+        for (const o of Object.keys(NODES[n.type]?.out || {})) if (types.out(id, o)?.type === 'value' && more < 64) { extra.push([o === 'out' ? id : id + ':' + o, id, o]); more++; }
+      }
+    }
+    const seen = [...(graph.watch || []), ...[...tables.keys()].filter((id) => !perPoint(id) && !nodes[id].twin).map((id) => [id, id]), ...live, ...(meters ? (graph.heard || []).filter(([, id]) => nodes[id]) : [])].map(([name, id, o = 'out']) => [name, attempt(() => `${call(output(id, o))}(gpos).x`)]).filter(([, m]) => m);
+    // The others come after them, in grids of their own, so what was read before is read as it was.
+    const others = extra.map(([name, id, o]) => [name, attempt(() => `${call(output(id, o))}(gpos).x`)]).filter(([, m]) => m), first = seen.length;
+    seen.push(...others);
+    if (seen.length) {
+      const sets = [...spread(seen.slice(0, first).map(([, m]) => [m.text, m.scratch])), ...spread(others.map(([, m]) => [m.text, m.scratch])).map((g) => ({ ...g, at: g.at.map((i) => i + first) }))]; // each with a grid of its own
+      sets.forEach((set, n) => emit(nameOf('watch', n), 'c: vec2i', 'vec4f', () => {
+        take(set);
+        return `  let gpos: vec2f = U.grid * 0.5;
+  var v: f32 = 0.0;
+${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\n')}
+  return vec4f(v, 0.0, 0.0, 1.0);`;
+      }));
+      watch = { grids: sets.map((s, n) => ({ grid: nameOf('watch', n), list: s.at.map((i) => seen[i][0]) })) };
+    }
+  }
+
+  // Where a kernel with too many textures is cut best: behind the output of a node that takes the most of them away.
+  // The part that is cut off has to fit in one kernel itself. Only a plain picture can be read back from a grid; halfway between two depths or two ids there is nothing.
+  function cutOf(root, many) {
+    const walkFrom = (start, skip) => { const got = new Set(), seen = new Set([skip]); (function walk(n) { if (seen.has(n)) return; seen.add(n); const r = fns.get(n); r.reads.forEach((x) => got.add(x)); r.deps.forEach(walk); })(start); return { size: got.size, seen }; };
+    const all = walkFrom(root, null).seen;
+    let best = null;
+    for (const key of new Set((graph.wires || []).map((w) => w.from.join('.')))) {
+      const at = key.lastIndexOf('.'), id = key.slice(0, at), out = key.slice(at + 1), fn = `n_${id}_${out}`;
+      if (!all.has(fn) || !nodes[id] || nodes[id].type === 'keep' || (view === id && (graph.viewOut || out) === out)) continue;
+      const t = types.out(id, out);
+      if (!['mono', 'vector', 'color'].includes(t.type) || ['depth', 'id'].includes(t.label)) continue;
+      const part = walkFrom(fn, null).size;
+      if (part < 2 || part > MOST_TEXTURES) continue;
+      const left = walkFrom(root, fn).size + 1;
+      if (left < (best?.left ?? many)) best = { left, cut: [id, out] };
+    }
+    return best?.cut || null;
+  }
+
+  // What the curves need of points. (One may ask for points on other curves: round and round until nothing is added.)
+  for (let was = -1; was !== routes.length + feeds.length;) {
+    for (const id of hits) takeRoutes(id);
+    was = routes.length + feeds.length;
+    for (const id of [...sheets, ...feeds, ...followers]) takeRoutes(wired.get(id + '.curves')?.[0]);
+    for (const id of walks) takeRoutes(wired.get(id + '.walls')?.[0]);
+    for (const id of onPage()) takeRoutes(id);
+    for (const [id] of drawn) try { takeRoutes(id); } catch { /* its tile stays empty */ }
+  }
+
+  const scened = solvers.some((id) => NODES[nodes[id].type].scenes);
+  // Everything one kernel needs: its functions in order, the grids it reads.
+  // sharp: this kernel draws the picture, or fills a grid finer than the page's.
+  function kernel(name, sharp = false) {
+    const need = new Set(), reads = new Set(), libs = new Set();
+    (function walk(n) {
+      if (need.has(n)) return;
+      need.add(n);
+      const rec = fns.get(n);
+      rec.reads.forEach((r) => reads.add(r)); rec.libs.forEach((l) => libs.add(l));
+      rec.deps.forEach(walk);
+    })(name);
+    if (reads.size > MOST_TEXTURES) { const cut = cutOf(name, reads.size); if (cut) throw Object.assign(new Error('too many textures'), { cut }); }
+    // A Shade that lights several surfaces reads up to four textures of each. Say so, instead of an error of the browser.
+    const lit = reads.size > MOST_TEXTURES && [...used].filter((id) => nodes[id].type === 'shade' && wired.has(id + '.s1color') && need.has(`n_${id}_out`));
+    if (lit?.length) throw fail(`${title(lit[0])}: its surfaces read ${reads.size} textures together, and ${MOST_TEXTURES} is the most. Wire fewer of them into one Shade`, lit);
+    if (reads.size > MOST_TEXTURES) { const id = ownerOf(name) || view || sink; throw fail(`${title(id)}: it works with ${reads.size} textures together, and ${MOST_TEXTURES} is the most. Put a Cache behind a part of what comes in`, id); }
+    let code = '';
+    for (const [k, text] of Object.entries(ALL_LIBS)) if (libs.has(k)) code += text;
+    if (sharp && reads.has('text')) { reads.delete('text'); reads.add('fine'); code += FINE_TEXT; }
+    for (const r of reads) if (r.startsWith('film_') || r.startsWith('depth_') || r.startsWith('comp_')) code += filmReader(r); else if (r.startsWith('sheet_')) code += sheetReader(r, sharp); else if (walks.some((id) => r === 'walk_' + id) || orders.some((id) => r === 'order_' + id) || followers.some((id) => r === 'way_' + id) || becomes.some(([id]) => r === 'become_' + id) || feeds.some((id) => grid(id) === r) || lettered.some((id) => grid(id) === r) || typed.some((id) => r === 'glyphs_' + id || r === 'type_' + id) || models.some((id) => r === 'track_' + id) || r === 'audio') continue; else if (r === 'spectrum') code += SPECTRUM_READER; else if (pools.has(r)) { if (r.endsWith('_0')) code += poolReader(r.slice(0, -2), pools.get(r)); } else if (r === 'fine') continue; else if (r === 'keytable') code += KEY_TABLE; else if (r === 'text') code += bilinear('text'); else if (atlases.has(r)) code += atlasReader(r, atlases.get(r)); else if (held.get(r) === 'full') code += sheetReader(r, sharp); else if (held.has(r)) code += heldSampler(r, held.get(r)); else if (r !== 'mask' && r !== 'image') code += samplers(r);
+    for (const [n, rec] of fns) if (need.has(n)) code += rec.text;
+    // units: the nodes with a grid whose output this kernel asks for
+    const seenText = onPage().filter((id) => [...need].some((n) => fns.get(n).texts?.includes(id)));
+    const units = [...new Set([...need].filter((n) => gives.has(n)).map((n) => gives.get(n)))];
+    const clocks = scened ? units.filter((u) => NODES[nodes[u].type].given && ![...need].some((n) => gives.get(n) === u && !NODES[nodes[u].type].given.some((o) => n === `n_${u}_${o}`))) : [];
+    return { code, reads: [...reads], ...(clocks.length ? { clocks } : null), ...(seenText.length && scened ? { texts: seenText } : null), units };
+  }
+
+  // How many points come into an input, for the values of this moment (o):
+  // a node that makes points says so itself (count), any other passes on what
+  // comes into its first points input.
+  const counts = {}; // pass that draws points -> how many, for these values
+
+  const grids = {}, passes = {}, reads = {}, runs = {};
+  const extras = new Set(); // grids that are no part of what the graph holds: those of the studio, and the pictures for a model
+  const shares = new Map(); // of those, the ones that take only a part of the rounds: pass -> the part (a step with "repeat" as a number)
+  const again = new Set();  // passes that run as many times in a row as the quality has rounds
+  const unneeded = {}; // of a node that holds its result: may step k be left out now (see "above")?
+  for (const id of solvers) {
+    const def = NODES[nodes[id].type];
+    if (def.hold) {
+      const list = stepsOf(id);
+      if (list.some((st) => st.above)) unneeded[id] = (k, o) => list[k].above >= pointCount(id, list[k].count, o);
+      runs[id] = list.map((st, k) => {
+        if (st.again !== undefined) return `h_${id}_${st.again}`;
+        const to = grid(id) + (st.to ? '_' + st.to : '');
+        const prec = st.prec || def.hold.prec;
+        if (st.full && st.full !== 'one') grids[to + '_b'] = { prec, full: true };
+        if (st.full === 'three') grids[to + '_c'] = { prec, full: true }; // (three pictures: a Scenes that mixes by weight)
+        grids[to] = st.full ? { prec, full: true, ...(st.twice ? { twice: true } : null) } : st.size ? { prec, size: st.size } : { prec, scale: held.get(to) };
+        if (st.scatter) {
+          passes[`h_${id}_${k}`] = { kind: 'scatter', to, point: `h_${id}_${k}_q`, fn: `h_${id}_${k}`, per: st.per, ...kernel(`h_${id}_${k}`) };
+          counts[`h_${id}_${k}`] = (o) => pointCount(id, st.count, o);
+        } else if (st.splat) {
+          passes[`h_${id}_${k}`] = { kind: 'splat', free: true, to, fn: `h_${id}_${k}`, frag: `h_${id}_${k}_f`, blend: st.blend?.(context(id)) || 'add', ...(st.more ? { more: st.more } : {}), ...(st.z ? { z: `h_${id}_${k}_z` } : {}), ...kernel(`h_${id}_${k}`, !!st.full || held.get(to) < 1) };
+          counts[`h_${id}_${k}`] = st.per ? (o) => pointCount(id, st.count, o) * st.per : (o) => pointCount(id, st.count, o); // per: squares per point
+        } else
+        passes[`h_${id}_${k}`] = { kind: 'cells', to, fn: `h_${id}_${k}`, ...kernel(`h_${id}_${k}`, st.sharp || st.full || held.get(to) < 1) };
+        return `h_${id}_${k}`;
+      });
+    } else if (def.pool) {
+      const ks = partsOf(id);
+      runs[id] = ks.map((k) => {
+        const to = `${grid(id)}_${k}`;
+        grids[to] = { prec: 'f32', size: [POOL_W, POOL_H] };
+        passes[`s_${id}_${k}`] = { kind: 'cells', to, fn: `s_${id}_${k}`, keep: true, ...(k !== ks[ks.length - 1] ? null : { flips: ks.map((j) => `${grid(id)}_${j}`) }), ...kernel(`s_${id}_${k}`) };
+        return `s_${id}_${k}`;
+      });
+    } else if (def.state.steps) {
+      runs[id] = passesOf(id).map((st, k) => {
+        grids[gridOf(id, st)] = { prec: st.prec || def.state.prec, size: st.size };
+        if (st.scatter) {
+          passes[`s_${id}_${k}`] = { kind: 'scatter', to: gridOf(id, st), point: `s_${id}_${k}_q`, fn: `s_${id}_${k}`, per: st.per, ...kernel(`s_${id}_${k}`) };
+          counts[`s_${id}_${k}`] = (o) => Math.min(pointCount(id, st.count, o), st.most || Infinity);
+        } else
+        passes[`s_${id}_${k}`] = { kind: 'cells', to: gridOf(id, st), fn: `s_${id}_${k}`, ...kernel(`s_${id}_${k}`) };
+        if (st.repeat) again.add(`s_${id}_${k}`);
+        if (typeof st.repeat === 'number') shares.set(`s_${id}_${k}`, st.repeat);
+        return `s_${id}_${k}`;
+      });
+    } else {
+      const st = def.state, init = st.init;
+      const sc = stateScale(id), prec = statePrec(id);
+      // size: a grid of a fixed number of cells, whatever the canvas (a cell per button of a Point Buttons)
+      grids[grid(id)] = st.size ? { prec, size: st.size } : init ? { prec, init: () => init } : sc !== 1 ? { prec, scale: sc } : prec;
+      passes[`s_${id}`] = { kind: 'cells', to: grid(id), fn: `s_${id}`, ...kernel(`s_${id}`, sc < 1) };
+      runs[id] = [`s_${id}`];
+    }
+    // The nodes whose result this one asks for. Itself too, when its own
+    // output comes back in through a wire.
+    // (the age of a scene is a number the runtime has before the step: asking for it is no reason to wait for the Scenes)
+    reads[id] = [...new Set(runs[id].flatMap((p) => passes[p].units.filter((u) => !passes[p].clocks?.includes(u))))].filter((o) => solvers.includes(o));
+  }
+  for (const id of [...feeds, ...lettered]) grids[grid(id)] = { prec: 'f32', size: [POINTS_ACROSS, POINT_ROWS] };
+  for (const [id] of becomes) grids['become_' + id] = { prec: 'f32', size: [WALK_W, 32] };
+  for (const id of walks) grids['walk_' + id] = { prec: 'f32', size: [WALK_W, WALK_ROWS] };
+  for (const id of followers) grids['way_' + id] = { prec: 'f32', size: [WAY_W, WAY_ROWS] };
+  for (const id of orders) grids['order_' + id] = { prec: 'f32', size: [ORDER_W, ORDER_W] };
+  for (const id of typed) grids['glyphs_' + id] = { prec: 'f32', size: [POINTS_ACROSS, POINT_ROWS] };
+  if (tables.size) grids.keytable = { prec: 'f32', size: [TABLE_W, tables.size * 2] };
+  if (columns.length) grids.audio = { prec: 'f32', size: [AUDIO_W, AUDIO_ROWS * columns.length] };
+  if (spectra.length) grids.spectrum = { prec: 'f32', size: [AUDIO_W, SPECTRUM_ROWS * spectra.length] };
+  for (const id of models) {
+    const side = trackSide(id);
+    if (side) {
+      grids['track_' + id] = { prec: 'f32', size: TRACK_GRID };
+      grids['feed_' + id] = { prec: 'f32', size: [side, side] }; extras.add('feed_' + id);
+      passes['feed_' + id] = { kind: 'cells', to: 'feed_' + id, fn: 'feed_' + id, lazy: true, ...kernel('feed_' + id, true) };
+      continue;
+    }
+    grids['depth_' + id] = { prec: 'f32', size: [DEPTH_SIDE(nodes[id].params?.quality), DEPTH_SIDE(nodes[id].params?.quality)] };
+    for (const g of ['feed_' + id, ...(held.has('seen_' + id) ? ['seen_' + id] : [])]) { grids[g] = { prec: 'f16', full: true }; extras.add(g); }
+    passes['feed_' + id] = { kind: 'cells', to: 'feed_' + id, fn: 'feed_' + id, lazy: true, ...kernel('feed_' + id, true) };
+  }
+  passes.image = { kind: 'image', fn: 'compose', ...kernel('compose', true) };
+  // extra: a kernel of the studio. A backend that cannot build one goes on without it: the picture does not need it.
+  for (const name of atlas?.passes || []) passes[name] = { kind: 'image', fn: name, extra: true, ...kernel(name, true) };
+  // The probe fills a grid of its own, left out of the checksum (state): it is
+  // only there to be read, and only runs while a wire is open.
+  if (probe) {
+    grids.probe = { prec: 'f32', scale: PROBE_SCALE }; extras.add('probe');
+    for (const name of probe.passes) passes[name] = { kind: 'cells', to: 'probe', fn: name, lazy: true, extra: true, ...kernel(name) };
+    if (probe.tables.length) { grids.table = { prec: 'f32', size: [TABLE_ROW * 6, TABLE_MOST / TABLE_ROW] }; extras.add('table'); }
+    for (const name of probe.tables) passes[name] = { kind: 'cells', to: 'table', fn: name, lazy: true, extra: true, ...kernel(name) };
+  }
+  for (const { grid: name, list } of watch?.grids || []) {
+    grids[name] = { prec: 'f32', size: [list.length, 1] }; extras.add(name);
+    passes[name] = { kind: 'cells', to: name, fn: name, lazy: true, extra: true, ...kernel(name) };
+  }
+
+  const holds = (id) => !!NODES[nodes[id].type].hold;
+  // A node that holds its result has no memory, so a loop must not pass
+  // through such nodes alone.
+  const loopThrough = (id) => {
+    const reach = (a, b) => { const got = new Set([id]); for (const x of got) for (const w of graph.wires || []) if (w[a][0] === x) got.add(w[b][0]); return got; };
+    const on = reach('to', 'from');
+    return [...reach('from', 'to')].filter((x) => x !== id && on.has(x));
+  };
+  for (const id of solvers.filter(holds)) {
+    const seen = new Set();
+    (function walk(at) {
+      for (const r of reads[at].filter(holds)) {
+        if (r === id) throw fail('the graph has a loop that does not pass through a solver (Trail or Distance)', id, loopThrough(id));
+        if (!seen.has(r)) { seen.add(r); walk(r); }
+      }
+    })(id);
+  }
+  // A node runs after the nodes it reads (except around a loop). The walk
+  // starts at the blocks, so what lies inside a block runs before its End.
+  const isBlock = (id) => !!NODES[nodes[id].type].end;
+  const blocks = solvers.filter(isBlock);
+  const order = [], seen = new Set();
+  (function visit(ids) {
+    for (const id of ids) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      visit(reads[id]);
+      order.push(id);
+    }
+  })([...blocks, ...solvers]);
+  // Inside a block: the nodes with a grid that its End reads and that read the
+  // End in turn (a Blur or a Trail between Begin and End). When the block
+  // runs more than once per step, they run again with it.
+  const reach = (from) => { const got = new Set(); (function walk(id) { for (const r of reads[id]) if (!got.has(r)) { got.add(r); walk(r); } })(from); return got; };
+  const inside = {};
+  for (const id of blocks) { const mine = reach(id); inside[id] = order.filter((o) => o !== id && mine.has(o) && reach(o).has(id)); }
+  // How often a block runs in one step: its Iterations, or the Substeps of a Points End.
+  // A node with memory that says itself how many rounds a step takes (state.rounds), from its sliders and its cells in CSS pixels.
+  const inRounds = (id) => !!NODES[nodes[id].type].state?.rounds;
+  const roundsOf = (id, o) => NODES[nodes[id].type].state.rounds((k) => +(o?.[`${id}_${k}`] ?? nodes[id].params?.[k] ?? NODES[nodes[id].type].params[k].v), (o?.cell || 3) * stateScale(id));
+  const rounds = (id, o) => { const k = NODES[nodes[id].type].pool ? 'substeps' : NODES[nodes[id].type].state?.turns || 'iterations'; return Math.round(Math.min(Math.max(+(o?.[`${id}_${k}`] ?? nodes[id].params?.[k] ?? 1) || 1, 1), 32)); };
+  // What a solver reads has to be there at every step; what only the picture
+  // reads is worked out once per picture.
+  // A memory of light is none of the graph: it may start again at any moment (lightmemory.js), so it does not keep the
+  // timeline from jumping, and a picture without a step works it out as well.
+  const ofLight = (id) => !!NODES[nodes[id].type].state?.light;
+  const stepped = new Set();
+  (function need(ids) { for (const id of ids) if (!stepped.has(id)) { stepped.add(id); need(reads[id]); } })(solvers.filter((id) => !holds(id)));
+
+  // ------------------------------------------------------------- parameters
+  // A number marked "late" was added to a node that already existed. It gets
+  // its place after all the others, so every older graph keeps the places of
+  // its numbers and with that its kernels to the letter (and its checksum).
+  const look = {}, px = [], late = [], asleep = []; // asleep: in the numbers, but no kernel reads them until the graph speaks of them
+  for (const id of used) {
+    for (const [k, p] of Object.entries(paramsOf(nodes[id]))) {
+      if (nodes[id].versions && nodes[id].words[k]) look[`${id}_${k}`] = 0; // which version: from its track
+      if (p.choice || p.code || p.dom || p.text || p.out || !exists(id, p, k) || nameOf(id, k) !== `${id}_${k}`) continue;
+      if (p.late) late.push(`${id}_${k}`);
+      if (p.wakes === 'use' && !speaks(id, k)) asleep.push(`${id}_${k}`);
+      const v = nodes[id].params?.[k] ?? p.v;
+      look[`${id}_${k}`] = Array.isArray(p.v) ? (typeof v === 'string' ? hex(v) : [...v]) : +v;
+      if (p.px) px.push(`${id}_${k}`);
+    }
+  }
+
+  for (const id of clocks) { look[`${id}_clock`] = 0; late.push(`${id}_clock`); }
+  // A knob of an Audio Hub that a column follows (recipes.js): a number of its own, so a slider reaches it while it
+  // runs; no kernel reads it.
+  for (const c of columns) for (const [k, key] of Object.entries(c.follows || {})) if (!(key in look)) { look[key] = +(nodes[c.id].params?.[k] ?? 0); asleep.push(key); }
+
+  // With the floor grid every number keeps the place it has without it, so a simulation stays the same to the last bit.
+  if (nodes[FLOOR]) for (const k of [...Object.keys(compileGraph(given, { previews, awake }).look), ...Object.keys(look)].filter((k, i, all) => k in look && all.indexOf(k) === i)) { const v = look[k]; delete look[k]; look[k] = v; }
+
+  // The sliders with keys: their name in the running graph and their track (tracks.js). index.js works
+  // each one out at every step and puts it where the slider's number is, so no kernel changes for it.
+  // The curves: worked out by plain code before every frame (../curves/run.js), and the textures they are drawn into.
+  const wallsOf = (id) => wired.get(id + '.walls')?.[0] || null, walls = [...new Set(walks.map(wallsOf).filter(Boolean))];
+  const curvesFor = () => createRun(graph, types, { sheets, points: feeds, hits, tells, walls, ways: followers.map((id) => [id, wired.get(id + '.curves')[0]]), seen: drawn.map(([id]) => id), fail });
+  const curves = sheets.length || feeds.length || drawn.length || walls.length || followers.length || hits.length || tells.length ? curvesFor() : null;
+  // The nodes that stand in a block, and the Layouts those blocks are of (layout.js). The numbers of a Layout are there
+  // for the runtime alone: no kernel reads them.
+  const placed = Object.keys(nodes).filter((id) => (used.has(id) || onPage().includes(id) || curves?.has(`${id}_ax`)) && NODES[nodes[id].type].params?.in?.blocks && nodes[id].params?.in);
+  const layouts = Object.keys(nodes).filter((id) => nodes[id].type === 'layout' && (placed.length && !nodes[id].bypass || used.has(id) || curves?.has(`${id}_b0x`)));
+  for (const id of layouts) for (const k of ['gap', 'pad', 'ratio', 'narrow', 'arrange', 'glide']) { look[`${id}_${k}`] = +param(id)(k); asleep.push(`${id}_${k}`); }
+
+  // words: what the numbers of a choice with keys stand for. limits: where a curve between two keys has to stay.
+  const tracks = {}, words = {}, limits = {};
+  const plain = (t) => { // colours as three numbers
+    const keys = Array.isArray(t) ? t : t.keys;
+    if (!keys.some((q) => /^#/.test(q.v))) return t;
+    const list = keys.map((q) => ({ ...q, v: typeof q.v === 'string' ? hex(q.v) : q.v }));
+    return Array.isArray(t) ? list : { ...t, keys: list };
+  };
+  for (const [id, n] of Object.entries(nodes)) if (!n.like) for (const [k, p] of Object.entries(paramsOf(n))) {
+    if (typeof p.v === 'number' && !p.choice && !p.asked && (p.min !== undefined || p.max !== undefined)) limits[`${id}_${k}`] = p.within ? { within: p.within.map((q) => nameOf(id, q)) } : n.limits?.[k] || { min: p.min, max: p.max }; // (the number of a subnet has limits of its own)
+    if (n.words?.[k]) words[`${id}_${k}`] = n.words[k];
+  }
+  for (const id of Object.keys(nodes)) if (!nodes[id].like) for (const k of Object.keys(nodes[id].keys || {})) {
+    const p = paramsOf(nodes[id])[k], track = trackOf(nodes[id], k) && liveTrack(nodes[id], k);
+    if (track && !isMuted(nodes[id], k) && keyable(p?.choice ? { ...p, steps: steps(NODES[nodes[id].type], k) } : p) && (p.dom ? onPage().includes(id) : `${id}_${k}` in look || curves?.has(`${id}_${k}`) || curves?.picks(`${id}_${k}`))) tracks[`${id}_${k}`] = Array.isArray(p.v) ? plain(track) : track;
+  }
+
+  // The Text nodes that take part become real text on the page. Their letters
+  // stay on top while their shape reaches the picture in place: through nodes
+  // that keep every place where it is. Behind a Blur or a Warp the picture
+  // shows what became of them, and sharp letters on top would hide just that.
+  const inPlace = new Set(), walked = new Set(); // (of a Render Type the same: its letters are real text as well, see type.js)
+  (function walk(id) {
+    const def = NODES[nodes[id]?.type];
+    if (!def || walked.has(id)) return;
+    walked.add(id);
+    if (onPage().includes(id)) { inPlace.add(id); return; }
+    if (def.type && !nodes[id].bypass) { inPlace.add(id); return; }
+    const bypassed = nodes[id].bypass && !def.sink;
+    if (!bypassed && !(def.sink || def.keeps || def.group === 'Adjust' || def.group === 'Combine')) return;
+    for (const w of graph.wires || []) if (w.to[0] === id && (!bypassed || w.to[1] === def.in?.[0]?.name)) walk(w.from[0]);
+  })(view || sink);
+  const design = onPage().map((id) => {
+    const params = {}, channel = texts.includes(id) ? texts.indexOf(id) : null;
+    for (const [k, p] of Object.entries(NODES[nodes[id].type].params)) if (!p.hidden) params[k] = nodes[id].params?.[k] ?? p.v;
+    if (glides(nodes[id])) params[STATE] = +(nodes[id].params?.[STATE] ?? 0);
+    return { id, channel, params, ...(wired.has(id + '.data') && !nodes[id].bypass ? { fed: lettered.includes(id) && param(id)('lay') === 'as lines' ? 'lines' : 'places' } : null), ...(nodes[id].says && !nodes[id].bypass ? { says: Object.keys(nodes[id].says), adds: !!nodes[id].says.row?.add } : null), inPlace: inPlace.has(id), grid: lettered.includes(id) ? grid(id) : null, typed: typed.includes(id), axed: typed.some((t) => t !== id && NODES[nodes[t].type].type && besideOf((wired.get(t + '.type') || wired.get(t + '.points'))[0]) === id) };
+  });
+  // What is on the way to the picture: only there a Render Type may put letters on the page.
+  const shown = new Set();
+  (function walk(id) { if (!nodes[id] || shown.has(id)) return; shown.add(id); for (const w of graph.wires || []) if (w.to[0] === id) walk(w.from[0]); })(view || sink);
+  const type = solvers.filter((id) => NODES[nodes[id].type].type && shown.has(id) && wired.has(id + '.points')).map((id) => {
+    const letters = param(id)('letters');
+    return { id, text: besideOf((wired.get(id + '.type') || wired.get(id + '.points'))[0]), grid: grid(id) + '_row', swaps: !!context(id).given(SWAP) || rowsTo((wired.get(id + '.type') || wired.get(id + '.points'))[0]).length > 0 || picks(context(id)), pivot: param(id)('pivot'),
+      ...(param(id)('vary') === 'off' ? {} : { vary: param(id)('vary'), ends: ['width0', 'width1'].map(param(id)) }),
+      html: param(id)('vary') === 'off' && (letters === 'always' || (letters !== 'never' && inPlace.has(id))), count: (o) => pointCount(id, 'points', o) };
+  });
+
+
+  // The sliders of a Text that differ between its states: index.js mixes them once per picture, unless they have keys of their own.
+  const mixes = {};
+  for (const id of onPage()) if (glides(nodes[id])) {
+    for (const k of differing(nodes[id])) { const p = NODES[nodes[id].type].params[k]; if (p) mixes[`${id}_${k}`] = { by: `${id}_${STATE}`, list: listOf(nodes[id], k), min: p.min, max: p.max }; }
+    const track = !isMuted(nodes[id], STATE) && trackOf(nodes[id], STATE) && liveTrack(nodes[id], STATE);
+    if (track) tracks[`${id}_${STATE}`] = track;
+    limits[`${id}_${STATE}`] = { min: 0, max: nodes[id].states.length - 1 };
+  }
+
+  // ------------------------------------------------------------- the load
+  // A guess of where the work is, from the text of the kernels (no timer, so
+  // it works on both backends and costs nothing while it runs). A node that
+  // asks its input N times makes the whole chain in front of it N times as
+  // heavy, until a node that holds its result (Cache, Blur, a solver) cuts the
+  // chain: that one reads a grid instead. For every function: how often it
+  // calls each function it needs (a call inside a loop counts once per round),
+  // and what it costs itself (lines, again times the rounds, a texture read
+  // costs more than a sum). From that, for every node: how many times per
+  // pixel it is worked out in each pass, times the pixels of that pass.
+  const LOOP = /\bfor\s*\(\s*(?:var|let)\s+(\w+)\s*:\s*i32\s*=\s*(-?\w+)\s*;\s*\1\s*(<=|<)\s*(-?\w+)/;
+  const LOOP_CONST = { PULSES: 2 };
+  const num = (t) => (/^-?\d+$/.test(t) ? +t : LOOP_CONST[t] ?? 4);
+  const shape = new Map(); // function -> { calls: Map(name -> times per call), own }
+  function analyse(name) {
+    if (shape.has(name)) return shape.get(name);
+    const rec = fns.get(name), calls = new Map();
+    let own = 1, depth = 0;
+    const loops = [];
+    for (const line of rec.text.split('\n').slice(1)) {
+      const m = line.match(LOOP);
+      let rounds = loops.reduce((a, l) => a * l.trips, 1);
+      const opens = (line.match(/\{/g) || []).length, closes = (line.match(/\}/g) || []).length;
+      if (m) {
+        const trips = Math.max(1, num(m[4]) - num(m[2]) + (m[3] === '<=' ? 1 : 0));
+        if (opens > closes) loops.push({ trips, depth: depth + opens - closes }); else rounds *= trips; // a loop on one line
+      }
+      if (/^\s*[{}]*\s*$/.test(line)) { depth += opens - closes; while (loops.length && depth < loops[loops.length - 1].depth) loops.pop(); continue; }
+      own += rounds * (/\b(g_\w+|\w+Raw|\w*[sS]ample\w*|bilinear\w*|textureLoad)\(|\btext\b|\bimage\b/.test(line) ? 1 : 0.25);
+      for (const dep of rec.deps) {
+        const n = line.split(dep + '(').length - 1;
+        if (n) calls.set(dep, (calls.get(dep) || 0) + n * rounds);
+      }
+      depth += opens - closes;
+      while (loops.length && depth < loops[loops.length - 1].depth) loops.pop();
+    }
+    const r = { calls, own };
+    shape.set(name, r);
+    return r;
+  }
+  const ids = Object.keys(nodes).sort((a, b) => b.length - a.length);
+  const ownerOf = (fn) => ids.find((id) => fn.startsWith(`n_${id}_`) || fn.startsWith(`h_${id}_`) || fn === `s_${id}`);
+  // How often each function is worked out for one pixel of a pass.
+  function evaluations(root) {
+    const order = [], seenFn = new Set();
+    (function walk(f) {
+      if (seenFn.has(f) || !fns.has(f)) return;
+      seenFn.add(f);
+      for (const d of analyse(f).calls.keys()) walk(d);
+      order.push(f);
+    })(root);
+    const times = new Map([[root, 1]]);
+    for (const f of order.reverse()) for (const [d, n] of analyse(f).calls) times.set(d, (times.get(d) || 0) + (times.get(f) || 0) * n);
+    return times;
+  }
+  // What runs lower than the best it can do, for these values: [{ node, what, asked, runs, why, message }]. Here only
+  // what the target (the quality) and a limit of every device do; what the backend and the device do comes from index.js.
+  const most = QUALITY.ultra, shadowed = new Set(), repeated = new Set();
+  const namedOf = (id) => nodes[id].like || nodes[id].owner || id;
+  for (const [f, rec] of fns) if (/\bU\.shadow\b/.test(rec.text)) { const id = ownerOf(f); if (id) shadowed.add(namedOf(id)); }
+  for (const id of used) if (nodes[id] && (NODES[nodes[id].type].state?.repeat || runs[id]?.some((p) => again.has(p)))) repeated.add(namedOf(id));
+  function lower(o) {
+    const list = [];
+    const target = (node, what, asked, runs, message) => { if (runs < asked) list.push({ node, what, asked, runs, why: 'target', message }); };
+    for (const id of shadowed) target(id, 'light steps', most.shadow, o.shadow, `Its light takes ${o.shadow} of the ${most.shadow} steps that the Render target takes.`);
+    for (const id of repeated) target(id, 'rounds', most.iters, o.iters, `It solves in ${o.iters} of the ${most.iters} rounds that the Render target takes.`);
+    for (const id of used) if (nodes[id]?.sharp) list.push({ node: namedOf(id), what: 'haze', asked: 'blurred', runs: 'sharp', why: 'limit',
+      message: `With four surfaces there is no texture left for haze, so what is seen through them stays sharp.` });
+    for (const u of graph.delays?.undone || []) list.push({ node: u.node, what: 'delay', asked: `${u.seconds} s`, runs: 'no delay', why: 'limit',
+      message: `A wire into it has a delay of ${u.seconds} s, but carries no number: points, curves, a camera or a lamp. It arrives without that delay.` });
+    for (const [id, out] of cuts) list.push({ node: namedOf(id), what: 'textures', asked: 'one kernel', runs: 'two kernels', why: 'limit',
+      message: `What comes together after it reads more than ${MOST_TEXTURES} textures, the most one kernel may read. So its "${out}" is kept as a picture of its own.` });
+    return list;
+  }
+
+  // The load for a quality: o = { cell, scale, iters, dpr, w, h }; units of one
+  // simple sum per pixel of the picture. Only the shares mean something.
+  // With o.view (what a Scenes has in view, see scenes.js) what does not run costs nothing.
+  // With times (what the video card took per pass, in ms per picture) the units are those ms: the time of a pass is
+  // shared out over the nodes in it by the same guess, because one kernel holds many nodes.
+  function load(o, times = null) {
+    const picture = (o.w * o.dpr * o.scale) * (o.h * o.dpr * o.scale), cells = (o.w / o.cell) * (o.h / o.cell);
+    const units = {}, done = new Set();
+    const add = (root, pixels, names = [root]) => {
+      if (times) { if (done.has(root)) return; done.add(root); } // a pass that runs more than once has one time, for all of them
+      const mine = {};
+      for (const [f, n] of evaluations(root)) {
+        const id = ownerOf(f), to = id && (nodes[id].like || nodes[id].owner || id);
+        if (id) mine[to] = (mine[to] || 0) + n * analyse(f).own * pixels;
+      }
+      const all = Object.values(mine).reduce((a, b) => a + b, 0), ms = times && names.reduce((a, n) => a + (times[n] || 0), 0);
+      if (times && !all) { if (sink && ms) units[sink] = (units[sink] || 0) + ms; return; } // a picture of nothing still has to be drawn
+      for (const [id, u] of Object.entries(mine)) units[id] = (units[id] || 0) + (times ? ms * u / all : u);
+    };
+    add('compose', picture, ['image']);
+    for (const id of solvers) {
+      const def = NODES[nodes[id].type];
+      if (o.view && !o.view.runs.has(id)) continue;
+      if (def.scenes) stepsOf(id).forEach((st, k) => { if (!o.view || o.view.show[id].some(([i]) => i === st.scene)) add(`h_${id}_${k}`, picture); });
+      else if (def.hold) stepsOf(id).forEach((st, k, all) => { if (unneeded[id]?.(k, o)) return; const fixed = (all[st.again] || st).size; if (fixed) return add(`h_${id}_${st.again ?? k}`, fixed[0] * fixed[1]); const sc = held.get(grid(id) + (st.to ? '_' + st.to : '')) || 1; add(`h_${id}_${st.again ?? k}`, sc === 'full' ? picture * (st.twice ? 4 : 1) : cells / (sc * sc)); });
+      else if (def.pool) add(`s_${id}`, POOL_W * POOL_H * partsOf(id).length * rounds(id), partsOf(id).map((k) => `s_${id}_${k}`));
+      else if (def.state.steps) passesOf(id).forEach((st, k) => add(`s_${id}_${k}`, st.size[0] * st.size[1] * (st.repeat ? partOf(st.repeat, o) : 1) * (def.state.turns ? rounds(id, o) : 1)));
+      else if (def.state.size) add(`s_${id}`, def.state.size[0] * def.state.size[1]);
+      else add(`s_${id}`, cells / (stateScale(id) ** 2) * (def.state.repeat ? o.iters : inRounds(id) ? roundsOf(id, o) : isBlock(id) ? rounds(id) : 1));
+    }
+    const total = Object.values(units).reduce((a, b) => a + b, 0) || 1;
+    return { nodes: units, total, ...(times ? { measured: true } : null) };
+  }
+
+  // ----------------------------------------------------------- the scenes
+  // What the runtime has to know to skip what nobody sees (scenes.js). Names in "needs": the nodes with a grid, and
+  // c:<node> for drawn curves, f:<node> for a film, t:<node> for a Text.
+  const scenes = scened ? (() => {
+    const isScenes = (id) => !!NODES[nodes[id]?.type]?.scenes;
+    const ofPass = (name, p = passes[name]) => { return [...p.units.filter((u) => solvers.includes(u)), ...(p.texts || []).map((id) => 't:' + id),
+      ...p.reads.flatMap((r) => (r.startsWith('sheet_') ? ['c:' + r.slice(6)] : r.startsWith('way_') ? ['c:' + r.slice(4)] : r.startsWith('film_') ? ['f:' + r.slice(5)] : r.startsWith('comp_') ? ['x:' + r.slice(5)] : /^(depth|seen|track)_/.test(r) && models.includes(r.slice(r.indexOf('_') + 1)) ? ['m:' + r.slice(r.indexOf('_') + 1)] : feeds.some((id) => grid(id) === r) ? ['c:' + feeds.find((id) => grid(id) === r)] : []))]; };
+    const passOf = (id, i) => { const k = stepsOf(id).findIndex((st) => st.scene === i); return k < 0 ? null : runs[id][k]; };
+    const edges = new Map(solvers.map((id) => [id, isScenes(id) ? null : [...new Set(runs[id].flatMap((p) => ofPass(p)))]]));
+    for (const id of models) edges.set('m:' + id, ofPass('feed_' + id));
+    // now: what every Scenes shows, or null for all it has.
+    const walk = (from, now) => { const got = new Set(); (function visit(list) { for (const x of list) if (!got.has(x)) { got.add(x);
+      if (isScenes(x)) visit(now ? now[x].flatMap((i) => { const p = passOf(x, i); return p ? ofPass(p) : []; }) : runs[x].flatMap((p) => ofPass(p))); else visit(edges.get(x) || []); } })(from); return got; };
+    // Always at work: the picture, what tells the page something, the numbers on "pick", and (for the small pictures
+    // of the studio) what is on the way to nothing.
+    const logs = solvers.filter((id) => nodes[id].type === 'scenepick' || nodes[id].type === 'cuelog' || nodes[id].type === 'spacelog');
+    const roots = [...ofPass('image'), ...events.map((e) => e.id), ...logs], all = walk(roots, null);
+    for (const id of [...order].reverse()) if (!all.has(id)) { roots.push(id); walk([id], null).forEach((x) => all.add(x)); }
+    const loose = [...sheets, ...feeds, ...followers].map((id) => 'c:' + id).filter((x) => !all.has(x));
+    // A Scenes that a Blend Space mixes: its points, their triangles, which scene each point gives its weight to (the
+    // scene with its name in "names", else the one with its number), and where the place of the plane comes from.
+    const spaceOf = (id) => {
+      const sp = nodes[id].spaceFrom, points = readPoints(param(sp.node)('points')).points, names = String(param(id)('names') || '').split(',').map((t) => t.trim().toLowerCase());
+      const log = sp.log && solvers.includes(sp.log) ? grid(sp.log) : null;
+      return { log, space: { node: sp.node, points, pieces: piecesOf(points), scene: points.map((p, j) => { const k = names.indexOf(p.name.toLowerCase()); return k >= 0 ? k : j; }), x: sp.node + '_x', y: sp.node + '_y' },
+        byHand: () => !log && !trackOf(nodes[sp.node], 'x') && !trackOf(nodes[sp.node], 'y') };
+    };
+    const list = [...order].reverse().filter(isScenes).map((id) => {
+      const st = stepsOf(id), get = param(id), from = nodes[id].pickFrom, key = from?.key || id + '_pick', animated = from ? !!trackOf(nodes[from.node], 'value') && !isMuted(nodes[from.node], 'value') : !!trackOf(nodes[id], 'pick') && !isMuted(nodes[id], 'pick');
+      return { id, grid: grid(id), count: Math.max(...st.map((s) => s.scene)) + 1, transition: get('transition'), pattern: wired.has(id + '.pattern'), each: get('cuts') === 'each', goesOn: Array.from({ length: 8 }, (_, i) => get('back' + i) === 'go on'),
+        from, log: nodes[id].pickLog && solvers.includes(nodes[id].pickLog) ? grid(nodes[id].pickLog) : null, byHand: () => !animated && key.length > 0, ...(nodes[id].spaceFrom ? spaceOf(id) : null) };
+    });
+    const closures = new Map();
+    return { list, texts: onPage(),
+      needs: (now, inspect = -1) => new Set([...walk([...roots, // (the wire that is looked at, too: only its part of the probe is drawn)
+        ...(probe?.list[inspect] ? ofPass('', kernel(output(...probe.list[inspect]))) : [])], now), ...loose]),
+      closure: (id, i) => { const k = id + ' ' + i, p = passOf(id, i); if (!closures.has(k)) closures.set(k, p ? [...walk(ofPass(p), null)] : []); return closures.get(k); },
+      memory: Object.fromEntries(solvers.filter((id) => !holds(id)).map((id) => [id, NODES[nodes[id].type].pool ? partsOf(id).map((k) => `${grid(id)}_${k}`) : [...new Set((passesOf(id) || [{}]).map((st) => gridOf(id, st)))]])) };
+  })() : null;
+
+  // A block of points that is not whole does nothing, and nothing in the picture says why: the points stay where they
+  // are born. Said on the node: a Begin without its End, an End without its Begin, and two that do not reach each other.
+  // (One that is bypassed is meant to do nothing. A half is said as soon as it is one, also while no wire leaves it.)
+  const halves = () => {
+    const said = new Map(), say = (id, text) => said.set(nodes[id].like || id, text), awake = (id) => nodes[id] && !nodes[id].bypass;
+    const reaches = (from, to) => { // back along the wires
+      const seen = new Set([from]);
+      for (const at of seen) for (const w of graph?.wires || []) if (w.to[0] === at && nodes[w.from[0]]) { if (w.from[0] === to) return true; seen.add(w.from[0]); }
+      return false;
+    };
+    for (const id of Object.keys(nodes)) {
+      const def = NODES[nodes[id]?.type], other = NODES[def?.pair]?.title;
+      if (!awake(id) || !other || !(def.pool || NODES[def.pair].pool)) continue;
+      if (def.begin) {
+        const end = nodes[id].block;
+        if (!NODES[nodes[end]?.type]?.end) say(id, `This ${def.title} has no ${other}, so its points do not move. Add a new ${def.title}: it comes with its ${other}, and use that pair instead.`);
+        else if (awake(end) && used.has(id) && !reaches(end, id)) say(id, `The points of this ${def.title} do not reach its ${other}, so they do not move. Wire them through the nodes of the block into the ${other}.`);
+      } else if (!Object.values(nodes).some((n) => n.block === id && NODES[n.type]?.begin)) say(id, `This ${def.title} has no ${other}, so it remembers nothing and its points do not move. Add a new ${def.title}: it comes with its ${other}, and use that pair instead.`);
+    }
+    return said.size ? [...said] : null;
+  };
+
+  return {
+    name: 'graph', graph: given, scenes,
+    halves: halves(),
+    // The numbers of the Texts that only the video card knows (says.js), and the Times whose clock on the wall is read (clocks.js).
+    says: sayLogs.length ? sayLogs.map((s) => ({ ...s, grid: grid(s.node) })) : null,
+    clocks: (() => { const get = (id, k) => String(param(id)(k)), out = Object.keys(nodes).filter((id) => nodes[id].type === 'time' && !nodes[id].twin && (`${id}_dayAt` in look || `${id}_leftAt` in look || curves?.has(`${id}_dayAt`))).map((id) => ({ id, moment: get(id, 'moment'), starts: get(id, 'starts') })); return out.length ? out : null; })(),
+    // The Directors: their states and cues, and where each input they read comes from (director.js).
+    directors: directors.length ? directors.map((id) => {
+      const get = param(id), states = statesOf(get('states')), { cues, wrong } = readCues(get('cues'), states), inputs = {};
+      for (const [name, i] of Object.entries(nodes[id].cueInputs)) inputs[name] = i.log ? { log: grid(i.log) } : { key: i.key };
+      return { id, states, count: states.length, start: Math.min(Math.max(0, Math.round(+get('start') || 0)), Math.max(0, states.length - 1)), cues, wrong,
+        inputs, reads: [...new Set(cues.flatMap((c) => [c.input, c.if?.input]).filter(Boolean))],
+        logs: Object.entries(inputs).filter(([, i]) => i.log).map(([name, i]) => ({ name, grid: i.log })) };
+    }) : null,
+    // The lines of a Blend Space that say no point (blendspace.js), for problems() in index.js.
+    spaces: (() => { const out = [...used].filter((id) => nodes[id].type === 'blendspace').map((id) => ({ id: nodes[id].like || id, wrong: readPoints(param(id)('points')).wrong })).filter((d) => d.wrong.length); return out.length ? out : null; })(),
+    // The Page In nodes: index.js fills their numbers with what the page gave.
+    inputs: [...used].filter((id) => nodes[id].type === 'pagein').map((id) => ({ id, key: id + '_name', name: String(nodes[id].params?.name ?? NODES.pagein.params.name.v) })),
+    // What stands in a block of a Layout: index.js works the blocks out (layout.js).
+    areas: layouts.length || placed.length ? { layouts: layouts.map((id) => ({ id, rows: String(param(id)('rows')), tall: String(param(id)('tall')), choose: param(id)('choose'), blocks: used.has(id) || curves?.has(`${id}_b0x`) ? blockList(param(id)('rows'), param(id)('tall')) : null, flip: nodes[id].flip ? nodes[id].flip + '_now' : null })),
+      placed: placed.map((id) => ({ id, say: nodes[id].like || nodes[id].owner || id, key: nameOf(id, ''), in: String(nodes[id].params.in), text: onPage().includes(id) })) } : null,
+    fields: design.some((t) => String(t.params.field || '').trim()),
+    attach: design.length ? () => createDesign(design) : null,
+    // The picture an Image node shows: index.js loads it and tells the kernel its size.
+    image: images.length ? { id: images[0], src: nodes[images[0]].params?.src || '' } : null,
+    atlas, probe, watch, load, events,
+    // The node a kernel function was made for (of a version of a node, see choices.js: that node itself).
+    nodeOf: (fn) => { const id = ownerOf(fn) || ids.find((x) => fn.startsWith(`s_${x}_`)); return id ? nodes[id].like || nodes[id].owner || id : null; },
+    curves, curvesFor, // curvesFor: another one of the same, for an instance of a comp (instances.js)
+    // The Output as an SVG file: vector() throws when more than curves has a part in it, else it gives the writer.
+    vector() {
+      const layers = layersOf(graph, sink, NODES);
+      return (opt, view, background) => svgText(layers, { view, background, shapesOf: (id) => curves?.shapes(id) || [], amountOf: (id) => opt[id + '_amount'] });
+    },
+    sheets: [...sheets.map((id) => 'sheet_' + id), ...films.map((id) => 'film_' + id), ...typed.map((id) => 'type_' + id), ...comps.map((id) => 'comp_' + id)],
+    // The Comp nodes, for instances.js: which comp each one shows, and the node as it is in the graph (its values for what that comp puts outside).
+    comps: comps.map((id) => ({ id, texture: 'comp_' + id, comp: String(nodes[id].params?.comp ?? ''), memory: String(nodes[id].params?.memory ?? NODES.comp.params.memory.v), node: nodes[id], place: nodes[id].params?.in ? { fit: param(id)('fit'), pin: param(id)('pin') } : null })),
+    // The Render Types that may put their letters on the page as real text (type.js).
+    type, alphabet: [...alphabets.values()].flatMap((a) => a.list),
+    // The Point Blends whose letters become others: the table, and the Text those are of.
+    becomes: becomes.map(([id, to]) => ({ grid: 'become_' + id, to })),
+    // The Point Walks: which two Texts, and the rules that are words (the others are sliders).
+    walks: walks.map((id) => ({ id, grid: 'walk_' + id, from: besideOf(wired.get(id + '.points')[0]), to: besideOf(wired.get(id + '.target')[0]), walls: wallsOf(id), ...Object.fromEntries(['order', 'first', 'match', 'shape'].map((k) => [k, param(id)(k)])), become: param(id)('letters') === BECOME })),
+    // The Grid Routes: what is known of their points, and how many there are.
+    routes: routes.map((id) => ({ id, ends: Object.fromEntries(NODES[nodes[id].type].asks.filter((k) => wired.has(id + '.' + k)).map((k) => [k, { from: knownOf(...wired.get(id + '.' + k)), count: (o) => pointCount(id, k, o) }])) })),
+    // The Point Sorts and Point Matches: their rules, what is known of their points and how many there are.
+    orders: orders.map((id) => {
+      const def = NODES[nodes[id].type], [side] = def.needs(param(id)), from = wired.get(id + '.points'), who = def.rowsFrom && wired.get(id + '.' + def.rowsFrom);
+      return { id, grid: 'order_' + id, match: !!def.rowsFrom, knows: !!side, from: from ? knownOf(...from) : null, who: who ? knownOf(...who) : null, // (one behind it may ask where they are)
+        rules: Object.fromEntries(Object.keys(def.params).filter((k) => typeof def.params[k].v === 'string').map((k) => [k, String(param(id)(k)).trim()])), sliders: Object.keys(def.params).filter((k) => typeof def.params[k].v === 'number'),
+        count: (o) => pointCount(id, 'points', o), many: (o) => pointCount(id, def.rowsFrom, o) };
+    }),
+    // The sound files and the columns of their Bands, for core/audio.js.
+    audio: audios.length ? { grid: 'audio', width: AUDIO_W, rows: AUDIO_ROWS, columns: columns.map((c) => ({ ...c, ...(c.type === 'sections' ? { cuts: String(nodes[c.id].params?.cuts ?? NODES.sections.params.cuts.v) } : null) })),
+      spectra: spectra.length ? { grid: 'spectrum', rows: SPECTRUM_ROWS, ring: SPECTRUM_RING, readers: spectra.map((x) => ({ ...x })) } : null,
+      inputs: audios.map((id) => { const v = (k) => String(nodes[id].params?.[k] ?? NODES.audioin.params[k].v); return { id, src: v('src'), end: v('end'), hear: v('hear'), from: v('from') }; }) } : null,
+    // The films and cameras, for core/films.js.
+    films: films.map((id) => {
+      const def = NODES[nodes[id].type], v = (k) => String(nodes[id].params?.[k] ?? def.params[k].v);
+      return def.film === 'camera' ? { id, texture: 'film_' + id, kind: 'camera', facing: v('facing'), size: parseInt(v('size'), 10) }
+        : { id, texture: 'film_' + id, kind: 'film', src: v('src'), end: v('end') };
+    }),
+    // The nodes with a model, for core/depths.js and core/trackers.js: those that look at what another one made come after it.
+    // moves: is the picture another one at every step? live: is there a camera in it, that nobody can play again?
+    // films: the Film In nodes in it, when those (and keys) are all that moves in it; its depths are then kept (core/depthstore.js).
+    ...(() => { const all = models.map((id) => {
+      const v = param(id), seen = new Set(), at = [wired.get(id + '.source')?.[0]].filter(Boolean);
+      for (const x of at) if (!seen.has(x)) { seen.add(x); for (const i of (graph.wires || [])) if (i.to[0] === x) at.push(i.from[0]); }
+      const defs = [...seen].map((x) => NODES[nodes[x].type]);
+      const runsOn = (x) => { const d = NODES[nodes[x].type]; return !!(d.state || d.pool || d.model || d.film === 'camera' || (typeof d.moves === 'string' ? +nodes[x].params?.[d.moves] || wired.has(x + '.' + PORT + d.moves) : d.moves)); };
+      const tracks = NODES[nodes[id].type].tracks, side = trackSide(id);
+      const own = tracks ? { tracks, side, many: +v('many'), gives: v('points'), order: v('order'), swap: v('swap') === 'on', expression: tracks === 'face' ? v('expression') : '', grid: 'track_' + id }
+        : { films: [...seen].some(runsOn) ? [] : [...seen].filter((x) => films.includes(x)), quality: v('quality'), weights: v('weights'), range: v('range'), grid: 'depth_' + id, seen: held.has('seen_' + id) ? 'seen_' + id : null };
+      return { id, behind: [...seen].filter((x) => models.includes(x)).length, ...own, feed: 'feed_' + id,
+        wired: seen.size > 0, live: defs.some((d) => d.film === 'camera'), moves: defs.some((d) => (d.moves && typeof d.moves !== 'string') || d.state || d.pool || d.film || d.model) ||
+          [...seen].some((x) => { const k = NODES[nodes[x].type].moves; return typeof k === 'string' && (!!+nodes[x].params?.[k] || wired.has(x + '.' + PORT + k)); }) || [...seen].some((x) => Object.keys(nodes[x].keys || {}).length > 0) };
+    }).sort((a, b) => a.behind - b.behind); return { models: all.filter((x) => !x.tracks), trackers: all.filter((x) => x.tracks) }; })(),
+    // Nodes that have to know how many points come in while they run: index.js fills their number "n".
+    counted: [...used].filter((id) => NODES[nodes[id].type].counts || (perPoint(id) && `${id}_n` in look)).map((id) => ({ key: id + '_n', count: (o) => pointCount(id, NODES[nodes[id].type].counts || pointsIn(id), o) }))
+      .concat([...used].flatMap((id) => { // … and of how many words or lines those letters are
+        const of = NODES[nodes[id].type].groupOf?.(param(id)), from = of && wired.get(id + '.' + pointsIn(id)), text = from && besideOf(from[0]);
+        return text ? [{ key: id + '_m', count: (o) => o[`${text}_${of}s`] || 1 }] : [];
+      }))
+      .concat([...used].filter((id) => NODES[nodes[id].type].follows && !nodes[id].bypass && follows(id)).map((id) => ({ key: id + '_count', count: (o) => Math.max(1, countOf(id, o, new Set())) })))
+      .concat(solvers.filter(inRounds).map((id) => ({ key: id + '_n', count: (o) => roundsOf(id, o) }))),
+    // The Block Ends that take part: index.js tells each one its first step.
+    blocks,
+    // The grids with memory, and what has to stay the same for a grid to be
+    // kept when the graph is built again (see "keep" in index.js).
+    memory: Object.fromEntries(solvers.filter((id) => !holds(id) && !ofLight(id)).flatMap((id) => (NODES[nodes[id].type].pool
+      // The extra rows as well, and which ones there are: a block that starts to keep the home of its points begins again.
+      ? partsOf(id).map((k) => [`${grid(id)}_${k}`, { node: id, kind: nodes[id].type + '/pool' + partsOf(id).slice(4).join('') }])
+      : passesOf(id) ? passesOf(id).map((st) => [gridOf(id, st), { node: id, kind: [nodes[id].type, ...st.size].join('/') }])
+      : [[grid(id), { node: id, kind: [nodes[id].type, statePrec(id), types.out(id, Object.keys(NODES[nodes[id].type].out)[0]).type, stateScale(id)].join('/') }]]))),
+    // What may be mixed with how it was one step ago, for the pictures in between two steps (between() in
+    // index.js). life: the rows that say whether a point is still the same one (its age, and its life).
+    blends: solvers.filter((id) => !holds(id)).flatMap((id) => (NODES[nodes[id].type].pool
+      ? partsOf(id).map((k) => ({ grid: `${grid(id)}_${k}`, life: [`${grid(id)}_0`, `${grid(id)}_1`] }))
+      : NODES[nodes[id].type].state.blends ? [{ grid: grid(id), ...(NODES[nodes[id].type].state.turns ? { life: [grid(id), grid(id)] } : {}) }] : [])),
+    // Points Begins with a rate: index.js counts how many points were due so far (a number no kernel can keep).
+    emitters: blocks.filter((e) => NODES[nodes[e].type].pool && bornOf(e).rate).map((e) => ({ end: e, begin: bornOf(e).begin })),
+    ...(graph.delays ? { delays: graph.delays } : null),
+    // The grids that only hold a result: worked out again with every picture, so they can be given back in between (instances.js).
+    holds: [...held.keys()],
+    lower, cuts: cuts.map(([id, out]) => ({ node: namedOf(id), out })), // where a kernel had to be cut in two
+    quality: QUALITY, look, px, late, asleep, tracks, words, limits, mixes,
+    // The tracks the kernels read from the table: the name of the slider -> its place.
+    tables: Object.fromEntries([...tables].map(([id, at]) => [`${id}_${NODES[nodes[id].type].table}`, at])),
+    duration: +graph.duration || DURATION, loop: !!graph.loop,
+    particles: false,
+    settle: 120,
+    sharpText: solvers.some((id) => nodes[id].type === 'monosdf' && nodes[id].params?.edge === 'smooth') ? 3 : 1, // texels per CSS pixel that a render draws the letters at, at least
+    // With a memory of light: how many pictures a paused graph draws again before its light has settled (lightmemory.js).
+    refines: solvers.some(ofLight) ? SETTLED : Math.max(0, ...Object.keys(nodes).filter((id) => !nodes[id].bypass).map((id) => NODES[nodes[id].type]?.refines?.(nodes[id].params || {}) || 0)), // (a Volume Render that settles asks for some too)
+    state: Object.keys(grids).filter((g) => !extras.has(g)), // the determinism check reads all of them
+    types: (id, out) => types.out(id, out),
+    grids, passes,
+    // views: with a Scenes, what is in view at every step (scenes.js).
+    // feed: only the picture a model is going to look at, and every held result in front of it.
+    plan({ steps, present, o, inspect = -1, views = null, feed = null }) {
+      const run = [];
+      // The next sets of small pictures: everything they read is there already, made for the first.
+      if (atlas && atlas.passes.indexOf(present) > 0) return [{ pass: present }];
+      const at = (s) => views && views[Math.min(s, views.length - 1)], off = (id, s) => views && !at(s).runs.has(id);
+      const go = (id, slot) => {
+        if (NODES[nodes[id].type].scenes) { // each scene in view into a picture of its own
+          const st = stepsOf(id);
+          for (const [i, to] of views ? at(slot).show[id] : [[0, grid(id)]]) { const k = st.findIndex((x) => x.scene === i); run.push(k < 0 ? { clear: to } : { pass: runs[id][k], slot, to }); }
+          return;
+        }
+        for (const [k, pass] of runs[id].entries()) if (!unneeded[id]?.(k, o)) run.push({ pass, slot, repeat: shares.has(pass) ? partOf(shares.get(pass), o) : NODES[nodes[id].type].state?.repeat || again.has(pass) ? o.iters : inRounds(id) ? roundsOf(id, o) : 1, ...(counts[pass] ? { count: counts[pass](o) } : {}) });
+      };
+      if (views && !steps) for (const g of at(0).clear) run.push({ clear: g });
+      if (feed) {
+        const asks = new Set(); (function walk(list) { for (const x of list) if (!asks.has(x)) { asks.add(x); walk(reads[x] || []); } })(passes[feed].units);
+        for (const id of order) if (asks.has(id) && holds(id) && !off(id, 0)) go(id, 0);
+        return [...run, { pass: feed }];
+      }
+      for (let s = 0; s < steps; s++) { if (views) for (const g of at(s).clear) run.push({ clear: g }); for (const id of order) if (stepped.has(id) && !off(id, s)) {
+        go(id, s);
+        // A block that runs more than once per step: again, with what lies inside it.
+        if (NODES[nodes[id].type].state?.turns) for (let k = rounds(id, o); k > 1; k--) go(id, s); // a node that takes small steps of its own
+        if (isBlock(id)) for (let k = rounds(id, o); k > 1; k--) { for (const i of inside[id]) go(i, s); go(id, s); }
+      } }
+      if (present) {
+        // Before a picture: every held result that the steps did not just make.
+        for (const id of order) if ((holds(id) ? !stepped.has(id) || !steps : ofLight(id) && !steps) && !off(id, steps)) go(id, Math.max(steps - 1, 0));
+        if (probe && inspect >= 0) run.push({ pass: probe.passOf(inspect) });
+        for (const w of watch?.grids || []) run.push({ pass: w.grid });
+        run.push({ pass: present === 'atlas' && atlas ? 'atlas' : 'image' });
+      }
+      return run;
+    },
+  };
+}

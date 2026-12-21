@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bbops live in a part of a page</title>
+<link rel="icon" href="data:,">
+<style>
+  html { background: #0b0c10; color: #d8dae2; font: 18px/1.6 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 8vh 24px 40vh; }
+  h1 { font-size: 40px; line-height: 1.1; }
+  /* The element bbops live runs in: its size is the canvas. Drag its corner. */
+  #stage { width: 100%; height: 420px; margin: 40px 0; border: 1px solid #2b2e3a; border-radius: 12px; overflow: hidden; resize: both; }
+</style>
+</head>
+<body>
+<main>
+  <h1>An ordinary article, with one living part</h1>
+  <p>The page around it stays a page: it scrolls, it can be selected, it loads as it always did. Only the part below is a canvas. Drag its lower right corner: the blocks set themselves out again, and the note is always as high as its text.</p>
+  <div id="stage"></div>
+  <p>The smoke rises under the note and flows out along its sides. Move the pointer through it to stir. Scroll it out of view and it stands still; back in view it goes on where it was.</p>
+</main>
+<script type="module">
+  import { mount } from '../src/index.js';
+  const w = (a, out, b, into) => ({ from: [a, out], to: [b, into] });
+  await mount({ into: '#stage', graph: {
+    format: 2,
+    nodes: {
+      la: { type: 'layout', params: { rows: 'column\n  note hug\n  air 1', gap: 3, pad: 8, block: 'note' } },
+      te: { type: 'text', params: { text: 'This note is as high as its words need. Make the part narrower and it grows, and the smoke gets less room.', in: 'note', size: 6.5, weight: 600, width: 100, align: 'left', pin: 'left' } },
+      so: { type: 'shape', params: { shape: 'box', x: 50, y: 99, width: 240, height: 10, edge: 60 } },
+      sm: { type: 'smoke', params: { rise: 220, fade: 9 } },
+      co: { type: 'rampgen', params: { low: [0.16, 0.22, 0.5], high: [0.95, 0.5, 0.25] } },
+      ma: { type: 'math', params: { op: 'multiply' } }, bl: { type: 'blend' }, ou: { type: 'output' },
+    },
+    wires: [w('so', 'out', 'sm', 'source'), w('la', 'mask', 'sm', 'walls'), w('sm', 'smoke', 'ma', 'a'), w('co', 'out', 'ma', 'b'), w('ma', 'out', 'bl', 'a'), w('te', 'out', 'bl', 'b'), w('bl', 'out', 'ou', 'source')],
+  } });
+</script>
+</body>
+</html>

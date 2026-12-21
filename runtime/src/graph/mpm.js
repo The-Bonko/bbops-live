@@ -1,0 +1,256 @@
+// bbops live — Fluid 3D: water that moves in space, out of points (the material point method, MLS-MPM).
+//
+// The points carry the fluid: where it is, how fast it goes and how it turns. In every small step they give all that to
+// the cells of a box, the cells work out how the fluid pushes and where a wall is, and the points take their new speed
+// from the cells. Nobody looks for neighbours, so the work grows with the points and not with how close they are.
+//
+// One step, as passes over grids of the node (a row of a grid of points is a point, the rest is an atlas of slices):
+//   g   scatter   in every cell: x how many points, yzw their speed, with how it turns around them
+//   r   points    x: how many points there are per cell, where this point is
+//   m   1 x 1     x: the same for the fluid at rest, measured once, from the points as the source gave them
+//   f   scatter   xyz: what pressure and viscosity do to the speed of every cell
+//   u   cells     xyz: the speed, with gravity and walls; w: how far the wall is, in cells and 100 added
+//   cx cy cz      points: how the speed along each axis changes around the point, per second
+//   v   points    xyz: the speed; w: how much the point is pushed together, 1 at rest
+//   ''  points    xyz: the place, w: 1 for a point that takes part
+// The pressure comes from how much every point was pushed together since the start, put right with how many points there
+// are (STEPS.speed). Places are in cells of the canvas, speeds in CSS pixels per second.
+
+import { UNIT, boxOf } from './box.js';
+
+// The rows of its points, in a square of grids: 256 across as a pool of points (compile.js), or wider for more points.
+// Point i is at texel (i mod w, i div w).
+export const FLUID_POINTS = { 65536: 256, 262144: 512, 1048576: 1024 };
+const rowsOf = (c) => { const w = FLUID_POINTS[c.choice('points')] || 256; return { w, rows: w * w }; };
+const SLOW = 100;                 // pixels per second: water that is slower than this comes to rest
+const FAST = '0.8';               // of a cell, how far a push may travel in one small step
+const row = (i, r) => `vec2i(i32(${i} % ${r.w}u), i32(${i} / ${r.w}u))`;
+
+// Which 27 cells a point adds to and how much each gets (a quadratic B-spline): together always exactly its whole, and
+// smooth while it moves. Number k of the 27 gives "near" (0 to 2 each way), the cell "at" and its share "w".
+export const shareOf = (a) => `  let u: vec3f = (q.pos - lo) / size * ${a.n}.0 - 0.5;
+  let first: vec3f = floor(u - 0.5);
+  let near: vec3i = vec3i(i32(k % 3u), i32((k / 3u) % 3u), i32(k / 9u));
+  let at: vec3i = vec3i(first) + near;
+  let off: vec3f = abs(u - vec3f(at));
+  let wide: vec3f = max(1.5 - off, vec3f(0.0));
+  let tight: vec3f = max(0.5 - off, vec3f(0.0));
+  let share: vec3f = 0.5 * wide * wide - 1.5 * tight * tight;
+  let w: f32 = share.x * share.y * share.z;
+  let inside: bool = min(at.x, min(at.y, at.z)) >= 0 && max(at.x, max(at.y, at.z)) < ${a.n};
+`;
+export const tileAt = (a) => `vec2i(at.z % ${a.cols} * ${a.n} + at.x, at.z / ${a.cols} * ${a.n} + at.y)`;
+
+const dtOf = (c) => `  let dt: f32 = U.dt * ${c.u('speed')} / max(floor(${c.u('substeps')} + 0.5), 1.0);\n`;
+// h: a cell in pixels, along each axis.
+const boxLines = (c, a) => `${boxOf(c)}  let h: vec3f = size * U.cell / ${a.n}.0;\n`;
+
+// The point of a row with all it carries: nrm, home and col.xyz hold how the speed along x, y and z changes around it.
+const pointRow = (c, more = '') => {
+  const g = c.grid, r = rowsOf(c);
+  for (const k of ['', '_v', '_cx', '_cy', '_cz']) c.read(g + k);
+  return `  let t: vec2i = ${row('i', r)};
+  let p0: vec4f = ${g}Raw(t);
+  var q: Point = mkPoint(p0.xyz, 0.0, ${g}_vRaw(t).xyz, 0.0, vec4f(${g}_czRaw(t).xyz, 0.0), select(0.0, 1.0, p0.w > 0.5 && i < ${r.rows}u), 0.0, 0.0, 0.0);
+  q.nrm = ${g}_cxRaw(t).xyz;
+  q.home = ${g}_cyRaw(t).xyz;
+${more}  return q;`;
+};
+const put = (a, value) => `  var s: Splat;
+  s.pos = vec4f(vec2f(${tileAt(a)}), select(0.0, 1.0, inside && q.size > 0.5), 0.0);
+  s.col = ${value};
+  s.fw = 0.0;
+  return s;`;
+
+const gatherHead = (c, a) => {
+  const g = c.grid; c.read(g); c.read(g + '_u');
+  return `${boxLines(c, a)}  let mine: vec4f = ${g}Raw(c);
+  if (mine.w < 0.5) { return vec4f(0.0); }
+  var q: Point = mkPoint(mine.xyz, 0.0, vec3f(0.0), 0.0, vec4f(0.0), 1.0, 0.0, 0.0, 0.0);
+  var sum: vec3f = vec3f(0.0);
+  for (var j: i32 = 0; j < 27; j++) {
+    let k: u32 = u32(j);
+${shareOf(a).replace(/^ {2}/gm, '    ')}    if (inside) {
+      let v: vec3f = ${g}_uRaw(${tileAt(a)}).xyz;
+`;
+};
+// How the speed along one axis changes around a point.
+const turnOf = (axis) => (c, a) => `${gatherHead(c, a)}      sum = sum + w * v.${axis} * (vec3f(at) - u) * 4.0 / h;
+    }
+  }
+  return vec4f(sum, 0.0);`;
+
+const STEPS = {
+  many: (c, a) => {
+    const g = c.grid; c.read(g); c.read(g + '_g');
+    return `${boxLines(c, a)}  let mine: vec4f = ${g}Raw(c);
+  if (mine.w < 0.5) { return vec4f(0.0); }
+  var q: Point = mkPoint(mine.xyz, 0.0, vec3f(0.0), 0.0, vec4f(0.0), 1.0, 0.0, 0.0, 0.0);
+  var sum: f32 = 0.0;
+  for (var j: i32 = 0; j < 27; j++) {
+    let k: u32 = u32(j);
+${shareOf(a).replace(/^ {2}/gm, '    ')}    if (inside) { sum = sum + w * ${g}_gRaw(${tileAt(a)}).x; }
+  }
+  return vec4f(sum, 0.0, 0.0, 0.0);`;
+  },
+  rest: (c) => {
+    const g = c.grid, r = rowsOf(c); c.read(g + '_r'); c.read(g + '_m');
+    return `  let last: vec4f = ${g}_mRaw(c);
+  if (last.x > 0.0) { return last; }
+  // Of 4096 points spread over the rows. One deep in the fluid counts more than one at its edge, where part of the
+  // cells around it is empty.
+  var sum: f32 = 0.0;
+  var all: f32 = 0.0;
+  let many: u32 = min(${c.many('source')}, ${r.rows}u);
+  let take: u32 = min(many, 4096u);
+  for (var j: i32 = 0; j < i32(take); j++) {
+    let i: u32 = u32(j) * many / take;
+    let x: f32 = ${g}_rRaw(${row('i', r)}).x;
+    sum = sum + x * x;
+    all = all + x;
+  }
+  return vec4f(select(0.0, sum / max(all, 0.000001), all > 0.0), 0.0, 0.0, 0.0);`;
+  },
+  cells: (c, a) => {
+    const g = c.grid, walls = c.wired('world'), sdf = walls && c.vol('world'); for (const k of ['_g', '_f', '_u']) c.read(g + k);
+    return `  let tile: vec2i = c / ${a.n};
+  let cell: vec3i = vec3i(c - tile * ${a.n}, tile.y * ${a.cols} + tile.x);
+${boxLines(c, a)}${dtOf(c)}  let last: vec4f = ${g}_uRaw(c);
+  if (dt <= 0.0 || cell.z >= ${a.n}) { return last; }
+  let m: vec4f = ${g}_gRaw(c);
+${walls ? `  let at: vec3f = lo + (vec3f(cell) + 0.5) / ${a.n}.0 * size;
+  let wide: f32 = length(size) * 0.57735 / ${a.n}.0;
+  let wall: f32 = clamp(${sdf}(at).x / wide, -90.0, 90.0);
+` : '  let wall: f32 = 0.0;\n'}  if (m.x < 0.00001) { return vec4f(0.0, 0.0, 0.0, wall + 100.0); }
+  var v: vec3f = (m.yzw + ${g}_fRaw(c).xyz) / m.x + vec3f(0.0, ${c.u('gravity')} * U.cell * dt, 0.0);
+  // Slow water comes to rest; fast water does not notice.
+  v = v * exp(-dt * ${c.u('calm')} * max(1.0 - length(v) / ${SLOW}.0, 0.0));
+  v = clamp(v, -0.9 * h / dt, 0.9 * h / dt); // never further than a cell in one step
+${walls ? `  if (wall < 0.5) {
+    let e: vec2f = vec2f(0.5, -0.5);
+    var n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(at + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(at + vec3f(e.y, e.y, e.x)).x
+      + vec3f(e.y, e.x, e.y) * ${sdf}(at + vec3f(e.y, e.x, e.y)).x + vec3f(e.x, e.x, e.x) * ${sdf}(at + vec3f(e.x, e.x, e.x)).x;
+    n = n / max(length(n), 0.000001);
+    // How fast the wall comes this way: from how far it was a small step ago.
+    let came: f32 = (last.w - 100.0 - wall) * wide * U.cell;
+    let way: f32 = select(clamp(came / dt, -0.9 * h.y / dt, 0.9 * h.y / dt), 0.0, last.w < 1.0 || abs(last.w - 100.0) > 89.0 || abs(wall) > 89.0);
+    v = v + n * max(way - dot(v, n), 0.0);
+  }
+` : ''}  // The sides of the box.
+  let low: vec3f = vec3f(min(cell, vec3i(2)));
+  let high: vec3f = vec3f(min(vec3i(${a.n - 1}) - cell, vec3i(2)));
+  if (low.x < 1.5) { v.x = max(v.x, 0.0); }
+  if (low.y < 1.5) { v.y = max(v.y, 0.0); }
+  if (low.z < 1.5) { v.z = max(v.z, 0.0); }
+  if (high.x < 1.5) { v.x = min(v.x, 0.0); }
+  if (high.y < 1.5) { v.y = min(v.y, 0.0); }
+  if (high.z < 1.5) { v.z = min(v.z, 0.0); }
+  return vec4f(v, wall + 100.0);`;
+  },
+  speed: (c, a) => { const g = c.grid, src = c.pts('source'); for (const k of ['_v', '_r', '_m']) c.read(g + k); return `  let i: u32 = u32(c.y * ${rowsOf(c).w} + c.x);
+  if (${g}Raw(c).w < 0.5) {
+    if (i >= ${c.many('source')}) { return vec4f(0.0, 0.0, 0.0, 1.0); }
+    return vec4f(${src}(i).vel, 1.0); // it starts with the speed its source gave it
+  }
+  var apart: f32 = 0.0;
+${dtOf(c)}${gatherHead(c, a)}      sum = sum + w * v;
+      apart = apart + w * dot(v, (vec3f(at) - u) * 4.0 / h);
+    }
+  }
+  if (dt <= 0.0) { return ${g}_vRaw(c); }
+  // Squeezed by the way the speed changes around it, and then a little towards how many points there really are: fast
+  // while it moves, so it keeps its volume, and hardly while it is still, because the count is uneven and that would
+  // stir still water for ever.
+  let x: f32 = ${g}_vRaw(c).w * exp(-clamp(apart * dt, -0.2, 0.2));
+  let real: f32 = ${g}_rRaw(c).x / max(${g}_mRaw(vec2i(0)).x, 0.000001) * ${c.u('room')};
+  return vec4f(sum, clamp(mix(x, real, 1.0 - exp(-dt * max(8.0 * min(dot(sum, sum) / ${SLOW * SLOW}.0, 1.0), 0.1 * smoothstep(0.1, 0.5, abs(real - x))))), 1.0 - 0.5 * clamp(${c.u('cohesion')}, 0.0, 1.0), 1.6));`; },
+  place: (c, a) => {
+    const g = c.grid, src = c.pts('source'), walls = c.wired('world'), sdf = walls && c.vol('world'); c.read(g); c.read(g + '_v');
+    return `  let i: u32 = u32(c.y * ${rowsOf(c).w} + c.x);
+${boxOf(c)}${dtOf(c)}  let edge: vec3f = size * 1.01 / ${a.n}.0;
+  let last: vec4f = ${g}Raw(c);
+  if (i >= ${c.many('source')}) { return vec4f(0.0); }
+  if (last.w < 0.5) {
+    let s: Point = ${src}(i);
+    if (s.size <= 0.0 || s.age < 0.0) { return vec4f(0.0); }
+    return vec4f(clamp(s.pos, lo + edge, lo + size - edge), 1.0);
+  }
+  var at: vec3f = last.xyz + ${g}_vRaw(c).xyz / U.cell * dt;
+${walls ? `  let deep: f32 = ${sdf}(at).x;
+  if (deep < 0.0) {
+    let e: vec2f = vec2f(0.5, -0.5);
+    var n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(at + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(at + vec3f(e.y, e.y, e.x)).x
+      + vec3f(e.y, e.x, e.y) * ${sdf}(at + vec3f(e.y, e.x, e.y)).x + vec3f(e.x, e.x, e.x) * ${sdf}(at + vec3f(e.x, e.x, e.x)).x;
+    at = at - n / max(length(n), 0.000001) * deep;
+  }
+` : ''}  return vec4f(clamp(at, lo + edge, lo + size - edge), 1.0);`;
+  },
+};
+
+// What a point does to the speed of the cells around it. Pressure: 0 at rest, more than in proportion when it is pushed
+// together, and where the fluid is pulled apart only as much as "cohesion" says. Viscosity: neighbours share their speed.
+const pushOf = (c, a) => `${boxLines(c, a)}${dtOf(c)}${shareOf(a)}  let g: vec3f = (vec3f(at) - u) * 4.0 / h;
+  let least: f32 = min(h.x, min(h.y, h.z));
+  let pace: f32 = ${FAST} * least / max(dt, 0.00001) * clamp(${c.u('stiff')}, 0.0, 1.0); // how fast a push travels
+  let x: f32 = q.a;
+  var press: f32 = (x * x * x - 1.0) / (3.0 * x);
+  press = select(press * clamp(${c.u('cohesion')}, 0.0, 1.0) * 0.2, press, press > 0.0);
+  let thick: f32 = min(max(${c.u('viscosity')}, 0.0) * 100.0, 0.1 * least * least / max(dt, 0.00001));
+  let vx: vec3f = q.nrm + vec3f(q.nrm.x, q.home.x, q.col.x);
+  let vy: vec3f = q.home + vec3f(q.nrm.y, q.home.y, q.col.y);
+  let vz: vec3f = q.col.xyz + vec3f(q.nrm.z, q.home.z, q.col.z);
+  let push: vec3f = (pace * pace * press * g - thick * vec3f(dot(vx, g), dot(vy, g), dot(vz, g))) * dt * w;
+${put(a, 'vec4f(push, 0.0)')}`;
+
+export const fluid3dNode = ({ atlasOf, RES, BOX }) => ({
+  moves: true,
+  group: 'Points', title: 'Fluid 3D', also: ['3D Fluid', 'Water', 'Liquid', 'MPM', 'FLIP', 'Fluid solver', 'Simulation', 'Splash', 'Simulate'],
+  help: 'Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest. The points of "source" (a Point Pattern on "ball" or "random 3d") are the water as it starts. ' +
+    'Wire a Fluid Surface behind it to see it as one liquid, or Render Points to see the points. It stays inside a box (the tab Box), and solid shapes go into "world". It wants about four points or more for every cell the water fills: with fewer points choose a lower "resolution".',
+  in: [{ name: 'source', type: 'points', help: 'the water as it starts, filled with points (at most 65536, or more with "points" on the tab Solver). Points that only lie on a surface make a thin sheet' },
+    { name: 'world', type: 'volume', help: 'solid shapes the water flows around. One that moves pushes the water. Make them at least two cells thick (see "resolution"), or water leaks through' }],
+  types: { out: 'points' },
+  params: {
+    gravity: { v: 1800, min: -10000, max: 10000, soft: [-3000, 5000], px: true, help: 'how hard the water is pulled down, in pixels per second, per second; below 0 it falls up' },
+    viscosity: { v: 2, min: 0, max: 1000, soft: [0, 100], help: 'how thick it is: 0 is water, 20 is oil, 100 is honey. What it can be at most grows with "substeps"' },
+    cohesion: { v: 0.2, min: 0, max: 1, help: 'how much it holds together where it is pulled apart: more makes strings and drops, 0 makes loose spray' },
+    room: { v: 1, min: 0.2, max: 4, soft: [0.5, 2], help: 'how much room the water takes at rest: 1 is as much as its source had, 2 is twice as much' },
+    speed: { v: 1, min: 0, max: 2, help: 'how fast time goes for the water: 0 freezes it' },
+    substeps: { tab: 'Solver', v: 4, min: 1, max: 16, step: 1, port: false, help: 'how many small steps are taken per frame of 1/60 s: more makes the water less springy and costs as much more' },
+    calm: { tab: 'Solver', v: 5, min: 0, max: 50, soft: [0, 20], help: 'how quickly slow water comes to rest; fast water does not notice. 0 lets it slosh on for a long time' },
+    stiff: { tab: 'Solver', v: 1, min: 0.1, max: 1, help: 'how hard it is to squeeze the water: lower makes it springy, like jelly' },
+    resolution: { ...RES, v: '48', choice: ['24', '32', '48', '64', '96', '128'], tab: 'Solver', help: 'how many cells the box has each way: more shows finer splashes, and needs more points and more substeps' },
+    points: { v: '65536', choice: Object.keys(FLUID_POINTS), tab: 'Solver', help: 'the most points it holds: what comes in past that is left out. More points show finer drops and thinner sheets, and cost as much more; give them more cells too ("resolution"), about one for every four points of water' },
+    ...BOX,
+  },
+  follows: () => true, // row for row the points of the source
+  state: {
+    prec: 'f32', turns: 'substeps', blends: true,
+    steps: (c0) => {
+      const a = atlasOf(+c0.choice('resolution')), r = rowsOf(c0), cells = (to, more) => ({ to, size: a.size, ...more }), points = (to, body) => ({ to, size: [r.w, r.w], body: (c) => body(c, a) });
+      const scatter = (to, point, put) => cells(to, { count: 'source', most: r.rows, per: 27, point, scatter: (c) => put(c, a) });
+      return [
+        scatter('g', (c) => pointRow(c), (c) => `${boxLines(c, a)}${shareOf(a)}  let d: vec3f = (vec3f(at) - u) * h;
+${put(a, 'vec4f(1.0, q.vel + vec3f(dot(q.nrm, d), dot(q.home, d), dot(q.col.xyz, d))) * w')}`),
+        points('r', STEPS.many),
+        { to: 'm', size: [1, 1], body: STEPS.rest },
+        scatter('f', (c) => { return pointRow(c, `  q.a = ${c.grid}_vRaw(t).w;\n`); }, pushOf),
+        cells('u', { body: (c) => STEPS.cells(c, a) }),
+        points('cx', turnOf('x')), points('cy', turnOf('y')), points('cz', turnOf('z')),
+        points('v', STEPS.speed), points('', STEPS.place),
+      ];
+    },
+  },
+  out: { out: (c) => { const g = c.grid, r = rowsOf(c); c.read(g + '_v'); c.read(g + '_m'); return `  var q: Point = ${c.pts('source')}(i);
+  if (i >= ${r.rows}u) { q.size = 0.0; return q; }
+  let t: vec2i = ${row('i', r)};
+  let at: vec4f = ${g}Raw(t);
+  if (at.w > 0.99) { // (below 1 in the picture between its first step and the one before)
+    q.pos = at.xyz;
+    q.vel = ${g}_vRaw(t).xyz;
+  }
+  // Once it runs, only the points it holds: the edge of a letter is sharper in the picture than it was for the solver, so
+  // a Scatter may have a point here that never became water.
+  if (at.w <= 0.0 && ${g}_mRaw(vec2i(0)).x > 0.0) { q.size = 0.0; }
+  return q;`; } },
+});

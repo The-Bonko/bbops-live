@@ -39,6 +39,29 @@ const lookOnLight = {
 };
 const px = ['speed', 'turb', 'press', 'nearPx', 'escape', 'cursorPx', 'cursorPush', 'pulsePush', 'pulseSpeed', 'pulsePx'];
 
+// For the studio: the parameters you reach for, in groups, each with a range
+// for its slider and a line of help. Anything not listed lands under "More".
+const ui = {
+  Motion: {
+    speed: [0, 600, 'how fast particles travel'],
+    turb: [0, 400, 'how much they wander'],
+    life: [1, 30, 'seconds a particle lives'],
+    press: [0, 600, 'how hard particles push each other apart: higher is a wider stream'],
+    edgeCost: [0, 4, 'how far the stream keeps away from obstacles'],
+  },
+  Look: {
+    intensity: [0, 2, 'brightness'],
+    color: 'a slow particle',
+    colorFast: 'added at full speed',
+    glow: 'the light of the lamp',
+  },
+  Visitor: {
+    cursorPx: [0, 400, 'reach of the cursor'],
+    cursorPush: [0, 1000, 'strength of the cursor'],
+    pulsePush: [0, 1500, 'how hard a trigger pushes'],
+  },
+};
+
 // ------------------------------------------------------------------- field
 // Jacobi relaxation on an 8-neighbour grid, without "min with yourself", so
 // the field also recovers when an obstacle disappears or the target jumps.
@@ -271,7 +294,7 @@ fn stepParticle(i: u32, q0: Particle) -> Particle {
 // jumps whenever a particle crosses a cell edge, which gives a lattice.
 const K_DENS = /* wgsl */ `
 fn densVert(i: u32, q: Particle, corner: vec2f) -> vec4f {
-  return vec4f((q.pos + corner) / U.grid, select(0.0, 1.0, q.gen > 0.5 && q.age >= 0.0), 0.0);
+  return vec4f((q.pos + corner) / U.cells, select(0.0, 1.0, q.gen > 0.5 && q.age >= 0.0), 0.0);
 }
 fn densColor(i: u32, q: Particle) -> vec4f { return vec4f(1.0); }
 fn densFrag(uv: vec2f, col: vec4f) -> vec4f {
@@ -331,7 +354,7 @@ fn compose(px: vec2f, sum: vec4f) -> vec4f {
 
 export const flow = {
   name: 'flow',
-  quality, look, lookOnLight, px,
+  quality, look, lookOnLight, px, ui,
   particles: true,
   settle: 540, // steps before a still image
   grids: {

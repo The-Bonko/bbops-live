@@ -25,6 +25,10 @@ CERT = os.path.join(CERT_DIR, "cert.pem")
 KEY = os.path.join(CERT_DIR, "key.pem")
 
 
+# The studio asks for some hundred small files at once; Python keeps 5 places by default.
+http.server.ThreadingHTTPServer.request_queue_size = 128
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
