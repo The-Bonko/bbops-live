@@ -8,9 +8,9 @@ Living web features at VFX quality (particles, light, interaction) that run on t
 
 ## See it
 
-[The demo](https://the-bonko.github.io/bbops-live/runtime/demo/): one page with roles and all three features of the package.
+[The demo](https://bbops.live/runtime/demo/): one page with roles and all three features of the package.
 
-[Phase 1](https://the-bonko.github.io/bbops-live/fase1/): the first proof, one page with roles and one feature.
+[Phase 1](https://bbops.live/fase1/): the first proof, one page with roles and one feature.
 
 The panel at the bottom right shows fps and backend, and switches feature, quality and backend.
 
