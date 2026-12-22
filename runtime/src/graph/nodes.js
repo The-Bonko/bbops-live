@@ -323,6 +323,31 @@ ${standing(c, `${g}Raw(vec2i(i32(k % 256u), i32(k / 256u) * 3 + 2)).xy`)}${picks
     : `  return vec4f(q.pos.xy * U.cell, q.turn, q.size * U.cell / max(rest, 0.000001) * ${c.u('scale')}${picks(c) ? ' * select(1.0, 0.0, chosen < 0.0)' : ''});`}`;
   },
 };
+// A Trail stamps what it sees once a step. A letter that moves many pixels in a step would leave steps along its way, so
+// a Render Type that a Trail reads draws a second picture: the letters in up to SWEEP places between the step before
+// (what "row" still holds) and now, one every SWEEP_APART pixels. A jump of more than a fifth of the picture is none.
+const SWEEP = 12, SWEEP_APART = '1.5';
+const sweeping = (c, main, row) => (!c.swept ? [...main, row] : [...main, {
+  ...main[0], to: 'sw', per: SWEEP, blend: () => 'max',
+  splat: (c) => {
+    if (!c.type()) return main[0].splat(c);
+    c.read(`${c.grid}_row`);
+    const here = `  let step: u32 = i % ${SWEEP}u;
+  let before: vec4f = ${c.grid}_rowRaw(vec2i(i32((i / ${SWEEP}u) % 256u), i32((i / ${SWEEP}u) / 256u) * 2));
+  let anchor: vec2f = q.pos.xy * U.cell${stands(c) ? ' + vec2f(beside.x * cos(q.turn) - beside.y * sin(q.turn), beside.x * sin(q.turn) + beside.y * cos(q.turn))' : ''};
+  let way: vec2f = before.xy - anchor;
+  let size: f32 = select(1.0, before.w / max(grow, 0.000001), before.w > 0.0);
+  let far: f32 = length(way) + abs(1.0 - size) * q.size * U.cell;
+  let moved: bool = before.w > 0.0 && far < U.view.x * 0.2;
+  var steps: u32 = 1u;
+  if (moved) { steps = u32(clamp(ceil(far / ${SWEEP_APART}), 1.0, ${SWEEP}.0)); }
+  let left: f32 = select(0.0, 1.0 - f32(min(step + 1u, steps)) / f32(steps), moved);
+  to = anchor + (to - anchor) * mix(1.0, size, left) + way * left;
+`;
+    // (every place of a letter is the same letter: "i" of the plain picture is i / SWEEP here)
+    return main[0].splat(c, '/*sweep*/').replace(/\bi\b/g, `(i / ${SWEEP}u)`).replace('let to: vec2f', 'var to: vec2f').replace('/*sweep*/', () => here);
+  },
+}, row]);
 const PER_TIME = { on: 'name', name: 't', to: 'size', time: true };
 const NO_EVENT = 'vec4f(1000000.0)'; // an age: it has never happened
 // One number that stays between steps: a grid 32 times coarser than the canvas
@@ -2379,7 +2404,30 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
         const up = new RegExp(`\\b${n.toUpperCase()}\\(`, 'g');
         if (up.test(code)) code = code.replace(up, c.inFn(n) + '(');
       }
-      return pre + code;
+      // A picture with hard edges in its code (select, step, floor, if ...) is worked out at places inside the
+      // pixel and averaged, so the edges it makes are as smooth as drawn ones. Where two places agree it stops.
+      // Not for code with a loop (too dear), and not for a number or a direction, which is data.
+      const hard = c.choice('gives') === 'color' && /\b(?:select|step|floor|ceil|round|sign)\s*\(|\bif\b/.test(code) && !/\b(?:for|while|loop)\b/.test(code);
+      if (!hard) return pre + code;
+      c.lib('cover');
+      const one = c.fn('one', 'vec4f', () => pre + code);
+      return `  let e: f32 = pixelCells();
+  var first: vec4f = vec4f(0.0);
+  var acc: vec4f = vec4f(0.0);
+  var n: f32 = 0.0;
+  for (var j: i32 = 0; j < 4; j++) {
+    var o: vec2f = vec2f(-0.125, -0.375);
+    if (j == 1) { o = vec2f(0.125, 0.375); }
+    if (j == 2) { o = vec2f(-0.375, 0.125); }
+    if (j == 3) { o = vec2f(0.375, -0.125); }
+    let v: vec4f = ${one}(p + o * e);
+    if (j == 0) { first = v; }
+    acc = acc + v;
+    n = n + 1.0;
+    let d: vec4f = abs(v - first);
+    if (j == 1 && max(max(d.x, d.y), max(d.z, d.w)) < 0.004) { break; }
+  }
+  return acc / n;`;
     } },
   },
 
@@ -4035,7 +4083,7 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
     in: [{ name: 'points', type: 'points', help: 'the points that carry the letters' },
       { name: 'type', type: 'points', help: 'optional: the points of the Text whose letters to use. The first point gets the first letter, and they start again when there are more points than letters' },
       { name: 'move', type: 'vector', label: 'direction', help: 'optional: pulls the letters themselves out of shape, how far in pixels at every place: "move" of an Elastic, or the "flow" of a Noise. They stay sharp, and it costs far less than pulling at their picture' }],
-    types: { out: 'color', mask: 'mono' },
+    types: { out: 'color', mask: 'mono', swept: 'color', sweptmask: 'mono' },
     reads: (get) => (VARIES.includes(get('vary')) ? [get('name')] : String(get('pick') ?? '').trim() ? [String(get('pick')).trim()] : []),
     params: {
       pivot: { v: 'centre', choice: ['centre', 'baseline'], help: 'the place in a letter that it turns and grows around: its middle, or the middle of the line it stands on' },
@@ -4058,9 +4106,9 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
     // "row" is what the page reads to put its own letters in the same place (type.js): per point x, y, turn, growth and its colour.
     hold: {
       prec: 'f16', scale: () => 1,
-      steps: (c) => (VARIES.includes(c.choice('vary')) ? [...AXIS_STEPS, { to: '', full: 'one', ...fineType(c), cols: bendy, count: 'points', blend: () => 'over', more: 4, splat: axisSplat, frag: axisFrag }, TYPE_ROW] : [{
+      steps: (c) => (VARIES.includes(c.choice('vary')) ? [...AXIS_STEPS, { to: '', full: 'one', ...fineType(c), cols: bendy, count: 'points', blend: () => 'over', more: 4, splat: axisSplat, frag: axisFrag }, TYPE_ROW] : sweeping(c, [{
         to: '', full: 'one', ...fineType(c), cols: bendy, count: 'points', blend: () => 'over', more: true,
-        splat: (c) => {
+        splat: (c, sweep = '') => {
           const t = c.type();
           if (!t) return '  return Splat(vec4f(0.0), vec4f(0.0), 1.0, vec2f(0.0));';
           const g = t.rows();
@@ -4077,8 +4125,8 @@ ${standing(c, `${g}Raw(at + vec2i(0, 2)).xy`)}${picks(c) ? '  if (chosen < 0.0) 
 ${bent(c, stands(c) ? ' + beside' : '')}  let ca: f32 = cos(q.turn);
   let sa: f32 = sin(q.turn);
   ${c.wired('move') ? 'var' : 'let'} to: vec2f = q.pos.xy * U.cell + pivot + vec2f(local.x * ca - local.y * sa, local.x * sa + local.y * ca);
-${pulled(c)}  var s: Splat;
-  s.pos = vec4f(to / U.view, select(0.0, 1.0, grow > 0.0 && n > 0u), 0.0);
+${sweep}${pulled(c)}  var s: Splat;
+  s.pos = vec4f(to / U.view, select(0.0, 1.0, grow > 0.0 && n > 0u${sweep ? ' && step < steps' : ''}), 0.0);
   s.col = q.col;
   s.more = place.xy + part * place.zw;
   s.fw = box.z * U.view.x / max(grow${c.wired('move') ? ' * wider' : ''} * U.render.x${c.choice('grid') === 'fine' ? ` * ${FINER}` : ''}, 0.000001); // texels per pixel of the image
@@ -4107,9 +4155,11 @@ ${pulled(c)}  var s: Splat;
   if (fw < 1.0 && acc.a > 0.0) { acc = acc * (clamp((acc.a - 0.5) / max(fw, 0.2) + 0.5, 0.0, 1.0) / acc.a); }
   return acc * col;`;
         },
-      }, TYPE_ROW]),
+      }], TYPE_ROW)),
     },
     out: { out: (c) => `  return ${c.grid}At(p);`, mask: (c) => `  return vec4f(${c.grid}At(p).a);` },
+    // What a Trail reads of it: the letters also on their way from where they stood a step before (compile.js).
+    parts: { swept: (c) => { c.read(`${c.grid}_sw`); return `  return ${c.grid}_swAt(p);`; }, sweptmask: (c) => { c.read(`${c.grid}_sw`); return `  return vec4f(${c.grid}_swAt(p).a);`; } },
   },
   renderpoints: {
     group: 'Points', title: 'Render Points', also: ['Points to picture', 'Dots', 'Splat', 'Draw points'],

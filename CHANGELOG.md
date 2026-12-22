@@ -1,5 +1,13 @@
 # Changelog
 
+## 22 December 2026, later
+
+- Home: thirty examples from the start, and opening one brings two or three that are like it (the same nodes).
+- Home: a picked family lies in a calm grid without overlaps, its cards show more, on ruled paper; an open example has a notepad beside it with what it is, what it is made of and what to try.
+- Home: an open example shows a sharp picture, and the family slider carries a small label with the family and how many nodes it has.
+- Home backgrounds: no zoom on a change, off keeps the picture, straight blocks with a thin line, thicker ink, a brush on the Colour button.
+- Kernel: smooth edges where the code cuts hard; Render Type read by a Trail draws the letters also on their way (kinetic type).
+
 ## 22 December 2026
 
 The first publish since the early preview of 21 December. Around 500 commits, in short:

@@ -51,6 +51,9 @@ function build([d, pics]) {
   let rest = 0;
   const aim = (it) => { clearTimeout(rest); rest = setTimeout(() => { if (hover !== it) { hover = it; lit(); } }, it ? 140 : 260); };
   items.forEach((it) => { it.el.addEventListener('pointerenter', () => aim(it)); it.el.addEventListener('pointerleave', () => aim(null)); });
+  // about thirty examples are on the home from the start; the others wait aside until one like them is opened
+  if (d.exs.some((x) => x.home === false)) items.filter((it) => it.demo && it.ex.home === false).forEach((it) => { reserve.push(it); it.el.remove(); });
+  hide(reserve);
   colourCard();
   fit(); setLens('swarm', true); requestAnimationFrame(loop);
 }
@@ -83,6 +86,13 @@ function targets() {
   // "?": everything moves out to a wide spiral around the middle, where the words are, and is wired to it
   if (aboutOn) { let acc = 0; [...items].sort((a, b) => ord(a) - ord(b) || b.deg - a.deg).forEach((it) => { acc += it.tier === 'a' ? 3 : it.tier === 'b' ? 1 : .45; const a = acc * 2.39996, rr = 1050 + acc * 6; it.tx = Math.cos(a) * rr * 1.25; it.ty = Math.sin(a) * rr * .85; }); return; }
   if (lens === 'families') items.forEach((it) => { if (it.demo) return; const a = FAM.indexOf(it.fam) / FAM.length * Math.PI * 2 - Math.PI / 2; it.tx = Math.cos(a) * 1250; it.ty = Math.sin(a) * 820; });
+  // a family picked on the colour card: its nodes side by side in a calm grid where they are, the most used first
+  if (fam && lens !== 'pattern') { const m = items.filter((i) => i.fam === fam && !i.demo).sort((a, b) => b.deg - a.deg || ord(a) - ord(b));
+    const cx = m.reduce((a, i) => a + (i.tx ?? i.x), 0) / m.length, cy = m.reduce((a, i) => a + (i.ty ?? i.y), 0) / m.length, cols = Math.ceil(Math.sqrt(m.length * 1.8)), rows = Math.ceil(m.length / cols), Z = 1.45, cw = 150 * Z + 34;
+    // each row as tall as its tallest card (measured with its text showing), so nothing overlaps
+    stage.classList.add('famon'); const hs = m.map((i) => (i.pic ? 186 : 104) * Z), rh = []; for (let r = 0; r < rows; r++) rh.push(Math.max(...hs.slice(r * cols, (r + 1) * cols)) + 30);   // (a card with a picture and four lines of text, or text only)
+    const tot = rh.reduce((a, b) => a + b, 0); let y = cy - tot / 2;
+    for (let r = 0; r < rows; r++) { const row = m.slice(r * cols, (r + 1) * cols); row.forEach((it, c) => { it.tx = cx + (c - (row.length - 1) / 2) * cw; it.ty = y + rh[r] / 2; it.late = performance.now() + (r * cols + c) * 25; }); y += rh[r]; } }
   if (lens === 'pattern') {
     const s = [...items].sort((a, b) => ord(a) - ord(b) || b.deg - a.deg), p = pat % 3;
     // each pattern keeps where a window belongs in it (pm), and moves() turns that into a place at every moment
@@ -118,15 +128,16 @@ function step(t) {
     for (let b = a + 1; b < items.length; b++) {
       const B = items[b]; let dx = B.x - A.x, dy = B.y - A.y; const R = (A.r * Math.min(A.z, 3) + B.r * Math.min(B.z, 3)) * (open ? .55 : 1);
       if (Math.abs(dx) > R || Math.abs(dy) > R) continue;
-      if (open && A.tx != null && B.tx != null) continue;
+      if ((open || fam) && A.tx != null && B.tx != null) continue;
       const d2 = dx * dx + dy * dy + .01;
       if (d2 < R * R) { const d = Math.sqrt(d2), k = Math.min(6, (R - d) * .08 * heat) / d; dx *= k; dy *= k; const wa = A === open ? 0 : 1, wb = B === open ? 0 : 1; A.vx -= dx * wa; A.vy -= dy * wa; B.vx += dx * wb; B.vy += dy * wb; }
     }
   }
-  if (!open && lens === 'free') edges.forEach(([A, B]) => { if (B.k === 'output') return; const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) + 1, k = (d - 280) * .001 * heat; A.vx += dx / d * k; A.vy += dy / d * k; B.vx -= dx / d * k * .5; B.vy -= dy / d * k * .5; });
+  if (!open && !fam && lens === 'free') edges.forEach(([A, B]) => { if (B.k === 'output') return; const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) + 1, k = (d - 280) * .001 * heat; A.vx += dx / d * k; A.vy += dy / d * k; B.vx -= dx / d * k * .5; B.vy -= dy / d * k * .5; });
   items.forEach((it) => {
     if (it === drag || it === open || (hier && it === hier.root)) return;   // what you clicked stays where it is
     if (it.late > t) return;
+    if (fam && !open && it.fam === fam && it.tx != null) { it.x += (it.tx - it.x) * .12; it.y += (it.ty - it.y) * .12; it.vx = it.vy = 0; return; }   // a picked family: straight into its grid
     if (it.tx != null) { it.vx += (it.tx - it.x) * .035 * heat; it.vy += (it.ty - it.y) * .035 * heat; } else { it.vx -= it.x * .0005 * heat; it.vy -= it.y * .0007 * heat; }
     // a window that was thrown flies on for a while, and pushes the others out of its way
     const damp = it.fling > 0 ? (it.fling--, .955) : .74; it.vx *= damp; it.vy *= damp; it.x += it.vx; it.y += it.vy;
@@ -138,6 +149,26 @@ function step(t) {
 const aspect = () => clamp(H / W * 1.4, .35, 1.2);
 // the swarm: a flow field without collisions; the windows near the pointer come up
 let dust = [];
+// ---- examples that wait aside: opening an example brings up two or three that are like it (the same nodes, the same
+// kind), beside it; after a while, unless you look at them, they go back ----
+let reserve = [];
+const hide = (list) => { const gone = new Set(list); items = items.filter((i) => !gone.has(i)); edges = edges.filter(([A, B]) => !gone.has(A) && !gone.has(B)); };
+function related(it) {
+  const u = new Set(it.ex.u), sc = (r) => { const sh = r.ex.u.filter((k) => u.has(k)).length; return sh / Math.sqrt(r.ex.u.length * u.size || 1) + (r.ex.g === it.ex.g ? .25 : 0); };
+  const best = reserve.map((r) => [r, sc(r)]).filter(([, v]) => v > .2).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([r]) => r);
+  best.forEach((r, i) => {
+    reserve = reserve.filter((q) => q !== r); const a = i / Math.max(1, best.length) * Math.PI * 2 + .6;
+    r.x = it.x + Math.cos(a) * 320; r.y = it.y + Math.sin(a) * 240; r.vx = r.vy = 0; r.z = .05; r.until = performance.now() + 150000;
+    world.append(r.el); r.el.addEventListener('pointerenter', () => { r.until = performance.now() + 150000; });
+    items.push(r); r.ex.u.forEach((k) => byKey[k] && edges.push([r, byKey[k]]));
+  });
+  return best;
+}
+function retire(t) {
+  if (retire.at && t - retire.at < 1000) return; retire.at = t;
+  const due = items.filter((i) => i.until && i.until < t && i !== open && i !== hover && !open?.members?.includes(i)); if (!due.length) return;
+  due.forEach((r) => { r.until = 0; r.el.remove(); reserve.push(r); }); hide(due); zs();
+}
 const clear = { at: 0, r: [] };
 function swarm(t) {
   const tt = t * .00025;
@@ -315,6 +346,10 @@ function openDemo(it) {
     it.inst[n[0]] = m;
   }));
   $('studio').href = openHref('example/' + it.ex.k);
+  const near = related(it); if (near.length) { zs(); setTimeout(() => say(`${near.map((r) => r.ex.t).join(', ')}: like this one, beside it now`, 3200), 1400); }
+  // a little notepad beside the example: what it is, what it is made of, and what to try
+  const names = [...new Set(gn.map((n) => n[4]))], pad = $('pad');
+  pad.innerHTML = `<p>${esc(it.ex.l || '')}</p><small>${gn.length} nodes · ${it.ex.gw.length} wires</small><p class="made">${names.slice(0, 8).map(esc).join(', ')}${names.length > 8 ? ', …' : ''}</p><small>Open it in the studio: every slider is live, and the result is yours.</small>`;
   // the ground takes on the example's colour: the average of its picture, softly, from the middle (desktop only)
   if (W > 700) { const im = it.el.querySelector('.img img'), c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c.canvas.width = c.canvas.height = 8;
     const go = () => { try { c.drawImage(im, 0, 0, 8, 8); const d = c.getImageData(0, 0, 8, 8).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; tint.style.setProperty('--t', `rgb(${r / n | 0},${gg / n | 0},${b / n | 0})`); tint.classList.add('on'); } catch (e) { /* no picture yet */ } };
@@ -391,9 +426,9 @@ let cam = null, follow = 0;
 function fitStep() {
   // (a few loose ones far out do not count: the edges are taken a little inside the outermost)
   const xs = [], ys = [];
-  for (const i of items) { if (i.zt < .9) continue; const x = i.tx ?? i.x, y = i.ty ?? i.y, w = i.bw * i.zt / 2, h = i.bw * .45 * i.zt; xs.push(x - w, x + w); ys.push(y - h, y + h); }
+  for (const i of items) { if (i.zt < .9) continue; const x = i.tx ?? i.x, y = i.ty ?? i.y, w = i.bw * i.zt / 2, h = (i.el.offsetHeight || i.bw * .9) * i.zt / 2; xs.push(x - w, x + w); ys.push(y - h, y + h); }
   if (xs.length < 4) return; xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
-  const q = (a, f) => a[Math.floor(f * (a.length - 1))], x0 = q(xs, .03), x1 = q(xs, .97), y0 = q(ys, .03), y1 = q(ys, .97); const top = 60, bot = 76, s = clamp(Math.min((H - top - bot) / (y1 - y0), (W - 40) / (x1 - x0)), .06, 1.4);
+  const q = (a, f) => a[Math.floor(f * (a.length - 1))], x0 = q(xs, .03), x1 = q(xs, .97), y0 = q(ys, .03), y1 = q(ys, .97); const top = 60, bot = fam ? 130 : 76, side = W > 700 ? 150 : 40, s = clamp(Math.min((H - top - bot) / (y1 - y0), (W - side) / (x1 - x0)), .06, 1.4);
   view.s += (s - view.s) * .06; view.x += (W / 2 - (x0 + x1) / 2 * view.s - view.x) * .08; view.y += (top + (H - top - bot) / 2 - (y0 + y1) / 2 * view.s - view.y) * .08;
 }
 const fitSoon = (ms = 4000) => { cam = null; follow = performance.now() + ms; };
@@ -402,6 +437,7 @@ function camStep(t) { if (!cam) return; const q = Math.min(1, Math.max(0, t - ca
 function fit() { W = stage.clientWidth; H = stage.clientHeight; view.s = .04; view.x = W / 2; view.y = H / 2; }
 function zoomAt(k, cx, cy) { cam = null; follow = 0; const s = clamp(view.s * k, .07, 2.4); view.x = cx - (cx - view.x) * s / view.s; view.y = cy - (cy - view.y) * s / view.s; view.s = s; }
 function loop(t) {
+  retire(t);
   clk += Math.min(50, t - (lastT || t)) * (1 + beat * .8); lastT = t;
   if (follow > t && !cam) fitStep();
   if (window.Backdrop) Backdrop.frame(PAPER);   // (also when off: a change lets the old picture go)
@@ -437,7 +473,7 @@ document.querySelectorAll('#bar [data-t]:not([data-t=search])').forEach((b) => {
 function nextBackdrop() { const on = Backdrop.next(); setTool('paint', on); say(on ? Backdrop.label : 'Painting off', 1600); }
 // families: a strip of swatches, and stepping from one to the next
 function setFam(k) {
-  if (open) closeDemo(true); if (lens === 'swarm') setLens('free', true); fam = k; searchSet = null; hier = null; syncFam(); zs(); reheat(.5);
+  if (open) closeDemo(true); if (lens === 'swarm') setLens('free', true); fam = k; searchSet = null; hier = null; syncFam(); zs(); targets(); reheat(.5);
   fitSoon();   // the family fills the screen (or, with none, everything)
 }
 // the families as a colour card: one gradient through their colours, and a knob that you slide along it; let go and it

@@ -391,6 +391,14 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
   const ranged = new Map(); // 'node.p:param' -> [from, to]: what 0 and 1 on the wire become on the slider
   const added = new Set(); // 'node.p:param' of a wire that adds to the slider (wire.add) instead of taking its place
   for (const w of graph?.wires || []) { wired.set(w.to[0] + '.' + w.to[1], w.from); if (w.range) ranged.set(w.to[0] + '.' + w.to[1], w.range); if (w.add) added.add(w.to[0] + '.' + w.to[1]); }
+  // A Trail that reads a Render Type reads its letters with the way they went since the step before (nodes.js, sweeping).
+  const swept = new Set();
+  for (const [key, from] of wired) {
+    const to = nodes[key.slice(0, key.indexOf('.'))], of = nodes[from[0]];
+    if (!key.endsWith('.source') || to?.type !== 'trail' || to.bypass || of?.type !== 'rendertype' || of.bypass || of.versions || (from[1] !== 'out' && from[1] !== 'mask') || (of.params?.vary ?? 'off') !== 'off') continue;
+    swept.add(from[0]);
+    wired.set(key, [from[0], from[1] === 'out' ? 'swept' : 'sweptmask']);
+  }
   const title = (id) => NODES[nodes[id]?.type]?.title || id;
   // An error that says which nodes caused it (ids of the flat graph), so the
   // editor can point at them.
@@ -800,7 +808,7 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
       if (types.out(from[0], from[1]).type === 'audio' && node.type !== 'null') throw fail(`${title(id)}: sound cannot go into "${name}" (put a Band in between)`, id); // (a Null hands it on: the ports of a subnet)
     };
     const c = {
-      id: own, grid: grid(id), gridB: grid(id) + '_b', gridC: grid(id) + '_c', detail: graph.detail, level,
+      id: own, swept: swept.has(id), grid: grid(id), gridB: grid(id) + '_b', gridC: grid(id) + '_c', detail: graph.detail, level,
       // How many points come in through an input, as they are now (a number in the kernel text).
       count: (name) => Math.max(1, pointCount(id, name, null)),
       // The same as a u32 in kernel text, which stays right when the text of a Text changes.

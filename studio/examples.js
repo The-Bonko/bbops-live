@@ -47,6 +47,11 @@ export const SHOWN = Object.fromEntries(Object.entries(EXAMPLES).filter(([k]) =>
 
 // A name of one or two words per example, for the library panel and the menu: the long title says the rest, on hover.
 // An example without one here is shown by the part of its title before the colon.
+// The examples the home of bbops.live shows from the start (about thirty); the others come up beside an example you open
+// that is like them, and all of them stay in the library
+export const ON_HOME = new Set(['hair', 'smoke', 'caustics', 'rings', 'goop', 'waterletters', 'livingpaint', 'gold',
+  'louder', 'kinetic', 'countdown', 'flowlines', 'engraved', 'soundscape', 'menubar', 'charts', 'tilewall', 'waterfloor',
+  'flame', 'posters', 'balloons', 'ballpit', 'hologram', 'timesculpture', 'rock', 'shatter', 'maze', 'lavalamp', 'meltdown', 'coral']);
 export const SHORT = {
   rings: 'Rubber rings', water: 'Water', routes: 'Routes', menubar: 'Menu bar', daynight: 'Day and night', smoke: 'Smoke',
   feedback: 'Feedback', letgo: 'Let go', crowd: 'Crowd', lamp: 'Lamp', gold: 'Gold ring', rock: 'Rock', avocado: 'Mesh',

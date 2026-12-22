@@ -64,6 +64,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 .w.on{border-color:#08090B88;z-index:4}
 .w.open{z-index:6;border:1px solid #08090B;box-shadow:0 18px 50px #08090B30;opacity:1}
 .w.open .s{display:none}
+/* the notepad beside an open example, and the cards of a picked family: ruled paper, small type */
+#pad,#stage.famon .w.on:not(.c) .s{background:#FBF8FA repeating-linear-gradient(transparent 0 15px,#08090B14 15px 16px);line-height:16px}
+#pad{display:none;width:220px;margin-top:4px;padding:8px 12px 10px;border:1px solid #08090B;border-radius:8px;box-shadow:0 8px 24px #08090B1c;font:12px/16px Inter,sans-serif;color:#2b262d}
+#ctrl.side #pad{display:block}
+.isopen .w.on:not(.open) .s{display:none}
+#pad p{margin:0 0 16px}#pad .made{font:11px/16px 'JetBrains Mono',ui-monospace,Consolas,monospace;color:#4a444c}#pad small{display:block;font-size:11px;color:#6b6470;margin-bottom:16px}#pad small:last-child{margin:0}
+#stage.famon .w.on:not(.c) .s{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;font-size:9.5px;padding:0 8px;margin-bottom:6px;max-height:64px}
 .w.ghost{z-index:4}
 .w.ping{background:#DDFF75;border-color:#08090B}
 .swarm .w{pointer-events:none;transition:none}
