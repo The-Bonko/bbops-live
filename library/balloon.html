@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon, a recipe node · bbops live library</title>
+<meta name="description" content="Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into &quot;shape&quot;.">
+<link rel="canonical" href="https://bbops.live/library/balloon.html">
+<link rel="alternate" type="text/markdown" href="balloon.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Balloon, a recipe node">
+<meta property="og:description" content="Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into &quot;shape&quot;.">
+<meta property="og:url" content="https://bbops.live/library/balloon.html">
+<meta property="og:image" content="https://bbops.live/library/pics/balloon.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-text.html">Text</a>, <a href="topic-motion.html">Motion</a>, <a href="topic-cloth.html">Cloth</a>, <a href="topic-3d.html">3D</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Balloon</h1>
+<p class="lead">Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into <code>shape</code>. The skin hardly stretches, so it folds along the seam as foil does. <code>round</code> makes the skin rounder by itself, for rubber and for a ball. In Play you can take hold of it with the mouse and pull. Every loose part, such as a letter, moves by itself, bumps into the others (on Desktop and in a Render, see <code>pieces</code>) and goes back to its place. Inside are a Shape to Sheet, a Points block with a Hold Together, a Render Sheet, a Light and a Shade: press I to see them, and <code>Make editable</code> to change more.</p>
+<figure class="live" data-graph="graphs/balloon.json">
+  <img src="pics/balloon.webp" alt="Foil balloon letters: a recipe with Balloon" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FFoil%20balloon%20letters">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-foil-balloon-letters.html">Foil balloon letters</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>what is blown up: a Text, a Shape, any mask. Leave a little room at the edge of the canvas</span></li><li><i class="w w-color" title="color wire"></i><b>picture</b> <small>color</small><span>what is printed on it, over all of the canvas. It is multiplied by <code>colour</code></span></li><li><i class="w w-mono" title="mono wire"></i><b>gust</b> <small>mono</small><span>wind that comes and goes: 0 is none, 1 a hard gust, such as an Envelope on the kick of a song</span></li><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>a shape it lies on or bumps into: a Shape 3D, an Extrude. It stands in the same light</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera to look through; without one you look straight from the front</span></li><li><i class="w w-vector" title="vector wire"></i><b>pos</b> <small>vector</small><span>where the hand is that takes hold of it, from 0 to 1 over the canvas. Without it that is the mouse</span></li><li><i class="w w-mono" title="mono wire"></i><b>press</b> <small>mono</small><span>above 0.5 the hand holds on: the pinch of a Hand Tracker. Without it that is the button of the mouse</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-pressure"><td><code>pressure</code></td><td>4</td><td>-2 to 20</td><td>how hard it is blown up: 0 is empty, 1 is soft, 5 is tight. Wire a beat into it and it breathes</td></tr>
+<tr id="p-round"><td><code>round</code></td><td>0.1</td><td>0 to 1</td><td>how round its skin is by itself: 0 is two flat pieces of foil, 1 a body without folds</td></tr>
+<tr id="p-thick"><td><code>thick</code></td><td>6</td><td>0.1 to 100</td><td>for <code>round</code>: how far from the edge it goes on getting thicker, in % of the canvas height. For a circle with its own radius here it is a ball</td></tr>
+<tr id="p-stretch"><td><code>stretch</code></td><td>0.3</td><td>0 to 1</td><td>how much the skin gives: 0 is foil that keeps its size and folds along the seam, 0.7 is rubber that blows up round and full</td></tr>
+<tr id="p-finish"><td><code>finish</code></td><td><code>foil</code></td><td><code>foil</code> <code>rubber</code> <code>matt</code></td><td>what it is made of: shiny foil, rubber, or matt</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,92,148)"></span></td><td></td><td>its colour</td></tr>
+</tbody></table>
+<h3>Moving</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-wind"><td><code>wind</code></td><td>2.15</td><td>0 to 10</td><td>how hard the wind blows: 0 is still air</td></tr>
+<tr id="p-stay"><td><code>stay</code></td><td>40</td><td>0 to 400</td><td>how strongly every part goes back to its place: 0 lets it float away</td></tr>
+<tr id="p-weight"><td><code>weight</code></td><td>0</td><td>-4 to 6</td><td>how heavy it is; below 0 it goes up, as with helium</td></tr>
+<tr id="p-calm"><td><code>calm</code></td><td>2.5</td><td>0 to 20</td><td>how soon it comes to rest</td></tr>
+<tr id="p-stiff"><td><code>stiff</code></td><td>0.05</td><td>0 to 1</td><td>how well its skin resists folds: 0 is thin foil with small folds, 0.4 is a thick skin</td></tr>
+<tr id="p-pieces"><td><code>pieces</code></td><td><code>auto</code></td><td><code>auto</code> <code>collide</code> <code>pass</code></td><td><code>collide</code>: loose parts, such as the letters of a word, bump into each other. <code>pass</code> lets them go through each other, and costs about half. <code>auto</code> collides on Desktop and in a Render, and passes on Web, where a phone has no room for it</td></tr>
+</tbody></table>
+<h3>Light</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-wall"><td><code>wall</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>a wall behind it, that it throws its shadow on</td></tr>
+<tr id="p-wallcolour"><td><code>wallcolour</code></td><td><span class="swatch" style="background:rgb(41,43,87)"></span></td><td></td><td>the colour of the wall</td></tr>
+<tr id="p-reflect"><td><code>reflect</code></td><td>1</td><td>0 to 1</td><td>how much of the colour of the wall shows in the skin, as foil mirrors the room it hangs in: 0 is none</td></tr>
+<tr id="p-light"><td><code>light</code></td><td>-120</td><td>-180 to 180</td><td>where the light comes from, in degrees: 0 is from the right, -90 from above</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="foil">Foil</h3><p>letters as you hang them up at a party, with folds along the seam</p><p class="small"> · also found as Foil</p>
+<h3 id="full">Full</h3><p>blown up until it is round and tight, as a balloon in Vellum: hardly a fold left</p><p class="small"><code>finish</code> <code>rubber</code> · <code>stretch</code> 0.8 · <code>pressure</code> 6 · <code>round</code> 0.3 · <code>stiff</code> 0.2 · also found as Full</p>
+<h3 id="rubber">Rubber</h3><p>soft and rounded, without folds</p><p class="small"><code>finish</code> <code>rubber</code> · <code>round</code> 0.4 · <code>stretch</code> 0.65 · <code>pressure</code> 4 · <code>stiff</code> 0.25 · also found as Rubber</p>
+<h3 id="ball">Ball</h3><p>for a round Shape of half the canvas high</p><p class="small"><code>finish</code> <code>rubber</code> · <code>round</code> 1 · <code>thick</code> 25 · <code>pressure</code> 5 · <code>stretch</code> 0.3 · <code>stiff</code> 0.2 · <code>pieces</code> <code>pass</code> · also found as Ball</p>
+<h3 id="letting-go">Letting go</h3><p>light, and hardly held: it floats about</p><p class="small"><code>stay</code> 3 · <code>wind</code> 2.6 · <code>calm</code> 1.5 · also found as Letting go</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Foil balloon letters"><a href="recipe-foil-balloon-letters.html" title="Foil balloon letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-foil-balloon-letters.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Foil balloon letters</b><small>A word blown up as foil balloons, with folds along the seam.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/balloons"><a href="example-balloons.html" title="Letters as foil balloons: pull at them"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-balloons.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Balloons</b><small>Pull at them</small></a></li><li class="tile" style="--c:#08090B" data-id="example/roundballoon"><a href="example-roundballoon.html" title="A round balloon that the wind plays with"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-roundballoon.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Balloon</b><small>A round balloon that the wind plays with</small></a></li></ul>
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a> <a href="pointdelay.html">Point Delay</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="balloon.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

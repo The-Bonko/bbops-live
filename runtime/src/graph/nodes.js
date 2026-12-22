@@ -58,6 +58,8 @@
 //   panel   'ramp': the studio draws an editor of its own above the parameters
 //           … with tab: 'Name' the studio puts the parameter in a section of
 //           that name (one section per mechanism; 'Advanced' starts closed)
+//           look: true on a parameter of a Shade: the studio leaves it out while every surface that comes in has a material of its
+//           own ('world': and no ray shows the shapes of "world", which have it too); one with a wire or keys stays;
 //           tabs: { Name: open } on the node gives the order of the sections and which start open;
 //           what has no section then comes first
 //           … with when: { choice: [values] } the parameter only exists while
@@ -79,6 +81,8 @@
 //           touched in the studio, all of these are numbers of the kernel, so it is built again once and not once per
 //           slider. At its default none of them may change the picture.
 //           … with asked: true it only exists once something reads the points of its Text
+//           … with wired: 'name' it only exists while something is wired into that input (with needs: 'name', which hides it in the panel)
+//           … with without: 'name' it only exists while nothing is wired into that input, and the panel leaves it out then
 //           … with points: true it only exists while Points are wired into the node (perpoint.js)
 //           … with keep: true a preset leaves it as it is ("tone", "exposure")
 //           … with late: true for a number that is added to a node that already
@@ -93,11 +97,15 @@
 //           remembers a number, such as Follow, needs no grid of the page's size);
 //           scale may be a function of c, for a node with a choice "grid"
 //           (0.5 is twice as fine as the grid of the canvas)
+//           … with steps: () => [{ to, body }] it keeps several grids, filled one after another in every step. One with
+//           size: [w, h] has that many cells; one without covers the canvas at the scale of the node, and its body has p.
+//           times: n runs a step n times in a row; splat, frag, blend, more and count draw points into it, as in a hold
 //           … with rounds: (get, cell) => n the step runs n times, each for a part of the time; the node has a
 //           hidden number "n" that the runtime fills in (a simulated Wave)
 //           … with blends: true what it holds may be mixed with what it held one step ago, for
 //           the in-between pictures of a render with motion blur. Not for a grid that holds
 //           moments, counts or distances: halfway between two of those is neither
+//           � blends: ['', 't'] names the grids of its steps that may (a Smoke 3D: the ones that are drawn)
 //   hold    a result that is kept in a grid of its own, without memory:
 //           { prec, scale: (c) => 1 | 2 | 4, steps: [{ to, body: (c) => … }] }
 //           Every step is one pass that fills a grid ('' is the node's own
@@ -173,6 +181,8 @@
 //   c.block()              for a Block Begin: its Block End as { id, type, u(name), out() },
 //                          or null when it has none (or that one is bypassed)
 
+import { AREA_PARAMS, pointerArea } from './pointerarea.js';
+import { FINER } from '../core/dialect.js';
 import { KEYS } from '../core/input.js';
 import { EXPR_HELP, parseExpression } from './expr.js';
 import { MODULATE, WINDOW } from './modulate.js';
@@ -181,9 +191,14 @@ import { tableNode } from '../curves/table.js';
 import { DISTANCE_CHOICES, arrivalNode } from './arrival.js';
 import { linesNode } from './lines.js';
 import { STAGGER_LIBS, staggerNode } from './stagger.js';
+import { pointDelayNode } from './pointdelay.js';
+import { phasesNode, PHASE_LIBS } from './phases.js';
+import { pointMeasureNode } from './pointmeasure.js';
 import { pointCodeNode } from './pointcode.js';
 import { ORDER_NODES } from './order.js';
 import { followCurveNode } from './followcurve.js';
+import { textOnCurveNode } from './textoncurve.js';
+import { elasticNode } from './elastic.js';
 import { CONDUCTOR } from './conductor.js';
 import { LINE } from './delay.js';
 import { RECIPE_NODES } from './recipes.js';
@@ -192,38 +207,90 @@ import { arrangeNode } from './arrange.js';
 import { ENGINES, IN_SPACE } from './fronts.js';
 import { BECOMES, SWAP, WALK_NODES, picked, picks, swapped } from './walk.js';
 import { routeNode } from './route.js';
+import { litLines, lineShadow } from './lineslight.js';
+import { strandsNode } from './strands.js';
+import { pointGrabNode } from './pointgrab.js';
+import { shapeSheetNode } from './shapesheet.js';
+import { renderSheetNode, sheetShadow } from './rendersheet.js';
+import { holdTogetherNode } from './holdtogether.js';
+import { pointRelaxNode } from './pointrelax.js';
+import { circlePackNode } from './circlepack.js';
+import { pointTrailNode } from './pointtrail.js';
+import { linksNode, linkLinesNode } from './links.js';
+import { holdShapeNode } from './holdshape.js';
+import { letterPointsNode } from './letterpoints.js';
+import { brushNode, wetPaintNode } from './paint.js';
+import { growthNode } from './growth.js';
 import { RIPPLE_CHOICES, rippleNode } from './ripple.js';
 import { steps } from './choices.js';
 import { SCENE_SLOTS, LOG as SCENE_LOG } from './scenes.js';
+import { MENU_OUT, MENU_PARAMS, itemsOf as menuItems } from './menu.js';
+import { FIELD_PARAMS } from './flowing.js';
 import { BLOCK_PARAMS, BY_SHAPE, BY_SLIDER, LAYOUT_OUT, blockPoints, inBlock, pinOf } from './layout.js';
 import { INPUTS as CUE_INPUTS, MOST_STATES } from './director.js';
 import { SAYS } from './holes.js';
-import { MOST_POINTS, SEG as BLEND_SEG, TRI as BLEND_TRI, blendKernel, piecesOf, pointsOf } from './blendspace.js';
+import { DEFAULT_POINTS, METHODS, MOST_NUMBERS, MOST_POINTS, PLACE_PARAMS, SEG as BLEND_SEG, TRI as BLEND_TRI, blendKernel, liveKernel, piecesOf, placeOf, pointsOf, readNumbers } from './blendspace.js';
 import { FLOOR_LIB, floorNodes } from './floor.js';
-import { pointTrace } from './motion.js';
+import { pointPath, pointTrace, traceWide } from './motion.js';
+import { FLUID_POINTS } from './mpm.js';
 import { glassCast } from './caustics.js';
-import { lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightProbe, lightRays, lightSoft, lightWide } from './lightmemory.js';
-import { LINEAR, LIT, TONE, lightOf, litLamps, onScreen, SEE, SEE_ID, SHADING, SURF, SURF_METAL, SURFACE_OUTS, SURFACE_TYPES, ballsMore, ballsZ, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
+import { SEEN_BY_LAMP, mapOf, pointShadow } from './pointshadow.js';
+import { standingWave } from './standingwave.js';
+import { lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightPass, lightProbe, lightRays, lightSum, lightSoft, lightWide } from './lightmemory.js';
+import { LINEAR, LIT, TONE, lightOf, litLamps, onScreen, SEE, SEE_ID, SHADING, SURF, SURF_METAL, SURF_FILM, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
 import { mapNode } from './map.js';
+import { surfaceMasks } from './surfacemasks.js';
+import { STYLIZER_LIBS, STYLIZER_NODES } from './stylizers.js';
+import { wetGlassNode } from './wetglass.js';
+import { holoNode } from './holo.js';
+import { timeField, contourLines } from './timefield.js';
+import { timeVolumeNode } from './timevolume.js';
 import { cellStagger, cellTransform } from './cells.js';
+import { cellsToPoints, renderCells } from './cellpoints.js';
+import { cracks } from './cracks.js';
+import { stripes } from './linepattern.js';
+import { CORNERS } from './shapes.js';
 import { LAYOUTS, TILE_OUT, TILE_PARAMS, TILE_TYPES, isOldWall } from './tiles.js';
 import { fluidSurface, surfaceSmooth } from './fluid.js';
 import { DEPTH_NODES } from './depth.js';
 import { TRACKER_NODES } from './trackers.js';
+import { PIXEL_NODES } from './pixeltrackers.js';
+import { FLOW_NODES } from './flow.js';
+import { VECTORBLUR_NODES } from './vectorblur.js';
 import { AUDIO_NODES } from './audio.js';
 import { PRESETS } from './presets.js';
 import { EDGE, SMOOTH_EDGE, smoothAt } from './smoothedge.js';
 import { VOLUME_LIBS, VOLUME_NODES, collideVolume, volumeRenderNode } from './volume.js';
+import { volumeTransform } from './voltransform.js';
+import { meshIn } from './meshin.js';
+import { splatIn, splatAngles } from './splatin.js';
+import { SDFKIT, volumeCode } from './volumecode.js';
+import { volumeRepeat } from './volumerepeat.js';
+import { volumeGrow } from './volumegrow.js';
+import { SURFACE_NODES } from './surfacespace.js';
+import { fogAir, fogNode } from './fog.js';
 import { ON, joinPoints } from './perpoint.js';
+import { joinVolumes } from './pervolume.js';
+import { VOLUME_END, volumeBlockBegin, volumeBlockEnd } from './volumeblock.js';
+import { volumeAdvect, volumeBlur, volumeLookup, volumeMeasure } from './volumenear.js';
+import { volumeDistance } from './volumedistance.js';
+import { UNIT } from './box.js';
 import { countPieces } from './letters.js';
 import { TYPE_ROWS } from './type.js';
 import { STRETCH } from './textfit.js';
-import { AXIS_STEPS, axisFrag, axisSplat } from './typeaxes.js';
+import { bent, pulled, AXIS_STEPS, axisFrag, axisSplat } from './typeaxes.js';
 
+// The house style (brand kit 05): what a node made in the editor starts with, so new work is on brand. It goes in
+// "fresh", so a graph made before keeps the values it had (fresh is only written into a new node). Ink, lavender, lime,
+// and orange and blue as working colours; Anybody is the type (textfit.js knows where its file is).
+export const HOUSE = { ink: [0.0314, 0.0353, 0.0431], ground: [0.9255, 0.8863, 0.9216], lime: [0.8667, 1, 0.4588], orange: [1, 0.3608, 0.2], blue: [0.2314, 0.3569, 1], font: 'Anybody, system-ui, sans-serif' };
 const UNREACHED = '1000000.0'; // a distance nothing has reached yet
 // A node that works on a time takes the seconds of every point, as a Stagger writes them ("gives: seconds").
 // How far a point moves, in cells: in pixels, or in parts of its own size ("unit"). The size of a point is half its height.
 const farOf = (c, k, size = 'q.size') => (c.choice('unit') === 'own size' ? `(${c.u(k)} * U.cell * 0.02 * ${size})` : c.u(k));
+// A letter that bends (the number "bend" of its point) or is pulled along ("move"), see typeaxes.js, is made of so many squares.
+const bendy = (c) => (c.wired('move') ? [c.given('bend') ? 24 : 12, 6] : c.given('bend') ? [48, 1] : null);
+const fineType = (c) => (c.choice('grid') === 'fine' ? { twice: true } : null); // the picture of a Render Type, two cells along each side of a pixel
 const VARIES = ['weight', 'width', 'both']; // what a letter of a Render Type can have of its own (typeaxes.js)
 // What the page reads of a Render Type: where its letters stand.
 // Where a letter (a word, a line) stands beside its point: "stand" of a Render Type. grow is there, and sizes: half
@@ -341,12 +408,70 @@ const SHAPES = {
   ring: `  let d: f32 = abs((length(q / max(h, vec2f(0.01))) - 1.0) * min(h.x, h.y)) - ${'LINE'} * 0.5;`,
   line: `  let d: f32 = max(abs(q.y) - ${'LINE'} * 0.5, abs(q.x) - h.x);`,
 };
+// ------------------------------------------------------------------ Falloff
+// An older Falloff (none of what came with Edge, Rings, Grow, "with" and the eases) writes the kernel it always wrote,
+// to the letter, so older graphs keep their checksums.
+const FALLOFF_NEW = ['round', 'offset', 'strength', 'grow', 'start'];
+const falloffPlain = (c) => c.choice('ease') === 'linear' && c.choice('edge') === 'off' && c.choice('rings') === 'off' && !c.wired('with') && !FALLOFF_NEW.some((k) => c.has(k));
+const falloffCentre = (c) => (c.wired('pos') ? `(${c.in('pos', 'U.grid * 0.5')}.xy * U.grid)` : `vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid`);
+function falloffOld(c) {
+  if (c.wired('distance')) return (c.choice('invert') === 'on' ? '  return vec4f(1.0) - vec4f(pow(' : '  return vec4f(pow(') + `clamp(1.0 - ${c.in('distance')}.x / max(${c.u('reach')}, 0.01), 0.0, 1.0), ${c.u('curve')}));`;
+  return `  let v: vec2f = (p - ${falloffCentre(c)}) * U.cell;
+${TURN(c, 'v', c.u('turn'))}  let h: vec2f = max(vec2f(${c.u('width')}, ${c.u('height')}) * 0.005 * U.view.y, vec2f(0.5));
+${c.choice('shape') === 'linear' ? '  let d: f32 = q.x;' : SHAPES[c.choice('shape') === 'box' ? 'box' : 'circle'].replace('ROUND', '0.0')}
+  let near: f32 = pow(clamp(1.0 - d / max(${c.u('reach')}, 0.01), 0.0, 1.0), ${c.u('curve')});
+  return vec4f(${c.choice('invert') === 'on' ? '1.0 - ' : ''}near);`;
+}
+// The noise of Edge at p, between 0 and 1.
+const falloffNoise = (c) => { c.lib('noises'); return `snoise(vec3f(p * U.cell / max(${c.u('size')}, 0.5), U.time * ${c.u('evolve')} + 0.5))`; };
+// How far p is from the edge, in pixels, below 0 inside: of the shape, or of the "distance" wired in; with the offset,
+// the growth and a ragged edge in it. A function, so "direction" can ask it at the places around.
+function falloffDist(c) {
+  return c.fn('dist', 'f32', () => {
+    let s = '';
+    if (c.wired('distance')) s += `  var d: f32 = ${c.in('distance')}.x;\n`;
+    else {
+      const shape = c.choice('shape');
+      s += `  let v: vec2f = (p - ${falloffCentre(c)}) * U.cell;
+${TURN(c, 'v', c.u('turn'))}  let h: vec2f = max(vec2f(${c.u('width')}, ${c.u('height')}) * 0.005 * U.view.y, vec2f(0.5));
+${shape === 'linear' ? '  let d0: f32 = q.x;' : SHAPES[shape === 'box' ? 'box' : 'circle'].replace('ROUND', c.has('round') ? c.u('round') : '0.0').replace('let d: f32', 'let d0: f32')}
+  var d: f32 = d0;
+`;
+    }
+    if (c.has('offset')) s += `  d = d - ${c.u('offset')};\n`;
+    if (c.has('grow')) s += `  d = d - ${c.u('grow')} * max(U.time - ${c.has('start') ? c.u('start') : '0.0'}, 0.0);\n`;
+    if (c.choice('edge') === 'ragged') s += `  d = d + (${falloffNoise(c)} - 0.5) * 2.0 * ${c.u('amount')} * ${c.u('size')};\n`;
+    return s + '  return d;';
+  });
+}
+const FALLOFF_EASE = { smooth: 't * t * (3.0 - 2.0 * t)', smoother: 't * t * t * (t * (t * 6.0 - 15.0) + 10.0)', 'ease in': 't * t', 'ease out': 't * (2.0 - t)' };
+const FALLOFF_RINGS = { sine: '0.5 + 0.5 * cos(ph * 6.2831853)', triangle: 'abs(ph * 2.0 - 1.0)', saw: '1.0 - ph', pulse: '1.0 - step(0.5, ph)' };
+const FALLOFF_WITH = { multiply: 'o * t', max: 'max(o, t)', add: 'min(o + t, 1.0)', subtract: 'max(o - t, 0.0)', min: 'min(o, t)' };
+function falloffNew(c) {
+  const ease = FALLOFF_EASE[c.choice('ease')], edge = c.choice('edge'), rings = FALLOFF_RINGS[c.choice('rings')];
+  let s = `  let d: f32 = ${falloffDist(c)}(p);
+  var t: f32 = clamp(1.0 - d / max(${c.u('reach')}, 0.01), 0.0, 1.0);
+`;
+  if (ease) s += `  t = ${ease};\n`;
+  s += `  t = pow(t, ${c.u('curve')});\n`;
+  if (edge === 'multiply') s += `  t = t * mix(1.0, ${falloffNoise(c)}, ${c.u('amount')});\n`;
+  if (edge === 'add') s += `  t = clamp(t + (${falloffNoise(c)} - 0.5) * 2.0 * ${c.u('amount')}, 0.0, 1.0);\n`;
+  if (rings) s += `  let ph: f32 = fract(d / max(${c.u('wavelength')}, 0.5) - U.time * ${c.u('speed')});
+  let w: f32 = ${rings};
+  t = ${c.choice('area') === 'everywhere' ? 'w' : 't * w'};
+`;
+  if (c.has('strength')) s += `  t = t * ${c.u('strength')};\n`;
+  if (c.choice('invert') === 'on') s += '  t = 1.0 - t;\n';
+  if (c.wired('with')) s += `  let o: f32 = clamp(${c.in('with')}.x, 0.0, 1.0);\n  t = ${FALLOFF_WITH[c.choice('combine')] || FALLOFF_WITH.multiply};\n`;
+  return s + '  return vec4f(t);';
+}
+
 // One direction of a blur: up to 65 samples of a grid, spread over two and a
 // half times the width of the bell.
-function blurPass(c, from, dir) {
+export function blurPass(c, from, dir, radius = 'radius') {
   c.read(from);
   const drive = c.wired('drive') ? ` * max(1.0 + ${c.u('drive')} * (${c.in('drive')}.x - 1.0), 0.0)` : '';
-  return `  let sigma: f32 = max(${c.u('radius')} * 0.5${drive}, 0.001);
+  return `  let sigma: f32 = max(${c.u(radius)} * 0.5${drive}, 0.001);
   let texel: f32 = ${c.scale};
   let gap: f32 = max(sigma * 2.5 / 32.0, texel);
   var acc: vec4f = vec4f(0.0);
@@ -373,8 +498,11 @@ const straight = (c, s, v) => (c.typeOf('source') === 'color'
   ? `  let ${v}: vec4f = vec4f(${s}.rgb / max(${s}.a, 0.0001), 1.0);\n` : `  let ${v}: vec4f = ${s};\n`);
 const covered = (c, s, r) => (c.typeOf('source') === 'color' ? `vec4f(${r}.rgb * ${s}.a, ${s}.a)` : r);
 const MORE = { layers: upTo(2, 8) }; // the sliders of a Noise that say how its layers differ
-function noiseAt(c) {
-  return c.fn('n', 'f32', () => {
+// space: the same noise at a place in space, as fn(p, z): z in cells towards the viewer (its output "volume").
+// "scale" in cells: it counts in pixels, or with "unit" on "%" in % of the canvas height (the same pattern on any canvas).
+const noiseSize = (c) => (c.choice('unit') === '%' ? `${c.u('scale')} * U.cell * ${UNIT}` : c.u('scale'));
+function noiseAt(c, space = false) {
+  return c.fn(space ? 'nz' : 'n', 'f32', () => {
     // What it counts on: the clock, or what is wired into "time".
     const T = c.wired('time') ? `${c.in('time', 'U.grid * 0.5')}.x` : 'U.time';
     const wave = { smooth: 'n', ridged: '1.0 - abs(2.0 * n - 1.0)', billow: 'abs(2.0 * n - 1.0)' }[c.choice('type')] || 'n';
@@ -387,13 +515,13 @@ function noiseAt(c) {
     const basis = { perlin: 'pnoise', simplex: 'snoise', worley: 'wnoise' }[c.choice('basis')] || 'qnoise';
     c.lib('noises');
     const vnoise = basis; // the name the text below calls
-    const size = `max(${c.u('scale')}, 0.01)`;
+    const size = `max(${noiseSize(c)}, 0.01)`;
     const bent = any('stretch', 'angle'), bends = any('layerturn', 'layerstretch'), apart = bends || any('layerX', 'layerY');
     if (bent || bends) c.lib('noisebend');
     // Value noise: every layer is turned a little, so the lattices of the layers do not line up into a grid.
     const QP = (at) => (basis === 'qnoise' ? `qturn(${at}, k)` : at);
     // "z": which slice of the space this is. A Point Noise of the type "noise" reads that same space.
-    const Z = (f) => (c.choice('slice') !== 'on' ? '' : ` + ${c.u('z')} / ${size} * ${f}`);
+    const Z = (f) => (space ? ` + (z${c.choice('slice') !== 'on' ? '' : ` + ${c.u('z')}`}) / ${size} * ${f}` : c.choice('slice') !== 'on' ? '' : ` + ${c.u('z')} / ${size} * ${f}`);
     // Domain warp: the place is pushed around by the same kind of noise, so the pattern swirls. Every fold
     // pushes the places that the one before it left; they share the strength, or the pattern falls to dust.
     const times = +c.choice('folds') || 1;
@@ -453,7 +581,7 @@ ${own(q)}${adds(v, 'amp' + v, `${vnoise}(vec3f(${QP(`${apart ? 'qk' : q} * freq$
       return ends[1] + layers('tau', 'v1') + layers('(tau - per)', 'v2', ends[0]) + range('mix(v1, v2, tau / per) / total');
     }
     return middle + place('q', T) + total + layers(T, 'v') + range('v / total');
-  });
+  }, space ? ', z: f32' : '');
 }
 // A noise in space as a push, at a place x in cells: the name of a function (p, x) -> vec3f. The four kinds and
 // their strengths are those of bbops Force (bbc_force in bb_curl.h): a typical push is about 2 long.
@@ -462,14 +590,18 @@ ${own(q)}${adds(v, 'amp' + v, `${vnoise}(vec3f(${QP(`${apart ? 'qk' : q} * freq$
 // how much it counts for each point. weighs(c) is the line that works it out as w, or '' when nothing is
 // asked of it, so a graph without them keeps its kernels.
 const WEIGHT_MASK = { name: 'mask', type: 'mono', label: 'mask', help: 'where it works, read at the place of each point: 1 is fully, 0 not at all' };
+const BY_NUMBER = ['its number', 'the rest of its number'];
 const WEIGHT = {
   weight: { tab: 'Weight', wakes: true, late: true, v: 1, min: 0, max: 1, help: 'how much this node counts: 1 is fully, 0 is off; with a mask the two are multiplied' },
-  maskat: { tab: 'Weight', v: 'place', choice: ['place', 'home'], help: 'where a point reads the mask: where it is now, or at its home (where it was made or born), so a point that was let go stays let go wherever it flies' },
+  maskat: { tab: 'Weight', v: 'place', choice: ['place', 'home', ...BY_NUMBER], help: 'where a point reads the mask: where it is now, or at its home (where it was made or born), so a point that was let go stays let go wherever it flies. "its number" needs no mask: a number of the point itself says how much it counts, such as the "t" of a Stagger inside the block, so points are let go one after another; "the rest of its number" is 1 minus that, for the node that holds the others' },
+  maskname: { tab: 'Weight', show: { maskat: BY_NUMBER }, v: 't', code: true, line: true, help: 'for "its number": the name of the number, as a Stagger or a Point Attribute writes it' },
 };
 const maskPlace = (c) => (c.choice('maskat') === 'home' ? 'q.home.xy' : 'q.pos.xy');
-const weighs = (c) => (c.wired('mask') || c.has('weight')
-  ? `  let w: f32 = ${[c.wired('mask') ? `clamp(${c.in('mask', maskPlace(c))}.x, 0.0, 1.0)` : '', c.has('weight') ? `clamp(${c.u('weight')}, 0.0, 1.0)` : ''].filter(Boolean).join(' * ')};\n` : '');
-const readsMask = (get, wired) => (wired('mask') && get('maskat') === 'home' ? ['home'] : []);
+const byNumber = (c) => BY_NUMBER.includes(c.choice('maskat'));
+const weighed = (c) => c.wired('mask') || c.has('weight') || byNumber(c); // does it count for some points more than for others?
+const weighs = (c) => (weighed(c)
+  ? `  let w: f32 = ${[byNumber(c) ? `clamp(${c.choice('maskat') === BY_NUMBER[0] ? '' : '1.0 - '}${c.own(c.choice('maskname'))}, 0.0, 1.0)` : c.wired('mask') ? `clamp(${c.in('mask', maskPlace(c))}.x, 0.0, 1.0)` : '', c.has('weight') ? `clamp(${c.u('weight')}, 0.0, 1.0)` : ''].filter(Boolean).join(' * ')};\n` : '');
+const readsMask = (get, wired) => (BY_NUMBER.includes(get('maskat')) ? [get('maskname')] : wired('mask') && get('maskat') === 'home' ? ['home'] : []);
 const SPACE_KINDS = ['curl', 'turbulent', 'vortex', 'warped curl'];
 function spacePush(c, k) {
   return c.fn('push', 'vec3f', () => {
@@ -587,8 +719,8 @@ function compPixelAt(c) {
 const COMP_PLACE = (() => {
   const b = inBlock(), scaled = { show: { fit: ['contain', 'cover'] } }, more = { placed: true, late: true, tab: 'Place', ...scaled };
   return { in: b.in,
-    fit: { placed: true, v: 'fill', choice: ['fill', 'contain', 'cover'], fixed: true, tab: 'Place', help: '"fill": the comp gets the size of the block as its canvas, so a Layout, a Text or smoke in it sets itself out for that size. "contain" and "cover" keep the comp in its own format (or that of the canvas) and scale its picture: all of it, or as large as fills the block' },
-    x: { ...more, v: 50, min: 0, max: 100, help: 'centre, in % of the width of the block' }, y: { ...more, v: 50, min: 0, max: 100, help: 'centre, in % of the height of the block' },
+    fit: { placed: true, v: 'fill', choice: ['fill', 'contain', 'cover'], fixed: true, tab: 'Place', help: '"fill": the comp gets the size of the mask as its canvas, so a Layout, a Text or smoke in it sets itself out for that size. "contain" and "cover" keep the comp in its own format (or that of the canvas) and scale its picture: all of it, or as large as fills the mask' },
+    x: { ...more, v: 50, min: 0, max: 100, help: 'centre, in % of the width of the mask' }, y: { ...more, v: 50, min: 0, max: 100, help: 'centre, in % of the height of the mask' },
     scale: { ...more, v: 1, min: 0.05, max: 5, help: '2 is twice as large' },
     ...Object.fromEntries(['pin', 'min', 'max'].map((k) => [k, { ...b[k], ...scaled }])), ...Object.fromEntries(['ax', 'ay', 'aw', 'ah'].map((k) => [k, b[k]])) };
 })();
@@ -600,21 +732,30 @@ const FILM_PLACE = {
   ...inBlock({ tab: undefined }),
   iw: { v: 0, hidden: true }, ih: { v: 0, hidden: true }, // the size of the picture, filled in when it is there
 };
+const drawnShape = (c) => (CORNERS[c.choice('shape')] ? CORNERS[c.choice('shape')](c) : (SHAPES[c.choice('shape')] || SHAPES.circle).replace('ROUND', c.u('round')).replace('LINE', c.u('line')));
+// The distance to a rectangle whose corners are so many pixels round (Box).
+const boxDistance = (c) => c.fn('sd', 'f32', () => `${isPlaced(c)
+    ? `${BLOCK(c)}  let want: vec2f = ${c.choice('fit') === 'fill' ? 'A.zw' : `vec2f(${c.u('width')}, ${c.u('height')}) * 0.01 * A.w`};\n${inPlaceOf(c)}  let v: vec2f = p * U.cell - mid;\n  let h: vec2f = dim * 0.5;`
+    : `  let v: vec2f = (p - ${SPOT(c)}) * U.cell;\n  let h: vec2f = vec2f(${c.u('width')}, ${c.u('height')}) * 0.005 * U.view.y;`}
+  let r: f32 = min(${c.u('corners')}, min(h.x, h.y));
+  let e: vec2f = abs(v) - h + r;
+  return length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0) - r;`);
 function shapeDistance(c) {
   if (isPlaced(c)) return c.fn('sd', 'f32', () => `${BLOCK(c)}  let want: vec2f = ${c.choice('fit') === 'fill' ? 'A.zw' : `vec2f(${c.u('width')}, ${c.u('height')}) * 0.01 * A.w`};
 ${inPlaceOf(c)}  let v: vec2f = p * U.cell - ${c.wired('pos') ? `${c.in('pos', 'U.grid * 0.5')}.xy * U.view` : 'mid'};
 ${TURN(c, 'v', c.u('turn'))}  let h: vec2f = dim * 0.5;
-${(SHAPES[c.choice('shape')] || SHAPES.circle).replace('ROUND', c.u('round')).replace('LINE', c.u('line'))}
+${drawnShape(c)}
   return d;`);
   return c.fn('sd', 'f32', () => `  let v: vec2f = (p - ${c.wired('pos') ? `(${c.in('pos', 'U.grid * 0.5')}.xy * U.grid)` : SPOT(c)}) * U.cell;
 ${TURN(c, 'v', c.u('turn'))}  let h: vec2f = vec2f(${c.u('width')}, ${c.u('height')}) * 0.005 * U.view.y;
-${(SHAPES[c.choice('shape')] || SHAPES.circle).replace('ROUND', c.u('round')).replace('LINE', c.u('line'))}
+${drawnShape(c)}
   return d;`);
 }
 
 const BLEND = {
   over: 'b + a * (1.0 - clamp(b.a, 0.0, 1.0))', add: 'a + b', multiply: 'a * mix(vec4f(1.0), top, k)',
   screen: 'a + b - a * b', max: 'max(a, b)', subtract: 'max(a - b, vec4f(0.0))',
+  pigment: 'asPigment(a, b)', // as paint: see paint.js
 };
 
 const role = (title, channel, help) => ({
@@ -628,24 +769,32 @@ const MATH = {
   divide: 'a / max(b, vec4f(0.0001))', min: 'min(a, b)', max: 'max(a, b)',
   difference: 'abs(a - b)', power: 'pow(max(a, vec4f(0.0)), b)',
   brighten: 'a * (1.0 + b)', cut: 'a * (1.0 - clamp(b, vec4f(0.0), vec4f(1.0)))',
+  // what is left of a after the whole times b: 7 mod 3 is 1, and it goes on the same way below 0 (-1 mod 3 is 2)
+  mod: 'a - max(abs(b), vec4f(0.0001)) * floor(a / max(abs(b), vec4f(0.0001)))',
 };
 
 // What the two Point Pattern nodes share: the box they fill, and the point they give back.
+// How many points "rings" has: one in the middle, and every next ring "each" more than the one inside it.
+const ringsOf = (get) => { const r = Math.max(1, Math.round(get('rings'))), e = Math.max(1, Math.round(get('each'))); return { total: 1 + (e * r * (r + 1)) / 2 }; };
 const PLACE = { grid: (c) => `  let cols: f32 = max(floor(${c.u('columns')} + 0.5), 1.0);
   let rows: f32 = max(floor(${c.u('rows')} + 0.5), 1.0);
   let cx: f32 = k - floor(k / cols) * cols;
   let cy: f32 = floor(k / cols);
   at = vec3f((select(0.5, cx / max(cols - 1.0, 1.0), cols > 1.5) - 0.5) * box.x, (select(0.5, cy / max(rows - 1.0, 1.0), rows > 1.5) - 0.5) * box.y, 0.0);
 ` };
+// Every next point turns on by the golden angle. As a sum that runs up, the angle of point 100,000 is too coarse to tell
+// it from the next one, and the points gather in spokes; from there on it is worked out in whole numbers.
+const GOLDEN = 'select(k * 2.3999632, f32(i * 1640531527u) * 0.00000000146291808, k >= 100000.0)';
+const shared = (c, k) => (c.share === 1 ? c.u(k) : `(${c.u(k)} * ${c.share.toFixed(8)})`); // (see grains.js)
 function pointPattern(c, depth, places) {
   const place = places[c.choice('pattern')] || '';
   return `  let mid: vec2f = vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid;
   let box: vec3f = vec3f(${c.u('width')}, ${c.u('height')}, ${depth}) * 0.01 * U.grid.y;
-  let n: f32 = max(floor(${c.u('count')} + 0.5), 1.0);
+  let n: f32 = max(floor(${shared(c, 'count')} + 0.5), 1.0);
   let k: f32 = f32(i);
   var at: vec3f = vec3f(0.0);
   var nrm: vec3f = vec3f(0.0, 0.0, 1.0); // a flat pattern faces the viewer
-` + (typeof place === 'function' ? place(c) : place) + `  var q: Point = mkPoint(vec3f(mid, 0.0) + at, 0.0, vec3f(0.0), 0.0, vec4f(${c.u('colour')}, 1.0), ${c.u('size')}, 0.0, k, 0.0);
+` + (typeof place === 'function' ? place(c) : place) + `  var q: Point = mkPoint(vec3f(mid, 0.0) + at, 0.0, vec3f(0.0), 0.0, vec4f(${c.u('colour')}, 1.0), ${c.u('size')}${c.share === 1 ? '' : ` * ${(1 / Math.sqrt(c.share)).toFixed(6)}`}, 0.0, k, 0.0);
   q.nrm = nrm;
   return q;`;
 }
@@ -662,15 +811,37 @@ function pointHit(c) {
   var inside: f32 = select(0.0, 1.0, U.pointerOn > 0.5 && q.size > 0.0 && p.x < ${c.u('n')} - 0.5);
 ` + (c.wired('area')
     ? `  if (max(abs(uv.x), abs(uv.y)) > 1.0) { return vec4f(0.0); }
-  inside = inside * select(0.0, 1.0, ${c.in('area', 'U.grid * 0.5 + uv * 0.5 * min(U.grid.x, U.grid.y)')}.x > ${c.u('threshold')});
+${c.lends('area').line(c.lends('area').texts().map((t) => t.replace(/\bi\b/g, 'u32(p.x + 0.5)')))}  inside = inside * select(0.0, 1.0, ${c.in('area', 'U.grid * 0.5 + uv * 0.5 * min(U.grid.x, U.grid.y)')}.x > ${c.u('threshold')});
 `
     : `  inside = inside * select(0.0, 1.0, dot(uv, uv) <= 1.0);
 `) + '  return vec4f(inside);');
 }
 
 // The size of the dot of a Pointer: it only exists while something reads the dot (and a preview is no reader).
+const DOT_SIZE = { outs: ['glow', 'motion'], v: 90, min: 5, max: 400, px: true, help: 'for "glow" and "motion": the size of the dot' };
+const POINTER_TYPES = { x: 'value', y: 'value', pos: 'vector', down: 'value', click: 'value', release: 'value', speed: 'value', inside: 'value', pressure: 'value', tilt: 'vector', glow: { type: 'mono', label: 'mask' }, motion: { type: 'vector', label: 'flow' }, pressed: { type: 'vector', label: 'pressed at' } };
+// Where the pointer went down last, 0 to 1 over the canvas; the middle before the first press.
+const PRESSED = 'select(vec2f(0.5), vec2f(U.pressX, U.pressY) * U.cell / U.view, U.pressX > -100000.0)';
 const dotOf = (c) => { if (!c.has('radius')) throw new Error('nothing reads the dot'); return c.u('radius'); };
-const FLAT_MOST = 100000; // points in a flat pattern; one in space can have more
+
+// A Blend Space (blendspace.js). The two ways it works share what the studio and the wires see.
+const LIVE = { when: { places: ['live'] } };
+const SPACE_TYPES = { state: 'value', ...Object.fromEntries(Array.from({ length: MOST_POINTS }, (_, i) => ['w' + i, 'value'])), ...Object.fromEntries(Array.from({ length: MOST_NUMBERS }, (_, i) => ['n' + i, 'value'])) };
+const SPACE_PARAMS = {
+  points: { v: DEFAULT_POINTS, tab: 'As text', text: true, lines: true, asset: true, help: 'one point a line: its name and its place on the plane, x and y from 0 to 1 (y downwards). At most ' + MOST_POINTS + '. For "method: reach" a line may go on with "reach 0.3" (how far it counts) and with "rest" (the point that has the weight where no other has). # starts a note' },
+  x: { v: 0.5, min: 0, max: 1, help: 'where on the plane, from left to right' },
+  y: { v: 0.5, min: 0, max: 1, help: 'where on the plane, from top to bottom' },
+  method: { v: 'triangles', choice: METHODS, help: 'who has a weight: "triangles" the three points around the place, "reach" every point as far as its circle goes, "nearest" the closest point' },
+  soft: { ...LIVE, v: 1, min: 0, max: 1, help: 'how gradually one point goes over into the next: 1 all the way, 0 at once' },
+  wander: { ...LIVE, tab: 'Move', v: 0, min: 0, max: 1, port: true, help: 'how far the points drift around their places by themselves. They never touch, however high it is. 0 is still and costs nothing' },
+  speed: { ...LIVE, tab: 'Move', v: 0.35, min: 0, max: 4, soft: [0, 1.5], port: true, help: 'how fast they drift' },
+  push: { ...LIVE, tab: 'Move', v: 0, min: 0, max: 4, soft: [0, 1.5], port: true, help: 'how much faster they go while "pos" moves: with a Pointer, while the mouse does' },
+  numbers: { v: '', tab: 'As text', text: true, lines: true, asset: true, help: 'numbers of your own on the points: a name and a value for each point a line, such as "glow 0 0.2 1 0 0.5". Mixed with the weights they come out as "n0" to "n3"' },
+  places: { v: 'built', hidden: true, choice: ['built', 'live'], help: 'whether the places are numbers that can move while it runs, or stand in the kernel as in older graphs' },
+  held: { ...LIVE, v: 0, min: 0, max: 1, hidden: true, port: false, help: '1 while "pos" is asleep and x and y count, so you can work on one point' },
+};
+// The point with the most weight, from a and b.
+const heaviest = '  var i: f32 = 0.0;\n  var m: f32 = a.x;\n' + [...'yzw'].map((k, j) => `  if (a.${k} > m) { m = a.${k}; i = ${j + 1}.0; }\n`).join('') + [...'xyzw'].map((k, j) => `  if (b.${k} > m) { m = b.${k}; i = ${j + 4}.0; }\n`).join('') + '  return vec4f(i);';
 
 export const NODES = {
   // ------------------------------------------------------------------ page
@@ -744,11 +915,13 @@ export const NODES = {
     moves: true,
     group: 'Input', title: 'Pointer', also: ['Mouse', 'Touch', 'Click', 'Press', 'Finger', 'Cursor', 'Hover'],
     help: 'The mouse or a finger as numbers. "x" and "y" run from 0 to 1 over the canvas (y downwards); "pos" is both as one vector (wire it into the "pos" of a Shape). "down" is 1 while it is pressed, "speed" is canvas heights per second, ' +
-      '"inside" is 1 while it is over the canvas. "click" and "release" are the seconds since the last press and release: wire them into a Toggle or a Counter. ' +
+      '"inside" is 1 while it is over the canvas, "pressed at" is the place where it went down last, which stays there while the pointer moves on (the middle until the first press). "pressure" is how hard a pen or a finger presses, 0 to 1 (0.5 for a mouse), and "tilt" is how far a pen leans, from -1 to 1 as (x, y). "click" and "release" are the seconds since the last press and release: wire them into a Toggle or a Counter. ' +
       '"glow" is a soft dot under it, as a mask, and "motion" is that dot times its speed, as a direction (pixels per second). ' +
+      'With "area" it feels only a frame you drag on the canvas, or a mask of a Layout, and runs from 0 to 1 in there: a joystick, and with two Pointers two of them. ' +
       'In the studio, switch on Play (M) so that the canvas gets the mouse.',
-    types: { x: 'value', y: 'value', pos: 'vector', down: 'value', click: 'value', release: 'value', speed: 'value', inside: 'value', glow: { type: 'mono', label: 'mask' }, motion: { type: 'vector', label: 'flow' } },
-    params: { radius: { outs: ['glow', 'motion'], v: 90, min: 5, max: 400, px: true, help: 'for "glow" and "motion": the size of the dot' } },
+    types: POINTER_TYPES,
+    gizmo: { kind: 'crop', when: { area: ['frame'] } },
+    params: { radius: DOT_SIZE, ...AREA_PARAMS },
     out: {
       pos: () => '  return vec4f(U.pointer.x * U.cell / U.view.x, U.pointer.y * U.cell / U.view.y, 0.0, 0.0);',
       x: () => '  return vec4f(U.pointer.x * U.cell / U.view.x);',
@@ -758,11 +931,15 @@ export const NODES = {
       release: () => '  return vec4f(U.time - U.releaseAt);',
       speed: () => '  return vec4f(length(U.pointerVel) * U.cell / U.view.y);',
       inside: () => '  return vec4f(U.pointerOn);',
+      pressure: () => '  return vec4f(U.penPressure);',
+      tilt: () => '  return vec4f(U.penTilt / 90.0, 0.0, 0.0);',
+      pressed: () => `  return vec4f(${PRESSED}, 0.0, 0.0);`,
       glow: (c) => `  return vec4f(exp(-length(p - U.pointer) / max(${dotOf(c)}, 0.01)) * U.pointerOn);`,
       motion: (c) => `  let w: f32 = exp(-length(p - U.pointer) / max(${dotOf(c)}, 0.01)) * U.pointerOn;
   return vec4f(U.pointerVel * U.cell * w, 0.0, 0.0);`,
     },
   },
+  pointerarea: pointerArea(POINTER_TYPES, DOT_SIZE, (c) => dotOf(c), PRESSED), // internal: a Pointer with an area of its own
   key: {
     moves: true,
     group: 'Input', title: 'Key', also: ['Keyboard', 'Space', 'Arrow', 'WASD'],
@@ -871,7 +1048,7 @@ export const NODES = {
       tint: { tab: 'Look', v: 1, min: 0, max: 1, help: 'how much of that colour a point that is on takes' },
       n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
     },
-    names: () => ['hover', 'on', 'press'],
+    names: () => ['hover', 'on', 'press'], lends: ['area'],
     state: {
       prec: 'f32', size: [256, 2],
       step: (c) => {
@@ -923,6 +1100,67 @@ export const NODES = {
   return vec4f(select(${UNREACHED}, U.time - g.w, g.z > 0.5 && g.w > -100000.0));`,
     },
   },
+  // The style of the project on its way to one of its modes. The runtime works it out (modes.js).
+  stylemode: {
+    moves: true,
+    group: 'Utility', title: 'Style Mode', also: ['Theme', 'Day and night', 'Dark mode', 'Light mode', 'Tokens'],
+    help: 'Takes everything that follows the style of the project to one of its modes, such as day or night: 0 is the style as it is, 1 is that mode, and in between it is on its way. ' +
+      'Put keys on "amount", or wire a Menu, a Director, a Value or a Page In into it. It needs no wire to the picture, and works in the comps this one shows as well. Modes are made in the panel Style.',
+    in: [],
+    params: {
+      mode: { v: '', text: true, modes: true, fixed: true, wire: false, port: false, help: 'the mode of the style it goes to' },
+      amount: { v: 1, min: 0, max: 1, port: true, help: 'how far it is: 0 is the style as it is, 1 is the mode' },
+      follow: { v: 'slider', choice: ['slider', 'dark device'], fixed: true, wire: false, help: '"dark device" is 1 when the computer or phone of the visitor is set to dark, and 0 when not; "amount" is then not used' },
+      glide: { v: 0.7, min: 0, max: 10, soft: [0, 3], wire: false, help: 'the seconds it takes to get there when a wire or the device says so. The slider and its keys set their own pace' },
+      now: { v: 0, hidden: true }, // filled in by the runtime
+    },
+    types: { out: 'value' },
+    out: { out: (c) => `  return vec4f(${c.u('now')} + 0.0 * (${c.u('amount')} + ${c.u('glide')}));` },
+  },
+  // A list of choices with real links under it (menu.js). What is open and chosen is worked out by the runtime at every
+  // step; the kernels read it as numbers. The words are elements of the page.
+  menu: {
+    moves: true,
+    group: 'Input', title: 'Menu', also: ['Navigation', 'Nav', 'Navbar', 'Bar', 'Dropdown', 'Links', 'Tabs', 'Hamburger', 'Mega menu', 'Website', 'Kiosk'],
+    help: 'A menu: a list of choices, some with choices folded in under them. It is on the page by itself, as a bar or a column, with real links, so Tab, Enter, Escape and a screen reader work. ' +
+      'Every choice says where it goes: to a scene (wire "scene" into the "pick" of a Scenes), to an address, or nowhere, and then only its number changes. ' +
+      'For a menu of your own look every choice is a point as well, with the numbers "hover", "open" (1 when it is folded out) and "on" (1 when it is chosen), which glide: a Point Style, an Adjust or a Render Points behind it does what you like with them. ' +
+      'Points in "places" say where the choices stand, such as a circle of a Point Pattern: with as many points as choices each has its own, with fewer they are for the heads. In a Director "scene" is the state a choice goes to: a cue is "any > smoke when a = 1".',
+    asks: ['places'], asksMaybe: true,
+    in: [{ name: 'places', type: 'points', aside: true, help: 'where the choices stand: a Point Pattern, a Layout, a Table or a Curves to Points. Without it the menu is a bar or a column' }],
+    types: { out: 'points', mask: { type: 'mono', label: 'mask' }, scene: 'value', chosen: 'value', opened: 'value', click: 'value' },
+    params: {
+      items: { tab: 'Choices', v: 'Home\nWork\n  Smoke\n  Water\n  Light\nAbout', text: true, lines: true, asset: true, menu: true, wire: false, help: 'one choice a line; what stands further in is folded in under the line above it. Behind " > " stands where it goes: "Smoke > scene 1", "Shop > https://…", or nothing' },
+      start: { tab: 'Choices', v: 0, min: -1, max: 31, step: 1, fixed: true, inlist: true, wire: false, port: false, help: 'the choice that is chosen at the start: the first is 0, and those that are folded in count too. -1 is none' },
+      after: { tab: 'Choices', label: 'after a choice', v: 'close', choice: ['close', 'stay open'], dom: true, help: 'what a folded out list does when something in it is chosen' },
+      direction: { tab: 'Look', v: 'row', choice: ['row', 'column'], dom: true, help: 'the heads beside each other, or below each other. Not used with points in "places"' },
+      font: { tab: 'Type', v: 'system-ui, sans-serif', text: true, dom: true, help: 'a font family as in CSS, for example Georgia, serif' },
+      file: { tab: 'Type', v: '', text: true, dom: true, file: '.woff2,.woff,.ttf,.otf', help: 'a font of your own: choose a file and it travels inside the project, or give its address. Only use a font you may put on the web' },
+      size: { tab: 'Type', v: 2.6, min: 1, max: 40, soft: [1, 12], dom: true, help: 'height of the letters, in % of the canvas height' },
+      weight: { tab: 'Type', v: 600, min: 100, max: 900, dom: true, help: '100 is thin, 400 normal, 900 black (when the font has it)' },
+      stretch: { tab: 'Type', v: 'normal', choice: Object.keys(STRETCH), dom: true, help: 'how wide the letters are, from 50% to 200% (when the font has it)' },
+      tracking: { tab: 'Type', v: 0, min: -0.1, max: 1, dom: true, help: 'space between the letters, in em' },
+      x: { tab: 'Place', v: 50, min: 0, max: 100, dom: true, help: 'in % of the canvas width' },
+      y: { tab: 'Place', v: 7, min: 0, max: 100, dom: true, help: 'in % of the canvas height' },
+      align: { tab: 'Place', v: 'center', choice: ['left', 'center', 'right'], dom: true, help: 'which side of the menu stands at x' },
+      width: { tab: 'Place', v: 92, min: 5, max: 100, dom: true, help: 'the widest a bar gets, in % of the canvas width: what does not fit goes to a second line' },
+      gap: { tab: 'Place', v: 2, min: 0, max: 30, soft: [0, 10], dom: true, help: 'the space between two heads, in % of the shorter side of the canvas' },
+      ...inBlock({}, true),
+      colour: { tab: 'Look', v: [0.9, 0.91, 0.925], dom: true, help: 'of the words' },
+      accent: { tab: 'Look', label: 'chosen colour', v: [0.867, 1, 0.459], dom: true, help: 'of the choice that is chosen, and halfway there under the pointer' },
+      ground: { tab: 'Look', v: [0.098, 0.11, 0.129], dom: true, help: 'the colour behind what is folded out' },
+      solid: { tab: 'Look', v: 0.92, min: 0, max: 1, dom: true, help: 'how much of that ground there is: at 0 only the words are left' },
+      line: { tab: 'Look', v: [0.169, 0.184, 0.216], dom: true, help: 'the colour of the line around that ground' },
+      thick: { tab: 'Look', v: 0, min: 0, max: 20, soft: [0, 6], dom: true, help: 'how thick that line is, in pixels. 0 is no line' },
+      corners: { tab: 'Look', v: 7, min: 0, max: 60, soft: [0, 30], dom: true, help: 'how round the corners of that ground are, in pixels' },
+      glide: { tab: 'Look', v: 0.25, min: 0, max: 5, soft: [0, 1.5], dom: true, help: 'the seconds "hover", "open" and "on" take to get there, on the page and as numbers' },
+      show: { tab: 'Look', v: 1, min: 0, max: 1, dom: true, help: 'how visible the words themselves are. At 0 your own drawing is left, and the links still work' },
+      ...MENU_PARAMS, // filled in by the runtime
+    },
+    count: (get) => Math.max(1, menuItems(get('items')).length),
+    names: () => ['hover', 'open', 'on'],
+    out: { ...MENU_OUT, click: (c) => `  return vec4f(select(${UNREACHED}, max(U.time - ${c.u('at')}, 0.0), ${c.u('at')} > -100000.0));` },
+  },
   eventout: {
     event: true,
     group: 'Page', title: 'Event Out', also: ['Dispatch', 'Emit', 'Notify', 'Navigate', 'Message'],
@@ -962,40 +1200,120 @@ export const NODES = {
     out: { length: (c) => `  return vec4f(${c.u('letters')});`, out: (c) => `  return vec4f(U.${c.id}_now);`, age: (c) => `  return vec4f(U.time - U.${c.id}_at);` },
   },
 
+  // A knob, a fader or a key of a MIDI device as a Value. Like a Page In: input.js keeps what came in with the time of the step it
+  // came at, the runtime fills the hidden numbers, so a run that gets the same at the same steps is the same run.
+  midiin: {
+    moves: true,
+    group: 'Input', title: 'MIDI In', also: ['MIDI', 'Knob', 'Fader', 'Controller', 'Keyboard', 'Note', 'Launchpad', 'Learn', 'Slider'],
+    help: 'One knob, fader, button or key of a MIDI device, from 0 to 1. The browser asks for the MIDI devices the first time a graph with this node runs (Chrome, Edge and Opera can, Safari cannot). ' +
+      'Switch "learn" on and move the knob you want: the node takes its number from it and switches learn off. "gate" is 1 while a key is held or a knob is above 0, "age" is the seconds since it last moved. ' +
+      'Until something comes in it gives "value", and a render never hears a device: it gives "value" too.',
+    uses: ['a knob that sets the glow', 'a key that fires a Scenes', 'a fader for the speed of a flow'],
+    in: [],
+    types: { out: 'value', gate: 'value', age: 'value' },
+    params: {
+      kind: { v: 'cc', choice: ['cc', 'note', 'bend', 'touch', 'poly'], help: 'cc: a knob, fader or button. note: a key or pad (it gives how hard it is struck, 0 when it is let go). bend: the pitch wheel, from -1 to 1. touch: the pressure on the keys after they are down (aftertouch). poly: the same for one key, and control says which' },
+      control: { v: 1, min: 0, max: 127, soft: [0, 127], step: 1, help: 'which knob or key: its number from 0 to 127' },
+      channel: { v: 0, min: 0, max: 16, step: 1, help: '0 hears every channel, 1 to 16 only that one' },
+      learn: { v: 'off', choice: ['off', 'on'], help: 'on: the next knob or key you move on a device sets kind, control and channel' },
+      value: { v: 0, min: -1, max: 1, help: 'what it gives until the device says something, and in a render' },
+      now: { v: 0, hidden: true }, at: { v: -1000000, hidden: true }, letters: { v: 0, hidden: true },
+    },
+    out: { out: (c) => `  return vec4f(U.${c.id}_now);`, gate: (c) => `  return vec4f(select(0.0, 1.0, U.${c.id}_now > 0.0001));`, age: (c) => `  return vec4f(U.time - U.${c.id}_at);` },
+  },
+
+  // A whole controller: sixteen knobs in a row, the keys, the wheel and the pressure, as one node. The same log as a MIDI In.
+  mididevice: {
+    moves: true,
+    group: 'Input', title: 'MIDI Device', also: ['MIDI', 'Controller', 'Keyboard', 'Knobs', 'Faders', 'Pitch bend', 'Aftertouch', 'Pad', 'Learn'],
+    help: 'A whole MIDI controller in one node. "k0" to "k15" are sixteen knobs or faders in a row: k0 is the controller number "first", k1 the next, and so on. "last" is the key that was struck last (0 to 1 over the keyboard), ' +
+      '"velocity" is how hard, "gate" is 1 while any key is down, "bend" is the pitch wheel from -1 to 1, "touch" is the pressure on the keys after they are down, and "age" is the seconds since a key was struck. ' +
+      'Switch "learn" on and turn one knob: "first" becomes its number. A MIDI In is the same for one control. Nothing comes in without a device, and a render hears none: everything is 0.',
+    uses: ['a whole mixing board of knobs for a look', 'a keyboard that plays a scene'],
+    in: [],
+    types: Object.fromEntries([...Array.from({ length: 16 }, (_, i) => 'k' + i), 'last', 'velocity', 'gate', 'bend', 'touch', 'age'].map((k) => [k, 'value'])),
+    params: {
+      first: { v: 1, min: 0, max: 127, soft: [0, 112], step: 1, help: 'the controller number of k0; the other fifteen follow it' },
+      channel: { v: 0, min: 0, max: 16, step: 1, help: '0 hears every channel, 1 to 16 only that one' },
+      learn: { v: 'off', choice: ['off', 'on'], help: 'on: the next knob you turn sets "first" (and the channel)' },
+      ...Object.fromEntries(['last', 'velocity', 'gate', 'bend', 'touch', 'age', ...Array.from({ length: 16 }, (_, i) => 'k' + i)].map((k) => [k, { v: 0, hidden: true }])), at: { v: -1000000, hidden: true },
+    },
+    out: {
+      ...Object.fromEntries([...Array.from({ length: 16 }, (_, i) => 'k' + i), 'last', 'velocity', 'bend', 'touch'].map((k) => [k, (c) => `  return vec4f(U.${c.id}_${k});`])),
+      gate: (c) => `  return vec4f(select(0.0, 1.0, U.${c.id}_gate > 0.5));`, age: (c) => `  return vec4f(U.time - U.${c.id}_at);`,
+    },
+  },
+
   // -------------------------------------------------------------- generate
   shape: {
-    group: 'Generate', title: 'Shape', gizmo: { kind: 'box' },
-    help: 'A circle, box, ring or line on the canvas. "out" is the shape itself (1 inside), "distance" is how far every place is from its edge, in pixels, negative inside, "curves" is the same shape as a line, for the Curves nodes. ' +
+    group: 'Generate', title: 'Shape', also: ['Polygon', 'Star', 'Cross', 'Gear', 'Triangle', 'Hexagon'], gizmo: { kind: 'box' },
+    help: 'A circle, box, ring, line, polygon, star, cross or gear on the canvas. "out" is the shape itself (1 inside), "distance" is how far every place is from its edge, in pixels, negative inside, "curves" is the same shape as a line, for the Curves nodes. ' +
       'Place and size are parts of the canvas, so it keeps its proportions on every screen.',
     in: [{ name: 'pos', type: 'vector', help: 'where the middle is, as a part of the canvas (0 to 1, y downwards: the "pos" of a Pointer). It replaces x and y' }],
     params: {
-      shape: { tab: 'Shape', v: 'circle', choice: Object.keys(SHAPES) },
+      shape: { tab: 'Shape', v: 'circle', choice: [...Object.keys(SHAPES), ...Object.keys(CORNERS)], help: 'which shape. "polygon", "star" and "gear" have as many corners, points or teeth as "points" says' },
+      points: { when: { shape: ['polygon', 'star', 'gear'] }, port: true, tab: 'Shape', v: 6, min: 3, max: 64, soft: [3, 24], step: 1, help: 'how many corners, points or teeth: 3 is a triangle, 6 a hexagon' },
+      depth: { when: { shape: ['star', 'cross', 'gear'] }, port: true, tab: 'Shape', v: 0.5, min: 0, max: 1, help: 'how deep it is cut in: high gives a thin star, thin arms or long teeth' },
+      hole: { when: { shape: ['gear'] }, port: true, tab: 'Shape', v: 0.4, min: 0, max: 0.95, help: 'how large the hole in the middle of a gear is' },
       x: { tab: 'Place', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas width' },
       y: { tab: 'Place', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas height' },
       width: { tab: 'Place', v: 40, min: 0, max: 200, help: 'in % of the canvas height' },
       height: { tab: 'Place', v: 40, min: 0, max: 200, help: 'in % of the canvas height' },
       turn: { tab: 'Place', v: 0, min: -180, max: 180, help: 'degrees' },
       ...inBlock(),
-      fit: { placed: true, v: 'size', choice: ['size', 'fill'], fixed: true, tab: 'Place', help: '"size" uses width and height, in % of the height of the block. "fill" is as large as the block, a panel behind what stands in it' },
-      round: { show: { shape: ['box'] }, tab: 'Shape', v: 0, min: 0, max: 1, help: 'rounds the corners of a box' },
+      fit: { placed: true, v: 'size', choice: ['size', 'fill'], fixed: true, tab: 'Place', help: '"size" uses width and height, in % of the height of the mask. "fill" is as large as the mask, a panel behind what stands in it' },
+      round: { show: { shape: ['box', 'polygon', 'star', 'cross'] }, tab: 'Shape', v: 0, min: 0, max: 1, help: 'rounds the corners' },
       line: { show: { shape: ['ring', 'line'] }, tab: 'Shape', v: 12, min: 0.5, max: 200, help: 'thickness of a ring or line, in pixels' },
       edge: { tab: 'Shape', v: 1, min: 0.5, max: 200, help: 'softness of the edge, in pixels' },
     },
     types: { out: { type: 'mono', label: 'mask' }, distance: { type: 'mono', label: 'distance' }, curves: 'curves' },
     out: {
-      out: (c) => `  return vec4f(1.0 - smoothstep(-0.5, 0.5, ${shapeDistance(c)}(p) / max(${c.u('edge')}, 0.5)));`,
+      // A ring and a line are drawn as a box filter, with an edge never sharper than a pixel of the picture (also on a canvas
+      // shown smaller than its format): thinner than a pixel they get fainter instead of breaking up. (Filled shapes as before.)
+      out: (c) => {
+        if (!['ring', 'line'].includes(c.choice('shape'))) return `  return vec4f(1.0 - smoothstep(-0.5, 0.5, ${shapeDistance(c)}(p) / max(${c.u('edge')}, 0.5)));`;
+        c.lib('cover');
+        return `  return vec4f(lineCover(${shapeDistance(c)}(p), max(${c.u('line')}, 0.0) * 0.5, max(max(${c.u('edge')}, 0.5), U.cell * pixelCells())));`;
+      },
       distance: (c) => `  return vec4f(${shapeDistance(c)}(p));`,
       curves: () => '  return vec4f(0.0);', // never asked for by a kernel: see ../curves/nodes.js
     },
     curves: { curves: shapeCurves },
   },
+  box: {
+    group: 'Generate', title: 'Box', also: ['Panel', 'Card', 'Button', 'Rectangle', 'Frame', 'Border', 'Background'], gizmo: { kind: 'box' },
+    help: 'A filled rectangle with a line around it and round corners: a panel, a card or a button behind a text. In a block of a Layout it fills that block. ' +
+      'It can follow a box of the style of the project, so all your panels change together. "out" is the picture (blend it over what lies behind), "mask" is 1 inside and "distance" is how far every place is from its edge, in pixels, negative inside.',
+    params: {
+      fill: { tab: 'Look', v: [0.098, 0.11, 0.129], help: 'its colour' },
+      solid: { tab: 'Look', v: 1, min: 0, max: 1, help: 'how much of that colour there is: 0 leaves only the line' },
+      line: { tab: 'Look', v: [0.169, 0.184, 0.216], help: 'the colour of the line around it' },
+      thick: { tab: 'Look', v: 1, min: 0, max: 100, soft: [0, 12], help: 'how thick that line is, in pixels, inside the edge. 0 is no line' },
+      corners: { tab: 'Look', v: 12, min: 0, max: 1000, soft: [0, 60], help: 'how round the corners are, in pixels' },
+      x: { tab: 'Place', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas width' },
+      y: { tab: 'Place', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas height' },
+      width: { tab: 'Place', v: 60, min: 0, max: 200, help: 'in % of the canvas height' },
+      height: { tab: 'Place', v: 40, min: 0, max: 200, help: 'in % of the canvas height' },
+      ...inBlock(),
+      fit: { placed: true, v: 'fill', choice: ['fill', 'size'], fixed: true, tab: 'Place', help: '"fill" is as large as the block. "size" uses width and height, in % of the height of the block' },
+    },
+    types: { out: 'color', mask: { type: 'mono', label: 'mask' }, distance: { type: 'mono', label: 'distance' } },
+    out: {
+      out: (c) => `  let d: f32 = ${boxDistance(c)}(p);
+  let border: f32 = smoothstep(-0.5, 0.5, d + ${c.u('thick')}) * min(${c.u('thick')}, 1.0);
+  return mix(vec4f(${c.u('fill')}, 1.0) * ${c.u('solid')}, vec4f(${c.u('line')}, 1.0), border) * (1.0 - smoothstep(-0.5, 0.5, d));`,
+      mask: (c) => `  return vec4f(1.0 - smoothstep(-0.5, 0.5, ${boxDistance(c)}(p)));`,
+      distance: (c) => `  return vec4f(${boxDistance(c)}(p));`,
+    },
+  },
   text: {
     group: 'Generate', title: 'Text', also: ['Label', 'Title', 'Text Field', 'Input', 'Form', 'Type in', 'HTML'], gizmo: { kind: 'text' },
+    fresh: { font: HOUSE.font, colour: HOUSE.ink }, // ink: a new project has the light ground of the house (ground.js)
     help: 'Real text on the canvas: drawn by the browser, so sharp at every size. "out" is the shape of its letters, to build effects on. ' +
       'The real letters lie on top of the picture as long as their shape reaches it in place. When every way to the picture goes through a node that moves or smears it (a Blur, a Warp, a Trail), ' +
       'the letters are left to the picture, so the effect is what you see. "letters" overrules that. A graph can hold three Text nodes for now, and more that only give points. ' +
       '"points" gives one point in the middle of every letter (or word, or line: see "per"), in reading order, with half the font size as its size and the colour of the text. Every node for points works on them. ' +
-      'Beside each point stand "word" and "line" (which one it is in, the first is 0), "place" (0 at the start of its line, 1 at the end) and "advance" (its width in pixels): a Point Style or an Adjust node reads them by name. In a block, set "number" of the Points Begin to "as source". ' +
+      'Beside each point stand "word" and "line" (which one it is in, the first is 0), "place" (0 for the first letter of its line, 1 for the last, counted in letters) and "advance" (its width in pixels): a Point Style or an Adjust node reads them by name. In a block, set "number" of the Points Begin to "as source". ' +
       'A text can have holes: with a number wired into "a", {a} is that number, {a:0.0} has one digit behind the point, {a:mm:ss} is a time and {a: home | smoke | water} picks a word by it. {name} is what the page gives under that name, {name=guest} says guest until then. ' +
       'With the points of a Table (or others that are known before the picture is made) in "data", the text is written once for every one of them, on its place, and the words between { } are filled in: {label}, {value}, or any column by its name. ' +
       '{value:1} has one digit behind the point. When something reads "points", those texts are the lines of this Text instead, one for each row: with "per" on line a Render Type puts them wherever you like.',
@@ -1023,6 +1341,7 @@ export const NODES = {
       ...inBlock({}, true),
       shiftX: { needs: 'data', tab: 'Data', label: 'shift x', v: 0, min: -20, max: 20, soft: [-3, 3], dom: true, help: 'how far each text stands to the right of its point, in times the size of its letters' },
       shiftY: { needs: 'data', tab: 'Data', label: 'shift y', v: 0, min: -20, max: 20, soft: [-3, 3], dom: true, help: 'how far each text stands below its point, in times the size of its letters. Below 0 is above it' },
+      side: { needs: 'data', tab: 'Data', label: 'stands', v: 'on the point', choice: ['on the point', 'above its box', 'below its box', 'in its corner'], dom: true, help: 'for points with a size, such as those of a Blob Tracker or a Layout: where the text stands against the box. The last three begin at its left edge' },
       rows: { needs: 'data', tab: 'Data', v: 'all', choice: ['all', 'one'], dom: true, help: 'all: the text once for every point, at its place. one: only for the row that "row" says, at the place of this Text itself' },
       row: { needs: 'data', show: { rows: ['one'] }, tab: 'Data', v: 0, min: 0, max: 4095, soft: [0, 20], dom: true, says: true, help: 'which row: 0 is the first, and after the last one it starts again. Wire a Counter in for the next one at every click' },
       lay: { needs: 'data', tab: 'Data', label: 'points', v: 'as lines', choice: ['as lines', 'on their points'], fixed: true, help: 'for "points" of a Text with data. as lines: the texts are the lines of one text, for a Render Type that puts them on other points. on their points: every letter stands where you see it in its label, so the letters can fly off by themselves' },
@@ -1039,7 +1358,7 @@ export const NODES = {
       const g = c.letters();
       return `  if (i >= u32(max(${c.u('n')}, 0.0) + 0.5)) { return vec4f(0.0); }
   return ${g}Raw(vec2i(i32(i % 256u), i32(i / 256u) * 3 + 2));`;
-    } },
+    }, place: (c) => `  return ${c.letters()}Raw(vec2i(i32(i % 256u), i32(i / 256u) * 3));` },
     out: { out: (c) => { c.read('text'); return `  return vec4f(textAt(p).${c.channel()});`; }, points: (c) => {
       const g = c.letters();
       c.lib('nopoint');
@@ -1070,7 +1389,7 @@ export const NODES = {
   },
   filmin: {
     group: 'Generate', title: 'Film In', also: ['Video', 'Movie', 'Clip', 'Footage', 'mp4'], gizmo: { kind: 'image' }, film: 'film',
-    help: 'A film as input, without its sound: a file you choose, or an address. It follows the timeline, so scrubbing shows the picture of that moment and a render takes every picture exactly. ' +
+    help: 'A film as input: a file you choose, or an address. Its sound is heard and goes into a render as loud as "volume" says (0: not at all), while the film is in view.  It follows the timeline, so scrubbing shows the picture of that moment and a render takes every picture exactly. ' +
       'A chosen film stays in this browser and is not inside the project file: on another computer you choose it again, or you give it an address. "mask" is where the picture is.',
     types: { out: 'color', mask: { type: 'mono', label: 'mask' } },
     params: {
@@ -1078,6 +1397,7 @@ export const NODES = {
       start: { v: 0, min: 0, max: 36000, soft: [0, 60], wire: false, help: 'which second of the film plays at the start of the timeline. With keys on it and "speed" at 0 you decide for every moment which second you see' },
       speed: { v: 1, min: -8, max: 8, soft: [0, 4], wire: false, help: '1 is as it was filmed, 0.5 is half as fast, 0 holds it still and below 0 it runs backwards (that one is only smooth in a render)' },
       end: { v: 'loop', fixed: true, choice: ['loop', 'hold'], help: 'after the last picture: start again, or stay on that picture' },
+      volume: { v: 0, min: 0, max: 2, soft: [0, 1], wire: false, help: 'how loud the sound of the film is, under the music of an Audio In: 0 is silent, 1 as it was filmed. Only while the film is in view (in a montage: while its clip shows)' },
       ...FILM_PLACE,
     },
     out: { out: (c) => `  return ${filmPixelAt(c)}(p);`, mask: (c) => `  return vec4f(${filmPixelAt(c)}(p).a);` },
@@ -1115,16 +1435,18 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
     fresh: { basis: 'simplex' }, // what a Noise made in the editor starts with ("value" shows its lattice); an older graph keeps "value"
     version: 2, // 1: a drift, a seed and "evolve" only counted with a choice "animation" on (migrate() brings it along)
     group: 'Generate', title: 'Noise', also: ['Fractal', 'Fbm', 'Turbulence', 'Clouds', 'Marble', 'Domain warp'],
-    help: 'Soft noise between 0 and 1. It is fixed to the document, so it scrolls along with the page. "flow" is a stream that goes around its hills, as a direction (x, y). Everything that moves it is under Motion. It is a sum of layers, each finer than the one before: Layers says how they differ, Warp folds the pattern, Range sets what comes out.',
+    help: 'Soft noise between 0 and 1. It is fixed to the document, so it scrolls along with the page. "flow" is a stream that goes around its hills, as a direction (x, y). Everything that moves it is under Motion. It is a sum of layers, each finer than the one before: Layers says how they differ, Warp folds the pattern, Range sets what comes out. ' +
+      '"volume" is the same noise at every place in space, as the density of a volume: for a Math or a Remap on a volume, or a Volume Render.',
     in: [
       { name: 'shift', type: 'vector', help: 'moves the noise sideways, in pixels (x, y)' },
       { name: 'time', help: 'what it counts on, in seconds; the clock when nothing is wired in' },
     ],
-    types: { out: 'mono', flow: { type: 'vector', label: 'flow' } },
+    types: { out: 'mono', flow: { type: 'vector', label: 'flow' }, volume: 'volume' },
     tabs: { Motion: true, Shape: true, Layers: false, Warp: false, Range: false },
     together: ['seed', 'driftX', 'driftY', 'evolve', 'stretch', 'angle', 'offsetX', 'offsetY', 'contrast', 'balance', 'low', 'high'],
     params: {
-      scale: { v: 120, min: 5, max: 800, px: true, help: 'size of the pattern' },
+      scale: { v: 120, min: 5, max: 800, px: true, help: 'size of the pattern, in pixels (or in % of the canvas height: "unit")' },
+      unit: { v: 'pixels', choice: ['pixels', '%'], help: 'what "scale" counts in. "%" is % of the canvas height: the pattern is then as large on every canvas, and it fits a volume, which counts that way too (14 is about 150 pixels on a canvas 1080 high)' },
       speed: { tab: 'Motion', v: 0.2, min: 0, max: 3, help: 'how fast the pattern changes where it is; 0 holds it still' },
       detail: { v: 0.5, min: 0, max: 1, help: 'how much fine structure: how strong every next layer is against the one before it (roughness)' },
       basis: { label: 'noise', tab: 'Shape', v: 'value', choice: ['value', 'perlin', 'simplex', 'worley'], help: 'the noise underneath: "value" is soft blobs (smoothly blended, no lattice lines), "perlin" has more structure and no flat spots, "simplex" is rounder and without a grid in it, "worley" is cells (the distance to the nearest of scattered points)' },
@@ -1161,11 +1483,14 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
     out: {
       out: (c) => `  return vec4f(${noiseAt(c)}(p));`,
       // The slope of the noise turned a quarter, per 100 pixels.
-      flow: (c) => `  let e: f32 = max(${c.u('scale')} * 0.05, 0.5);
+      flow: (c) => `  let e: f32 = max(${noiseSize(c)} * 0.05, 0.5);
   let dx: f32 = ${noiseAt(c)}(p + vec2f(e, 0.0)) - ${noiseAt(c)}(p - vec2f(e, 0.0));
   let dy: f32 = ${noiseAt(c)}(p + vec2f(0.0, e)) - ${noiseAt(c)}(p - vec2f(0.0, e));
   return vec4f(vec2f(dy, -dx) / (2.0 * e * U.cell) * 100.0, 0.0, 0.0);`,
+      volume: () => '',
     },
+    // The noise fills space ("slice" cuts it): as a volume it is a density, with no surface.
+    volume: { density: (c) => `  return vec4f(${noiseAt(c, true)}(p.xy, p.z));` },
   },
   value: {
     group: 'Generate', title: 'Value', also: ['Constant'], help: 'One number, the same everywhere.',
@@ -1175,6 +1500,7 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
   },
   colour: {
     group: 'Generate', title: 'Colour', also: ['Constant', 'Color'], help: 'One colour, the same everywhere.',
+    fresh: { colour: HOUSE.ground }, // most often a ground: the light one of the house
     types: { out: 'color' },
     params: { colour: { v: [1.0, 0.62, 0.3], help: 'the colour' } },
     out: { out: (c) => `  return vec4f(${c.u('colour')}, 1.0);` },
@@ -1288,12 +1614,15 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
     } },
   },
   position: {
-    group: 'Generate', title: 'Position',
-    help: 'Where on the page: "uv" runs from 0 to 1 over the window, "pixels" is in CSS pixels. Both as (x, y).',
-    types: { uv: { type: 'vector', label: 'uv' }, pixels: 'vector' },
+    group: 'Generate', title: 'Position', also: ['Canvas Info', 'Canvas size', 'Resolution', 'Width', 'Height', 'Aspect', 'UV', 'Coordinates'],
+    help: 'Where on the page: "uv" runs from 0 to 1 over the window, "pixels" is in CSS pixels. Both as (x, y). "width" and "height" are the size of the canvas in CSS pixels, and "aspect" is the width divided by the height: numbers to wire into a slider, so a piece fits a tall screen as well as a wide one.',
+    types: { uv: { type: 'vector', label: 'uv' }, pixels: 'vector', width: 'value', height: 'value', aspect: 'value' },
     out: {
       uv: () => '  return vec4f(p / U.grid, 0.0, 0.0);',
       pixels: () => '  return vec4f(p * U.cell, 0.0, 0.0);',
+      width: () => '  return vec4f(U.view.x);',
+      height: () => '  return vec4f(U.view.y);',
+      aspect: () => '  return vec4f(U.view.x / max(U.view.y, 1.0));',
     },
   },
 
@@ -1312,23 +1641,7 @@ ${TURN(c, 'v', c.u('turn'))}  let s: f32 = max(${c.u('size')}, 0.5);
   let w: f32 = max(${c.u('edge')}, 0.05) * 3.14159265 / s;
   return vec4f(smoothstep(-w, w, t));` },
   },
-  stripes: {
-    group: 'Generate', title: 'Stripes',
-    help: 'Parallel stripes of 0 and 1, turned around the middle of the canvas. "width" is the part of every period that is 1.',
-    types: { out: 'mono' },
-    params: {
-      period: { v: 60, min: 4, max: 800, px: true, help: 'from the start of one stripe to the start of the next' },
-      width: { v: 0.5, min: 0, max: 1, help: 'how much of the period is a stripe' },
-      turn: { v: 0, min: -180, max: 180, help: 'degrees' },
-      edge: { v: 1, min: 0, max: 40, px: true, help: 'how soft the edges are' },
-    },
-    out: { out: (c) => `  let v: vec2f = p - U.grid * 0.5;
-${TURN(c, 'v', c.u('turn'))}  let s: f32 = max(${c.u('period')}, 0.5);
-  let f: f32 = fract(q.x / s) * s;
-  let wd: f32 = clamp(${c.u('width')}, 0.0, 1.0) * s;
-  let e: f32 = max(${c.u('edge')}, 0.05);
-  return vec4f(clamp(f / e, 0.0, 1.0) * clamp((wd - f) / e, 0.0, 1.0));` },
-  },
+  stripes, // Line Pattern (linepattern.js)
   tiles: {
     moves: 'speed',
     group: 'Generate', title: 'Tile Pattern', also: ['Bricks', 'Tiles', 'Parquet', 'Floor', 'Recursive Tiles', 'Recursive Grid', 'Subdivide', 'Quadtree', 'Mondrian'],
@@ -1382,8 +1695,8 @@ ${TURN(c, 'v', c.u('turn'))}  let s: f32 = max(${c.u('period')}, 0.5);
   // ------------------------------------------- adjust, filter and combine
   math: {
     perPoint: {},
-    group: 'Adjust', title: 'Math',
-    help: 'Combines two fields. With nothing wired into b it uses the number. "brighten" is a × (1 + b), "cut" is a × (1 − b). Wire into c and d as well and the same operation goes on with them, so three Adds in a row are one.',
+    group: 'Adjust', title: 'Math', also: ['Modulo', 'Mod', 'Remainder', 'Arithmetic', 'Multiply', 'Add', 'Subtract', 'Divide'],
+    help: 'Combines two fields. With nothing wired into b it uses the number. "brighten" is a × (1 + b), "cut" is a × (1 − b), "mod" is what is left of a after the whole times b: with b = 3 a count runs 0, 1, 2, 0, 1, 2. Wire into c and d as well and the same operation goes on with them, so three Adds in a row are one.',
     in: [{ name: 'a' }, { name: 'b', default: (c) => `vec4f(${c.u('value')})`, help: 'the number below when nothing is wired in' },
       { name: 'c', help: 'a third one, combined in the same way (optional)' }, { name: 'd', help: 'a fourth one (optional)' }],
     grow: { names: ['a', 'b', 'c', 'd'], min: 2 }, // the editor shows c once b is wired, d once c is
@@ -1496,7 +1809,8 @@ ${curve === 'filmic' && linear ? '  let y: vec3f = filmCurve(x);' : curve === 'f
   rampgen: {
     perPoint: { on: 'row', to: 'colour', fresh: true },
     group: 'Generate', title: 'Ramp', panel: 'ramp', gizmo: { kind: 'ramp' },
-    also: ['Gradient', 'Colour ramp', 'Color ramp', 'Gradient map', 'Mono to RGB', 'Mono to Color', 'Colorize'],
+    fresh: { low: HOUSE.ink, high: HOUSE.lime },
+    also: ['Gradient', 'Colour ramp', 'Color ramp', 'Gradient map', 'Mono to RGB', 'Mono to Color', 'Colorize', 'Curve', 'Response curve', 'Lookup curve', 'Value curve', 'Curve Mapper'],
     help: 'One ramp, as a picture or as a map. With nothing wired in it draws a shape ("type": linear, radial, angular, square or mirrored) through the stops of the bar. ' +
       'With a Mono wired into "source" it maps that picture through the same stops instead: 0 is the left end of the bar, 1 the right end. That is the way from Mono to Color. ' +
       '"output" says what comes out: Color (RGBA: every stop has a colour and an alpha) or Mono (the brightness of the stops). Every stop can have its own way to the next one. Click the bar to add a stop, drag a stop to move it; before the first and after the last one the colour holds.',
@@ -1537,7 +1851,7 @@ ${curve === 'filmic' && linear ? '  let y: vec3f = filmCurve(x);' : curve === 'f
   },
   remap: {
     perPoint: {},
-    group: 'Adjust', title: 'Remap',
+    group: 'Adjust', title: 'Remap', also: ['Range Mapper', 'Map range', 'Fit range', 'Rescale', 'Normalize'],
     help: 'Moves a range of values to another: "from low" becomes "to low" and "from high" becomes "to high", with everything between in proportion. ' +
       'With limit "clamp" nothing leaves the new range. Of a picture it changes the colour and leaves the coverage alone.',
     in: [{ name: 'source' }],
@@ -1680,15 +1994,54 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
     } },
   },
   falloff: {
-    group: 'Adjust', title: 'Falloff',
-    help: 'Turns a distance into a soft edge: 1 where the distance is 0, fading to 0 at "reach". Wire in the "distance" of a Shape or of the Distance node.',
-    in: [{ name: 'distance', type: 'mono', label: 'distance', default: 'vec4f(1000000.0)', help: 'in pixels' }],
-    types: { out: { type: 'mono', label: 'mask' } },
-    params: {
-      reach: { v: 120, min: 1, max: 2000, help: 'pixels over which it fades' },
-      curve: { v: 1, min: 0.1, max: 6, help: 'above 1 it stays close to the edge, below 1 it reaches further' },
+    group: 'Adjust', title: 'Falloff', also: ['Influence', 'Weight', 'Soft spot', 'Radial falloff', 'Linear falloff', 'Field', 'Soft mask', 'Vignette', 'Ripples', 'Rings', 'Ragged edge', 'Grow'], gizmo: { kind: 'falloff' },
+    moves: ['grow', 'evolve', 'speed'], // it only changes by itself while one of these is above 0 (or wired)
+    fresh: { ease: 'smooth' }, // a new one fades without a kink at either end; an older one keeps "linear"
+    help: 'Says where something counts: 1 inside a shape, fading to 0 over "reach". Drag the shape on the canvas, or wire the "pos" of a Pointer into it. ' +
+      'Wire it into the "drive" of a Point Style and only the copies near it change, or into the "mask" of any node. ' +
+      'With a "distance" wired in (of a Shape, or of the Distance node) that is the shape: 1 where it is 0 and inside. ' +
+      'Under Edge the rim gets ragged with noise, under Rings it becomes ripples, under Grow it spreads out from a moment on. Wire another Falloff into "with" to put two together.',
+    in: [{ name: 'distance', type: 'mono', label: 'distance', default: 'vec4f(1000000.0)', help: 'in pixels: a shape of your own in the place of the one below' },
+      { name: 'pos', type: 'vector', help: 'where the middle is, as a part of the canvas (0 to 1, y downwards: the "pos" of a Pointer). It replaces x and y' },
+      { name: 'with', type: 'mono', label: 'mask', aside: true, help: 'another Falloff (or any mask) to put together with this one, as "combine" says' }],
+    types: { out: { type: 'mono', label: 'mask' }, distance: { type: 'mono', label: 'distance' }, direction: { type: 'vector', label: 'direction' } },
+    outs: {
+      distance: { help: 'how far each place is from the edge of the shape, in pixels, below 0 inside: with "offset", Grow and a ragged edge in it' },
+      direction: { help: 'the way away from the shape, with length 1: to push points out, or for a Warp' },
     },
-    out: { out: (c) => `  return vec4f(pow(clamp(1.0 - ${c.in('distance')}.x / max(${c.u('reach')}, 0.01), 0.0, 1.0), ${c.u('curve')}));` },
+    tabs: { Edge: false, Rings: false, Grow: false },
+    params: {
+      shape: { without: 'distance', v: 'circle', choice: ['circle', 'box', 'linear'], help: '"circle" and "box" are 1 inside and fade all around. "linear" is 1 on one side of a line and fades on the other' },
+      x: { without: 'distance', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas width' },
+      y: { without: 'distance', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas height' },
+      width: { without: 'distance', show: { shape: ['circle', 'box'] }, v: 20, min: 0, max: 300, soft: [0, 100], help: 'the part where it counts fully, in % of the canvas height' },
+      height: { without: 'distance', show: { shape: ['circle', 'box'] }, v: 20, min: 0, max: 300, soft: [0, 100], help: 'the part where it counts fully, in % of the canvas height' },
+      round: { without: 'distance', show: { shape: ['box'] }, wakes: true, late: true, v: 0, min: 0, max: 1, help: 'rounds the corners of the box: 1 is as round as it can be' },
+      turn: { without: 'distance', v: 0, min: -180, max: 180, help: 'degrees; for "linear" the way it fades: 0 is to the right, 90 is down' },
+      reach: { v: 120, min: 1, max: 2000, help: 'pixels over which it fades' },
+      ease: { v: 'linear', choice: ['linear', 'smooth', 'smoother', 'ease in', 'ease out'], help: 'how it fades from 1 to 0: "smooth" eases in and out, so there is no kink where the fade starts and ends (which shows when it moves); "linear" has one at both ends' },
+      curve: { v: 1, min: 0.1, max: 6, help: 'above 1 it stays close to the edge, below 1 it reaches further' },
+      offset: { wakes: true, late: true, v: 0, min: -1000, max: 1000, soft: [-300, 300], help: 'pixels: above 0 the shape grows, below 0 it shrinks' },
+      strength: { wakes: true, late: true, v: 1, min: 0, max: 1, help: 'the most it gives: 0.5 is half everywhere' },
+      invert: { v: 'off', choice: ['off', 'on'], help: '"on": 0 inside and 1 far away' },
+      combine: { v: 'multiply', choice: ['multiply', 'max', 'add', 'subtract', 'min'], wired: 'with', needs: 'with', help: 'with a mask in "with": "multiply" keeps where both count, "max" where either does (two spots), "add" adds them up, "subtract" cuts this one out of the other, "min" keeps the weaker' },
+      edge: { tab: 'Edge', v: 'off', choice: ['off', 'ragged', 'multiply', 'add'], help: 'noise on the falloff: "ragged" moves the edge in and out, "multiply" makes holes in it, "add" lays noise on top' },
+      amount: { tab: 'Edge', when: { edge: ['ragged', 'multiply', 'add'] }, late: true, v: 0.5, min: 0, max: 1, help: 'how strong the noise is; for "ragged" how far the edge moves, as a part of "size"' },
+      size: { tab: 'Edge', when: { edge: ['ragged', 'multiply', 'add'] }, late: true, v: 80, min: 2, max: 1000, soft: [5, 400], help: 'size of the noise, in pixels' },
+      evolve: { tab: 'Edge', when: { edge: ['ragged', 'multiply', 'add'] }, late: true, v: 0, min: 0, max: 4, help: 'how fast the noise changes; 0 holds it still' },
+      rings: { tab: 'Rings', v: 'off', choice: ['off', 'sine', 'triangle', 'saw', 'pulse'], help: 'turns the falloff into ripples: rings around a circle, bands along a line, contours around a box or a shape of your own' },
+      wavelength: { tab: 'Rings', when: { rings: ['sine', 'triangle', 'saw', 'pulse'] }, late: true, v: 60, min: 2, max: 1000, soft: [4, 300], help: 'from one ring to the next, in pixels' },
+      speed: { tab: 'Rings', when: { rings: ['sine', 'triangle', 'saw', 'pulse'] }, late: true, v: 0, min: -4, max: 4, help: 'rings per second; above 0 they run outwards' },
+      area: { tab: 'Rings', v: 'within', choice: ['within', 'everywhere'], help: '"within": the rings fade out with the falloff; "everywhere": they go on as far as the canvas' },
+      grow: { tab: 'Grow', wakes: true, late: true, v: 0, min: -2000, max: 2000, soft: [-300, 300], help: 'pixels per second that the shape grows, from "start" on; below 0 it shrinks' },
+      start: { tab: 'Grow', wakes: true, late: true, v: 0, min: 0, max: 600, soft: [0, 30], help: 'the second it starts to grow' },
+    },
+    out: {
+      out: (c) => (falloffPlain(c) ? falloffOld(c) : falloffNew(c)),
+      distance: (c) => `  return vec4f(${falloffDist(c)}(p));`,
+      direction: (c) => { const f = falloffDist(c); return `  let g: vec2f = vec2f(${f}(p + vec2f(1.0, 0.0)) - ${f}(p - vec2f(1.0, 0.0)), ${f}(p + vec2f(0.0, 1.0)) - ${f}(p - vec2f(0.0, 1.0)));
+  return vec4f(g / max(length(g), 0.000001), 0.0, 0.0);`; },
+    },
   },
   light: {
     group: 'Adjust', title: 'As Light', also: ['Light', 'Glow', 'Ink', 'Tone'],
@@ -1715,7 +2068,7 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
   },
   blend: {
     group: 'Combine', title: 'Blend',
-    help: 'Lays b on top of a. "over" covers, "add" adds light, "multiply" darkens, "screen" brightens, "max" keeps the brightest. ' +
+    help: 'Lays b on top of a. "over" covers, "add" adds light, "multiply" darkens, "screen" brightens, "max" keeps the brightest, "pigment" mixes them as paint: blue and yellow give green, at amount 1 in equal parts. ' +
       '"mask" says where b counts, the amount how much.',
     in: [{ name: 'a', help: 'below' }, { name: 'b', help: 'on top' }, { name: 'mask', type: 'mono', label: 'mask', default: 'vec4f(1.0)', help: 'where b counts' }],
     types: { out: { widest: ['a', 'b'] } },
@@ -1723,22 +2076,27 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
       mode: { v: 'over', choice: Object.keys(BLEND) },
       amount: { v: 1, min: 0, max: 1, help: 'how much of b' },
     },
-    out: { out: (c) => `  let a: vec4f = ${c.in('a')};
+    out: { out: (c) => { if (c.choice('mode') === 'pigment') c.lib('pigment'); return `  let a: vec4f = ${c.in('a')};
   let top: vec4f = ${c.in('b')};
   let k: f32 = clamp(${c.in('mask')}.x, 0.0, 1.0) * ${c.u('amount')};
   let b: vec4f = top * k;
-  return ${BLEND[c.choice('mode')] || BLEND.over};` },
+  return ${BLEND[c.choice('mode')] || BLEND.over};`; } },
   },
   transform: {
     group: 'Filter', title: 'Transform', gizmo: { kind: 'transform' },
-    help: 'Moves, turns and scales the input around the middle of the canvas.',
-    in: [{ name: 'source' }],
+    help: 'Moves, turns and scales the input around the middle of the canvas. A volume (a Shape 3D, an Extrude, a Mesh In) too: then it moves, turns and scales it in space, ' +
+      'around the middle of the canvas, and has "z", "spin" and "tilt" besides.',
+    in: [{ name: 'source', takes: ['volume'] }],
     types: { out: { from: 'source' } },
     params: {
       x: { v: 0, min: -100, max: 100, help: 'move, in % of the canvas width' },
       y: { v: 0, min: -100, max: 100, help: 'move, in % of the canvas height' },
-      turn: { v: 0, min: -180, max: 180, help: 'degrees' },
+      turn: { v: 0, min: -180, max: 180, help: 'degrees. A volume: in the plane of the canvas' },
       scale: { v: 1, min: 0.05, max: 5, help: '2 is twice as large' },
+      // (only with a volume; they exist once they are set, so a flat Transform keeps its kernel: voltransform.js)
+      z: { volume: true, wakes: true, late: true, v: 0, min: -400, max: 400, soft: [-100, 100], help: 'a volume: move towards you (above 0) or away, in % of the canvas height' },
+      spin: { volume: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume: turn around the upright axis, in degrees' },
+      tilt: { volume: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume: tilt forwards or backwards, in degrees' },
     },
     out: { out: (c) => `  let mid: vec2f = U.grid * 0.5;
   let v: vec2f = p - mid - vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid;
@@ -1975,7 +2333,7 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
   },
   polar: {
     group: 'Filter', title: 'Polar', gizmo: { kind: 'polar' }, also: ['UV to Polar', 'Polar to UV'],
-    help: '"unwrap" lays a ring of the input out as a rectangle (the angle runs along the width, the distance from the middle up the height); ' +
+    help: '"unwrap" lays a ring of the input out as a rectangle (the angle runs along the width, the distance from the middle up the height, so the bottom of the picture is the middle of the ring); ' +
       '"wrap" bends a rectangle into a ring. "radius" is the size of the ring.',
     in: [{ name: 'source' }],
     types: { out: { from: 'source' } },
@@ -2154,7 +2512,11 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
   let soft: f32 = max(${c.u('soft')}, 0.001);
   var order: f32 = ${way};
 ` + (c.wired('pattern') ? `  if (U.${c.id}_way > 1.5) { order = clamp(${c.in('pattern')}.x, 0.0, 1.0); }
-` : '') + `  var w: f32 = k;
+` : '') + `  // the mattes a cut of a montage can have of its own: an iris from the middle, a dissolve in grains, the light of the new scene
+  if (U.${c.id}_way > 2.5 && U.${c.id}_way < 3.5) { order = clamp(1.0 - length((p / U.grid - 0.5) * vec2f(U.grid.x / U.grid.y, 1.0)) * 1.2, 0.0, 1.0); }
+  if (U.${c.id}_way > 3.5 && U.${c.id}_way < 4.5) { let g: vec2f = floor(p / 3.0); var q: vec3f = fract(vec3f(g.x, g.y, g.x) * 0.1031); q = q + dot(q, q.yzx + 33.33); order = fract((q.x + q.y) * q.z); }
+  if (U.${c.id}_way > 4.5) { var n: vec4f = a; if (second) { n = b; } order = clamp(dot(n.rgb, vec3f(0.2126, 0.7152, 0.0722)), 0.0, 1.0); }
+  var w: f32 = k;
   if (U.${c.id}_way > 0.5) { w = clamp((k * (1.0 + soft) - 1.0 + order) / soft, 0.0, 1.0); }
 ` : c.wired('pattern') || c.choice('transition') === 'wipe' ? (c.wired('pattern') ? '' : `  let dir: vec2f = vec2f(cos(radians(${c.u('angle')})), sin(radians(${c.u('angle')})));
 `) + `  let soft: f32 = max(${c.u('soft')}, 0.001);
@@ -2218,42 +2580,99 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
     group: 'Utility', title: 'Blend Space', also: ['Blend', 'Mix states', 'Joystick', 'Plane', 'Weights', 'Morph', 'Worlds', 'Pad', 'XY'],
     help: 'States as points on a plane, and where "pos" is, a weight for each: together always 1. The plane is cut into triangles between the points, so at most three have a weight at once and a point far away does not count. ' +
       'Wire its "state" into the "state" of a node with states, and that node mixes its states with these weights: the state with the name of a point takes its weight (or, when no name is the same, the state with its number). ' +
-      '"w0" to "w7" are the weights themselves, for any slider. A point in the middle of four (the neutral centre) has the weight alone there, and hands over to the two of a side on the way out.',
+      '"w0" to "w7" are the weights themselves, for any slider. A point in the middle of four (the neutral centre) has the weight alone there, and hands over to the two of a side on the way out. ' +
+      'In the studio the plane on top of the panel is where you work: drag the points, keep a look on one, and drag the stick to mix. With "method" on reach every point has a circle of its own, with nearest the closest one wins, and a Scenes then goes to it with its own transition. ' +
+      '"numbers" gives the points values of your own, which come out mixed as "n0" to "n3".',
     in: [{ name: 'pos', type: 'vector', help: 'where on the plane, 0 to 1 (y downwards: the "pos" of a Pointer). It replaces x and y' }],
-    perState: 'w', perStateFrom: 'points', // (the studio shows as many weights as there are points)
-    types: { state: 'value', ...Object.fromEntries(Array.from({ length: MOST_POINTS }, (_, i) => ['w' + i, 'value'])) },
-    params: {
-      points: { v: 'bb 0.5 0.5\none 0.5 0\ntwo 1 0.5\nthree 0.5 1\nfour 0 0.5', text: true, lines: true, asset: true, help: 'one point a line: its name and its place on the plane, x and y from 0 to 1 (y downwards). At most ' + MOST_POINTS + '. # starts a note' },
-      x: { v: 0.5, min: 0, max: 1, help: 'where on the plane, from left to right' },
-      y: { v: 0.5, min: 0, max: 1, help: 'where on the plane, from top to bottom' },
-    },
+    types: SPACE_TYPES, panel: 'plane', fresh: { places: 'live' }, tabs: { Move: true, 'As text': false },
+    params: SPACE_PARAMS,
     out: {
       // As a number: the point with the most weight. Into the "state" of a node with states: the weights (states.js).
       state: (c) => `  let a: vec4f = ${blendFn(c, 0)}(p);\n  let b: vec4f = ${blendFn(c, 1)}(p);\n  var i: f32 = 0.0;\n  var m: f32 = a.x;\n` +
         [...'yzw'].map((k, j) => `  if (a.${k} > m) { m = a.${k}; i = ${j + 1}.0; }\n`).join('') + [...'xyzw'].map((k, j) => `  if (b.${k} > m) { m = b.${k}; i = ${j + 4}.0; }\n`).join('') + '  return vec4f(i);',
       ...Object.fromEntries(Array.from({ length: MOST_POINTS }, (_, i) => ['w' + i, (c) => `  return vec4f(${blendFn(c, i >> 2)}(p).${'xyzw'[i & 3]});`])),
+      ...Object.fromEntries(Array.from({ length: MOST_NUMBERS }, (_, j) => ['n' + j, () => '  return vec4f(0.0);'])), // (only with live places)
     },
+  },
+  // Internal: a Blend Space with places that are numbers (resolveSpaces in blendspace.js). Its weights are worked out once, in two cells.
+  blendlive: {
+    hidden: true, group: 'Utility', title: 'Blend Space', help: 'A Blend Space whose points can be moved while it runs.', in: [{ name: 'pos', type: 'vector' }, { name: 'phase', type: 'value' }],
+    types: { ...SPACE_TYPES, place: 'vector', cells: 'vector', px: 'value', py: 'value', far: 'value' },
+    params: { ...SPACE_PARAMS, clock: { v: 'off', choice: ['off', 'on'] }, ...PLACE_PARAMS },
+    hold: { prec: 'f32', scale: () => 1, steps: [{ to: '', size: [2, 1], body: liveKernel }] },
+    out: {
+      state: (c) => `  let a: vec4f = ${c.grid}Raw(vec2i(0, 0));\n  let b: vec4f = ${c.grid}Raw(vec2i(1, 0));\n` + heaviest,
+      ...Object.fromEntries(Array.from({ length: MOST_POINTS }, (_, i) => ['w' + i, (c) => `  return vec4f(${c.grid}Raw(vec2i(${i >> 2}, 0)).${'xyzw'[i & 3]});`])),
+      ...Object.fromEntries(Array.from({ length: MOST_NUMBERS }, (_, j) => ['n' + j, (c) => {
+        const n = pointsOf(c.choice('points')).length;
+        if (j >= readNumbers(c.choice('numbers'), 1).length) return '  return vec4f(0.0);';
+        return `  let a: vec4f = ${c.grid}Raw(vec2i(0, 0));\n  let b: vec4f = ${c.grid}Raw(vec2i(1, 0));\n  return vec4f(${Array.from({ length: n }, (_, i) => `${'ab'[i >> 2]}.${'xyzw'[i & 3]} * ${c.u(`n${j}v${i}`)}`).join(' + ') || '0.0'});`; }])),
+      px: (c) => `  return vec4f(${placeOf(c)}.x);`,
+      py: (c) => `  return vec4f(${placeOf(c)}.y);`,
+      far: (c) => (c.wired('phase') ? `  return vec4f(${c.in('phase', 'U.grid * 0.5')}.x);` : '  return vec4f(0.0);'),
+      cells: (c) => `  return ${c.grid}Raw(vec2i(p));`,
+      place: (c) => `  return vec4f(${placeOf(c)}, ${c.u('speed')}, ${c.u('push')});`,
+    },
+  },
+  // Internal: how far along the points of a Blend Space are on the paths they wander. It adds up, so another speed never makes them jump.
+  blendclock: {
+    hidden: true, group: 'Utility', title: 'Blend Space clock', help: 'How far along the points of a Blend Space are.', in: [{ name: 'place', type: 'vector' }], types: { out: 'value' }, params: {},
+    // x: how far along, y and z: where "pos" was, w: how fast it moves (it dies away in a third of a second), below 0 before it has started
+    state: { prec: 'f32', size: [1, 1],
+      step: (c) => `  let s: vec4f = ${c.grid}Raw(vec2i(0));
+  let q: vec4f = ${c.in('place', 'U.grid * 0.5')};
+  if (s.w < 0.5) { return vec4f(0.0, q.xy, 1.0); }
+  let fast: f32 = max(min(length(q.xy - s.yz) / max(U.dt, 1e-5), 4.0), (s.w - 1.0) * exp(-3.0 * U.dt));
+  return vec4f(s.x + U.dt * (max(q.z, 0.0) * 2.4 + max(q.w, 0.0) * fast * 7.0), q.xy, 1.0 + fast);` },
+    out: { out: (c) => `  return vec4f(${c.grid}Raw(vec2i(0)).x);` },
+  },
+  // Internal: the weights of a Blend Space with live places at every step, for the runtime to read back: a row with the step + 1, and two rows of four weights.
+  spaceweights: {
+    hidden: true, group: 'Utility', title: 'Blend Space weights', help: 'The weights of a Blend Space, step by step.', in: [{ name: 'cells', type: 'vector' }], types: { out: 'value' }, params: {},
+    state: { prec: 'f32', size: [SCENE_LOG, 3],
+      step: (c) => `  if (abs(f32(c.x) - (U.frame - floor(U.frame / ${SCENE_LOG}.0) * ${SCENE_LOG}.0)) < 0.5) {
+    if (c.y == 0) { return vec4f(0.0, U.frame + 1.0, 0.0, 0.0); }
+    return ${c.in('cells', 'vec2f(f32(c.y) - 0.5, 0.5)')};
+  }
+  return ${c.grid}Raw(c);` },
+    out: { out: (c) => `  return vec4f(${c.grid}Raw(vec2i(0)).x);` },
   },
   // Rows, columns and grids of blocks (layout.js). It makes no picture and has no wires: the nodes that stand in a block
   // name it. The runtime works the blocks out and fills the hidden numbers of those nodes.
   layout: {
-    group: 'Utility', title: 'Layout', also: ['Rows', 'Columns', 'Grid', 'Stack', 'Responsive', 'Blocks', 'Frame', 'Flex', 'Areas'], gizmo: { kind: 'layout' },
-    help: 'Divides the canvas into blocks with a name: rows, columns or a grid. A Text, Shape, Image, Film In or Camera In chooses its block with "in", and every place and size of that node is then a part of the block. So everything that depends on the shape of the screen stands in this one node. ' +
-      'One block a line, and what stands further in lies in the line above it. "title 2" is a block of two parts, "side 30%" and "side 300px" have a size of their own, "min 80" and "max 400" are limits in pixels. "grid 3" has three columns. Drag the borders on the canvas to divide it by hand. ' +
-      '"tall" is a second arrangement for a screen that is higher than it is wide. It says only what is different, and the blocks glide from one to the other. ' +
-      'The blocks are material as well: "mask" is 1 inside them (what smoke goes around, where particles may fall), "points" is a point in the middle of each, as large as fits, with its "width" and "height" in pixels beside it, and "x", "y", "width" and "height" fit the sliders of a Shape or a Light. "block" says which one they are about.',
-    types: { mask: { type: 'mono', label: 'mask' }, points: 'points', x: 'value', y: 'value', width: 'value', height: 'value' },
+    group: 'Utility', title: 'Layout', also: ['Rows', 'Columns', 'Grid', 'Stack', 'Responsive', 'Blocks', 'Masks', 'Frame', 'Flex', 'Areas'], gizmo: { kind: 'layout' }, tabs: { Motion: false, Tall: false, 'As text': false },
+    style: { gap: 'gap', pad: 'edge', inset: 'edge' }, // a new one follows the style of the project
+    help: 'Divides the canvas into masks with a name: rows, columns or a grid, all dragged on the canvas itself. Pull a border, click a mask for what can be done with it, or drag it to the side of another one. A Text, Shape, Image, Film In, Camera In or Comp stands in a mask ("in"): drag it there from its node or from the list in this panel. Every place and size of that node is then a part of the mask, so everything that depends on the shape of the screen is in this one node. ' +
+      'A mask can be smaller than its place, and a detail lies over the others, held to a corner of a mask or of the canvas at a fixed distance: a logo, a link, a small animation. ' +
+      'A name that is there more than once is repeated: what stands in "card" shows in every card, and in the panel of that node each copy can get values of its own. ' +
+      'The masks can move (Motion): they push each other aside, or flow through the picture, and always share the space between them. The output "field" is what pushes them, as a picture: light where they grow. So particles, light, letters and colours can answer to it too. ' +
+      'A second arrangement for a tall screen says only what is different there: choose a tall format and drag. The masks glide from one to the other. ' +
+      'The masks are material as well: the output "mask" is 1 inside them (what smoke goes around, where particles may fall), "points" is a point in the middle of each, as large as fits, with its "width" and "height" in pixels beside it, and "x", "y", "width" and "height" fit the sliders of a Shape or a Light. "about" says which mask they are of. ' +
+      'It is all kept as text, one mask a line, for exact numbers and for copying.',
+    types: { mask: { type: 'mono', label: 'mask' }, points: 'points', x: 'value', y: 'value', width: 'value', height: 'value', field: 'mono' },
     params: {
-      rows: { v: 'row\n  column 1\n    title 2\n    menu 1\n  picture 2', text: true, lines: true, asset: true, help: 'the blocks, one a line: "row", "column" or "grid 3" holds what stands further in below it; a block is a name and a size: a part (2), 40%, 300px, or "hug", as large as the Text in it. # starts a note' },
-      gap: { v: 2, min: 0, max: 20, soft: [0, 10], wire: false, help: 'the space between two blocks, in % of the shorter side of the canvas' },
-      pad: { v: 3, min: 0, max: 40, soft: [0, 15], wire: false, help: 'the space around all blocks, in % of the shorter side of the canvas' },
-      block: { v: '', text: true, fixed: true, wire: false, blocks: 'all blocks', help: 'which block the outputs are about. "all blocks": the mask and the points are of every one, and x, y, width and height of the first' },
-      tall: { tab: 'Tall', v: '', text: true, lines: true, asset: true, help: 'the second arrangement: only what is different. "menu 0.6" gives a block another size. "column" alone turns the whole. "column" with blocks in it is a new division; a block without a size keeps its own, and one you do not name comes last. Empty: one arrangement for every screen' },
+      rows: { tab: 'As text', v: 'row\n  column 1\n    title 2\n    menu 1\n  picture 2', text: true, lines: true, asset: true, help: 'the masks, one a line: "row", "column" or "grid 3" holds what stands further in below it; a mask is a name and a size: a part (2), 40%, 300px, or "hug", as large as the Text in it, and perhaps "min 80" or "max 400" in pixels. "at 60% right bottom" makes it smaller than its place. "detail logo 120px 60px in picture right bottom" lies over the others, in a corner. The same name again repeats that mask. # starts a note' },
+      gap: { v: 2, min: 0, max: 20, soft: [0, 10], wire: false, help: 'the space between two masks, in % of the shorter side of the canvas' },
+      pad: { v: 3, min: 0, max: 40, soft: [0, 15], wire: false, help: 'the space around all masks, in % of the shorter side of the canvas' },
+      inset: { v: 3, min: 0, max: 40, soft: [0, 15], wire: false, onLine: 'detail', help: 'how far a detail stays from its corner, in % of the shorter side of the canvas. One that you drag somewhere else keeps its own distance, in pixels' },
+      block: { label: 'about', v: '', text: true, fixed: true, wire: false, blocks: 'all masks', help: 'which mask the outputs are about: also the button Output of a mask on the canvas. "all masks": the mask and the points are of every one, and x, y, width and height of the first' },
+      tall: { tab: 'As text', v: '', text: true, lines: true, asset: true, help: 'the arrangement for a tall screen: only what is different. "menu 0.6" gives a mask another size. "column" alone turns the whole. "column" with masks in it is a new division; a mask without a size keeps its own, and one you do not name comes last. Empty: one arrangement for every screen' },
       choose: { tab: 'Tall', v: BY_SHAPE, choice: [BY_SHAPE, BY_SLIDER], fixed: true, help: '"by shape": the tall arrangement comes by itself on a tall screen. "by slider": the slider "arrange" says it, so a click, keys or a Director can' },
       ratio: { tab: 'Tall', when: { choose: [BY_SHAPE] }, v: 1, min: 0.2, max: 4, wire: false, help: 'the width of the screen divided by its height: below this the tall arrangement counts. 1 is a square' },
       narrow: { tab: 'Tall', when: { choose: [BY_SHAPE] }, v: 0, min: 0, max: 4000, soft: [0, 1200], wire: false, help: 'a screen of fewer pixels wide than this has the tall arrangement as well, whatever its shape. 0 is off' },
-      arrange: { tab: 'Tall', when: { choose: [BY_SLIDER] }, port: true, v: 0, min: 0, max: 1, help: '0 is the first arrangement, 1 the tall one, and between them the blocks are on their way. A wire switches it in the middle: a Toggle, or the "state" of a Director' },
-      glide: { tab: 'Tall', v: 0.6, min: 0, max: 10, soft: [0, 3], wire: false, help: 'the seconds the blocks take from one arrangement to the other. Keys on "arrange" set their own pace' },
+      arrange: { tab: 'Tall', when: { choose: [BY_SLIDER] }, port: true, v: 0, min: 0, max: 1, help: '0 is the first arrangement, 1 the tall one, and between them the masks are on their way. A wire switches it in the middle: a Toggle, or the "state" of a Director' },
+      glide: { tab: 'Tall', v: 0.6, min: 0, max: 10, soft: [0, 3], wire: false, help: 'the seconds the masks take from one arrangement to the other. Keys on "arrange" set their own pace' },
+      flow: { tab: 'Motion', wakes: true, v: 0, min: -10000, max: 10000, soft: [0, 10], help: 'how many masks have gone by: the ones that repeat go round, one out while the next comes in, and it comes back as another one (Vary gives it other values). A grid goes by its rows. For keys, a wire or a Drive' },
+      speed: { tab: 'Motion', wakes: true, v: 0, min: -10, max: 10, soft: [-1, 1], wire: false, help: 'the same by itself: how many go by in a second. Below 0 the other way' },
+      push: { tab: 'Motion', wakes: true, v: 0, min: 0, max: 20, soft: [0, 5], help: 'the masks at the point below grow, and the others make room: how much larger they get' },
+      pushx: { tab: 'Motion', label: 'push x', wakes: true, v: 50, min: -100, max: 200, soft: [0, 100], help: 'where it pushes, in % of the width. The "x" of a Pointer follows the mouse' },
+      pushy: { tab: 'Motion', label: 'push y', wakes: true, v: 50, min: -100, max: 200, soft: [0, 100], help: 'where it pushes, in % of the height' },
+      reach: { tab: 'Motion', wakes: true, v: 30, min: 1, max: 300, soft: [5, 100], help: 'how far the push reaches, in % of the shorter side of the canvas' },
+      uneven: { tab: 'Motion', wakes: true, v: 0, min: 0, max: 1, help: 'how different the masks are in size, by chance. One that comes in while they flow has a size of its own' },
+      swell: { tab: 'Motion', wakes: true, v: 0, min: 0, max: 1, help: 'waves that go over the masks by themselves: they grow and give way in turn' },
+      pace: { tab: 'Motion', wakes: true, v: 0.1, min: 0, max: 2, soft: [0, 0.5], wire: false, help: 'how fast those waves go, in rounds a second' },
+      seed: { tab: 'Motion', wakes: true, v: 1, min: 0, max: 99, step: 1, wire: false, help: 'another seed, other sizes for "uneven"' },
+      ...FIELD_PARAMS,
       ...BLOCK_PARAMS, // where the blocks are, filled in by the runtime
     },
     count: blockPoints,
@@ -2363,7 +2782,7 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
     group: 'Simulate', title: 'Block Begin', also: ['Block', 'Feedback', 'Loop', 'Memory'],
     help: 'The start of a block. It gives what its Block End held one step ago, so the nodes between the two work on their own result, step after step: feedback. ' +
       'On the very first step it gives "init". Without a Block End it only passes "init" on.',
-    in: [{ name: 'init', help: 'what the block starts from; nothing wired is empty' }],
+    in: [{ name: 'init', takes: 'volume', help: 'what the block starts from; nothing wired is empty' }],
     types: { out: { block: true } },
     out: {
       out: (c) => {
@@ -2380,14 +2799,16 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
     end: true, pair: 'blockbegin',
     group: 'Simulate', title: 'Block End', also: ['Block', 'Feedback', 'Loop', 'Memory'],
     help: 'The end of a block. It keeps what comes in, and its Block Begin gives that back on the next step. Its output is what the block holds now. ' +
-      '"iterations" runs everything between Begin and End that many times per step.',
-    in: [{ name: 'source', help: 'what the block holds after this step' }],
+      '"iterations" runs everything between Begin and End that many times per step. ' +
+      'With "type" on volume the block keeps a volume in a box of cells: a shape that grows, wears away or leaves a trail, with a Math or a Remap on its distance, a Noise in space and a Volume Combine between Begin and End.',
+    in: [{ name: 'source', takes: 'volume', help: 'what the block holds after this step' }],
     types: { out: { param: 'type' } },
     params: {
-      type: { v: 'color', choice: ['color', 'mono', 'vector'], help: 'what the block holds; what comes in is converted to it' },
-      grid: { v: 'full', choice: ['fine', 'full', 'half'], help: 'how fine it remembers: "fine" is twice as fine as the grid of the canvas (four times the work), "half" is coarser and cheaper' },
+      type: { v: 'color', choice: ['color', 'mono', 'vector', 'volume'], help: 'what the block holds; what comes in is converted to it. "volume": a shape or smoke in space, kept in a box of cells (wire a volume into "init" of its Block Begin)' },
+      ...Object.fromEntries(Object.entries(VOLUME_END).map(([k, p]) => [k, { ...p, volume: true }])), // only for a volume (volumeblock.js)
+      grid: { picture: true, v: 'full', choice: ['fine', 'full', 'half'], help: 'how fine it remembers: "fine" is twice as fine as the grid of the canvas (four times the work), "half" is coarser and cheaper' },
       iterations: { v: 1, min: 1, max: 32, step: 1, port: false, help: 'how often the block runs in one step of 1/60 s' },
-      precision: { tab: 'Advanced', v: 'full', choice: ['full', 'half'], help: 'how exactly it remembers: "full" is 32 bits per number (distances, counts, anything that adds up), "half" is 16 bits: half the memory and faster on a phone, fine for pictures between 0 and 1, as Trail uses' },
+      precision: { picture: true, tab: 'Advanced', v: 'full', choice: ['full', 'half'], help: 'how exactly it remembers: "full" is 32 bits per number (distances, counts, anything that adds up), "half" is 16 bits: half the memory and faster on a phone, fine for pictures between 0 and 1, as Trail uses' },
       fresh: { v: 1, hidden: true }, // 1 on the first step of the block, filled in by the runtime
     },
     state: {
@@ -2555,14 +2976,16 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
   pattern: {
     group: 'Points', title: 'Point Pattern', also: ['Points', 'Grid', 'Hex', 'Ring', 'Spiral', 'Dots', '2D', 'Point Pattern 3D', 'Sphere', 'Box', 'Helix', 'Ball', '3D'],
     gizmo: { kind: 'space', only: { pattern: IN_SPACE } },
-    help: 'Makes points in a pattern. Flat, in the plane of the canvas: a grid, a hex grid, a line, a circle, a spiral, a filled disc, or spread at random. Or in space: a sphere, a grid with layers, a helix, spread in a box ("random 3d") or in a ball. Put a Camera after those, or the depth does not show. Points are no picture by themselves: wire them into Render Points, or press Display on this node to see them as they are (a preview of the moment).',
+    help: 'Makes points in a pattern. Flat, in the plane of the canvas: a grid, a hex grid, a line, a circle, rings around each other, a spiral, a filled disc, or spread at random. Or in space: a sphere, a grid with layers, a helix, spread in a box ("random 3d") or in a ball. Put a Camera after those, or the depth does not show. Points are no picture by themselves: wire them into Render Points, or press Display on this node to see them as they are (a preview of the moment).',
     types: { out: 'points' },
     params: {
-      pattern: { v: 'grid', choice: ['grid', 'hex', 'line', 'circle', 'spiral', 'disc', 'random', ...IN_SPACE], help: 'how the points lie; the last five are shapes in space' },
+      pattern: { v: 'grid', choice: ['grid', 'hex', 'line', 'circle', 'rings', 'spiral', 'disc', 'random', ...IN_SPACE], help: 'how the points lie; "rings" are circles around each other, and the last five are shapes in space' },
       columns: { show: { pattern: ['grid', 'hex', 'grid 3d'] }, v: 24, min: 1, max: 400, step: 1, port: false, help: 'for "grid" and "hex": points next to each other' },
       rows: { show: { pattern: ['grid', 'hex', 'grid 3d'] }, v: 14, min: 1, max: 400, step: 1, port: false, help: 'for "grid" and "hex": points below each other' },
       layers: { when: { pattern: ['grid 3d'] }, v: 10, min: 1, max: 200, step: 1, port: false, help: 'for "grid 3d": points behind each other' },
-      count: { show: { pattern: ['line', 'circle', 'spiral', 'disc', 'random', 'sphere', 'helix', 'random 3d', 'ball'] }, v: 600, min: 1, max: 1048576, soft: [1, 100000], step: 1, port: false, help: 'for every other pattern: how many points (a flat one has 100,000 at most)' },
+      count: { show: { pattern: ['line', 'circle', 'spiral', 'disc', 'random', 'sphere', 'helix', 'random 3d', 'ball'] }, v: 600, min: 1, max: 1048576, soft: [1, 100000], step: 1, port: false, help: 'for every other pattern: how many points' },
+      rings: { when: { pattern: ['rings'] }, late: true, v: 6, min: 1, max: 200, soft: [1, 20], step: 1, port: false, help: 'for "rings": how many circles there are around the point in the middle' },
+      each: { when: { pattern: ['rings'] }, late: true, v: 6, min: 1, max: 60, soft: [1, 16], step: 1, port: false, help: 'for "rings": how many points every next ring has more. 6 keeps them equally far apart' },
       turns: { show: { pattern: ['spiral', 'helix'] }, v: 4, min: 0, max: 60, help: 'for "spiral" and "helix": how many times it goes round' },
       x: { tab: 'Place', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas width' },
       y: { tab: 'Place', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas height' },
@@ -2571,9 +2994,11 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
       depth: { when: { pattern: IN_SPACE }, port: true, tab: 'Place', v: 80, min: 0, max: 300, help: 'how deep it is, in % of the canvas height (a sphere and a helix are as deep as they are wide)' },
       size: { tab: 'Point', v: 3, min: 0.5, max: 100, px: true, help: 'radius of a point, in pixels' },
       colour: { tab: 'Point', v: [1.0, 1.0, 1.0], help: 'the colour of every point' },
+      budget: { show: { pattern: ['line', 'circle', 'spiral', 'disc', 'random', 'sphere', 'helix', 'random 3d', 'ball'] }, tab: 'Point', v: 'as it says', choice: ['as it says', 'by target'], help: 'how many points "count" means. "by target": that many on the Desktop target, a twelfth on Web (a phone) and a third more on Render. Fewer points are larger, so they cover as much' },
       seed: { show: { pattern: ['random', 'random 3d', 'ball'] }, tab: 'Point', v: 1, min: 0, max: 99, step: 1, help: 'for "random" and "ball": another seed, other places' },
     },
-    count: (get) => (['grid', 'hex'].includes(get('pattern')) ? Math.max(1, Math.round(get('columns'))) * Math.max(1, Math.round(get('rows'))) : Math.min(FLAT_MOST, Math.max(1, Math.round(get('count'))))),
+    laid: (get) => (['grid', 'hex', 'grid 3d'].includes(get('pattern')) ? Math.max(1, Math.round(get('columns'))) : 0),
+    count: (get) => (get('pattern') === 'rings' ? ringsOf(get).total : ['grid', 'hex'].includes(get('pattern')) ? Math.max(1, Math.round(get('columns'))) * Math.max(1, Math.round(get('rows'))) : Math.max(1, Math.round(get('count')))),
     out: { out: (c) => pointPattern(c, '0.0', {
       grid: PLACE.grid,
       hex: `  let cols: f32 = max(floor(${c.u('columns')} + 0.5), 1.0);
@@ -2587,11 +3012,19 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
       circle: `  let ang: f32 = k / n * 6.2831853;
   at = vec3f(sin(ang) * box.x, -cos(ang) * box.y, 0.0) * 0.5;
 `,
+      rings: `  let more: f32 = max(floor(${c.choice('pattern') === 'rings' ? c.u('each') : '1.0'} + 0.5), 1.0);
+  let j: f32 = k - 1.0; // the one in the middle, then ring 1 with "each" points, ring 2 with twice as many, and so on
+  var ring: f32 = floor(0.5 + 0.5 * sqrt(1.0 + 8.0 * max(j, 0.0) / more));
+  if (more * ring * (ring + 1.0) * 0.5 <= j) { ring = ring + 1.0; }
+  if (more * ring * (ring - 1.0) * 0.5 > j) { ring = ring - 1.0; }
+  let ang: f32 = (j - more * ring * (ring - 1.0) * 0.5) / max(more * ring, 1.0) * 6.2831853;
+  if (k > 0.5) { at = vec3f(sin(ang) * box.x, -cos(ang) * box.y, 0.0) * 0.5 * ring / max(floor(${c.choice('pattern') === 'rings' ? c.u('rings') : '1.0'} + 0.5), 1.0); }
+`,
       spiral: `  let along: f32 = (k + 0.5) / n;
   let ang: f32 = along * ${c.u('turns')} * 6.2831853;
   at = vec3f(sin(ang) * box.x, -cos(ang) * box.y, 0.0) * 0.5 * along;
 `,
-      disc: `  let ang: f32 = k * 2.3999632;
+      disc: `  let ang: f32 = ${GOLDEN};
   at = vec3f(cos(ang) * box.x, sin(ang) * box.y, 0.0) * 0.5 * sqrt((k + 0.5) / n);
 `,
       random: `  let s: u32 = u32(max(${c.u('seed')}, 0.0) + 0.5);
@@ -2617,13 +3050,15 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
       depth: { tab: 'Place', v: 80, min: 0, max: 300, help: 'how deep it is, in % of the canvas height (a sphere and a helix are as deep as they are wide)' },
       size: { tab: 'Point', v: 3, min: 0.5, max: 100, px: true, help: 'radius of a point, in pixels' },
       colour: { tab: 'Point', v: [1.0, 1.0, 1.0], help: 'the colour of every point' },
+      budget: { show: { pattern: ['sphere', 'helix', 'random', 'ball'] }, tab: 'Point', v: 'as it says', choice: ['as it says', 'by target'], help: 'how many points "count" means. "by target": that many on the Desktop target, a twelfth on Web (a phone) and a third more on Render. Fewer points are larger, so they cover as much' },
       seed: { show: { pattern: ['random', 'ball'] }, tab: 'Point', v: 1, min: 0, max: 99, step: 1, help: 'for "random" and "ball": another seed, other places' },
     },
+    laid: (get) => (get('pattern') === 'grid' ? Math.max(1, Math.round(get('columns'))) : 0),
     count: (get) => (get('pattern') === 'grid' ? Math.max(1, Math.round(get('columns'))) * Math.max(1, Math.round(get('rows'))) * Math.max(1, Math.round(get('layers'))) : Math.max(1, Math.round(get('count')))),
     out: { out: (c) => pointPattern(c, c.u('depth'), {
       sphere: `  let up: f32 = 1.0 - 2.0 * (k + 0.5) / n;
   let ring: f32 = sqrt(max(1.0 - up * up, 0.0));
-  let ang: f32 = k * 2.3999632;
+  let ang: f32 = ${GOLDEN};
   at = vec3f(cos(ang) * ring * box.x, up * box.y, sin(ang) * ring * box.x) * 0.5;
   nrm = normalize(vec3f(cos(ang) * ring, up, sin(ang) * ring) / max(box.xyx, vec3f(0.0001)) + vec3f(0.0, 0.0, 0.0000001)); // outwards
 `,
@@ -2726,7 +3161,7 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
   return mkPoint(vec3f(at, ${c.has('depth') ? `(rnd(i, s, 34u) - 0.5) * ${c.u('depth')} * U.grid.y * 0.01` : '0.0'}), 0.0, vec3f(0.0), 0.0, vec4f(${c.u('colour')}, 1.0), ${c.u('size')} * ok, 0.0, f32(i), 0.0);` },
   },
   effector: {
-    group: 'Points', title: 'Point Effector', also: ['Effector', 'Displace points', 'Move points', 'Colour points'],
+    group: 'Points', title: 'Point Effector', also: ['Effector', 'Displace points', 'Move points', 'Colour points', 'Transform per point', 'MoGraph'],
     help: 'Changes points with pictures: each point reads the inputs at its own place. "move" pushes it aside, "lift" pushes it along a direction, ' +
       '"size" makes it larger or smaller and "colour" colours it. An input with nothing wired in does nothing. ' +
       '"along" says which way "lift" pushes: "depth" towards you (for a Camera), "normal" the way the point faces outwards (a Point Pattern in space and Points on Edge give that, a Point Normal makes it), ' +
@@ -2781,15 +3216,18 @@ ${c.wired('mask') ? `  let was: Point = q;
   },
   pointstyle: {
     counts: 'points',
-    group: 'Points', title: 'Point Style', also: ['Attribute', 'Per point', 'Copy to Points', 'Size by', 'Colour by', 'pscale', 'Cd'],
+    group: 'Points', title: 'Point Style', also: ['Attribute', 'Per point', 'Copy to Points', 'Size by', 'Colour by', 'pscale', 'Cd', 'Text animator', 'Transform per letter', 'Turn per letter'],
     help: 'Reads one number of every point and makes a look of it. "by" picks the number: "a", "b", "c" and "d" are the four numbers a point carries for itself, and "name" reads one of them by the name its writer gave it (a Point Buttons writes hover, on and press; a Point Attribute any name), ' +
       '"row" runs from 0 at the first point to 1 at the last, "random" is a chance per point, "age" is how far a point is in its life (in seconds when it lives for ever). ' +
-      '"low" and "high" say which values count as 0 and 1; in between, the size, the colour, the turn, the place and the opacity of the point go from as they were to what the knobs say.',
-    in: [{ name: 'points', type: 'points', help: 'the points to change' }],
+      '"low" and "high" say which values count as 0 and 1; in between, the size, the colour, the turn, the place and the opacity of the point go from as they were to what the knobs say. ' +
+      'Wire a picture into "drive", such as a Falloff or a Noise, and every point reads its number from there: that one wire takes the place of "by".',
+    in: [{ name: 'points', type: 'points', help: 'the points to change' },
+      { name: 'drive', type: 'mono', label: 'mask', help: 'how far each point goes, read from a picture: a Falloff for a soft spot, a Noise for chance that flows. With a wire here "by" does nothing' }],
     types: { out: 'points' },
     params: {
-      by: { v: 'a', choice: ['a', 'b', 'c', 'd', 'name', 'row', 'random', 'age'], help: 'the number of the point that is read; "name" reads a number by the name its writer gave it' },
-      name: { show: { by: ['name'] }, v: 'hover', code: true, line: true, help: 'for "name": the name of the number, as the node that writes it calls it (a Point Buttons writes hover, on and press; a Point Attribute the name you type there)' },
+      readat: { needs: 'drive', v: 'home', choice: ['home', 'place'], help: 'where a point reads "drive": at its home (where it was made), so a point that moves away also comes back, or at the place where it is now' },
+      by: { without: 'drive', v: 'a', choice: ['a', 'b', 'c', 'd', 'name', 'row', 'random', 'age'], help: 'the number of the point that is read; "name" reads a number by the name its writer gave it' },
+      name: { without: 'drive', show: { by: ['name'] }, v: 'hover', code: true, line: true, help: 'for "name": the name of the number, as the node that writes it calls it (a Point Buttons writes hover, on and press; a Point Attribute the name you type there)' },
       low: { v: 0, min: -10, max: 10, help: 'this value leaves the point as it was' },
       high: { v: 1, min: -10, max: 10, help: 'at this value the point is as the knobs below say' },
       beyond: { v: 'go on', choice: ['go on', 'stop'], help: 'a number below "low" or above "high": "go on" lets the size, the turn and the depth go on in the same way, "stop" keeps them at the two ends. With "low" and "high" close together, "stop" makes a switch' },
@@ -2804,9 +3242,9 @@ ${c.wired('mask') ? `  let was: Point = q;
       opacity: { wakes: true, late: true, v: 1, min: 0, max: 1, help: 'how opaque it becomes (1 leaves it, 0 is gone)' },
       n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
     },
-    reads: (get) => (['c', 'd'].includes(get('by')) ? [get('by')] : get('by') === 'name' ? [get('name')] : []),
+    reads: (get, wired) => (wired('drive') ? (get('readat') === 'home' ? ['home'] : []) : ['c', 'd'].includes(get('by')) ? [get('by')] : get('by') === 'name' ? [get('name')] : []),
     out: { out: (c) => {
-      const by = { b: 'q.b', c: 'q.c', d: 'q.d', name: c.choice('by') === 'name' ? c.own(c.choice('name')) : '', row: `f32(i) / max(${c.u('n')} - 1.0, 1.0)`, random: 'rnd(i, 7u, 91u)', age: 'select(q.age, q.age / max(q.life, 0.0001), q.life > 0.0)' }[c.choice('by')] || 'q.a';
+      const by = c.wired('drive') ? `${c.in('drive', c.choice('readat') === 'home' ? 'q.home.xy' : 'q.pos.xy')}.x` : { b: 'q.b', c: 'q.c', d: 'q.d', name: c.choice('by') === 'name' ? c.own(c.choice('name')) : '', row: `f32(i) / max(${c.u('n')} - 1.0, 1.0)`, random: 'rnd(i, 7u, 91u)', age: 'select(q.age, q.age / max(q.life, 0.0001), q.life > 0.0)' }[c.choice('by')] || 'q.a';
       return `  var q: Point = ${c.pts('points')}(i);
   let span: f32 = ${c.u('high')} - ${c.u('low')};
   let t: f32 = ${c.choice('beyond') === 'stop' ? 'clamp(' : ''}(${by} - ${c.u('low')}) / select(span, 0.0001, abs(span) < 0.0001)${c.choice('beyond') === 'stop' ? ', 0.0, 1.0)' : ''};
@@ -2851,16 +3289,21 @@ ${{
   },
   pointattribute: {
     counts: 'points',
-    group: 'Points', title: 'Point Attribute', also: ['Attribute', 'Per point', 'Name', 'Attribute Create', 'Stagger', 'Number per point'],
+    group: 'Points', title: 'Point Attribute', also: ['Attribute', 'Per point', 'Name', 'Attribute Create', 'Stagger', 'Number per point', 'Random per instance', 'Random per clone', 'Random per copy', 'Every other', 'Every nth', 'Alternate', 'Odd and even', 'Modulo'],
     help: 'Writes a number of its own on every point, under a name you choose. A point carries four such numbers; a Point Style behind this node reads one by its name ("by: name") and makes a size, a colour, a turn or a depth of it. ' +
       '"picture" reads the input "value" at the place of the point, "number" is one number for all (wire a Value or a Time into it), "row" runs from 0 at the first point to 1 at the last, "random" is a chance per point. ' +
+      '"every" gives 1 to every n-th point, word or line and 0 to the others: with low -1 a Point Style behind it turns every third row the other way. ' +
       'A fifth name on the same points is an error on the node.',
     in: [{ name: 'points', type: 'points', help: 'the points that get the number' },
       { name: 'value', type: 'mono', help: 'for "picture": read at the place of each point' }],
     types: { out: 'points' },
     params: {
       name: { v: 'value', code: true, line: true, help: 'the name of the number; a, b, c or d writes that number itself' },
-      from: { v: 'picture', choice: ['picture', 'number', 'row', 'random'], help: 'where the number comes from' },
+      from: { v: 'picture', choice: ['picture', 'number', 'row', 'random', 'every'], help: 'where the number comes from' },
+      every: { show: { from: ['every'] }, v: 2, min: 1, max: 100, soft: [1, 10], step: 1, help: 'for "every": 1 for every this many, 0 for the ones between' },
+      offset: { show: { from: ['every'] }, v: 0, min: 0, max: 100, soft: [0, 10], step: 1, help: 'for "every": which one of them gets the 1 first: 0 the first, 1 the second' },
+      per: { show: { from: ['every'] }, v: 'point', choice: ['point', 'word', 'line', 'name'], help: 'for "every": what it counts: the points one by one, the words or the lines of a Text (all letters of a word get the same), or the number under a name' },
+      group: { show: { from: ['every'], per: ['name'] }, v: 'id', code: true, line: true, help: 'for "per: name": the name of the number that counts 0, 1, 2 (a Point Attribute, a Math or a Stagger can write it)' },
       number: { show: { from: ['number'] }, v: 1, min: -10, max: 10, help: 'for "number": the number every point gets' },
       low: { v: 0, min: -10, max: 10, help: 'what 0 becomes' },
       high: { v: 1, min: -10, max: 10, help: 'what 1 becomes' },
@@ -2868,15 +3311,35 @@ ${{
       n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
     },
     names: (get) => [get('name')],
+    reads: (get) => (get('from') === 'every' && get('per') === 'name' ? [get('group')] : []),
     out: { out: (c) => `  var q: Point = ${c.pts('points')}(i);
-  let v: f32 = ${{
+${c.choice('from') === 'every' ? `  let k: f32 = floor(${{ point: () => 'f32(i)', word: () => c.own('word'), line: () => c.own('line'), name: () => c.own(c.choice('group')) }[c.choice('per')]()} + 0.5) - floor(${c.u('offset')} + 0.5);
+  let every: f32 = max(floor(${c.u('every')} + 0.5), 1.0);
+` : ''}  let v: f32 = ${{
   picture: c.wired('value') ? `${c.in('value', 'q.pos.xy')}.x` : '0.0',
   number: c.u('number'),
   row: `f32(i) / max(${c.u('n')} - 1.0, 1.0)`,
   random: `rnd(i, u32(max(${c.u('seed')}, 0.0) + 0.5), 93u)`,
+  every: 'select(0.0, 1.0, abs(k - every * floor(k / every)) < 0.5)',
 }[c.choice('from')]};
   q.${c.slot(c.choice('name'))} = mix(${c.u('low')}, ${c.u('high')}, v);
   return q;` },
+  },
+  pointvalue: {
+    lent: true,
+    group: 'Points', title: 'Point Value', also: ['Copy number', 'Per copy', 'Instance attribute', 'Shape per point', 'Stamp value', 'Cloner', 'Duplicator', 'Time offset'],
+    help: 'Gives a number of the point a picture is drawn at, so every copy can be another shape. Put it in the picture that goes into the "stamp" of a Render Points and wire it into a slider: the "depth" of a Star that opens, the "pick" of a Switch that chooses between shapes, the "time" of a Keys. ' +
+      '"by" picks the number: "name" is one a node wrote on the points (the "t" of a Stagger), "row" runs from 0 at the first point to 1 at the last, "random" is a chance per point. "low" and "high" say what 0 and 1 become; an overshoot goes past them. ' +
+      'Outside a stamp there is no point, and it gives what "alone" makes of it. A node that keeps its picture (a Blur, a Trail) works it out once for all points: put that behind the Render Points.',
+    types: { out: 'value' },
+    params: {
+      by: { v: 'name', choice: ['name', 'row', 'random', 'size', 'speed', 'age'], help: 'the number of the point: one by its name, its place in the row (0 to 1), a chance (0 to 1), its size in pixels, its speed in pixels per second, or how far it is in its life' },
+      name: { show: { by: ['name'] }, v: 't', code: true, line: true, help: 'the name of the number, as a Stagger or a Point Attribute writes it' },
+      low: { v: 0, min: -1000, max: 1000, soft: [0, 10], help: 'what 0 becomes' },
+      high: { v: 1, min: -1000, max: 1000, soft: [0, 10], help: 'what 1 becomes' },
+      alone: { v: 0.5, min: 0, max: 1, help: 'the number while there is no point, when you look at the shape by itself: 0 gives "low", 1 gives "high"' },
+    },
+    out: { out: (c) => { const v = c.lent(); return `  return vec4f(mix(${c.u('low')}, ${c.u('high')}, select(${c.u('alone')}, ${v}.x, ${v}.y > 0.5)));`; } },
   },
   pointblend: {
     group: 'Points', title: 'Point Blend', also: ['Morph', 'Mix points', 'Blend points', 'Interpolate', 'Transition', 'Blend Shapes', 'Tween', 'Lerp'],
@@ -2895,7 +3358,7 @@ ${{
       name: { show: { by: ['name'] }, v: 't', code: true, line: true, help: 'for "by: name": the name of the number on "points", as a Stagger writes it' },
       path: { v: 'straight', choice: ['straight', 'arc'], help: 'the way from one to the other: a straight line, or a bend' },
       bend: { show: { path: ['arc'] }, v: 0.25, min: -2, max: 2, soft: [-1, 1], help: 'for "arc": how far the bend goes out, in parts of the distance. Positive is to the left of where the point goes, negative to the right' },
-      mix: { v: 'everything', choice: ['everything', 'place', 'all but place'], help: '"everything" mixes the size, the colour and the turn as well, "place" only moves the point, and "all but place" leaves it where it is (behind a Follow Curve, which has put it there)' },
+      mix: { v: 'everything', choice: ['everything', 'place', 'place and turn', 'all but place'], help: '"everything" mixes the size, the colour and the turn as well, "place" only moves the point, "place and turn" also turns it, and "all but place" leaves it where it is (behind a Follow Curve, which has put it there)' },
       letters: { v: 'keep', choice: ['keep', BECOMES], fixed: true, help: 'for the letters of a Text with those of another Text in "target": "keep" shows the first text, "become the target" turns every letter into the other one somewhere on its way. A longer text gets letters, a shorter one loses some. They are drawn in the font of the first Text' },
       seed: { when: { letters: [BECOMES] }, late: true, v: 1, min: 0, max: 99, step: 1, help: 'for "become the target": another seed, and the letters turn at other moments' },
     },
@@ -2925,9 +3388,9 @@ ${how === 'all but place' ? '' : '    q.pos = t.pos;\n'}    q.size = t.size * sm
   } else {
 ${how === 'all but place' ? '' : `    let d: vec3f = t.pos - q.pos;
     q.pos = q.pos + d * k${c.choice('path') === 'arc' ? ` + vec3f(d.y, -d.x, 0.0) * (${c.u('bend')} * 4.0 * k * (1.0 - k))` : ''};
-`}${how === 'place' ? '' : `    q.size = max(mix(q.size, t.size, k), 0.0);
+`}${how === 'place' ? '' : `${how === 'place and turn' ? '' : `    q.size = max(mix(q.size, t.size, k), 0.0);
     q.col = mix(q.col, t.col, part);
-    q.turn = mix(q.turn, t.turn, k);
+`}    q.turn = mix(q.turn, t.turn, k);
 `}  }
   if (fresh || k >= 0.2 + 0.6 * rnd(i, u32(max(${c.u('seed')}, 0.0) + 0.5) * 173u, 75u)) { q.${c.slot(SWAP)} = ${shows}; } // every letter turns at a moment of its own
   return q;`;
@@ -2938,10 +3401,10 @@ ${how === 'all but place' ? '' : `    let d: vec3f = t.pos - q.pos;
   let k: f32 = ${c.choice('by') === 'name' ? c.own(c.choice('name')) : c.u('amount')}${c.wired('mask') ? ` * clamp(${c.in('mask', 'q.pos.xy')}.x, 0.0, 1.0)` : ''};
 ${how === 'all but place' ? '' : `  let d: vec3f = t.pos - q.pos;
   q.pos = q.pos + d * k${c.choice('path') === 'arc' ? ` + vec3f(d.y, -d.x, 0.0) * (${c.u('bend')} * 4.0 * k * (1.0 - k))` : ''};
-`}${how === 'place' ? '' : `  q.size = max(mix(q.size, t.size, k), 0.0);
+`}${how === 'place' ? '' : `${how === 'place and turn' ? '' : `  q.size = max(mix(q.size, t.size, k), 0.0);
   q.col = mix(q.col, t.col, clamp(k, 0.0, 1.0));
-  q.turn = mix(q.turn, t.turn, k);
-`}  return q;`;
+`}  q.turn = mix(q.turn, t.turn, k);
+`}${how !== 'place' && (c.splatted('points') || c.splatted('target')) ? splatBlend : ''}  return q;`;
     } },
   },
   pointjitter: {
@@ -3117,7 +3580,7 @@ ${has('place') ? '    q.pos = mix(q.pos, pos / sum, t);\n' : ''}${has('size') ? 
   var s: f32 = 0.0;
   if (w > d * 0.02) { s = ${c.u('zoom')} * d / w; }
   q.pos = vec3f(mid.xy + v.xy * s, d - w);
-  q.size = q.size * s;
+  q.size = q.size * s;${splatTurn(c, 'v')}
   q.vel = vec3f(m.xy * s, m.z);
   q.col = q.col * mix(1.0, clamp(1.5 - w / d, 0.0, 1.0), clamp(${c.u('fog')}, 0.0, 1.0));
   return q;` : `  var q: Point = ${c.pts('points')}(i);
@@ -3139,7 +3602,7 @@ ${has('place') ? '    q.pos = mix(q.pos, pos / sum, t);\n' : ''}${has('size') ? 
 ${c.choice('projection') === 'flat' ? '' : `  let w: f32 = d - v.z;
   if (w < d * 0.05) { s = 0.0; } else { s = s * d / w; }
 `}  q.pos = vec3f(mid.xy + v.xy * s, v.z);
-  q.size = q.size * s;
+  q.size = q.size * s;${splatTurn(c, c.choice('projection') === 'flat' ? 'vec3f(0.0, 0.0, -1.0)' : 'v - vec3f(0.0, 0.0, d)')}
   q.vel = vec3f(m.xy * s, m.z);
   q.col = q.col * mix(1.0, clamp(0.5 + v.z / d, 0.0, 1.0), clamp(${c.u('fog')}, 0.0, 1.0));
   return q;`) },
@@ -3157,7 +3620,8 @@ ${c.choice('projection') === 'flat' ? '' : `  let w: f32 = d - v.z;
     types: { out: 'points' },
     params: {
       number: { v: 'of its own', fixed: true, choice: ['of its own', 'as source'], help: 'how many points the block holds: "of its own" is the slider "count", and the points of the source are shared out over them. "as source" is one for every point of the source: each keeps its own place in the row, also when it is born again, and there are more or fewer when the source changes (the letters of a Text)' },
-      count: { show: { number: ['of its own'] }, v: 4000, min: 1, max: 65536, step: 1, port: false, help: 'how many points the block holds (at most 65536)' },
+      count: { show: { number: ['of its own'] }, v: 4000, min: 1, max: 1048576, soft: [1, 65536], step: 1, port: false, help: 'how many points the block holds (at most as many as "points" has room for)' },
+      points: { v: '65536', choice: [...Object.keys(FLUID_POINTS), 'by target'], help: 'how many points there is room for in the block. More costs memory and time also when "count" is lower; about a million is for a computer with a good graphics card. "by target" takes about a million on Desktop and Render and 65536 on Web, where "count" is then a twelfth (a Point Pattern can do the same with its "budget"). Changing it starts the block again' },
       birth: { tab: 'Birth', v: 'all', choice: ['all', 'rate'], help: '"all" keeps every point in use: born again as soon as its life is over. "rate" makes so many points per second, evenly one after another' },
       rate: { tab: 'Birth', when: { birth: ['rate'] }, late: true, port: false, v: 1000, min: 0, max: 200000, soft: [0, 10000], help: 'for "rate": points per second. No more than "count" divided by "life" can come, so more points at once need a higher count. A mask makes it less' },
       turn: { when: { birth: ['rate'] }, late: true, v: 0, hidden: true }, // the rows whose turn it is in this step, filled in by the runtime:
@@ -3173,14 +3637,17 @@ ${c.choice('projection') === 'flat' ? '' : `  let w: f32 = d - v.z;
       cone: { show: { leave: ['direction'] }, tab: 'Birth', v: 360, min: 0, max: 360, help: 'how wide the directions spread, in degrees: 360 is all around' },
       seed: { tab: 'Birth', v: 1, min: 0, max: 99, step: 1, help: 'another seed, other chances' },
     },
-    count: (get) => Math.min(65536, Math.max(1, Math.round(get('count')))),
+    room: (get) => +get('points') || 1048576,
+    count: (get) => Math.min(+get('points') || 1048576, Math.max(1, Math.round(get('count')))),
     follows: (get) => get('number') === 'as source',
     names: () => [{ name: 'lives', slot: 'b' }],
     out: { out: (c) => {
       const end = c.block(), src = c.pts('source'), same = c.choice('number') === 'as source';
       const row = (more = '') => (same ? 'i' : `(i + u32(gen) * 7919u${more}) % ${c.many('source')}`);
       // As the source: a row that has no point there (yet) waits for one.
-      const there = (gen) => (same ? `    if (q.size <= 0.0) { return mkPoint(vec3f(0.0), 0.0, vec3f(0.0), -1.0, vec4f(0.0), 0.0, 0.0, 0.0, ${gen}); }\n` : '');
+      // (the points of a Cells to Points say how long)
+      const patient = same && (() => { try { return c.slotIn('reach') === 'd'; } catch { return false; } })();
+      const there = (gen) => (same ? `    if (q.size <= 0.0) { return mkPoint(vec3f(0.0), ${patient ? 'min(q.age, 0.0)' : '0.0'}, vec3f(0.0), -1.0, vec4f(0.0), 0.0, 0.0, 0.0, ${gen}); }\n` : '');
       if (!end) return `  return ${src}(i);`;
       const { rate, masked, kills, waits } = end.born, dying = kills.length > 0;
       // What a point is like at its birth: the same lines for every way of being born.
@@ -3212,7 +3679,7 @@ ${dying ? `  let mark: f32 = q.b - floor(q.b);
 ` : ''}  let over: bool = q.life > 0.0 && q.age >= q.life;
   let idle: bool = q.life < 0.0 && q.age >= 0.0;
 ${rate ? `  // Whose turn it is: the rows come round one after another, "many" of them in this step.
-  let rows: u32 = u32(clamp(floor(${c.u('count')} + 0.5), 1.0, 65536.0));
+  let rows: u32 = u32(clamp(floor(${shared(c, 'count')} + 0.5), 1.0, ${c.choice('points')}.0));
   let wait: f32 = f32((i + 2u * rows - u32(${c.u('turn')} + 0.5) - 1u) % rows) + 1.0 - ${c.u('part')};
   let ends: bool = q.life > 0.0 && q.age >= span && q.age + span >= q.life;
   let born: bool = i < rows && wait <= ${c.u('many')} && (idle || ends);
@@ -3311,28 +3778,42 @@ ${c.born.waits ? `  if (q.life < -1.5) { return q; } // gone
       y: { v: 300, min: -2000, max: 2000, help: 'steady push downwards (gravity), in pixels per second, each second' },
       z: { v: 0, min: -2000, max: 2000, help: 'steady push towards you (depth, for a Camera)' },
       strength: { v: 200, min: 0, max: 4000, help: 'for "force": how hard a direction of length 1 pushes' },
+      most: { wakes: true, late: true, v: 0, min: 0, max: 100000, soft: [0, 5000], help: 'for "force": it never pushes harder than this, so a fast mouse gives no blow; 0 is no limit' },
       pull: { tab: 'Pull', v: 0, min: -4000, max: 4000, help: 'how hard points are pulled towards the place below; negative pushes them away' },
       px: { tab: 'Pull', v: 50, min: 0, max: 100, help: 'the place, in % of the canvas width' },
       py: { tab: 'Pull', v: 50, min: 0, max: 100, help: 'the place, in % of the canvas height' },
       pz: { tab: 'Pull', wakes: true, late: true, v: 0, min: -1000, max: 1000, soft: [-100, 100], help: 'the place, towards you, in % of the canvas height. Until this is set or wired the pull works across the canvas only and leaves the depth of a point alone' },
+      reach: { tab: 'Pull', wakes: true, late: true, v: 10, min: 0.1, max: 1000, soft: [1, 100], help: 'how far this force works towards you and away from you, in % of the canvas height, around the depth of the place above. A mask is flat and counts at every depth; with this a floor can throw what lies on it and leave what is in the air alone. Until this is set or wired it works at every depth' },
       noise: { tab: 'Noise', v: 'off', choice: ['off', ...SPACE_KINDS], help: '"curl" swirls and keeps the points spread, "turbulent" draws them together into strands, "vortex" is separate eddies with calm between them, "warped curl" is folded streams and long threads' },
       push: { tab: 'Noise', show: { noise: SPACE_KINDS }, late: true, v: 200, min: 0, max: 8000, soft: [0, 1000], help: 'how hard the noise pushes, in pixels per second, each second; with more "drag" on the Points End the points follow it more closely' },
       ...spaceKnobs({ scale: 'nscale', speed: 'nspeed', layers: 'nlayers', warp: 'nwarp', stretch: 'nstretch', angle: 'nangle', evolve: 'nevolve', seed: 'nseed' },
         (kinds) => ({ noise: kinds }), 'Noise'),
+      as: { tab: 'Wind', v: 'push', choice: ['push', 'wind'], help: '"push" moves every point as hard. "wind" makes the pushes above the speed of the air, in pixels per second, and only presses on what stands across it: the side of a Hold Together on "sheet", or the way a point faces. Give the weight (gravity) a Point Force of its own then' },
+      catch: { tab: 'Wind', when: { as: ['wind'] }, port: true, late: true, v: 6, min: 0, max: 60, soft: [0, 20], help: 'for "wind": how well it catches the wind: a sail 10, a net 1. It also slows down what falls flat, as a leaf' },
       ...WEIGHT,
     },
-    reads: readsMask,
+    reads: (get, wired, speaks) => [...readsMask(get, wired, speaks), ...(get('as') === 'wind' ? ['nrm'] : [])],
     out: { out: (c) => `  var q: Point = ${c.pts('points')}(i);
   let dt: f32 = ${c.dt};
   var acc: vec3f = vec3f(${c.u('x')}, ${c.u('y')}, ${c.u('z')});
-${c.wired('force') ? `  acc = acc + vec3f(${c.in('force', 'q.pos.xy')}.xy * ${c.u('strength')}, 0.0);
+${c.wired('force') ? c.has('most') ? `  let blow: vec2f = ${c.in('force', 'q.pos.xy')}.xy * ${c.u('strength')};
+  let much: f32 = length(blow) / max(${c.u('most')}, 0.001);
+  acc = acc + vec3f(blow / sqrt(1.0 + much * much * step(0.0005, ${c.u('most')})), 0.0);
+` : `  acc = acc + vec3f(${c.in('force', 'q.pos.xy')}.xy * ${c.u('strength')}, 0.0);
 ` : ''}${c.has('pz') ? `  let to: vec3f = vec3f(vec2f(${c.u('px')}, ${c.u('py')}) * 0.01 * U.grid, ${c.u('pz')} * 0.01 * U.grid.y) - q.pos;
   acc = acc + to / max(length(to), 1.0) * ${c.u('pull')};
 ` : `  let to: vec2f = vec2f(${c.u('px')}, ${c.u('py')}) * 0.01 * U.grid - q.pos.xy;
   acc = acc + vec3f(to / max(length(to), 1.0) * ${c.u('pull')}, 0.0);
 `}${c.choice('noise') !== 'off' ? `  acc = acc + ${spacePush(c, { kind: 'noise', evolve: 'nevolve', layers: 'nlayers', scale: 'nscale', speed: 'nspeed', stretch: 'nstretch', angle: 'nangle', warp: 'nwarp', seed: 'nseed' })}(q.pos.xy, q.pos) * ${c.u('push')};
-` : ''}${weighs(c)}  q.vel = q.vel + acc * ${c.wired('mask') || c.has('weight') ? '(dt * w)' : 'dt'};
-  return q;` },
+` : ''}${weighs(c)}${c.has('reach') ? `  let deep: f32 = max(${c.u('reach')}, 0.01) * 0.01 * U.grid.y;
+  acc = acc * clamp(2.0 - 2.0 * abs(q.pos.z - ${c.has('pz') ? `${c.u('pz')} * 0.01 * U.grid.y` : '0.0'}) / deep, 0.0, 1.0);
+` : ''}${c.choice('as') === 'wind' ? `  // The air presses across the face, and drags a little along it: that is what makes a flag fly out.
+  let face: vec3f = normalize(q.nrm + vec3f(0.0, 0.0, 0.0000001));
+  let air: vec3f = acc - q.vel;
+  let across: vec3f = face * dot(face, air);
+  q.vel = q.vel + (across * (1.0 - exp(-max(${c.u('catch')}, 0.0) * dt)) + (air - across) * (1.0 - exp(-max(${c.u('catch')}, 0.0) * 0.12 * dt))${weighed(c) ? ' * w' : ''});
+  return q;` : `  q.vel = q.vel + acc * ${weighed(c) ? '(dt * w)' : 'dt'};
+  return q;`}` },
   },
   pointflow: {
     group: 'Points', title: 'Point Flow', also: ['Advect', 'Follow', 'Stream', 'Carry'],
@@ -3351,7 +3832,7 @@ ${c.wired('force') ? `  acc = acc + vec3f(${c.in('force', 'q.pos.xy')}.xy * ${c.
     reads: readsMask,
     out: { out: (c) => `  var q: Point = ${c.pts('points')}(i);
 ${c.wired('flow') ? `${weighs(c)}  let want: vec2f = ${c.in('flow', 'q.pos.xy')}.xy * ${c.u('speed')};
-  let v: vec2f = mix(want, q.vel.xy, exp(-${c.u('follow')} * ${c.dt}${c.wired('mask') || c.has('weight') ? ' * w' : ''}));
+  let v: vec2f = mix(want, q.vel.xy, exp(-${c.u('follow')} * ${c.dt}${weighed(c) ? ' * w' : ''}));
   q.vel = vec3f(v, q.vel.z);
 ` : ''}  return q;` },
   },
@@ -3374,10 +3855,10 @@ ${c.wired('flow') ? `${weighs(c)}  let want: vec2f = ${c.in('flow', 'q.pos.xy')}
     },
     reads: readsMask,
     out: { out: (c) => {
-      if (c.wired('volume')) return collideVolume(c, weighs);
+      if (c.wired('volume')) return collideVolume(c, weighs, weighed(c));
       if (!c.wired('distance')) return `  return ${c.pts('points')}(i);`;
       const sign = c.choice('keep') === 'inside' ? '-' : '';
-      const some = c.wired('mask') || c.has('weight'); // a weight between 0 and 1: part of the way back to the edge
+      const some = weighed(c); // a weight between 0 and 1: part of the way back to the edge
       const d = (at) => `(${sign}${c.in('distance', at)}.x / U.cell)`; // in cells, negative where a point may not be
       return `  var q: Point = ${c.pts('points')}(i);
   let at: vec2f = q.pos.xy;
@@ -3418,7 +3899,7 @@ ${weighs(c)}  if (gap < 0.0 && q.age >= 0.0) {
       x: { show: { to: ['place'] }, v: 50, min: 0, max: 100, help: 'for "place": in % of the canvas width' },
       y: { show: { to: ['place'] }, v: 50, min: 0, max: 100, help: 'for "place": in % of the canvas height' },
       z: { show: { to: ['place'] }, v: 0, min: -300, max: 300, help: 'for "place": how far towards you, in % of the canvas height' },
-      weight: { ...WEIGHT.weight, wakes: false, late: false }, maskat: WEIGHT.maskat,
+      weight: { ...WEIGHT.weight, wakes: false, late: false }, maskat: WEIGHT.maskat, maskname: WEIGHT.maskname,
     },
     reads: (get, wired) => [...(get('to') === 'home' ? ['home'] : []), ...readsMask(get, wired)],
     out: { out: (c) => {
@@ -3467,7 +3948,7 @@ ${{
       shrink: { tab: 'Death', v: 0.3, min: 0, max: 10, soft: [0, 2], help: 'seconds in which a point shrinks away before it is dead' },
       after: { tab: 'Death', v: 'born again', choice: ['born again', 'gone'], help: 'what happens then: the point is born again at the source, or it is gone for good' },
       seed: { tab: 'Death', v: 1, min: 0, max: 99, step: 1, help: 'another seed, other chances' },
-      weight: { ...WEIGHT.weight, wakes: false, late: false }, maskat: WEIGHT.maskat,
+      weight: { ...WEIGHT.weight, wakes: false, late: false }, maskat: WEIGHT.maskat, maskname: WEIGHT.maskname,
     },
     reads: readsMask,
     out: { out: (c) => {
@@ -3549,15 +4030,18 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
     help: 'Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point. So whatever moves the points moves the letters. ' +
       'Wire "points" of a Text in, with any nodes for points in between. Other points (a Point Pattern, for example) can carry the letters of a Text too: wire those into "points" and the points of the Text into "type". ' +
       'The letters lie on top of the picture as real, sharp text as long as they reach it in place, and are left to the picture behind a node that moves or smears it, or when there are very many (more than 1000, or 300 on a phone). ' +
-      'With "vary" every letter has a weight or a width of its own, from a number of its point, when the font has them (a variable font).',
+      'With "vary" every letter has a weight or a width of its own, from a number of its point, when the font has them (a variable font). ' +
+      'A point with a number called "bend" bends its letter (Text on Curve writes it): 0 is straight, 0.5 is round a circle with a radius of one letter height, below 0 the other way.',
     in: [{ name: 'points', type: 'points', help: 'the points that carry the letters' },
-      { name: 'type', type: 'points', help: 'optional: the points of the Text whose letters to use. The first point gets the first letter, and they start again when there are more points than letters' }],
+      { name: 'type', type: 'points', help: 'optional: the points of the Text whose letters to use. The first point gets the first letter, and they start again when there are more points than letters' },
+      { name: 'move', type: 'vector', label: 'direction', help: 'optional: pulls the letters themselves out of shape, how far in pixels at every place: "move" of an Elastic, or the "flow" of a Noise. They stay sharp, and it costs far less than pulling at their picture' }],
     types: { out: 'color', mask: 'mono' },
     reads: (get) => (VARIES.includes(get('vary')) ? [get('name')] : String(get('pick') ?? '').trim() ? [String(get('pick')).trim()] : []),
     params: {
       pivot: { v: 'centre', choice: ['centre', 'baseline'], help: 'the place in a letter that it turns and grows around: its middle, or the middle of the line it stands on' },
       scale: { v: 1, min: 0, max: 10, help: 'makes every letter larger or smaller' },
       letters: { v: 'auto', choice: ['auto', 'always', 'never'], help: 'the real letters on top: "auto" hides them when an effect changes their shape' },
+      grid: { v: 'picture', choice: ['picture', 'fine'], help: 'how fine the letters are drawn: "picture" goes with the pixels you see, "fine" is twice as sharp (four times the memory), for a node behind it that makes them larger or pulls them out, such as an Elastic, a Warp or a Transform' },
       pick: { show: { vary: ['off'] }, tab: 'Labels', v: '', code: true, line: true, help: 'the name of a number of the point that says which letter it shows, or which word or line (see "per" of the Text): 0 is the first, below 0 none. So a simulation can hand out texts. Empty: in their order' },
       stand: { show: { vary: ['off'] }, tab: 'Labels', v: 'on it', choice: Object.keys(STANDS), help: 'where the letters stand at their point: in the middle of it, or beside it. A point with a "width" and a "height" (a block of a Layout) counts as that box, another one as a dot of its size. "inside it" makes them as large as fits in the box' },
       gap: { when: { stand: Object.keys(STANDS).filter((k) => STANDS[k]) }, show: { stand: Object.keys(STANDS).filter((k) => STANDS[k]) }, tab: 'Labels', port: true, v: 0.2, min: -2, max: 10, soft: [0, 2], help: 'the room between the letters and what they stand at, in times the height of the letters' },
@@ -3568,13 +4052,14 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
       width0: { show: { vary: ['width', 'both'] }, tab: 'Axes', v: 'normal', choice: Object.keys(STRETCH), help: 'the width of a letter at 0' },
       width1: { show: { vary: ['width', 'both'] }, tab: 'Axes', v: 'extra expanded', choice: Object.keys(STRETCH), help: 'the width of a letter at 1' },
       room: { when: { vary: VARIES }, tab: 'Axes', port: true, v: 1, min: 0, max: 2, soft: [0, 1], help: 'how much the other letters of the line make room for a letter that gets wider: at 0 they stay where they are' },
+      line: { show: { vary: VARIES }, tab: 'Axes', v: 'grows', choice: ['grows', 'keeps its length'], help: 'a line whose letters get wider or narrower: it grows and shrinks with them (as far as "room" says), or it keeps its length, so a wide letter squeezes the others, as in a poster where every line is as wide as the page. It counts the letters, not the spaces between words' },
     },
     // The picture of the letters is as large as the image: one texel per pixel, so they are as sharp as the picture.
     // "row" is what the page reads to put its own letters in the same place (type.js): per point x, y, turn, growth and its colour.
     hold: {
       prec: 'f16', scale: () => 1,
-      steps: (c) => (VARIES.includes(c.choice('vary')) ? [...AXIS_STEPS, { to: '', full: 'one', count: 'points', blend: () => 'over', more: 4, splat: axisSplat, frag: axisFrag }, TYPE_ROW] : [{
-        to: '', full: 'one', count: 'points', blend: () => 'over', more: true,
+      steps: (c) => (VARIES.includes(c.choice('vary')) ? [...AXIS_STEPS, { to: '', full: 'one', ...fineType(c), cols: bendy, count: 'points', blend: () => 'over', more: 4, splat: axisSplat, frag: axisFrag }, TYPE_ROW] : [{
+        to: '', full: 'one', ...fineType(c), cols: bendy, count: 'points', blend: () => 'over', more: true,
         splat: (c) => {
           const t = c.type();
           if (!t) return '  return Splat(vec4f(0.0), vec4f(0.0), 1.0, vec2f(0.0));';
@@ -3588,15 +4073,15 @@ ${picked(c)}${swapped(c)}  let at: vec2i = vec2i(i32(k % 256u), i32(k / 256u) * 
   ${stands(c) || picks(c) ? 'var' : 'let'} grow: f32 = q.size * U.cell / max(${g}Raw(at + vec2i(0, 2)).x, 0.000001) * ${c.u('scale')};
 ${standing(c, `${g}Raw(at + vec2i(0, 2)).xy`)}${picks(c) ? '  if (chosen < 0.0) { grow = 0.0; }\n' : ''}  let part: vec2f = corner * 0.5 + 0.5;
   let pivot: vec2f = vec2f(0.0, ${c.choice('pivot') === 'baseline' ? 'box.w' : '0.0'});
-  let local: vec2f = (box.xy + part * place.zw / max(box.z, 0.000001) - pivot) * grow${stands(c) ? ' + beside' : ''};
-  let ca: f32 = cos(q.turn);
+  ${c.given('bend') ? 'var' : 'let'} local: vec2f = (box.xy + part * place.zw / max(box.z, 0.000001) - pivot) * grow${stands(c) && !c.given('bend') ? ' + beside' : ''};
+${bent(c, stands(c) ? ' + beside' : '')}  let ca: f32 = cos(q.turn);
   let sa: f32 = sin(q.turn);
-  let to: vec2f = q.pos.xy * U.cell + pivot + vec2f(local.x * ca - local.y * sa, local.x * sa + local.y * ca);
-  var s: Splat;
+  ${c.wired('move') ? 'var' : 'let'} to: vec2f = q.pos.xy * U.cell + pivot + vec2f(local.x * ca - local.y * sa, local.x * sa + local.y * ca);
+${pulled(c)}  var s: Splat;
   s.pos = vec4f(to / U.view, select(0.0, 1.0, grow > 0.0 && n > 0u), 0.0);
   s.col = q.col;
   s.more = place.xy + part * place.zw;
-  s.fw = box.z * U.view.x / max(grow * U.render.x, 0.000001); // texels per pixel of the image
+  s.fw = box.z * U.view.x / max(grow${c.wired('move') ? ' * wider' : ''} * U.render.x${c.choice('grid') === 'fine' ? ` * ${FINER}` : ''}, 0.000001); // texels per pixel of the image
   return s;`;
         },
         frag: (c) => {
@@ -3617,7 +4102,10 @@ ${standing(c, `${g}Raw(at + vec2i(0, 2)).xy`)}${picks(c) ? '  if (chosen < 0.0) 
   for (var j: i32 = 0; j < n; j++) {
     for (var i: i32 = 0; i < n; i++) { acc = acc + ${tap}(more + ((vec2f(f32(i), f32(j)) + 0.5) / f32(n) - 0.5) * fw); }
   }
-  return acc / f32(n * n) * col;`;
+  acc = acc / f32(n * n);
+  // A letter drawn larger than its picture: its edge there is one texel wide, which is made one pixel wide again.
+  if (fw < 1.0 && acc.a > 0.0) { acc = acc * (clamp((acc.a - 0.5) / max(fw, 0.2) + 0.5, 0.0, 1.0) / acc.a); }
+  return acc * col;`;
         },
       }, TYPE_ROW]),
     },
@@ -3632,25 +4120,31 @@ ${standing(c, `${g}Raw(at + vec2i(0, 2)).xy`)}${picks(c) ? '  if (chosen < 0.0) 
       { name: 'camera', type: 'camera', help: 'a Camera (or a Camera Blend) to look through; without one you look straight from the front' }],
     types: { out: 'color', ...SURFACE_TYPES }, onAsk: SURFACE_OUTS,
     params: {
-      shape: { v: 'disc', choice: ['disc', 'gaussian', 'glow', 'square', 'stamp'], help: '"gaussian" is a soft blob that fades from its middle, without an edge; "stamp" draws the picture wired into "stamp" at every point' },
-      blend: { v: 'add', choice: ['add', 'over', 'depth'], help: '"add" sums the light of points that overlap, "over" covers in the order of the rows, "depth" lets the nearest point cover' },
+      shape: { v: 'disc', choice: ['disc', 'gaussian', 'glow', 'square', 'stamp', 'splat'], help: '"gaussian" is a soft blob that fades from its middle, without an edge; "stamp" draws the picture wired into "stamp" at every point; "splat" draws the splats of a Splat In as they were captured: each a blob stretched and turned in space (a point that is no splat is a round blob). Use it with blend "sorted"' },
+      blend: { v: 'add', choice: ['add', 'over', 'depth', 'sorted'], help: '"add" sums the light of points that overlap, "over" covers in the order of the rows, "depth" lets the nearest point cover, "sorted" covers from back to front: the points are sorted by depth on the video card in every picture, so see-through splats are right from every side (it costs a few passes more)' },
       scale: { v: 1, min: 0, max: 20, help: 'makes every point larger or smaller' },
       soft: { v: 0.3, min: 0, max: 1, help: 'how soft the edge of a dot is' },
       gain: { v: 1, min: 0, max: 10, help: 'brightness' },
-      grid: { v: 'fine', choice: ['fine', 'full', 'half'], help: 'how fine the picture of the points is; "fine" is twice as fine as the grid of the canvas' },
+      facing: { show: { shape: ['disc', 'gaussian', 'glow'] }, wakes: true, late: true, v: 0, min: 0, max: 1, help: 'for a Shade: what the light sees of a point. 0 is a ball of its own, so sand stays loose grains; 1 is the normal the point carries, so all grains together are lit as the heap they lie in. In between is both. A Point Normal in front of this says how they lie ("height" with a picture of the heap); points on a ball or a helix know it already' },
+      grid: { v: 'fine', choice: ['picture', 'fine', 'full', 'half'], help: 'how fine the picture of the points is; "picture" goes with the pixels of the picture, two cells along each side of one, so small points are round and, in a Shade with "edges" on smooth, have no steps (it takes the most memory); "fine" is twice as fine as the grid of the canvas' },
       filter: { tab: 'Stamp', v: '16', choice: ['off', '4', '16'], help: 'for the shape "stamp": how many times the stamp is looked at inside one cell of the picture. A thin line of a stamp is less than a cell wide when the point is small; "off" gives a dotted line, "4" and "16" a line (16 costs four times as much)' },
-      streaks: { tab: 'Streaks', v: 'off', choice: ['off', 'on'], help: '"on" draws a moving point as a streak along the way it moves (points in a Points block have a speed; a point that stands still stays a dot). It is a way to draw points, live on the canvas too. For the blur of a camera, over everything that moves, use "motion blur" on the Output: that one is only in a render' },
+      streaks: { tab: 'Streaks', v: 'off', choice: ['off', 'on', 'blur'], help: '"on" draws a moving point as a streak along the way it moves (points in a Points block have a speed; a point that stands still stays a dot). It is a way to draw points, live on the canvas too. ' +
+        '"blur" is the blur of a camera on every point: it is smeared over the way it went over the screen while the shutter was open, with everything that moves it (the Camera too), and its light is spread over that way, so a fast point is longer and fainter. Live on the canvas, and in a render it goes together with "motion blur" on the Output: fewer pictures in between are needed there' },
       stretch: { show: { streaks: ['on'] }, tab: 'Streaks', late: true, v: 0.05, min: 0, max: 0.5, help: 'for streaks: a streak is as long as the way the point travels in this many seconds' },
+      shutter: { when: { streaks: ['blur'] }, tab: 'Streaks', late: true, v: 1, min: 0, max: 16, soft: [0, 4], help: 'for "blur": how long the shutter is open for these points, in times the "shutter" of the Output (the one place where it is set for the whole project). 1 follows it; 2 smears twice as far' },
+      path: { show: { streaks: ['blur'] }, tab: 'Streaks', v: 'auto', choice: ['auto', 'straight', 'curved'], help: 'for "blur": "curved" bends the smear along the way the point really went (it remembers two steps), so a point in a whirl leaves an arc; "straight" is a line and costs less. "auto" is curved on Desktop and Render, straight on Web' },
+      open: { when: { streaks: ['blur'] }, hidden: true, shutter: true, late: true, port: false, v: 0.5 }, // how many steps the shutter is open, filled in by the runtime
     },
     hold: {
       prec: 'f16',
       scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
-      steps: (c) => [{
-        to: '', count: 'points', ...(pictureOfBalls(c) ? { more: true, z: ballsZ } : {}),
-        blend: (c) => c.choice('blend'),
-        splat: (c) => `  let q: Point = ${c.pts('points')}(i);
-  let cellsz: f32 = ${c.scale};
-  let ext: vec2f = ceil(U.grid / cellsz) * cellsz;
+      steps: (c) => [...depthOrder(c), {
+        to: '', ...sheetOf(c), count: 'points', ...(pictureOfBalls(c) ? { more: true, z: ballsZ } : {}),
+        blend: (c) => (c.choice('blend') === 'sorted' ? 'over' : c.choice('blend')), ...(lendsStamp(c) ? { more: 4 } : {}),
+        ...(blurs(c) && bends(c) ? { cols: () => [BLUR_COLS, 1] } : {}), ...(blursStamp(c) ? { more: true } : {}),
+        splat: (c) => (c.choice('blend') === 'sorted' ? sortedRow(c) : '') + (c.choice('shape') === 'splat' ? splatQuad(c) : `  let q: Point = ${c.pts('points')}(i);
+  let cellsz: f32 = ${cellOf(c)};
+  let ext: vec2f = ${extOf(c)};
   // Never smaller than a cell of this grid: a tiny point then is fainter, not gone.
   let want: f32 = q.size * ${c.u('scale')};
   let r: f32 = max(want, 0.75 * cellsz)${c.choice('shape') === 'gaussian' ? ' * 2.0' : ''};
@@ -3670,24 +4164,30 @@ ${standing(c, `${g}Raw(at + vec2i(0, 2)).xy`)}${picks(c) ? '  if (chosen < 0.0) 
   }` : ''}
   s.col = q.col * ${c.u('gain')} * dim;
   s.fw = 1.0 / r;
-${pictureOfBalls(c) ? ballsMore(c) : ''}  return s;`,
+${blurs(c) ? blurQuad(c) : ''}${lendsStamp(c) ? lendMore(c, pictureOfBalls(c)) : pictureOfBalls(c) ? ballsMore(c) : ''}  return s;`) + (c.choice('blend') === 'sorted' ? '  }\n' : ''),
         frag: (c) => {
+          if (c.choice('shape') === 'splat') { // a gaussian, its quad three sigma along each of its two axes on the screen
+            return c.choice('blend') === 'depth' ? '  let a: f32 = exp(-4.5 * dot(uv, uv));\n  if (a * col.a < 0.3) { return vec4f(0.0, 0.0, 0.0, -1.0); }\n  return vec4f(col.rgb / max(col.a, 0.0001), 1.0);'
+              : '  let a: f32 = select(exp(-4.5 * dot(uv, uv)), 0.0, dot(uv, uv) > 1.0);\n  return col * a;';
+          }
           const soft = `max(${c.u('soft')}, 0.02)`;
           // A stamp: the square in the middle of the picture, tinted by the point.
           if (c.choice('shape') === 'stamp' && c.wired('stamp')) {
-            const at = 'U.grid * 0.5 + uv * 0.5 * min(U.grid.x, U.grid.y)';
+            const lent = lendLine(c, pictureOfBalls(c)); // the numbers of this point, for the Point Values in the picture
             // A thin line of the stamp is a fraction of a cell wide here: four samples inside the cell
             // (a rotated grid) make it a line and not a dotted line.
             const n = { '4': 2, '16': 4 }[c.choice('filter')] || 1, offs = [];
             for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) offs.push([(a + 0.5) / n - 0.5 + (b % 2) * 0.0, (b + 0.5) / n - 0.5]);
             const four = offs.map(([x, y]) => c.in('stamp', `U.grid * 0.5 + (uv + vec2f(${x}, ${y}) * fw) * 0.5 * min(U.grid.x, U.grid.y)`)).join(' + '), mul = (1 / offs.length).toFixed(6);
+            if (blursStamp(c)) return blurStamp(c, `(${four}) * ${mul}`);
             return c.choice('blend') === 'depth'
-              ? `  let st: vec4f = (${four}) * ${mul};\n  if (st.a < 0.5) { return vec4f(0.0, 0.0, 0.0, -1.0); }\n  return st * col;`
-              : `  return (${four}) * ${mul} * col;`;
+              ? `${lent}  let st: vec4f = (${four}) * ${mul};\n  if (st.a < 0.5) { return vec4f(0.0, 0.0, 0.0, -1.0); }\n  return st * col;`
+              : `${lent}  return (${four}) * ${mul} * col;`;
           }
           const a = { square: `1.0 - smoothstep(1.0 - ${soft}, 1.0, max(abs(uv.x), abs(uv.y)))`, glow: 'exp(-4.0 * dot(uv, uv)) * (1.0 - smoothstep(0.7, 1.0, length(uv)))',
             // The quad is twice the size of the point: its radius is two sigma, and the blob has faded at the rim.
             gaussian: 'exp(-8.0 * dot(uv, uv)) * (1.0 - smoothstep(0.8, 1.0, length(uv)))' }[c.choice('shape')] || `1.0 - smoothstep(1.0 - ${soft}, 1.0, length(uv))`;
+          if (blurs(c) && blurIn(c) === 'fw') return blurFrag(a);
           // With "depth" a pixel either belongs to the point or not, or a soft rim would hide what lies behind it.
           // Inside the point it covers fully: the shape only makes it darker towards the rim (a soft dot reads
           // as a little ball). Half see-through pixels would show what happened to be drawn before them, not
@@ -3697,13 +4197,16 @@ ${pictureOfBalls(c) ? ballsMore(c) : ''}  return s;`,
       }, ...surfaceSteps(c)],
     },
     out: { out: (c) => `  return ${c.grid}At(p);`, ...surfaceOut },
+    reads: (get, wired, speaks) => (speaks('facing') ? ['nrm'] : []),
+    parts: { dot: dotPart }, lends: ['stamp'], // for pointshadow.js; and the picture its points lend their numbers to
   },
   follow: {
     group: 'Simulate', title: 'Follow', also: ['Spring', 'Smooth', 'Lag', 'Ease', 'Filter'],
-    help: 'A number that follows the number coming in, with a delay. "smooth" glides towards it, "spring" shoots past and swings back. ' +
+    help: 'A number that follows the number coming in, with a delay. A Vector works too: x and y each follow. "smooth" glides towards it, "spring" shoots past and swings back. ' +
       'Behind a square Oscillator a jump becomes a movement.',
-    in: [{ name: 'source', help: 'the number to follow (of a field: the number at the middle of the canvas)' }],
-    types: { out: 'value' },
+    version: 2, // 1: of a Vector only x went along, and a number came out
+    in: [{ name: 'source', help: 'the number to follow, or a Vector such as the "pos" of a Pointer (of a field: the number at the middle of the canvas)' }],
+    types: { out: { pair: 'source' } },
     params: {
       mode: { v: 'smooth', choice: ['smooth', 'spring'] },
       time: { v: 0.5, min: 0.05, max: 5, help: 'about how many seconds it takes to get there' },
@@ -3713,16 +4216,20 @@ ${pictureOfBalls(c) ? ballsMore(c) : ''}  return s;`,
     // (x: where it is, y: how fast it moves, z: 1 once it has started).
     state: {
       blends: true, prec: 'f32', scale: 32,
-      step: (c) => `  let s: vec4f = ${c.grid}Raw(vec2i(0));
+      // (of a Vector the even columns follow x and the odd ones y)
+      step: (c) => (c.outType('out') === 'vector' ? `  let s: vec4f = ${c.grid}Raw(vec2i(c.x & 1, 0));
+  let both: vec2f = ${c.in('source', 'U.grid * 0.5')}.xy;
+  let goal: f32 = select(both.x, both.y, (c.x & 1) == 1);
+` : `  let s: vec4f = ${c.grid}Raw(vec2i(0));
   let goal: f32 = ${c.in('source', 'U.grid * 0.5')}.x;
-  if (s.z < 0.5) { return vec4f(goal, 0.0, 1.0, 0.0); }
+`) + `  if (s.z < 0.5) { return vec4f(goal, 0.0, 1.0, 0.0); }
   let tau: f32 = max(${c.u('time')}, 0.05);
 ` + (c.choice('mode') === 'spring' ? `  let w: f32 = 4.0 / tau;
   let z: f32 = 1.0 - 0.92 * clamp(${c.u('bounce')}, 0.0, 1.0);
   let v: f32 = s.y + (w * w * (goal - s.x) - 2.0 * z * w * s.y) * U.dt;
   return vec4f(s.x + v * U.dt, v, 1.0, 0.0);` : `  return vec4f(mix(goal, s.x, exp(-3.0 * U.dt / tau)), 0.0, 1.0, 0.0);`),
     },
-    out: { out: (c) => `  return vec4f(${c.grid}Raw(vec2i(0)).x);` },
+    out: { out: (c) => (c.outType('out') === 'vector' ? `  return vec4f(${c.grid}Raw(vec2i(0)).x, ${c.grid}Raw(vec2i(1, 0)).x, 0.0, 0.0);` : `  return vec4f(${c.grid}Raw(vec2i(0)).x);`) },
   },
   // The small nodes that make behaviour of events: each remembers one number.
   toggle: {
@@ -4003,7 +4510,7 @@ ${['x', 'y', 'z', 'w'].map(one).join('\n')}
     group: 'Utility', title: 'Comp', also: ['Instance', 'Precomp', 'Nested', 'Reference', 'Symbol', 'Component'], moves: true, gizmo: { kind: 'comp' },
     help: 'Shows another comp of this project, as it is there: change that comp and every node that shows it changes along. The comp is built once, however often it is used. ' +
       'Each Comp node has its own time, which begins when the node comes into view, its own memory for what the comp simulates, and its own values for the sliders the comp puts outside (the green ports of the Input node at its top level). ' +
-      'A comp in a smaller format stands in the middle, at its own size. With "in" it stands in a block of a Layout: it takes the size of the block and sets itself out in it, or it is scaled to fit.',
+      'A comp in a smaller format stands in the middle, at its own size. With "in" it stands in a mask of a Layout: it takes the size of that mask and sets itself out in it, or it is scaled to fit.',
     types: { out: 'color', mask: { type: 'mono', label: 'mask' } },
     params: {
       comp: { v: '', text: true, fixed: true, wire: false, hidden: true, help: 'the comp to show: its name in the list of comps' },
@@ -4033,30 +4540,37 @@ ${['x', 'y', 'z', 'w'].map(one).join('\n')}
     sink: true,
     // Everything here belongs to the render (out: true): no kernel reads it, and changing it builds nothing again.
     params: {
+      social: { label: 'for', v: 'own settings', choice: ['own settings', 'vertical 9:16', 'feed 4:5', 'square 1:1', 'wide 16:9', 'all four'], out: true, tab: 'Render', when: { file: ['mp4'] },
+        help: 'A film for social media: vertical 9:16 (Reels, TikTok, Shorts) is 1080 x 1920, feed 4:5 is 1080 x 1350, square 1:1 is 1080 x 1080, wide 16:9 (YouTube) is 1920 x 1080; ' +
+          'at 30 pictures a second with the sound, from "from" to "to". "all four" puts the four in the queue at once, each with its own name. The format, fps and sound of this Output are then not used.' },
       format: { v: 'canvas', choice: ['canvas', '1920x1080', '1080x1920', '1080x1350', '1080x1440', '1080x1080', '1000x1500', '1200x628', 'custom'], out: true, tab: 'Render',
         help: 'The size of the picture, in the units everything is laid out in. "canvas" follows the format in the top bar; any other is this Output\'s own, and the canvas shows it while this Output is displayed.' },
       width: { v: 1920, min: 16, max: 7680, step: 1, out: true, tab: 'Render', when: { format: ['custom'] }, help: 'width of the format' },
       height: { v: 1080, min: 16, max: 7680, step: 1, out: true, tab: 'Render', when: { format: ['custom'] }, help: 'height of the format' },
-      pixels: { v: '1x', choice: ['1x', '2x', '3x', '4x'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'mp4'] },
+      pixels: { v: '1x', choice: ['1x', '2x', '3x', '4x'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'mp4', 'webm'] },
         help: 'Pixels of the file per unit of the format. 1920 x 1080 at 2x is 3840 x 2160 (4K): the same picture with the same simulation, drawn sharper.' },
-      samples: { v: '1', choice: ['1', '4', '9', '16'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'mp4'] },
+      samples: { v: '1', choice: ['1', '4', '9', '16'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'mp4', 'webm'] },
         help: 'How many times every pixel of the file is worked out. 1 is the picture as the canvas draws it; more are averaged into one, so edges, thin lines and small dots come out smoother. ' +
           'It does not change the simulation or the size of the file. It takes that many times the pixels, so 16 is slow, and at a large format fewer may fit (the line above the button says how many).' },
-      file: { v: 'png', choice: ['png', 'png sequence', 'mp4', 'svg', 'svg sequence'], out: true, tab: 'Render',
-        help: 'png: one picture, of the frame the timeline is at. png sequence: a folder with a picture per frame. mp4: a film (H.264). ' +
+      passes: { label: 'light passes', v: '16', choice: ['1', '4', '16', '64', '256', '1024'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'mp4', 'webm'] },
+        help: 'For a project with target Render and a Shade with "bounce" or "matte": how many times the light of every picture is worked out and averaged. Each time follows 8 new paths of light per place, from shape to shape. ' +
+          '4 is a quick look with a soft filter over it; 64 and more is the light as it is, without a filter, and takes that many times as long. The same number gives the same file. Other targets and other projects render as they did.' },
+      file: { v: 'png', choice: ['png', 'png sequence', 'mp4', 'webm', 'svg', 'svg sequence'], out: true, tab: 'Render',
+        help: 'png: one picture, of the frame the timeline is at. png sequence: a folder with a picture per frame. mp4: a film (H.264). webm: a film (VP9) that can be transparent, for layers in an edit (Premiere, Resolve, After Effects, OBS, a web page). ' +
           'svg: the same frame as lines that stay sharp at every size, for an Output that shows only curves (a Rasterize wired straight into it). svg sequence: a folder with an SVG per frame.' },
-      from: { v: 1, min: 1, max: 3600, step: 1, out: true, tab: 'Render', when: { file: ['png sequence', 'mp4', 'svg sequence'] }, help: 'the first picture, 60 a second: 1 is the start of the timeline (frame 0 there). A render always starts the simulation at time 0' },
-      to: { v: 600, min: 1, max: 3600, step: 1, out: true, tab: 'Render', when: { file: ['png sequence', 'mp4', 'svg sequence'] }, help: 'the last picture: at 600 the film lasts ten seconds' },
-      fps: { v: '60', choice: ['60', '30'], out: true, tab: 'Render', when: { file: ['png sequence', 'mp4', 'svg sequence'] }, help: 'Pictures per second. The simulation always steps 60 times a second; at 30 every second step is kept.' },
-      motionblur: { label: 'motion blur', v: 'off', choice: ['off', '8', '16', '32', '64'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'mp4'] },
+      from: { v: 1, min: 1, max: 36000, soft: [1, 3600], step: 1, out: true, tab: 'Render', when: { file: ['png sequence', 'mp4', 'webm', 'svg sequence'] }, help: 'the first picture, 60 a second: 1 is the start of the timeline (frame 0 there). A render always starts the simulation at time 0' },
+      to: { v: 600, min: 1, max: 36000, soft: [1, 3600], step: 1, out: true, tab: 'Render', when: { file: ['png sequence', 'mp4', 'webm', 'svg sequence'] }, help: 'the last picture: at 600 the film lasts ten seconds' },
+      fps: { v: '60', choice: ['60', '30'], out: true, tab: 'Render', when: { file: ['png sequence', 'mp4', 'webm', 'svg sequence'] }, help: 'Pictures per second. The simulation always steps 60 times a second; at 30 every second step is kept.' },
+      sound: { v: 'on', choice: ['on', 'off'], out: true, tab: 'Render', when: { file: ['png sequence', 'mp4'] }, help: 'The sound the project plays (every Audio In on a file) goes into the film, or beside a sequence as a WAV file. Off: pictures only.' },
+      motionblur: { label: 'motion blur', v: 'off', choice: ['off', '8', '16', '32', '64'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'mp4', 'webm'] },
         help: 'Blurs what moves, as a camera does: this many pictures in between are drawn and averaged into one. More is smoother and takes that many times as long; with too few, something fast shows as separate copies. ' +
-          'The simulation stays the same. What holds a count or a moment (Counter, Toggle, Distance) does not move in between. It is only in a render, not on the canvas. Streaks of a Render Points are drawn as well, so with both on such points are smeared twice.' },
-      shutter: { v: 0.5, min: 0, max: 1, out: true, tab: 'Render', when: { file: ['png sequence', 'mp4'], motionblur: ['8', '16', '32', '64'] },
-        help: 'How long the shutter is open, as a part of the time between two pictures: 0.5 is what film does (180 degrees), 1 blurs all the way to the picture before.' },
+          'The simulation stays the same. What holds a count or a moment (Counter, Toggle, Distance) does not move in between. It is only in a render, not on the canvas. Streaks of a Render Points are drawn as well, so with both on such points are smeared twice; with its streaks on "blur" the two go together: every picture in between then smears the points over its own part of the time, so 8 are enough for them.' },
+      shutter: { v: 0.5, min: 0, max: 1, out: true, tab: 'Render',
+        help: 'How long the shutter is open, as a part of the time between two pictures: 0.5 is what film does (180 degrees), 1 blurs all the way to the picture before. The one shutter of the project: "motion blur" below uses it for a film or a sequence, and so does everything that blurs by itself, on the canvas too (a Render Points with streaks on "blur", a Vector Blur). The canvas shows 60 pictures a second, so a film at 30 blurs twice as far.' },
       exposure: { v: 2, min: 0, max: 60, out: true, tab: 'Render', when: { file: ['png'], motionblur: ['8', '16', '32', '64'] },
         help: 'How long the shutter is open for this one picture, in frames of 1/60 s. It closes at the frame the timeline is at.' },
-      quality: { v: 'high', choice: ['high', 'medium', 'low'], out: true, tab: 'Render', when: { file: ['mp4'] }, help: 'How fine every picture of the film is kept. Each picture gets the same fineness, so a film with much movement becomes a larger file.' },
-      background: { v: 'canvas', choice: ['canvas', 'transparent'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'svg', 'svg sequence'] }, help: 'canvas: on the dark canvas, as you see it. transparent: no canvas behind it, the picture with its coverage as alpha (an mp4 cannot hold that). Light that is added without covering, such as a glow, covers as much as it is bright.' },
+      quality: { v: 'high', choice: ['high', 'medium', 'low'], out: true, tab: 'Render', when: { file: ['mp4', 'webm'] }, help: 'How fine every picture of the film is kept. Each picture gets the same fineness, so a film with much movement becomes a larger file.' },
+      background: { v: 'canvas', choice: ['canvas', 'transparent'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'webm', 'svg', 'svg sequence'] }, help: 'canvas: on the dark canvas, as you see it. transparent: no canvas behind it, the picture with its coverage as alpha (a WebM can, an mp4 cannot). Light that is added without covering, such as a glow, covers as much as it is bright.' },
       name: { v: '', text: true, out: true, tab: 'Render', help: 'How the file is called (without the ending). Empty: the name of the project and of this Output.' },
     },
   },
@@ -4189,11 +4703,26 @@ function waveBoth(c) {
 export const LIBS = {
   ...VOLUME_LIBS,   // of the volumes (volume.js)
   ...STAGGER_LIBS,  // of Stagger (stagger.js)
+  ...PHASE_LIBS,    // of Phases (phases.js)
+  ...STYLIZER_LIBS, // of ASCII (stylizers.js)
   linear: LINEAR,   // light and the screen, of Shade and Tone Map
   shading: SHADING, // of Shade
-  surf: SURF, surfmetal: SURF_METAL,
+  surf: SURF, surfmetal: SURF_METAL, surffilm: SURF_FILM, sdfkit: SDFKIT,
   lit: LIT,
   floor: FLOOR_LIB, // of the floor grid of the studio
+  // How much of a pixel a line covers, as a box filter: d is how far the place is outside the edge of the line (negative
+  // inside), h half the width of the line, e how wide the soft edge is; all three in the same unit. A line thinner than
+  // e gets fainter instead of thinner (2h / e at its middle), so it never falls between the pixels and flickers.
+  // pixelCells is one pixel of the picture, in cells: the least an edge may be, also when the canvas is shown smaller.
+  cover: `
+fn lineCover(d: f32, h: f32, e: f32) -> f32 {
+  let r: f32 = d + h;
+  return clamp((min(r + 0.5 * e, h) - max(r - 0.5 * e, -h)) / max(e, 0.000001), 0.0, 1.0);
+}
+fn pixelCells() -> f32 {
+  return 1.0 / max(U.cell * select(U.pxScale, 1.0, U.pxScale <= 0.0), 0.0001);
+}
+`,
   seeid: SEE_ID,
   see: SEE,         // how a depth, a normal or a thickness shows when it is displayed
   // Lamps (see the Light node for the three vec4s of a lamp). lampAt: the direction from q to the
@@ -4223,6 +4752,7 @@ fn ggx(n: vec3f, l: vec3f, rough: f32) -> f32 {
   return al * al / (3.14159265 * k * k) * max(dot(n, l), 0.0) * 0.25;
 }
 `,
+  seenbylamp: SEEN_BY_LAMP, // (calls lampAt, so it stands behind it)
   // Other kinds of noise for the Noise node, each between 0 and 1 like vnoise.
   noises: `
 fn ngrad(c: vec3i) -> vec3f {
@@ -4396,6 +4926,36 @@ fn spflow(p: vec3f, t: f32, s: u32) -> Jac {
   return j;
 }
 `,
+  // One of those noises, for the shape of a solid (Volume Displace): between -1 and 1, and it never rises faster than
+  // 7.1 in one step of the lattice, so a ray knows how far it may walk. With a pace the slopes turn, as in "flow".
+  spaceone: `
+fn spone(p: vec3f, t: f32, s: u32, turning: bool) -> f32 {
+  let i: vec3f = floor(p + vec3f((p.x + p.y + p.z) * 0.333333333));
+  let x0: vec3f = p - i + vec3f((i.x + i.y + i.z) * 0.166666667);
+  let g: vec3f = step(x0.yzx, x0.xyz);
+  let l: vec3f = 1.0 - g;
+  let i1: vec3f = min(g, l.zxy);
+  let i2: vec3f = max(g, l.zxy);
+  var sum: f32 = 0.0;
+  for (var k: i32 = 0; k < 4; k++) {
+    var o: vec3f = vec3f(0.0);
+    if (k == 1) { o = i1; }
+    if (k == 2) { o = i2; }
+    if (k == 3) { o = vec3f(1.0); }
+    let d: vec3f = x0 - o + vec3f(f32(k) * 0.166666667);
+    let r: f32 = max(0.5 - dot(d, d), 0.0);
+    if (r <= 0.0) { continue; }
+    let h: u32 = sph3(vec3i(i + o), s);
+    var way: vec3f = spdir(h);
+    if (turning) {
+      let ha: u32 = sph(h ^ 461845907u);
+      way = spturn(way, spdir(ha), t * (0.5 + f32(ha >> 24u) * 0.00392156863) * select(1.0, -1.0, (h & 2147483648u) != 0u));
+    }
+    sum = sum + dot(way, d) * r * r * r * r;
+  }
+  return sum * 100.0;
+}
+`,
   // Eddies: one in every cell of the lattice, each around its own axis, with calm water between them.
   // They wander around the middle of their cell; turning 1 also turns their axes ("flow").
   spacevortex: `
@@ -4424,6 +4984,17 @@ fn spvortex(p: vec3f, t: f32, s: u32, turning: f32) -> Jac {
 `,
   zero: 'fn zero4(q: vec2f) -> vec4f { return vec4f(0.0); }\n',
   nopoint: 'fn noPoint(i: u32) -> Point { return mkPoint(vec3f(0.0), 0.0, vec3f(0.0), 0.0, vec4f(0.0), 0.0, 0.0, 0.0, 0.0); }\n',
+  // Turns as quaternions (x, y, z, w), for the splats: one after the other, the turn of the Camera and of a Splat In
+  // (around y, then x, then the axis of the canvas), and a direction turned by one.
+  quat: `fn qMul(a: vec4f, b: vec4f) -> vec4f { return vec4f(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
+fn qTurn(ay: f32, ax: f32, az: f32) -> vec4f {
+  let y: vec4f = vec4f(0.0, sin(ay * 0.5), 0.0, cos(ay * 0.5));
+  let x: vec4f = vec4f(sin(ax * 0.5), 0.0, 0.0, cos(ax * 0.5));
+  let z: vec4f = vec4f(0.0, 0.0, sin(az * 0.5), cos(az * 0.5));
+  return qMul(z, qMul(x, y));
+}
+fn qRot(q: vec4f, v: vec3f) -> vec3f { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+`,
   // Noise along one line: a random number at every whole x, eased in between.
   wander: `
 fn wander1(x: f32, s: u32) -> f32 {
@@ -4573,10 +5144,15 @@ NODES.keep = {
 };
 // Internal: where every point was one step ago (put in by resolveMotion).
 NODES.pointtrace = pointTrace;
+NODES.pointpath = pointPath;
 // Internal: the rays of a matte mirror, kept over the steps and smoothed (put in by resolveLightMemory).
-Object.assign(NODES, { lighteye: lightEye, lightface: lightFace, lightfront: lightFront, lightrays: lightRays, lightprobe: lightProbe, lightmet: lightMet, lightgrain: lightGrain, lightmoved: lightMoved, lightmemory: lightMemory, lightsoft: lightSoft, lightwide: lightWide });
+Object.assign(NODES, { lighteye: lightEye, lightpass: lightPass, lightsum: lightSum, lightface: lightFace, lightfront: lightFront, lightrays: lightRays, lightprobe: lightProbe, lightmet: lightMet, lightgrain: lightGrain, lightmoved: lightMoved, lightmemory: lightMemory, lightsoft: lightSoft, lightwide: lightWide });
 // Internal: the light of a lamp through glass, as that lamp sees it (put in by resolveCaustics).
 NODES.glasscast = glassCast;
+NODES.pointshadow = pointShadow;
+// Lines in the light of a Shade (see lineslight.js).
+Object.assign(NODES, { litlines: litLines, lineshadow: lineShadow });
+NODES.standingwave = standingWave;
 // Internal: one number of the blended camera, along the list (made by camerarig.js).
 NODES.camlerp = {
   hidden: true, group: 'Utility', title: 'Camera number', help: 'One number of a Camera Blend.', in: [], types: { out: 'value' },
@@ -4666,7 +5242,8 @@ NODES.lightsrc = {
     '"point" is a lamp that hangs above the canvas: drag it on the canvas, or wire a Pointer or a Wander into "pos". "sun" shines from one direction everywhere. ' +
     'Lights in a row add up: wire one Light into the "lights" of the next (up to ' + LIGHT_SLOTS + ').',
   in: [{ name: 'lights', type: 'light', help: 'other lights: this one is added to them' },
-    { name: 'pos', type: 'vector', help: 'where a point light hangs, as a part of the canvas (0 to 1, y downwards: the "pos" of a Pointer). It replaces x and y' }],
+    { name: 'pos', type: 'vector', help: 'where a point light hangs, as a part of the canvas (0 to 1, y downwards: the "pos" of a Pointer). It replaces x and y' },
+    { name: 'gobo', type: 'color', help: 'a stencil in front of the lamp, for a Shade and a Fog: a Text, a Stripes, a Noise, a film. It lies in the canvas, and the light goes through where it is bright, in its colour, as from a projector. Hang the Light behind the canvas (its "z" below 0) for beams towards you in a Fog' }],
   types: { light: 'light' },
   params: {
     kind: { v: 'point', choice: ['point', 'sun'], help: 'point: a lamp at a place above the canvas. sun: light from one direction, the same everywhere' },
@@ -4688,6 +5265,7 @@ NODES.lightsrc = {
       : `  return vec4f(${c.wired('pos') ? `(${c.in('pos', 'U.grid * 0.5')}.xy * U.grid)` : SPOT(c)}, ${c.u('height')} * 0.01 * U.grid.y, 0.0);`),
     b: (c) => `  return vec4f(${c.u('colour')} * ${c.u('intensity')}, ${c.u('radius')} * 0.01 * U.grid.y);`,
     c: (c) => `  return vec4f(${c.u('softness')}, ${c.choice('shadows') === 'off' ? '0.0' : '1.0'}, ${c.u('angle')} * ${RAD}, ${c.u('elevation')} * ${RAD});`,
+    g: (c) => `  return ${c.in('gobo')};`, // its stencil at a place of the canvas (lightrig.js wires it only when there is one)
   },
 };
 
@@ -4775,7 +5353,7 @@ ${first}`;
   t += `  let open: f32 = 1.0 - clamp(${c.u('occlusion')}, 0.0, 1.0) * ${g}_dAt(p).x;
   let sky: vec3f = ${which === 'shadow' ? c.u('tint') : lightOf(c, c.u('tint'))} * (${c.u('sky')} * open * (0.5 + 0.5 * nrm.z));
   let all: vec3f = lit + sky;
-  gloss = gloss * ${c.u('specular')};
+  gloss = gloss * ${c.u('specular')}${c.wired('gloss') ? ` * ${c.in('gloss')}.x` : ''};
 `;
   if (which === 'light') return `${t}  return ${onScreen(c, 'vec4f(all + gloss, 1.0)')};`;
   if (which === 'shadow') return t + '  return vec4f(shade * open);';
@@ -4791,7 +5369,8 @@ NODES.lightcast = {
   in: [{ name: 'source', type: 'color', default: 'vec4f(0.8, 0.8, 0.8, 1.0)', help: 'the picture that is lit: its colours are the colours of the surface. Nothing wired: light grey' },
     { name: 'height', type: 'mono', help: 'how high every place stands: 0 is the canvas, 1 is "depth" above it' },
     { name: 'normal', type: 'vector', help: 'optional: the slope yourself, as a direction (x, y) between -1 and 1. Without it the slope comes from the height' },
-    { name: 'light', type: 'light', help: 'a Light, or a row of Lights. Nothing wired: the default light of this node' }],
+    { name: 'light', type: 'light', help: 'a Light, or a row of Lights. Nothing wired: the default light of this node' },
+    { name: 'gloss', type: 'mono', label: 'mask', help: 'where it shines: 1 is all of "specular", 0 is mat. "wet" of a Wet Paint, for example' }],
   types: { out: 'color', light: 'color', shadow: { type: 'mono', label: 'mask' } },
   // What a Light Cast made in the editor starts with: it adds up in light, as a Shade does. An older graph keeps what it had.
   // (soft light counts for more in there, so less of it keeps the shadows dark)
@@ -4799,7 +5378,7 @@ NODES.lightcast = {
   params: {
     depth: { tab: 'Relief', v: 3, min: 0, max: 30, help: 'how high white stands above black, in % of the canvas height: higher gives longer shadows' },
     bump: { tab: 'Relief', v: 1, min: 0, max: 8, help: 'how strongly the slopes catch the light, apart from the shadows' },
-    grid: { tab: 'Relief', v: 'full', choice: ['full', 'half'], help: 'the resolution of the heights and the shadows; half is four times cheaper and softer' },
+    grid: { tab: 'Relief', v: 'full', choice: ['fine', 'full', 'half'], help: 'the resolution of the heights and the shadows: fine shows the hairs of a brush and costs four times as much, half is four times cheaper and softer' },
     angle: { ...DEFAULT_LIGHT, v: -135, min: -180, max: 180, help: 'where the light comes from, in degrees: 0 is from the right, -90 from above the canvas, -135 from the top left' },
     elevation: { ...DEFAULT_LIGHT, v: 35, min: 1, max: 90, help: 'how high the light stands, in degrees: low gives long shadows' },
     intensity: { ...DEFAULT_LIGHT, v: 1.3, min: 0, max: 10, help: 'how bright' },
@@ -4815,7 +5394,7 @@ NODES.lightcast = {
   },
   hold: {
     prec: 'f32', // heights in cells: half precision would show as steps in the slopes
-    scale: (c) => (c.choice('grid') === 'half' ? 2 : 1),
+    scale: (c) => ({ half: 2, fine: 0.5 })[c.choice('grid')] || 1,
     steps: [
       { to: '', body: (c) => `  return vec4f(${c.wired('height') ? c.in('height') : c.convert(c.in('source'), 'color', 'mono')}.x * ${c.u('depth')} * 0.01 * U.grid.y);` },
       { to: 'b', body: (c) => shadowPass(c, 0) },
@@ -4844,14 +5423,40 @@ NODES.panorama = panoramaNode;
 NODES.studiolight = studioLightNode;
 NODES.surface = surfaceNode;
 NODES.map = mapNode;
+NODES.surfacemasks = surfaceMasks;
+NODES.meshin = meshIn;
+NODES.splatin = splatIn;
+NODES.volumecode = volumeCode;
+NODES.volumerepeat = volumeRepeat;
+NODES.volumegrow = volumeGrow;
+NODES.volblockbegin = volumeBlockBegin;
+NODES.volumeblur = volumeBlur;
+NODES.volumemeasure = volumeMeasure;
+NODES.volumeadvect = volumeAdvect;
+NODES.volumelookup = volumeLookup;
+NODES.volumedistance = volumeDistance;
+NODES.volblockend = volumeBlockEnd;
+Object.assign(NODES, SURFACE_NODES);
+Object.assign(NODES, STYLIZER_NODES); // ASCII, Halftone, Dither (stylizers.js)
+NODES.wetglass = wetGlassNode; // rain on a window (wetglass.js)
+NODES.holo = holoNode; // a picture as a hologram (holo.js)
+NODES.timefield = timeField;
+NODES.timevolume = timeVolumeNode; // the last moments as a block in space (timevolume.js)
+NODES.contourlines = contourLines;
 NODES.cellstagger = cellStagger;
 NODES.celltransform = cellTransform;
+NODES.cracks = cracks;
+NODES.cellpoints = cellsToPoints;
+NODES.rendercells = renderCells;
 NODES.depthcomposite = depthComposite;
 NODES.surfacesmooth = surfaceSmooth;
 NODES.fluidsurface = fluidSurface;
 Object.assign(NODES, DEPTH_NODES);
 Object.assign(NODES, TRACKER_NODES);
+Object.assign(NODES, PIXEL_NODES, FLOW_NODES, VECTORBLUR_NODES);
 Object.assign(NODES, AUDIO_NODES);
+// Strokes, paint that dries, and what grows (see paint.js and growth.js).
+Object.assign(NODES, { brush: brushNode, wetpaint: wetPaintNode, growth: growthNode });
 // Nodes made of other nodes (see recipes.js).
 Object.assign(NODES, RECIPE_NODES, { conductor: CONDUCTOR });
 for (const [type, list] of Object.entries(PRESETS)) NODES[type].presets = list;
@@ -4888,6 +5493,180 @@ const texelMean = (c, name) => (+c.scale > 1 ? fourTaps((q) => c.in(name, q), fl
 const GRID_CHOICE = (v, help) => ({ v, choice: ['full', 'half', 'quarter'], help });
 const gridScale = (c) => ({ full: 1, quarter: 4 })[c.choice('grid')] || 2;
 // Light laid over a picture: "add" adds it, "screen" never clips, the last choice shows the light alone.
+// Point Blend between splats: the axes in a straight line (a point that is no splat is a round one), the turn the
+// shortest way round.
+// The Camera turns a splat along with its place. On Desktop and Render it also gives it the colour of the side it is
+// seen from: the flat colour + dot(the way of each colour, the way from the camera to it) (look is that way, in the
+// turned space; the colour is times its opacity, and never below 0).
+const splatTurn = (c, look) => (c.splatted('points') ? (c.lib('quat'), `
+  let cam: vec4f = qTurn(ay, ax, az);
+  q.spin = qMul(cam, q.spin);${splatAngles(c.level) ? `
+  q.shr = qRot(cam, q.shr);
+  q.shg = qRot(cam, q.shg);
+  q.shb = qRot(cam, q.shb);
+  let look: vec3f = normalize(${look} + vec3f(0.0, 0.0, -0.000001));
+  q.col = vec4f(max(q.col.rgb + q.col.a * vec3f(dot(q.shr, look), dot(q.shg, look), dot(q.shb, look)), vec3f(0.0)), q.col.a);` : ''}`) : '');
+const splatBlend = `  let ka: vec3f = select(q.axes, vec3f(1.0), q.axes.x + q.axes.y + q.axes.z <= 0.0);
+  let kb: vec3f = select(t.axes, vec3f(1.0), t.axes.x + t.axes.y + t.axes.z <= 0.0);
+  q.axes = max(mix(ka, kb, k), vec3f(0.0));
+  let sb: vec4f = select(t.spin, -t.spin, dot(q.spin, t.spin) < 0.0);
+  q.spin = normalize(mix(q.spin, sb, k) + vec4f(0.0, 0.0, 0.0, 0.000001));
+  q.shr = mix(q.shr, t.shr, k);
+  q.shg = mix(q.shg, t.shg, k);
+  q.shb = mix(q.shb, t.shb, k);
+`;
+// ---------------------------------------------------------------- Render Points, streaks "blur"
+// The blur of a camera on one point: the point is smeared over the way it went over the screen while the shutter was
+// open, and its light is spread over that way. The way comes from the Point Path in front of it (motion.js): where the
+// point is, and where it was one and two steps ago, after the Camera. So what moves the point does not matter.
+//   the quad    a band along the way, a radius wider at both ends; "curved" bends it in BLUR_COLS pieces along the
+//               parabola through the three places (bbops: Samples), "straight" is one piece (bbops: Stretch)
+//   the light   every pixel is the mean of the shape over the part of the way that passes it, so all of it together
+//               gives as much light as the point at rest. fw carries half the length of the way, in radii.
+// A point that does not move is drawn to the letter as without blur. With the blend "depth" a pixel is of a point or
+// it is not, so there the band is the shape drawn out, as a streak is.
+const BLUR_COLS = 6, BLUR_TAPS = 6;
+const blurs = (c) => c.choice('streaks') === 'blur' && c.wired('path');
+const bends = (c) => c.choice('shape') !== 'splat' && (c.choice('path') === 'curved' || (c.choice('path') === 'auto' && c.level !== 'low'));
+// Where the fragment finds half the length of the way: in fw, in more (a stamp, which needs fw itself), or nowhere.
+const blurIn = (c) => (c.choice('blend') === 'depth' ? '' : blursStamp(c) ? 'more' : c.choice('shape') === 'stamp' && c.wired('stamp') ? '' : 'fw');
+const blursStamp = (c) => blurs(c) && c.choice('shape') === 'stamp' && c.wired('stamp') && c.choice('blend') !== 'depth' && !lendsStamp(c) && !pictureOfBalls(c);
+// How far back the point was "tau" steps ago, from where it is now: d1 one step, d2 two steps (a parabola through both).
+const blurPath = (c) => { const w = traceWide(c.room('points')); return `  let pth: vec4f = ${c.in('path', `vec2f(f32(i % ${w}u) + 0.5, f32(i / ${w}u) + 0.5)`)};
+  let pth2: vec4f = ${c.in('path', `vec2f(f32(i % ${w}u) + 0.5, f32(i / ${w}u) + ${2 * w}.5)`)};
+  let d1: vec2f = pth.zw - pth.xy;
+  ${bends(c) ? 'let d2: vec2f = pth2.xy - pth.xy;' : 'let d2: vec2f = d1 * 2.0;'}
+  let opn: f32 = max(${c.u('open')} * ${c.u('shutter')}, 0.0);
+  let bb: vec2f = (d2 - d1 * 2.0) * 0.5;
+  let ba: vec2f = d1 - bb;
+`; };
+const blurQuad = (c) => `${blurPath(c)}  let pend: vec2f = (ba + bb * opn) * opn;
+  let phalf: vec2f = (ba + bb * (opn * 0.5)) * (opn * 0.5);
+  let far2: f32 = ${bends(c) ? 'length(phalf) + length(pend - phalf)' : 'length(pend)'};
+  if (far2 > 0.001 * r) {
+    // where along the band this corner is: -1 the tail, 1 the head, a radius past both
+    let reach2: f32 = 0.5 * far2 + r;
+    let along2: f32 = corner.x * reach2;
+    let tt: f32 = clamp(0.5 - along2 / far2, 0.0, 1.0) * opn; // steps back
+    let spot: vec2f = (ba + bb * tt) * tt;
+    var dir2: vec2f = ${bends(c) ? '-(ba + bb * (2.0 * tt))' : '-pend'};
+    dir2 = dir2 / max(length(dir2), 0.000001);
+    let past: f32 = along2 - clamp(along2, -0.5 * far2, 0.5 * far2);
+    let reach: vec2f = spot + dir2 * past + vec2f(-dir2.y, dir2.x) * (corner.y * r);
+    s.pos = vec4f((q.pos.xy + reach) / ext, s.pos.z, s.pos.w);
+${{ more: '    s.more = vec2f(0.5 * far2 / r, q.turn - atan2(dir2.y, dir2.x));\n', fw: '    s.fw = 0.5 * far2 / r;\n' }[blurIn(c)] || ''}  }${{ more: ' else { s.more = vec2f(0.0, 0.0); }', fw: ' else { s.fw = 0.0; }' }[blurIn(c)] || ''}
+`;
+// The mean of the shape "a" (a text in uv) over the part of the way that passes this pixel.
+const blurFrag = (a) => `  if (fw <= 0.0) { return col * (${a}); }
+  let mid: f32 = uv.x * (1.0 + fw);
+  let lo: f32 = max(mid - fw, -1.0);
+  let hi: f32 = min(mid + fw, 1.0);
+  if (hi <= lo) { return vec4f(0.0); }
+  var acc: f32 = 0.0;
+  for (var k: i32 = 0; k < ${BLUR_TAPS}; k++) {
+    let at: vec2f = vec2f(mix(lo, hi, (f32(k) + 0.5) / ${BLUR_TAPS}.0), uv.y);
+    acc = acc + (${a.replace(/\buv\b/g, 'at')});
+  }
+  return col * (acc * (hi - lo) / (${BLUR_TAPS}.0 * 2.0 * fw));`;
+// A stamp: the same mean, of the picture that is drawn at the point. more: half the length in radii, and how the
+// picture is turned against the way.
+const blurStamp = (c, still) => { const tap = (at) => c.in('stamp', `U.grid * 0.5 + ${at} * 0.5 * min(U.grid.x, U.grid.y)`);
+  return `  if (more.x <= 0.0) { return ${still} * col; }
+  let mid: f32 = uv.x * (1.0 + more.x);
+  let lo: f32 = max(mid - more.x, -1.5);
+  let hi: f32 = min(mid + more.x, 1.5);
+  if (hi <= lo) { return vec4f(0.0); }
+  let ca: f32 = cos(more.y);
+  let sa: f32 = sin(more.y);
+  var acc: vec4f = vec4f(0.0);
+  for (var k: i32 = 0; k < ${BLUR_TAPS + 2}; k++) {
+    let spot: vec2f = vec2f(mix(lo, hi, (f32(k) + 0.5) / ${BLUR_TAPS + 2}.0), uv.y);
+    let at: vec2f = vec2f(spot.x * ca + spot.y * sa, spot.y * ca - spot.x * sa); // in the picture, which stands as the point is turned
+    if (max(abs(at.x), abs(at.y)) < 1.0) { acc = acc + ${tap('at')}; }
+  }
+  return acc * col * ((hi - lo) / (${BLUR_TAPS + 2}.0 * 2.0 * more.x));`; };
+
+// Render Points with blend "sorted": the rows in the order in which they are drawn, back to front, worked out on the
+// video card in every picture. A grid of keys (depth, row) is sorted by a bitonic network: log2(n)(log2(n) + 1) / 2
+// passes, the same kernel each time; the pass it is at lies in a cell of its own below the keys, so every pass knows
+// which pair to compare. Every pass swaps pairs, so the rows are always each one there once.
+const ORDER_MOST = 1 << 20;
+const orderSize = (c) => { let n = 2; while (n < Math.min(c.most('points'), ORDER_MOST)) n *= 2; const w = Math.min(n, 1024); return { n, w, h: n / w }; };
+function depthOrder(c) {
+  if (c.choice('blend') !== 'sorted') return [];
+  const { n, w, h } = orderSize(c), size = [w, h + 1], g = `${c.grid}_order`;
+  const keys = { to: 'order', prec: 'f32', size, body: (k) => `  if (c.y >= ${h}) { return vec4f(2.0, 1.0, 0.0, 0.0); } // the pass: k and j of the network
+  let i: u32 = u32(c.y) * ${w}u + u32(c.x);
+  if (i >= ${k.many('points')}) { return vec4f(3.0e38, f32(i), 0.0, 0.0); }
+  let q: Point = ${k.pts('points')}(i);
+  return vec4f(q.pos.z, f32(i), 0.0, 0.0);` };
+  const sort = { to: 'order', prec: 'f32', size, body: (k) => { k.read(g); return `  let st: vec4f = ${g}Raw(vec2i(0, ${h}));
+  let kk: u32 = u32(st.x + 0.5);
+  let jj: u32 = u32(st.y + 0.5);
+  if (c.y >= ${h}) { // on to the next pass
+    if (jj > 1u) { return vec4f(f32(kk), f32(jj / 2u), 0.0, 0.0); }
+    return vec4f(f32(kk * 2u), f32(kk), 0.0, 0.0);
+  }
+  let i: u32 = u32(c.y) * ${w}u + u32(c.x);
+  let me: vec4f = ${g}Raw(c);
+  if (kk > ${n}u) { return me; } // sorted
+  let o: u32 = i ^ jj;
+  let other: vec4f = ${g}Raw(vec2i(i32(o % ${w}u), i32(o / ${w}u)));
+  let up: bool = (i & kk) == 0u;
+  let less: bool = other.x < me.x || (other.x == me.x && other.y < me.y); // the other comes first
+  let low: bool = o > i; // this one holds the first of the two
+  if (less == (low == up)) { return other; }
+  return me;`; } };
+  const passes = Math.log2(n) * (Math.log2(n) + 1) / 2;
+  return [keys, sort, ...Array.from({ length: passes - 1 }, () => ({ again: 1 }))];
+}
+// The row that is drawn i-th: the rest of the splat reads it as i (in a block of its own, so it may have that name).
+const sortedRow = (c) => { const { w } = orderSize(c), g = `${c.grid}_order`; c.read(g); return `  let drawn: u32 = u32(${g}Raw(vec2i(i32(i % ${w}u), i32(i / ${w}u))).y + 0.5);
+  {
+  let i: u32 = drawn;
+`; };
+// A splat that moves (streaks "blur"): a box as long as its way has the spread way * way / 12 along it, which is added
+// to the spread of the blob on the screen; it covers less by as much as it got larger (bbops: Stretch).
+const SPLAT_BLUR = (c) => `${blurPath(c)}  let pend: vec2f = (ba + bb * opn) * opn;
+  let area: f32 = sqrt(max(sa * sd - sb * sb, 0.0));
+  sa = sa + pend.x * pend.x / 12.0;
+  sb = sb + pend.x * pend.y / 12.0;
+  sd = sd + pend.y * pend.y / 12.0;
+  let thin: f32 = area / max(sqrt(max(sa * sd - sb * sb, 0.0)), 0.000001);
+`;
+// A splat on the screen: its blob in space, seen from the front (the Camera has turned it already), is an ellipse.
+// The quad lies along the two axes of that ellipse, three sigma each way. size is twice the largest sigma.
+const splatQuad = (c) => { c.lib('quat'); return `  let q: Point = ${c.pts('points')}(i);
+  let cellsz: f32 = ${cellOf(c)};
+  let ext: vec2f = ${extOf(c)};
+  let want: f32 = q.size * ${c.u('scale')};
+  var ax: vec3f = q.axes;
+  if (ax.x + ax.y + ax.z <= 0.0) { ax = vec3f(1.0); } // a point that is no splat: round
+  let sg: vec3f = ax * (0.5 * want);
+  let c0: vec3f = qRot(q.spin, vec3f(sg.x, 0.0, 0.0));
+  let c1: vec3f = qRot(q.spin, vec3f(0.0, sg.y, 0.0));
+  let c2: vec3f = qRot(q.spin, vec3f(0.0, 0.0, sg.z));
+  // the part of the blob on the screen (x, y): never thinner than a part of a cell, so nothing flickers
+  let blur: f32 = 0.3 * cellsz * cellsz;
+  ${blurs(c) ? 'var' : 'let'} sa: f32 = c0.x * c0.x + c1.x * c1.x + c2.x * c2.x + blur;
+  ${blurs(c) ? 'var' : 'let'} sb: f32 = c0.x * c0.y + c1.x * c1.y + c2.x * c2.y;
+  ${blurs(c) ? 'var' : 'let'} sd: f32 = c0.y * c0.y + c1.y * c1.y + c2.y * c2.y + blur;
+${blurs(c) ? SPLAT_BLUR(c) : ''}  let mid: f32 = 0.5 * (sa + sd);
+  let rad: f32 = sqrt(max(mid * mid - (sa * sd - sb * sb), 0.0));
+  let l1: f32 = mid + rad;
+  let l2: f32 = max(mid - rad, 0.000001);
+  var e1: vec2f = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), sa >= sd);
+  if (abs(sb) > 0.0000001) { e1 = normalize(vec2f(sb, l1 - sa)); }
+  let r1: f32 = min(3.0 * sqrt(l1), 4096.0);
+  let r2: f32 = min(3.0 * sqrt(l2), 4096.0);
+  let off: vec2f = e1 * (corner.x * r1) + vec2f(-e1.y, e1.x) * (corner.y * r2)${blurs(c) ? ' + pend * 0.5' : ''};
+  var s: Splat;
+  s.pos = vec4f((q.pos.xy + off) / ext, select(0.0, 1.0, want > 0.0 && q.col.a > 0.0), 0.5 - atan(q.pos.z / U.grid.y) * 0.3183099);
+  s.col = q.col * ${c.u('gain')}${blurs(c) ? ' * thin' : ''};
+  s.fw = 1.0 / r1;
+  return s;
+`; };
+
 const lightOver = (c, alone) => ({ add: 'vec4f(s.rgb + l, min(s.a + cover, 1.0))', screen: 'vec4f(s.rgb + l - s.rgb * min(l, vec3f(1.0)), min(s.a + cover, 1.0))', [alone]: 'vec4f(l, cover)' })[c.choice('blend')] || 'vec4f(s.rgb + l, min(s.a + cover, 1.0))';
 
 NODES.lightspread = {
@@ -5018,23 +5797,51 @@ NODES.arrival = arrivalNode({ unreached: UNREACHED, ports: { group: NODES.distan
 
 // The shortest ways of a Distance as points (see route.js).
 NODES.route = routeNode(UNREACHED);
+// A strand out of every point (see strands.js).
+NODES.strands = strandsNode({ spaceKnobs, spacePush, SPACE_KINDS });
+NODES.holdtogether = holdTogetherNode;
+NODES.pointgrab = pointGrabNode;
+NODES.pointrelax = pointRelaxNode; // (points that keep their distance, with the neighbour grid: pointrelax.js, near.js)
+NODES.circlepack = circlePackNode; // (circles that grow until they touch: circlepack.js, near.js)
+NODES.shapesheet = shapeSheetNode; // (a flat shape as a closed skin: shapesheet.js)
+NODES.pointtrail = pointTrailNode;
+NODES.links = linksNode;
+NODES.linklines = linkLinesNode;
+NODES.holdshape = holdShapeNode;
+NODES.letterpoints = letterPointsNode;
 // Points as lines (see lines.js).
 NODES.renderlines = linesNode;
+// A grid of points as a surface (see rendersheet.js).
+NODES.rendersheet = renderSheetNode;
+NODES.sheetshadow = sheetShadow(mapOf);
 // Your own lines for every point (see pointcode.js).
 NODES.pointcode = pointCodeNode;
 // The order of the rows, and who goes where (see order.js).
 Object.assign(NODES, ORDER_NODES);
 // Every point along a curve of its own (see followcurve.js).
 NODES.followcurve = followCurveNode;
+// The lines of a Text along curves (see textoncurve.js).
+NODES.textoncurve = textOnCurveNode;
+// A picture as a sheet of rubber (see elastic.js).
+NODES.elastic = elasticNode;
 // A time of its own for every point (see stagger.js).
 NODES.stagger = staggerNode;
+// Every point as it was a moment before, a little later for each next one (see pointdelay.js).
+NODES.pointdelay = pointDelayNode;
+// One time as a few movements after each other (see phases.js).
+NODES.phases = phasesNode;
+// Where a set of points is, as numbers (see pointmeasure.js).
+NODES.pointmeasure = pointMeasureNode;
 // Another arrangement of the same points (see arrange.js).
 NODES.pointarrange = arrangeNode;
 // Letters that walk over a grid, and letters that change for a moment (see walk.js).
 Object.assign(NODES, WALK_NODES);
 // Volumes: shapes in space (see volume.js).
 Object.assign(NODES, VOLUME_NODES);
+NODES.voltransform = volumeTransform(NODES.transform); // Transform on a volume, an engine (fronts.js)
 NODES.volumerender = volumeRenderNode(lampsOf);
+NODES.fog = fogNode(lampsOf);
+NODES.fogair = fogAir;
 // A Wave with mode "simulate" while building (see ripple.js).
 NODES.ripple = rippleNode({ params: NODES.wave.params, help: NODES.wave.help, ports: { group: NODES.wave.group, title: NODES.wave.title, in: NODES.wave.in, types: NODES.wave.types } });
 
@@ -5126,7 +5933,12 @@ export const autoMask = (d) => !d.sink && !!d.in?.length && !d.in.some((i) => i.
   (d.mask ?? (d.group === 'Adjust' || d.group === 'Filter'));
 // The inputs of a node, with the mask the compiler adds as the last one.
 export const inputs = (d) => (autoMask(d)
-  ? [...d.in, { name: 'mask', type: 'mono', label: 'mask', help: 'where the node works: 1 is fully, 0 leaves the source as it was' }] : d.in || []);
+  ? [...d.in, { name: 'mask', type: 'mono', label: 'mask', help: 'where the node works: 1 is fully, 0 leaves the source as it was', ...(d.perVolume ? { takes: 'volume' } : null) }]
+  // (a Ramp that paints a volume: its engine has a mask, pervolume.js)
+  : d.perVolume && d.perPoint?.fresh ? [...d.in, { name: 'mask', type: 'mono', label: 'mask', takes: 'volume', help: 'with a volume in "source": where it paints, a picture on the canvas or a shape (inside it). A picture that is drawn has no use for it' }] : d.in || []);
+
+// Adjust nodes that also work on one row of a volume.
+joinVolumes(NODES, autoMask);
 
 // The library without its kernel text, for the studio, shelf by shelf.
 export function describe() {
@@ -5139,11 +5951,11 @@ export function describe() {
       out: Object.keys(d.out || {}),
       outs: Object.fromEntries(Object.keys(d.out || {}).map((k) => [k, typeof d.types?.[k] === 'object' && d.types[k].type ? d.types[k] : { type: d.types?.[k] || 'mono' }])),
       also: d.also || [], hold: !!d.hold, fresh: d.fresh || null, gizmo: d.gizmo || null, panel: d.panel || null, model: d.model || null, tabs: d.tabs || null,
-      params: Object.fromEntries(Object.entries(d.params || {}).filter(([, p]) => p.block === undefined).map(([k, p]) => [k, steps(d, k) ? { ...p, steps: true } : { ...p }])), // steps: a choice that can have keys
+      params: Object.fromEntries(Object.entries(d.params || {}).filter(([, p]) => p.block === undefined && !p.only).map(([k, p]) => [k, steps(d, k) ? { ...p, steps: true } : { ...p }])), // steps: a choice that can have keys
       state: !!(d.state || d.pool), sink: !!d.sink, moves: d.moves || !!d.state,
       begin: !!d.begin, end: !!d.end, pair: d.pair || null, pool: !!d.pool, event: !!d.event,
-      net: !!d.net, hidden: !!d.hidden, inside: d.inside || null, grow: d.grow || null, given: d.given || null, presets: d.presets || null, together: d.together || null,
-      ...(d.perState ? { perState: d.perState, ...(d.perStateFrom ? { perStateFrom: d.perStateFrom } : null) } : null),
+      net: !!d.net, hidden: !!d.hidden, inside: d.inside || null, grow: d.grow || null, given: d.given || null, ...(d.style ? { style: d.style } : {}), presets: d.presets || null, together: d.together || null,
+      ...(d.perState ? { perState: d.perState } : null),
     };
   }
   return lib;

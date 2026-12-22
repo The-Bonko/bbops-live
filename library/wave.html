@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wave 2D, a simulate node · bbops live library</title>
+<meta name="description" content="A wave that travels over a distance field, worked out (&quot;calculate&quot;) or as a surface that moves like water (&quot;simulate&quot;).">
+<link rel="canonical" href="https://bbops.live/library/wave.html">
+<link rel="alternate" type="text/markdown" href="wave.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Wave 2D, a simulate node">
+<meta property="og:description" content="A wave that travels over a distance field, worked out (&quot;calculate&quot;) or as a surface that moves like water (&quot;simulate&quot;).">
+<meta property="og:url" content="https://bbops.live/library/wave.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-water.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Simulate node · <a href="topic-water-and-smoke.html">Water and smoke</a></p>
+<h1>Wave 2D</h1>
+<p class="lead">A wave that travels over a distance field, worked out (<code>calculate</code>) or as a surface that moves like water (<code>simulate</code>). Without <code>age</code> a new wave leaves every period and the oldest one fades out; with <code>age</code> (seconds since it started, for example from Trigger) it is one wave. <code>front</code> is the bright edge, <code>trail</code> what glows behind it.</p>
+<figure class="live" data-graph="graphs/wave.json">
+  <img src="pics/wave.webp" alt="Rings that travel outwards: a recipe with Wave 2D" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FRings%20that%20travel%20outwards">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-rings-that-travel-outwards.html">Rings that travel outwards</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>distance</b> <small>mono</small><span>pixels to travel, from Distance</span></li><li><i class="w w-mono" title="mono wire"></i><b>age</b> <small>mono</small><span>seconds since this wave started</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>front</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>trail</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-mode"><td><code>mode</code></td><td><code>calculate</code></td><td><code>calculate</code> <code>simulate</code></td><td><code>calculate</code> works every moment out from the distance and the clock: exact, also when you jump through the time. <code>simulate</code> is a surface like water that goes on from the frame before: waves run through each other and bounce off slow ground and edges. It takes the seed and the cost from the Distance in front of it</td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>190</td><td>20 to 800</td><td>pixels per second</td></tr>
+<tr id="p-period"><td><code>period</code></td><td>4.5</td><td>0.5 to 15</td><td>seconds between waves (without <code>age</code>)</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>1100</td><td>100 to 4000</td><td>distance over which a wave fades</td></tr>
+<tr id="p-front"><td><code>front</code></td><td>0.16</td><td>0.02 to 2</td><td>seconds the bright edge lasts</td></tr>
+<tr id="p-trail"><td><code>trail</code></td><td>1.6</td><td>0.1 to 8</td><td>seconds the glow behind it lasts</td></tr>
+<tr id="p-bands"><td><code>bands</code></td><td>3</td><td>0 to 10</td><td>bands per second behind the front</td></tr>
+<tr id="p-bandmix"><td><code>bandMix</code></td><td>0.85</td><td>0 to 1</td><td>how strong the bands are</td></tr>
+<tr id="p-edges"><td><code>edges</code></td><td><code>open</code></td><td><code>open</code> <code>bounce</code></td><td>what a wave does at the edge of the canvas: run off it, or come back <small>(only when {&quot;mode&quot;:[&quot;simulate&quot;]})</small></td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>full</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine the surface is; <code>half</code> is cheaper, for wide waves <small>(only when {&quot;mode&quot;:[&quot;simulate&quot;]})</small></td></tr>
+<tr id="p-gain"><td><code>gain</code></td><td>4</td><td>0.1 to 20</td><td>how bright a low wave still is: a wave gets lower as its ring gets wider <small>(only when {&quot;mode&quot;:[&quot;simulate&quot;]})</small></td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Rings that travel outwards"><a href="recipe-rings-that-travel-outwards.html" title="Rings that travel outwards"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/recipe-rings-that-travel-outwards.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Rings that travel outwards</b><small>A wave that starts at the edge of a Shape.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/water"><a href="example-water.html" title="Water: waves that meet and run through each other"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-water.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Water</b><small>Waves that meet and run through each other</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a> <a href="smoke.html">Smoke 2D</a> <a href="wetpaint.html">Wet Paint</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L4366">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="wave.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

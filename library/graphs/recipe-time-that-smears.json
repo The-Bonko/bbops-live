@@ -1,0 +1,1 @@
+{"title":"Time that smears","open":"recipe/Time that smears","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"c":{"type":"camerain","params":{}},"t":{"type":"timefield","params":{"depth":1}},"o":{"type":"output","params":{}}},"wires":[{"from":["c","out"],"to":["t","source"]},{"from":["t","out"],"to":["o","source"]}]}}

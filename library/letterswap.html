@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letter Swap, a points node · bbops live library</title>
+<meta name="description" content="Now and then a letter shows another letter for a moment. Put it in front of a Render Type, which draws them.">
+<link rel="canonical" href="https://bbops.live/library/letterswap.html">
+<link rel="alternate" type="text/markdown" href="letterswap.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Letter Swap, a points node">
+<meta property="og:description" content="Now and then a letter shows another letter for a moment. Put it in front of a Render Type, which draws them.">
+<meta property="og:url" content="https://bbops.live/library/letterswap.html">
+<meta property="og:image" content="https://bbops.live/library/pics/letterswap.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-text.html">Text</a></p>
+<h1>Letter Swap</h1>
+<p class="lead">Now and then a letter shows another letter for a moment. Put it in front of a Render Type, which draws them. Behind a Point Walk, <code>while: on the way</code> lets it happen only while a letter walks, so the words are right before and after. The text itself does not change: a screen reader and a search find the real words.</p>
+<figure class="live" data-graph="graphs/letterswap.json">
+  <img src="pics/letterswap.webp" alt="What Letter Swap makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=letterswap">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points of a Text, with any nodes for points in between</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-chance"><td><code>chance</code></td><td>0.4</td><td>0 to 1</td><td>how often it happens: at every moment this part of the letters changes</td></tr>
+<tr id="p-every"><td><code>every</code></td><td>1</td><td>0.05 to 60</td><td>how many seconds there are between two moments of a letter. Every letter has its own</td></tr>
+<tr id="p-hold"><td><code>hold</code></td><td>0.35</td><td>0.01 to 60</td><td>how many seconds it shows the other letter (as long as <code>every</code> at most)</td></tr>
+<tr id="p-while"><td><code>while</code></td><td><code>always</code></td><td><code>always</code> <code>on the way</code></td><td>when it may happen: always, or only while a number of the point lies between 0 and 1, as while it walks</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>walk</code></td><td></td><td>for <code>on the way</code>: the name of that number. A Point Walk writes <code>walk</code>, a Stagger <code>t</code></td></tr>
+<tr id="p-from"><td><code>from</code></td><td><code>the text</code></td><td><code>the text</code> <code>letters of your own</code></td><td>which letters it takes: those of the text itself, or the ones you type</td></tr>
+<tr id="p-letters"><td><code>letters</code></td><td><code>abcdefghijklmnopqrstuvwxyz</code></td><td></td><td>the letters it picks from, one after another, without spaces</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed, other letters at other moments</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="on-the-way">On the way</h3><p>only while a Letter Walk lets it walk</p><p class="small"><code>while</code> <code>on the way</code> · also found as On the way</p>
+<h3 id="decoder">Decoder</h3><p>all letters keep changing</p><p class="small"><code>chance</code> 1 · <code>every</code> 0.1 · <code>hold</code> 0.1 · also found as Decoder</p>
+
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a> <a href="pointdelay.html">Point Delay</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/walk.js#L128">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="letterswap.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lottie In, a curves node · bbops live library</title>
+<meta name="description" content="A Lottie animation as curves: what After Effects, Figma and LottieFiles write, as .json or .lottie.">
+<link rel="canonical" href="https://bbops.live/library/lottiein.html">
+<link rel="alternate" type="text/markdown" href="lottiein.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Lottie In, a curves node">
+<meta property="og:description" content="A Lottie animation as curves: what After Effects, Figma and LottieFiles write, as .json or .lottie.">
+<meta property="og:url" content="https://bbops.live/library/lottiein.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Curves node · <a href="topic-charts-and-icons.html">Charts and icons</a></p>
+<h1>Lottie In</h1>
+<p class="lead">A Lottie animation as curves: what After Effects, Figma and LottieFiles write, as .json or .lottie. It moves by itself, or you say where it is: with <code>play: by hand</code> the slider <code>at</code> goes through it, so a hover, a scroll or a spring can drive it. Wire the <code>click</code> of a Button or a Curve Hit into <code>time</code> and it plays from its start at every click. Pictures, text, masks, mattes and effects in the file are left out, and this node says which.</p>
+<p><a class="button" href="/studio/?open=lottiein">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>time</b> <small>any</small><span>the seconds it has played: the <code>click</code> of a Button plays it from the start at every click. The clock when nothing is wired in</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>out</b> <small>curves</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-src"><td><code>src</code></td><td><code></code></td><td></td><td>the address of a Lottie file, or choose a file</td></tr>
+<tr id="p-play"><td><code>play</code></td><td><code>loop</code></td><td><code>loop</code> <code>once</code> <code>back and forth</code> <code>by hand</code></td><td>what it does at its end. <code>by hand</code>: the slider <code>at</code> says where it is</td></tr>
+<tr id="p-at"><td><code>at</code></td><td>0</td><td>0 to 1</td><td>where in the animation: 0 is its start and 1 its end <small>(only when {&quot;play&quot;:[&quot;by hand&quot;]})</small></td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>1</td><td>0 to 20</td><td>1 is as fast as it was made</td></tr>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>0 to 100</td><td>centre, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>0 to 100</td><td>centre, in % of the canvas height</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>60</td><td>0 to 400</td><td>height of the frame of the animation, in % of the canvas height</td></tr>
+</tbody></table>
+<h3>Part</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-from"><td><code>from</code></td><td>0</td><td>0 to 1</td><td>where the part that plays starts: 0 is the start of the file</td></tr>
+<tr id="p-to"><td><code>to</code></td><td>1</td><td>0 to 1</td><td>where the part that plays ends: 1 is the end of the file</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-in"><td><code>in</code></td><td><code></code></td><td></td><td>the mask of a Layout node it stands in. Every place and size of this node is then a part of that mask instead of the canvas. <code>canvas</code> is no mask</td></tr>
+<tr id="p-pin"><td><code>pin</code></td><td><code>off</code></td><td><code>off</code> <code>left top</code> <code>top</code> <code>right top</code> <code>left</code> <code>middle</code> <code>right</code> <code>left bottom</code> <code>bottom</code> <code>right bottom</code></td><td>to which side or corner of its mask it holds, whatever its size. x and y move it from there, counted from 50. <code>off</code>: x and y alone say where its middle is</td></tr>
+<tr id="p-min"><td><code>min</code></td><td>0</td><td>0 to 4000</td><td>the lowest it gets, in pixels, whatever the mask; its proportions stay</td></tr>
+<tr id="p-max"><td><code>max</code></td><td>0</td><td>0 to 4000</td><td>the highest it gets, in pixels, whatever the mask; its proportions stay. 0 is no limit</td></tr>
+<tr id="p-fit"><td><code>fit</code></td><td><code>fill</code></td><td><code>fill</code> <code>size</code></td><td><code>fill</code> is as large as fits in the mask. <code>size</code> uses <code>size</code>, in % of the height of the mask</td></tr>
+</tbody></table>
+
+
+<h2>More for Charts and icons</h2><p class="near"><a href="text.html">Text</a> <a href="svgin.html">SVG In</a> <a href="curvestyle.html">Curve Style</a> <a href="curvetransform.html">Curve Transform</a> <a href="curveduplicate.html">Curve Duplicate</a> <a href="curvehit.html">Curve Hit</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="rasterize.html">Rasterize</a> <a href="pointstocurves.html">Points to Curves</a> <a href="table.html">Table</a> <a href="director.html">Director</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/curves/nodes.js#L177">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="lottiein.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

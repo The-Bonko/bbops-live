@@ -12,6 +12,7 @@
 
 import { NODES, LIGHT_SLOTS, LAMP_PARTS } from './nodes.js';
 
+const GOBO_READERS = ['shade', 'fog'];
 const reads = (n) => (NODES[n?.type]?.in || []).some((i) => i.name === 'light' && i.type === 'light');
 
 export function resolveLights(graph) {
@@ -32,6 +33,8 @@ export function resolveLights(graph) {
     any = true;
     if (!row.length) { wires = wires.filter((w) => w !== first); continue; }
     row.forEach((lamp, k) => { for (const part of LAMP_PARTS) wires.push({ from: [lamp, part], to: [id, `lamp${k}${part}`] }); });
+    // A stencil in front of a lamp ("gobo" of the Light) goes along as one more part, lamp0g, to the readers that know it.
+    if (GOBO_READERS.includes(src[id].type)) row.forEach((lamp, k) => { if (into(lamp, 'gobo')) wires.push({ from: [lamp, 'g'], to: [id, `lamp${k}g`] }); });
   }
   return any ? { ...graph, wires } : graph;
 }

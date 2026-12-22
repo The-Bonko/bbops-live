@@ -1,0 +1,25 @@
+# scatter: Scatter
+Shelf: Points
+
+Spreads points at random where the mask is: many where it is 1, none where it is 0. Without a mask they fall over the whole canvas. Every point tries a few places; one that finds none is left out, so a small mask gives fewer points than "count".
+
+## In
+- mask (mono): where points may fall: a Shape, the letters of a Text, a Noise
+- every slider with a number, as "p:<name>"
+
+## Out
+- out (points)
+
+## Sliders (name = start value, range)
+- count = 3000 (1 to 1048576): how many points try to find a place
+- size = 2 (0.5 to 100): radius of a point, in pixels
+- colour = [1,1,1] (a list of 3): the colour of every point
+- seed = 1 (0 to 99): another seed, other places
+- depth = 0 (0 to 400): spreads them in depth too, in % of the canvas height, half in front of the canvas and half behind it: the letters of a Text become solid letters of points
+
+## Used in
+- recipe "Text made of dust"
+- recipe "A picture in dots"
+- example "Routes: the shortest ways over the hills"
+- example "Pop: orange letters of liquid that fall into a glass, on lavender"
+- example "Letters packed with circles that just touch"

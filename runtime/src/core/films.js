@@ -9,9 +9,12 @@
 //   paused, scrubbing  the film goes to the picture of that step
 //   run() and step()   the same, and they wait for it (exact): a render is exact
 //
-// A camera is live: it gives the last picture it made.
+// A camera is live: it gives the last picture it made. While a take is made (core/take.js) every new picture of it
+// goes into a WebM (core/webm.js) at the step it was first used; the take then holds that file, and in it the camera
+// plays as a film that starts at step 0, the very pictures at the very steps (fixed below).
 
-import { readFile } from './files.js';
+import { readFile, keepFile } from './files.js';
+import { createWebm, blobSink } from './webm.js';
 
 const DT = 1 / 60;
 
@@ -122,16 +125,46 @@ function camera(facing, height) {
 // Which second of a film belongs to a step. Two thousandths later than the step
 // itself: the pictures of a film change exactly on a step, and there a rounding
 // would decide which of the two it is.
-export function filmTime(step, { start, speed }, end, length) {
-  const t = start + step * DT * speed + 0.002, last = Math.max(0, length - 0.002);
+// clip: seconds since the clip of a montage that shows it began, counted from where that clip starts in it
+// (graph/scenes.js); then that takes the place of the timeline. Left out or NaN: the timeline.
+export function filmTime(step, { start, speed, clip }, end, length) {
+  const t = start + (Number.isFinite(clip) ? clip : step * DT) * speed + 0.002, last = Math.max(0, length - 0.002);
   if (end === 'loop') return Math.min(((t % length) + length) % length, last);
   return Math.min(Math.max(t, 0), last);
+}
+
+// The picture of a camera, drawn once on a canvas of its own at an even size. A camera can give pictures of another
+// size than its video says (WebGL2 then showed only a corner of it), WebGPU copies a video a moment after it is asked
+// to (the picture can have moved on), and an encoder wants even sizes: this one picture goes on the video card, and in
+// a take into its film as well.
+function flat(it, from, fw, fh) {
+  const w = Math.max(2, fw & ~1), h = Math.max(2, fh & ~1);
+  const c = (it.flat ||= new OffscreenCanvas(w, h));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  c.getContext('2d').drawImage(from, 0, 0, w, h);
+  return c;
+}
+
+// A new picture of a camera into the film of its take, at the step it is first used. When the encoder falls behind,
+// a picture is left out: then the one before it stays a step longer, in the take as on the canvas of a slow device.
+function keepPicture(it, c, step) {
+  const r = it.rec, { width: w, height: h } = c;
+  if (!r.made) { r.sink = blobSink(); r.made = createWebm({ width: w, height: h, fps: 60, quantizer: 20, keyEvery: 60, sink: r.sink, realtime: true }); r.w = w; r.h = h; }
+  if (r.w !== w || r.h !== h) return; // (a camera that changes its size: the film keeps the first one)
+  if (step <= r.last) return; // (two pictures in one step: the film keeps the first)
+  if (r.n - r.done > 6) { r.lost++; return; }
+  const own = new VideoFrame(c, { timestamp: Math.round(step * 1e6 / 60) });
+  r.last = step; r.n++;
+  r.tail = r.tail.then(async () => { try { await (await r.made).add(own, 0, step / 60); } finally { own.close(); r.done++; } }).catch((e) => { r.problem = e.message; });
 }
 
 // The films and cameras of one running graph.
 // list: [{ id, texture, kind: 'film', src, end } or { id, texture, kind: 'camera', facing, size }]
 // opt: the numbers of the graph now. changed(): a new picture is there while the clock stands still.
-export function createFilms(list, { opt, backend, changed, offline }) {
+// who: for a comp that is shown more than once (graph/instances.js), which of them this is. They share one player for a
+// film as long as they want the same second of it; one that wants another second gets a player of its own.
+// room(id): how many pixels of the screen it is shown in, [w, h]: a film that is much larger is made smaller first.
+export function createFilms(list, { opt, backend, changed, offline, who = '', room = null }) {
   const items = list.map((l) => ({ ...l, seen: -1, key: '', it: null }));
   const hear = () => changed();
   function attach(x) {
@@ -139,36 +172,89 @@ export function createFilms(list, { opt, backend, changed, offline }) {
     x.seen = -1; x.it = null; x.key = '';
     opt[x.id + '_iw'] = opt[x.id + '_ih'] = 0; // 0: there is no picture (yet)
     if (x.kind === 'film' ? !x.src : offline) return;
-    x.key = [x.id, x.kind, x.kind === 'film' ? x.src : x.facing + x.size].join('|');
+    x.key = [x.id, x.kind, x.kind === 'film' ? x.src : x.facing + x.size].join('|') + (x.alone ? '|' + who : '');
     x.it = take(x.key, () => (x.kind === 'film' ? film(x.src) : camera(x.facing, x.size)));
     x.it.tell.add(hear);
   }
   items.forEach(attach);
-  const numbers = (x) => ({ start: opt[x.id + '_start'], speed: opt[x.id + '_speed'] });
+  const held = []; // players that stay open for a film that comes later
+  // Two that share a player want another second in the same turn: this one goes on by itself.
+  function apart(x, t, turn) {
+    if (!who || x.alone) return false;
+    const was = x.it.asked;
+    if (was && was.turn === turn && was.by !== who && Math.abs(was.t - t) > 0.004) { // (what it showed stays until its own player has a picture)
+      const [w, h] = [opt[x.id + '_iw'], opt[x.id + '_ih']];
+      x.alone = true; attach(x); opt[x.id + '_iw'] = w; opt[x.id + '_ih'] = h;
+      return true;
+    }
+    x.it.asked = { by: who, t, turn };
+    return false;
+  }
+  // The picture a video shows now, not much larger than it is seen: halved as often as fits. Shared by all that show it.
+  function fitted(x, w, h) {
+    const video = x.it.video, seen = room?.(x.id);
+    let k = 1;
+    while (seen && w * k / 2 >= seen[0] && h * k / 2 >= seen[1] && Math.min(w, h) * k >= 128) k /= 2;
+    if (k === 1) return [video, w, h];
+    const small = (x.it.small ||= new Map()), s = small.get(k) || { c: document.createElement('canvas'), version: -1 };
+    small.set(k, s);
+    if (s.version !== x.it.version || s.c.width !== Math.round(w * k)) {
+      s.c.width = Math.round(w * k); s.c.height = Math.round(h * k); s.version = x.it.version;
+      const ctx = s.c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(video, 0, 0, s.c.width, s.c.height);
+    }
+    return [s.c, s.c.width, s.c.height];
+  }
+  const numbers = (x) => (x.fixed ? { start: 0, speed: 1, clip: NaN } : { start: opt[x.id + '_start'], speed: opt[x.id + '_speed'], clip: opt[x.id + '_clip'] });
   const known = (x) => x.it && x.it.video.readyState >= 2 && x.it.video.videoWidth > 0;
 
   return {
     has: (key) => items.some((x) => x.kind === 'film' && key === x.id + '_src'),
-    load(key, src) { const x = items.find((y) => key === y.id + '_src'); if (x.src === src) return; x.src = src; attach(x); changed(); },
+    load(key, src) { const x = items.find((y) => key === y.id + '_src'); if (x.src === src) return; x.src = src; x.alone = false; attach(x); changed(); },
+    // Films that a copy shows later: open and at their first picture already.
+    hold(id, srcs) { for (const src of srcs) if (src) { const key = [id, 'film', src].join('|'); take(key, () => film(src)); held.push(key); } },
+    holding: () => Promise.all(held.map((k) => open.get(k)?.ready)),
+    forget() { for (const x of items) x.seen = -1; }, // (the textures were given back)
+    rest() { for (const x of items) if (x.kind === 'film' && x.it && !x.it.video.paused) { x.it.video.pause(); x.it.at = NaN; } },
     srcOf: (id) => items.find((x) => x.id === id)?.src || '',
     get problems() { return items.filter((x) => x.it?.problem).map((x) => [x.id, x.it.problem]); },
     loaded: () => Promise.all(items.filter((x) => x.kind === 'film').map((x) => x.it?.ready)),
     // Every film at the picture of this step, and there before this is done.
-    async exact(step) {
+    async exact(step, turn = 0) {
       for (const x of items) if (x.kind === 'film' && x.it) {
         await x.it.ready;
         if (!known(x)) continue;
         x.it.video.pause();
         const t = filmTime(step, numbers(x), x.end, x.it.video.duration);
+        if (apart(x, t, turn)) { await x.it.ready; if (!known(x)) continue; x.it.video.pause(); }
         if (x.it.at !== t || x.it.busy) await x.it.seek(t);
       }
     },
+    // A take of the cameras: record(true) starts, record(false) stops and gives { id: 'local:…' } of the films it made.
+    // The recorder lives on the camera itself, so it goes on when the graph is built again in the meantime.
+    async record(on) {
+      const cams = items.filter((x) => x.kind === 'camera' && x.it);
+      if (on) { for (const x of cams) x.it.rec = { made: null, tail: Promise.resolve(), n: 0, done: 0, last: -1, lost: 0 }; return; }
+      const got = {};
+      for (const x of cams) {
+        const r = x.it.rec; x.it.rec = null;
+        if (!r?.made) continue;
+        await r.tail;
+        try {
+          const film = await r.made; await film.finish();
+          const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+          got[x.id] = await keepFile(new File([r.sink.blob()], `camera-${x.id}-${stamp}.webm`, { type: 'video/webm' }));
+        } catch (e) { console.warn('bbops live: the picture of the camera could not be kept: ' + e.message); }
+      }
+      return got;
+    },
     // Right before a frame is drawn. playing: the clock runs by itself.
     // inView: with a Scenes, what is in view (a film nobody sees stops).
-    update(step, playing, inView = null) {
+    // first: the first step this picture is for (a frame can take several steps; step is the last).
+    update(step, playing, inView = null, turn = 0, first = step) {
       for (const x of items) {
         if (inView && !inView.has('f:' + x.id)) { if (x.kind === 'film' && x.it && !x.it.video.paused) { x.it.video.pause(); x.it.at = NaN; } continue; }
         if (!known(x)) continue;
+        if (x.kind === 'film' && apart(x, filmTime(step, numbers(x), x.end, x.it.video.duration), turn) && !known(x)) continue;
         const { video } = x.it;
         if (x.kind === 'film') {
           const n = numbers(x), t = filmTime(step, n, x.end, video.duration);
@@ -179,19 +265,24 @@ export function createFilms(list, { opt, backend, changed, offline }) {
             if (x.end === 'loop' && Math.abs(off) > video.duration / 2) off -= Math.sign(off) * video.duration; // round the end
             if (Math.abs(off) > 0.25 * Math.max(1, n.speed)) { if (!x.it.busy) x.it.seek(t).then(() => { x.it.at = NaN; }); }
             else { const rate = n.speed * (1 + Math.max(-0.15, Math.min(0.15, off))); if (Math.abs(video.playbackRate - rate) > 0.01) video.playbackRate = rate; }
-            if (video.paused && !x.it.busy) video.play().catch(() => {});
+            const loud = offline ? 0 : Math.max(0, +opt[x.id + '_volume'] || 0) * (Number.isFinite(opt[x.id + '_loud']) ? opt[x.id + '_loud'] : 1); // its sound, times that of its clip (a render mixes it itself: studio/soundtrack.js)
+            if (video.muted !== !(loud > 0)) video.muted = !(loud > 0);
+            if (loud > 0 && Math.abs(video.volume - Math.min(1, loud)) > 0.01) video.volume = Math.min(1, loud);
+            if (video.paused && !x.it.busy) video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
             video.loop = x.end === 'loop';
           } else {
             if (!video.paused) video.pause();
             if (x.it.at !== t) x.it.seek(t);
           }
         }
-        if (x.seen === x.it.version) continue;
+        let [source, w, h] = fitted(x, video.videoWidth, video.videoHeight);
+        if (x.kind === 'camera') { w = Math.max(2, w & ~1); h = Math.max(2, h & ~1); } // (see flat)
+        if (x.seen === x.it.version && opt[x.id + '_iw'] === w) continue;
         x.seen = x.it.version;
-        const w = video.videoWidth, h = video.videoHeight;
-        try { backend.uploadSheet(x.texture, video, w, h); opt[x.id + '_iw'] = w; opt[x.id + '_ih'] = h; } catch (e) { x.it.problem = 'this picture could not be put on the video card: ' + e.message; }
+        if (x.kind === 'camera') { source = flat(x.it, source, w, h); if (x.it.rec) keepPicture(x.it, source, first); }
+        try { backend.uploadSheet(x.texture, source, w, h); opt[x.id + '_iw'] = w; opt[x.id + '_ih'] = h; } catch (e) { x.it.problem = 'this picture could not be put on the video card: ' + e.message; }
       }
     },
-    destroy() { for (const x of items) if (x.key) { x.it.tell.delete(hear); if (x.kind === 'film') x.it.video.pause(); leave(x.key); x.key = ''; } },
+    destroy() { for (const x of items) if (x.key) { x.it.tell.delete(hear); if (x.kind === 'film') x.it.video.pause(); leave(x.key); x.key = ''; } for (const k of held.splice(0)) leave(k); },
   };
 }

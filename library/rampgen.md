@@ -1,0 +1,141 @@
+# rampgen: Ramp
+Shelf: Generate
+
+One ramp, as a picture or as a map. With nothing wired in it draws a shape ("type": linear, radial, angular, square or mirrored) through the stops of the bar. With a Mono wired into "source" it maps that picture through the same stops instead: 0 is the left end of the bar, 1 the right end. That is the way from Mono to Color. "output" says what comes out: Color (RGBA: every stop has a colour and an alpha) or Mono (the brightness of the stops). Every stop can have its own way to the next one. Click the bar to add a stop, drag a stop to move it; before the first and after the last one the colour holds. It takes Points as well: then it works on one number of every point ("on"), and "to" says where the answer goes. And it takes a volume: then it works on one row of it at every place in space ("on"), and "to" says which row gets the answer.
+
+## In
+- source (mono): optional: a picture to map through the ramp, instead of a shape
+- mask (mono): with a volume in "source": where it paints, a picture on the canvas or a shape (inside it). A picture that is drawn has no use for it
+- every slider with a number, as "p:<name>"
+
+## Out
+- out (as its input)
+
+## Sliders (name = start value, range)
+- von = "distance" (one of distance | density | heat | colour | age): A volume: which row of it the node works on, at every place in space. "distance": how far a place is from the surface, in % of the canvas height, below 0 inside. "density": how much there is, 1 inside (what a Noise gives as a volume). "heat": how hot it is. "colour": the colour of the shape. "age": how many seconds ago a place filled up, in a volume that comes out of a block (Block End) or a Volume Trail
+- vto = "colour" (one of same | distance | density | heat | colour | age): A volume: the row that gets the answer. "same" puts it back where it came from; another row leaves the one that was read as it is. A Ramp on "distance" to "colour" paints rings around a shape, a Remap on "distance" to "density" turns a solid into smoke
+- on = "row" (one of a | b | c | d | name | colour | opacity | size | x | y | height | speed | turn | age | row | random): Points: which number of every point it works on. "a" to "d" are the four numbers a point carries for itself, "name" is one of them by its name. "size", "x", "y" (from the left and the top), "height" (towards you) and "speed" are lengths, see "unit". "turn" is 1 for a full circle, "age" runs from 0 to 1 over its life (in seconds when it lives for ever), "row" from 0 at the first point to 1 at the last, "random" is a chance per point
+- name = "value" (text): for "on: name": the name of the number, as the node that writes it calls it (a Point Attribute, a Point Buttons, a Point Noise)
+- unit = 100 (0.1 to 4000) [only when on is size or x or y or height or speed]: how many pixels count as 1 for "on" (for "speed": pixels per second)
+- to = "colour" (one of same | a | b | c | d | name | colour | opacity | size | turn | push x | push y | push height | speed): Points: where the answer goes. "same" puts it back where it came from. "colour" gives the point that colour, "size" and "opacity" make it that many times as large or as opaque, "turn" turns it (1 is a full circle), "push x", "push y" and "push height" move it, "speed" sets how fast it goes (only inside a block, and it keeps its direction). "a" to "d" and "name" keep it as a number for the nodes after this one; inside a block "b" counts the lives of a point
+- toname = "value" (text): for "to: name": the name the number gets; a Point Style or another Adjust node reads it by that name
+- tounit = 100 (-4000 to 4000) [only when to is push x or push y or push height or speed]: how many pixels 1 becomes for "to" (for "speed": pixels per second)
+- type = "linear" (one of linear | radial | angular | square | mirrored): the shape of the ramp: across, outward from the centre, around the centre, outward as a square, or across and back
+- output = "color" (one of color | mono): what comes out: a colour (RGBA) or one number, the brightness of the ramp
+- x = 50 (0 to 100): centre, in % of the canvas width
+- y = 50 (0 to 100): centre, in % of the canvas height
+- size = 100 (1 to 300): length of the ramp, in % of the canvas height
+- turn = 0 (-180 to 180): direction of the ramp, in degrees
+- interpolation = "linear" (one of linear | smooth | ease in | ease out | constant): the way from each stop to the next, for every stop that does not have its own ("to next" on the stop). "linear" is a straight blend, "smooth" eases in and out of every colour, "ease in" starts slow, "ease out" ends slow, "constant" holds a colour until the next stop
+- stops = "2" (one of 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24): how many stops (the slider goes to 12, type a number for more, up to 24)
+- low = [0,0,0] (a list of 3): its colour
+- at0 = 0 (0 to 1): where it sits
+- alpha0 = 1 (0 to 1): its coverage: 1 covers, 0 is see-through
+- ease0 = "auto" (one of auto | linear | smooth | ease in | ease out | constant): how it goes over into the next stop; "auto" follows "interpolation"
+- colour1 = [0.5,0.5,0.5] (a list of 3) [only when stops is 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at1 = 0.14285714285714285 (0 to 1) [only when stops is 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha1 = 1 (0 to 1) [only when stops is 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease1 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour2 = [0.5,0.5,0.5] (a list of 3) [only when stops is 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at2 = 0.2857142857142857 (0 to 1) [only when stops is 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha2 = 1 (0 to 1) [only when stops is 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease2 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour3 = [0.5,0.5,0.5] (a list of 3) [only when stops is 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at3 = 0.42857142857142855 (0 to 1) [only when stops is 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha3 = 1 (0 to 1) [only when stops is 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease3 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour4 = [0.5,0.5,0.5] (a list of 3) [only when stops is 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at4 = 0.5714285714285714 (0 to 1) [only when stops is 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha4 = 1 (0 to 1) [only when stops is 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease4 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour5 = [0.5,0.5,0.5] (a list of 3) [only when stops is 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at5 = 0.7142857142857143 (0 to 1) [only when stops is 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha5 = 1 (0 to 1) [only when stops is 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease5 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour6 = [0.5,0.5,0.5] (a list of 3) [only when stops is 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at6 = 0.8571428571428571 (0 to 1) [only when stops is 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha6 = 1 (0 to 1) [only when stops is 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease6 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour7 = [0.5,0.5,0.5] (a list of 3) [only when stops is 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at7 = 1 (0 to 1) [only when stops is 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha7 = 1 (0 to 1) [only when stops is 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease7 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour8 = [0.5,0.5,0.5] (a list of 3) [only when stops is 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at8 = 1 (0 to 1) [only when stops is 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha8 = 1 (0 to 1) [only when stops is 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease8 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour9 = [0.5,0.5,0.5] (a list of 3) [only when stops is 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at9 = 1 (0 to 1) [only when stops is 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha9 = 1 (0 to 1) [only when stops is 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease9 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour10 = [0.5,0.5,0.5] (a list of 3) [only when stops is 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at10 = 1 (0 to 1) [only when stops is 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha10 = 1 (0 to 1) [only when stops is 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease10 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour11 = [0.5,0.5,0.5] (a list of 3) [only when stops is 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at11 = 1 (0 to 1) [only when stops is 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha11 = 1 (0 to 1) [only when stops is 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease11 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour12 = [0.5,0.5,0.5] (a list of 3) [only when stops is 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at12 = 1 (0 to 1) [only when stops is 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha12 = 1 (0 to 1) [only when stops is 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease12 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour13 = [0.5,0.5,0.5] (a list of 3) [only when stops is 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at13 = 1 (0 to 1) [only when stops is 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha13 = 1 (0 to 1) [only when stops is 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease13 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour14 = [0.5,0.5,0.5] (a list of 3) [only when stops is 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at14 = 1 (0 to 1) [only when stops is 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha14 = 1 (0 to 1) [only when stops is 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease14 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 16 or 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour15 = [0.5,0.5,0.5] (a list of 3) [only when stops is 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at15 = 1 (0 to 1) [only when stops is 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha15 = 1 (0 to 1) [only when stops is 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease15 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 17 or 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour16 = [0.5,0.5,0.5] (a list of 3) [only when stops is 18 or 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at16 = 1 (0 to 1) [only when stops is 18 or 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha16 = 1 (0 to 1) [only when stops is 18 or 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease16 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 18 or 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour17 = [0.5,0.5,0.5] (a list of 3) [only when stops is 19 or 20 or 21 or 22 or 23 or 24]: its colour
+- at17 = 1 (0 to 1) [only when stops is 19 or 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha17 = 1 (0 to 1) [only when stops is 19 or 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease17 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 19 or 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour18 = [0.5,0.5,0.5] (a list of 3) [only when stops is 20 or 21 or 22 or 23 or 24]: its colour
+- at18 = 1 (0 to 1) [only when stops is 20 or 21 or 22 or 23 or 24]: where it sits
+- alpha18 = 1 (0 to 1) [only when stops is 20 or 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease18 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 20 or 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour19 = [0.5,0.5,0.5] (a list of 3) [only when stops is 21 or 22 or 23 or 24]: its colour
+- at19 = 1 (0 to 1) [only when stops is 21 or 22 or 23 or 24]: where it sits
+- alpha19 = 1 (0 to 1) [only when stops is 21 or 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease19 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 21 or 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour20 = [0.5,0.5,0.5] (a list of 3) [only when stops is 22 or 23 or 24]: its colour
+- at20 = 1 (0 to 1) [only when stops is 22 or 23 or 24]: where it sits
+- alpha20 = 1 (0 to 1) [only when stops is 22 or 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease20 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 22 or 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour21 = [0.5,0.5,0.5] (a list of 3) [only when stops is 23 or 24]: its colour
+- at21 = 1 (0 to 1) [only when stops is 23 or 24]: where it sits
+- alpha21 = 1 (0 to 1) [only when stops is 23 or 24]: its coverage: 1 covers, 0 is see-through
+- ease21 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 23 or 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- colour22 = [0.5,0.5,0.5] (a list of 3) [only when stops is 24]: its colour
+- at22 = 1 (0 to 1) [only when stops is 24]: where it sits
+- alpha22 = 1 (0 to 1) [only when stops is 24]: its coverage: 1 covers, 0 is see-through
+- ease22 = "auto" (one of auto | linear | smooth | ease in | ease out | constant) [only when stops is 24]: how it goes over into the next stop; "auto" follows "interpolation"
+- high = [1,1,1] (a list of 3): its colour
+- atHigh = 1 (0 to 1): where it sits
+- alphaHigh = 1 (0 to 1): its coverage: 1 covers, 0 is see-through
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"low":[0.0314,0.0353,0.0431],"high":[0.8667,1,0.4588]}
+
+## Used in
+- recipe "Marble"
+- recipe "Cracks"
+- recipe "Cracks that grow where you click"
+- recipe "Colours that flow"
+- recipe "Kaleidoscope"
+- recipe "Recursive grid"
+- recipe "A mosaic"
+- recipe "A floor that falls where you click"
+- recipe "A picture that breaks into pieces"
+- recipe "Glass that breaks and falls"
+- recipe "A blind that turns to another picture"
+- recipe "A picture engraved in lines"

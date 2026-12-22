@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume Repeat, a volume node · bbops live library</title>
+<meta name="description" content="One solid, many times: in a grid, round a ring, or mirrored. Nothing is copied, so a hundred copies cost what a few do.">
+<link rel="canonical" href="https://bbops.live/library/volumerepeat.html">
+<link rel="alternate" type="text/markdown" href="volumerepeat.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Volume Repeat, a volume node">
+<meta property="og:description" content="One solid, many times: in a grid, round a ring, or mirrored. Nothing is copied, so a hundred copies cost what a few do.">
+<meta property="og:url" content="https://bbops.live/library/volumerepeat.html">
+<meta property="og:image" content="https://bbops.live/library/pics/volumerepeat.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-3d.html">3D</a></p>
+<h1>Volume Repeat</h1>
+<p class="lead">One solid, many times: in a grid, round a ring, or mirrored. Nothing is copied, so a hundred copies cost what a few do. Every copy can have its own size, turn and colour (tab Vary), a picture in <code>falloff</code> sets the size of each copy by where it stands, and with <code>smooth</code> neighbours melt into each other. Put the shape in the middle of the pattern (<code>x</code>, <code>y</code>, <code>z</code>: the middle of the canvas at first), and keep the copies about within their gap: a copy much larger than that is cut off. Behind it a Volume Surface and a Shade, or a Studio Look.</p>
+<figure class="live" data-graph="graphs/volumerepeat.json">
+  <img src="pics/volumerepeat.webp" alt="What Volume Repeat makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=volumerepeat">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the solid that is repeated</span></li><li><i class="w w-mono" title="mono wire"></i><b>falloff</b> <small>mono</small><span>how large each copy is, read where that copy stands: 1 is as it is, 0 is gone. A Falloff, a Ramp or a noise</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-mode"><td><code>mode</code></td><td><code>grid</code></td><td><code>grid</code> <code>ring</code> <code>mirror</code></td><td><code>grid</code>: rows and columns, and layers in depth. <code>ring</code>: round a circle. <code>mirror</code>: the shape and its mirror image</td></tr>
+<tr id="p-columns"><td><code>columns</code></td><td>3</td><td>1 to 100</td><td>how many copies from left to right</td></tr>
+<tr id="p-rows"><td><code>rows</code></td><td>1</td><td>1 to 100</td><td>how many copies from top to bottom</td></tr>
+<tr id="p-layers"><td><code>layers</code></td><td>1</td><td>1 to 100</td><td>how many copies from front to back</td></tr>
+<tr id="p-gapx"><td><code>gapX</code><br><small>gap x</small></td><td>30</td><td>0.1 to 400</td><td>how far the copies are apart from left to right, in % of the canvas height</td></tr>
+<tr id="p-gapy"><td><code>gapY</code><br><small>gap y</small></td><td>30</td><td>0.1 to 400</td><td>the same from top to bottom</td></tr>
+<tr id="p-gapz"><td><code>gapZ</code><br><small>gap z</small></td><td>30</td><td>0.1 to 400</td><td>the same from front to back</td></tr>
+<tr id="p-count"><td><code>count</code></td><td>8</td><td>1 to 200</td><td>how many copies round the ring</td></tr>
+<tr id="p-radius"><td><code>radius</code></td><td>30</td><td>0 to 400</td><td>how large the ring is, in % of the canvas height</td></tr>
+<tr id="p-plane"><td><code>plane</code></td><td><code>flat</code></td><td><code>flat</code> <code>upright</code></td><td><code>flat</code>: a ring in the canvas, as a clock. <code>upright</code>: a ring that lies down, as a carousel</td></tr>
+<tr id="p-face"><td><code>face</code></td><td><code>along</code></td><td><code>along</code> <code>same</code></td><td><code>along</code>: every copy turns with the ring, as the numbers of a clock that all point outwards. <code>same</code>: they all stand as the shape does</td></tr>
+<tr id="p-across"><td><code>across</code></td><td><code>x</code></td><td><code>x</code> <code>y</code> <code>z</code> <code>xy</code> <code>xz</code> <code>xyz</code></td><td>mirrored from left to right (x), from top to bottom (y), from front to back (z), or several of those</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td>0</td><td>0 to 400</td><td>how wide the rounded join between neighbours is, in pixels: copies that touch melt into each other</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas height</td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas</td></tr>
+</tbody></table>
+<h3>Vary</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-varysize"><td><code>varySize</code><br><small>vary size</small></td><td>0</td><td>0 to 1</td><td>how much the size differs from copy to copy</td></tr>
+<tr id="p-varyturn"><td><code>varyTurn</code><br><small>vary turn</small></td><td>0</td><td>0 to 360</td><td>how far every copy is turned its own way, in degrees</td></tr>
+<tr id="p-varycolour"><td><code>varyColour</code><br><small>vary color</small></td><td>0</td><td>0 to 1</td><td>how much of <code>tint</code> every copy gets: each its own share. The shape needs a colour of its own</td></tr>
+<tr id="p-tint"><td><code>tint</code></td><td><span class="swatch" style="background:rgb(59,91,255)"></span></td><td></td><td>the colour for <code>vary color</code></td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 1000</td><td>another number is another variation</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/meltgrid"><a href="example-meltgrid.html" title="Melting grid: one ball, repeated"><span class="pic"><i></i><img src="pics/example-meltgrid.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Melt grid</b><small>One ball, repeated</small></a></li><li class="tile" style="--c:#08090B" data-id="example/mushrooms"><a href="example-mushrooms.html" title="Mushrooms: a shape written as code"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z" opacity=".55"/><path d="M10 9.500L7.500 12l2.500 2.500M14 9.500l2.500 2.500-2.500 2.500"/></svg></i><img src="pics/example-mushrooms.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Mushrooms</b><small>A shape written as code</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="volumerepeat.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

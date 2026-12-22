@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phases, a points node · bbops live library</title>
+<meta name="description" content="One time becomes a few movements after each other. Write them as &quot;spin 0.6, stretch 0.4, rest 0.2&quot;: a name and a length, and an ease behind it if that one…">
+<link rel="canonical" href="https://bbops.live/library/phases.html">
+<link rel="alternate" type="text/markdown" href="phases.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Phases, a points node">
+<meta property="og:description" content="One time becomes a few movements after each other. Write them as &quot;spin 0.6, stretch 0.4, rest 0.2&quot;: a name and a length, and an ease behind it if that one…">
+<meta property="og:url" content="https://bbops.live/library/phases.html">
+<meta property="og:image" content="https://bbops.live/library/pics/phases.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-text.html">Text</a>, <a href="topic-motion.html">Motion</a></p>
+<h1>Phases</h1>
+<p class="lead">One time becomes a few movements after each other. Write them as <code>spin 0.6, stretch 0.4, rest 0.2</code>: a name and a length, and an ease behind it if that one is to be another. Each goes from 0 to 1 in its own part of the time; <code>overlap</code> lets the next start before the one before it is done, and <code>rest</code> only waits. Of points it writes every phase as a number by its name, read from a number of each point: the <code>t</code> of a Stagger (with <code>of: the whole</code>) or its seconds (<code>gives: seconds</code>), so every letter goes through the phases in its own time. A Point Style reads a phase by its name. Of one time, wired into <code>time</code> (a Keys, a Time, the <code>click</code> of a Pointer), it gives the first four phases as values.</p>
+<figure class="live" data-graph="graphs/phases.json">
+  <img src="pics/phases.webp" alt="Spin, then grow: a recipe with Phases" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FSpin%2C%20then%20grow">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-spin-then-grow.html">Spin, then grow</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points that go through the phases, each in its own time (optional)</span></li><li><i class="w w-value" title="value wire"></i><b>time</b> <small>value</small><span>the time for the values, and for points with <code>from: time</code>: the clock when nothing is wired in, or the seconds since a click</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li><li><i class="w w-value" title="value wire"></i><b>p1</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>p2</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>p3</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>p4</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-phases"><td><code>phases</code></td><td><code>spin 0.6, stretch 0.4, rest 0.2</code></td><td></td><td>the phases after each other: a name, a length and, if you like, an ease of its own (linear, smooth, ease out, overshoot, bounce), with a comma between them. <code>rest</code> only waits</td></tr>
+<tr id="p-from"><td><code>from</code></td><td><code>name</code></td><td><code>name</code> <code>time</code></td><td>of points, the time of each point: a number on it by its name (the <code>t</code> or the seconds of a Stagger), or the one <code>time</code> for all</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>t</code></td><td></td><td>for <code>from: name</code>: the number each point goes by, as a Stagger writes it</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td><code>seconds</code></td><td><code>seconds</code> <code>the whole</code></td><td>what the lengths are: seconds, or parts of the whole, for a number that goes from 0 to 1 (the <code>t</code> of a Stagger)</td></tr>
+<tr id="p-overlap"><td><code>overlap</code></td><td>0</td><td>0 to 0.95</td><td>how much of a phase the next one starts early: 0 after each other, 0.5 halfway</td></tr>
+<tr id="p-ease"><td><code>ease</code></td><td><code>smooth</code></td><td><code>linear</code> <code>smooth</code> <code>ease out</code> <code>overshoot</code> <code>bounce</code></td><td>how a phase goes from 0 to 1, for every phase that names no ease of its own</td></tr>
+<tr id="p-tempo"><td><code>tempo</code></td><td>1</td><td>0.05 to 10</td><td>how fast all of it goes: 2 is twice as fast</td></tr>
+<tr id="p-then"><td><code>then</code></td><td><code>stay</code></td><td><code>stay</code> <code>again</code></td><td>at the end: stay there, or start again after <code>rest</code></td></tr>
+<tr id="p-rest"><td><code>rest</code></td><td>0.5</td><td>0 to 60</td><td>for <code>again</code>: seconds of rest before it starts again (in the units of the lengths)</td></tr>
+<tr id="p-vary"><td><code>vary</code></td><td>0</td><td>0 to 1</td><td>how much every point has a character of its own: its own tempo, its own start (and its own spring), the same every time for the same <code>seed</code></td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed: another character for every point with <code>vary</code></td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Spin, then grow"><a href="recipe-spin-then-grow.html" title="Spin, then grow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-spin-then-grow.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Spin, then grow</b><small>The Stagger gives every letter its own time, with a character of its own (&quot;vary&quot;).</small></a></li></ul>
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a> <a href="pointdelay.html">Point Delay</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="phases.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera In, a generate node · bbops live library</title>
+<meta name="description" content="What the camera of this computer or phone sees, live. The browser asks for permission first; until then, and without a camera, the node gives nothing.">
+<link rel="canonical" href="https://bbops.live/library/camerain.html">
+<link rel="alternate" type="text/markdown" href="camerain.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Camera In, a generate node">
+<meta property="og:description" content="What the camera of this computer or phone sees, live. The browser asks for permission first; until then, and without a camera, the node gives nothing.">
+<meta property="og:url" content="https://bbops.live/library/camerain.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Generate node · <a href="topic-layout.html">Layout</a>, <a href="topic-film-and-camera.html">Film and camera</a></p>
+<h1>Camera In</h1>
+<p class="lead">What the camera of this computer or phone sees, live. The browser asks for permission first; until then, and without a camera, the node gives nothing. The picture stays on this computer. It is live, so it does not scrub, and a render has no camera: use a Film In there. For the camera you look through in 3D, use Camera.</p>
+<figure class="live" data-graph="graphs/camerain.json">
+  <img src="pics/camerain.webp" alt="Time that smears: a recipe with Camera In" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FTime%20that%20smears">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-time-that-smears.html">Time that smears</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-facing"><td><code>facing</code></td><td><code>front</code></td><td><code>front</code> <code>back</code></td><td>on a phone: the camera that looks at you, or the one at the back</td></tr>
+<tr id="p-mirror"><td><code>mirror</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>left and right swapped, as in a mirror</td></tr>
+<tr id="p-size"><td><code>size</code></td><td><code>720</code></td><td><code>480</code> <code>720</code> <code>1080</code></td><td>how many rows of pixels to ask the camera for; it gives what comes closest</td></tr>
+<tr id="p-fit"><td><code>fit</code></td><td><code>cover</code></td><td><code>cover</code> <code>contain</code> <code>stretch</code></td><td><code>cover</code> fills the canvas, <code>contain</code> shows all of the picture, <code>stretch</code> ignores its proportions</td></tr>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>0 to 100</td><td>centre, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>0 to 100</td><td>centre, in % of the canvas height</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>1</td><td>0.05 to 5</td><td>2 is twice as large</td></tr>
+<tr id="p-in"><td><code>in</code></td><td><code></code></td><td></td><td>the mask of a Layout node it stands in. Every place and size of this node is then a part of that mask instead of the canvas. <code>canvas</code> is no mask</td></tr>
+<tr id="p-pin"><td><code>pin</code></td><td><code>off</code></td><td><code>off</code> <code>left top</code> <code>top</code> <code>right top</code> <code>left</code> <code>middle</code> <code>right</code> <code>left bottom</code> <code>bottom</code> <code>right bottom</code></td><td>to which side or corner of its mask it holds, whatever its size. x and y move it from there, counted from 50. <code>off</code>: x and y alone say where its middle is</td></tr>
+<tr id="p-min"><td><code>min</code></td><td>0</td><td>0 to 4000</td><td>the lowest it gets, in pixels, whatever the mask; its proportions stay</td></tr>
+<tr id="p-max"><td><code>max</code></td><td>0</td><td>0 to 4000</td><td>the highest it gets, in pixels, whatever the mask; its proportions stay. 0 is no limit</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Paint with your hand in front of the camera"><a href="recipe-paint-with-your-hand-in-front-of-the-camera.html" title="Paint with your hand in front of the camera"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/recipe-paint-with-your-hand-in-front-of-the-camera.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Paint with your hand in front of the camera</b><small>The fingertips of a Hand Tracker are the brushes of a Living Paint.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Time that smears"><a href="recipe-time-that-smears.html" title="Time that smears"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/recipe-time-that-smears.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Time that smears</b><small>The left of the picture shows now, the right a second ago: whatever moves is smeared…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/relight"><a href="example-relight.html" title="Live Depth: a new lamp in the picture of your camera"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-relight.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Relight</b><small>A new lamp in the picture of your camera</small></a></li><li class="tile" style="--c:#08090B" data-id="example/cloud"><a href="example-cloud.html" title="Live Depth: the picture of your camera as points in space"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-cloud.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Depth cloud</b><small>The picture of your camera as points in space</small></a></li><li class="tile" style="--c:#08090B" data-id="example/airmouse"><a href="example-airmouse.html" title="Hand Tracker: a light that you hold between your fingers"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-airmouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hand light</b><small>A light that you hold between your fingers</small></a></li><li class="tile" style="--c:#08090B" data-id="example/facelines"><a href="example-facelines.html" title="Face Tracker: lines of light on your face, brighter when you open your mouth"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-facelines.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Face lines</b><small>Lines of light on your face, brighter when you open your mouth</small></a></li><li class="tile" style="--c:#08090B" data-id="example/handpaint"><a href="example-handpaint.html" title="Hand Tracker: paint in the air with your fingers, or with the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-handpaint.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hand Tracker</b><small>Paint in the air with your fingers, or with the mouse</small></a></li></ul>
+<h2>More for Layout</h2><p class="near"><a href="shape.html">Shape</a> <a href="box.html">Box</a> <a href="text.html">Text</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="position.html">Position</a> <a href="crop.html">Crop</a> <a href="pointmeasure.html">Point Measure</a> <a href="menu.html">Menu</a> <a href="stylemode.html">Style Mode</a> <a href="scenes.html">Scenes</a> <a href="layout.html">Layout</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1405">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="camerain.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smoke 2D, a simulate node · bbops live library</title>
+<meta name="description" content="Smoke that wells up at &quot;source&quot;, rises while it is warm, curls, and goes around &quot;walls&quot;.">
+<link rel="canonical" href="https://bbops.live/library/smoke.html">
+<link rel="alternate" type="text/markdown" href="smoke.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Smoke 2D, a simulate node">
+<meta property="og:description" content="Smoke that wells up at &quot;source&quot;, rises while it is warm, curls, and goes around &quot;walls&quot;.">
+<meta property="og:url" content="https://bbops.live/library/smoke.html">
+<meta property="og:image" content="https://bbops.live/library/pics/smoke.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Simulate node · <a href="topic-water-and-smoke.html">Water and smoke</a></p>
+<h1>Smoke 2D</h1>
+<p class="lead">Smoke that wells up at <code>source</code>, rises while it is warm, curls, and goes around <code>walls</code>. The pointer stirs it. <code>smoke</code> is how thick it is, from 0 to 1: multiply a colour with it. <code>heat</code> is 1 where it is fresh and cools down, for a Ramp. <code>flow</code> is the stream itself, for a Trail or a Point Flow. Dive in to see the small nodes it is made of.</p>
+<figure class="live" data-graph="graphs/smoke.json">
+  <img src="pics/smoke.webp" alt="Smoke that rises: a recipe with Smoke 2D" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FSmoke%20that%20rises">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-smoke-that-rises.html">Smoke that rises</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where smoke comes from: a Shape, the letters of a Text. A soft edge leaves no line in the smoke</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>what the smoke goes around</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>heat</b> <small>mono</small></li><li><i class="w w-vector" title="vector wire"></i><b>flow</b> <small>vector</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-amount"><td><code>amount</code></td><td>2.2</td><td>0 to 10</td><td>how much smoke the source gives</td></tr>
+<tr id="p-fade"><td><code>fade</code></td><td>7</td><td>0.2 to 30</td><td>seconds before it has faded</td></tr>
+<tr id="p-rise"><td><code>rise</code></td><td>150</td><td>-600 to 600</td><td>how hard warm smoke rises; below 0 it sinks, like fog</td></tr>
+<tr id="p-curl"><td><code>curl</code></td><td>260</td><td>0 to 1000</td><td>how much it curls</td></tr>
+</tbody></table>
+<h3>Push</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-blow"><td><code>blow</code></td><td>1.2</td><td>-10 to 10</td><td>how hard the source blows; below 0 it draws in</td></tr>
+<tr id="p-stir"><td><code>stir</code></td><td>0.6</td><td>0 to 3</td><td>how hard the pointer drags it along; 0 is not at all</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="wisp">Wisp</h3><p>a thin thread, as from a candle</p><p class="small"><code>amount</code> 0.9 · <code>fade</code> 5 · <code>blow</code> 0.3 · <code>rise</code> 260 · <code>curl</code> 130 · also found as Wisp</p>
+<h3 id="steam">Steam</h3><p>rises fast and is gone soon</p><p class="small"><code>amount</code> 1.8 · <code>fade</code> 2.2 · <code>blow</code> 1.6 · <code>rise</code> 380 · <code>curl</code> 320 · also found as Steam</p>
+<h3 id="billow">Billow</h3><p>thick clouds that roll</p><p class="small"><code>amount</code> 5 · <code>fade</code> 9 · <code>blow</code> 2.6 · <code>rise</code> 190 · <code>curl</code> 520 · also found as Billow</p>
+<h3 id="fog">Fog</h3><p>heavy, sinks and stays</p><p class="small"><code>amount</code> 1.6 · <code>fade</code> 16 · <code>blow</code> 0.4 · <code>rise</code> -70 · <code>curl</code> 110 · <code>stir</code> 0.9 · also found as Fog</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Smoke that rises"><a href="recipe-smoke-that-rises.html" title="Smoke that rises"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/recipe-smoke-that-rises.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Smoke that rises</b><small>Smoke wells up from a small Shape.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Smoke from the mouse"><a href="recipe-smoke-from-the-mouse.html" title="Smoke from the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10.5a1.5 1.5 0 0 1 3 0V12M15 11.5a1.5 1.5 0 0 1 3 0V16a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-4-2L5 15.5a1.4 1.4 0 0 1 2.2-1.7L9 15.5"/></svg></i><img src="pics/recipe-smoke-from-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Smoke from the mouse</b><small>The place of the Pointer is where the smoke comes from.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/smoke"><a href="example-smoke.html" title="Smoke: light smoke that rises around two lime shapes, on deep green"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-smoke.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Smoke</b><small>Light smoke that rises around two lime shapes, on deep green</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a> <a href="wave.html">Wave 2D</a> <a href="wetpaint.html">Wet Paint</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2899">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="smoke.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

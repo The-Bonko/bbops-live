@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Points Begin, a points node · bbops live library</title>
+<meta name="description" content="The start of a block for points: points that remember where they are. It gives every point as its Points End left it one step ago, so the nodes between the…">
+<link rel="canonical" href="https://bbops.live/library/pointsbegin.html">
+<link rel="alternate" type="text/markdown" href="pointsbegin.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Points Begin, a points node">
+<meta property="og:description" content="The start of a block for points: points that remember where they are. It gives every point as its Points End left it one step ago, so the nodes between the…">
+<meta property="og:url" content="https://bbops.live/library/pointsbegin.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointsbegin.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a>, <a href="topic-dynamics.html">Dynamics</a></p>
+<h1>Points Begin</h1>
+<p class="lead">The start of a block for points: points that remember where they are. It gives every point as its Points End left it one step ago, so the nodes between the two (Point Force, Point Flow, Point Collide) change points that keep moving. A point is born from <code>source</code> (a Point Pattern, a Scatter, Points on Edge): on the first step, and again when its life is over. With <code>birth</code> on <code>rate</code> points come one after another, so many per second, and a point whose life is over waits for its turn. <code>mask</code> says where points may be born; <code>colour</code> gives a point the colour of a picture at the place where it is born, and it keeps that colour. Without its Points End it only passes the source on, and the node says so.</p>
+<figure class="live" data-graph="graphs/pointsbegin.json">
+  <img src="pics/pointsbegin.webp" alt="Trails of light: a recipe with Points Begin" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FTrails%20of%20light">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-trails-of-light.html">Trails of light</a>, the smallest graph with this node in it.</p>
+<p class="note">This is the Begin of a pair. Its End must be named on it: <code>"block": "&lt;id of the End&gt;"</code> beside its type, or it forgets everything at every step.</p>
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>source</b> <small>points</small><span>where points are born, and what they look like then</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where points may be born, read at the place of birth: 1 always, 0 never, in between a chance. Wire a Button or a Value into it to open and close the source</span></li><li><i class="w w-color" title="color wire"></i><b>colour</b> <small>color</small><span>a picture that colours each point at its birth, times the colour of the source; the point carries that colour along</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-number"><td><code>number</code></td><td><code>of its own</code></td><td><code>of its own</code> <code>as source</code></td><td>how many points the block holds: <code>of its own</code> is the slider <code>count</code>, and the points of the source are shared out over them. <code>as source</code> is one for every point of the source: each keeps its own place in the row, also when it is born again, and there are more or fewer when the source changes (the letters of a Text)</td></tr>
+<tr id="p-count"><td><code>count</code></td><td>4000</td><td>1 to 1048576</td><td>how many points the block holds (at most as many as <code>points</code> has room for)</td></tr>
+<tr id="p-points"><td><code>points</code></td><td><code>65536</code></td><td><code>65536</code> <code>262144</code> <code>1048576</code> <code>by target</code></td><td>how many points there is room for in the block. More costs memory and time also when <code>count</code> is lower; about a million is for a computer with a good graphics card. <code>by target</code> takes about a million on Desktop and Render and 65536 on Web, where <code>count</code> is then a twelfth (a Point Pattern can do the same with its <code>budget</code>). Changing it starts the block again</td></tr>
+</tbody></table>
+<h3>Birth</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-birth"><td><code>birth</code></td><td><code>all</code></td><td><code>all</code> <code>rate</code></td><td><code>all</code> keeps every point in use: born again as soon as its life is over. <code>rate</code> makes so many points per second, evenly one after another</td></tr>
+<tr id="p-rate"><td><code>rate</code></td><td>1000</td><td>0 to 200000</td><td>for <code>rate</code>: points per second. No more than <code>count</code> divided by <code>life</code> can come, so more points at once need a higher count. A mask makes it less <small>(only when {&quot;birth&quot;:[&quot;rate&quot;]})</small></td></tr>
+<tr id="p-life"><td><code>life</code></td><td>4</td><td>0 to 60</td><td>seconds a point lives before it is born again; 0 lives for ever</td></tr>
+<tr id="p-variation"><td><code>variation</code></td><td>0.5</td><td>0 to 1</td><td>how much shorter some points live: 0 gives all the same life</td></tr>
+<tr id="p-stagger"><td><code>stagger</code></td><td>1</td><td>0 to 1</td><td>how spread out the first births are: 0 starts all points at once, 1 spreads them over one life</td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>0</td><td>0 to 2000</td><td>how fast a point leaves, in pixels per second</td></tr>
+<tr id="p-leave"><td><code>leave</code></td><td><code>direction</code></td><td><code>direction</code> <code>normal</code></td><td>which way a point leaves: <code>direction</code> the way below, <code>normal</code> the way the point of the source faces (out of an edge or a sphere; a Point Normal makes one)</td></tr>
+<tr id="p-spread"><td><code>spread</code></td><td>0</td><td>0 to 180</td><td>for <code>normal</code>: how far the ways spread around it, in degrees: 0 is straight along it, 180 is any way <small>(only when {&quot;leave&quot;:[&quot;normal&quot;]})</small></td></tr>
+<tr id="p-direction"><td><code>direction</code></td><td>-90</td><td>-180 to 180</td><td>which way it leaves, in degrees: 0 is to the right, -90 is up</td></tr>
+<tr id="p-cone"><td><code>cone</code></td><td>360</td><td>0 to 360</td><td>how wide the directions spread, in degrees: 360 is all around</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed, other chances</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A floor that falls where you click"><a href="recipe-a-floor-that-falls-where-you-click.html" title="A floor that falls where you click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-floor-that-falls-where-you-click.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A floor that falls where you click</b><small>Every tile is a point in a Points block.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Trails of light"><a href="recipe-trails-of-light.html" title="Trails of light"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-trails-of-light.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Trails of light</b><small>Every point of a Points block draws the way it has come.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture that breaks into pieces"><a href="recipe-a-picture-that-breaks-into-pieces.html" title="A picture that breaks into pieces"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-picture-that-breaks-into-pieces.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A picture that breaks into pieces</b><small>Shards of a Cellular Noise blow away one after another and fly back.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Glass that breaks and falls"><a href="recipe-glass-that-breaks-and-falls.html" title="Glass that breaks and falls"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-glass-that-breaks-and-falls.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Glass that breaks and falls</b><small>A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/letgo"><a href="example-letgo.html" title="Points with memory: a picture that lets go"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-letgo.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Let go</b><small>A picture that lets go</small></a></li><li class="tile" style="--c:#08090B" data-id="example/crowd"><a href="example-crowd.html" title="Points with memory: a crowd that makes room"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-crowd.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Crowd</b><small>A crowd that makes room</small></a></li><li class="tile" style="--c:#08090B" data-id="example/kinetic"><a href="example-kinetic.html" title="Kinetic type: letters that let go and come back"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-kinetic.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Kinetic type</b><small>Letters that let go and come back</small></a></li><li class="tile" style="--c:#08090B" data-id="example/cloner"><a href="example-cloner.html" title="Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"><span class="pic"><i></i><img src="pics/example-cloner.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Cloner</b><small>A poster of shapes that opens on the beat, flies apart and stands tight again</small></a></li><li class="tile" style="--c:#08090B" data-id="example/trails"><a href="example-trails.html" title="Points that draw the way they have come, in ink"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-trails.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Trails</b><small>Points that draw the way they have come, in ink</small></a></li><li class="tile" style="--c:#08090B" data-id="example/ballpit"><a href="example-ballpit.html" title="Letters full of balls: they bump into each other"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-ballpit.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ball pit</b><small>They bump into each other</small></a></li><li class="tile" style="--c:#08090B" data-id="example/shatter"><a href="example-shatter.html" title="Cracks: break through a palette of glass"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-shatter.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shatter</b><small>Break through a palette of glass</small></a></li><li class="tile" style="--c:#08090B" data-id="example/shards"><a href="example-shards.html" title="A photo that cracks and falls in a heap of shards"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-shards.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shards</b><small>A photo that cracks and falls in a heap of shards</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a> <a href="pointcollide.html">Point Collide</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L3611">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointsbegin.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

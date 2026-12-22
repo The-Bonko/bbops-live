@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Trail, a points node · bbops live library</title>
+<meta name="description" content="Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as &quot;seconds&quot;.">
+<link rel="canonical" href="https://bbops.live/library/pointtrail.html">
+<link rel="alternate" type="text/markdown" href="pointtrail.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Trail, a points node">
+<meta property="og:description" content="Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as &quot;seconds&quot;.">
+<meta property="og:url" content="https://bbops.live/library/pointtrail.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointtrail.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-motion.html">Motion</a>, <a href="topic-particles.html">Particles</a>, <a href="topic-hair-and-lines.html">Hair and lines</a></p>
+<h1>Point Trail</h1>
+<p class="lead">Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as <code>seconds</code>. Show them with Render Lines; its <code>surface</code> into a Shade gives them light. It works on any points that move: out of a Points block, along a curve, or one that follows the mouse. It has a memory, so it starts at nothing and grows. Every point carries <code>path</code> (whose trail) and <code>along</code> (0 at the point itself, 1 at the end). For a picture that fades behind anything that moves there is Trail; for lines through a field without a memory there is Strands.</p>
+<figure class="live" data-graph="graphs/pointtrail.json">
+  <img src="pics/pointtrail.webp" alt="Trails of light: a recipe with Point Trail" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FTrails%20of%20light">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-trails-of-light.html">Trails of light</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points that leave a trail</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-seconds"><td><code>seconds</code></td><td>1</td><td>0.05 to 20</td><td>how long the trail is: the way a point went in this many seconds</td></tr>
+<tr id="p-points"><td><code>points</code></td><td><code>32</code></td><td><code>8</code> <code>16</code> <code>32</code> <code>64</code> <code>128</code></td><td>how many points a trail has: more are smoother in a sharp bend and cost as much more. All trails together have at most 1048576</td></tr>
+<tr id="p-fade"><td><code>fade</code></td><td>1</td><td>0 to 1</td><td>how much it fades towards its end: 0 not at all</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Trails of light"><a href="recipe-trails-of-light.html" title="Trails of light"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-trails-of-light.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Trails of light</b><small>Every point of a Points block draws the way it has come.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/trails"><a href="example-trails.html" title="Points that draw the way they have come, in ink"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-trails.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Trails</b><small>Points that draw the way they have come, in ink</small></a></li></ul>
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointtrail.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strands, a points node · bbops live library</title>
+<meta name="description" content="Grows a strand out of every point: a row of points that starts along the way the point faces and bends with a noise in space, a direction you wire in, and…">
+<link rel="canonical" href="https://bbops.live/library/strands.html">
+<link rel="alternate" type="text/markdown" href="strands.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Strands, a points node">
+<meta property="og:description" content="Grows a strand out of every point: a row of points that starts along the way the point faces and bends with a noise in space, a direction you wire in, and…">
+<meta property="og:url" content="https://bbops.live/library/strands.html">
+<meta property="og:image" content="https://bbops.live/library/pics/strands.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a>, <a href="topic-hair-and-lines.html">Hair and lines</a></p>
+<h1>Strands</h1>
+<p class="lead">Grows a strand out of every point: a row of points that starts along the way the point faces and bends with a noise in space, a direction you wire in, and gravity. Show it with Render Lines, which draws every strand as a line. <code>stiff</code> says how it takes them: 0 is a pure flow line that goes where the field goes, 1 is a wire that hardly bends, and hair is in between. Wire a volume into <code>volume</code> and the strands lie over it. It has no memory, so it can be scrubbed; for hair that swings put it in front of a Points block with a Hold Together. Every point carries <code>path</code> (which strand) and <code>along</code> (0 at the root, 1 at the tip) for a Point Style or a Ramp.</p>
+<figure class="live" data-graph="graphs/strands.json">
+  <img src="pics/strands.webp" alt="Lines that flow: a recipe with Strands" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FLines%20that%20flow">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-lines-that-flow.html">Lines that flow</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the roots: every point is a strand, with the colour of the point. A sphere or a Point Normal says which way they stand</span></li><li><i class="w w-vector" title="vector wire"></i><b>direction</b> <small>vector</small><span>a direction (x, y) per place that bends the strands, for example the <code>flow</code> of a Noise or one that points away from the mouse; scaled by <code>strength</code></span></li><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>a shape the strands stay out of: a Shape 3D, an Extrude. They lie over it</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>how long a strand is, read at its root: 1 is all of <code>length</code>, 0 is none</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-points"><td><code>points</code></td><td><code>16</code></td><td><code>8</code> <code>16</code> <code>32</code> <code>64</code></td><td>how many points a strand has: more bend finer and cost as much more. All strands together have at most 1048576</td></tr>
+<tr id="p-length"><td><code>length</code></td><td>160</td><td>0 to 4000</td><td>how long a strand is, in pixels</td></tr>
+<tr id="p-vary"><td><code>vary</code></td><td>0.3</td><td>0 to 1</td><td>how much shorter some strands are: 0 gives all the same length</td></tr>
+<tr id="p-grow"><td><code>grow</code></td><td>1</td><td>0 to 1</td><td>how much of a strand is there: 0 is nothing, 1 is all of it. Give it keys and they grow</td></tr>
+<tr id="p-stiff"><td><code>stiff</code></td><td>0.4</td><td>0 to 1</td><td>how well a strand keeps the way it came out: 0 goes where the field goes at once (flow lines), 1 hardly bends</td></tr>
+<tr id="p-droop"><td><code>droop</code></td><td>0.4</td><td>-4 to 4</td><td>how hard gravity bends it down; below 0 it rises</td></tr>
+<tr id="p-messy"><td><code>messy</code></td><td>0.1</td><td>0 to 1</td><td>how far every strand starts out of line, each its own way</td></tr>
+<tr id="p-strength"><td><code>strength</code></td><td>1</td><td>-10 to 10</td><td>for <code>direction</code>: how hard a direction of length 1 bends them</td></tr>
+<tr id="p-margin"><td><code>margin</code></td><td>0</td><td>-50 to 200</td><td>for <code>volume</code>: how far they stay from it, in pixels</td></tr>
+</tbody></table>
+<h3>Point</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-size"><td><code>size</code></td><td>1</td><td>0 to 100</td><td>how thick a strand is: the radius of its points, in pixels</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed, other lengths and another mess</td></tr>
+<tr id="p-web"><td><code>web</code></td><td>0</td><td>0 to 131072</td><td>how many strands there are at most on the Web target (a phone): a part of the roots then, spread evenly over all of them, and thicker. 0 is no limit</td></tr>
+</tbody></table>
+<h3>Noise</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-noise"><td><code>noise</code></td><td><code>curl</code></td><td><code>off</code> <code>curl</code> <code>turbulent</code> <code>vortex</code> <code>warped curl</code></td><td>a noise in space that bends them: <code>curl</code> swirls, <code>turbulent</code> draws them together into locks, <code>vortex</code> is separate eddies with calm between them, <code>warped curl</code> is folded streams</td></tr>
+<tr id="p-push"><td><code>push</code></td><td>0.6</td><td>0 to 10</td><td>how hard the noise bends them, against <code>strength</code> and <code>droop</code></td></tr>
+<tr id="p-nscale"><td><code>nscale</code></td><td>220</td><td>5 to 4000</td><td>the size of the swirls, in pixels</td></tr>
+<tr id="p-nspeed"><td><code>nspeed</code></td><td>0.3</td><td>0 to 5</td><td>how fast the pattern changes (0 stands still)</td></tr>
+<tr id="p-nlayers"><td><code>nlayers</code></td><td><code>2</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code> <code>5</code></td><td>how many layers of finer swirls are added, each half as large and half as strong; every layer costs as much again</td></tr>
+<tr id="p-nwarp"><td><code>nwarp</code></td><td>1</td><td>0 to 4</td><td>for <code>warped curl</code>: how far the streams are folded</td></tr>
+<tr id="p-nstretch"><td><code>nstretch</code></td><td>1</td><td>0.1 to 20</td><td>draws the pattern out along <code>angle</code>: 4 is four times as long</td></tr>
+<tr id="p-nangle"><td><code>nangle</code></td><td>0</td><td>-180 to 180</td><td>for <code>stretch</code>: which way, in degrees (0 is sideways, 90 is down)</td></tr>
+<tr id="p-nevolve"><td><code>nevolve</code></td><td><code>morph</code></td><td><code>morph</code> <code>flow</code></td><td>how it changes in time: <code>morph</code> becomes another pattern, <code>flow</code> turns its swirls where they are</td></tr>
+<tr id="p-nseed"><td><code>nseed</code></td><td>1</td><td>0 to 99</td><td>another seed is another pattern</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Lines that flow"><a href="recipe-lines-that-flow.html" title="Lines that flow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-lines-that-flow.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Lines that flow</b><small>Out of every point of a ball a line goes along with a noise in space, and a Shade lights…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/flowlines"><a href="example-flowlines.html" title="Threads that flow through a noise"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-flowlines.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Flow lines</b><small>Threads that flow through a noise</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="strands.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

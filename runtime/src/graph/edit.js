@@ -18,7 +18,7 @@
 // is named at each function; one that cannot be done gives null or false and leaves the graph as it was.
 // A level inside a node of the library is locked: to look at, until makeEditable().
 
-import { inferTypes, converts, PORT, portable, paramOf, sinkOf } from './types.js';
+import { inferTypes, converts, PORT, portable, paramOf, sinkOf, takesIt } from './types.js';
 import { SUM, asNode, driveOf, everyOf, inBeats, inSeconds, moveMotion, paramOfDrive, setDrive, shapeOf, sumNode } from './modulate.js';
 import { MOST_CHANNELS, NOT_A_NAME, channelsOf, conductorIn, freshChannels, freshDrive, newChannel, tempoAt, tempoOf } from './conductor.js';
 import { MOST_KEYS, limitsOf, trackOf } from './tracks.js';
@@ -26,6 +26,9 @@ import { DELAY_MOST, stepsOf } from './delay.js';
 import { meant } from './advice.js';
 import { MOST_STATES, STATE, STATE_BY, STATE_NAME, canState, differing, differs, glides, nearest } from './states.js';
 import { presetValues, presetable } from './presets.js';
+import { letGo } from './style.js';
+import { varyWrong } from './vary.js';
+import { shownComp } from './project.js';
 import { defOf, insideOf, ends, flatten, flatOut, levelAt, safeName, emptySubnet, target, PATH } from './subnet.js';
 
 export const PLUS = '+';        // the last port of a Subnet Input or Output: a wire there makes a new port
@@ -73,13 +76,13 @@ export function typesAt(at, flat = flatten(at.root, at.library)) {
     into(id, input) { const w = at.g.wires.find((x) => x.to[0] === id && x.to[1] === input); return w ? out(...w.from) : null; },
     wire(w) {
       const from = out(...w.from), to = wants(...w.to);
-      return { from, to, converts: from.type !== to.takes && converts(from.type, to.type), label: !!(to.label && from.label && to.label !== from.label) };
+      return { from, to, converts: !takesIt(to.takes, from.type) && converts(from.type, to.type), label: !!(to.label && from.label && to.label !== from.label) };
     },
   };
 }
 // Points, a camera, a light, a surface and curves only go into an input that asks for them, and such an input takes nothing else.
 // takes: a type that input takes besides (the Points of an Adjust node).
-export const fits = (a, b, takes) => (!!takes && a === takes) || !['points', 'camera', 'light', 'surface', 'cells', 'curves', 'volume', 'audio'].some((t) => (a === t) !== (b === t));
+export const fits = (a, b, takes) => takesIt(takes, a) || !['points', 'camera', 'light', 'surface', 'cells', 'curves', 'volume', 'audio'].some((t) => (a === t) !== (b === t));
 
 // ---------------------------------------------------------------- nodes
 // Can a node of this type be added here? An Output only at the top (there may be
@@ -91,7 +94,7 @@ export function addable(at, type) {
 // A new node; gives its id. params: what differs from how it starts, as an entry of the catalogue has it. From version 2 of its type on it remembers that version (see "version" in nodes.js).
 export function addNode(at, type, x = 0, y = 0, params = null) {
   const { g, root, library } = at, id = newId(g), d = library[type];
-  g.nodes[id] = { type, ...(d?.version > 1 ? { version: d.version } : null), x: Math.round(x), y: Math.round(y), params: { ...(d?.fresh || {}), ...structuredClone(params || {}) } };
+  g.nodes[id] = { type, ...(d?.version > 1 ? { version: d.version } : null), x: Math.round(x), y: Math.round(y), params: { ...structuredClone(d?.fresh || {}), ...structuredClone(params || {}) } };
   if (type === 'subnet') Object.assign(g.nodes[id], { title: 'Subnet', graph: emptySubnet() });
   if (type === 'conductor') Object.assign(g.nodes[id], { channels: freshChannels(), drives: { move: freshDrive() } });
   if (isCam(type) && root.camera === undefined) root.camera = pathOf(at, id); // the first camera is the one you look through
@@ -155,7 +158,7 @@ export function pasteNodes(at, copy, dx = 30, dy = 30) {
     if (n.block) { if (map[n.block]) n.block = map[n.block]; else delete n.block; }
     for (const d of Object.values(n.drives || {})) if (d.pick && map[d.pick[0]]) d.pick[0] = map[d.pick[0]];
   }
-  for (const w of copy.wires) if (map[w.from[0]] && map[w.to[0]]) g.wires.push({ from: [map[w.from[0]], w.from[1]], to: [map[w.to[0]], w.to[1]], ...(w.range ? { range: w.range } : {}), ...(w.add ? { add: true } : {}), ...(w.delay ? { delay: w.delay } : {}) });
+  for (const w of copy.wires) if (map[w.from[0]] && map[w.to[0]]) g.wires.push({ from: [map[w.from[0]], w.from[1]], to: [map[w.to[0]], w.to[1]], ...(w.range ? { range: w.range } : {}), ...(w.add ? { add: true } : {}), ...(w.delay ? { delay: w.delay } : {}), ...(w.draw ? { draw: w.draw } : {}) });
   return Object.values(map);
 }
 // The frames and notes of a copy; gives the new ids.
@@ -182,6 +185,8 @@ export function connect(at, from, to) {
     const t = inferTypes(g, library), a = t.out(from[0], from[1]).type, b = t.wants(to[0], to[1]);
     if (!fits(a, b.type, b.takes)) return false;
   }
+  // The states of a Text take a Blend Space and nothing else (states.js).
+  if (paramOf(def(at, to[0]), to[1])?.says === 'space' && !(g.nodes[from[0]]?.type === 'blendspace' && from[1] === STATE)) return false;
   // A wire from the "+" of the Input: a new input of the subnet, or (onto a
   // parameter) a new parameter of it, with the range and the value of that one.
   if (from[1] === PLUS) {
@@ -308,6 +313,7 @@ export function writeParam(t, v) {
     if (!(param in (node.was || {}))) (node.was ||= {})[param] = old ?? null; // null: it stood at its default
     mine[param] = v;
   }
+  if (node.style && JSON.stringify(params[param]) !== JSON.stringify(v)) letGo(node, param); // it followed a name of the style
   params[param] = v;
 }
 // Put a node on one of its presets (presets.js), by name; null is its defaults. It writes the sliders once, as setParam does.
@@ -902,7 +908,7 @@ export function promote(at, id, k) {
   }
   const keep = owner || g.nodes[iid], had = (keep.refs || []).find((r) => r.node === id && r.param === k);
   if (had) { keep.refs = keep.refs.filter((r) => r !== had); const { inn } = ends(g); if (inn) renamePanel(inn, had.name, null); }
-  else (keep.refs ||= []).push({ name: safeName(k, endNames(at), 'value'), node: id, param: k });
+  else (keep.refs ||= []).push({ name: safeName(k !== 'src' ? k : /^image/.test(p.file) ? 'photo' : /^video/.test(p.file) ? 'film' : k, endNames(at), 'value'), node: id, param: k });
   if (!keep.refs.length) delete keep.refs;
   return { wires: false };
 }
@@ -929,6 +935,7 @@ export function validate(root, library) {
         if (p?.choice && !p.choice.map(String).includes(String(v))) say(id, `${d.title}: "${k}" cannot be "${v}" (choose ${p.choice.join(', ')})`);
         else if (p && typeof p.v === 'number' && !p.choice && !Number.isFinite(+v)) say(id, `${d.title}: "${k}" has to be a number`);
       }
+      for (const [k, v] of Object.entries(n.vary || {})) { const no = n.type === 'comp' && k.startsWith('v_') && !shownComp(n) ? '' : varyWrong(v, k, d.params[k]); if (no) say(id, `${d.title}: ${no}`); }
       if (n.states) {
         const keep = canState(d), names = differing(n);
         if (n.states.length > MOST_STATES) say(id, `${d.title}: at most ${MOST_STATES} states`);
@@ -964,6 +971,7 @@ export function validate(root, library) {
       if (!da || !db) continue;
       if (!da.out.includes(w.from[1])) say(a, `${da.title} has no output "${w.from[1]}"${meant(w.from[1], da.out)}`);
       else if (!db.in.some((i) => i.name === w.to[1]) && !paramOf(db, w.to[1])) say(b, `${db.title} has no input "${w.to[1]}"${meant(w.to[1], [...db.in.map((i) => i.name), ...(w.to[1].startsWith(PORT) ? Object.keys(db.params).filter((k) => portable(db.params[k])).map((k) => PORT + k) : [])])}`);
+      else if (paramOf(db, w.to[1])?.says === 'space' && !(nodes[a].type === 'blendspace' && w.from[1] === STATE)) say(b, `${db.title}: only the "state" of a Blend Space goes into "state"`);
       else if (known(a) && !isEnd(nodes[b]) && !insideOf(nodes[b], library)) {
         const from = types.out(...w.from).type, { type: to, takes } = types.wants(...w.to);
         if (!fits(from, to, takes)) say(b, `${db.title}: "${w.to[1]}" ${to === 'any' ? 'does not take' : `asks for ${to}, not`} ${from}`);

@@ -9,9 +9,11 @@
 //                                                 usually follows it is on top, and comes wired to it
 //   drag from a port to a port                    wire; near a port that fits a dashed line shows where it
 //                                                 will click in (Ctrl: no magnet); drop on nothing to add a node there
+//   hold a wire over a node                       its sliders that take the wire show as inputs: let go on one
 //   drag a wire off an input                      unplug it
 //   drag a wire itself                            take the end nearest to the cursor to another port
 //   hold Y and drag across wires                  cut them
+//   W                                             the selected wire as a name at its input, or as a line again
 //   Shift+Y                                       swap two wires of the selected node: a goes to b, b to a
 //   shake a node while dragging it                shake it loose: its wires go, and
 //                                                 what came in is passed on to what it fed
@@ -76,18 +78,24 @@
 // JSON that a script or an agent uses too. This file adds the mouse, the keys, the selection and the drawing.
 // New editing logic goes there.
 
-import { migrate, converts, PORT, portable, paramOf, sinkOf } from '../runtime/src/graph/types.js';
+import { migrate, converts, PORT, portable, paramOf, sinkOf, takesIt } from '../runtime/src/graph/types.js';
 import * as edit from '../runtime/src/graph/edit.js';
 import { iconOf } from './icons.js';
 import { fmt, paint } from './inspect.js';
 import { alive } from './points.js';
+import { outName, outsOf } from '../runtime/src/graph/blendspace.js';
+import { outsOf as phaseOuts } from '../runtime/src/graph/phases.js';
+import { canMix, mixNode } from '../runtime/src/graph/spaceedit.js';
 import { after, before } from './follow.js';
 import { layout, placeChain, seen, usesSel, SEL } from '../runtime/src/graph/chain.js';
 import { catalogue, find } from '../runtime/src/graph/catalogue.js';
 import { trackOf } from '../runtime/src/graph/tracks.js';
-import { driveOf, isMuted } from '../runtime/src/graph/modulate.js';
+import { arrangeColumns } from '../runtime/src/graph/tidy.js';
+import { planWires, wirePath, wirePoints } from './cables.js';
+import { driveOf, isMuted, setMute } from '../runtime/src/graph/modulate.js';
 import { onClock } from '../runtime/src/graph/expr.js';
 import { defOf, insideOf, ends, flatten, flatOut, flatIds, levelAt, PATH, SEP } from '../runtime/src/graph/subnet.js';
+import { beyondOf } from '../runtime/src/graph/live.js';
 
 const { PLUS, isCam, isEnd, fits } = edit;
 const W = edit.NODE_WIDE, HEAD = 26, ROW = 20, PAD = 6, THUMB = 97, WAVE = 50;
@@ -99,7 +107,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const calm = () => matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export function createEditor(root, { library, onChange, onSelect, onDraw = () => {}, onWire = () => {}, onPath = () => {}, onPeek = () => {}, onWave = null, onLibrary = null, starts = () => [] }) {
+export function createEditor(root, { library, onChange, onSelect, onDraw = () => {}, onWire = () => {}, onPath = () => {}, onPeek = () => {}, onWave = null, onLibrary = null, onNew = () => {}, starts = () => [] }) {
   // Is a Camera displayed, with nothing else selected that a frame could go around?
   const cameraKey = () => edit.camShown(whole, library) && !picked.size && [...sel].every((id) => edit.isCam(graph.nodes[id]?.type));
   let whole = { nodes: {}, wires: [] }; // the whole graph
@@ -151,7 +159,9 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   const def = (id) => defOf(graph.nodes[id], library);
   // The inputs of a node: its own, then the parameters that are shown as a
   // port; on a Subnet Output a "+" that makes a new one.
-  const ins = (d, n) => {
+  // With a number in the hand (a wire), the node under it also shows the sliders that would take it: see offers.
+  const ins = (d, n, bare = false) => {
+    const more = !bare && drag?.wire?.open && graph.nodes[drag.wire.open] === n ? drag.wire.offers.map((k) => ({ name: PORT + k, param: k, type: 'value', offer: true, help: d.params[k]?.help || k })) : [];
     const ks = (Array.isArray(n?.ports) && !isEnd(n) ? n.ports : []).filter((k) => portable(d.params?.[k]));
     // Inputs that grow (Camera Blend, Math): the first few, and one more each time the last one shown is wired.
     let base = d.in;
@@ -161,7 +171,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       const hide = new Set(d.grow.names.slice(Math.max(d.grow.min, last + 2)));
       base = d.in.filter((i) => !hide.has(i.name));
     }
-    const list = ks.length ? [...base, ...ks.map((k) => ({ name: PORT + k, param: k, type: 'value', help: `drives the parameter "${k}"` + (d.params[k].help ? ': ' + d.params[k].help : '') + '\nOf a field it takes the number at the middle of the canvas.' }))] : base;
+    let list = ks.length ? [...base, ...ks.map((k) => ({ name: PORT + k, param: k, type: 'value', help: `drives the parameter "${k}"` + (d.params[k].help ? ': ' + d.params[k].help : '') + '\nOf a field it takes the number at the middle of the canvas.' }))] : base;
+    if (more.length) list = [...list, ...more];
     return n?.type === 'subout' && !locked ? [...list, { name: PLUS, type: 'any', plus: true, help: 'Drop a wire here: it becomes a new output of the subnet' }] : list;
   };
   // The outputs of a node; on a Subnet Input a "+" that makes a new one.
@@ -171,21 +182,84 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       const mine = (w) => graph.nodes[w.to[0]] === n, theirs = (w) => graph.nodes[w.from[0]] === n, wired = new Set(graph.wires.filter(mine).map((w) => w.to[1])), used = new Set(graph.wires.filter(theirs).map((w) => w.from[1]));
       return d.out.filter((o) => { const i = d.grow.outs.indexOf(o); return i < 0 || i < d.grow.min || wired.has(d.grow.names[i]) || used.has(o); });
     }
-    // (a Director: an "on" for every state it has; a Blend Space: a weight for every point)
+    // (a Phases: a value for each phase it has, besides its points)
+    if (n?.type === 'phases') { const used = new Set(graph.wires.filter((w) => graph.nodes[w.from[0]] === n).map((w) => w.from[1])), now = ['out', ...phaseOuts(n.params).map(([o]) => o)]; return d.out.filter((o) => now.includes(o) || used.has(o)); }
+    if (n?.type === 'blendspace') { const used = new Set(graph.wires.filter((w) => graph.nodes[w.from[0]] === n).map((w) => w.from[1])), now = outsOf(n.params).map(([o]) => o); return d.out.filter((o) => now.includes(o) || used.has(o)); }
+    // (a Director: an "on" for every state it has)
     if (d.perState && n) {
-      const from = d.perStateFrom || 'states', k = String(n.params?.[from] ?? d.params[from].v).split(from === 'states' ? ',' : /[\n;]/).filter((x) => x.replace(/#.*/, '').trim()).length, used = new Set(graph.wires.filter((w) => graph.nodes[w.from[0]] === n).map((w) => w.from[1]));
+      const k = String(n.params?.states ?? d.params.states.v).split(',').filter((x) => x.trim()).length, used = new Set(graph.wires.filter((w) => graph.nodes[w.from[0]] === n).map((w) => w.from[1]));
       return d.out.filter((o) => !o.startsWith(d.perState) || +o.slice(d.perState.length) < k || used.has(o));
     }
     return n?.type === 'subin' && !locked ? [...d.out, PLUS] : d.out;
   };
-  const rows = (d, n) => Math.max(ins(d, n).length, outs(d, n).length, 1);
+  const rows = (d, n, bare) => Math.max(ins(d, n, bare).length, outs(d, n).length, 1);
+  // The sliders of a node that a wire from this port could drive and that are no input yet, as the panel shows them now.
+  // The "state" of a Blend Space goes into the "state" of a node, which gets one that way.
+  const fromSpace = (port) => graph.nodes[port[0]]?.type === 'blendspace' && port[1] === 'state';
+  function offers(port, id) {
+    const n = graph.nodes[id], d = def(id), has = new Set(ins(d, n, true).map((i) => i.param));
+    if (fromSpace(port)) return (n.type === 'scenes' ? ['pick'] : canMix(here, port[0], id) ? ['state'] : []).filter((k) => !has.has(k));
+    if (isEnd(n) || (types || levelTypes()).out(...port)?.type !== 'value') return [];
+    const val = (k) => String(n.params?.[k] ?? d.params[k]?.v), all = (o) => !o || Object.entries(o).every(([k, vals]) => vals.includes(val(k)));
+    const into = (k) => graph.wires.some((w) => w.to[0] === id && w.to[1] === k), takes = (t) => takesIt(d.in[0]?.takes, t) && levelTypes().into(id, d.in[0].name)?.type === t;
+    return Object.entries(d.params).filter(([k, p]) => portable(p) && !has.has(k) && p.says !== 'space' && all(p.when) && all(p.show) && !(p.free && into(p.free)) && !(p.needs && ![].concat(p.needs).some(into))
+      && !(p.points && !takes('points')) && !(p.volume && !takes('volume')) && !(p.picture && takes('volume')) && !(p.placed && !n.params?.in) && !p.inlist && looks(id, k, p)).map(([k]) => k);
+  }
+  // Whose material does this Shade light? own: the nodes that give theirs, with every surface that comes in; plain: is there anything that takes the one of the Shade?
+  function looksOf(id) {
+    const into = (n, k) => graph.wires.find((w) => w.to[0] === n && w.to[1] === k && !w.mute)?.from[0], own = [];
+    let plain = ['source', 'depth', 'normal'].some((k) => into(id, k)), any = false;
+    for (const w of graph.wires) if (w.to[0] === id && /^surface\d?$/.test(w.to[1]) && !w.mute) {
+      let at = w.from[0];
+      const seen = new Set();
+      while (at && !seen.has(at) && (graph.nodes[at]?.type === 'null' || (graph.nodes[at]?.type === 'surface' && graph.nodes[at].bypass))) { seen.add(at); at = into(at, graph.nodes[at].type === 'null' ? 'source' : 'surface'); }
+      const n = graph.nodes[at];
+      any = true;
+      if (n && !n.bypass && (n.type === 'surface' || n.type === 'fluidsurface')) { if (!own.includes(at)) own.push(at); } else plain = true;
+    }
+    return { own, plain: plain || !any };
+  }
+  // Do rays show the shapes of "world" in a mirror, through glass or by bounced light? There they have the gloss, rough and fresnel of the Shade.
+  function inRays(id) {
+    const on = (n, k) => +graph.nodes[n]?.params?.[k] > 0 || !!graph.nodes[n]?.keys?.[k]?.length || graph.wires.some((w) => w.to[0] === n && (w.to[1] === PORT + k || w.to[1] === k + 'Map'));
+    return graph.wires.some((w) => w.to[0] === id && w.to[1] === 'world') && (on(id, 'reflections') || on(id, 'bounce') || looksOf(id).own.some((n) => graph.nodes[n].type === 'fluidsurface' || on(n, 'clear')));
+  }
+  // Does a parameter with "look" change anything here? (a Surface that says nothing of metal takes that of the Shade)
+  function looks(id, k, p) {
+    const n = graph.nodes[id];
+    return !p.look || n.ports?.includes(k) || !!n.keys?.[k]?.length || graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k) || (p.look === 'world' && inRays(id)) || (k === 'metal' && +n.params?.metal > 0) || looksOf(id).plain;
+  }
+  // Which node a wire in the hand is over. The one that is open stays open while the cursor is on it or just left of it.
+  function openUnder(w, cx, cy) {
+    const [x, y] = toWorld(cx, cy), inside = (id, left) => { const n = graph.nodes[id]; return n && def(id) && x > n.x - left / view.k && x < n.x + W && y > n.y && y < n.y + hOf(id); };
+    if (w.open && inside(w.open, 40)) return;
+    w.open = null; w.offers = [];
+    const id = w.fromOut && w.port[1] !== PLUS ? Object.keys(graph.nodes).reverse().find((k) => k !== w.port[0] && inside(k, 14)) : null;
+    if (!id || (!given(w.port) && reach(w.port[0], true).has(id))) return;
+    const list = offers(w.port, id);
+    if (list.length) { w.open = id; w.offers = list; edgePan(); }
+  }
+  // A long list can reach below the screen: with the wire held at the edge the view goes along.
+  let panning = 0, handAt = [0, 0];
+  function edgePan() {
+    if (panning) return;
+    const step = () => {
+      panning = 0;
+      const w = drag?.wire; if (!w?.open) return;
+      const r = root.getBoundingClientRect(), t = document.getElementById('t-tracks'), low = r.bottom - (t && !t.hidden ? t.offsetHeight : 0), n = graph.nodes[w.open];
+      const top = r.top + view.y + n.y * view.k, end = top + hOf(w.open) * view.k, dy = handAt[1] > low - 40 && end > low - 12 ? -7 : handAt[1] < r.top + 90 && top < r.top + 70 ? 7 : 0;
+      if (dy) { view.y += dy; w.to = toWorld(...handAt); w.aim = aim(drag, ...handAt); draw(); }
+      panning = requestAnimationFrame(step);
+    };
+    panning = requestAnimationFrame(step);
+  }
   const number = (d) => hub(d) || d.outs?.[d.out[0]]?.type === 'value'; // gives one number: nothing to draw
-  const moved = new Set(['modulate', 'keys', 'lfo', 'wander', 'envelope', 'band', 'audioin', 'audiohub', 'onset', 'beat', 'sections'].map((k) => library[k]).filter(Boolean));
+  const moved = new Set(['modulate', 'keys', 'lfo', 'wander', 'envelope', 'band', 'audioin', 'audiohub', 'onset', 'beat', 'sections', 'notes', 'blendspace'].map((k) => library[k]).filter(Boolean));
   const hub = (d) => d?.inside === 'conductor'; // a Conductor: a curve for every channel, beside its output
   const waves = (d) => !!onWave && (moved.has(d) || hub(d)); // one number, but how it moves can be drawn (onWave)
   const drawable = (d) => !d.sink && (!number(d) || waves(d));
   const tall = (d, n) => showThumbs && !n?.fold && drawable(d); // shows its picture
-  const body = (d, n) => (tall(d, n) ? Math.max(rows(d, n) * ROW + PAD * 2, hub(d) ? 0 : waves(d) && d !== library.modulate ? WAVE : THUMB) : rows(d, n) * ROW + PAD * 2);
+  const body = (d, n, bare) => (tall(d, n) ? Math.max(rows(d, n, bare) * ROW + PAD * 2, hub(d) ? 0 : waves(d) && d !== library.modulate && d !== library.blendspace ? WAVE : THUMB) : rows(d, n, bare) * ROW + PAD * 2);
   const height = (d, n) => HEAD + body(d, n);
   const hOf = (id) => height(def(id), graph.nodes[id]);
   const tallOf = (id) => (def(id) ? hOf(id) : 40);
@@ -193,8 +267,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   const inAt = (id, name) => { const n = graph.nodes[id], i = Math.max(0, ins(def(id), n).findIndex((p) => p.name === name)); return [n.x, portY(n, i)]; };
   const outAt = (id, name) => { const n = graph.nodes[id], i = Math.max(0, outs(def(id), n).indexOf(name)); return [n.x + W, portY(n, i)]; };
   const toWorld = (cx, cy) => { const r = root.getBoundingClientRect(); return [(cx - r.left - view.x) / view.k, (cy - r.top - view.y) / view.k]; };
-  const bend = (a, b) => Math.max(30, Math.abs(b[0] - a[0]) / 2);
-  const curve = (a, b) => { const d = bend(a, b); return `M${a[0]} ${a[1]}C${a[0] + d} ${a[1]} ${b[0] - d} ${b[1]} ${b[0]} ${b[1]}`; };
+  let quiet = true, corner = false, plan = { names: new Set(), cables: [] }; // how the wires are drawn (cables.js)
+  const drawn = () => ({ quiet, ends: (w) => (def(w.from[0]) && def(w.to[0]) ? [outAt(...w.from), inAt(...w.to)] : null),
+    knob: (w) => { const n = graph.nodes[w.from[0]]; return n.type === 'subin' && (w.to[1].startsWith(PORT) || !!n.knobs?.some((k) => k.name === w.from[1])); } });
+  const curve = (a, b) => wirePath(a, b, corner);
   const changed = (rebuild) => { edit.adoptCamera(here); draw(); onChange({ rebuild }); };
   // The one node that is selected from here on, after an edit.
   const pickOnly = (id) => { sel.clear(); sel.add(id); selWire = null; onSelect(id); };
@@ -212,6 +288,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   const shown = () => viewHere() || (viewLost() ? sinkId() : undefined);
   const holdsView = (id) => !!whole.view && !viewLost() && String(whole.view).startsWith(full(id) + PATH);
   const opens = (id) => graph.nodes[id]?.type !== 'conductor' && !!insideOf(graph.nodes[id], library); // (inside a Conductor are only its wires)
+  const sizeOf = (id) => Object.keys(insideOf(graph.nodes[id], library)?.nodes || {}).length;
   const through = (id) => edit.firstWire(here, id); // what a bypassed node passes on
 
   // The Block End of a Block Begin, when it has one.
@@ -251,7 +328,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // The project's camera is looked through by every live Render Points that has no camera wired in.
     // A shown node of points or a volume gets a reader of the moment (compile.js), and that looks through the project camera.
     const shownKind = flat.view && fdef(flat.view) && !fdef(flat.view).sink ? fdef(flat.view).outs?.[flat.viewOut && fdef(flat.view).outs[flat.viewOut] ? flat.viewOut : fdef(flat.view).out[0]]?.type : '';
-    if (flat.camera && flat.nodes[flat.camera] && (shownKind === 'points' || shownKind === 'volume' || [...live].some((id) => ['renderpoints', 'renderlines', 'volumesurface', 'volumerender'].includes(flat.nodes[id].type) && !flat.wires.some((w) => w.to[0] === id && w.to[1] === 'camera')))) walk(flat.camera);
+    if (flat.camera && flat.nodes[flat.camera] && (shownKind === 'points' || shownKind === 'volume' || [...live].some((id) => ['renderpoints', 'renderlines', 'rendersheet', 'volumesurface', 'volumerender'].includes(flat.nodes[id].type) && !flat.wires.some((w) => w.to[0] === id && w.to[1] === 'camera')))) walk(flat.camera);
     // A node that tells the page something (Event Out) is read by nothing, and still does its work.
     for (const id of Object.keys(flat.nodes)) if (fdef(id)?.event && !flat.nodes[id].bypass) walk(id);
     const memo = new Map();
@@ -264,7 +341,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       if (n.bypass && !d.sink) { const w = first(id); m = !!w && moves(w.from[0], at); }
       else {
         const ticks = n.type === 'math' && n.params?.op === 'expression' && onClock(n.params.expr); // it reads the clock
-        const still = n.type === 'noise' && +(n.params?.speed ?? d.params.speed?.v) === 0 && !+n.params?.driftX && !+n.params?.driftY || typeof d.moves === 'string' && !+n.params?.[d.moves];
+        const still = n.type === 'noise' && +(n.params?.speed ?? d.params.speed?.v) === 0 && !+n.params?.driftX && !+n.params?.driftY || (typeof d.moves === 'string' || Array.isArray(d.moves)) && [].concat(d.moves).every((k) => !+n.params?.[k]);
         m = (d.moves && !still) || ticks || Object.keys(n.keys || {}).some((k) => n.keys[k].length > 1) || flat.wires.some((w) => w.to[0] === id && moves(w.from[0], at));
       }
       at.delete(id);
@@ -319,7 +396,22 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     return { ...kind, title: 'Animated\n' + lines.join('\n') };
   }
   // In the head of the node: an orange diamond for keys and a green ~ for a Drive, the marks their sliders have.
-  const movedMarks = (id) => { const a = animated(graph, id); return ['keys', 'drive'].filter((q) => a?.[q]).map((q) => el('i', { className: 'moved ' + (q === 'keys' ? 'bykeys' : 'bydrive') + (a[q] === 'on' ? '' : ' asleep'), textContent: q === 'keys' ? '' : '~', title: a.title })); };
+  // A click on a mark puts the keys or Drives of the node's own sliders to sleep at once, and a second click wakes them:
+  // so you see what the node does without them. (What only comes through a wire, or moves inside a subnet, stays.)
+  const ownMoved = (n, q) => (q === 'keys' ? Object.keys(n.keys || {}).filter((k) => trackOf(n, k)) : Object.keys(n.drives || {}).filter((k) => driveOf(n, k)));
+  const movedMarks = (id) => {
+    const a = animated(graph, id), n = graph.nodes[id];
+    return ['keys', 'drive'].filter((q) => a?.[q]).map((q) => {
+      const own = locked ? [] : ownMoved(n, q), on = own.some((k) => !isMuted(n, k)), what = q === 'keys' ? 'keys' : 'Drive';
+      const mark = el('i', { className: 'moved ' + (q === 'keys' ? 'bykeys' : 'bydrive') + ((own.length ? on : a[q] === 'on') ? '' : ' asleep') + (own.length ? ' tap' : ''), textContent: q === 'keys' ? '' : '~',
+        title: a.title + (own.length ? `\n\nClick: ${on ? `switch the ${what} off, to see the node without ${q === 'keys' ? 'them' : 'it'}` : `switch the ${what} on again`}` : '') });
+      if (!own.length) return mark;
+      mark.dataset.mark = q; mark.dataset.id = id;
+      mark.onpointerdown = (e) => e.stopPropagation(); // not a drag of the node
+      mark.onclick = (e) => { e.stopPropagation(); for (const k of own) setMute(n, k, on); changed(true); };
+      return mark;
+    });
+  };
   const levelTypes = () => edit.typesAt(here, flat); // the type of every wire of this level
   // The node of the flat graph whose picture stands for a node of this level:
   // of a subnet its first output, of an end node its first port.
@@ -387,6 +479,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     root.classList.toggle('locked', locked);
     const on = shown(), aimed = (id, side, name) => { const a = drag?.wire?.aim; return a && a.id === id && a.side === side && a.name === name ? ' aim' : ''; };
     for (const id of pictures.keys()) if (!graph.nodes[id]) pictures.delete(id);
+    const beyondTotal = beyondCount();
     layer.replaceChildren(...Object.entries(graph.nodes).map(([id, n]) => {
       const d = defOf(n, library);
       if (!d) return el('div', { className: 'node unknown' + wrongClass(id), textContent: n.type, title: 'This studio does not know a node of this type', style: `left:${n.x}px;top:${n.y}px` });
@@ -396,15 +489,15 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       const inp = ins(d, n);
       inp.forEach((p, i) => {
         // An input that takes what comes has the colour of what is wired in.
-        const t = !types ? '' : p.type !== 'any' && !(p.takes && types.into(id, p.name)?.type === p.takes) ? p.type : types.into(id, p.name)?.type || 'any';
-        ports.append(el('div', { className: `port in t-${t}` + (p.param ? ' param' : '') + (p.plus ? ' plus' : '') + (used.has(p.name) ? ' wired' : '') + aimed(id, 'in', p.name), title: (p.help || p.name) + (types ? `\n${p.type === 'any' ? 'takes any type' : 'asks for ' + p.type}${p.takes ? ', or ' + p.takes : ''}${p.label ? ' (' + p.label + ')' : ''}` : ''), style: `top:${PAD + i * ROW}px` },
+        const t = !types ? '' : p.type !== 'any' && !(p.takes && takesIt(p.takes, types.into(id, p.name)?.type)) ? p.type : types.into(id, p.name)?.type || 'any';
+        ports.append(el('div', { className: `port in t-${t}` + (p.param ? ' param' : '') + (p.plus ? ' plus' : '') + (p.offer ? ' offer' : '') + (used.has(p.name) ? ' wired' : '') + aimed(id, 'in', p.name), title: (p.help || p.name) + (types ? `\n${p.type === 'any' ? 'takes any type' : 'asks for ' + p.type}${p.takes ? ', or ' + [].concat(p.takes).join(' or ') : ''}${p.label ? ' (' + p.label + ')' : ''}` : ''), style: `top:${PAD + i * ROW}px` },
           el('i', { className: 'dot' }), el('span', { textContent: (p.param && d.params[p.param]?.label) || p.param || p.name })));
       });
       const outp = outs(d, n);
       outp.forEach((name, i) => {
         if (name === PLUS) { ports.append(el('div', { className: 'port out plus t-any', title: 'Drag a wire from here to an input: it becomes a new input of the subnet.\nDrag it onto a slider: that parameter shows on the subnet.', style: `top:${PAD + i * ROW}px` }, el('span', { textContent: name }), el('i', { className: 'dot' }))); return; }
         const t = types?.out(id, name), knob = n.type === 'subin' && n.knobs?.some((k) => k.name === name);
-        ports.append(el('div', { className: `port out t-${t?.type || ''}` + (knob ? ' param' : '') + aimed(id, 'out', name) + (on === id && d.out.length > 1 && (whole.viewOut || d.out[0]) === name ? ' shown' : ''), style: `top:${PAD + i * ROW}px` }, el('span', { textContent: name }), el('i', { className: 'dot' })));
+        ports.append(el('div', { className: `port out t-${t?.type || ''}` + (knob ? ' param' : '') + aimed(id, 'out', name) + (on === id && d.out.length > 1 && (whole.viewOut || d.out[0]) === name ? ' shown' : ''), style: `top:${PAD + i * ROW}px` }, el('span', { textContent: outName(n, name) }), el('i', { className: 'dot' })));
       });
       [...ports.children].forEach((p, i) => { p.dataset.node = id; p.dataset.port = i < inp.length ? inp[i].name : outp[i - inp.length]; });
       const flag = (kind, title) => { const f = el('button', { type: 'button', className: 'flag ' + kind, title }); f.dataset.flag = kind; f.dataset.id = id; return f; };
@@ -412,39 +505,63 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         d.sink || end ? '' : flag('bypass', 'Bypass: pass the first input on unchanged (Q)'),
         el('span', { className: 'title' }, ...(iconOf(n.type) ? [el('b', { className: 'ic', innerHTML: iconOf(n.type) })] : []), d.title),
         d.group === 'Volume' || d.title === 'Camera' || /\b3D$/.test(d.title) ? el('i', { className: 'world3d', textContent: '3D', title: 'Works in 3D space' }) : '',
-        net ? flag('dive', 'Dive in: show what is inside this node (Enter or I)') : '',
+        net ? Object.assign(flag('dive', `Dive in: ${sizeOf(id)} nodes are inside (Enter or I, or a double click)`), { textContent: `${sizeOf(id)}${far ? ' nodes' : ''} ▸` }) : '',
         wrongHere.has(id) ? el('span', { className: 'bad', textContent: '!', title: wrongHere.get(id).map((w) => w.message).join('\n') }) : '',
         load && load.share[id] >= 0.02 ? el('span', { className: 'load', title: load.card ? 'What it takes on the video card per picture' : 'A guess of its share of the work per frame', textContent: load.card ? (load.share[id] * load.card).toFixed(2) + ' ms' : Math.round(load.share[id] * 100) + '%' }) : '',
         ...movedMarks(id),
-        n.params?.in && d.params.in?.blocks ? el('i', { className: 'inblock', textContent: 'in ' + n.params.in, title: 'It stands in the block "' + n.params.in + '" of a Layout' }) : '',
+        d.params.in?.blocks && !locked && (n.params?.in || (sel.has(id) && Object.values(graph.nodes).some((q) => q.type === 'layout'))) ? el('i', { className: 'inblock' + (n.params?.in ? '' : ' none'), textContent: n.params?.in ? 'in ' + n.params.in : 'to a mask', title: (n.params?.in ? 'It stands in the mask "' + n.params.in + '" of a Layout. ' : '') + 'Drag this onto a mask in the picture: in the middle it fills the mask, near a corner it becomes a detail there' }) : '',
         d.state ? el('i', { className: 'mem', title: 'Has memory: it updates every step' }) : '',
+        d.sink && beyondTotal ? Object.assign(el('button', { type: 'button', className: 'beyondcount', textContent: `\u25F7 ${beyondTotal}`, title: `${beyondTotal} node${beyondTotal > 1 ? 's go' : ' goes'} past realtime: render only. Click to show ${beyondTotal > 1 ? 'them' : 'it'}` }), { onpointerdown: (e) => { e.stopPropagation(); }, onclick: (e) => { e.stopPropagation(); frameBeyond(); } }) : '',
         showThumbs && drawable(d) ? flag('fold', n.fold ? 'Show the picture (T)' : 'Fold the picture away (T)') : '',
         flag('display', 'Display: show this node on the canvas (R)'));
-      const inner = el('div', { className: 'body', style: `height:${body(d, n)}px` });
-      if (tall(d, n)) inner.append(waves(d) ? onWave(picture(id), id, n, prefix + id, [W, body(d, n)]) : picture(id));
+      const inner = el('div', { className: 'body', style: `height:${body(d, n)}px;--pic:${body(d, n, true)}px` });
+      if (tall(d, n)) inner.append(waves(d) ? onWave(picture(id), id, n, prefix + id, [W, body(d, n, true)]) : picture(id));
       inner.append(ports);
       const node = el('div', {
         className: `node g-${d.group.toLowerCase()}${sel.has(id) ? ' sel' : ''}${on === id ? ' shown' : ''}${whole.camera && whole.camera === full(id) ? ' through' : ''}${n.bypass && !d.sink ? ' bypassed' : ''}${net ? ' net' : ''}${end ? ' end' : ''}${holdsView(id) ? ' viewin' : ''}` +
-          `${idle.has(id) ? ' idle' : ''}${moving.has(id) && !idle.has(id) ? ' moving' : ''}${tall(d, n) ? ' pictured' : ''}${pictured.has(id) ? '' : ' blank'}${n.fold ? ' folded' : ''}${wrongClass(id)}${load && load.share[id] > 0 ? ' heated' : ''}`,
-        style: `left:${n.x}px;top:${n.y}px;width:${W}px;height:${height(d, n)}px;--name:${far ? nameSize(d.title, height(d, n)) : Math.min(16, Math.max(13, 10.4 / view.k)).toFixed(1)}px` + (load && load.share[id] > 0 ? `;--heat:${(load.share[id] / load.max).toFixed(3)}` : ''),
+          `${drag?.wire?.open === id ? ' offering' : ''}${idle.has(id) ? ' idle' : ''}${moving.has(id) && !idle.has(id) ? ' moving' : ''}${tall(d, n) ? ' pictured' : ''}${pictured.has(id) ? '' : ' blank'}${n.fold ? ' folded' : ''}${wrongClass(id)}${load && load.share[id] > 0 ? ' heated' : ''}`,
+        style: `left:${n.x}px;top:${n.y}px;width:${W}px;height:${height(d, n)}px;--name:${far ? nameSize(d.title, height(d, n) * (net ? 0.66 : 1)) : Math.min(16, Math.max(13, 10.4 / view.k)).toFixed(1)}px` + (load && load.share[id] > 0 ? `;--heat:${(load.share[id] / load.max).toFixed(3)}` : ''),
       }, head, inner);
       head.title = d.help + (holdsView(id) ? '\nThe display flag is on a node inside.' : '');
+      if (beyondNode(n)) {
+        node.classList.add('beyond');
+        const why = beyondWhy(n);
+        node.append(el('i', { className: 'clock', textContent: '\u25F7', title: `Render only: past realtime${why ? ' (' + why + ')' : ', inside'}. The studio plays it at the live bound on target Render, a render works it out in full` }));
+      }
       node.dataset.id = id;
       return node;
     }));
+    plan = planWires(graph.wires, { ...drawn(), open: (w) => w === graph.wires[selWire] || w === drag?.grab });
+    const cabled = new Set(plan.cables.flatMap((c) => c.wires)), flowing = new Set(), tags = []; // (the names after all lines, so no line runs through one)
     const paths = frames().concat(graph.wires.map((w, i) => {
       if (!def(w.from[0]) || !def(w.to[0])) return '';
-      const d = curve(outAt(...w.from), inAt(...w.to));
+      const start = outAt(...w.from), end = inAt(...w.to), d = curve(start, end), named = plan.names.has(i), how = named ? ' named' : cabled.has(i) ? ' cabled' : '';
       // A wire is dead when its target is idle, or bypassed and this is not its first input.
       const t = graph.nodes[w.to[0]];
       const dead = idle.has(w.to[0]) || (t.bypass && !def(w.to[0]).sink && through(w.to[0]) !== w);
       const flows = !dead && !w.mute && moving.has(w.from[0]);
-      const info = types?.wire(w), end = inAt(...w.to);
-      return `<path class="hit" data-wire="${i}" d="${d}"/><path class="wire t-${info?.from.type || ''}${selWire === i ? ' sel' : ''}${dead ? ' idle' : ''}${w.mute ? ' muted' : ''}${drag?.over === i ? ' drop' : ''}" data-w="${i}" d="${d}"/>` +
-        (flows ? `<path class="flow" data-w="${i}" d="${d}"/>` : '') +
+      if (flows) flowing.add(i);
+      const info = types?.wire(w), kind = `t-${info?.from.type || ''}${dead ? ' idle' : ''}${w.mute ? ' muted' : ''}`;
+      return (named ? '' : `<path class="hit${how}" data-wire="${i}" d="${d}"/>`) + `<path class="wire ${kind}${how}${selWire === i ? ' sel' : ''}${drag?.over === i ? ' drop' : ''}" data-w="${i}" d="${d}"/>` +
+        (flows && !how ? `<path class="flow" data-w="${i}" d="${d}"/>` : '') + (named && tags.push(nameTag(w, i, end, kind, info?.converts, far)) ? '' : '') +
         // Converted on the way in: a mark in the colour of what it becomes.
         (info?.converts ? `<rect class="mark t-${info.to.type}" data-mark="${i}" x="${end[0] - 19}" y="${end[1] - 4.5}" width="9" height="9" rx="2" transform="rotate(45 ${end[0] - 14.5} ${end[1]})"><title>Converted from ${info.from.type} to ${info.to.type}: ${conversion(info.from.type, info.to.type)}. Click to make it a Convert node.</title></rect>` : '');
     }));
+    // Wires between the same two nodes: one thick line with how many there are, that opens out at both ends.
+    for (const c of plan.cables) {
+      const of = c.wires.map((i) => graph.wires[i]), kinds = new Set(of.map((w) => types?.wire(w)?.from.type || '')), d = curve(c.a, c.b), kind = kinds.size === 1 ? 't-' + [...kinds][0] : 't-any';
+      const dead = of.every((w) => idle.has(w.to[0])) ? ' idle' : '';
+      paths.push(`<g class="cable" data-cable="${c.wires.join(',')}"><path class="hit" data-wire="${c.wires[0]}" d="${d}"/>` +
+        of.map((w) => { const p = outAt(...w.from), q = inAt(...w.to), k = `wire t-${types?.wire(w)?.from.type || ''}${dead}`; return `<path class="${k}" d="M${p[0]} ${p[1]}L${c.a[0]} ${c.a[1]}M${c.b[0]} ${c.b[1]}L${q[0]} ${q[1]}"/>`; }).join('') +
+        `<path class="wire trunk ${kind}${dead}" d="${d}"/>` + (c.wires.some((i) => flowing.has(i)) ? `<path class="flow" d="${d}"/>` : '') +
+        `<circle class="count ${kind}" cx="${c.b[0]}" cy="${c.b[1]}" r="8"/><text class="count" x="${c.b[0]}" y="${c.b[1] + 3.5}">${c.wires.length}</text><title>${of.length} wires: ${of.map((w) => escapeXml(w.from[1])).join(', ')}. Click to open them</title></g>`);
+    }
+    paths.push(...tags);
+    // On the wire that is selected: draw it as a name, or as a line again.
+    if (selWire != null && !locked && !far && !drag && graph.wires[selWire] && def(graph.wires[selWire].from[0]) && def(graph.wires[selWire].to[0])) {
+      const w = graph.wires[selWire], pts = along(outAt(...w.from), inAt(...w.to)), [x, y] = pts[pts.length >> 1], asName = isName(w);
+      paths.push(`<g class="wireopt" data-look="1"><rect x="${x - 38}" y="${y - 11}" width="76" height="22" rx="11"/><text x="${x}" y="${y + 4}">${asName ? 'keep the line' : 'as a name'}</text><title>${asName ? 'Always draw this wire as a line (W)' : 'Draw this wire as a name at its input (W). It stays the same wire'}</title></g>`);
+    }
     if (drag?.wire) {
       const { at, to, fromOut, aim: a } = drag.wire;
       paths.push(`<path class="wire new" d="${fromOut ? curve(at, to) : curve(to, at)}"/>`);
@@ -457,6 +574,26 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     root.classList.toggle('flowing', playing);
     onDraw();
     reportWire();
+  }
+
+  // A wire as a name: where it comes from, beside its input. A click takes the wire, as a click on its line does.
+  const escapeXml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function nameTag(w, i, [x, y], kind, converts, far) {
+    const from = def(w.from[0]), inner = graph.nodes[w.from[0]].type === 'subin', out = outName(graph.nodes[w.from[0]], w.from[1]);
+    const whole = inner ? out : from.title + (from.out.length > 1 ? ' ' + out : ''), text = whole.length > 16 ? whole.slice(0, 15) + '…' : whole;
+    const wide = far ? 14 : Math.round(text.length * 5.9 + 14), right = x - (converts ? 24 : 8);
+    return `<g class="tag ${kind}" data-tag="${i}"><path class="stub" d="M${right} ${y}L${x} ${y}"/><rect class="hit" data-wire="${i}" x="${right - wide}" y="${y - (far ? 5 : 8)}" width="${wide}" height="${far ? 10 : 16}" rx="${far ? 5 : 8}"/>` +
+      (far ? '' : `<text x="${right - wide / 2}" y="${y + 3.7}">${escapeXml(text)}</text>`) + `<title>${escapeXml(whole)}. The wire shows when you point at the node, or click here</title></g>`;
+  }
+  // Would this wire be a name when it was not the selected one?
+  const isName = (w) => planWires(graph.wires, drawn()).names.has(graph.wires.indexOf(w));
+  function flipLook() {
+    const w = graph.wires[selWire];
+    if (!w || locked) return;
+    const next = isName(w) ? 'line' : 'name';
+    delete w.draw;
+    if ((next === 'name') !== isName(w)) w.draw = next; // (what it would be by itself needs no word)
+    selWire = null; onSelect(null); changed(false);
   }
 
   // The wire that is selected is the one the studio inspects: say so when it
@@ -583,7 +720,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   function cost(a, b) {
     if (!a?.type || !b?.type) return 5;
     if (!fits(a.type, b.type, b.takes)) return undefined;
-    if (a.type === b.takes) return 4;
+    if (takesIt(b.takes, a.type)) return 4;
     return (b.type === 'any' ? 4 : converts(a.type, b.type) ? 30 : a.type !== b.type ? 6 : 0) + (a.label && b.label && a.label !== b.label ? 12 : 0);
   }
   // Every node that the node reads (up), or that reads it: a wire to one of those would make a loop.
@@ -601,17 +738,25 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   function aim(d, cx, cy) {
     const w = d.wire, [x, y] = toWorld(cx, cy), me = w.port[0], side = w.fromOut ? 'in' : 'out';
     const loop = w.fromOut && given(w.port) ? new Set() : reach(me, w.fromOut), mine = w.port[1] === PLUS || !types ? null : w.fromOut ? types.out(...w.port) : types.wants(...w.port);
-    const wired = new Set(graph.wires.map((v) => v.to.join(' ')));
+    const wired = new Set(graph.wires.map((v) => v.to.join(' '))), space = w.fromOut && fromSpace(w.port);
     let best = null, least = Infinity;
     for (const [id, n] of Object.entries(graph.nodes)) {
       const nd = def(id);
-      if (!nd || id === me) continue;
+      if (!nd || id === me || (w.open && w.open !== id)) continue; // (an open node lies over what is under it)
       const over = x > n.x && x < n.x + W && y > n.y && y < n.y + hOf(id);
-      const list = w.fromOut ? ins(nd, n).map((p) => [p.name, p.param]) : outs(nd, n).map((name) => [name]);
-      list.forEach(([name, param], i) => {
+      const list = w.fromOut ? ins(nd, n).map((p) => [p.name, p.param, p.offer]) : outs(nd, n).map((name) => [name]);
+      list.forEach(([name, param, offer], i) => {
         if (name === PLUS && w.port[1] === PLUS) return;
         const at = w.fromOut ? inAt(id, name) : outAt(id, name), dx = (at[0] - x) * view.k, dy = (at[1] - y) * view.k;
         const on = Math.hypot(dx, dy) < 12 || (over && Math.abs(at[1] - y) < ROW / 2 && (w.fromOut ? x < n.x + W / 2 : x > n.x + W / 2));
+        // What is only offered counts on its own line, so letting go anywhere else on the node does what it always did. The
+        // "state" of a Blend Space has one place to go, wherever on the node you are.
+        if (offer) {
+          if (!space && !(Math.abs(at[1] - y) < ROW / 2 && x > n.x - 40 / view.k && x < n.x + W)) return;
+          const score = Math.hypot(dx, dy) - 500; if (score < least) { least = score; best = { id, name, at, side }; }
+          return;
+        }
+        if (space && !on && param !== 'state' && param !== 'pick') return;
         const far = over ? Math.min(Math.hypot(dx, dy), Math.abs(dy) * 0.5) : Math.hypot(dx, dy);
         const was = d.was && d.was[0] === id && d.was[1] === name; // a wire that is pulled off must be able to leave
         if (!on && (far > Math.min(MAGNET, 200 * view.k) * (was ? 0.25 : d.unplugged ? 0.6 : 1) || loop.has(id))) return;
@@ -724,54 +869,49 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (locked || !d?.in.length || !d.out.length || graph.wires.some((w) => w.from[0] === id || w.to[0] === id)) return null;
     let best = null, near = 14 / view.k;
     graph.wires.forEach((w, i) => {
-      if (!def(w.from[0]) || !def(w.to[0])) return;
+      if (!def(w.from[0]) || !def(w.to[0]) || plan.names.has(i)) return;
       for (const q of along(outAt(...w.from), inAt(...w.to))) { const far = Math.hypot(q[0] - at[0], q[1] - at[1]); if (far < near) { near = far; best = i; } }
     });
     return best;
   }
-  function fit() {
-    const all = bounds();
+  // Past realtime (runtime/src/graph/live.js): a node whose parameters go past their "live" bound, or a subnet with one inside.
+  const beyondNode = (n, depth = 0) => {
+    const d = defOf(n, library);
+    if (!d || depth > 8) return false;
+    if (beyondOf(n, d).length) return true;
+    const g = insideOf(n, library);
+    return !!g && Object.values(g.nodes || {}).some((q) => beyondNode(q, depth + 1));
+  };
+  const beyondWhy = (n) => { const d = defOf(n, library); return beyondOf(n, d).map(([k, v, to]) => `${d.params[k].label || k} ${v} (live shows ${to})`).join(', '); };
+  // How many nodes of the whole graph are past it, at every level.
+  const beyondCount = (g = whole, depth = 0) => Object.values(g?.nodes || {}).reduce((a, n) => { const d = defOf(n, library), inner = depth < 8 && insideOf(n, library); return a + (d && beyondOf(n, d).length ? 1 : 0) + (inner ? beyondCount(inner, depth + 1) : 0); }, 0);
+  // Put the nodes past it in view, and select them.
+  function frameBeyond() {
+    const ids = Object.keys(graph.nodes).filter((id) => beyondNode(graph.nodes[id]));
+    if (!ids.length) return;
+    sel.clear(); for (const id of ids) sel.add(id); selWire = null; onSelect(ids.length === 1 ? ids[0] : null);
+    fit(edit.boxOf(here, ids, [], hOf));
+  }
+  function fit(box = null) {
+    const all = box || bounds();
     if (!all) { view.x = 40; view.y = 30; view.k = 1; draw(); return; }
     const [x0, y0, x1, y1] = all;
     const w = root.clientWidth || 800, h = root.clientHeight || 300;
-    view.k = Math.min(1, (w - 80) / (x1 - x0), (h - 110) / (y1 - y0));
-    view.k = Math.max(0.2, view.k);
+    // (below the path on the edge of the graph, where there is one: inside a network, or with networks to go into)
+    const strip = path.length || Object.keys(graph.nodes).some(opens) ? (parseFloat(getComputedStyle(root).getPropertyValue('--path')) || 0) + 50 : 0;
+    const top = Math.max(67, Math.min(strip, h * 0.3)), high = h - top - 43;
+    view.k = Math.max(0.2, Math.min(1, (w - 80) / (x1 - x0), high / (y1 - y0)));
     view.x = (w - (x1 - x0) * view.k) / 2 - x0 * view.k;
-    view.y = (h - (y1 - y0) * view.k) / 2 - y0 * view.k + 12;
+    view.y = top + (high - (y1 - y0) * view.k) / 2 - y0 * view.k;
     draw();
   }
   // Tidy: every node one column to the right of the furthest node it reads
   // from, and in its column as close as it gets to the height of its inputs.
   function tidy() {
-    const ids = Object.keys(graph.nodes).filter(def), depth = {};
     // A frame goes around the nodes it had, the small ones first; the notes in it move with it.
     const size = (id) => graph.notes[id].w * graph.notes[id].h;
     const around = Object.keys(graph.notes || {}).filter((id) => graph.notes[id].kind === 'frame').sort((a, b) => size(a) - size(b)).map((id) => [id, edit.inFrame(here, id, tallOf)]).filter(([, r]) => r.nodes.length);
-    const deep = (id, path) => {
-      if (id in depth) return depth[id];
-      if (path.has(id)) return 0; // a loop through a solver
-      path.add(id);
-      let m = 0;
-      for (const w of graph.wires) if (w.to[0] === id && def(w.from[0])) m = Math.max(m, deep(w.from[0], path) + 1);
-      path.delete(id);
-      return (depth[id] = m);
-    };
-    ids.forEach((id) => deep(id, new Set()));
-    const mid = (id) => graph.nodes[id].y + hOf(id) / 2;
-    for (let c = 0; c <= Math.max(0, ...Object.values(depth)); c++) {
-      const col = ids.filter((id) => depth[id] === c).map((id) => {
-        const from = graph.wires.filter((w) => w.to[0] === id && def(w.from[0]) && depth[w.from[0]] < c).map((w) => mid(w.from[0]));
-        return { id, wish: from.length ? from.reduce((a, b) => a + b, 0) / from.length : mid(id) };
-      }).sort((a, b) => a.wish - b.wish);
-      let floor = -Infinity;
-      for (const { id, wish } of col) {
-        const n = graph.nodes[id], h = hOf(id);
-        n.x = 40 + c * (W + 70);
-        n.y = Math.round(Math.max(c ? wish - h / 2 : 40, floor));
-        if (!c && floor === -Infinity) n.y = 40;
-        floor = n.y + h + 22;
-      }
-    }
+    arrangeColumns(graph, { def, height: hOf });
     const went = new Set();
     for (const [id, { nodes, notes }] of around) {
       const f = graph.notes[id], x = f.x, y = f.y, put = () => edit.fitFrame(here, id, nodes, notes.filter((k) => went.has(k)), tallOf);
@@ -890,18 +1030,11 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
     return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
   }
-  function along(a, b) {
-    const d = bend(a, b), p1 = [a[0] + d, a[1]], p2 = [b[0] - d, b[1]], pts = [];
-    for (let i = 0; i <= 24; i++) {
-      const t = i / 24, u = 1 - t;
-      pts.push([0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * b[k]));
-    }
-    return pts;
-  }
+  const along = (a, b) => wirePoints(a, b, corner);
   function cut(stroke) {
     if (locked) { draw(); return; }
-    const hit = graph.wires.filter((w) => {
-      if (!def(w.from[0]) || !def(w.to[0])) return false;
+    const hit = graph.wires.filter((w, n) => {
+      if (!def(w.from[0]) || !def(w.to[0]) || plan.names.has(n)) return false; // (a wire that is a name has no line to cross)
       const pts = along(outAt(...w.from), inAt(...w.to));
       for (let i = 1; i < pts.length; i++) for (let j = 1; j < stroke.length; j++) if (cross(pts[i - 1], pts[i], stroke[j - 1], stroke[j])) return true;
       return false;
@@ -950,12 +1083,35 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     keep(MINE, [...savedNodes().filter((e) => e.title !== title), { title, help: n.help || '', params: clone(n.params || {}), ...motion(n), refs: clone(n.refs || []), graph: clone(n.graph) }]);
     return title;
   }
+  // My nodes as a file, to take them to another browser or computer. Importing adds them; one with a name that is there
+  // already and is not the same gets a number, so nothing that is saved here is written over.
+  const MINE_KIND = 'bbops-live-mynodes';
+  const exportMine = () => JSON.stringify({ kind: MINE_KIND, version: 1, nodes: savedNodes() }, null, 1);
+  function importMine(text) {
+    let data; try { data = JSON.parse(text); } catch { throw new Error('this is not a JSON file'); }
+    const list = Array.isArray(data) ? data : data?.kind === MINE_KIND ? data.nodes : null;
+    if (!Array.isArray(list)) throw new Error('there are no My nodes in this file');
+    const have = savedNodes(), out = [...have];
+    let added = 0, same = 0;
+    for (const e of list) {
+      if (!e || typeof e.title !== 'string' || !e.graph?.nodes) continue;
+      const text = JSON.stringify(e);
+      if (have.some((h) => JSON.stringify(h) === text)) { same++; continue; }
+      let title = e.title.trim() || 'Subnet', n = 1;
+      while (out.some((h) => h.title === title)) title = `${e.title.trim() || 'Subnet'} ${++n}`;
+      out.push({ ...clone(e), title }); added++;
+    }
+    if (added) { try { localStorage.setItem(MINE, JSON.stringify(out)); } catch { throw new Error('this browser has no room to keep them'); } }
+    return { added, same };
+  }
   // Everything that can be added on this level, as [type, what it is]: for the palette, and for the library panel.
   const stock = () => [...Object.entries(library).filter(([type]) => addable(type)), ...(locked ? [] : [...mineEntries(), ...noteEntries()])];
   const toggleFav = (type) => { const favs = stored(FAVS); keep(FAVS, favs.includes(type) ? favs.filter((t) => t !== type) : [...favs, type]); };
-  const takes = (d, t) => d.net || d.in.some((i) => i.type === 'any' || i.takes === t || !converts(t, i.type));
+  const takes = (d, t) => d.net || d.in.some((i) => i.type === 'any' || takesIt(i.takes, t) || !converts(t, i.type));
   // The input of a node that suits a wire of this type best: the first that takes it as it is, else the first it can be converted for.
   const inputFor = (d, t) => {
+    const main = d.in?.[0];
+    if (main && (main.type || 'any') === 'any' && t !== 'points' && cost(t ? { type: t } : null, { type: 'any', takes: main.takes }) !== undefined) return main.name; // the picture it works on, before a side input of just that type
     let best = null, least = Infinity;
     for (const i of d.in || []) { const c = cost(t ? { type: t } : null, { type: i.type || 'any', takes: i.takes }); if (c !== undefined && c < least) { least = c; best = i.name; } }
     return best;
@@ -990,6 +1146,9 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       return el('button', { type: 'button', className: (on ? 'on ' : '') + tone(d.group), title: more?.help || d.help, onclick: () => choose(type, hint, more?.params) },
         ic ? el('b', { className: 'ic', innerHTML: ic }) : el('i'), el('span', { textContent: more?.name || d.title }), more ? el('em', { textContent: d.title }) : gone || star); // the word you look for first: a long title is cut off
     };
+    // A whole graph to begin from, as a row.
+    const startRow = (e, on) => el('button', { type: 'button', className: 'start' + (on ? ' on' : ''), title: `${e.title}. ${e.help} Adds ${Object.keys(layout(e.chain)).length} nodes.`, onclick: () => begin(e) },
+      iconOf(e.types[0]) ? el('b', { className: 'ic', innerHTML: iconOf(e.types[0]) }) : el('i'), el('span', { textContent: e.title }), el('em', { textContent: e.kind }));
     const fill = () => {
       const q = search.value.trim().toLowerCase(), recent = stored(RECENT), favs = stored(FAVS), pool = all();
       const rows = []; // [heading or null, { type, d } or { shelf }]
@@ -1016,23 +1175,24 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         const item = it.shelf
           ? el('button', { type: 'button', className: 'shelf ' + tone(it.shelf) + (on ? ' on' : '') + (it.shelf === menuShelf ? ' open' : ''), onpointerenter: () => { if (menuShelf !== it.shelf) { menuShelf = it.shelf; menuPick = i; subPick = -1; fill(); } }, onclick: () => { menuShelf = it.shelf; menuPick = i; subPick = 0; fill(); search.focus(); } },
             el('i'), el('span', { textContent: it.shelf }), el('em', { textContent: '▸' }))
-          : it.start ? el('button', { type: 'button', className: 'start' + (on ? ' on' : ''), title: `${it.start.help} Adds ${Object.keys(layout(it.start.chain)).length} nodes.`, onclick: () => begin(it.start) },
-            iconOf(it.start.types[0]) ? el('b', { className: 'ic', innerHTML: iconOf(it.start.types[0]) }) : el('i'), el('span', { textContent: it.start.title }), el('em', { textContent: it.start.kind }))
+          : it.start ? startRow(it.start, on)
           : row(it.type, it.d, on, it.hint, it.more);
         if (!it.shelf) item.addEventListener('pointerenter', () => { if (menuShelf) { menuShelf = ''; subPick = -1; menuPick = i; fill(); } });
         return head ? [el('h4', { textContent: head }), item] : [item];
       }));
       if (!menuItems.length) list.replaceChildren(el('p', { className: 'none', textContent: pending && want ? `No node takes ${want} here.` : 'No node with that name.' }));
       // The open shelf: its nodes beside the list, level with its row.
+      // In Recipes also the small graphs to begin from, so they are there without a word typed. (Not at the end of a wire.)
       subItems = menuShelf ? pool.filter(([, d]) => d.group === menuShelf) : [];
+      if (menuShelf === 'Recipes' && !pending) subItems = [...subItems, ...starts().filter((e) => e.kind === 'recipe').map((e) => [null, e])];
       sub.hidden = !subItems.length;
       if (subItems.length) {
         subPick = Math.min(subPick, subItems.length - 1);
-        sub.replaceChildren(...subItems.map(([type, d], i) => row(type, d, i === subPick)));
+        sub.replaceChildren(...subItems.map(([type, d], i) => (type ? row(type, d, i === subPick) : startRow(d, i === subPick))));
         const at = list.querySelector('.shelf.open'), m = menu.getBoundingClientRect();
-        const two = subItems.length > 12; // a long shelf goes in two columns
+        const two = subItems.length > 12, whole = menuShelf === 'Recipes' && !pending; sub.classList.toggle('whole', whole); // a long shelf goes in two columns
         sub.classList.toggle('two', two); sub.style.setProperty('--rows', Math.ceil(subItems.length / 2));
-        const left = m.right + (two ? 400 : 190) > innerWidth; // no room at the right: it opens to the left
+        const left = m.right + (whole ? 540 : two ? 400 : 190) > innerWidth; // no room at the right: it opens to the left
         sub.style.left = left ? 'auto' : '100%'; sub.style.right = left ? '100%' : 'auto';
         sub.style.maxHeight = Math.min(innerHeight - 16, 520) + "px";
         const h = Math.min(sub.scrollHeight, innerHeight - 16, 520), want2 = (at ? at.getBoundingClientRect().top : m.top) - 6;
@@ -1049,7 +1209,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       else if (e.key === 'ArrowUp') { if (inSub) subPick = Math.max(subPick - 1, 0); else { menuPick = Math.max(menuPick - 1, 0); menuShelf = menuItems[menuPick]?.shelf || ''; } fill(); e.preventDefault(); }
       else if (e.key === 'ArrowRight' && !search.value && it?.shelf) { menuShelf = it.shelf; subPick = 0; fill(); e.preventDefault(); }
       else if (e.key === 'ArrowLeft' && !search.value && inSub) { subPick = -1; fill(); e.preventDefault(); }
-      else if (e.key === 'Enter') { if (inSub) choose(subItems[subPick][0]); else if (it?.shelf) { menuShelf = it.shelf; subPick = 0; fill(); } else if (it?.start) begin(it.start); else if (it) choose(it.type, it.hint, it.more?.params); e.preventDefault(); }
+      else if (e.key === 'Enter') { if (inSub) { const [type, d] = subItems[subPick]; if (type) choose(type); else begin(d); } else if (it?.shelf) { menuShelf = it.shelf; subPick = 0; fill(); } else if (it?.start) begin(it.start); else if (it) choose(it.type, it.hint, it.more?.params); e.preventDefault(); }
       else if (e.key === 'Tab' && e.shiftKey && onLibrary) { toLibrary(); e.preventDefault(); }
       else if (e.key === 'Escape' || e.key === 'Tab') { closeMenu(); e.preventDefault(); }
       e.stopPropagation();
@@ -1084,16 +1244,30 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     while (Object.entries(graph.nodes).some(([id, o]) => def(id) && Math.abs(o.x - x) < W + 10 && y < o.y + hOf(id) + 16 && o.y < y + HEAD + THUMB + 30)) y += 20;
     return [x, y + HEAD + PAD + ROW / 2];
   }
+  // The wire from the selected node into a new one of this type, or null: a node that makes something by itself needs none.
+  function joins(type) {
+    const f = follows(), d = library[type], input = f && d && !['Generate', 'Input'].includes(d.group) && inputFor(d, f.kind);
+    return input ? f : null;
+  }
+  // The display flag goes along to a new node behind the one you are looking at, so you see what you added. That is the
+  // displayed node, or the one that goes into the Output. A number, a light or a camera is no picture: it stays then.
+  function lookAt(id, from, wired) {
+    const d = def(id), now = shown(), kind = d?.outs?.[d.out[0]]?.type;
+    if (!from || !now || !d?.out.length || d.sink || d.begin || d.end || ['value', 'light', 'camera', 'surface', 'event'].includes(kind)) return;
+    if (now !== from && !(def(now)?.sink && graph.wires.some((w) => w.from[0] === from && w.to[0] === now))) return;
+    if (wired || ['Generate'].includes(d.group)) edit.setView(here, id);
+  }
   // Add something from the library panel. at: where it was dropped, as { x, y } on the screen (on a wire: in between),
   // or null: behind the selected node, else in the middle of what you see. next: one of follows(), wired to that node.
+  // join: wire it to the selected node when it works on what that one gives.
   // False when nothing can be added here.
-  function add(type, params = null, at = null, next = false) {
+  function add(type, params = null, at = null, next = false, join = false) {
     if (!stock().some(([t]) => t === type)) return false;
     const r = root.getBoundingClientRect(), one = sel.size === 1 && graph.nodes[[...sel][0]], note = type.startsWith(NOTE);
     const mid = toWorld(r.left + r.width / 2, r.top + r.height / 2), p = at && toWorld(at.x, at.y);
-    closeMenu(); pending = null; if (next) menuNext = follows();
+    closeMenu(); pending = null; if (next || join) menuNext = next ? follows() : joins(type);
     menuAt = p ? (note ? p : [p[0] - W / 2, p[1] + PAD + ROW / 2]) : note ? mid : one ? room(one.x + W + 60, one.y) : room(mid[0] - W / 2, mid[1] - 60);
-    choose(type, next && !!menuNext, params, p);
+    choose(type, (next || join) && !!menuNext, params, p);
     const n = !note && sel.size === 1 && graph.nodes[[...sel][0]];
     if (n && !at) { // bring it into view, no further than needed
       const x = view.x + n.x * view.k, y = view.y + n.y * view.k, w = W * view.k, h = hOf([...sel][0]) * view.k;
@@ -1130,6 +1304,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const made = placeChain(here, chain, ...spotFor(chain), alone());
     ghost(null);
     if (!made.ids.length) return null;
+    // The Output has a picture already: the display flag goes to what was placed, so you see what you chose.
+    if (!made.shown && made.end) made.shown = !!edit.setView(here, ...made.end);
     selWire = null; pickOnly(made.ids[0]); changed(true);
     const xs = made.ids.map((id) => graph.nodes[id].x), ys = made.ids.map((id) => graph.nodes[id].y), r = root.getBoundingClientRect();
     const [x0, y0, x1, y1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs) + W, Math.max(...made.ids.map((id) => graph.nodes[id].y + hOf(id)))];
@@ -1159,7 +1335,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       closeMenu(); addNote(type.slice(NOTE.length), at);
       return;
     }
-    const wire = pending, next = hint ? menuNext : null, behind = next && graph.nodes[next.from[0]];
+    const wire = pending, next = hint ? menuNext : null, from = wire ? wire.fromOut && wire.port[0] : next ? next.from[0] : !on && sel.size === 1 && [...sel][0], behind = next && graph.nodes[next.from[0]];
     if (behind) menuAt = room(behind.x + W + 60, behind.y);
     keep(RECENT, [type, ...stored(RECENT).filter((t) => t !== type)].slice(0, 12));
     const id = edit.addNode(here, type.startsWith(MY) ? 'subnet' : type, menuAt[0] - (wire && !wire.fromOut ? W : 0), menuAt[1] - HEAD - PAD - ROW / 2, params);
@@ -1168,6 +1344,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       if (e) Object.assign(graph.nodes[id], { title: e.title, help: e.help || undefined, params: clone(e.params || {}), ...motion(e), refs: e.refs?.length ? clone(e.refs) : undefined, graph: clone(e.graph) });
     }
     const d = def(id);
+    onNew(graph.nodes[id]);
     edit.addPair(here, id);
     const into = (kind) => inputFor(d, kind) || d.in[0]?.name;
     if (wire?.fromOut && d.in.length) connect(wire.port, [id, into(wire.port[1] === PLUS ? null : types?.out(...wire.port)?.type)]);
@@ -1176,6 +1353,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     else if (!wire) edit.feed(here, id, sel.size === 1 ? [...sel][0] : null);
     const between = on && wireUnder(id, on);
     if (between != null) edit.insertOn(here, graph.wires[between], id);
+    else lookAt(id, from, graph.wires.some((w) => w.from[0] === from && w.to[0] === id));
     closeMenu();
     pickOnly(id);
     changed(true);
@@ -1187,6 +1365,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (!menu.hidden) closeMenu();
     hideTip(); light(null, 0);
     root.focus({ preventScroll: true });
+    if (e.target.closest('.wireopt')) { if (e.button === 0) flipLook(); return; }
     const port = e.target.closest('.port'), node = e.target.closest('.node'), flag = e.target.closest('.flag'), hit = e.target.closest('.hit');
     if (e.button === 2) return;
     const mark = e.target.closest('.mark');
@@ -1264,6 +1443,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       drag.wire.to = toWorld(e.clientX, e.clientY);
       // Over a panel there is no port to click into (a slider there takes the wire itself); Ctrl switches the magnet off.
       const under = document.elementFromPoint(e.clientX, e.clientY);
+      handAt = [e.clientX, e.clientY];
+      if (Math.hypot(dx, dy) >= 4 && root.contains(under)) openUnder(drag.wire, e.clientX, e.clientY); else { drag.wire.open = null; drag.wire.offers = []; }
       drag.wire.aim = !e.ctrlKey && Math.hypot(dx, dy) >= 4 && (root.contains(under) || under?.closest?.('#gizmos')) ? aim(drag, e.clientX, e.clientY) : null;
       // The slider in a panel that it will drive when you let go here.
       const row = drag.wire.fromOut && under?.closest?.('[data-param]');
@@ -1310,6 +1491,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     root.classList.remove('panning'); overRow?.classList.remove('wireover'); overRow = null;
     if (!d) return;
     if (d.map) { draw(); return; }
+    if (d.grab) { draw(); return; } // (a click on a wire: now it is selected, it says what it can become)
     if (d.cut) { cut(d.cut); return; }
     if (d.wire && d.cx !== undefined && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < 4) {
       // A click on a port without dragging is a click on its node: the ports
@@ -1328,6 +1510,9 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       const under = document.elementFromPoint(e.clientX, e.clientY);
       const port = under?.closest?.('.port'), node = under?.closest?.('.node');
       let done = false;
+      // The "state" of a Blend Space onto a node: that node gets a state for every point (spaceedit.js).
+      const mixes = d.wire.fromOut && fromSpace(d.wire.port) && (d.wire.aim ? d.wire.aim.name === PORT + 'state' && d.wire.aim.id : !port && node?.dataset.id);
+      if (mixes && mixNode(here, d.wire.port[0], mixes)) { changed(true); return; }
       // Dropped on a slider in the parameters: the wire drives that parameter.
       const row = !port && d.wire.fromOut && under?.closest?.('[data-param]');
       if (row && graph.nodes[row.dataset.node] && paramOf(def(row.dataset.node), PORT + row.dataset.param)) {
@@ -1416,6 +1601,11 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const there = lit && !drag && (lit.wire ? graph.wires.includes(lit.wire) : !!graph.nodes[lit.id]);
     const on = there ? chain(lit) : null, show = !!on?.lines.size; // a node that hangs on nothing dims nothing
     root.classList.toggle('hovering', show);
+    // Pointed at a node: its own wires show, also those that are a name or lie in a cable.
+    const own = (w) => show && (lit.wire === w || (!!lit.id && (w.from[0] === lit.id || w.to[0] === lit.id)));
+    for (const p of wires.querySelectorAll('.named[data-w], .cabled')) { const i = +(p.dataset.w ?? p.dataset.wire); p.classList.toggle('near', own(graph.wires[i]) && (!lit.wire || plan.names.has(i))); }
+    for (const g of wires.querySelectorAll('[data-cable]')) { const l = g.dataset.cable.split(',').map((i) => graph.wires[+i]); g.classList.toggle('open', !!lit?.id && l.some(own)); g.classList.toggle('lit', show && l.some((w) => on.lines.has(w))); }
+    for (const g of wires.querySelectorAll('[data-tag]')) g.classList.toggle('lit', show && on.lines.has(graph.wires[+g.dataset.tag]));
     for (const n of layer.children) n.classList.toggle('lit', show && on.nodes.has(n.dataset.id));
     for (const p of wires.querySelectorAll('[data-w], [data-mark]')) p.classList.toggle('lit', show && on.lines.has(graph.wires[+(p.dataset.w ?? p.dataset.mark)]));
   }
@@ -1438,7 +1628,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (n.type === 'subin' && n.knobs?.some((k) => k.name === out)) notes.push('A parameter of the subnet.');
     if (d.out.length > 1 && shown() === id) notes.push('Click to display this output.');
     Object.assign(peek, { box, own, flat: flatOut(prefix, graph, id, out, library) });
-    tip.replaceChildren(box, el('p', { textContent: `${d.title} · ${out}` }),
+    tip.replaceChildren(box, el('p', { textContent: `${d.title} · ${outName(n, out)}` }),
       ...(t ? [el('p', { className: 'kind t-' + t.type, textContent: `gives ${t.type}${t.label ? ' (' + t.label + ')' : ''}` })] : []),
       ...(notes.length ? [el('small', { textContent: notes.join(' ') })] : []));
     if (own) copyPeek();
@@ -1488,6 +1678,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       kids.push(el('p', { className: 'kind t-' + info.from.type, textContent: name(info.from) + (info.converts ? `  →  ${info.to.type}: ${conversion(info.from.type, info.to.type)}` : '') }));
       if (info.label) kids.push(el('small', { textContent: `${to.title} expects a ${info.to.label} here. ` }));
     }
+    if (plan.names.has(graph.wires.indexOf(w))) kids.push(el('small', { textContent: 'Drawn as a name; click for the line. ' }));
     kids.push(el('small', { textContent: dead ? 'Not used by the displayed node' : moving.has(w.from[0]) ? 'Changes in time' : 'A still picture' }));
     tip.replaceChildren(...kids);
     tip.hidden = false;
@@ -1540,6 +1731,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     else if (key === 'g' && cameraKey()) return; // the floor grid: studio.js answers it
     else if (key === 'g' || key === 'n') addNote(key === 'g' ? 'frame' : 'note', toWorld(...spot()));
     else if (key === 'l') tidy();
+    else if (key === 'w' && selWire != null) flipLook();
     else if ((key === 'v' || key === 'r') && sel.size === 1) setView([...sel][0]);
     else if ((key === 'q' || key === 'b') && sel.size) toggleBypass([...sel]);
     else if (key === 't' && sel.size) toggleFold([...sel]);
@@ -1559,6 +1751,11 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       if (!whole.ui) {
         whole.ui = { v: 2 };
         for (const n of Object.values(whole.nodes)) { n.x = Math.round(n.x * 1.2); n.y = Math.round(n.y * 1.75); }
+        // (a note about a node, such as the notes of a demo: examples/notes.js, stays just above it)
+        for (const n of Object.values(whole.notes || {})) {
+          const on = n.at && whole.nodes[n.at];
+          if (on) { n.x = on.x - 8; n.y = on.y - n.h - 16; } else { n.x = Math.round(n.x * 1.2); n.y = Math.round(n.y * 1.75); }
+        }
       }
       // The same place in the new graph (after undo), or the top when it is gone.
       const before = path.join(PATH);
@@ -1579,7 +1776,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // Where the shown level is: the path of subnets, as ids and as titles, the
     // prefix its nodes have in the runtime, and the subnet node around it.
     get level() { return { path: [...path], titles: crumbs(), prefix, owner, locked }; },
-    saveMine, def, enter, leave, collapse, makeEditable, promote, promoted, endPort, panel, savePreset,
+    saveMine, exportMine, importMine, mineCount: () => savedNodes().length, def, enter, leave, collapse, makeEditable, promote, promoted, endPort, panel, savePreset,
     opens,
     togglePort, openDrive, pullKeys, numbers, conductor,
     // A wire from an output of this level into a slider, as dropping it there does (the channels of Motion).
@@ -1634,6 +1831,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       if (before !== tiles.join() || [...layer.querySelectorAll('.node.pictured.blank')].some((n) => ids.includes(tileOf(n.dataset.id)))) draw();
     },
     peeked,
+    // How the wires are drawn: { quiet: names and cables, corner: straight with corners }.
+    setWires(how) { if (quiet !== !!how.quiet || corner !== !!how.corner) { quiet = !!how.quiet; corner = !!how.corner; draw(); } },
+    // The nodes of this level that hold a graph, the largest first: [{ id, title, count }].
+    get networks() { return Object.keys(graph.nodes).filter((id) => def(id) && opens(id)).map((id) => ({ id, title: def(id).title, count: sizeOf(id) })).sort((a, b) => b.count - a.count); },
     setMap(on) { if (mapped !== !!on) { mapped = !!on; drawMap(); } },
     addNote: addNoteHere,
     setThumbs(on) { if (showThumbs !== !!on) { showThumbs = !!on; draw(); } },
@@ -1649,6 +1850,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       // In the middle there may be a node already: go down until there is room.
       while (!inside && Object.values(graph.nodes).some((n) => Math.abs(n.x - x) < W + 10 && Math.abs(n.y - y) < 130)) y += 140;
       const id = edit.addNode(here, type, x, y);
+      onNew(graph.nodes[id]);
       edit.addPair(here, id);
       const from = edit.feed(here, id, sel.size === 1 ? [...sel][0] : null);
       if (from && !inside) { graph.nodes[id].x = graph.nodes[from].x + W + 60; graph.nodes[id].y = graph.nodes[from].y; } // next to what it shows
@@ -1692,6 +1894,23 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     },
     // The first output of a node, to look at; null when it has none.
     outputOf(id) { const d = def(id), out = d && outs(d, graph.nodes[id])[0]; return out ? outputAt(id, out) : null; },
+    // The way a field goes through a node, for the probe (now.js): from where it begins, through the first input that
+    // is wired of every node, and on to where it is shown. [{ id, out, title, type, flat }]
+    chainOf(id, out, most = 8) {
+      const field = (i, o) => ['mono', 'vector', 'color'].includes(types?.out(i, o)?.type), port = (w) => !w.to[1].startsWith('p:');
+      const item = (i, o) => ({ id: i, out: o, title: graph.nodes[i].name || graph.nodes[i].title || def(i).title, type: types?.out(i, o)?.type, flat: flatOut(prefix, graph, i, o, library) });
+      const back = [], on = [item(id, out)], met = new Set([id]);
+      const up = (i) => { for (const p of def(i)?.in || []) { const w = graph.wires.find((x) => x.to[0] === i && x.to[1] === p.name); if (w) return def(w.from[0]) && field(...w.from) && !met.has(w.from[0]) ? w : null; } return null; };
+      for (let w = up(id); w && back.length < most; w = up(w.from[0])) { met.add(w.from[0]); back.unshift(item(...w.from)); }
+      const goal = shown(), leads = (i, seen = new Set()) => i === goal || !seen.has(i) && (seen.add(i), graph.wires.some((w) => w.from[0] === i && port(w) && leads(w.to[0], seen)));
+      for (let at = [id, out]; on.length < most;) { // where more than one wire leaves: the one that leads to what is shown
+        const w = graph.wires.filter((x) => x.from[0] === at[0] && x.from[1] === at[1] && port(x) && def(x.to[0])).sort((a, b) => leads(b.to[0]) - leads(a.to[0]))[0], o = w && def(w.to[0]).out[0];
+        if (!o || met.has(w.to[0]) || !field(w.to[0], o)) break;
+        met.add(w.to[0]); on.push(item(w.to[0], o)); at = [w.to[0], o];
+      }
+      const all = [...back, ...on], start = Math.max(0, Math.min(back.length - 3, all.length - most)); // too long: the part around this node
+      return all.slice(start, start + most);
+    },
     // Go to a node by its name in the running graph, also on another level.
     goToFlat(flat) {
       const loc = locate(flat);
@@ -1703,9 +1922,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     select(id) { if (!graph.nodes[id]) return; sel.clear(); sel.add(id); selWire = null; onSelect(id); draw(); },
     deselectWire() { if (selWire != null) { selWire = null; draw(); } },
     // Does this node (an Adjust node) work on points now? Its panel then shows which number of them.
-    onPoints: (id) => !!graph.nodes[id] && def(id)?.in[0]?.takes === 'points' && levelTypes().into(id, def(id).in[0].name)?.type === 'points',
+    onPoints: (id) => !!graph.nodes[id] && takesIt(def(id)?.in[0]?.takes, 'points') && levelTypes().into(id, def(id).in[0].name)?.type === 'points',
     // Does a volume go into a node that takes one besides a picture (a Cache)?
-    onVolume: (id) => !!graph.nodes[id] && def(id)?.in[0]?.takes === 'volume' && levelTypes().into(id, def(id).in[0].name)?.type === 'volume',
-    draw, fit, tidy, openMenu, palette, stock, add, toggleFav, ghost, addChain, keepChain, saved: savedNodes, get subject() { const id = alone(); return id && { id, node: graph.nodes[id], seen: seen(here, id, library) }; }, get locked() { return locked; }, follows, recent: () => stored(RECENT), favourites: () => stored(FAVS), isFav: (type) => stored(FAVS).includes(type), setView, setViewOut, setCamera, toggleBypass, toggleFold,
+    looksOf, looks,
+    onVolume: (id) => !!graph.nodes[id] && takesIt(def(id)?.in[0]?.takes, 'volume') && levelTypes().into(id, def(id).in[0].name)?.type === 'volume',
+    draw, fit, frameBeyond, beyondCount: () => beyondCount(), tidy, openMenu, palette, stock, add, toggleFav, ghost, addChain, keepChain, saved: savedNodes, get subject() { const id = alone(); return id && { id, node: graph.nodes[id], seen: seen(here, id, library) }; }, get locked() { return locked; }, follows, recent: () => stored(RECENT), favourites: () => stored(FAVS), isFav: (type) => stored(FAVS).includes(type), setView, setViewOut, setCamera, toggleBypass, toggleFold,
   };
 }

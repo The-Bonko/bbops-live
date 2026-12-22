@@ -1,0 +1,1 @@
+{"title":"Studio Light","open":"studiolight","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"studiolight","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

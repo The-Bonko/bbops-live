@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen to 3D, a points node · bbops live library</title>
+<meta name="description" content="Where a place on the screen lies in space: a ray from the Camera through &quot;pos&quot;, and where it lands.">
+<link rel="canonical" href="https://bbops.live/library/screento3d.html">
+<link rel="alternate" type="text/markdown" href="screento3d.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Screen to 3D, a points node">
+<meta property="og:description" content="Where a place on the screen lies in space: a ray from the Camera through &quot;pos&quot;, and where it lands.">
+<meta property="og:url" content="https://bbops.live/library/screento3d.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-3d.html">3D</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Screen to 3D</h1>
+<p class="lead">Where a place on the screen lies in space: a ray from the Camera through <code>pos</code>, and where it lands. Wire the <code>pos</code> of a Pointer or a Hand Tracker into it, and <code>x</code>, <code>y</code> and <code>z</code> into the sliders of the same name of a Light, a Shape 3D or a Point Target (px, py and pz of a Point Force): that then stays under the pointer, however the Camera stands. <code>on</code> says where it lands: on a plane that faces the camera, on a level floor, or on what is seen there.</p>
+<p><a class="button" href="/studio/?open=screento3d">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-vector" title="vector wire"></i><b>pos</b> <small>vector</small><span>the place on the screen, 0 to 1 (y downwards: the <code>pos</code> of a Pointer). Nothing wired: the middle</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>the Camera you look through; nothing wired: the one the depth was made with, or the camera of the project, or straight from the front</span></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small><span>for <code>what is there</code>: the <code>depth</code> of a Render Points or a Volume Render. What follows the pointer must not be in it itself, or it climbs towards the camera</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>x</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>y</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>z</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>hit</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-on"><td><code>on</code></td><td><code>facing plane</code></td><td><code>facing plane</code> <code>floor</code> <code>what is there</code></td><td><code>facing plane</code>: a plane through the middle of the space that faces the camera. <code>floor</code>: a level plane, for a Camera that looks down on it. <code>what is there</code>: the surface that is seen at that place, from <code>depth</code></td></tr>
+<tr id="p-nearer"><td><code>nearer</code></td><td>0</td><td>-1000 to 1000</td><td>moves the plane towards the camera, in % of the canvas height</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>100</td><td>-1000 to 1000</td><td>where the floor lies, in % of the canvas height, like the y of a shape: 100 is the bottom of the canvas, 50 the middle</td></tr>
+</tbody></table>
+
+
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="screento3d.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sand Plate, a recipe node · bbops live library</title>
+<meta name="description" content="Sand on a plate that rings: the grains slide to where the plate stands still, and draw its figure in the light.">
+<link rel="canonical" href="https://bbops.live/library/sandplate.html">
+<link rel="alternate" type="text/markdown" href="sandplate.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Sand Plate, a recipe node">
+<meta property="og:description" content="Sand on a plate that rings: the grains slide to where the plate stands still, and draw its figure in the light.">
+<meta property="og:url" content="https://bbops.live/library/sandplate.html">
+<meta property="og:image" content="https://bbops.live/library/pics/sandplate.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-particles.html">Particles</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Sand Plate</h1>
+<p class="lead">Sand on a plate that rings: the grains slide to where the plate stands still, and draw its figure in the light. Wire the <code>audio</code> of an Audio In into it and every chord has a figure of its own, and every kick throws the sand up; without sound <code>figure</code> says it, and the mouse blows the sand away. <code>grains</code> is how many there are on the Desktop target; on a phone a twelfth of that, larger, and in a render a third more. Inside are a Standing Wave, a Points block with a Point Flow and three Point Forces, and a Lit Points: press I to see them, and <code>Make editable</code> to give the plate another shape. <code>points</code> are the grains, for a look of your own, and <code>camera</code> is what you look through, for what else stands on the plate.</p>
+<figure class="live" data-graph="graphs/sandplate.json">
+  <img src="pics/sandplate.webp" alt="Sand on a plate: a recipe with Sand Plate" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FSand%20on%20a%20plate">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-sand-on-a-plate.html">Sand on a plate</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-audio" title="audio wire"></i><b>audio</b> <small>audio</small><span>the <code>audio</code> of an Audio In or an Audio Hub: its notes make the figure, its kick throws</span></li><li><i class="w w-value" title="value wire"></i><b>hit</b> <small>value</small><span>throws the sand as well: the seconds since something happened, such as <code>click</code> of a Pointer or a Button</span></li><li><i class="w w-surface" title="surface wire"></i><b>surface</b> <small>surface</small><span>something that stands on the plate in the same light: the <code>surface</code> of a Volume Surface (or of a Surface, for glass or metal) that looks through <code>camera</code></span></li><li><i class="w w-surface" title="surface wire"></i><b>surface2</b> <small>surface</small><span>another one</span></li><li><i class="w w-color" title="color wire"></i><b>around</b> <small>color</small><span>what is all around, for gold and glass to mirror: a Studio Light, or a photo of a room all the way round</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-grains"><td><code>grains</code></td><td>786432</td><td>1000 to 1048576</td><td>how many grains there are on the Desktop target. Fewer are not larger: that is <code>size</code></td></tr>
+<tr id="p-figure"><td><code>figure</code></td><td>8</td><td>0 to 16</td><td>the figure of the plate: how many petals it has, and with more petals fewer rings. In between two whole numbers one flows into the next. A chord in the sound adds its own</td></tr>
+<tr id="p-throw"><td><code>throw</code></td><td>1</td><td>0 to 4</td><td>how hard a kick throws the sand up</td></tr>
+<tr id="p-light"><td><code>light</code></td><td>-28</td><td>-180 to 180</td><td>where the light comes from, in degrees: 0 is from the right, -90 from behind, 90 from the front</td></tr>
+<tr id="p-mellow"><td><code>mellow</code><br><small>soft light</small></td><td>0.65</td><td>0 to 1</td><td>how gentle the light is: 0 is a hard low sun, with bright sand and sharp shadows, 1 a large window on a grey day</td></tr>
+<tr id="p-wide"><td><code>wide</code></td><td>1</td><td>0 to 8</td><td>how wide and high the ridges of sand are</td></tr>
+</tbody></table>
+<h3>Sand</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-settle"><td><code>settle</code></td><td>1</td><td>0 to 4</td><td>how fast the sand finds its place again: 0 leaves it where it falls</td></tr>
+<tr id="p-sand"><td><code>sand</code></td><td><span class="swatch" style="background:rgb(237,214,179)"></span></td><td></td><td>the colour of the sand</td></tr>
+<tr id="p-flying"><td><code>flying</code></td><td><span class="swatch" style="background:rgb(199,255,61)"></span></td><td></td><td>the colour a grain gets when it flies up</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>1</td><td>0.1 to 10</td><td>how large the grains are</td></tr>
+<tr id="p-heap"><td><code>heap</code></td><td>0.5</td><td>0 to 1</td><td>what the light sees: 0 is every grain by itself, 1 the heap they lie in, with a smooth surface</td></tr>
+<tr id="p-shine"><td><code>shine</code></td><td>0.25</td><td>0 to 5</td><td>how much the sand shines: 0 is dry powder, 1 is wet, more is glass</td></tr>
+</tbody></table>
+<h3>Figure</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-3600 to 3600</td><td>turns the figure on the plate, in degrees, and the sand goes after it: wire a Time into it for a plate that never stands still</td></tr>
+</tbody></table>
+<h3>View</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-tilt"><td><code>tilt</code></td><td>48</td><td>0 to 90</td><td>how far you look from the side: 0 is straight from above</td></tr>
+<tr id="p-zoom"><td><code>zoom</code></td><td>1.2</td><td>0.05 to 10</td><td>larger or smaller</td></tr>
+<tr id="p-blur"><td><code>blur</code></td><td>18</td><td>0 to 200</td><td>how blurry what is out of focus gets, in pixels</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="powder">Powder</h3><p>fine and dull, in wide soft ridges</p><p class="small"><code>size</code> 0.6 · <code>heap</code> 0.75 · <code>shine</code> 0 · <code>wide</code> 2.2 · <code>mellow</code> 0.85 · also found as Powder</p>
+<h3 id="wet-sand">Wet sand</h3><p>smooth ridges that shine</p><p class="small"><code>size</code> 1 · <code>heap</code> 1 · <code>shine</code> 1.5 · <code>wide</code> 1.2 · also found as Wet sand</p>
+<h3 id="beads">Beads</h3><p>large loose balls that glitter</p><p class="small"><code>size</code> 2.4 · <code>heap</code> 0 · <code>shine</code> 2 · <code>wide</code> 1.6 · also found as Beads</p>
+<h3 id="against-the-light">Against the light</h3><p>lit from behind, with long shadows towards you</p><p class="small"><code>light</code> -85 · <code>heap</code> 0.7 · <code>wide</code> 1.4 · <code>mellow</code> 0.2 · also found as Against the light</p>
+<h3 id="wild">Wild</h3><p>thrown high, and slow to find its place</p><p class="small"><code>throw</code> 2.4 · <code>settle</code> 0.45 · <code>wide</code> 1.8 · also found as Wild</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Sand on a plate"><a href="recipe-sand-on-a-plate.html" title="Sand on a plate"><span class="pic"><i></i><img src="pics/recipe-sand-on-a-plate.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sand on a plate</b><small>Choose a sound file in the Audio In: every chord draws its own figure in the sand and…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sandgold"><a href="example-sandgold.html" title="Sand, gold and glass on music"><span class="pic"><i></i><img src="pics/example-sandgold.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sand plate</b><small>Sand, gold and glass on music</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="sandplate.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Points to Volume, a volume node · bbops live library</title>
+<meta name="description" content="Makes a volume out of points, kept in a box of cells. With &quot;as: shape&quot; every point is a ball of its own size and all together are one solid shape.">
+<link rel="canonical" href="https://bbops.live/library/pointstovolume.html">
+<link rel="alternate" type="text/markdown" href="pointstovolume.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Points to Volume, a volume node">
+<meta property="og:description" content="Makes a volume out of points, kept in a box of cells. With &quot;as: shape&quot; every point is a ball of its own size and all together are one solid shape.">
+<meta property="og:url" content="https://bbops.live/library/pointstovolume.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointstovolume.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-water-and-smoke.html">Water and smoke</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Points to Volume</h1>
+<p class="lead">Makes a volume out of points, kept in a box of cells. With <code>as: shape</code> every point is a ball of its own size and all together are one solid shape. With <code>as: goop</code> the balls melt into each other as soft clay, and the colours of the points flow along. With <code>as: density</code> it counts how many points are where: thick where many are close together, for a Volume Render, as dust or smoke (it also holds how fast they move there). It is worked out again every picture, so it follows points that move. Look at it with a Volume Surface and a Shade, or let other points collide with it. Points outside the box (the tab Box) are left out; a smaller box is sharper, and a point should be at least as large as a cell of the box.</p>
+<figure class="live" data-graph="graphs/pointstovolume.json">
+  <img src="pics/pointstovolume.webp" alt="What Points to Volume makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointstovolume">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points; z is their depth, so a Camera does not go in front of this node but into the Volume Surface behind it</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-as"><td><code>as</code></td><td><code>shape</code></td><td><code>shape</code> <code>goop</code> <code>density</code></td><td><code>shape</code>: a solid skin around the points, for a Volume Surface. <code>goop</code>: the same, but the balls melt into each other. <code>density</code>: dust, for a Volume Render</td></tr>
+<tr id="p-amount"><td><code>amount</code></td><td>1</td><td>0 to 1000</td><td>for <code>density</code>: how much every point adds. At 1 it is as thick as full smoke where there is one point in every cube of 1% of the canvas height <small>(only when {&quot;as&quot;:[&quot;density&quot;]})</small></td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>1</td><td>0 to 20</td><td>makes every ball larger or smaller</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td>8</td><td>0.1 to 200</td><td>for <code>goop</code>: how far the balls melt into each other, in pixels. Balls that lie closer together than this become one soft shape, and where many overlap the shape swells a little <small>(only when {&quot;as&quot;:[&quot;goop&quot;]})</small></td></tr>
+<tr id="p-tint"><td><code>tint</code><br><small>color</small></td><td><code>points</code></td><td><code>points</code> <code>none</code></td><td>for <code>goop</code>: <code>points</code> gives the shape the colours of its points, flowing into each other where the balls melt. <code>none</code>: it has no colour of its own, so a Surface or a Shade picks one <small>(only when {&quot;as&quot;:[&quot;goop&quot;]})</small></td></tr>
+<tr id="p-band"><td><code>band</code></td><td>12</td><td>1 to 200</td><td>how far around the balls the distance is known, in pixels. Further away it is this much: enough for a ray or a point that comes nearer</td></tr>
+<tr id="p-resolution"><td><code>resolution</code></td><td><code>64</code></td><td><code>32</code> <code>48</code> <code>64</code> <code>96</code> <code>128</code> <code>192</code> <code>256</code></td><td>how many cells the box has each way: more is sharper, and eight times the work for twice the number</td></tr>
+<tr id="p-slices"><td><code>slices</code></td><td><code>8</code></td><td><code>4</code> <code>8</code> <code>16</code> <code>32</code> <code>64</code></td><td>how many layers of the box one point is drawn into. A point reaches as far in depth as these layers do: raise it when large points look cut off at the front and the back (it costs as much more)</td></tr>
+</tbody></table>
+<h3>Material</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-material"><td><code>material</code></td><td><code>none</code></td><td><code>none</code> <code>clay</code> <code>soft plastic</code> <code>chrome</code> <code>glass</code> <code>own</code></td><td>what this shape is made of, for a Shade behind a Volume Surface. <code>none</code>: it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; <code>own</code> gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them</td></tr>
+<tr id="p-gloss"><td><code>gloss</code></td><td>0.6</td><td>0 to 3</td><td>for <code>own</code>: how strong its highlight is <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-rough"><td><code>rough</code></td><td>0.4</td><td>0.05 to 1</td><td>for <code>own</code>: how wide its highlight is: low is polished, high is dull <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-metal"><td><code>metal</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how much of a metal it is: it mirrors what is around it in its own colour <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-clear"><td><code>clear</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how far you look through it, as through glass <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+</tbody></table>
+<h3>Box</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>5 to 400</td><td>how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>100</td><td>5 to 400</td><td>how high the box is, in % of the canvas height</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height: half in front of the canvas and half behind it</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/goop"><a href="example-goop.html" title="Goop: balls that melt into each other"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-goop.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Goop</b><small>Balls that melt into each other</small></a></li><li class="tile" style="--c:#08090B" data-id="example/lavalamp"><a href="example-lavalamp.html" title="Lava lamp: a word in goop"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-lavalamp.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Lava lamp</b><small>A word in goop</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a> <a href="smoke.html">Smoke 2D</a> <a href="wave.html">Wave 2D</a> <a href="wetpaint.html">Wet Paint</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointstovolume.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

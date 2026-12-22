@@ -4,13 +4,14 @@
 //
 //   const film = await createFilm({ width, height, fps, quantizer, bitrate, sink });
 //   await film.add(rgba, i);        // picture i, in order: its pixels as RGBA bytes
-//   await film.finish();
+//   await film.finish(sound);      // sound (may be left out): { channels: [Float32Array, …], rate }
 //
 // sink: { write(bytes), patch(position, bytes), close() }, all may be async.
 //
 // The file is laid out as: ftyp, mdat (every picture, in the order it was
-// encoded), moov (the table of contents, written last, when the sizes are
-// known). No sound.
+// encoded, then the sound), moov (the table of contents, written last, when
+// the sizes are known). The sound is AAC where the browser can encode it, else
+// Opus; both are encoded at the end, in one go (encodeSound).
 
 const LEVELS = [ // level, most macroblocks a second, most macroblocks a picture
   [0x1f, 108000, 3600], [0x28, 245760, 8192], [0x2a, 522240, 8704], [0x32, 589824, 22080],
@@ -96,17 +97,20 @@ export async function createFilm({ width, height, fps, bitrate, quantizer = 20, 
       await tail; // never further ahead of the disk than a few pictures
       if (error) throw error;
     },
-    async finish() {
+    async finish(sound) {
       await enc.flush();
       enc.close();
       if (error) throw error;
       if (!avcC) throw new Error('the encoder gave no description of the film');
       const N = sizes.length, W = width, H = height;
+      const heard = sound?.channels?.length ? await encodeSound(sound) : null;
+      let soundAt = 0;
+      if (heard) { soundAt = bytes; for (const b of heard.chunks) put(b); }
       const matrix = u32(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000);
       const colr = colour && PRIMARIES[colour.primaries] && TRANSFER[colour.transfer] && colour.matrix in MATRIX
         ? box('colr', str('nclx'), u16(PRIMARIES[colour.primaries], TRANSFER[colour.transfer], MATRIX[colour.matrix]), new Uint8Array([colour.fullRange ? 0x80 : 0])) : new Uint8Array(0);
       const moov = box('moov',
-        full('mvhd', 0, 0, u32(0, 0, 1000, Math.round(N * 1000 / fps), 0x10000), u16(0x100, 0), u32(0, 0), matrix, u32(0, 0, 0, 0, 0, 0, 2)),
+        full('mvhd', 0, 0, u32(0, 0, 1000, Math.round(N * 1000 / fps), 0x10000), u16(0x100, 0), u32(0, 0), matrix, u32(0, 0, 0, 0, 0, 0, heard ? 3 : 2)),
         box('trak',
           full('tkhd', 0, 3, u32(0, 0, 1, 0, Math.round(N * 1000 / fps), 0, 0), u16(0, 0, 0, 0), matrix, u32(W * 65536, H * 65536)),
           box('mdia',
@@ -121,15 +125,94 @@ export async function createFilm({ width, height, fps, bitrate, quantizer = 20, 
                 full('stss', 0, 0, u32(keys.length, ...keys)),
                 full('stsc', 0, 0, u32(1, 1, N, 1)),
                 full('stsz', 0, 0, u32(0, N, ...sizes)),
-                full('stco', 0, 0, u32(1, dataAt)))))));
+                full('stco', 0, 0, u32(1, dataAt)))))),
+          ...(heard ? [soundTrak(heard, soundAt, Math.round(N * 1000 / fps), matrix)] : []));
       const mdatSize = bytes - ftyp.length;
       put(moov);
       await tail;
       await sink.patch(ftyp.length + 8, u64(mdatSize));
       await sink.close();
-      return { frames: N, bytes };
+      return { frames: N, bytes, sound: heard ? heard.codec : '' };
     },
     // Stop without a film: the file is closed as far as it got.
     async abort() { try { enc.close(); } catch { /* closed already */ } await tail.catch(() => {}); await sink.close().catch(() => {}); },
   };
+}
+
+// ------------------------------------------------------------------ sound
+// The sound, encoded: AAC-LC at 48 kHz where the browser can, else Opus. chunks: the encoded pieces in order,
+// lengths: how many samples each one plays.
+export async function encodeSound({ channels, rate, codecs = ['mp4a.40.2', 'opus'] }) { // codecs: to try, in order (a test asks for Opus alone)
+  if (typeof AudioEncoder === 'undefined') throw new Error('this browser cannot encode sound (no WebCodecs)');
+  const C = Math.min(2, channels.length), n = channels[0].length;
+  let cfg = null;
+  for (const codec of codecs) {
+    const c = { codec, sampleRate: rate, numberOfChannels: C, bitrate: 192000 };
+    try { if ((await AudioEncoder.isConfigSupported(c)).supported) { cfg = c; break; } } catch { /* not this one */ }
+  }
+  if (!cfg) throw new Error('this browser has no AAC or Opus encoder for the sound of the film');
+  const chunks = [], times = [];
+  let description = null, error = null;
+  const enc = new AudioEncoder({
+    output(chunk, meta) {
+      const d = meta?.decoderConfig?.description;
+      if (d && !description) description = new Uint8Array(d.buffer || d, d.byteOffset || 0, d.byteLength);
+      const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
+      chunks.push(b); times.push([chunk.timestamp, chunk.duration]);
+    },
+    error(e) { error = e; },
+  });
+  enc.configure(cfg);
+  const piece = 4800; // 0.1 s at a time
+  for (let at = 0; at < n; at += piece) {
+    const m = Math.min(piece, n - at), planar = new Float32Array(m * C);
+    for (let c = 0; c < C; c++) planar.set(channels[c].subarray(at, at + m), c * m);
+    const data = new AudioData({ format: 'f32-planar', sampleRate: rate, numberOfFrames: m, numberOfChannels: C, timestamp: Math.round(at * 1e6 / rate), data: planar });
+    enc.encode(data); data.close();
+    if (error) throw error;
+  }
+  await enc.flush(); enc.close();
+  if (error) throw error;
+  if (!chunks.length) throw new Error('the sound encoder gave nothing');
+  const aac = cfg.codec.startsWith('mp4a');
+  if (aac && !description) throw new Error('the sound encoder gave no description of the sound');
+  // How many samples each piece plays: from the step to the next timestamp, the last its own length.
+  const lengths = times.map(([t, d], i) => Math.max(1, Math.round(((i + 1 < times.length ? times[i + 1][0] : t + (d || (aac ? 1024 * 1e6 / rate : 20000))) - t) * rate / 1e6)));
+  return { codec: aac ? 'AAC' : 'Opus', aac, rate, channels: C, chunks, lengths, samples: n, description, skip: aac ? 0 : 312 };
+}
+
+// The trak of the sound. at: where its first piece is in the file; ms: the length of the film.
+function soundTrak(s, at, ms, matrix) {
+  const N = s.chunks.length;
+  const stts = []; // runs of pieces that play as long
+  for (const d of s.lengths) { if (stts.length && stts[stts.length - 1][1] === d) stts[stts.length - 1][0]++; else stts.push([1, d]); }
+  const total = s.lengths.reduce((a, b) => a + b, 0);
+  const entry = s.aac
+    ? box('mp4a', u32(0), u16(0, 1), u32(0, 0), u16(s.channels, 16, 0, 0), u32(s.rate * 65536), esds(s.description))
+    : box('Opus', u32(0), u16(0, 1), u32(0, 0), u16(s.channels, 16, 0, 0), u32(s.rate * 65536),
+      box('dOps', new Uint8Array([0, s.channels]), u16(s.skip), u32(s.rate), u16(0), new Uint8Array([0])));
+  // An edit list: the film plays the samples of the sound from "skip" on, as long as the film.
+  const edts = box('edts', full('elst', 0, 0, u32(1, ms, s.skip, 0x10000)));
+  return box('trak',
+    full('tkhd', 0, 3, u32(0, 0, 2, 0, ms, 0, 0), u16(0, 0, 0x100, 0), matrix, u32(0, 0)),
+    edts,
+    box('mdia',
+      full('mdhd', 0, 0, u32(0, 0, s.rate, total), u16(0x55c4, 0)),
+      full('hdlr', 0, 0, u32(0), str('soun'), u32(0, 0, 0), str('bbops live\0')),
+      box('minf',
+        full('smhd', 0, 0, u16(0, 0)),
+        box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))),
+        box('stbl',
+          full('stsd', 0, 0, u32(1), entry),
+          full('stts', 0, 0, u32(stts.length, ...stts.flat())),
+          full('stsc', 0, 0, u32(1, 1, N, 1)),
+          full('stsz', 0, 0, u32(0, N, ...s.chunks.map((c) => c.length))),
+          full('stco', 0, 0, u32(1, at))))));
+}
+// The description of AAC in the words of MP4 (ISO 14496-1): an ES descriptor around the AudioSpecificConfig.
+function esds(asc) {
+  const d = (tag, ...parts) => { const p = cat(parts); return cat([new Uint8Array([tag, 0x80, 0x80, 0x80, p.length]), p]); };
+  const dsi = d(0x05, asc);
+  const dcd = d(0x04, new Uint8Array([0x40, 0x15, 0, 0, 0]), u32(192000, 192000), dsi);
+  return full('esds', 0, 0, d(0x03, u16(2), new Uint8Array([0]), dcd, d(0x06, new Uint8Array([0x02]))));
 }

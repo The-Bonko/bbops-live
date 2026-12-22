@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluid Surface, a points node · bbops live library</title>
+<meta name="description" content="Makes one liquid skin out of points: water, paint, goo. Any points will do, standing still or in a block.">
+<link rel="canonical" href="https://bbops.live/library/fluidsurface.html">
+<link rel="alternate" type="text/markdown" href="fluidsurface.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Fluid Surface, a points node">
+<meta property="og:description" content="Makes one liquid skin out of points: water, paint, goo. Any points will do, standing still or in a block.">
+<meta property="og:url" content="https://bbops.live/library/fluidsurface.html">
+<meta property="og:image" content="https://bbops.live/library/pics/fluidsurface.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-water-and-smoke.html">Water and smoke</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Fluid Surface</h1>
+<p class="lead">Makes one liquid skin out of points: water, paint, goo. Any points will do, standing still or in a block. Make <code>size</code> so large that the balls overlap, then raise <code>smooth</code> until they melt. Wire a picture into <code>behind</code> to look through it: the thicker the fluid, the more it bends, colours and blurs that picture. It covers only the fluid: put it over a background with a Blend. <code>surface</code> is the fluid with its look but without its light, for a Shade that lights it together with other surfaces (<code>light</code> and <code>behind</code> then go into that Shade). The other outputs are the surface without the light, to give it a look of your own: <code>depth</code> and <code>normal</code> after the smoothing, <code>thickness</code>, and <code>mask</code> where there is fluid, for another Shade, a Depth Composite or any other node. Dive in to see the small nodes it is made of.</p>
+<figure class="live" data-graph="graphs/fluidsurface.json">
+  <img src="pics/fluidsurface.webp" alt="A drop of liquid: a recipe with Fluid Surface" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20drop%20of%20liquid">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-drop-of-liquid.html">A drop of liquid</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points the fluid is made of; their colour is its colour</span></li><li><i class="w w-color" title="color wire"></i><b>behind</b> <small>color</small><span>what lies behind the fluid, seen through it and bent. Nothing wired: the fluid is not see-through, like paint</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera (or a Camera Blend) to look through; without one you look straight from the front</span></li><li><i class="w w-light" title="light wire"></i><b>light</b> <small>light</small><span>a Light, or a row of Lights, with a place and a z. Nothing wired: a light from the top left</span></li><li><i class="w w-color" title="color wire"></i><b>around</b> <small>color</small><span>a panorama of what is all around, which the fluid mirrors at its rim (<code>fresnel</code>): its width is once around, its middle row the horizon. Show the same panorama behind the fluid with a Panorama node into <code>behind</code>. Nothing wired: a plain colour</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-surface" title="surface wire"></i><b>surface</b> <small>surface</small></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small></li><li><i class="w w-color" title="color wire"></i><b>normal</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>thickness</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-size"><td><code>size</code></td><td>1.5</td><td>0.1 to 20</td><td>how large the ball around every point is, in sizes of the point. Larger closes the holes between points that lie apart, and those holes are what flickers</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td>30</td><td>0 to 200</td><td>how far the balls melt into each other, in pixels: about the size of a ball. 0 shows the loose balls</td></tr>
+<tr id="p-gloss"><td><code>gloss</code></td><td>0.8</td><td>0 to 5</td><td>how strong the shine of the lamps is</td></tr>
+<tr id="p-refraction"><td><code>refraction</code></td><td>50</td><td>-500 to 500</td><td>how far it bends what is behind it, in pixels</td></tr>
+</tbody></table>
+<h3>Skin</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-join"><td><code>join</code></td><td>60</td><td>1 to 1000</td><td>how far apart in depth two parts may lie and still be one skin, in pixels</td></tr>
+<tr id="p-close"><td><code>close</code></td><td>12</td><td>0 to 100</td><td>how wide a hole in the skin may be and still be closed, in pixels: the gaps in a thin sheet of drops that fly apart. The outline and loose drops stay as they are. 0 closes nothing</td></tr>
+</tbody></table>
+<h3>Light</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-fresnel"><td><code>fresnel</code></td><td>0.8</td><td>0 to 3</td><td>how strongly it mirrors what is around it at its rim</td></tr>
+<tr id="p-tone"><td><code>tone</code></td><td><code>off</code></td><td><code>off</code> <code>film</code> <code>true</code> <code>open</code></td><td>how the light becomes a picture, the same as on a Shade. <code>film</code> adds the lamps up as real light and rolls off what is too bright, as film does; <code>true</code> does that too but leaves colours as you picked them up to near white; <code>open</code> lets what is brighter than white through, for a Glow with a Tone Map behind it (set <code>light</code> there to linear). <code>off</code> adds up the colours of the screen, as older graphs do: bright parts clip</td></tr>
+<tr id="p-exposure"><td><code>exposure</code></td><td>0</td><td>-8 to 8</td><td>the light of this node brighter or darker, in stops: +1 is twice the light <small>(only when {&quot;tone&quot;:[&quot;film&quot;,&quot;true&quot;,&quot;open&quot;]})</small></td></tr>
+</tbody></table>
+<h3>Look through</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-clear"><td><code>clear</code></td><td>0.85</td><td>0 to 1</td><td>how much of the picture in <code>behind</code> you see through it; it needs a wire into <code>behind</code></td></tr>
+<tr id="p-haze"><td><code>haze</code></td><td>16</td><td>0 to 200</td><td>how blurry what is behind it gets where it is thick, in pixels; 0 is as clear as glass</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>80</td><td>1 to 5000</td><td>how thick it is, in pixels, where what is behind it takes on the colour of the points; thinner is clearer, thicker is darker</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="water">Water</h3><p>clear and bright, bends what is behind it</p><p class="small"><code>size</code> 1.7 · <code>smooth</code> 36 · <code>gloss</code> 1.2 · <code>refraction</code> 70 · <code>fresnel</code> 1 · <code>clear</code> 0.95 · <code>reach</code> 220 · <code>haze</code> 6 · also found as Water</p>
+<h3 id="syrup">Syrup</h3><p>thick and dark where it is deep</p><p class="small"><code>size</code> 2 · <code>smooth</code> 50 · <code>gloss</code> 1.4 · <code>refraction</code> 90 · <code>fresnel</code> 0.6 · <code>clear</code> 0.8 · <code>reach</code> 110 · <code>haze</code> 26 · also found as Syrup</p>
+<h3 id="paint">Paint</h3><p>nothing to see through</p><p class="small"><code>size</code> 1.9 · <code>smooth</code> 44 · <code>gloss</code> 0.9 · <code>fresnel</code> 0.25 · <code>clear</code> 0 · also found as Paint</p>
+<h3 id="beads">Beads</h3><p>loose balls that hardly melt</p><p class="small"><code>size</code> 1 · <code>smooth</code> 3 · <code>join</code> 10 · <code>gloss</code> 1.6 · <code>fresnel</code> 1.2 · <code>reach</code> 120 · <code>haze</code> 0 · also found as Beads</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A drop of liquid"><a href="recipe-a-drop-of-liquid.html" title="A drop of liquid"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-a-drop-of-liquid.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A drop of liquid</b><small>A ball of points becomes one calm drop with a skin of liquid.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/waterfloor"><a href="example-waterfloor.html" title="Water: clear water that splashes into a blue dish, with the light it bends"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M12 12l8-4.500M12 12L4 7.500M12 12v9" opacity=".5"/></svg></i><img src="pics/example-waterfloor.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Splash</b><small>Clear water that splashes into a blue dish, with the light it bends</small></a></li><li class="tile" style="--c:#08090B" data-id="example/waterletters"><a href="example-waterletters.html" title="Pop: orange letters of liquid that fall into a glass, on lavender"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-waterletters.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Pop</b><small>Orange letters of liquid that fall into a glass, on lavender</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="pointflow.html">Point Flow</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a> <a href="smoke.html">Smoke 2D</a> <a href="wave.html">Wave 2D</a> <a href="wetpaint.html">Wet Paint</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="fluidsurface.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

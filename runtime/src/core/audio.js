@@ -18,7 +18,8 @@
 //   length: the key of its length in opt, or null when a wire gives it (then the longest).
 
 import { readFile } from './files.js';
-import { analyse, column, mono, RATE, FPS, onsets, ages, beat, beats, sections, cutsOf, parts } from './audiotable.js';
+import { TONE_LOOK, liveNotes, notes, tonesOf } from './tones.js';
+import { analyse, column, mono, RATE, FPS, onsets, drums, DRUMS, ages, beat, beats, sections, cutsOf, parts } from './audiotable.js';
 import { SPECTRUM_LONGEST } from '../graph/audio.js';
 import { createLive, liveBlock, LIVE } from './audiolive.js';
 import { keepFile } from './files.js';
@@ -26,6 +27,12 @@ import { LOOK } from './audiotable.js';
 
 // Tables of files that were loaded, by address: a graph that is built again finds them here.
 const known = new Map(); // src -> Promise<{ table, buffer }>
+const besides = (what, plain) => new Promise((done, fail) => {
+  const w = new Worker(new URL('./audioworker.js', import.meta.url), { type: 'module' });
+  w.onmessage = (e) => { w.terminate(); if (e.data.error) fail(new Error(e.data.error)); else done(e.data); }; w.onerror = (e) => fail(new Error(e.message)); w.postMessage(what);
+}).catch(plain); // (no worker here: the same sum on the page)
+// Which keys sound in a file: only worked out when a Notes asks for it, and kept with its table.
+const tonesIn = (table, buffer) => (table.toned ||= besides({ samples: mono(buffer), rate: RATE, tones: table.steps }, () => ({ tones: tonesOf(mono(buffer), RATE, table.steps) })).then((t) => { table.tones = t.tones; }));
 function tableOf(src) {
   if (!known.has(src)) {
     if (known.size > 6) known.delete(known.keys().next().value);
@@ -85,8 +92,9 @@ export function createAudio(spec, { opt, backend, offline, changed, behind = () 
   const numbers = (c) => { const p = (id, k, v) => (c.follows?.[k] && Number.isFinite(+opt[c.follows[k]]) ? +opt[c.follows[k]] : q(id, k, v)); return ({
     band: () => ({ low: p(c.id, 'low', 60), high: p(c.id, 'high', 250), attack: p(c.id, 'attack', 0.01), release: p(c.id, 'release', 0.15) }),
     audioin: () => ({}),
-    onset: () => ({ low: p(c.id, 'low', 20), high: p(c.id, 'high', 20000), sensitivity: p(c.id, 'sensitivity', 0.5), gap: p(c.id, 'gap', 0.1) }),
+    onset: () => ({ low: p(c.id, 'low', 20), high: p(c.id, 'high', 20000), sensitivity: p(c.id, 'sensitivity', 0.5), gap: p(c.id, 'gap', 0.1), ...(DRUMS.includes(c.drum) ? { drum: c.drum } : null) }),
     beat: () => ({ tempo: p(c.id, 'tempo', 0), nudge: p(c.id, 'nudge', 0), bar: p(c.id, 'bar', 4) }),
+    notes: () => ({ hold: p(c.id, 'hold', 0.25), release: p(c.id, 'release', 0.4) }),
     sections: () => ({ cuts: texts[c.id + '_cuts'] ?? 'auto', amount: p(c.id, 'amount', 0.5), least: p(c.id, 'least', 8) }),
   }[c.type]?.() ?? {}); };
   // The beat of a file at a tempo (0: found in it): kept, because Beat and Sections both ask for it.
@@ -104,8 +112,9 @@ export function createAudio(spec, { opt, backend, offline, changed, behind = () 
     let got;
     if (c.type === 'audioin') got = { outs: { level: column(t, { attack: 0.01, release: 0.15 }) } };
     else if (c.type === 'band') got = { outs: { out: column(t, n) } };
-    else if (c.type === 'onset') { const list = onsets(t, n), a = ages(list, t.steps); got = { outs: { hit: a.age, count: a.count }, marks: { onsets: Array.from(list) } }; }
+    else if (c.type === 'onset') { const list = n.drum ? drums(t, n) : onsets(t, n), a = ages(list, t.steps); got = { outs: { hit: a.age, count: a.count }, marks: { onsets: Array.from(list) } }; }
     else if (c.type === 'beat') { const b = beatOf(x, n.tempo); got = { outs: beats(t, { tempo: b.tempo, first: b.first, bar: n.bar, nudge: n.nudge }), marks: { tempo: b.tempo, first: b.first + n.nudge, bar: n.bar } }; }
+    else if (c.type === 'notes') got = { outs: notes(t, n) };
     else if (c.type === 'sections') {
       const own = cutsOf(n.cuts), starts = own || sections(t, { amount: n.amount, least: n.least, grid: beatOf(x, 0) });
       got = { outs: parts(t, starts), marks: { starts, auto: !own } };
@@ -120,7 +129,7 @@ export function createAudio(spec, { opt, backend, offline, changed, behind = () 
     opt[x.id + '_steps'] = 0; // 0: no sound (yet), every Band gives 0
     stop(x);
     const v = x.version;
-    x.ready = !src ? Promise.resolve() : tableOf(src).then(({ table, buffer }) => {
+    x.ready = !src ? Promise.resolve() : tableOf(src).then(async (got) => { if (cols.some((c) => c.of === x.id && c.type === 'notes')) await tonesIn(got.table, got.buffer); return got; }).then(({ table, buffer }) => {
       if (v !== x.version) return;
       x.table = table; x.buffer = buffer; opt[x.id + '_steps'] = table.steps;
       for (const c of cols) if (c.of === x.id) c.sig = '';
@@ -135,7 +144,7 @@ export function createAudio(spec, { opt, backend, offline, changed, behind = () 
     let any = false;
     for (const c of cols) {
       const x = by(c.of), n = numbers(c), sig = x?.table ? x.version + JSON.stringify(n) : '';
-      if (x?.live) { if (sig !== c.sig) { c.sig = sig; c.block = liveBlock(c.type, c.type === 'sections' ? { ...n, starts: cutsOf(n.cuts) || [] } : n); } continue; } // (from the next step on)
+      if (x?.live) { if (sig !== c.sig) { c.sig = sig; c.block = c.type === 'notes' ? liveNotes(n) : liveBlock(c.type, c.type === 'sections' ? { ...n, starts: cutsOf(n.cuts) || [] } : n); } continue; } // (from the next step on)
       if (sig === c.sig) continue;
       c.sig = sig; any = true;
       c.values = x?.table ? make(c, x, n).outs[c.out] || null : null;
@@ -221,7 +230,7 @@ export function createAudio(spec, { opt, backend, offline, changed, behind = () 
 
   // ------------------------------------------------------------ live
   // An Audio In on the microphone or the sound of the page: a table that goes round, a row for every new step.
-  const win = new Float32Array(LOOK);
+  const win = new Float32Array(cols.some((c) => c.type === 'notes') ? TONE_LOOK : LOOK);
   function listen(x) {
     x.live = createLive(); x.table = x.live.table; x.buffer = null; x.problem = ''; x.version++; x.top = 1e-9; x.last = null;
     opt[x.id + '_steps'] = LIVE; opt[x.id + '_start'] = 0;
@@ -241,7 +250,8 @@ export function createAudio(spec, { opt, backend, offline, changed, behind = () 
     for (const x of inputs) {
       if (!x.live || x.last === step) continue;
       x.last = step;
-      const k = x.live.push(ear?.samples(win) ? win : null, ear?.rate || RATE);
+      const hears = !!ear?.samples(win), k = x.live.push(hears ? win : null, ear?.rate || RATE);
+      x.table.heard = hears ? { samples: win, rate: ear?.rate || RATE } : null; // (for a Notes)
       opt[x.id + '_start'] = (k - step) / FPS; // the kernel of Audio In then says k at this step (graph/audio.js)
       x.top = x.live.top;
       for (const c of cols) {

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blend, a combine node · bbops live library</title>
+<meta name="description" content="Lays b on top of a. &quot;over&quot; covers, &quot;add&quot; adds light, &quot;multiply&quot; darkens, &quot;screen&quot; brightens, &quot;max&quot; keeps the brightest, &quot;pigment&quot; mixes them as paint: blue…">
+<link rel="canonical" href="https://bbops.live/library/blend.html">
+<link rel="alternate" type="text/markdown" href="blend.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Blend, a combine node">
+<meta property="og:description" content="Lays b on top of a. &quot;over&quot; covers, &quot;add&quot; adds light, &quot;multiply&quot; darkens, &quot;screen&quot; brightens, &quot;max&quot; keeps the brightest, &quot;pigment&quot; mixes them as paint: blue…">
+<meta property="og:url" content="https://bbops.live/library/blend.html">
+<meta property="og:image" content="https://bbops.live/library/pics/blend.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Combine node</p>
+<h1>Blend</h1>
+<p class="lead">Lays b on top of a. <code>over</code> covers, <code>add</code> adds light, <code>multiply</code> darkens, <code>screen</code> brightens, <code>max</code> keeps the brightest, <code>pigment</code> mixes them as paint: blue and yellow give green, at amount 1 in equal parts. <code>mask</code> says where b counts, the amount how much.</p>
+<figure class="live" data-graph="graphs/blend.json">
+  <img src="pics/blend.webp" alt="Gears that turn: a recipe with Blend" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FGears%20that%20turn">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-gears-that-turn.html">Gears that turn</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>a</b> <small>any</small><span>below</span></li><li><i class="w w-any" title="any wire"></i><b>b</b> <small>any</small><span>on top</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where b counts</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-any" title="any wire"></i><b>out</b> <small>any</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-mode"><td><code>mode</code></td><td><code>over</code></td><td><code>over</code> <code>add</code> <code>multiply</code> <code>screen</code> <code>max</code> <code>subtract</code> <code>pigment</code></td><td>how b comes on top of a</td></tr>
+<tr id="p-amount"><td><code>amount</code></td><td>1</td><td>0 to 1</td><td>how much of b</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="add">add</h3><p>how b comes on top of a</p><p class="small"><code>mode</code> <code>add</code> · also found as add, plus</p>
+<h3 id="multiply">multiply</h3><p>how b comes on top of a</p><p class="small"><code>mode</code> <code>multiply</code> · also found as multiply, darken</p>
+<h3 id="screen">screen</h3><p>how b comes on top of a</p><p class="small"><code>mode</code> <code>screen</code> · also found as screen, lighten</p>
+<h3 id="max">max</h3><p>how b comes on top of a</p><p class="small"><code>mode</code> <code>max</code> · also found as max, lightest</p>
+<h3 id="subtract">subtract</h3><p>how b comes on top of a</p><p class="small"><code>mode</code> <code>subtract</code> · also found as subtract, minus</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Tiles that turn over"><a href="recipe-tiles-that-turn-over.html" title="Tiles that turn over"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-tiles-that-turn-over.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Tiles that turn over</b><small>A picture lies on the tiles of a Tile Pattern.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Gears that turn"><a href="recipe-gears-that-turn.html" title="Gears that turn"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/recipe-gears-that-turn.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Gears that turn</b><small>Two Shapes with 18 and 12 teeth.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/routes"><a href="example-routes.html" title="Routes: the shortest ways over the hills"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/example-routes.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Routes</b><small>The shortest ways over the hills</small></a></li><li class="tile" style="--c:#08090B" data-id="example/menubar"><a href="example-menubar.html" title="Menu: a bar that goes to three scenes"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="9" y="11" width="9" height="9" rx="1"/><path d="M11.5 14h4M11.5 17h4"/></svg></i><img src="pics/example-menubar.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Menu bar</b><small>A bar that goes to three scenes</small></a></li><li class="tile" style="--c:#08090B" data-id="example/daynight"><a href="example-daynight.html" title="Style: a whole page goes from day to night"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="9" y="11" width="9" height="9" rx="1"/><path d="M11.5 14h4M11.5 17h4"/></svg></i><img src="pics/example-daynight.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Day and night</b><small>A whole page goes from day to night</small></a></li><li class="tile" style="--c:#08090B" data-id="example/worn"><a href="example-worn.html" title="Masks: worn paint and dust on a gear"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-worn.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Worn</b><small>Worn paint and dust on a gear</small></a></li><li class="tile" style="--c:#08090B" data-id="example/ember"><a href="example-ember.html" title="Volumes: a glowing ball inside a dark cloud"><span class="pic"><i></i><img src="pics/example-ember.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ember</b><small>A glowing ball inside a dark cloud</small></a></li><li class="tile" style="--c:#08090B" data-id="example/space"><a href="example-space.html" title="Living space: planes that make room for each other and for the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M10 4v16M10 12h11"/></svg></i><img src="pics/example-space.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Living space</b><small>Planes that make room for each other and for the mouse</small></a></li><li class="tile" style="--c:#08090B" data-id="example/airmouse"><a href="example-airmouse.html" title="Hand Tracker: a light that you hold between your fingers"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-airmouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hand light</b><small>A light that you hold between your fingers</small></a></li><li class="tile" style="--c:#08090B" data-id="example/facelines"><a href="example-facelines.html" title="Face Tracker: lines of light on your face, brighter when you open your mouth"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-facelines.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Face lines</b><small>Lines of light on your face, brighter when you open your mouth</small></a></li><li class="tile" style="--c:#08090B" data-id="example/tracklabels"><a href="example-tracklabels.html" title="Tracked Labels: a note on everything that moves"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-tracklabels.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Labels</b><small>A note on everything that moves</small></a></li><li class="tile" style="--c:#08090B" data-id="example/trackpin"><a href="example-trackpin.html" title="Point Tracker and Corner Pin: a poster that sticks to a wall that moves"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg></i><img src="pics/example-trackpin.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Corner pin</b><small>A poster that sticks to a wall that moves</small></a></li></ul>
+
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2069">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="blend.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

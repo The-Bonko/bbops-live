@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volumes: a fire, and the smoke it leaves · bbops live library</title>
+<meta name="description" content="Volumes: a fire, and the smoke it leaves: an example made in bbops live, with Shape 3D, Smoke 3D, Volume Detail, Volume Cache.">
+<link rel="canonical" href="https://bbops.live/library/example-flame.html">
+<link rel="alternate" type="text/markdown" href="example-flame.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Volumes: a fire, and the smoke it leaves">
+<meta property="og:description" content="Volumes: a fire, and the smoke it leaves: an example made in bbops live, with Shape 3D, Smoke 3D, Volume Detail, Volume Cache.">
+<meta property="og:url" content="https://bbops.live/library/example-flame.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-flame.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-water-and-smoke.html">Water and smoke</a></p>
+<h1>Volumes: a fire, and the smoke it leaves</h1>
+<p class="lead">A fire, and the smoke it leaves. A demo of 8 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-flame.json">
+  <img src="pics/example-flame.webp" alt="Volumes: a fire, and the smoke it leaves" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fflame">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Smoke 3D</b> Warmth and lift: how hot the fire is and how fast it rises. Curl makes it flicker more.</li><li><b>Volume Render</b> Density is how thick the smoke looks; colour is the colour of the smoke.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 -21 2032 501" style="width:max(100%, 1260px)" role="img" aria-label="The graph: 9 nodes"><g class="wires"><path data-a="n1" data-b="n2" d="M212 100C256 100 256 100 300 100" stroke="#5FE0D0"/><path data-a="n2" data-b="n3" d="M472 100C516 100 516 100 560 100" stroke="#5FE0D0"/><path data-a="n3" data-b="n4" d="M732 100C776 100 776 100 820 100" stroke="#5FE0D0"/><path data-a="n4" data-b="n5" d="M992 100C1036 100 1036 100 1080 100" stroke="#5FE0D0"/><path data-a="l1" data-b="n5" d="M992 440C1036 440 1036 100 1080 100" stroke="#FFB347"/><path data-a="n5" data-b="n6" d="M1252 100C1296 100 1296 100 1340 100" stroke="#F08AD2"/><path data-a="n6" data-b="t1" d="M1512 100C1556 100 1556 100 1600 100" stroke="#F08AD2"/><path data-a="t1" data-b="n7" d="M1772 100C1816 100 1816 100 1860 100" stroke="#F08AD2"/></g><a href="shape3d.html"><g class="gn" data-id="n1" transform="translate(40 80)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="smoke3d.html"><g class="gn" data-id="n2" transform="translate(300 80)"><title>Smoke 3D: Smoke that moves in space: it wells up in the volume wired into &quot;source&quot; (a Shape 3D, letters from an Extrude, Points…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Smoke 3D</text></g></a><a href="volumedetail.html"><g class="gn" data-id="n3" transform="translate(560 80)"><title>Volume Detail: Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Detail</text></g></a><g class="gn" data-id="n4" transform="translate(820 80)"><title>Volume Cache: Keeps a volume in a box of cells, worked out once per picture, so what reads it often (a Volume Surface, many points…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Cache</text></g><a href="volumerender.html"><g class="gn" data-id="n5" transform="translate(1080 80)"><title>Volume Render: Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Render</text></g></a><a href="glow.html"><g class="gn" data-id="n6" transform="translate(1340 80)"><title>Glow: The glow around bright parts, as a lamp or a screen has it: everything brighter than &quot;threshold&quot; shines out over…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Glow</text></g></a><a href="tonemap.html"><g class="gn" data-id="t1" transform="translate(1600 80)"><title>Tone Map: Brings light that is brighter than white back into the picture, the way film does: bright parts roll off softly and…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Tone Map</text></g></a><g class="gn" data-id="n7" transform="translate(1860 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><a href="lightsrc.html"><g class="gn" data-id="l1" transform="translate(820 420)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><g class="note" transform="translate(286 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Warmth and lift: how hot the</text><text x="10" y="39">fire is and how fast it rises.</text><text x="10" y="56">Curl makes it flicker more.</text></g><g class="note" transform="translate(1066 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Density is how thick the smoke</text><text x="10" y="39">looks; colour is the colour of</text><text x="10" y="56">the smoke.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="shape3d.html">Shape 3D</a><span>A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</span></li><li><a href="smoke3d.html">Smoke 3D</a><span>Smoke that moves in space: it wells up in the volume wired into &quot;source&quot; (a Shape 3D, letters from an Extrude, Points to Volume), rises,…</span></li><li><a href="volumedetail.html">Volume Detail</a><span>Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about.</span></li><li><a href="#">Volume Cache</a><span>Keeps a volume in a box of cells, worked out once per picture, so what reads it often (a Volume Surface, many points that collide) does…</span></li><li><a href="volumerender.html">Volume Render</a><span>Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a…</span></li><li><a href="glow.html">Glow</a><span>The glow around bright parts, as a lamp or a screen has it: everything brighter than &quot;threshold&quot; shines out over &quot;radius&quot;.</span></li><li><a href="tonemap.html">Tone Map</a><span>Brings light that is brighter than white back into the picture, the way film does: bright parts roll off softly and keep their colour,…</span></li><li><a href="lightsrc.html">Light</a><span>A lamp.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-flame.json">graphs/example-flame.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-flame.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

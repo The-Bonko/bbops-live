@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Code, a points node · bbops live library</title>
+<meta name="description" content="Your own lines of WGSL for every point, like a wrangle. Change q, the point: q.pos (x, y and z in cells; a number of pixels / U.cell is in cells), q.size…">
+<link rel="canonical" href="https://bbops.live/library/pointcode.html">
+<link rel="alternate" type="text/markdown" href="pointcode.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Code, a points node">
+<meta property="og:description" content="Your own lines of WGSL for every point, like a wrangle. Change q, the point: q.pos (x, y and z in cells; a number of pixels / U.cell is in cells), q.size…">
+<meta property="og:url" content="https://bbops.live/library/pointcode.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointcode.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a></p>
+<h1>Point Code</h1>
+<p class="lead">Your own lines of WGSL for every point, like a wrangle. Change q, the point: q.pos (x, y and z in cells; a number of pixels / U.cell is in cells), q.size (in cells), q.col (colour times coverage), q.turn (radians), q.vel, q.age, q.life, q.nrm and q.home. @name is a number of the point by its name: @hover reads one, @wave = 0.5; makes one for the nodes after it. In a block a number is kept from step to step: begin with if (q.age &lt;= dt) { @sum = 0.0; }. You also have i (the row number, from 0u), row (0 at the first point, 1 at the last), n (how many), t (seconds), dt (seconds per step, in a block), px (its place in pixels), k1 and k2 (the sliders), a and b (the pictures at the point), A(place) and B(place) for a picture at another place in cells, P(j) for the point of row j as it came in, and rnd(i, 1u, 2u) for a chance. Write every number with a point (2.0) and give every let and var a type: let x: f32 = …</p>
+<figure class="live" data-graph="graphs/pointcode.json">
+  <img src="pics/pointcode.webp" alt="What Point Code makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointcode">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points your code runs on, one by one</span></li><li><i class="w w-any" title="any wire"></i><b>a</b> <small>any</small><span>a picture: <code>a</code> in your code is what it is at the point, A(place) what it is somewhere else</span></li><li><i class="w w-any" title="any wire"></i><b>b</b> <small>any</small><span>a second picture: <code>b</code> and B(place)</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-code"><td><code>code</code></td><td><code>q.pos.y = q.pos.y + sin(row * 6.2831853 + t) * 60.0 * k1 / U.cell;</code></td><td></td><td>the lines of WGSL that run for every point; q goes on to the next node by itself</td></tr>
+<tr id="p-k1"><td><code>k1</code></td><td>0.5</td><td>-10 to 10</td><td>a number for your code</td></tr>
+<tr id="p-k2"><td><code>k2</code></td><td>0.5</td><td>-10 to 10</td><td>a second number</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/letgo"><a href="example-letgo.html" title="Points with memory: a picture that lets go"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-letgo.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Let go</b><small>A picture that lets go</small></a></li><li class="tile" style="--c:#08090B" data-id="example/livingpaint"><a href="example-livingpaint.html" title="Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-livingpaint.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Living paint</b><small>The canvas that is never finished, a word is painted, dries, pales and grows branches</small></a></li><li class="tile" style="--c:#08090B" data-id="example/weights"><a href="example-weights.html" title="Stretch and squeeze: a width for every letter"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-weights.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Stretch</b><small>A width for every letter</small></a></li><li class="tile" style="--c:#08090B" data-id="example/soundscape"><a href="example-soundscape.html" title="The music as a landscape of lines"><span class="pic"><i></i><img src="pics/example-soundscape.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Soundscape</b><small>The music as a landscape of lines</small></a></li><li class="tile" style="--c:#08090B" data-id="example/handpaint"><a href="example-handpaint.html" title="Hand Tracker: paint in the air with your fingers, or with the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-handpaint.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hand Tracker</b><small>Paint in the air with your fingers, or with the mouse</small></a></li><li class="tile" style="--c:#08090B" data-id="example/louder"><a href="example-louder.html" title="LOUDER: rows of type that swell with the music"><span class="pic"><i></i><img src="pics/example-louder.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Louder</b><small>Rows of type that swell with the music</small></a></li><li class="tile" style="--c:#08090B" data-id="example/shards"><a href="example-shards.html" title="A photo that cracks and falls in a heap of shards"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-shards.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shards</b><small>A photo that cracks and falls in a heap of shards</small></a></li><li class="tile" style="--c:#08090B" data-id="example/letters"><a href="example-letters.html" title="A word that falls apart into letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-letters.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Falling letters</b><small>A word that falls apart into letters</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointcode.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

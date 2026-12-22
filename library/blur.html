@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blur, a filter node · bbops live library</title>
+<meta name="description" content="Softens the input. It keeps its result in a grid of its own, so it asks the input once per cell however wide it is.">
+<link rel="canonical" href="https://bbops.live/library/blur.html">
+<link rel="alternate" type="text/markdown" href="blur.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Blur, a filter node">
+<meta property="og:description" content="Softens the input. It keeps its result in a grid of its own, so it asks the input once per cell however wide it is.">
+<meta property="og:url" content="https://bbops.live/library/blur.html">
+<meta property="og:image" content="https://bbops.live/library/pics/blur.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Filter node · <a href="topic-stylize.html">Stylize</a></p>
+<h1>Blur</h1>
+<p class="lead">Softens the input. It keeps its result in a grid of its own, so it asks the input once per cell however wide it is. For a very wide blur choose half or quarter: that is faster and smoother. <code>drive</code> changes the radius per place.</p>
+<figure class="live" data-graph="graphs/blur.json">
+  <img src="pics/blur.webp" alt="What Blur makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=blur">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>source</b> <small>any</small><span>what to soften</span></li><li><i class="w w-mono" title="mono wire"></i><b>drive</b> <small>mono</small><span>how much of the radius, per place (see Drive)</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-any" title="any wire"></i><b>out</b> <small>any</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-radius"><td><code>radius</code></td><td>12</td><td>0 to 300</td><td>how soft</td></tr>
+<tr id="p-drive"><td><code>drive</code></td><td>1</td><td>-2 to 2</td><td>how strongly <code>drive</code> steers the radius: 0 is off, 1 is radius times drive, negative turns it around</td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>full</code></td><td><code>auto</code> <code>fine</code> <code>full</code> <code>half</code> <code>quarter</code></td><td>the resolution it blurs at; <code>fine</code> is twice as sharp as the canvas grid, for a small blur over letters or thin lines (four times the work). <code>auto</code> is fine for a small blur over letters and full otherwise</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/lamp"><a href="example-lamp.html" title="Light: cut shapes under a lamp that follows the pointer"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-lamp.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Lamp</b><small>Cut shapes under a lamp that follows the pointer</small></a></li><li class="tile" style="--c:#08090B" data-id="example/soundscape"><a href="example-soundscape.html" title="The music as a landscape of lines"><span class="pic"><i></i><img src="pics/example-soundscape.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Soundscape</b><small>The music as a landscape of lines</small></a></li></ul>
+<h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="dither.html">Dither</a> <a href="ascii.html">ASCII</a> <a href="halftone.html">Halftone</a> <a href="wetglass.html">Wet Glass</a> <a href="holo.html">Holo</a> <a href="timefield.html">Time Field</a> <a href="contourlines.html">Contour Lines</a> <a href="vectorblur.html">Vector Blur</a> <a href="glow.html">Glow</a> <a href="timevolume.html">Time Volume</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2129">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="blur.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

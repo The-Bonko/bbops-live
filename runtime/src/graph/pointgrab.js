@@ -1,0 +1,74 @@
+// bbops live — Point Grab: take hold of the points under the pointer, and let go of them with the speed they had.
+//
+// It stands in a Points block, in front of a Hold Together (cloth) or on its own (loose letters, balls). There is no list of
+// what is held: every point carries it itself, as the number "held". 0 is free. From 1 it is held, and the fraction says
+// where it was from the pointer when it was taken, so what you hold keeps its shape. A point that was not under the pointer
+// when it went down has a trace (0.001) until it comes up again: a drag takes nothing more along on its way.
+
+import { LENS } from './shade.js';
+
+const STEPS = 1023; // the place from the pointer, in so many steps across, twice in one number
+
+export const pointGrabNode = {
+  moves: true,
+  group: 'Points', title: 'Point Grab', also: ['Grab', 'Drag', 'Pick up', 'Hold', 'Grabber', 'Mouse', 'Pull', 'Throw', 'Hand', 'Pinch', 'Touch'],
+  help: 'Takes hold of the points under the pointer when it goes down, between Points Begin and Points End. They go where the pointer goes until it comes up, and keep the speed they had: so you can throw them. ' +
+    'Put it behind the Point Forces, and for cloth in front of the Hold Together, which then hangs from your hand. ' +
+    'For a hand in front of a camera, wire the place of a finger into "pos" and the pinch of a Hand Tracker into "press". With a Camera, wire the same one in here. ' +
+    'Points carry "held" for a node behind it: 1 while they are held.',
+  uses: ['pulling a poster off a wall', 'picking up a letter and throwing it away'],
+  in: [
+    { name: 'points', type: 'points', help: 'the points to take hold of' },
+    { name: 'pos', type: 'vector', help: 'where the hand is, from 0 to 1 over the canvas: the "pos" of a Pointer, a finger of a Hand Tracker. Without it that is the mouse or a finger on the screen' },
+    { name: 'press', type: 'mono', help: 'above 0.5 it holds on, below it lets go. Without it that is the button of the mouse or a finger on the screen' },
+    { name: 'camera', type: 'camera', help: 'the Camera the points are seen through; without one you look straight from the front' },
+  ],
+  types: { out: 'points' }, mask: false,
+  params: {
+    radius: { v: 40, min: 1, max: 1000, soft: [5, 200], px: true, help: 'how far around the pointer it takes hold, in pixels' },
+    lag: { v: 0.04, min: 0, max: 2, soft: [0, 0.5], help: 'about how many seconds they are behind the pointer: 0 is at once, more feels heavy' },
+    lift: { wakes: true, late: true, v: 0, min: -200, max: 200, soft: [-20, 60], help: 'how far towards you what you hold comes, in % of the canvas height. Until this is set or wired it keeps its depth' },
+  },
+  names: () => ['held'],
+  reads: () => ['held'],
+  out: { out: (c) => {
+    const cam = c.wired('row0'), held = c.slot('held');
+    return `  var q: Point = ${c.pts('points')}(i);
+  let dt: f32 = ${c.dt};
+  let runs: bool = q.size > 0.0 && q.life >= 0.0 && dt > 0.0;
+  // (One way out, at the end: with more of them a driver was seen to lose one of the numbers of a point.)
+  let down: bool = (${c.wired('press') ? `${c.in('press', 'U.grid * 0.5')}.x` : 'U.pointerDown * U.pointerOn'}) > 0.5;
+  if (runs && (!down || q.age <= 0.0)) { q.${held} = 0.0; } // (new: what stands there is of the point it was made from)
+  let hand: vec2f = ${c.wired('pos') ? `${c.in('pos', 'U.grid * 0.5')}.xy * U.grid` : 'U.pointer'};
+  let mid: vec2f = U.grid * 0.5;
+  // Where the point is in front of the camera, and on the screen.
+${cam ? `  let row0: vec4f = ${c.in('row0', 'mid')};
+  let row1: vec4f = ${c.in('row1', 'mid')};
+  let row2: vec4f = ${c.in('row2', 'mid')};
+  let w: vec4f = vec4f(q.pos.xy - mid, q.pos.z, 1.0);
+  let v: vec3f = vec3f(dot(row0, w), dot(row1, w), dot(row2, w));
+` : '  let v: vec3f = vec3f(q.pos.xy - mid, q.pos.z);\n'}  let lens: vec4f = ${LENS(c)};
+  let k: f32 = max(lens.y * mix(1.0, lens.x / max(lens.x - v.z, 0.01 * lens.x), lens.z), 0.0001);
+  let off: vec2f = v.xy * k + mid - hand;
+  let far: f32 = max(${c.u('radius')}, 0.01);
+  if (runs && down && q.${held} < 0.0005) {
+    q.${held} = 0.001;
+    if (length(off) < far) {
+      let at: vec2f = floor((off / far * 0.5 + 0.5) * ${STEPS}.0 + 0.5);
+      q.${held} = 1.0 + (at.x + at.y * 1024.0) / 4194304.0;
+    }
+  }
+  if (runs && down && q.${held} > 0.5) {
+  let all: f32 = floor((q.${held} - 1.0) * 4194304.0 + 0.5);
+  let up: f32 = floor(all / 1024.0);
+  let grip: vec2f = (vec2f(all - up * 1024.0, up) / ${STEPS}.0 * 2.0 - 1.0) * far;
+  let part: f32 = 1.0 - exp(-dt / max(${c.u('lag')}, 0.0001));
+  ${c.has('lift') ? `let rise: f32 = (${c.u('lift')} * 0.01 * U.grid.y - v.z) * (1.0 - exp(-dt / (0.1 + max(${c.u('lag')}, 0.0))));` : 'let rise: f32 = 0.0;'}
+  let k1: f32 = max(lens.y * mix(1.0, lens.x / max(lens.x - v.z - rise, 0.01 * lens.x), lens.z), 0.0001);
+  let go: vec3f = vec3f(((hand + grip - mid) / k1 - v.xy) * part, rise);
+  // The Points End takes its drag off this and moves the point along it.
+  q.vel = ${cam ? 'vec3f(row0.x * go.x + row1.x * go.y + row2.x * go.z, row0.y * go.x + row1.y * go.y + row2.y * go.z, row0.z * go.x + row1.z * go.y + row2.z * go.z)' : 'go'} / dt * U.cell * exp(${c.inBlock ? c.ofEnd('drag') : '0.0'} * dt);
+  }
+  return q;`;
+  } },
+};

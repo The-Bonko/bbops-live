@@ -27,7 +27,7 @@ export function readRoles() {
 // Two signatures: where everything is in the viewport (decides the mask) and
 // where in the document (decides whether the layout really changed).
 export function signatures(items, extra) {
-  let view = pane.w + 'x' + pane.h + extra, doc = view;
+  let view = pane.w + 'x' + pane.h + (pane.k === 1 ? '' : '*' + pane.k) + extra, doc = view;
   for (const { r, roles, el } of items) {
     const size = ',' + r.width.toFixed(1) + ',' + r.height.toFixed(1) + [...roles].join('') + (el.dataset.liveShape || '');
     view += '|' + r.left.toFixed(1) + ',' + r.top.toFixed(1) + size;
@@ -44,13 +44,14 @@ export function createMask() {
   const stats = { letterEls: 0, fontErr: { words: 0, mean: 0, max: 0 } };
 
   // Letters as obstacle: redraw every word in the font of the page.
-  function drawLetters(ctx, el, margin = true) {
+  // own: pixels of its style per pixel of the pane (a page has pixels of its own, a layer of the pane has those of the pane).
+  function drawLetters(ctx, el, margin = true, own = 1) {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
       const cs = getComputedStyle(node.parentElement);
-      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${own === 1 ? cs.fontSize : parseFloat(cs.fontSize) / own + 'px'} ${cs.fontFamily}`;
+      ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : own === 1 ? cs.letterSpacing : parseFloat(cs.letterSpacing) / own + 'px';
       ctx.fontStretch = stretchWord(cs.fontStretch);
       // A canvas has no switch for ligatures; any space between the letters turns them off as well.
       if (cs.fontVariantLigatures === 'none' && parseFloat(ctx.letterSpacing) === 0) ctx.letterSpacing = '0.001px';
@@ -94,8 +95,8 @@ export function createMask() {
         const cs = getComputedStyle(el);
         const shape = el.dataset.liveShape || 'auto';
         const letters = shape === 'text' || (shape === 'auto' && mode !== 'boxes' && !hasBackground(cs) &&
-          parseFloat(cs.fontSize) >= LETTER_MIN_CELLS * cell);
-        if (letters) { ctx.lineWidth = PAD * 2; ctx.lineJoin = 'round'; drawLetters(ctx, el); stats.letterEls++; }
+          parseFloat(cs.fontSize) / pane.k >= LETTER_MIN_CELLS * cell);
+        if (letters) { ctx.lineWidth = PAD * 2; ctx.lineJoin = 'round'; drawLetters(ctx, el, true, pane.k); stats.letterEls++; }
         else ctx.fillRect(r.left - PAD, r.top - PAD, r.width + PAD * 2, r.height + PAD * 2);
       }
       if (roles.has('light')) {
@@ -118,13 +119,15 @@ export function createMask() {
   // pixels and cell is 1), for the picture itself: a kernel that draws the
   // picture reads these, so letters under a Warp or a Transform stay sharp.
   const textCanvas = document.createElement('canvas'), fineCanvas = document.createElement('canvas');
-  function buildText(texts, cell, w, h, fine = false) {
+  // part: [w, h] of the corner that is used, when that is not all of it: only that is wiped (and sent, by the caller).
+  function buildText(texts, cell, w, h, fine = false, part = null) {
     const to = fine ? fineCanvas : textCanvas;
-    if (to.width !== w || to.height !== h) { to.width = w; to.height = h; }
+    if (part) { if (to.width < part[0] || to.height < part[1]) { to.width = Math.max(to.width, part[0]); to.height = Math.max(to.height, part[1]); } }
+    else if (to.width !== w || to.height !== h) { to.width = w; to.height = h; }
     const ctx = to.getContext('2d', { willReadFrequently: true });
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, part ? part[0] : w, part ? part[1] : h);
     ctx.setTransform(1 / cell, 0, 0, 1 / cell, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
     ctx.textBaseline = 'alphabetic';

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time, a generate node · bbops live library</title>
+<meta name="description" content="Seconds since the start. &quot;day&quot; is the time on the wall, in seconds since midnight, and &quot;left&quot; the seconds until a moment: wire one into &quot;a&quot; of a Text and…">
+<link rel="canonical" href="https://bbops.live/library/time.html">
+<link rel="alternate" type="text/markdown" href="time.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Time, a generate node">
+<meta property="og:description" content="Seconds since the start. &quot;day&quot; is the time on the wall, in seconds since midnight, and &quot;left&quot; the seconds until a moment: wire one into &quot;a&quot; of a Text and…">
+<meta property="og:url" content="https://bbops.live/library/time.html">
+<meta property="og:image" content="https://bbops.live/library/pics/time.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Generate node · <a href="topic-motion.html">Motion</a></p>
+<h1>Time</h1>
+<p class="lead">Seconds since the start. <code>day</code> is the time on the wall, in seconds since midnight, and <code>left</code> the seconds until a moment: wire one into <code>a</code> of a Text and write {a:HH:mm:ss}. Both follow the clock of the computer; a render starts at the time you give, so it can be made again.</p>
+<figure class="live" data-graph="graphs/time.json">
+  <img src="pics/time.webp" alt="A countdown: a recipe with Time" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20countdown">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-countdown.html">A countdown</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>out</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>day</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>left</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-speed"><td><code>speed</code></td><td>1</td><td>0 to 10</td><td>how fast it counts</td></tr>
+</tbody></table>
+<h3>Clock</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-moment"><td><code>moment</code></td><td><code>2027-01-01 00:00</code></td><td></td><td>for <code>left</code>: the moment it counts down to, as 2027-01-01 00:00. Only a time, as 18:00, is the next time it is that late</td></tr>
+<tr id="p-starts"><td><code>starts</code></td><td><code>12:00</code></td><td></td><td>for <code>day</code> and <code>left</code> in a render: the time at its first picture, as 12:00 or 2026-12-31 23:59:50. Without a date it is the day of the moment</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Every third line the other way"><a href="recipe-every-third-line-the-other-way.html" title="Every third line the other way"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-every-third-line-the-other-way.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Every third line the other way</b><small>The Point Attribute gives every third line -1 and the others 1, under the name &quot;dir&quot;.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Gears that turn"><a href="recipe-gears-that-turn.html" title="Gears that turn"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/recipe-gears-that-turn.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Gears that turn</b><small>Two Shapes with 18 and 12 teeth.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A countdown"><a href="recipe-a-countdown.html" title="A countdown"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/recipe-a-countdown.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A countdown</b><small>&quot;moment&quot; of the Time is when it is zero: a time such as 18:00, or a day and a time.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/feedback"><a href="example-feedback.html" title="Feedback in a block: a square that repeats itself into a tunnel"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-feedback.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Feedback</b><small>A square that repeats itself into a tunnel</small></a></li><li class="tile" style="--c:#08090B" data-id="example/livingpaint"><a href="example-livingpaint.html" title="Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-livingpaint.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Living paint</b><small>The canvas that is never finished, a word is painted, dries, pales and grows branches</small></a></li><li class="tile" style="--c:#08090B" data-id="example/charts"><a href="example-charts.html" title="Charts: a poster with one big number, and the week in bars beside it"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-charts.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Charts</b><small>A poster with one big number, and the week in bars beside it</small></a></li><li class="tile" style="--c:#08090B" data-id="example/countdown"><a href="example-countdown.html" title="Countdown: digits that stretch on every tick"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-countdown.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Countdown</b><small>Digits that stretch on every tick</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sandgold"><a href="example-sandgold.html" title="Sand, gold and glass on music"><span class="pic"><i></i><img src="pics/example-sandgold.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sand plate</b><small>Sand, gold and glass on music</small></a></li><li class="tile" style="--c:#08090B" data-id="example/tilewall"><a href="example-tilewall.html" title="Tiles: a wall that turns over into another picture"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-tilewall.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Tile wall</b><small>A wall that turns over into another picture</small></a></li></ul>
+<h2>More for Motion</h2><p class="near"><a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a> <a href="pointblend.html">Point Blend</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1508">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="time.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,395 @@
+// bbops live studio — Direction C, Fotostudio, solid forms: stone, metal, lamps.
+// The list of all examples is made in ../examples.js.
+
+import { w } from './shared.js';
+
+// The panes of "shatter", from the top one down: the stops of both of its Ramps.
+const PALETTE = { stops: '5', interpolation: 'constant', low: [0.74, 0.57, 0.82], at0: 0, colour1: [0.23, 0.36, 1.0], at1: 0.125, colour2: [0.867, 1, 0.459], at2: 0.375, colour3: [1.0, 0.36, 0.2], at3: 0.625, high: [0.925, 0.886, 0.922], atHigh: 0.875 };
+
+export const EXAMPLES = {
+  lamp: {
+    title: 'Light: cut shapes under a lamp that follows the pointer',
+    // Four shapes cut from card lie on a table, each higher than the one before: the Math takes the highest of
+    // them as "height" for the Light Cast, and the Ramp gives every height its colour. The lamp is the "pos" of the
+    // Pointer (switch on Play, M, so the canvas gets the mouse): the shadows turn away from it, longer for what stands
+    // higher. Drag "height" of the Light for longer shadows, or "depth" of the Light Cast.
+    ledger: { technique: 'light cast on cut shapes', ground: 'lilac', composition: 'scattered', motion: 'shadows swing', input: 'pointer' },
+    wall: { at: 2.4, play: '0.2 move 30 30, 1.2 move 66 30, 2.3 move 55 42' },
+    graph: {
+      format: 2,
+      nodes: {
+        a1: { type: 'shape', x: 40, y: 60, params: { shape: 'star', points: 5, depth: 0.5, x: 21, y: 66, width: 46, height: 46, turn: 12, round: 0.1, edge: 0.5 } },
+        a2: { type: 'shape', x: 40, y: 240, params: { shape: 'ring', x: 41, y: 31, width: 42, height: 42, line: 46, edge: 0.5 } },
+        a3: { type: 'shape', x: 40, y: 420, params: { shape: 'gear', points: 9, depth: 0.3, hole: 0.3, x: 71, y: 63, width: 62, height: 62, edge: 0.5 }, drives: { turn: { source: 'time', shape: 'spin', every: 40, from: 0, to: 360 } } },
+        a4: { type: 'shape', x: 40, y: 600, params: { shape: 'cross', depth: 0.62, x: 86, y: 22, width: 26, height: 26, turn: 20, edge: 0.5 } },
+        m1: { type: 'math', x: 300, y: 240, params: { op: 'expression', expr: 'max(max(d * 0.25, c * 0.5), max(b * 0.75, a))' } },
+        n2: { type: 'blur', x: 560, y: 60, params: { radius: 1.5, grid: 'fine' } },
+        n3: { type: 'rampgen', x: 560, y: 300, params: { stops: '5', interpolation: 'constant', low: [0.74, 0.57, 0.82], at0: 0, colour1: [0.925, 0.886, 0.922], at1: 0.12, colour2: [0.867, 1, 0.459], at2: 0.37, colour3: [0.23, 0.36, 1.0], at3: 0.62, high: [0.031, 0.035, 0.043], atHigh: 0.87 } },
+        p1: { type: 'pointer', x: 300, y: 560 },
+        l1: { type: 'lightsrc', x: 560, y: 720, params: { kind: 'sun', angle: 60, elevation: 60, colour: [0.8, 0.82, 1.0], intensity: 0.5, shadows: 'off' } },
+        l2: { type: 'lightsrc', x: 820, y: 560, params: { x: 60, y: 36, height: 15, radius: 70, colour: [1.0, 0.95, 0.88], intensity: 2.4, softness: 0.3 } },
+        n4: { type: 'lightcast', x: 1080, y: 60, params: { tone: 'true', depth: 7, bump: 1, sky: 0.3, tint: [0.9, 0.86, 1.0], specular: 0.12, rough: 0.6, grid: 'fine' } },
+        n5: { type: 'output', x: 1340, y: 60 },
+      },
+      wires: [w('a1', 'out', 'm1', 'a'), w('a2', 'out', 'm1', 'b'), w('a3', 'out', 'm1', 'c'), w('a4', 'out', 'm1', 'd'), w('m1', 'out', 'n2', 'source'), w('m1', 'out', 'n3', 'source'),
+        w('n2', 'out', 'n4', 'height'), w('n3', 'out', 'n4', 'source'),
+        w('p1', 'pos', 'l2', 'pos'), w('l1', 'light', 'l2', 'lights'), w('l2', 'light', 'n4', 'light'), w('n4', 'out', 'n5', 'source')],
+    },
+  },
+  rock: {
+    title: 'Displace: a ball becomes a rock, in three steps',
+    // From left to right the same ball, three times. The first is as a Shape 3D makes it. The second went through a
+    // Volume Displace with one layer of noise: its outline changes, and it throws a shadow on itself. The large one has three layers, and
+    // a fine grain that is only light: a Noise on "reliefMap" of its Surface. Drag "amount" and "scale" of a Volume Displace.
+    ledger: { technique: 'volume displace', ground: 'blue floor', composition: 'small to large', motion: 'turn', input: 'none' },
+    wall: { at: 2 },
+    graph: {
+      format: 2,
+      nodes: {
+        b1: { type: 'shape3d', x: 40, y: 60, params: { shape: 'sphere', x: 20, y: 72, z: 14, width: 18, height: 18, depth: 18, colour: [0.8, 0.76, 0.82] } },
+        b2: { type: 'shape3d', x: 40, y: 260, params: { shape: 'sphere', x: 35, y: 67, z: 2, width: 28, height: 28, depth: 28, colour: [0.8, 0.76, 0.82] } },
+        b3: { type: 'shape3d', x: 40, y: 460, params: { shape: 'sphere', x: 64, y: 51, z: -10, width: 60, height: 60, depth: 60, colour: [0.8, 0.76, 0.82] },
+          keys: { turn: [{ f: 0, v: -180, to: 'linear' }, { f: 2400, v: 180 }] }, after: { turn: 'loop' } },
+        d2: { type: 'volumedisplace', x: 300, y: 260, params: { amount: 24, scale: 22, layers: '1', seed: 5 } },
+        d3: { type: 'volumedisplace', x: 300, y: 460, params: { amount: 120, scale: 36, layers: '3', seed: 3 } },
+        f1: { type: 'shape3d', x: 300, y: 660, params: { shape: 'box', y: 84, width: 4000, height: 6, depth: 4000, colour: [0.23, 0.36, 1.0] } },
+        v1: { type: 'volumecombine', x: 560, y: 60 },
+        v2: { type: 'volumecombine', x: 560, y: 260 },
+        v3: { type: 'volumecombine', x: 820, y: 460 },
+        c1: { type: 'cameraview', x: 560, y: 660, params: { turn: 8, tilt: -20, distance: 230, fog: 0 } },
+        s1: { type: 'volumesurface', x: 1080, y: 260, params: { steps: '128', grid: 'fine' } },
+        s2: { type: 'volumesurface', x: 820, y: 60, params: { steps: '128', grid: 'fine' } },
+        t1: { type: 'noise', version: 2, x: 820, y: 720, params: { scale: 50, speed: 0, layers: '5', seed: 4 } },
+        m1: { type: 'map', version: 2, x: 1080, y: 560 },
+        g1: { type: 'surface', x: 1340, y: 260, params: { relief: 12, gloss: 0.2, rough: 0.7, fresnel: 0.15 } },
+        l1: { type: 'lightsrc', x: 1340, y: 660, params: { x: 22, y: -6, height: 90, radius: 200, colour: [1.0, 0.96, 0.9], intensity: 2.2, softness: 0.35 } },
+        n5: { type: 'shade', x: 1600, y: 260, params: { tone: 'film', gloss: 0.2, rough: 0.7, environment: [0.8, 0.84, 1.0], ambient: 0.35, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n6: { type: 'output', x: 1860, y: 260 },
+      },
+      wires: [w('b2', 'out', 'd2', 'volume'), w('b3', 'out', 'd3', 'volume'), w('b1', 'out', 'v1', 'a'), w('d2', 'out', 'v1', 'b'), w('v1', 'out', 'v2', 'a'), w('f1', 'out', 'v2', 'b'),
+        w('v2', 'out', 'v3', 'a'), w('d3', 'out', 'v3', 'b'), w('d3', 'out', 's1', 'volume'), w('c1', 'out', 's1', 'camera'), w('v2', 'out', 's2', 'volume'), w('c1', 'out', 's2', 'camera'),
+        w('t1', 'out', 'm1', 'source'), w('s1', 'surface', 'm1', 'surface'), w('s1', 'surface', 'g1', 'surface'), w('m1', 'out', 'g1', 'reliefMap'),
+        w('g1', 'surface', 'n5', 'surface'), w('s2', 'surface', 'n5', 'surface2'), w('v3', 'out', 'n5', 'world'), w('l1', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  avocado: {
+    title: 'Mesh In: a model of your own in the light',
+    // A glTF model (an avocado, CC0 1.0, from the Khronos sample models) becomes a volume with the colours of its picture.
+    // From there on it is a volume like a Shape 3D: it turns, throws a shadow on the floor under it and is seen in it.
+    // Choose your own .glb in "src" of the Mesh In, or drop one on the graph.
+    ledger: { technique: 'mesh in', ground: 'lilac floor', composition: 'one object, mirrored', motion: 'turn', input: 'file' },
+    wall: { at: 2 },
+    graph: {
+      format: 2, ground: '#bd91d2',
+      nodes: {
+        m1: { type: 'meshin', x: 40, y: 80, params: { src: 'meshes/avocado.glb', x: 50, y: 48, z: 6, size: 62, tilt: -8 },
+          keys: { turn: [{ f: 0, v: -180, to: 'linear' }, { f: 1440, v: 180 }] }, after: { turn: 'loop' } },
+        p1: { type: 'shape3d', x: 40, y: 420, params: { shape: 'box', x: 50, y: 80, z: 0, width: 4000, height: 3, depth: 4000, colour: [0.74, 0.57, 0.82] } },
+        u1: { type: 'volumecombine', x: 300, y: 80 },
+        c1: { type: 'cameraview', x: 300, y: 380, params: { turn: 0, tilt: -22, distance: 230, fog: 0 } },
+        n2: { type: 'volumesurface', x: 560, y: 80, params: { steps: '128', grid: 'fine' } },
+        s1: { type: 'surface', x: 820, y: 80, params: { gloss: 0.45, rough: 0.35, fresnel: 0.3 } },
+        l1: { type: 'lightsrc', x: 820, y: 420, params: { x: 24, y: 4, height: 70, radius: 150, colour: [1.0, 0.95, 0.88], intensity: 2.4, softness: 0.35 } },
+        l2: { type: 'lightsrc', x: 820, y: 640, params: { x: 82, y: 30, height: 40, radius: 110, colour: [0.78, 1.0, 0.2], intensity: 1.4, softness: 0.5 } },
+        n5: { type: 'shade', x: 1080, y: 80, params: { tone: 'film', environment: [0.9, 0.86, 0.95], ambient: 0.5, reflections: 0.15 } },
+        n6: { type: 'output', x: 1340, y: 80 },
+      },
+      wires: [w('m1', 'out', 'u1', 'a'), w('p1', 'out', 'u1', 'b'), w('u1', 'out', 'n2', 'volume'), w('c1', 'out', 'n2', 'camera'), w('n2', 'surface', 's1', 'surface'),
+        w('s1', 'surface', 'n5', 'surface'), w('u1', 'out', 'n5', 'world'), w('l1', 'light', 'l2', 'lights'), w('l2', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  rusted: {
+    title: 'Weathering: iron letters that rust while you look',
+    // The recipe Weathering: a Surface Flow lets rust start at the edges, in patches, and run down the letters in streaks;
+    // a Surface Filter softens it over the shape. Press I on the recipe to see the blocks. Try its presets.
+    ledger: { technique: 'surface flow', ground: 'warm grey floor', composition: 'close crop', motion: 'rust grows', input: 'none' },
+    wall: { at: 6 },
+    graph: {
+      format: 2, ground: '#d9d4cc',
+      nodes: {
+        t1: { type: 'text', x: 40, y: 80, params: { text: 'bb', size: 78, weight: 800, font: 'Anybody', letters: 'never' } },
+        n2: { type: 'extrude', x: 300, y: 80, params: { depth: 30, round: 2, grid: 'fine', edge: 'smooth', x: 54, y: 52, colour: [0.3, 0.31, 0.33] } },
+        f1: { type: 'shape3d', x: 300, y: 420, params: { shape: 'box', y: 84, width: 4000, height: 6, depth: 4000, colour: [0.85, 0.83, 0.8] } },
+        c1: { type: 'cameraview', x: 560, y: 420, params: { turn: 22, tilt: -14, distance: 240, fog: 0 } },
+        r1: { type: 'weathering', x: 820, y: 80, params: { length: 300, speed: 120, amount: 0.3, spots: 14, light: -60, strength: 2.6 } },
+        n6: { type: 'output', x: 1080, y: 80 },
+      },
+      wires: [w('t1', 'out', 'n2', 'distance'), w('n2', 'out', 'r1', 'volume'), w('f1', 'out', 'r1', 'world'), w('c1', 'out', 'r1', 'camera'), w('r1', 'out', 'n6', 'source')],
+    },
+  },
+  chipped: {
+    title: 'Damage: painted letters with broken edges',
+    // Volume Damage breaks pieces out of the edges, and its "colour" is what comes out under the paint. The pointer says how
+    // much is broken: left is nearly whole, right nearly all of the edges ("amount", with a range on the wire). Drag
+    // "reach" for deeper bites and "scale" for longer ones.
+    ledger: { technique: 'volume damage', ground: 'lavender floor', composition: 'close crop', motion: 'camera sway', input: 'pointer x' },
+    wall: { at: 2.5, play: '0.3 move 30 50, 2 move 58 50' },
+    graph: {
+      format: 2, ground: '#ece2eb',
+      nodes: {
+        t1: { type: 'text', x: 40, y: 80, params: { text: 'bb', size: 78, weight: 800, font: 'Anybody', letters: 'never' } },
+        n2: { type: 'extrude', x: 300, y: 80, params: { depth: 30, round: 2, grid: 'fine', edge: 'smooth', x: 56, y: 44, turn: 0, tilt: 0, roll: 0, scale: 1, colour: [0.031, 0.035, 0.043] } },
+        p1: { type: 'pointer', x: 300, y: 420 },
+        d1: { type: 'volumedamage', x: 560, y: 80, params: { amount: 0.6, reach: 44, scale: 24, colour: [0.867, 1, 0.459] } },
+        f1: { type: 'shape3d', x: 560, y: 420, params: { shape: 'box', y: 84, width: 4000, height: 6, depth: 4000, colour: [0.925, 0.886, 0.922] } },
+        v1: { type: 'volumecombine', x: 820, y: 80 },
+        c1: { type: 'cameraview', x: 820, y: 420, params: { tilt: -20, distance: 210, fog: 0 }, keys: { turn: [{ f: 0, v: -34, to: 'ease' }, { f: 360, v: -14, to: 'ease' }, { f: 720, v: -34 }] }, after: { turn: 'loop' } },
+        n3: { type: 'volumesurface', x: 1080, y: 80, params: { steps: '128', grid: 'fine' } },
+        g1: { type: 'lightsrc', x: 1080, y: 460, params: { x: 18, y: -10, height: 90, radius: 220, colour: [1.0, 0.96, 0.9], intensity: 2.3, softness: 0.35 } },
+        n5: { type: 'shade', x: 1340, y: 80, params: { tone: 'film', gloss: 0.9, rough: 0.25, environment: [0.9, 0.86, 0.95], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n6: { type: 'output', x: 1600, y: 80 },
+      },
+      wires: [w('t1', 'out', 'n2', 'distance'), w('n2', 'out', 'd1', 'volume'), { ...w('p1', 'x', 'd1', 'p:amount'), range: [0.15, 0.95] }, w('d1', 'out', 'v1', 'a'), w('f1', 'out', 'v1', 'b'), w('v1', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'),
+        w('n3', 'surface', 'n5', 'surface'), w('v1', 'out', 'n5', 'world'), w('g1', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  twisted: {
+    title: 'Deform: a word that is wrung, slowly',
+    // Volume Deform turns one end of the solid word against the other ("twist"), over its "length": the keys wring it
+    // half a turn and let it go again. The word hangs above the floor, so the shadow shows the twist too. "bend" lays the same word round a ring.
+    ledger: { technique: 'volume deform', ground: 'lime floor', composition: 'wide band', motion: 'wring', input: 'none' },
+    wall: { at: 3.2 },
+    graph: {
+      format: 2, ground: '#ddff75',
+      nodes: {
+        t1: { type: 'text', x: 40, y: 80, params: { text: 'twist', size: 50, weight: 800, font: 'Anybody' } },
+        n2: { type: 'extrude', x: 300, y: 80, params: { depth: 14, round: 3, grid: 'fine', edge: 'smooth', x: 50, y: 42, turn: 0, tilt: 0, roll: 0, scale: 1, colour: [0.16, 0.13, 0.5] } },
+        d1: { type: 'volumedeform', x: 560, y: 80, params: { bend: 0, length: 150 },
+          keys: { twist: [{ f: 0, v: -40, to: 'ease' }, { f: 420, v: 200, to: 'ease' }, { f: 840, v: -40 }] }, after: { twist: 'loop' } },
+        f1: { type: 'shape3d', x: 560, y: 420, params: { shape: 'box', y: 80, width: 4000, height: 6, depth: 4000, colour: [0.867, 1, 0.459] } },
+        v1: { type: 'volumecombine', x: 820, y: 80 },
+        c1: { type: 'cameraview', x: 820, y: 420, params: { turn: 14, tilt: -22, distance: 230, fog: 0 } },
+        n3: { type: 'volumesurface', x: 1080, y: 80, params: { steps: '128', grid: 'fine' } },
+        g1: { type: 'lightsrc', x: 1080, y: 460, params: { x: 30, y: -20, height: 110, radius: 240, colour: [1.0, 0.97, 0.92], intensity: 2.3, softness: 0.3 } },
+        n5: { type: 'shade', x: 1340, y: 80, params: { tone: 'film', gloss: 0.3, rough: 0.5, environment: [0.9, 0.95, 0.8], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n6: { type: 'output', x: 1600, y: 80 },
+      },
+      wires: [w('t1', 'out', 'n2', 'distance'), w('n2', 'out', 'd1', 'volume'), w('d1', 'out', 'v1', 'a'), w('f1', 'out', 'v1', 'b'), w('v1', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'),
+        w('n3', 'surface', 'n5', 'surface'), w('v1', 'out', 'n5', 'world'), w('g1', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  worn: {
+    title: 'Masks: worn paint and dust on a gear',
+    // Surface Masks finds the edges and the top of the gear. A Noise that lies on it through a Map breaks both up: where an edge
+    // is worn the bare steel shows through the green paint, and pale dust lies on what faces up. Drag "width" and "strength" of the
+    // Surface Masks, or "low" of the two Levels: that is how much is worn off and how much dust there is.
+    // (The Cache keeps the Noise, which is read many times.)
+    ledger: { technique: 'surface masks', ground: 'orange floor', composition: 'one object, lying', motion: 'object turns', input: 'none' },
+    wall: { at: 2 },
+    graph: {
+      format: 2, ground: '#ff5c33',
+      nodes: {
+        n1: { type: 'shape', x: 40, y: 80, params: { shape: 'gear', points: 10, depth: 0.45, hole: 0.42, width: 66, height: 66 } },
+        n2: { type: 'extrude', x: 300, y: 80, params: { depth: 17, round: 10, grid: 'fine', edge: 'smooth', x: 50, y: 50, tilt: 62, roll: 0, scale: 1.35 },
+          keys: { turn: [{ f: 0, v: -28, to: 'ease' }, { f: 300, v: 20, to: 'ease' }, { f: 600, v: -28 }] }, after: { turn: 'loop' } },
+        c1: { type: 'cameraview', x: 300, y: 420, params: { turn: 0, tilt: -24, distance: 230, fog: 0 } },
+        n3: { type: 'volumesurface', x: 560, y: 80, params: { steps: '128', grid: 'fine' } },
+        t1: { type: 'noise', version: 2, x: 560, y: 480, params: { scale: 60, speed: 0, layers: '6', seed: 7 } },
+        k1: { type: 'surfacemasks', x: 820, y: 80, params: { width: 14, edge: 1.3, slope: 50, soft: 20 } },
+        m1: { type: 'map', version: 2, x: 820, y: 420 },
+        h1: { type: 'cache', x: 1080, y: 640, params: { grid: 'fine' } },
+        a1: { type: 'math', x: 1080, y: 80, params: { op: 'expression', expr: 'a * 0.55 + (b - 0.5) * 1.6' } },
+        a2: { type: 'math', x: 1080, y: 420, params: { op: 'expression', expr: 'a * (0.5 + (b - 0.5) * 2)' } },
+        l1: { type: 'levels', x: 1340, y: 80, params: { low: 0.42, high: 0.5 } },
+        l2: { type: 'levels', x: 1340, y: 420, params: { low: 0.3, high: 0.9 } },
+        p1: { type: 'colour', x: 1340, y: 640, params: { colour: [0.1, 0.22, 0.19] } },
+        p2: { type: 'colour', x: 1340, y: 860, params: { colour: [0.82, 0.83, 0.88] } },
+        p3: { type: 'colour', x: 1600, y: 860, params: { colour: [0.925, 0.886, 0.922] } },
+        b1: { type: 'blend', x: 1600, y: 420 },
+        b2: { type: 'blend', x: 1860, y: 420, params: { amount: 0.75 } },
+        f1: { type: 'shape3d', x: 300, y: 640, params: { shape: 'box', y: 80, width: 4000, height: 6, depth: 4000, colour: [1.0, 0.36, 0.2] } },
+        v1: { type: 'volumecombine', x: 560, y: 760 },
+        n4: { type: 'volumesurface', x: 820, y: 760, params: { steps: '128', grid: 'fine' } },
+        r1: { type: 'math', x: 1860, y: 80, params: { op: 'expression', expr: '0.45 - a * 0.2 + b * 0.5' } },
+        s1: { type: 'surface', x: 2120, y: 80, params: { gloss: 0.7, fresnel: 0.3, relief: -4 } },
+        g1: { type: 'lightsrc', x: 2120, y: 460, params: { x: 24, y: 2, height: 70, radius: 140, colour: [1.0, 0.94, 0.86], intensity: 2.6, softness: 0.3 } },
+        n5: { type: 'shade', x: 2380, y: 80, params: { tone: 'film', environment: [1.0, 0.9, 0.85], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n6: { type: 'output', x: 2640, y: 80 },
+      },
+      wires: [w('n1', 'distance', 'n2', 'distance'), w('n2', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'), w('n3', 'surface', 'k1', 'surface'), w('n3', 'surface', 'm1', 'surface'), w('t1', 'out', 'm1', 'source'),
+        w('k1', 'edges', 'a1', 'a'), w('m1', 'out', 'h1', 'source'), w('h1', 'out', 'a1', 'b'), w('k1', 'above', 'a2', 'a'), w('h1', 'out', 'a2', 'b'), w('a1', 'out', 'l1', 'source'), w('a2', 'out', 'l2', 'source'),
+        w('p1', 'out', 'b1', 'a'), w('p2', 'out', 'b1', 'b'), w('l1', 'out', 'b1', 'mask'), w('b1', 'out', 'b2', 'a'), w('p3', 'out', 'b2', 'b'), w('l2', 'out', 'b2', 'mask'),
+        w('l1', 'out', 'r1', 'a'), w('l2', 'out', 'r1', 'b'), w('n3', 'surface', 's1', 'surface'), w('b2', 'out', 's1', 'source'), w('r1', 'out', 's1', 'roughMap'), w('l1', 'out', 's1', 'reliefMap'),
+        w('n2', 'out', 'v1', 'a'), w('f1', 'out', 'v1', 'b'), w('f1', 'out', 'n4', 'volume'), w('c1', 'out', 'n4', 'camera'), w('n4', 'surface', 'n5', 'surface2'),
+        w('s1', 'surface', 'n5', 'surface'), w('v1', 'out', 'n5', 'world'), w('g1', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  focus: {
+    title: 'Depth of Field: a focus that travels down a row',
+    // Seven solids stand in a row that runs away from you. The "depth" of the Volume Surface says how far each is, and the
+    // Oscillator moves the "focus" of the Depth of Field from the nearest to the furthest and back: what stands in front
+    // of it or behind it gets blurry. Drag "blur" for a wider lens, or unwire "focus" and choose it yourself.
+    ledger: { technique: 'depth of field', ground: 'pale blue floor', composition: 'row into depth', motion: 'focus travels', input: 'none' },
+    wall: { at: 2 },
+    graph: {
+      format: 2, ground: '#8daee1',
+      nodes: {
+        o0: { type: 'shape3d', x: 40, y: 60, params: { shape: 'torus', x: 16, y: 66, z: 62, width: 30, height: 30, depth: 11, colour: [0.867, 1, 0.459], turn: 55 } },
+        o1: { type: 'shape3d', x: 40, y: 250, params: { shape: 'box', x: 29, y: 66, z: 29, width: 30, height: 30, depth: 30, colour: [0.23, 0.36, 1.0], turn: 30, round: 0.15 } },
+        o2: { type: 'shape3d', x: 40, y: 440, params: { shape: 'sphere', x: 43, y: 66, z: -5, width: 30, height: 30, depth: 30, colour: [0.925, 0.886, 0.922] } },
+        o3: { type: 'shape3d', x: 40, y: 630, params: { shape: 'cylinder', x: 56, y: 66, z: -38, width: 30, height: 30, depth: 30, colour: [0.031, 0.035, 0.043] } },
+        o4: { type: 'shape3d', x: 40, y: 820, params: { shape: 'capsule', x: 69, y: 66, z: -71, width: 18, height: 30, depth: 30, colour: [0.74, 0.57, 0.82] } },
+        o5: { type: 'shape3d', x: 40, y: 1010, params: { shape: 'box', x: 83, y: 66, z: -105, width: 30, height: 30, depth: 30, colour: [0.867, 1, 0.459], turn: -20, round: 0.5 } },
+        o6: { type: 'shape3d', x: 40, y: 1200, params: { shape: 'torus', x: 96, y: 66, z: -138, width: 30, height: 30, depth: 11, colour: [0.23, 0.36, 1.0], turn: -40 } },
+        v6: { type: 'volumecombine', x: 300, y: 60 }, // one node takes the floor and all seven
+        f1: { type: 'shape3d', x: 40, y: 1400, params: { shape: 'box', y: 84, width: 4000, height: 6, depth: 4000, colour: [0.55, 0.68, 0.88] } },
+        c1: { type: 'cameraview', x: 560, y: 400, params: { turn: 6, tilt: -11, distance: 230, fog: 0 } },
+        n2: { type: 'volumesurface', x: 560, y: 60, params: { steps: '128', grid: 'fine' } },
+        l1: { type: 'lightsrc', x: 560, y: 700, params: { x: 20, y: -20, height: 140, radius: 300, colour: [1.0, 0.96, 0.9], intensity: 2.4, softness: 0.3 } },
+        n3: { type: 'shade', x: 820, y: 60, params: { tone: 'film', gloss: 0.6, rough: 0.3, environment: [0.8, 0.88, 1.0], ambient: 0.45, bounce: 0.5, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        t1: { type: 'lfo', x: 820, y: 560, params: { shape: 'sine', speed: 0.1, min: 0.05, max: 1 } },
+        n4: { type: 'depthoffield', x: 1080, y: 60, params: { blur: 34, highlights: 0.4, near: 0.72, far: 1.62, sharp: 0.06 }, ports: ['focus'] },
+        n5: { type: 'output', x: 1340, y: 60 },
+      },
+      wires: [...['f1', 'o0', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6'].map((id, i) => w(id, 'out', 'v6', 'abcdefgh'[i])),
+        w('v6', 'out', 'n2', 'volume'), w('c1', 'out', 'n2', 'camera'), w('n2', 'surface', 'n3', 'surface'), w('v6', 'out', 'n3', 'world'), w('l1', 'light', 'n3', 'light'),
+        w('n3', 'out', 'n4', 'source'), w('n2', 'depth', 'n4', 'depth'), w('t1', 'out', 'n4', 'p:focus'), w('n4', 'out', 'n5', 'source')],
+    },
+  },
+  spacematerial: {
+    title: 'Blend Space: one ring between five materials',
+    // The points hold the sliders of two nodes at once: the Shade and the Colour. "reach" gives each a circle of its own, and what no
+    // circle covers is matte clay. The others are chrome, a glossy lime wax, black lacquer and copper. "wander" makes the points drift, so the material never stands still; "push" speeds that up under the pointer.
+    ledger: { technique: 'blend space on a material', ground: 'lavender studio', composition: 'one object, upright', motion: 'material wanders', input: 'pointer' },
+    wall: { at: 3, play: '0.3 move 50 50, 1.5 move 70 70, 2.6 move 84 82' },
+    graph: {
+      format: 2, ground: '#ece2eb',
+      nodes: {
+        po: { type: 'pointer', x: 40, y: 80 },
+        bs: { type: 'blendspace', x: 300, y: 80, params: { places: 'live', method: 'reach', soft: 0.8, wander: 0.7, speed: 0.4, push: 0.6, points: 'clay 0.5 0.5 rest\nchrome 0.12 0.12\nwax 0.88 0.12\nink 0.88 0.88\ncopper 0.12 0.88' } },
+        co: { type: 'colour', x: 560, y: 80, ports: ['state'], params: { state: 0 }, states: [['clay', [0.74, 0.57, 0.82]], ['chrome', [0.95, 0.96, 0.98]], ['wax', [0.867, 1, 0.459]], ['ink', [0.02, 0.022, 0.03]], ['copper', [1.0, 0.45, 0.2]]].map(([name, colour]) => ({ name, params: { colour } })) },
+        kn: { type: 'shape3d', x: 40, y: 320, params: { shape: 'torus', x: 50, y: 50, width: 78, depth: 26, turn: 34, tilt: 18 } }, vs: { type: 'volumesurface', x: 300, y: 320, params: { steps: '128', grid: 'fine' } },
+        ca: { type: 'cameraview', x: 40, y: 560, params: { turn: 20, tilt: -12, distance: 190, zoom: 1.1, fog: 0 } }, li: { type: 'lightsrc', x: 300, y: 560, params: { x: 25, y: 10, height: 120, radius: 260, intensity: 2, softness: 0.5 } },
+        sh: { type: 'shade', x: 1080, y: 200, ports: ['state'], params: { tone: 'film', ambient: 0.35, state: 0 },
+          states: [['clay', 0, 1, 0, 0], ['chrome', 1, 0.05, 2, 0.4], ['wax', 0, 0.3, 1.2, 1.2], ['ink', 0, 0.07, 3, 2.2], ['copper', 1, 0.4, 1.2, 0.5]].map(([name, metal, rough, gloss, fresnel]) => ({ name, params: { metal, rough, gloss, fresnel } })) },
+        ti: { type: 'blend', x: 820, y: 80, params: { mode: 'multiply' } }, sk: { type: 'rampgen', x: 560, y: 560, params: { stops: 4, turn: 90, low: [1.0, 0.98, 1.0], colour1: [0.925, 0.886, 0.922], at1: 0.44, colour2: [0.42, 0.28, 0.6], at2: 0.56, high: [0.74, 0.57, 0.82] } },
+        ou: { type: 'output', x: 1340, y: 200 },
+      },
+      wires: [w('vs', 'mask', 'ti', 'a'), w('co', 'out', 'ti', 'b'), w('sk', 'out', 'sh', 'around'), w('po', 'pos', 'bs', 'pos'), w('bs', 'state', 'co', 'p:state'), w('bs', 'state', 'sh', 'p:state'), w('kn', 'out', 'vs', 'volume'), w('ca', 'out', 'vs', 'camera'), w('ti', 'out', 'sh', 'source'), w('vs', 'depth', 'sh', 'depth'), w('vs', 'normal', 'sh', 'normal'), w('kn', 'out', 'sh', 'world'), w('li', 'light', 'sh', 'light'), w('sh', 'out', 'ou', 'source')],
+    },
+  },
+  shatter: {
+    title: 'Cracks: break through a palette of glass',
+    // Click the glass: it cracks where you click (two Holds remember the place for the Cracks and the Cell Stagger) and the
+    // pieces fall. Under it lies the next pane, in the next colour of the palette, and the next click breaks that one:
+    // a Counter says which colour is on top, and the Ramps turn that number into a colour. The round button switches
+    // (a Toggle): with the ring in it the pieces float back to their place instead, as a pane that mends itself.
+    // Change the colours in the Ramp "palette", or "rays" and "scale" of the Cracks.
+    ledger: { technique: 'cracks that fall as pieces', ground: 'palette', composition: 'full-bleed pane', motion: 'shatter to the next colour', input: 'click' },
+    wall: { at: 2.1, play: '0.1 move 62 38, 0.6 click' },
+    graph: {
+      format: 2,
+      nodes: {
+        // the button, and the glass around it
+        bs: { type: 'shape', x: 40, y: 60, params: { shape: 'circle', x: 8, y: 86, width: 13, height: 13, edge: 1 } },
+        bd: { type: 'shape', x: 3160, y: 700, params: { shape: 'circle', x: 8, y: 86, width: 13, height: 13, edge: 1 }, ports: ['width', 'height'] },
+        bb: { type: 'button', x: 300, y: 60, params: { mode: 'plain' } },
+        tg: { type: 'toggle', x: 560, y: 60 },
+        ga: { type: 'math', x: 300, y: 240, params: { op: 'expression', expr: '1.0 - a' } },
+        gb: { type: 'button', x: 560, y: 240, params: { mode: 'plain' } },
+        p: { type: 'pointer', x: 40, y: 420 },
+        hx: { type: 'hold', x: 820, y: 300 },
+        // between two cracks the pattern follows the pointer, so the pieces of the next pane already lie where it will break
+        sl: { type: 'math', x: 1080, y: 300, params: { op: 'expression', expr: 'c * mix(1.0 - step(2.6, a), 1.0, b)' } },
+        sx: { type: 'math', x: 1340, y: 300, params: { op: 'expression', expr: 'mix(a, b, c)' } },
+        sy: { type: 'math', x: 1340, y: 440, params: { op: 'expression', expr: 'mix(a, b, c)' } },
+        hy: { type: 'hold', x: 820, y: 440 },
+        // which pane is on top
+        ad: { type: 'math', x: 820, y: 60, params: { op: 'expression', expr: '1.0 - a' } },
+        ct: { type: 'counter', x: 1080, y: 60, params: { mode: 'level', end: 'wrap', min: 0, max: 4 }, ports: ['add'] },
+        i1: { type: 'math', x: 1340, y: 60, params: { op: 'expression', expr: 'a / 4.0' } },
+        i2: { type: 'math', x: 1340, y: 200, params: { op: 'expression', expr: 'mod(a + b, 5.0) / 4.0' } },
+        r1: { type: 'rampgen', x: 1600, y: 60, name: 'palette', params: PALETTE },
+        r2: { type: 'rampgen', x: 1600, y: 200, name: 'palette under', params: PALETTE },
+        n: { type: 'noise', version: 2, x: 1600, y: 340, params: { basis: 'simplex', scale: 700, speed: 0.06 } },
+        gl: { type: 'math', x: 1860, y: 60, params: { op: 'expression', expr: 'a * (0.84 + 0.3 * b)' } },
+        g2: { type: 'math', x: 1860, y: 200, params: { op: 'expression', expr: 'a * (0.84 + 0.3 * b)' } },
+        go: { type: 'counter', x: 820, y: 580, params: { end: 'stop', min: 0, max: 1 } },
+        // while the pieces of a new pane fly home nobody sees them: the pane under it has their colour
+        hd: { type: 'math', x: 3160, y: 200, params: { op: 'expression', expr: 'c * mix(step(0.2, a) * (1.0 - step(2.6, a)), 1.0, b)' } },
+        ev: { type: 'math', x: 820, y: 720, params: { op: 'expression', expr: 'step(2.6, a) * b' } },
+        // the cracks, and when the pieces fall
+        u: { type: 'envelope', x: 1080, y: 580, params: { attack: 0.5, hold: 3.5, release: 2, curve: 'exp' } },
+        pr: { type: 'math', x: 1340, y: 580, params: { op: 'expression', expr: 'a * d * mix(1.0 - step(2.6, b), 1.0, c)' } },
+        k: { type: 'cracks', x: 1600, y: 580, params: { type: 'impact', scale: 300, width: 3, rays: 15, px: 62, py: 38 } },
+        w1: { type: 'colour', x: 1860, y: 240, params: { colour: [1, 1, 1] } },
+        m: { type: 'mix', x: 2120, y: 60 },
+        c: { type: 'cellpoints', x: 1860, y: 580, params: { look: 20000 } },
+        s1: { type: 'cellstagger', x: 1860, y: 800, params: { px: 62, py: 38, start: 0.5, length: 1.4, overlap: 0.1, then: 'stay', reach: 120, ease: 'linear' } },
+        s2: { type: 'cellstagger', x: 1860, y: 1020, params: { px: 62, py: 38, start: 0.5, length: 1.4, overlap: 0.1, then: 'back', rest: 1.5, reach: 120, ease: 'linear' } },
+        fm: { type: 'math', x: 2120, y: 900, params: { op: 'expression', expr: 'mix(a * (1.0 - step(2.6, c)), b, d)' } },
+        fg: { type: 'math', x: 2120, y: 1080, params: { op: 'multiply' } },
+        v: { type: 'invert', x: 2380, y: 900 },
+        b: { type: 'pointsbegin', block: 'e', x: 2120, y: 580, params: { number: 'as source', life: 0, stagger: 0 } },
+        f: { type: 'pointforce', x: 2380, y: 580, params: { y: 1100, maskat: 'home' } },
+        h: { type: 'pointtarget', x: 2640, y: 580, params: { stiffness: 30, damping: 11, maskat: 'home' }, ports: ['stiffness', 'damping'] },
+        e: { type: 'pointsend', x: 2900, y: 580, params: { drag: 0.2, fade: 0 } },
+        d: { type: 'rendercells', x: 3160, y: 60, params: { thickness: 8, side: [1, 1, 1], shade: 0.25 } },
+        o1: { type: 'blend', x: 3420, y: 60, ports: ['amount'] },
+        // the button on top: a dot for a new pane, a ring for pieces that float back
+        bi: { type: 'shape', x: 3160, y: 340, params: { shape: 'circle', x: 8, y: 86, width: 5, height: 5, edge: 1 } },
+        br: { type: 'shape', x: 3160, y: 520, params: { shape: 'ring', x: 8, y: 86, width: 6.5, height: 6.5, line: 5, edge: 1 } },
+        bm: { type: 'mix', x: 3420, y: 420 },
+        bk: { type: 'colour', x: 3420, y: 240, params: { colour: [0.031, 0.035, 0.043] } },
+        bl: { type: 'colour', x: 3680, y: 240, params: { colour: [0.867, 1, 0.459] } },
+        o2: { type: 'blend', x: 3680, y: 60 },
+        o3: { type: 'blend', x: 3940, y: 60 },
+        o: { type: 'output', x: 4200, y: 60 },
+      },
+      wires: [w('bs', 'out', 'bb', 'area'), w('bb', 'click', 'tg', 'event'), { ...w('bb', 'hover', 'bd', 'p:width'), range: [13, 15.5] }, { ...w('bb', 'hover', 'bd', 'p:height'), range: [13, 15.5] },
+        w('bs', 'out', 'ga', 'a'), w('ga', 'out', 'gb', 'area'),
+        w('p', 'x', 'hx', 'source'), w('gb', 'click', 'hx', 'event'), w('p', 'y', 'hy', 'source'), w('gb', 'click', 'hy', 'event'),
+        w('tg', 'out', 'ad', 'a'), w('ad', 'out', 'ct', 'p:add'), w('ev', 'out', 'ct', 'event'), w('go', 'out', 'ev', 'b'), w('ct', 'out', 'i1', 'a'), w('ct', 'out', 'i2', 'a'), w('hd', 'out', 'i2', 'b'), w('go', 'out', 'hd', 'c'), w('gb', 'click', 'ev', 'a'), w('gb', 'click', 'go', 'event'), w('go', 'out', 'pr', 'd'), w('gb', 'click', 'hd', 'a'), w('tg', 'out', 'hd', 'b'), w('hd', 'out', 'o1', 'p:amount'),
+        w('i1', 'out', 'r1', 'source'), w('i2', 'out', 'r2', 'source'), w('r1', 'out', 'gl', 'a'), w('n', 'out', 'gl', 'b'),
+        w('gb', 'click', 'u', 'age'), w('u', 'out', 'pr', 'a'), w('gb', 'click', 'pr', 'b'), w('tg', 'out', 'pr', 'c'), w('pr', 'out', 'k', 'p:progress'),
+        { ...w('sx', 'out', 'k', 'p:px'), range: [0, 100] }, { ...w('sy', 'out', 'k', 'p:py'), range: [0, 100] },
+        w('gb', 'click', 'sl', 'a'), w('tg', 'out', 'sl', 'b'), w('go', 'out', 'sl', 'c'), w('p', 'x', 'sx', 'a'), w('hx', 'out', 'sx', 'b'), w('sl', 'out', 'sx', 'c'), w('p', 'y', 'sy', 'a'), w('hy', 'out', 'sy', 'b'), w('sl', 'out', 'sy', 'c'),
+        { ...w('sx', 'out', 's1', 'p:px'), range: [0, 100] }, { ...w('sy', 'out', 's1', 'p:py'), range: [0, 100] }, { ...w('sx', 'out', 's2', 'p:px'), range: [0, 100] }, { ...w('sy', 'out', 's2', 'p:py'), range: [0, 100] },
+        w('gl', 'out', 'm', 'a'), w('w1', 'out', 'm', 'b'), w('k', 'out', 'm', 'by'),
+        w('k', 'cells', 'c', 'cells'), w('k', 'cells', 's1', 'cells'), w('k', 'cells', 's2', 'cells'), w('k', 'cells', 'd', 'cells'), w('gb', 'click', 's1', 'time'), w('gb', 'click', 's2', 'time'),
+        w('s1', 'out', 'fm', 'a'), w('s2', 'out', 'fm', 'b'), w('gb', 'click', 'fm', 'c'), w('tg', 'out', 'fm', 'd'), w('fm', 'out', 'fg', 'a'), w('go', 'out', 'fg', 'b'), w('fg', 'out', 'v', 'source'),
+        w('c', 'out', 'b', 'source'), w('b', 'out', 'f', 'points'), w('fg', 'out', 'f', 'mask'), w('f', 'out', 'h', 'points'), w('v', 'out', 'h', 'mask'),
+        { ...w('tg', 'out', 'h', 'p:stiffness'), range: [400, 50] }, { ...w('tg', 'out', 'h', 'p:damping'), range: [40, 14] },
+        w('h', 'out', 'e', 'points'), w('e', 'out', 'd', 'points'), w('m', 'out', 'd', 'source'),
+        w('r2', 'out', 'g2', 'a'), w('n', 'out', 'g2', 'b'), w('g2', 'out', 'o1', 'a'), w('d', 'out', 'o1', 'b'),
+        w('bi', 'out', 'bm', 'a'), w('br', 'out', 'bm', 'b'), w('tg', 'out', 'bm', 'p:amount'),
+        w('o1', 'out', 'o2', 'a'), w('bk', 'out', 'o2', 'b'), w('bd', 'out', 'o2', 'mask'), w('o2', 'out', 'o3', 'a'), w('bl', 'out', 'o3', 'b'), w('bm', 'out', 'o3', 'mask'), w('o3', 'out', 'o', 'source')],
+    },
+  },
+  room: {
+    title: 'Paths of light: a closed room, lit by one slot of sun',
+    // A room with no window but a slot in the ceiling. The sun only reaches a strip of wall and floor: all the rest of
+    // the light is thrown on from wall to wall, so the lime wall colours what is near it. Set the target of the project
+    // to Render and pause: the picture then draws on by itself, with whole paths of light, and the chrome ball shows the
+    // room as it is lit. For a file choose "light passes" on the Render tab of the Output. Live it is one bounce.
+    ledger: { technique: 'paths of light in a closed room', ground: 'lavender room', composition: 'interior', motion: 'still', input: 'none' },
+    wall: { at: 1 },
+    graph: {
+      format: 2, ground: '#ece2eb',
+      nodes: {
+        floor: { type: 'shape3d', x: 40, y: 60, params: { shape: 'box', x: 50, y: 81, z: 0, width: 132, height: 6, depth: 132, colour: [0.925, 0.886, 0.922] }},
+        left: { type: 'shape3d', x: 40, y: 260, params: { shape: 'box', x: 14.56, y: 46, z: 0, width: 6, height: 70, depth: 132, colour: [0.867, 1, 0.459] }},
+        right: { type: 'shape3d', x: 40, y: 460, params: { shape: 'box', x: 85.44, y: 46, z: 0, width: 6, height: 70, depth: 132, colour: [0.925, 0.886, 0.922] }},
+        back: { type: 'shape3d', x: 40, y: 660, params: { shape: 'box', x: 50, y: 46, z: -63, width: 132, height: 70, depth: 6, colour: [0.925, 0.886, 0.922] }},
+        front: { type: 'shape3d', x: 40, y: 860, params: { shape: 'box', x: 50, y: 46, z: 63, width: 132, height: 70, depth: 6, colour: [0.925, 0.886, 0.922] }},
+        ceilA: { type: 'shape3d', x: 40, y: 1060, params: { shape: 'box', x: 26.94, y: 11, z: 0, width: 50, height: 6, depth: 132, colour: [0.925, 0.886, 0.922] }},
+        ceilB: { type: 'shape3d', x: 40, y: 1260, params: { shape: 'box', x: 69.12, y: 11, z: 0, width: 64, height: 6, depth: 132, colour: [0.925, 0.886, 0.922] }},
+        ceilC: { type: 'shape3d', x: 40, y: 1460, params: { shape: 'box', x: 44.94, y: 11, z: -46, width: 22, height: 6, depth: 40, colour: [0.925, 0.886, 0.922] }},
+        ceilD: { type: 'shape3d', x: 40, y: 1660, params: { shape: 'box', x: 44.94, y: 11, z: 41, width: 22, height: 6, depth: 50, colour: [0.925, 0.886, 0.922] }},
+        block: { type: 'shape3d', x: 40, y: 1860, params: { shape: 'box', x: 64.62, y: 66, z: -22, width: 26, height: 24, depth: 26, colour: [0.23, 0.36, 1] }},
+        slab: { type: 'shape3d', x: 40, y: 2060, params: { shape: 'box', x: 33.13, y: 72, z: 8, width: 30, height: 12, depth: 22, colour: [1, 0.36, 0.2] }},
+        ball: { type: 'shape3d', x: 40, y: 2260, params: { shape: 'sphere', x: 47.75, y: 62, z: -8, width: 32, height: 32, depth: 32, colour: [0.9, 0.9, 0.9], material: 'own', gloss: 1, rough: 0.08, metal: 1, clear: 0 }},
+        // One Volume Combine takes all twelve shapes, each with its own colour; the ball has its own material.
+        all: { type: 'volumecombine', x: 300, y: 60 },
+        c1: { type: 'cameraview', x: 300, y: 460, params: { turn: -22, tilt: -8, distance: 52, zoom: 0.85, fog: 0 }},
+        s1: { type: 'volumesurface', x: 560, y: 60, params: { steps: '128', grid: 'fine' }},
+        l1: { type: 'lightsrc', x: 560, y: 460, params: { kind: 'sun', angle: -120, elevation: 65, colour: [1, 0.96, 0.9], intensity: 2.2, softness: 0.12 }},
+        n5: { type: 'shade', x: 820, y: 60, params: { tone: 'film', gloss: 0.1, rough: 0.7, fresnel: 0.1, environment: [0.8, 0.84, 1], ambient: 0.05, bounce: 1, denoise: 1 }},
+        n6: { type: 'output', x: 1080, y: 60 },
+      },
+      wires: [...['floor', 'left', 'right', 'back', 'front', 'ceilA', 'ceilB', 'ceilC', 'ceilD', 'block', 'slab', 'ball'].map((id, i) => w(id, 'out', 'all', 'abcdefghijkl'[i])),
+        w('all', 'out', 's1', 'volume'), w('c1', 'out', 's1', 'camera'), w('s1', 'surface', 'n5', 'surface'), w('all', 'out', 'n5', 'world'),
+        w('l1', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+};

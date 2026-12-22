@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesh In, a volume node · bbops live library</title>
+<meta name="description" content="A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.">
+<link rel="canonical" href="https://bbops.live/library/meshin.html">
+<link rel="alternate" type="text/markdown" href="meshin.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Mesh In, a volume node">
+<meta property="og:description" content="A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.">
+<meta property="og:url" content="https://bbops.live/library/meshin.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-avocado.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-3d.html">3D</a></p>
+<h1>Mesh In</h1>
+<p class="lead">A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address. It is turned into a volume once, beside the picture, with its colour (that of its corners, its material or its picture). Then it is a volume like a Shape 3D: look at it with a Volume Surface and a Shade, lay a texture on it with a Map, dent it with a Volume Displace, find its edges with Surface Masks. Select it and drag the arrows in the picture to move it. It is as sharp as its cells, which follow the target (Web 128, Desktop 256, Render 384 each way): a thin part thinner than a cell falls away. A chosen file stays in this browser, as a film does.</p>
+<p><a class="button" href="/studio/?open=meshin">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-src"><td><code>src</code></td><td><code></code></td><td></td><td>the address of a .glb or .gltf, or choose a file. A .gltf with files beside it only works from an address; a chosen .glb holds everything</td></tr>
+<tr id="p-grow"><td><code>grow</code></td><td>0</td><td>-200 to 200</td><td>makes the whole model thicker (above 0) or thinner, in pixels. A model of thin sheets without an inside (leaves, paper) gets a thickness this way</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas height</td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>60</td><td>1 to 400</td><td>how large the model is: its longest side, in % of the canvas height</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-180 to 180</td><td>around the upright axis, in degrees</td></tr>
+<tr id="p-tilt"><td><code>tilt</code></td><td>0</td><td>-180 to 180</td><td>forwards or backwards, in degrees</td></tr>
+<tr id="p-roll"><td><code>roll</code></td><td>0</td><td>-180 to 180</td><td>in the plane of the canvas, in degrees</td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-resolution"><td><code>resolution</code></td><td><code>target</code></td><td><code>target</code> <code>64</code> <code>128</code> <code>192</code> <code>256</code> <code>384</code></td><td>how many cells the box of the model has each way. <code>target</code> follows the target of the project: Web 128, Desktop 256, Render 384. Twice as many is eight times the memory, and a longer wait when it is read</td></tr>
+</tbody></table>
+<h3>Material</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-material"><td><code>material</code></td><td><code>none</code></td><td><code>none</code> <code>clay</code> <code>soft plastic</code> <code>chrome</code> <code>glass</code> <code>own</code></td><td>what this shape is made of, for a Shade behind a Volume Surface. <code>none</code>: it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; <code>own</code> gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them</td></tr>
+<tr id="p-gloss"><td><code>gloss</code></td><td>0.6</td><td>0 to 3</td><td>for <code>own</code>: how strong its highlight is <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-rough"><td><code>rough</code></td><td>0.4</td><td>0.05 to 1</td><td>for <code>own</code>: how wide its highlight is: low is polished, high is dull <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-metal"><td><code>metal</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how much of a metal it is: it mirrors what is around it in its own colour <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-clear"><td><code>clear</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how far you look through it, as through glass <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/avocado"><a href="example-avocado.html" title="Mesh In: a model of your own in the light"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9M8 5.300l8 4.500M16 5.300L8 9.800" opacity=".55"/></svg></i><img src="pics/example-avocado.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Mesh</b><small>A model of your own in the light</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="meshin.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

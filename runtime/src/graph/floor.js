@@ -133,7 +133,7 @@ export function layFloor(graph, library, inferTypes) {
   if (!parts.length || !sink) { delete nodes[FLOOR]; return { ...graph, nodes, wires: graph.wires.filter((w) => w.to[0] !== FLOOR) }; }
   const types = inferTypes(graph, library), wires = [...graph.wires];
   // Drawn through the camera already: these, and everything behind them.
-  const seen = new Set(Object.keys(nodes).filter((id) => ['renderpoints', 'renderlines', 'shade'].includes(nodes[id].type)));
+  const seen = new Set(Object.keys(nodes).filter((id) => ['renderpoints', 'renderlines', 'rendersheet', 'shade'].includes(nodes[id].type)));
   for (const id of seen) for (const w of graph.wires) if (w.from[0] === id) seen.add(w.to[0]);
   const cards = new Map(), ours = new Set([sink]);
   const card = (from) => {

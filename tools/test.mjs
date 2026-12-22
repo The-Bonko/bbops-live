@@ -2,6 +2,11 @@
 //
 //   node tools/test.mjs [feature,feature] [backend,backend] [frames]
 //
+// A feature "graph:<name>" is a graph of nodes: one of tools/graphs.js, or an
+// example of the studio (graph:start, graph:ink, graph:spread).
+// "example:<name>" is an example of the studio and nothing else: use it for an
+// example that has the name of a graph. A name that is neither fails.
+//
 // For each case it loads the demo paused, steps the simulation by hand, takes
 // a checksum of the whole state, does that a second time and compares
 // (determinism), and saves a screenshot in out/. It also reports every
@@ -9,22 +14,30 @@
 // (python serve.py) must be running.
 
 import { spawn } from 'node:child_process';
+import { gpuSlot, PACE, owe, rested, lowerChrome } from './gpulock.mjs';
 import { writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createServer } from 'node:net';
+import { ownBase } from './own.mjs';
+import { webgpuCopies } from './copycheck.js';
 
 const FEATURES = (process.argv[2] || 'flow,smoke,spread').split(',');
 const BACKENDS = (process.argv[3] || 'webgpu,webgl2').split(',');
 const FRAMES = +process.argv[4] || 240;
-const BASE = process.env.BASE || 'http://localhost:8000/runtime/demo/';
+const BASE = await ownBase('/runtime/demo/');
 const EXTRA = process.env.EXTRA || '';
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const W = 1280, H = 720, PORT = 9334;
+// The debug port of its Chrome: PORT when it is set, else a free one that the system picks, so that runs of several
+// threads at once never talk to each other's Chrome.
+const freePort = () => new Promise((r) => { const q = createServer().listen(0, '127.0.0.1', () => { const { port } = q.address(); q.close(() => r(port)); }); });
+const W = 1280, H = 720, PORT = +process.env.PORT || await freePort();
 
 const profile = mkdtempSync(join(tmpdir(), 'bbops-test-'));
+const freeGpu = await gpuSlot('test.mjs'); // one Chrome that draws at a time on this machine (gpulock.mjs)
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
   '--enable-unsafe-webgpu', '--enable-gpu', '--use-angle=d3d11', '--hide-scrollbars', '--no-first-run',
-  `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
+  `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' }); lowerChrome(chrome.pid);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function target() {
   for (let i = 0; i < 50; i++) {
@@ -56,26 +69,59 @@ try {
     ws.send(JSON.stringify({ id: n, method, params }));
   });
   const evaluate = async (expression) => {
-    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    await rested(); const t0 = Date.now(), r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); owe(Date.now() - t0); // (gpulock.mjs)
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
-  await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
+  await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable'); if (PACE) await send('Page.addScriptToEvaluateOnNewDocument', { source: PACE }); // (room for the rest of the machine: gpulock.mjs)
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   mkdirSync('out', { recursive: true });
 
+  let copies; // (copycheck.js, asked once)
   async function once(feature, backend) {
-    await send('Page.navigate', { url: `${BASE}?feature=${feature}&backend=${backend}&paused=1&nogov=1${EXTRA}` });
-    for (let i = 0; i < 100; i++) {
+    // "graph:<name>" is a graph from tools/graphs.js or an example of the studio.
+    // "example:<name>" is an example and nothing else (an example with the name of a graph is not found by "graph:").
+    const isGraph = /^(graph|example):/.test(feature), base = isGraph ? new URL('/tools/graph.html', BASE).href : BASE;
+    await send('Page.navigate', { url: `${base}?feature=${feature}&backend=${backend}&paused=1&nogov=1&fixedclock=1${EXTRA}` });
+    for (let i = 0; i < 600; i++) { // (a first build on WebGL2 can take more than ten seconds)
       await sleep(100);
       if (await evaluate(`!!(window.bbopsLive && window.bbopsLive.st.backend !== 'loading')`).catch(() => false)) break;
     }
-    const st = await evaluate(`({ backend: bbopsLive.st.backend, tried: bbopsLive.st.tried, adapter: bbopsLive.st.adapter })`);
+    const st = await evaluate(`({ backend: bbopsLive.st.backend, tried: bbopsLive.st.tried, adapter: bbopsLive.st.adapter, feature: bbopsLive.st.feature })`);
     if (st.backend !== backend) throw new Error(`wanted ${backend}, got ${st.backend}: ${st.tried.join('; ')}`);
-    const t0 = Date.now();
-    await evaluate(`bbopsLive.run(${FRAMES}).then(() => 1)`);
-    const ms = (Date.now() - t0) / FRAMES;
-    return { sum: await evaluate('bbopsLive.checksum()'), ms, adapter: st.adapter };
+    if (st.backend === 'webgpu' && copies === undefined && (copies = await evaluate(`(${webgpuCopies})()`))) console.log(`WARNING  ${copies}: the pictures of WebGPU in out/ are empty here (the checksums are read from the video card and stay right)`);
+    // The demo shows "flow" for a name it does not know: that would be a checksum of something else.
+    if (!isGraph && st.feature !== feature) throw new Error(`no feature "${feature}" (the demo showed "${st.feature}"); a graph is "graph:<name>", an example "example:<name>"`);
+    await evaluate('Promise.resolve(bbopsLive.loaded?.()).then(() => 1)');
+    // ("paused" in the address only leaves out the first picture; a sound that comes in or a jump would start the clock, and it would run on while the checksum is read)
+    if (await evaluate('!!bbopsLive.sounds?.() && (bbopsLive.setPaused(true), true)')) await sleep(1500); // (until the pictures it draws by itself are done)
+    const away = () => evaluate('window.__bbopsAway?.() || 0'), a0 = await away(); await rested(); // (the rests that leave room for the rest of the machine do not count: gpulock.mjs)
+    const t0 = Date.now(); // (with a sound file from the start again: a step made before the file was there is a step without it)
+    await evaluate(`(bbopsLive.sounds?.() && bbopsLive.jump(0), window.bbopsScripted ? bbopsScripted(${FRAMES}) : bbopsLive.run(${FRAMES})).then(() => 1)`);
+    const t1 = Date.now(), ms = (t1 - t0 - ((await away()) - a0)) / FRAMES;
+    // A graph with previews can also say what runs through each of its wires:
+    // read every one of them once and see that the numbers are there.
+    const sum = await evaluate('bbopsLive.checksum()'); // before the probes step the clock
+    let probed = '';
+    if (feature.startsWith('graph:') && EXTRA.includes('previews')) {
+      const r = await evaluate(`(async () => {
+        const l = bbopsLive, n = (l.probes || []).length; let ok = 0, bad = [], finite = 0;
+        for (let i = 0; i < n; i++) {
+          l.inspect(i); await l.run(1);
+          const r = await l.readProbe(), [id, out] = l.probes[i];
+          if (!r || r.data.length !== r.w * r.h * 4) { bad.push(id + '.' + out); continue; }
+          ok++; if (r.data.every(Number.isFinite)) finite++;
+        }
+        l.inspect(-1);
+        // The guessed load: every share is a number, and they add up to 1.
+        const o = l.opt, ld = l._feature.load({ cell: o.cell, scale: o.scale, iters: o.iters, dpr: 1, w: innerWidth, h: innerHeight });
+        const shares = Object.values(ld.nodes).map((u) => u / ld.total), sum = shares.reduce((a, b) => a + b, 0);
+        if (!shares.every(Number.isFinite) || Math.abs(sum - 1) > 1e-6) bad.push('load');
+        return { n, ok, finite, bad, load: Object.keys(ld.nodes).length };
+      })()`);
+      probed = `  probes ${r.ok}/${r.n} (${r.finite} finite), load for ${r.load} nodes` + (r.bad.length ? ' MISSING ' + r.bad.join(',') : '');
+    }
+    return { sum, ms, adapter: st.adapter, probed };
   }
 
   for (const feature of FEATURES) for (const backend of BACKENDS) {
@@ -86,10 +132,10 @@ try {
       await evaluate(`document.getElementById('hud').classList.add('min')`);
       await sleep(1000); // the canvas fades in
       const shot = await send('Page.captureScreenshot', { format: 'png' });
-      writeFileSync(`out/test-${feature}-${backend}.png`, Buffer.from(shot.data, 'base64'));
+      writeFileSync(`out/test-${feature.replace(/[:/]+/g, '-')}-${backend}.png`, Buffer.from(shot.data, 'base64'));
       const same = a.sum === b.sum;
       if (!same || errors.length) failed++;
-      console.log(`${same && !errors.length ? 'ok  ' : 'FAIL'} ${feature} ${backend}  checksum ${a.sum}${same ? ' (twice)' : ' vs ' + b.sum}  ${a.ms.toFixed(1)} ms/frame  ${a.adapter}`);
+      console.log(`${same && !errors.length ? 'ok  ' : 'FAIL'} ${feature} ${backend}  checksum ${a.sum}${same ? ' (twice)' : ' vs ' + b.sum}  ${a.ms.toFixed(1)} ms/frame  ${a.adapter}${a.probed}`);
     } catch (e) {
       failed++;
       console.log(`FAIL ${feature} ${backend}  ${e.message}`);
@@ -98,7 +144,7 @@ try {
   }
   ws.close();
 } finally {
-  chrome.kill();
+  chrome.kill(); freeGpu();
   await sleep(300);
   try { rmSync(profile, { recursive: true, force: true }); } catch {}
 }

@@ -8,7 +8,9 @@
 //   Cell Stagger     when: one number from 0 to 1 per cell, each at its own moment
 //   Cell Transform   what: a picture on the cells, that moves, turns, shrinks and tips over with every cell
 //
-// Neither has memory. A cell stays within its own place: what goes past the edge of its cell is cut off there, because a
+//   Cells to Points, Render Cells   a point per cell for the nodes of the shelf Points, and the pieces drawn on those points
+//
+// Neither of the first two has memory. A cell stays within its own place: what goes past the edge of its cell is cut off there, because a
 // place only knows the cell it lies in.
 //
 // A card (Cell Transform). A cell that tips over is a slab with a thickness, seen by an eye in front of it. Where the
@@ -37,9 +39,9 @@ export function resolveCells(graph, library) {
 }
 
 const LOOPS = ['back', 'again', 'back and again'];
-const CELLS = { name: 'cells', type: 'cells', help: 'the "cells" of a Tile Pattern or a Cellular Noise. Nothing wired: the whole canvas is one cell' };
-const part = (c, name, none, at = 'p') => (c.wired('cell_' + name) ? c.in('cell_' + name, at) : none);
-const middle = (c, at = 'p') => `${part(c, 'centre', 'vec4f(0.5)', at)}.xy * U.grid`; // in grid cells
+export const CELLS = { name: 'cells', type: 'cells', help: 'the "cells" of a Tile Pattern, a Cellular Noise, a Cracks or a Line Pattern. Nothing wired: the whole canvas is one cell' };
+export const part = (c, name, none, at = 'p') => (c.wired('cell_' + name) ? c.in('cell_' + name, at) : none);
+export const middle = (c, at = 'p') => `${part(c, 'centre', 'vec4f(0.5)', at)}.xy * U.grid`; // in grid cells
 const edge = (c, at = 'p') => (c.wired('cell_distance') ? `${c.in('cell_distance', at)}.x / U.cell`
   : `max(abs(${at}.x - U.grid.x * 0.5) - U.grid.x * 0.5, abs(${at}.y - U.grid.y * 0.5) - U.grid.y * 0.5)`);
 
@@ -104,25 +106,59 @@ ${seconds
 };
 
 // ---------------------------------------------------------------- the card
-const TURN = (from, ang, back = false) => `vec2f(${from}.x * cos(${ang}) ${back ? '-' : '+'} ${from}.y * sin(${ang}), ${from}.y * cos(${ang}) ${back ? '+' : '-'} ${from}.x * sin(${ang}))`;
+export const TURN = (from, ang, back = false) => `vec2f(${from}.x * cos(${ang}) ${back ? '-' : '+'} ${from}.y * sin(${ang}), ${from}.y * cos(${ang}) ${back ? '+' : '-'} ${from}.x * sin(${ang}))`;
 // How far each cell is, 0 to 1 (an ease may go past it).
 const amountAt = (c) => (c.wired('amount') ? `${c.in('amount', 'm')}.x` : c.u('amount'));
 
-// How far a place p is outside the edge of the cell with its middle at mid; negative inside, in grid cells. A place that
+// How far a place p is outside the edge of the cell with the number own; negative inside, in grid cells. A place that
 // lies in another cell is at least as far away as the edge of that cell is.
-const outside = (c) => c.fn('outside', 'f32', () => (c.wired('cell_distance') ? `  let d: f32 = ${edge(c)};
-  let off: vec2f = ${middle(c)} - mid;
-  if (dot(off, off) > 0.25) { return abs(d) + 1.0 + gap; }
-  return d + gap;` : `  return ${edge(c)} + gap;`), ', mid: vec2f, gap: f32');
+export const outside = (c) => c.fn('outside', 'f32', () => (c.wired('cell_distance') ? `  let d: f32 = ${edge(c)};
+  if (abs(${part(c, 'id', 'vec4f(0.0)')}.x - own) > 0.00001) { return abs(d) + 1.0 + gap; }
+  return d + gap;` : `  return ${edge(c)} + gap;`), ', own: f32, gap: f32');
 
 // The half size of the cell with its middle at m, in grid cells. Without a size: the circle around its middle that fits.
-const halfOf = (c) => (c.wired('cell_size') ? `max(${c.in('cell_size', 'p')}.xy / U.cell * 0.5, vec2f(0.5))` : c.wired('cell_distance') ? `vec2f(max(abs(${edge(c, 'm')}), 0.5))` : 'U.grid * 0.5');
+export const halfOf = (c, at = 'p', mid = 'm') => (c.wired('cell_size') ? `max(${c.in('cell_size', at)}.xy / U.cell * 0.5, vec2f(0.5))` : c.wired('cell_distance') ? `vec2f(max(abs(${edge(c, mid)}), 0.5))` : 'U.grid * 0.5');
 
 // The angles of the card of this cell, in radians: how far it has tipped, and around which axis.
 const tip = (c) => `  let id: f32 = ${part(c, 'id', 'vec4f(0.0)')}.x;
   let tilt: f32 = ${c.u('flip')} * 0.01745329 * k;
   let axis: f32 = ${c.u('axis')} * 0.01745329 + (fract(id * 91.7) - 0.5) * 6.2831853 * ${c.u('vary')};
 `;
+// Where the line of sight through a place meets the card. Before it: v the place, m the middle of the cell, id its number, half2 its half
+// size, h half the thickness, eye how far away the eye is, axis, ct and st of the tilt, gap, size the number of pixels in a
+// grid cell of the card. Gives what card() gives. Render Cells uses it as well.
+export const slab = (c, out, round = c.wired('cell_size') || !c.wired('cell_distance') ? 'length(half2)' : 'half2.x * 3.0') => `  // the line of sight, as the card sees it. At rest the front lies in the canvas
+  let ez: f32 = eye + h * abs(ct);
+  let a: vec3f = vec3f(-ez * st, 0.0, ez * ct);
+  let w: vec3f = vec3f(v.x * ct + eye * st, v.y, v.x * st - eye * ct);
+  let wz: f32 = select(min(w.z, -0.0001 * eye), max(w.z, 0.0001 * eye), w.z > 0.0);
+  let face: f32 = select(1.0, -1.0, wz > 0.0);
+  let near: vec2f = a.xy + w.xy * ((face * h - a.z) / wz);
+  let d: f32 = ${out}(m + ${TURN('near', 'axis', true)}, id, gap);
+  let cover: f32 = 1.0 - smoothstep(-0.5, 0.5, d * size);
+  if (cover > 0.99 || h <= 0.0) { return vec4f(${TURN('near', 'axis', true)}, face, cover * smoothstep(0.0, 0.02, abs(wz) / eye)); }
+  let far: vec2f = a.xy + w.xy * ((-face * h - a.z) / wz);
+  let whole: f32 = length(far - near);
+  let way: vec2f = (far - near) / max(whole, 0.0001);
+  // (only the piece that passes the cell counts: a card seen from its side has faces that meet the line far away)
+  let round: f32 = ${round};
+  let mid: f32 = -dot(near, way);
+  let half1: f32 = sqrt(max(round * round - max(dot(near, near) - mid * mid, 0.0), 0.0));
+  let end: f32 = min(whole, mid + half1);
+  var s: f32 = max(max(d, 0.05), mid - half1);
+  var least: f32 = 9.0;
+  var at: vec2f = near;
+  if (end < 0.0 || mid - half1 > whole) { return vec4f(${TURN('near', 'axis', true)}, face, cover); }
+  for (var i: i32 = 0; i < 28; i++) {
+    let to: vec2f = near + way * min(s, end); // (the last look is where the line leaves the slab: the rim of the far face)
+    let e: f32 = ${out}(m + ${TURN('to', 'axis', true)}, id, gap);
+    if (e < least && e < d) { least = e; at = to; }
+    if (e < 0.1 || s >= end) { break; }
+    s = s + max(e, min(half1, whole) * 0.045);
+  }
+  let side: f32 = 1.0 - smoothstep(0.1, 0.9, least * size);
+  if (cover >= side) { return vec4f(${TURN('near', 'axis', true)}, face, cover); }
+  return vec4f(${TURN('at', 'axis', true)}, 0.0, side);`;
 // What a place sees: where on the card (x, y, from the middle of the cell, in grid cells), which part (z: 1 front,
 // -1 back, 0 side) and how much of the place it covers (w).
 const hit = (c) => c.fn('card', 'vec4f', () => {
@@ -148,38 +184,7 @@ ${tip(c)}  let half2: vec2f = ${halfOf(c)};
   let l: vec2f = p - m - vec2f(${c.u('x')}, ${c.u('y')}) * k;
   let q: vec2f = ${TURN('l', 'turn')} / size;
   let v: vec2f = ${TURN('q', 'axis')};
-  // the line of sight, as the card sees it. At rest the front lies in the canvas
-  let ez: f32 = eye + h * abs(ct);
-  let a: vec3f = vec3f(-ez * st, 0.0, ez * ct);
-  let w: vec3f = vec3f(v.x * ct + eye * st, v.y, v.x * st - eye * ct);
-  let wz: f32 = select(min(w.z, -0.0001 * eye), max(w.z, 0.0001 * eye), w.z > 0.0);
-  let face: f32 = select(1.0, -1.0, wz > 0.0);
-  let near: vec2f = a.xy + w.xy * ((face * h - a.z) / wz);
-  let d: f32 = ${out}(m + ${TURN('near', 'axis', true)}, m, gap);
-  let cover: f32 = 1.0 - smoothstep(-0.5, 0.5, d * size);
-  if (cover > 0.99 || h <= 0.0) { return vec4f(${TURN('near', 'axis', true)}, face, cover * smoothstep(0.0, 0.02, abs(wz) / eye)); }
-  let far: vec2f = a.xy + w.xy * ((-face * h - a.z) / wz);
-  let whole: f32 = length(far - near);
-  let way: vec2f = (far - near) / max(whole, 0.0001);
-  // (only the piece that passes the cell counts: a card seen from its side has faces that meet the line far away)
-  let round: f32 = ${c.wired('cell_size') || !c.wired('cell_distance') ? 'length(half2)' : 'half2.x * 3.0'};
-  let mid: f32 = -dot(near, way);
-  let half1: f32 = sqrt(max(round * round - max(dot(near, near) - mid * mid, 0.0), 0.0));
-  let end: f32 = min(whole, mid + half1);
-  var s: f32 = max(max(d, 0.05), mid - half1);
-  var least: f32 = 9.0;
-  var at: vec2f = near;
-  if (end < 0.0 || mid - half1 > whole) { return vec4f(${TURN('near', 'axis', true)}, face, cover); }
-  for (var i: i32 = 0; i < 28; i++) {
-    let to: vec2f = near + way * min(s, end); // (the last look is where the line leaves the slab: the rim of the far face)
-    let e: f32 = ${out}(m + ${TURN('to', 'axis', true)}, m, gap);
-    if (e < least && e < d) { least = e; at = to; }
-    if (e < 0.1 || s >= end) { break; }
-    s = s + max(e, half1 * 0.045);
-  }
-  let side: f32 = 1.0 - smoothstep(0.1, 0.9, least * size);
-  if (cover >= side) { return vec4f(${TURN('near', 'axis', true)}, face, cover); }
-  return vec4f(${TURN('at', 'axis', true)}, 0.0, side);`;
+${slab(c, out)}`;
 });
 
 const readAt = (c, name, v) => {
@@ -244,7 +249,7 @@ ${tip(c)}  if (r.w <= 0.5) { return vec4f(0.0); }
   var n: vec3f = vec3f(0.0, 0.0, r.z);
   if (r.z == 0.0) {
     let at: vec2f = m + r.xy;
-    let g: vec2f = vec2f(${o}(at + vec2f(0.5, 0.0), m, 0.0) - ${o}(at - vec2f(0.5, 0.0), m, 0.0), ${o}(at + vec2f(0.0, 0.5), m, 0.0) - ${o}(at - vec2f(0.0, 0.5), m, 0.0));
+    let g: vec2f = vec2f(${o}(at + vec2f(0.5, 0.0), id, 0.0) - ${o}(at - vec2f(0.5, 0.0), id, 0.0), ${o}(at + vec2f(0.0, 0.5), id, 0.0) - ${o}(at - vec2f(0.0, 0.5), id, 0.0));
     let e: vec2f = g / max(length(g), 0.0001);
     n = vec3f(${TURN('e', 'axis')}, 0.0);
   }

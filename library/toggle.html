@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toggle, a simulate node · bbops live library</title>
+<meta name="description" content="Flips between 0 and 1 each time something happens. Wire an age into &quot;event&quot; (the &quot;click&quot; of a Pointer, the &quot;age&quot; of a Key or a Trigger), or with mode…">
+<link rel="canonical" href="https://bbops.live/library/toggle.html">
+<link rel="alternate" type="text/markdown" href="toggle.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Toggle, a simulate node">
+<meta property="og:description" content="Flips between 0 and 1 each time something happens. Wire an age into &quot;event&quot; (the &quot;click&quot; of a Pointer, the &quot;age&quot; of a Key or a Trigger), or with mode…">
+<meta property="og:url" content="https://bbops.live/library/toggle.html">
+<meta property="og:image" content="https://bbops.live/library/pics/toggle.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Simulate node · <a href="topic-interaction.html">Interaction</a></p>
+<h1>Toggle</h1>
+<p class="lead">Flips between 0 and 1 each time something happens. Wire an age into <code>event</code> (the <code>click</code> of a Pointer, the <code>age</code> of a Key or a Trigger), or with mode <code>level</code> any number that rises above 0.5.</p>
+<figure class="live" data-graph="graphs/toggle.json">
+  <img src="pics/toggle.webp" alt="A click that changes it: a recipe with Toggle" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20click%20that%20changes%20it">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-click-that-changes-it.html">A click that changes it</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>event</b> <small>any</small><span>an age that falls back to 0 on an event (mode <code>event</code>), or a level (mode <code>level</code>)</span></li></ul></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>out</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-mode"><td><code>mode</code></td><td><code>event</code></td><td><code>event</code> <code>level</code></td><td><code>event</code>: an age starts again. <code>level</code>: a number rises above 0.5</td></tr>
+<tr id="p-start"><td><code>start</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>what it is before anything happened</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A click that changes it"><a href="recipe-a-click-that-changes-it.html" title="A click that changes it"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10.5a1.5 1.5 0 0 1 3 0V12M15 11.5a1.5 1.5 0 0 1 3 0V16a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-4-2L5 15.5a1.4 1.4 0 0 1 2.2-1.7L9 15.5"/></svg></i><img src="pics/recipe-a-click-that-changes-it.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A click that changes it</b><small>A click turns the Toggle over, the Follow makes a glide of it, and the wire says from…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/bell"><a href="example-bell.html" title="Curve Hit: a bell on a sign that feels the pointer, and rings"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4" opacity=".6"/><path d="M9 17c0-5 6-1 6-6"/></svg></i><img src="pics/example-bell.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Bell</b><small>A bell on a sign that feels the pointer, and rings</small></a></li><li class="tile" style="--c:#08090B" data-id="example/shatter"><a href="example-shatter.html" title="Cracks: break through a palette of glass"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-shatter.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shatter</b><small>Break through a palette of glass</small></a></li></ul>
+<h2>More for Interaction</h2><p class="near"><a href="envelope.html">Envelope</a> <a href="opticalflow.html">Optical Flow</a> <a href="curvehit.html">Curve Hit</a> <a href="screento3d.html">Screen to 3D</a> <a href="pointgrab.html">Point Grab</a> <a href="follow.html">Follow</a> <a href="counter.html">Counter</a> <a href="hold.html">Hold</a> <a href="brush.html">Brush</a> <a href="elastic.html">Elastic</a> <a href="pointer.html">Pointer</a> <a href="key.html">Key</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L4235">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="toggle.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

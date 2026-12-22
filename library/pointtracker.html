@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Tracker, a input node · bbops live library</title>
+<meta name="description" content="Puts points on details of a picture and keeps them there. Click on the picture to place one, on something with a corner in it: a sticker, a window, a letter.">
+<link rel="canonical" href="https://bbops.live/library/pointtracker.html">
+<link rel="alternate" type="text/markdown" href="pointtracker.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Tracker, a input node">
+<meta property="og:description" content="Puts points on details of a picture and keeps them there. Click on the picture to place one, on something with a corner in it: a sticker, a window, a letter.">
+<meta property="og:url" content="https://bbops.live/library/pointtracker.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-trackpin.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-film-and-camera.html">Film and camera</a></p>
+<h1>Point Tracker</h1>
+<p class="lead">Puts points on details of a picture and keeps them there. Click on the picture to place one, on something with a corner in it: a sticker, a window, a letter. Wire <code>pos</code> into a Shape or a Light and it sticks to the thing. <code>x</code>, <code>y</code>, <code>turn</code> and <code>scale</code> say how all points moved together since the start: into a Transform of the same names they carry a picture along, or hold the film still (<code>motion</code>). A point that is hidden for a moment goes along with the others and is found again with its own number. It runs on this computer and needs no download. While a film plays the track is provisional; press Track in its panel and it goes through the film once, so every picture is right and the track is kept in the project. Of a camera you can record a take.</p>
+<p><a class="button" href="/studio/?open=pointtracker">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture to look at: a Film In, a Camera In or anything else</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where it looks for points by itself (<code>choose</code> on <code>found</code>)</span></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>where the points begin, for <code>choose</code> on <code>wired in</code>: a Point Pattern makes a grid that sticks to what is in the picture. One that is lost for good begins again at its place</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li><li><i class="w w-vector" title="vector wire"></i><b>pos</b> <small>vector</small></li><li><i class="w w-value" title="value wire"></i><b>seen</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>x</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>y</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>turn</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>scale</b> <small>value</small></li><li><i class="w w-color" title="color wire"></i><b>picture</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-choose"><td><code>choose</code></td><td><code>by hand</code></td><td><code>by hand</code> <code>found</code> <code>wired in</code></td><td><code>by hand</code>: the places you click in the picture. <code>found</code>: it looks for good details itself, and for new ones when some are gone. <code>wired in</code>: it begins at the points in <code>points</code></td></tr>
+<tr id="p-places"><td><code>places</code></td><td><code></code></td><td></td><td>one place a line: x and y in % of the canvas, and the step of the timeline (60 a second) in which it is there. Click in the picture to add one, drag to move it, double-click to take it away</td></tr>
+<tr id="p-many"><td><code>many</code></td><td>32</td><td>1 to 256</td><td>how many points at most</td></tr>
+<tr id="p-apart"><td><code>apart</code></td><td>6</td><td>1 to 50</td><td>the least distance between two of them, in % of the canvas height</td></tr>
+<tr id="p-motion"><td><code>motion</code></td><td><code>follow</code></td><td><code>follow</code> <code>hold still</code></td><td>for <code>x</code>, <code>y</code>, <code>turn</code> and <code>scale</code>, on a Transform: <code>follow</code> moves a picture along with what is tracked, <code>hold still</code> moves the film the other way, so what is tracked stands still</td></tr>
+</tbody></table>
+<h3>Tracking</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-snap"><td><code>snap</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>a place you click goes to the strongest detail within a few pixels: that holds better than a bare spot</td></tr>
+<tr id="p-match"><td><code>match</code></td><td>0.6</td><td>0.2 to 0.98</td><td>how much a point has to look like it did at first. Higher lets go sooner, and never slides on to something else; lower holds longer</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td>0</td><td>0 to 1</td><td>takes the trembling out. Live it then lags a little behind; a saved track does not</td></tr>
+<tr id="p-sync"><td><code>sync</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>for the output <code>picture</code>: it waits for the tracker, so what you put on a detail lies exactly on it. <code>off</code> gives the newest picture, a moment ahead of the points (for a mirror or a game). In a render both are always of the same moment</td></tr>
+<tr id="p-quality"><td><code>quality</code></td><td><code>normal</code></td><td><code>small</code> <code>normal</code> <code>large</code></td><td>how large the picture is that it looks at: 320, 640 or 960 pixels on its longest side. Larger is more exact and sees smaller things, and takes longer</td></tr>
+<tr id="p-hold"><td><code>hold</code></td><td>0.5</td><td>0 to 10</td><td>how many seconds something that is lost stays before it fades</td></tr>
+<tr id="p-fade"><td><code>fade</code></td><td>0.3</td><td>0 to 10</td><td>how many seconds it then takes to go: <code>seen</code> slides from 1 to 0</td></tr>
+</tbody></table>
+<h3>Numbers</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-which"><td><code>which</code></td><td>1</td><td>1 to 256</td><td>which point <code>pos</code> and <code>seen</code> are about</td></tr>
+</tbody></table>
+<h3>Point</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-size"><td><code>size</code></td><td>4</td><td>0 to 200</td><td>radius of a point, in pixels</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>the colour of the points; it fades with <code>seen</code></td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/trackpin"><a href="example-trackpin.html" title="Point Tracker and Corner Pin: a poster that sticks to a wall that moves"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg></i><img src="pics/example-trackpin.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Corner pin</b><small>A poster that sticks to a wall that moves</small></a></li></ul>
+<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a> <a href="cornerpin.html">Corner Pin</a> <a href="vectorblur.html">Vector Blur</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointtracker.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

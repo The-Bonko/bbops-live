@@ -227,7 +227,7 @@ export const fluid3dNode = ({ atlasOf, RES, BOX }) => ({
   state: {
     prec: 'f32', turns: 'substeps', blends: true,
     steps: (c0) => {
-      const a = atlasOf(+c0.choice('resolution')), r = rowsOf(c0), cells = (to, more) => ({ to, size: a.size, ...more }), points = (to, body) => ({ to, size: [r.w, r.w], body: (c) => body(c, a) });
+      const a = atlasOf(+c0.choice('resolution')), r = rowsOf(c0), cells = (to, more) => ({ to, size: a.size, ...more }), points = (to, body) => ({ to, size: [r.w, r.w], points: true, body: (c) => body(c, a) });
       const scatter = (to, point, put) => cells(to, { count: 'source', most: r.rows, per: 27, point, scatter: (c) => put(c, a) });
       return [
         scatter('g', (c) => pointRow(c), (c) => `${boxLines(c, a)}${shareOf(a)}  let d: vec3f = (vec3f(at) - u) * h;

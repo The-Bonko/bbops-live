@@ -1,0 +1,28 @@
+# pointcode: Point Code
+Shelf: Points
+
+Your own lines of WGSL for every point, like a wrangle. Change q, the point: q.pos (x, y and z in cells; a number of pixels / U.cell is in cells), q.size (in cells), q.col (colour times coverage), q.turn (radians), q.vel, q.age, q.life, q.nrm and q.home. @name is a number of the point by its name: @hover reads one, @wave = 0.5; makes one for the nodes after it. In a block a number is kept from step to step: begin with if (q.age <= dt) { @sum = 0.0; }. You also have i (the row number, from 0u), row (0 at the first point, 1 at the last), n (how many), t (seconds), dt (seconds per step, in a block), px (its place in pixels), k1 and k2 (the sliders), a and b (the pictures at the point), A(place) and B(place) for a picture at another place in cells, P(j) for the point of row j as it came in, and rnd(i, 1u, 2u) for a chance. Write every number with a point (2.0) and give every let and var a type: let x: f32 = …
+
+## In
+- points (points): the points your code runs on, one by one
+- a (any): a picture: "a" in your code is what it is at the point, A(place) what it is somewhere else
+- b (any): a second picture: "b" and B(place)
+- every slider with a number, as "p:<name>"
+
+## Out
+- out (points)
+
+## Sliders (name = start value, range)
+- code = "q.pos.y = q.pos.y + sin(row * 6.2831853 + t) * 60.0 * k1 / U.cell;" (text): the lines of WGSL that run for every point; q goes on to the next node by itself
+- k1 = 0.5 (-10 to 10): a number for your code
+- k2 = 0.5 (-10 to 10): a second number
+
+## Used in
+- example "Points with memory: a picture that lets go"
+- example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
+- example "Stretch and squeeze: a width for every letter"
+- example "The music as a landscape of lines"
+- example "Hand Tracker: paint in the air with your fingers, or with the mouse"
+- example "LOUDER: rows of type that swell with the music"
+- example "A photo that cracks and falls in a heap of shards"
+- example "A word that falls apart into letters"

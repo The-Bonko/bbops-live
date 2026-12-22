@@ -1,6 +1,7 @@
 // bbops live — depth out of a picture, and what you do with a depth.
 //
 //   Live Depth         a model looks at any picture and says what is near and what is far (core/depths.js runs it)
+//   Height to Normal   where a flat relief faces
 //   Depth to Normal    where the surface faces, for a Shade; also turns a nearness into a depth in pixels
 //   Depth to Points    a point for every place, in space
 //   Depth of Field     what is out of focus gets blurry
@@ -73,8 +74,8 @@ const liveDepth = {
 };
 
 const depthToNormal = {
-  group: 'Filter', title: 'Depth to Normal', also: ['Normal map', 'Relief', 'Bump', 'Relight', 'Height to normal'], mask: false,
-  help: 'Works out where a surface faces from how far away it is, so a Shade can light it. Wire a Live Depth into it and a photo gets new light. A nearness also becomes a "depth" in pixels here, for a Shade, a Surface or a Depth Composite. Any grey picture works as a height.',
+  group: 'Filter', title: 'Depth to Normal', also: ['Normal map', 'Relief', 'Bump', 'Relight'], mask: false,
+  help: 'Works out where a surface faces from how far away it is, so a Shade can light it. Wire a Live Depth into it and a photo gets new light. A nearness also becomes a "depth" in pixels here, for a Shade, a Surface or a Depth Composite. For a flat height, such as a Noise, there is Height to Normal.',
   in: [IN],
   types: { out: { type: 'color', label: 'normal' }, depth: { type: 'mono', label: 'depth' } },
   params: {
@@ -88,6 +89,22 @@ const depthToNormal = {
     depth: (c) => `  let far: f32 = ${away(c)}(p) * U.cell;
   return vec4f(select(far, ${NOTHING}, far >= ${FAR}));`,
   },
+};
+
+// The same for a height that lies in the canvas: no camera and no distance, so only how high and how far apart.
+const heightToNormal = {
+  group: 'Filter', title: 'Height to Normal', also: ['Normal map', 'Mono to normal', 'Bump', 'Relief', 'Emboss', 'Bump to normal'], mask: false,
+  help: 'Turns a height into a normal: which way every place of a relief faces. White is high. Wire a Noise, a Shape with a Blur or any grey picture into it, and what comes out into "normal" of a Shade, a Surface or a Light Cast. ' +
+    'That is for a flat picture. To put a relief on a shape in space, wire the height itself into "reliefMap" of a Surface or a Shade: a normal takes the place of that of the shape.',
+  in: [{ name: 'height', type: 'mono', help: 'how high every place stands, from 0 to 1' }],
+  types: { out: { type: 'color', label: 'normal' } },
+  params: {
+    relief: { v: 30, min: -1000, max: 1000, soft: [-100, 100], px: true, help: 'how high white stands above black, in pixels: more is steeper. Below 0 white goes in' },
+    reach: { v: 3, min: 0.5, max: 60, soft: [1, 20], px: true, help: 'how far apart it compares, in pixels: more is smoother, and loses small shapes' },
+  },
+  out: { out: (c) => `  let e: f32 = max(${c.u('reach')}, 0.25);
+  let up: vec2f = vec2f(${c.in('height', 'p + vec2f(e, 0.0)')}.x - ${c.in('height', 'p - vec2f(e, 0.0)')}.x, ${c.in('height', 'p + vec2f(0.0, e)')}.x - ${c.in('height', 'p - vec2f(0.0, e)')}.x) * ${c.u('relief')} / (2.0 * e);
+  return vec4f(normalize(vec3f(-up, 1.0)), 1.0);` },
 };
 
 const MOST = 65536; // as many as a block of points holds
@@ -133,7 +150,7 @@ const nearness = (c) => (isDepth(c) ? `${ends(c)}  let lens: vec4f = ${LENS(c)};
   let n: f32 = clamp((lens.x * U.cell / max(${c.in('depth')}.x, 0.001) - farOff) / max(nearBy - farOff, 0.0001), 0.0, 1.0);
 ` : `  let n: f32 = clamp(${c.in('depth')}.x, 0.0, 1.0);\n`);
 const bright = (c, s) => `(1.0 + ${c.u('highlights')} * 8.0 * pow(clamp(max(${s}.r, max(${s}.g, ${s}.b)), 0.0, 1.0), 6.0))`;
-const TILE = 8; // the side of a tile, in cells
+const TILE = 8, PART = 2; // the side of a tile, and of the small tiles in it, in cells
 const depthOfField = {
   group: 'Filter', title: 'Depth of Field', also: ['DoF', 'Bokeh', 'Focus', 'Lens blur', 'Tilt shift', 'Defocus'],
   help: 'Blurs what is out of focus, as a camera lens does: "focus" says which distance is sharp. What is blurry in front runs over what is sharp behind it, and what is blurry behind stays behind. ' +
@@ -157,8 +174,9 @@ const depthOfField = {
       { to: 'd', full: 'one', body: (c) => `${nearness(c)}  let off: f32 = max(abs(n - ${c.u('focus')}) - ${c.u('sharp')} * 0.5, 0.0);
   return vec4f(off * ${c.u('blur')} * U.cell * U.render.y / U.view.y, n, 0.0, 0.0);` },
       // The widest blur that reaches a tile of the picture. Nothing is looked for further away than that.
-      { to: 't', scale: TILE, body: (c) => widestOf(c) }, { to: 'w', scale: TILE, body: (c) => reachOf(c) },
-      { to: 'u', scale: TILE, prec: 'f32', body: (c) => sharpOf(c) },
+      // (first in small tiles, then those together: few large tiles that each look at a thousand pixels keep a video card waiting)
+      { to: 'a', scale: PART, body: (c) => widestOf(c) }, { to: 't', scale: TILE, body: (c) => widestIn(c) }, { to: 'w', scale: TILE, body: (c) => reachOf(c) },
+      { to: 'b', scale: PART, prec: 'f32', body: (c) => sharpOf(c) }, { to: 'u', scale: TILE, prec: 'f32', body: (c) => sharpIn(c) },
       { to: 'e', full: 'one', prec: 'f32', body: (c) => gather(c) },
       // The places it looked at lie apart, so a small bright spot comes out as a ring of copies. Three times over the gaps
       // between them, every time with a smaller disc: 48 x 12 x 12 x 12 places for the price of 84.
@@ -175,21 +193,41 @@ const widest = (c) => `max(${c.u('focus')}, 1.0 - ${c.u('focus')}) * ${c.u('blur
 const TILES = `  let tile: vec2f = U.render / U.grid * ${TILE}.0;
   let tiles: vec2i = vec2i(ceil(U.grid / ${TILE}.0));
 `;
-// The largest radius in every tile. No place is skipped: a spot of one pixel counts.
-const widestOf = (c) => { c.read(`${c.grid}_d`); return `${TILES}  let lo: vec2i = vec2i(floor(vec2f(c) * tile));
-  let hi: vec2i = min(vec2i(ceil((vec2f(c) + 1.0) * tile)), vec2i(U.render));
-  var most: f32 = 0.0;
+// The pixels of a small tile.
+const PARTS = `  let part: vec2f = U.render / U.grid * ${PART}.0;
+  let lo: vec2i = vec2i(floor(vec2f(c) * part));
+  let hi: vec2i = min(vec2i(ceil((vec2f(c) + 1.0) * part)), vec2i(U.render));
+`;
+// The small tiles of a tile.
+const INSIDE = `  let first: vec2i = c * ${TILE / PART};
+  let last: vec2i = min(first + vec2i(${TILE / PART}), vec2i(ceil(U.grid / ${PART}.0)));
+`;
+// The largest radius in every small tile, and then in every tile. No place is skipped: a spot of one pixel counts.
+const widestOf = (c) => { c.read(`${c.grid}_d`); return `${PARTS}  var most: f32 = 0.0;
   for (var y: i32 = lo.y; y < hi.y; y++) { for (var x: i32 = lo.x; x < hi.x; x++) { most = max(most, ${c.grid}_dRaw(vec2i(x, y)).x); } }
   return vec4f(most, 0.0, 0.0, 0.0);`; };
+const widestIn = (c) => { c.read(`${c.grid}_a`); return `${INSIDE}  var most: f32 = 0.0;
+  for (var y: i32 = first.y; y < last.y; y++) { for (var x: i32 = first.x; x < last.x; x++) { most = max(most, ${c.grid}_aRaw(vec2i(x, y)).x); } }
+  return vec4f(most, 0.0, 0.0, 0.0);`; };
 // The mean colour of what is sharp in a tile. The fourth number holds the alpha (whole) and how much is sharp (behind the point).
-const sharpOf = (c) => { c.read(`${c.grid}_d`); c.read(`${c.grid}_c`); return `${TILES}  let lo: vec2i = vec2i(floor(vec2f(c) * tile));
-  let hi: vec2i = min(vec2i(ceil((vec2f(c) + 1.0) * tile)), vec2i(U.render));
-  var seen: vec4f = vec4f(0.0);
+const sharpOf = (c) => { c.read(`${c.grid}_d`); c.read(`${c.grid}_c`); return `${PARTS}  var seen: vec4f = vec4f(0.0);
   var much: f32 = 0.0;
   var many: f32 = 0.0;
   for (var y: i32 = lo.y; y < hi.y; y++) { for (var x: i32 = lo.x; x < hi.x; x++) {
     let w: f32 = 1.0 - smoothstep(0.5, 2.0, ${c.grid}_dRaw(vec2i(x, y)).x);
     seen = seen + ${c.grid}_cRaw(vec2i(x, y)) * w;
+    much = much + w;
+    many = many + 1.0;
+  } }
+  seen = seen / max(much, 0.00001);
+  return vec4f(seen.rgb, floor(clamp(seen.a, 0.0, 1.0) * 255.0 + 0.5) + min(much / max(many, 1.0), 0.99));`; };
+const sharpIn = (c) => { c.read(`${c.grid}_b`); return `${INSIDE}  var seen: vec4f = vec4f(0.0);
+  var much: f32 = 0.0;
+  var many: f32 = 0.0;
+  for (var y: i32 = first.y; y < last.y; y++) { for (var x: i32 = first.x; x < last.x; x++) {
+    let s: vec4f = ${c.grid}_bRaw(vec2i(x, y));
+    let w: f32 = fract(s.w);
+    seen = seen + vec4f(s.rgb, floor(s.w) / 255.0) * w;
     much = much + w;
     many = many + 1.0;
   } }
@@ -366,4 +404,4 @@ ${on === 'floor' ? '  w.y = ground;\n' : ''}  return vec4f(w, hit);`;
   })(),
 };
 
-export const DEPTH_NODES = { screento3d: screenTo3d, livedepth: liveDepth, depthtonormal: depthToNormal, depthtopoints: depthToPoints, depthoffield: depthOfField };
+export const DEPTH_NODES = { screento3d: screenTo3d, livedepth: liveDepth, depthtonormal: depthToNormal, heighttonormal: heightToNormal, depthtopoints: depthToPoints, depthoffield: depthOfField };

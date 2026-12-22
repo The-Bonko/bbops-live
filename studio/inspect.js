@@ -39,12 +39,13 @@ const hsv = (h, s, v) => {
 };
 
 // The picture of a field, into an ImageData the size of the field.
-export function paint(m, data) {
+// scale: [black, white] for a mono, when it has to be drawn on the same scale as another one.
+export function paint(m, scale = null) {
   const { w, h, data: d } = m.picture;
   const img = new ImageData(w, h), px = img.data;
   const put = (i, r, g, b) => { px[i * 4] = Math.round(255 * Math.min(1, Math.max(0, r))); px[i * 4 + 1] = Math.round(255 * Math.min(1, Math.max(0, g))); px[i * 4 + 2] = Math.round(255 * Math.min(1, Math.max(0, b))); px[i * 4 + 3] = 255; };
-  const lo = m.lo[0], hi = m.hi[0];
-  const direct = lo >= 0 && hi <= 1, span = (hi - lo) || 1;
+  const [lo, hi] = scale || [m.lo[0], m.hi[0]];
+  const direct = !scale && lo >= 0 && hi <= 1, span = (hi - lo) || 1;
   const step = (hi - lo) > 0 ? Math.pow(10, Math.floor(Math.log10((hi - lo) / 6))) : 1; // a band of 1, 2, 5 … units
   const longest = Math.max(m.length?.[1] || 0, 1e-9);
   for (let i = 0; i < w * h; i++) {

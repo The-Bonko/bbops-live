@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splat In, a points node · bbops live library</title>
+<meta name="description" content="A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour and…">
+<link rel="canonical" href="https://bbops.live/library/splatin.html">
+<link rel="alternate" type="text/markdown" href="splatin.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Splat In, a points node">
+<meta property="og:description" content="A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour and…">
+<meta property="og:url" content="https://bbops.live/library/splatin.html">
+<meta property="og:image" content="https://bbops.live/library/pics/splatin.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-3d.html">3D</a></p>
+<h1>Splat In</h1>
+<p class="lead">A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour and size, and also how it is stretched and turned in space. Draw them with a Render Points with the shape <code>splat</code> and the blend <code>sorted</code>, through a Camera. Every node for points works on them: a Point Blend between two captures is a morph. On Desktop and Render the colour also changes with the side you look from, as it does in the capture (where the file has it). It is tidied when it is read: loose specks far away are left out, and the capture stands in the middle, as large as <code>size</code>. The rows run along a curve through space, so the rows of two captures that are blended go to nearby places. A chosen file stays in this browser, as a film does.</p>
+<figure class="live" data-graph="graphs/splatin.json">
+  <img src="pics/splatin.webp" alt="A splat capture that turns into another: a recipe with Splat In" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20splat%20capture%20that%20turns%20into%20another">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-splat-capture-that-turns-into-another.html">A splat capture that turns into another</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-src"><td><code>src</code></td><td><code></code></td><td></td><td>the address of a .ply (as Gaussian splatting writes it), a .splat or a .spz, or choose a file</td></tr>
+<tr id="p-points"><td><code>points</code></td><td><code>target</code></td><td><code>target</code> <code>16384</code> <code>65536</code> <code>262144</code> <code>1048576</code></td><td>how many splats at most. A capture with more is thinned evenly, one with fewer leaves rows empty. <code>target</code> follows the target of the project: Web 65536, Desktop 262144, Render 1048576</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas height</td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>60</td><td>1 to 400</td><td>how large the capture is: across most of it, in % of the canvas height</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-180 to 180</td><td>around the upright axis, in degrees</td></tr>
+<tr id="p-tilt"><td><code>tilt</code></td><td>0</td><td>-180 to 180</td><td>forwards or backwards, in degrees</td></tr>
+<tr id="p-roll"><td><code>roll</code></td><td>0</td><td>-180 to 180</td><td>in the plane of the canvas, in degrees</td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-keep"><td><code>keep</code></td><td><code>tidy</code></td><td><code>tidy</code> <code>everything</code></td><td><code>tidy</code> leaves out splats you can hardly see and loose specks far from the rest, as a capture has around it; <code>everything</code> keeps them all</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A splat capture that turns into another"><a href="recipe-a-splat-capture-that-turns-into-another.html" title="A splat capture that turns into another"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="10" rx="5" ry="2.6" transform="rotate(-30 9 10)"/><ellipse cx="15.500" cy="14.500" rx="4" ry="2" transform="rotate(25 15.500 14.500)" opacity=".7"/><ellipse cx="10" cy="17" rx="2.600" ry="1.400" opacity=".5"/></svg></i><img src="pics/recipe-a-splat-capture-that-turns-into-another.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A splat capture that turns into another</b><small>Two Splat In: a wave of the Stagger takes every splat of the first to its row in the…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/splatmorph"><a href="example-splatmorph.html" title="Splats: a capture that becomes a word"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="10" rx="5" ry="2.6" transform="rotate(-30 9 10)"/><ellipse cx="15.500" cy="14.500" rx="4" ry="2" transform="rotate(25 15.500 14.500)" opacity=".7"/><ellipse cx="10" cy="17" rx="2.600" ry="1.400" opacity=".5"/></svg></i><img src="pics/example-splatmorph.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Splats</b><small>A capture that becomes a word</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="splatin.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

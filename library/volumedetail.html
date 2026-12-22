@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume Detail, a volume node · bbops live library</title>
+<meta name="description" content="Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about.">
+<link rel="canonical" href="https://bbops.live/library/volumedetail.html">
+<link rel="alternate" type="text/markdown" href="volumedetail.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Volume Detail, a volume node">
+<meta property="og:description" content="Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about.">
+<meta property="og:url" content="https://bbops.live/library/volumedetail.html">
+<meta property="og:image" content="https://bbops.live/library/pics/volumedetail.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-water-and-smoke.html">Water and smoke</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Volume Detail</h1>
+<p class="lead">Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about. The noise travels with the smoke (it follows the row <code>velocity</code> of the volume), so it does not swim. Wire it between a Smoke 3D and a Volume Render, with the same box (the tab Box). It is worked out for every place that is asked: a Cache with <code>keep</code> on density behind it, at 192 or 256, makes it much faster.</p>
+<figure class="live" data-graph="graphs/volumedetail.json">
+  <img src="pics/volumedetail.webp" alt="What Volume Detail makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=volumedetail">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the smoke: its density is refined, and its velocity says how the detail travels</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-erosion"><td><code>erosion</code></td><td>0.7</td><td>0 to 2</td><td>how much the noise eats away where the smoke is thin: wisps and holes at the edges. Thick smoke stays</td></tr>
+<tr id="p-core"><td><code>core</code></td><td>0.5</td><td>0.001 to 20</td><td>how thick smoke has to be to count as thick, and stay. Lower it for a thin haze, or the erosion eats all of it</td></tr>
+<tr id="p-grain"><td><code>grain</code></td><td>0.5</td><td>0 to 2</td><td>how much the noise makes thick smoke thicker and thinner inside</td></tr>
+<tr id="p-turbulence"><td><code>turbulence</code></td><td>0</td><td>0 to 400</td><td>how far the noise pushes the smoke aside, in pixels: curls on the edge that the cells of the smoke are too coarse for (it costs as much again)</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>6</td><td>0.2 to 200</td><td>how large the largest detail is, in % of the canvas height. About two cells of the smoke is where the smoke itself stops</td></tr>
+<tr id="p-resolution"><td><code>resolution</code></td><td><code>64</code></td><td><code>32</code> <code>48</code> <code>64</code> <code>96</code> <code>128</code> <code>192</code> <code>256</code></td><td>how many cells the map has that says where the smoke came from. It is smooth, so half the cells of the smoke is enough</td></tr>
+</tbody></table>
+<h3>Noise</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-layers"><td><code>layers</code></td><td><code>3</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code> <code>5</code></td><td>how many noises on top of each other, each half as large: more gives finer wisps and costs more. Finer than a cell of what reads it (a Cache) shows as grit</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 1000</td><td>another number is another noise</td></tr>
+</tbody></table>
+<h3>Motion</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-hold"><td><code>hold</code></td><td>1</td><td>0.1 to 30</td><td>seconds the detail travels with the smoke before it is renewed. Longer lets the flow stretch it into streaks; shorter keeps it round, and under half a second it starts to swim</td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>1</td><td>0 to 2</td><td>how fast time goes for the detail: give it what <code>speed</code> of the smoke has, so both freeze together</td></tr>
+</tbody></table>
+<h3>Box</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>5 to 400</td><td>how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>100</td><td>5 to 400</td><td>how high the box is, in % of the canvas height</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height: half in front of the canvas and half behind it</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ember"><a href="example-ember.html" title="Volumes: a glowing ball inside a dark cloud"><span class="pic"><i></i><img src="pics/example-ember.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ember</b><small>A glowing ball inside a dark cloud</small></a></li><li class="tile" style="--c:#08090B" data-id="example/flame"><a href="example-flame.html" title="Volumes: a fire, and the smoke it leaves"><span class="pic"><i></i><img src="pics/example-flame.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Fire</b><small>A fire, and the smoke it leaves</small></a></li><li class="tile" style="--c:#08090B" data-id="example/housefire"><a href="example-housefire.html" title="Volumes: the fire in house colours"><span class="pic"><i></i><img src="pics/example-housefire.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>House fire</b><small>The fire in house colours</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a> <a href="smoke.html">Smoke 2D</a> <a href="wave.html">Wave 2D</a> <a href="wetpaint.html">Wet Paint</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="volumedetail.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

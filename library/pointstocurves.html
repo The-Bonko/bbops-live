@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Points to Curves, a curves node · bbops live library</title>
+<meta name="description" content="Draws lines between points, as curves: a line through them in row order, a line for every path of a Curves to Points, pairs, or a web in which every point…">
+<link rel="canonical" href="https://bbops.live/library/pointstocurves.html">
+<link rel="alternate" type="text/markdown" href="pointstocurves.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Points to Curves, a curves node">
+<meta property="og:description" content="Draws lines between points, as curves: a line through them in row order, a line for every path of a Curves to Points, pairs, or a web in which every point…">
+<meta property="og:url" content="https://bbops.live/library/pointstocurves.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointstocurves.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Curves node · <a href="topic-hair-and-lines.html">Hair and lines</a>, <a href="topic-charts-and-icons.html">Charts and icons</a></p>
+<h1>Points to Curves</h1>
+<p class="lead">Draws lines between points, as curves: a line through them in row order, a line for every path of a Curves to Points, pairs, or a web in which every point is joined to its nearest neighbours. The curves stay sharp: style them with a Curve Style, or draw them with a Rasterize. It works for points that are known before the picture is made: those of a Text, a Point Pattern or a Curves to Points, where they are set out. Points that a simulation moved are on the graphics card, and are not read back (that would make the picture depend on the card).</p>
+<figure class="live" data-graph="graphs/pointstocurves.json">
+  <img src="pics/pointstocurves.webp" alt="What Points to Curves makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointstocurves">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points to join: those of a Text, a Point Pattern or a Curves to Points</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>out</b> <small>curves</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-join"><td><code>join</code></td><td><code>in a row</code></td><td><code>in a row</code> <code>by path</code> <code>pairs</code> <code>web</code></td><td><code>in a row</code>: one line through all points, in the order of their rows (a Point Sort changes that). <code>by path</code>: one line for every path number of a Curves to Points. <code>pairs</code>: row 1 to row 2, row 3 to row 4. <code>web</code>: every point to the ones nearest to it</td></tr>
+<tr id="p-between"><td><code>between</code></td><td><code>straight</code></td><td><code>straight</code> <code>smooth</code></td><td>the line from point to point</td></tr>
+<tr id="p-close"><td><code>close</code></td><td><code>open</code></td><td><code>open</code> <code>closed</code></td><td><code>closed</code> joins the last point to the first</td></tr>
+<tr id="p-links"><td><code>links</code></td><td>3</td><td>1 to 8</td><td>how many neighbours every point is joined to, at most</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>120</td><td>1 to 2000</td><td>no line is longer than this, in pixels</td></tr>
+</tbody></table>
+
+
+<h2>More for Hair and lines</h2><p class="near"><a href="shade.html">Shade</a> <a href="curvestopoints.html">Curves to Points</a> <a href="route.html">Route</a> <a href="strands.html">Strands</a> <a href="holdtogether.html">Hold Together</a> <a href="pointtrail.html">Point Trail</a> <a href="renderlines.html">Render Lines</a> <a href="brush.html">Brush</a> <a href="hair.html">Hair</a> <a href="hangingletters.html">Hanging Letters</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/curves/nodes.js#L456">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointstocurves.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

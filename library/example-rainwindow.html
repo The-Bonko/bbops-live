@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rain on a window: drops run, the glass mists over · bbops live library</title>
+<meta name="description" content="Rain on a window: drops run, the glass mists over: an example made in bbops live, with Image, Pointer, Wet Glass.">
+<link rel="canonical" href="https://bbops.live/library/example-rainwindow.html">
+<link rel="alternate" type="text/markdown" href="example-rainwindow.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Rain on a window: drops run, the glass mists over">
+<meta property="og:description" content="Rain on a window: drops run, the glass mists over: an example made in bbops live, with Image, Pointer, Wet Glass.">
+<meta property="og:url" content="https://bbops.live/library/example-rainwindow.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-rainwindow.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-stylize.html">Stylize</a>, <a href="topic-film-and-camera.html">Film and camera</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Rain on a window: drops run, the glass mists over</h1>
+<p class="lead">Drops run, the glass mists over. A demo of 3 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-rainwindow.json">
+  <img src="pics/example-rainwindow.webp" alt="Rain on a window: drops run, the glass mists over" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Frainwindow">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Image</b> Give it your own picture: the rain runs over whatever it gets.</li><li><b>Wet Glass</b> Rain is how many drops fall, mist how fast the glass fogs over. Wipe the mist with the mouse.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -61 710 310" style="width:max(100%, 440px)" role="img" aria-label="The graph: 4 nodes"><g class="wires"><path data-a="ph" data-b="g" d="M212 60C252 60 242 176 282 176" stroke="#F08AD2"/><path data-a="pt" data-b="g" d="M212 205C252 205 242 176 282 176" stroke="#B8BEC9"/><path data-a="g" data-b="o" d="M454 176C494 176 484 209 524 209" stroke="#F08AD2"/></g><a href="image.html"><g class="gn" data-id="ph" transform="translate(40 40)"><title>Image: A picture as input: a file you choose, or an address.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Image</text></g></a><a href="pointer.html"><g class="gn" data-id="pt" transform="translate(40 185)"><title>Pointer: The mouse or a finger as numbers.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Pointer</text></g></a><a href="wetglass.html"><g class="gn" data-id="g" transform="translate(282 156)"><title>Wet Glass: Rain on a window in front of the picture: drops land and stay, and where enough water comes together a drop starts to…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Wet Glass</text></g></a><g class="gn" data-id="o" transform="translate(524 189)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 -41)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Give it your own picture: the</text><text x="10" y="39">rain runs over whatever it</text><text x="10" y="56">gets.</text></g><g class="note" transform="translate(268 58)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Rain is how many drops fall,</text><text x="10" y="39">mist how fast the glass fogs</text><text x="10" y="56">over. Wipe the mist with the</text><text x="10" y="73">mouse.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="image.html">Image</a><span>A picture as input: a file you choose, or an address.</span></li><li><a href="pointer.html">Pointer</a><span>The mouse or a finger as numbers.</span></li><li><a href="wetglass.html">Wet Glass</a><span>Rain on a window in front of the picture: drops land and stay, and where enough water comes together a drop starts to run, each at a speed…</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-rainwindow.json">graphs/example-rainwindow.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-rainwindow.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

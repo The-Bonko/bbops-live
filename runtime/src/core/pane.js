@@ -2,27 +2,54 @@
 //
 // Every size and place in the runtime is a part of this pane, in CSS pixels from its left top corner. In the window
 // the canvas is fixed and the page scrolls over it; in an element the canvas lies in that element and goes along with it.
+//
+// A format ('1920x1080': the canvas a graph was made on) makes those pixels the ones of that canvas: the pane is always
+// as high as the format, and the page shows it "k" times as large. So a blur, a noise and the cells of a simulation keep
+// their size beside everything that is a part of the height, on a phone as on a wall. Only the shape of the pane follows
+// the page: a wider one shows more at the sides. 'x1080' says only the height: as wide as the place it is shown in, which
+// is what "Fit" in the studio gives new work. Without a format a pixel is a CSS pixel of the page, and k is 1.
 
-let el = null, before = null;
+let el = null, before = null, made = null;
+const MOST = 4; // at most this many times the pixels of the format: a tall design on a very wide page would cost too much
+// '1920x1080' or 'x1080' as [width, height], or null for anything else. (Without a width the cost is counted as of 16:9.)
+const sizeOf = (f) => { const m = /^(\d{2,4})?x(\d{2,4})$/.exec(f || ''); return m && (m[1] === undefined || +m[1]) && +m[2] ? [m[1] ? +m[1] : +m[2] * 16 / 9, +m[2]] : null; };
+const scaleOf = (made, w, h) => (made ? Math.max(h / made[1], Math.sqrt(w * h / (MOST * made[0] * made[1]))) || 1 : 1);
+// The canvas of a format in a place of w x h CSS pixels: { w, h, k }. The studio asks it for its own frame.
+export const viewOf = (format, w, h) => { const made = sizeOf(format), k = scaleOf(made, w, h); return { w: w / k, h: made && k === h / made[1] ? made[1] : h / k, k }; };
 const NONE = { left: 0, top: 0 };
 const corner = () => { if (!el) return NONE; const r = el.getBoundingClientRect(); return { left: r.left + el.clientLeft, top: r.top + el.clientTop }; };
 
 export const pane = {
-  get w() { return el ? Math.max(1, el.clientWidth) : innerWidth; },
-  get h() { return el ? Math.max(1, el.clientHeight) : innerHeight; },
+  // What the pane takes of the page, in CSS pixels of the page.
+  get cssW() { return el ? Math.max(1, el.clientWidth) : innerWidth; },
+  get cssH() { return el ? Math.max(1, el.clientHeight) : innerHeight; },
+  get k() { return made ? scaleOf(made, this.cssW, this.cssH) : 1; },
+  get w() { return this.cssW / this.k; },
+  get h() { const h = this.cssH, k = this.k; return made && k === h / made[1] ? made[1] : h / k; },
+  // '1920x1080', 'x1080', or anything else for none.
+  format(f) { made = sizeOf(f); },
   // How far the page scrolled under the canvas.
-  get scrollX() { return el ? 0 : scrollX; },
-  get scrollY() { return el ? 0 : scrollY; },
+  get scrollX() { return el ? 0 : scrollX / this.k; },
+  get scrollY() { return el ? 0 : scrollY / this.k; },
   get el() { return el; },
   host: () => el || document.body,
   position: () => (el ? 'absolute' : 'fixed'),
   // A rectangle or a point of the window, as a place in the pane.
   rect(r) {
-    if (!el) return r;
-    const { left: x, top: y } = corner();
-    return { left: r.left - x, top: r.top - y, right: r.right - x, bottom: r.bottom - y, x: r.left - x, y: r.top - y, width: r.width, height: r.height };
+    const k = this.k;
+    if (!el && k === 1) return r;
+    const { left: x, top: y } = corner(), left = (r.left - x) / k, top = (r.top - y) / k;
+    return { left, top, right: (r.right - x) / k, bottom: (r.bottom - y) / k, x: left, y: top, width: r.width / k, height: r.height / k };
   },
-  point(x, y) { if (!el) return [x, y]; const c = corner(); return [x - c.left, y - c.top]; },
+  point(x, y) { const k = this.k; if (!el && k === 1) return [x, y]; const c = corner(); return [(x - c.left) / k, (y - c.top) / k]; },
+  // A layer of the page over the pane, whose own pixels are those of the pane: the browser sets its letters as sharp as the
+  // page shows them. w, h: the size of the layer in those pixels.
+  lay(layer, w = this.w, h = this.h) {
+    const k = this.k, as = k === 1 ? '' : `${w} ${h} ${k}`;
+    if ((layer.laid || '') === as) return;
+    layer.laid = as;
+    Object.assign(layer.style, k === 1 ? { inset: '0', width: '', height: '', transform: '', transformOrigin: '' } : { inset: '0 auto auto 0', width: w + 'px', height: h + 'px', transform: `scale(${k})`, transformOrigin: '0 0' });
+  },
   // into: an element, a selector, or nothing for the window. What this changes in its style goes back afterwards.
   use(into) {
     const next = typeof into === 'string' ? document.querySelector(into) : into || null;

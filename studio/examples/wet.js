@@ -1,0 +1,180 @@
+// bbops live studio — Direction C, Fotostudio, glass, water and cloth.
+// The list of all examples is made in ../examples.js.
+
+import { w } from './shared.js';
+
+export const EXAMPLES = {
+  smoke: {
+    title: 'Smoke: light smoke that rises around two lime shapes, on deep green',
+    ledger: { technique: 'smoke in the plane', ground: 'deep green', composition: 'rising', motion: 'flow', input: 'pointer' },
+    wall: { at: 4 },
+    // Smoke is one node: it wells up from a strip at the bottom ("source") and goes around the disc and the bar ("walls").
+    // Its mask mixes two Colours, the ground and the smoke, and the shapes lie on top in lime. Move the mouse through it.
+    graph: {
+      format: 2,
+      nodes: {
+        disc: { type: 'shape', x: 40, y: 40, params: { shape: 'circle', x: 60, y: 42, width: 30, height: 30, edge: 2 } },
+        bar: { type: 'shape', x: 40, y: 230, params: { shape: 'box', x: 34, y: 62, width: 26, height: 5, round: 2.5, turn: -18, edge: 2 } },
+        floor: { type: 'shape', x: 300, y: 420, params: { shape: 'box', x: 50, y: 99, width: 240, height: 10, edge: 60 } },
+        walls: { type: 'math', x: 300, y: 110, params: { op: 'max' } },
+        smoke: { type: 'smoke', x: 560, y: 110 },
+        ground: { type: 'colour', x: 560, y: 420, params: { colour: [0.122, 0.231, 0.2] } },
+        light: { type: 'colour', x: 560, y: 560, params: { colour: [0.925, 0.886, 0.922] } },
+        air: { type: 'mix', x: 820, y: 110 },
+        ink: { type: 'colour', x: 820, y: 420, params: { colour: [0.867, 1, 0.459] } },
+        both: { type: 'mix', x: 1080, y: 110 },
+        out: { type: 'output', x: 1340, y: 110 },
+      },
+      wires: [
+        w('disc', 'out', 'walls', 'a'), w('bar', 'out', 'walls', 'b'), w('floor', 'out', 'smoke', 'source'), w('walls', 'out', 'smoke', 'walls'),
+        w('ground', 'out', 'air', 'a'), w('light', 'out', 'air', 'b'), w('smoke', 'smoke', 'air', 'by'),
+        w('air', 'out', 'both', 'a'), w('ink', 'out', 'both', 'b'), w('walls', 'out', 'both', 'by'), w('both', 'out', 'out', 'source'),
+      ],
+    },
+  },
+  settle: {
+    title: 'Glass: a glass b in front of an ink b, on lime',
+    ledger: { technique: 'raytraced glass letters', ground: 'lime', composition: 'pair', motion: 'settle', input: 'none' },
+    wall: { at: 3 },
+    // Two solid letters on a lime floor. The front one is frosted glass, deeper in colour where it is thicker ("depth" of
+    // its Extrude, "reach" of the Surface); the ink one shows through it. The glass lets the light through in its shadow,
+    // in its own colour ("glass shadow" of the Shade). All of that is rays left to chance: leave it alone and the grain
+    // goes away. Drag the lamp on the canvas or turn the Camera, and it follows at once and then settles again.
+    graph: {
+      format: 2,
+      nodes: {
+        t1: { type: 'text', x: 40, y: 60, params: { text: 'b', font: 'Anybody, system-ui, sans-serif', size: 78, weight: 800, x: 37, y: 56, letters: 'never' } },
+        t2: { type: 'text', x: 40, y: 300, params: { text: 'b', font: 'Anybody, system-ui, sans-serif', size: 78, weight: 800, x: 63, y: 56, letters: 'never' } },
+        e1: { type: 'extrude', x: 300, y: 60, params: { depth: 12, z: 16, round: 4, grid: 'full', edge: 'smooth', colour: [0.95, 0.75, 0.95] } },
+        e2: { type: 'extrude', x: 300, y: 300, params: { depth: 14, z: -14, round: 4, grid: 'full', edge: 'smooth', colour: [0.03, 0.035, 0.045] } },
+        f1: { type: 'shape3d', x: 300, y: 540, params: { shape: 'box', y: 84, width: 4000, height: 6, depth: 4000, round: 0.5, colour: [0.867, 1, 0.459] } },
+        v1: { type: 'volumecombine', x: 560, y: 400 },
+        v2: { type: 'volumecombine', x: 820, y: 520 },
+        c1: { type: 'cameraview', x: 560, y: 660, params: { turn: 22, tilt: -21, distance: 205, fog: 0 } },
+        s1: { type: 'volumesurface', x: 820, y: 60, params: { steps: '128', grid: 'picture' } },
+        s2: { type: 'volumesurface', x: 820, y: 280, params: { steps: '128', grid: 'picture' } },
+        g1: { type: 'surface', x: 1080, y: 60, params: { clear: 0.92, rough: 0.3, fresnel: 0.8, refraction: 0, reach: 60 } },
+        l1: { type: 'lightsrc', x: 1080, y: 660, params: { x: 30, y: -10, height: 120, radius: 220, colour: [1.0, 0.98, 0.94], intensity: 2.4, softness: 0.15 } },
+        n5: { type: 'shade', x: 1340, y: 280, params: { reflections: 0.05, matte: 0.8, bounce: 1, denoise: 1, edges: 'smooth', tone: 'film', glass: 'real', glassShadow: 'clear', index: 1.5, environment: [0.9, 0.95, 0.8], ambient: 0.5 } },
+        n6: { type: 'output', x: 1600, y: 280 },
+      },
+      wires: [w('t1', 'out', 'e1', 'distance'), w('t2', 'out', 'e2', 'distance'), w('e2', 'out', 'v1', 'a'), w('f1', 'out', 'v1', 'b'), w('v1', 'out', 'v2', 'a'), w('e1', 'out', 'v2', 'b'),
+        w('e1', 'out', 's1', 'volume'), w('c1', 'out', 's1', 'camera'), w('v1', 'out', 's2', 'volume'), w('c1', 'out', 's2', 'camera'),
+        w('s1', 'surface', 'g1', 'surface'), w('g1', 'surface', 'n5', 'surface'), w('s2', 'surface', 'n5', 'surface2'),
+        w('v2', 'out', 'n5', 'world'), w('l1', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  caustics: {
+    title: 'Caustics: the light that one glass ring bends together, on orange',
+    ledger: { technique: 'glass caustics', ground: 'orange', composition: 'single object', motion: 'still', input: 'lamp' },
+    wall: { at: 3 },
+    // One ring of glass on a floor, under one Light. "glass caustics" of the Shade follows the light of that lamp through
+    // the glass: the ring draws it into a bright curve, and where the light was taken from, the shadow is dark. Drag the
+    // lamp on the canvas, or set "index" of the Shade (1 bends nothing). With "glass caustics" at 0 the glass throws the
+    // shadow of something closed.
+    graph: {
+      format: 2,
+      nodes: {
+        b2: { type: 'shape3d', x: 40, y: 240, params: { shape: 'torus', width: 62, height: 62, depth: 15, x: 54, y: 49, z: 0, turn: 30, colour: [0.86, 0.9, 1] } },
+        f1: { type: 'shape3d', x: 40, y: 600, params: { shape: 'box', y: 84, width: 4000, height: 6, depth: 4000, round: 0.5, colour: [1, 0.36, 0.2] } },
+        v3: { type: 'volumecombine', x: 560, y: 500 },
+        c1: { type: 'cameraview', x: 560, y: 680, params: { turn: 14, tilt: -24, distance: 230, fog: 0 } },
+        s1: { type: 'volumesurface', x: 820, y: 60, params: { steps: '128', grid: 'picture' } },
+        s2: { type: 'volumesurface', x: 820, y: 280, params: { steps: '128', grid: 'picture' } },
+        g1: { type: 'surface', x: 1080, y: 60, params: { clear: 0.95, rough: 0.12, fresnel: 0.8, refraction: 0, reach: 160 } },
+        l1: { type: 'lightsrc', x: 1080, y: 680, params: { x: 78, y: 0, height: 60, radius: 210, colour: [1.0, 0.97, 0.92], intensity: 2.8, softness: 0.05 } },
+        n5: { type: 'shade', x: 1340, y: 280, params: { edges: 'smooth', tone: 'film', glass: 'real', glassShadow: 'clear', glassCaustics: 1, index: 1.5, environment: [1, 0.85, 0.78], ambient: 0.28 } },
+        n6: { type: 'output', x: 1600, y: 280 },
+      },
+      wires: [w('b2', 'out', 'v3', 'a'), w('f1', 'out', 'v3', 'b'),
+        w('b2', 'out', 's1', 'volume'), w('c1', 'out', 's1', 'camera'), w('f1', 'out', 's2', 'volume'), w('c1', 'out', 's2', 'camera'),
+        w('s1', 'surface', 'g1', 'surface'), w('g1', 'surface', 'n5', 'surface'), w('s2', 'surface', 'n5', 'surface2'),
+        w('v3', 'out', 'n5', 'world'), w('l1', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  waterfloor: {
+    title: 'Water: clear water that splashes into a blue dish, with the light it bends',
+    ledger: { technique: 'fluid with caustics', ground: 'blue', composition: 'dish on a floor', motion: 'splash', input: 'none' },
+    wall: { at: 1.2 },
+    // A block of points falls as water (Fluid 3D) over a ball, into a shallow dish in the floor (two Shape 3Ds, shown by
+    // a Volume Surface). The dish is what holds the water: without it, it runs to the walls of the box of the Fluid 3D.
+    // The Shade sends its rays to the lamp through a Points to Density of the water, wired into "smoke": "smoke" is how
+    // dark the shadow of the water is, and "caustics" how much the water bends the light, which gives the bright lines on
+    // the floor and on the ball. Set "caustics" to 0 for the shadow alone.
+    graph: {
+      format: 2, duration: 8,
+      nodes: {
+        n1: { type: 'pattern3d', x: 40, y: 80, params: { pattern: 'random', count: 30000, x: 50, y: 36, width: 42, height: 32, depth: 42, size: 9, colour: [0.86, 0.95, 1] } },
+        s1: { type: 'shape3d', x: 40, y: 400, params: { y: 73.5, width: 23, colour: [0.925, 0.886, 0.922] } },
+        n2: { type: 'fluid3d', x: 300, y: 80, params: { cohesion: 0.3, resolution: '64', width: 130, height: 90, depth: 130, calm: 1.3, viscosity: 1 } },
+        c1: { type: 'cameraview', x: 300, y: 620, params: { turn: 16, tilt: -22, distance: 380, fog: 0, zoom: 0.88 } },
+        l1: { type: 'lightsrc', x: 560, y: 720, params: { x: 22, y: 5, height: 80, radius: 240, colour: [1.0, 0.97, 0.9], intensity: 2.2 } },
+        n3: { type: 'fluidsurface', x: 560, y: 80, params: { smooth: 28, size: 1.9, join: 50, close: 40, reach: 1100, clear: 0.97, refraction: 40, haze: 0, gloss: 0.6, fresnel: 1.5 } },
+        n4: { type: 'volumesurface', x: 560, y: 400 },
+        gr: { type: 'shape3d', x: 40, y: 560, params: { shape: 'box', y: 93, width: 4000, height: 4, depth: 4000, colour: [0.231, 0.357, 1] } },
+        gs: { type: 'volumesurface', x: 560, y: 560 },
+        dish: { type: 'shape3d', x: 40, y: 720, params: { shape: 'cup', y: 83, width: 120, height: 16, wall: 6, colour: [0.231, 0.357, 1] } },
+        fl: { type: 'volumecombine', x: 300, y: 560, params: { mode: 'union' } },
+        wo: { type: 'volumecombine', x: 300, y: 720, params: { mode: 'union' } },
+        un: { type: 'volumecombine', x: 300, y: 400, params: { mode: 'union' } },
+        den: { type: 'pointstodensity', x: 560, y: -80, params: { resolution: '64', width: 130, height: 90, depth: 130 } },
+        n5: { type: 'shade', x: 820, y: 240, params: { ambient: 0.22, environment: [0.9, 0.92, 1], reflections: 0.04, index: 1.33, smokeDensity: 2, caustics: 4, tone: 'film' } },
+        n6: { type: 'output', x: 1080, y: 240 },
+      },
+      wires: [w('n1', 'out', 'n2', 'source'), w('gr', 'out', 'fl', 'a'), w('dish', 'out', 'fl', 'b'), w('s1', 'out', 'wo', 'a'), w('dish', 'out', 'wo', 'b'), w('wo', 'out', 'n2', 'world'), w('n2', 'out', 'n3', 'points'), w('s1', 'out', 'n4', 'volume'), w('c1', 'out', 'n3', 'camera'), w('c1', 'out', 'n4', 'camera'),
+        w('n3', 'surface', 'n5', 'surface'), w('n4', 'surface', 'n5', 'surface2'), w('l1', 'light', 'n5', 'light'), w('s1', 'out', 'un', 'a'), w('fl', 'out', 'un', 'b'), w('un', 'out', 'n5', 'world'), w('fl', 'out', 'gs', 'volume'), w('c1', 'out', 'gs', 'camera'), w('gs', 'surface', 'n5', 'surface3'),
+        w('n2', 'out', 'den', 'points'), w('den', 'out', 'n5', 'smoke'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  waterletters: {
+    title: 'Pop: orange letters of liquid that fall into a glass, on lavender',
+    ledger: { technique: 'fluid from letters', ground: 'lavender', composition: 'word above a glass', motion: 'pour', input: 'none' },
+    wall: { at: 0.25 },
+    // Scatter fills the letters of a Text with points, and "depth" makes them solid letters. The Fluid 3D lets them fall
+    // as water. "Glass" is a subnet: open it to see the cup the water runs into, and the look of the glass.
+    // Type another word in the Text, or move the camera.
+    graph: {
+      format: 2, duration: 8, ground: '#ece2eb',
+      nodes: {
+        t1: { type: 'text', x: 40, y: 80, params: { text: 'POP', font: 'Anybody, system-ui, sans-serif', size: 23, weight: 600, y: 14, letters: 'never' } },
+        n1: { type: 'scatter', x: 300, y: 80, params: { count: 65000, depth: 24, size: 7, colour: [1, 0.36, 0.2] } },
+        g1: { type: 'subnet', title: 'Glass', x: 300, y: 400, params: {}, graph: {
+          nodes: {
+            in: { type: 'subin', x: 40, y: 240, ports: [{ name: 'camera' }], knobs: [] },
+            cup: { type: 'shape3d', x: 40, y: 400, params: { shape: 'cup', y: 64, width: 64, height: 56, wall: 4, colour: [0.96, 0.97, 1.0] } },
+            cupview: { type: 'volumesurface', x: 340, y: 80 },
+            glass: { type: 'surface', x: 640, y: 80, params: { clear: 1, refraction: 6, fresnel: 0.5 } },
+            out: { type: 'subout', x: 940, y: 360, ports: [{ name: 'world' }, { name: 'glass' }] },
+          },
+          wires: [w('cup', 'out', 'cupview', 'volume'), w('in', 'camera', 'cupview', 'camera'),
+            w('cupview', 'surface', 'glass', 'surface'), w('cup', 'out', 'out', 'world'), w('glass', 'surface', 'out', 'glass')],
+        } },
+        n2: { type: 'fluid3d', x: 560, y: 80, params: { cohesion: 0.4, resolution: '64', width: 68, height: 120, depth: 68 } },
+        c1: { type: 'cameraview', x: 40, y: 620, params: { turn: 15, tilt: -18, distance: 340, fog: 0 } },
+        b1: { type: 'colour', x: 820, y: 460, params: { colour: [0.925, 0.886, 0.922] } },
+        n3: { type: 'fluidsurface', x: 820, y: 80, params: { smooth: 26, reach: 200, clear: 0.2, join: 10 } },
+        n4: { type: 'shade', x: 1080, y: 240, params: { environment: [0.95, 0.92, 0.97], ambient: 0.5 } },
+        n5: { type: 'output', x: 1340, y: 240 },
+      },
+      wires: [w('t1', 'out', 'n1', 'mask'), w('n1', 'out', 'n2', 'source'), w('g1', 'world', 'n2', 'world'), w('n2', 'out', 'n3', 'points'), w('c1', 'out', 'n3', 'camera'), w('c1', 'out', 'g1', 'camera'),
+        w('n3', 'surface', 'n4', 'surface'), w('g1', 'glass', 'n4', 'surface2'), w('b1', 'out', 'n4', 'behind'), w('n4', 'out', 'n5', 'source')],
+    },
+  },
+  unveil: {
+    title: 'Cloth: a striped cloth that falls over a ball, on lilac',
+    ledger: { technique: 'cloth that drapes', ground: 'lilac', composition: 'off-centre', motion: 'fall', input: 'drag' },
+    wall: { at: 2 },
+    // The Cloth on "none" starts flat in the air. What it falls on is any volume: change the Shape 3D, or wire in an Extrude of a Text.
+    // The stripes are a Stripes between two Colours, wired into "picture". It takes the loop of the timeline to start again.
+    // In Play (M) you can pull it off.
+    graph: {
+      format: 2, duration: 6, loop: true,
+      nodes: {
+        s: { type: 'shape3d', params: { shape: 'sphere', width: 40, height: 40, depth: 40, y: 62, colour: [1, 0.36, 0.2] } }, f: { type: 'shape3d', params: { shape: 'box', width: 4000, height: 10, depth: 4000, y: 87, colour: [0.78, 0.66, 0.86] } }, u: { type: 'volumecombine' }, v: { type: 'cameraview', params: { turn: 25, tilt: -26, distance: 255, fog: 0 } },
+        ink: { type: 'colour', params: { colour: [0.867, 1, 0.459] } }, red: { type: 'colour', params: { colour: [0.03, 0.035, 0.045] } }, l: { type: 'stripes', params: { period: 70, width: 0.3, turn: 0 } }, m: { type: 'mix' },
+        p: { type: 'cloth', params: { shape: 'square', pins: 'none', size: 84, y: 22, wind: 0, weight: 0.8, backcolour: [0.03, 0.035, 0.045], stiff: 0.08, grip: 0.95, wall: 'off', shine: 0.3 } }, o: { type: 'output' },
+      },
+      wires: [w('ink', 'out', 'm', 'a'), w('red', 'out', 'm', 'b'), w('l', 'out', 'm', 'by'), w('m', 'out', 'p', 'picture'), w('s', 'out', 'u', 'a'), w('f', 'out', 'u', 'b'), w('u', 'out', 'p', 'volume'), w('v', 'out', 'p', 'camera'), w('p', 'out', 'o', 'source')],
+    },
+  },
+};

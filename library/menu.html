@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu, a input node · bbops live library</title>
+<meta name="description" content="A menu: a list of choices, some with choices folded in under them. It is on the page by itself, as a bar or a column, with real links, so Tab, Enter, Escape…">
+<link rel="canonical" href="https://bbops.live/library/menu.html">
+<link rel="alternate" type="text/markdown" href="menu.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Menu, a input node">
+<meta property="og:description" content="A menu: a list of choices, some with choices folded in under them. It is on the page by itself, as a bar or a column, with real links, so Tab, Enter, Escape…">
+<meta property="og:url" content="https://bbops.live/library/menu.html">
+<meta property="og:image" content="https://bbops.live/library/pics/menu.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-layout.html">Layout</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Menu</h1>
+<p class="lead">A menu: a list of choices, some with choices folded in under them. It is on the page by itself, as a bar or a column, with real links, so Tab, Enter, Escape and a screen reader work. Every choice says where it goes: to a scene (wire <code>scene</code> into the <code>pick</code> of a Scenes), to an address, or nowhere, and then only its number changes. For a menu of your own look every choice is a point as well, with the numbers <code>hover</code>, <code>open</code> (1 when it is folded out) and <code>on</code> (1 when it is chosen), which glide: a Point Style, an Adjust or a Render Points behind it does what you like with them. Points in <code>places</code> say where the choices stand, such as a circle of a Point Pattern: with as many points as choices each has its own, with fewer they are for the heads. In a Director <code>scene</code> is the state a choice goes to: a cue is &quot;any &gt; smoke when a = 1&quot;.</p>
+<figure class="live" data-graph="graphs/menu.json">
+  <img src="pics/menu.webp" alt="What Menu makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=menu">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>places</b> <small>points</small><span>where the choices stand: a Point Pattern, a Layout, a Table or a Curves to Points. Without it the menu is a bar or a column</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li><li><i class="w w-value" title="value wire"></i><b>chosen</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>scene</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>opened</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>click</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<h3>Choices</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-items"><td><code>items</code></td><td><code>Home
+Work
+  Smoke
+  Water
+  Light
+About</code></td><td></td><td>one choice a line; what stands further in is folded in under the line above it. Behind &quot; &gt; <code> stands where it goes: </code>Smoke &gt; scene 1<code>, </code>Shop &gt; https://…&quot;, or nothing</td></tr>
+<tr id="p-start"><td><code>start</code></td><td>0</td><td>-1 to 31</td><td>the choice that is chosen at the start: the first is 0, and those that are folded in count too. -1 is none</td></tr>
+<tr id="p-after"><td><code>after</code><br><small>after a choice</small></td><td><code>close</code></td><td><code>close</code> <code>stay open</code></td><td>what a folded out list does when something in it is chosen</td></tr>
+</tbody></table>
+<h3>Look</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-direction"><td><code>direction</code></td><td><code>row</code></td><td><code>row</code> <code>column</code></td><td>the heads beside each other, or below each other. Not used with points in <code>places</code></td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(230,232,236)"></span></td><td></td><td>of the words</td></tr>
+<tr id="p-accent"><td><code>accent</code><br><small>chosen colour</small></td><td><span class="swatch" style="background:rgb(221,255,117)"></span></td><td></td><td>of the choice that is chosen, and halfway there under the pointer</td></tr>
+<tr id="p-ground"><td><code>ground</code></td><td><span class="swatch" style="background:rgb(25,28,33)"></span></td><td></td><td>the colour behind what is folded out</td></tr>
+<tr id="p-solid"><td><code>solid</code></td><td>0.92</td><td>0 to 1</td><td>how much of that ground there is: at 0 only the words are left</td></tr>
+<tr id="p-line"><td><code>line</code></td><td><span class="swatch" style="background:rgb(43,47,55)"></span></td><td></td><td>the colour of the line around that ground</td></tr>
+<tr id="p-thick"><td><code>thick</code></td><td>0</td><td>0 to 20</td><td>how thick that line is, in pixels. 0 is no line</td></tr>
+<tr id="p-corners"><td><code>corners</code></td><td>7</td><td>0 to 60</td><td>how round the corners of that ground are, in pixels</td></tr>
+<tr id="p-glide"><td><code>glide</code></td><td>0.25</td><td>0 to 5</td><td>the seconds <code>hover</code>, <code>open</code> and <code>on</code> take to get there, on the page and as numbers</td></tr>
+<tr id="p-show"><td><code>show</code></td><td>1</td><td>0 to 1</td><td>how visible the words themselves are. At 0 your own drawing is left, and the links still work</td></tr>
+</tbody></table>
+<h3>Type</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-font"><td><code>font</code></td><td><code>system-ui, sans-serif</code></td><td></td><td>a font family as in CSS, for example Georgia, serif</td></tr>
+<tr id="p-file"><td><code>file</code></td><td><code></code></td><td></td><td>a font of your own: choose a file and it travels inside the project, or give its address. Only use a font you may put on the web</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>2.6</td><td>1 to 40</td><td>height of the letters, in % of the canvas height</td></tr>
+<tr id="p-weight"><td><code>weight</code></td><td>600</td><td>100 to 900</td><td>100 is thin, 400 normal, 900 black (when the font has it)</td></tr>
+<tr id="p-stretch"><td><code>stretch</code></td><td><code>normal</code></td><td><code>ultra condensed</code> <code>extra condensed</code> <code>condensed</code> <code>semi condensed</code> <code>normal</code> <code>semi expanded</code> <code>expanded</code> <code>extra expanded</code> <code>ultra expanded</code></td><td>how wide the letters are, from 50% to 200% (when the font has it)</td></tr>
+<tr id="p-tracking"><td><code>tracking</code></td><td>0</td><td>-0.1 to 1</td><td>space between the letters, in em</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>0 to 100</td><td>in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>7</td><td>0 to 100</td><td>in % of the canvas height</td></tr>
+<tr id="p-align"><td><code>align</code></td><td><code>center</code></td><td><code>left</code> <code>center</code> <code>right</code></td><td>which side of the menu stands at x</td></tr>
+<tr id="p-width"><td><code>width</code></td><td>92</td><td>5 to 100</td><td>the widest a bar gets, in % of the canvas width: what does not fit goes to a second line</td></tr>
+<tr id="p-gap"><td><code>gap</code></td><td>2</td><td>0 to 30</td><td>the space between two heads, in % of the shorter side of the canvas</td></tr>
+<tr id="p-in"><td><code>in</code></td><td><code></code></td><td></td><td>the mask of a Layout node it stands in. Every place and size of this node is then a part of that mask instead of the canvas. <code>canvas</code> is no mask</td></tr>
+<tr id="p-pin"><td><code>pin</code></td><td><code>off</code></td><td><code>off</code> <code>left top</code> <code>top</code> <code>right top</code> <code>left</code> <code>middle</code> <code>right</code> <code>left bottom</code> <code>bottom</code> <code>right bottom</code></td><td>to which side or corner of its mask it holds, whatever its size. x and y move it from there, counted from 50. <code>off</code>: x and y alone say where its middle is</td></tr>
+<tr id="p-min"><td><code>min</code></td><td>0</td><td>0 to 4000</td><td>the smallest its letters get, in pixels, whatever the mask</td></tr>
+<tr id="p-max"><td><code>max</code></td><td>0</td><td>0 to 4000</td><td>the largest its letters get, in pixels, whatever the mask. 0 is no limit</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/menubar"><a href="example-menubar.html" title="Menu: a bar that goes to three scenes"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="9" y="11" width="9" height="9" rx="1"/><path d="M11.5 14h4M11.5 17h4"/></svg></i><img src="pics/example-menubar.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Menu bar</b><small>A bar that goes to three scenes</small></a></li><li class="tile" style="--c:#08090B" data-id="example/daynight"><a href="example-daynight.html" title="Style: a whole page goes from day to night"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="9" y="11" width="9" height="9" rx="1"/><path d="M11.5 14h4M11.5 17h4"/></svg></i><img src="pics/example-daynight.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Day and night</b><small>A whole page goes from day to night</small></a></li></ul>
+<h2>More for Layout</h2><p class="near"><a href="shape.html">Shape</a> <a href="box.html">Box</a> <a href="text.html">Text</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="position.html">Position</a> <a href="crop.html">Crop</a> <a href="pointmeasure.html">Point Measure</a> <a href="stylemode.html">Style Mode</a> <a href="scenes.html">Scenes</a> <a href="layout.html">Layout</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1122">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="menu.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

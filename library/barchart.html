@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bar Chart, a recipe node · bbops live library</title>
+<meta name="description" content="Numbers as bars, sharp at every size, with a name under each and its number on top.">
+<link rel="canonical" href="https://bbops.live/library/barchart.html">
+<link rel="alternate" type="text/markdown" href="barchart.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Bar Chart, a recipe node">
+<meta property="og:description" content="Numbers as bars, sharp at every size, with a name under each and its number on top.">
+<meta property="og:url" content="https://bbops.live/library/barchart.html">
+<meta property="og:image" content="https://bbops.live/library/pics/barchart.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-charts-and-icons.html">Charts and icons</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Bar Chart</h1>
+<p class="lead">Numbers as bars, sharp at every size, with a name under each and its number on top. Type or paste the numbers in <code>rows</code>. Inside are a Table, a Shape copied on its points by a Curve Duplicate, and a Text for the letters: press I to see them, and <code>Make editable</code> to use another shape or to put an effect on the bars. <code>points</code> gives the top of every bar, for smoke, sparks or dots.</p>
+<figure class="live" data-graph="graphs/barchart.json">
+  <img src="pics/barchart.webp" alt="What Bar Chart makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=barchart">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-rows"><td><code>rows</code></td><td><code>label, value
+Mon, 12
+Tue, 18
+Wed, 9
+Thu, 24
+Fri, 30</code></td><td></td><td>the numbers: one row a line, a name and a number. Paste them from a spreadsheet; the first line holds the names of the columns. While it runs other numbers glide to their place</td></tr>
+<tr id="p-way"><td><code>way</code></td><td><code>up</code></td><td><code>up</code> <code>sideways</code></td><td>which way the bars grow. Sideways gives long names more room</td></tr>
+<tr id="p-thick"><td><code>thick</code></td><td>0.65</td><td>0.02 to 1</td><td>how much of the space for each bar it takes</td></tr>
+<tr id="p-round"><td><code>round</code></td><td>0.25</td><td>0 to 1</td><td>how round the ends are</td></tr>
+<tr id="p-grow"><td><code>grow</code></td><td>1</td><td>0 to 1</td><td>how far the numbers have come: 0 is nothing, 1 is all there. Keys on it build the chart up</td></tr>
+</tbody></table>
+<h3>Look</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-paint"><td><code>paint</code></td><td><code>one colour</code></td><td><code>one colour</code> <code>a colour each</code></td><td>one colour for all rows, or one for each that is easy to tell apart. A column of colours in the rows, such as #ff8800, goes first</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(222,255,117)"></span></td><td></td><td>the colour of the chart</td></tr>
+</tbody></table>
+<h3>Letters</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-say"><td><code>say</code></td><td><code>{value}</code></td><td></td><td>what stands at every number: {value}, {value:1} with one digit, {share:0}%, or any column by its name. Empty: nothing</td></tr>
+<tr id="p-names"><td><code>names</code></td><td><code>{label}</code></td><td></td><td>what stands on the axis under every row. Empty: nothing</td></tr>
+<tr id="p-letters"><td><code>letters</code></td><td>4.5</td><td>1 to 30</td><td>the size of the letters, in % of the height</td></tr>
+<tr id="p-ink"><td><code>ink</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>the colour of the letters</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>0 to 100</td><td>centre, in % of the width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>0 to 100</td><td>centre, in % of the height</td></tr>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>1 to 300</td><td>in % of the canvas height, or of the width of its mask</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>60</td><td>1 to 300</td><td>in % of the height</td></tr>
+<tr id="p-in"><td><code>in</code></td><td><code></code></td><td></td><td>the mask of a Layout node it stands in. Every place and size is then a part of that mask. <code>canvas</code> is no mask</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="report">Report</h3><p>square, close together</p><p class="small"><code>thick</code> 0.8 · <code>round</code> 0 · also found as Report</p>
+<h3 id="pills">Pills</h3><p>round, with air around them</p><p class="small"><code>thick</code> 0.5 · <code>round</code> 1 · <code>paint</code> <code>a colour each</code> · also found as Pills</p>
+<h3 id="long-names">Long names</h3><p>the bars go sideways, the names stand beside them</p><p class="small"><code>way</code> <code>sideways</code> · <code>thick</code> 0.6 · <code>width</code> 80 · <code>height</code> 50 · also found as Long names</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/charts"><a href="example-charts.html" title="Charts: a poster with one big number, and the week in bars beside it"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-charts.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Charts</b><small>A poster with one big number, and the week in bars beside it</small></a></li></ul>
+<h2>More for Charts and icons</h2><p class="near"><a href="text.html">Text</a> <a href="svgin.html">SVG In</a> <a href="lottiein.html">Lottie In</a> <a href="curvestyle.html">Curve Style</a> <a href="curvetransform.html">Curve Transform</a> <a href="curveduplicate.html">Curve Duplicate</a> <a href="curvehit.html">Curve Hit</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="rasterize.html">Rasterize</a> <a href="pointstocurves.html">Points to Curves</a> <a href="table.html">Table</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="barchart.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

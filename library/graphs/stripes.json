@@ -1,0 +1,1 @@
+{"title":"Line Pattern","open":"stripes","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"stripes","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

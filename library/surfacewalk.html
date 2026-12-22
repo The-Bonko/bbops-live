@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surface Walk, a points node · bbops live library</title>
+<meta name="description" content="Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run down, paint that creeps.">
+<link rel="canonical" href="https://bbops.live/library/surfacewalk.html">
+<link rel="alternate" type="text/markdown" href="surfacewalk.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Surface Walk, a points node">
+<meta property="og:description" content="Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run down, paint that creeps.">
+<meta property="og:url" content="https://bbops.live/library/surfacewalk.html">
+<meta property="og:image" content="https://bbops.live/library/pics/surfacewalk.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a></p>
+<h1>Surface Walk</h1>
+<p class="lead">Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run down, paint that creeps. A point lands on the surface nearest to it, keeps to it and turns where it goes by a noise (<code>wander</code>); <code>fall</code> pulls it downhill. For the trail it leaves: Points to Volume behind the Points End, into <code>source</code> of a Surface Flow with <code>speed</code> 0 and <code>from: source</code>.</p>
+<figure class="live" data-graph="graphs/surfacewalk.json">
+  <img src="pics/surfacewalk.webp" alt="What Surface Walk makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=surfacewalk">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points that walk</span></li><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the shape they walk over: a Mesh In, a Shape 3D, an Extrude</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-speed"><td><code>speed</code></td><td>60</td><td>0 to 2000</td><td>how fast they walk, in pixels a second</td></tr>
+<tr id="p-wander"><td><code>wander</code></td><td>2</td><td>0 to 40</td><td>how much they turn on their way: 0 goes straight on</td></tr>
+<tr id="p-turns"><td><code>turns</code></td><td>60</td><td>1 to 2000</td><td>how far apart the turns are, in pixels</td></tr>
+<tr id="p-fall"><td><code>fall</code></td><td>0</td><td>0 to 1</td><td>how much they are pulled downhill: at 1 they run straight down as drops, slow down where it turns flat and stop at the bottom</td></tr>
+<tr id="p-lift"><td><code>lift</code></td><td>0</td><td>-50 to 200</td><td>how far above the surface they walk, in pixels</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 1000</td><td>another noise for the turns</td></tr>
+</tbody></table>
+
+
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="surfacewalk.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

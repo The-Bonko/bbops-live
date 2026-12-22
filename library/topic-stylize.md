@@ -1,0 +1,34 @@
+# Stylize
+
+## Recipes (small graphs to begin from)
+- "Text that glows": The letters are lime on a deep blue (Mix, by the shape of the text), and only what is brighter than "threshold" of the Glow shines out: the letters, …
+- "Something that follows the mouse": The place of the Pointer is the place of the Shape, and a Glow lies around it.
+- "Moves to the music": The bass the microphone hears makes the Shape grow.
+- "Outlines": Only the edges of a shape or a text, with a little glow.
+- "A picture as letters": Every cell of the picture becomes a letter: dense where it is bright.
+- "A newspaper print": The darker a place, the larger the dot.
+- "A picture in two colours": Two or a few levels per colour, and a pattern that hides the steps.
+- "Time that smears": The left of the picture shows now, the right a second ago: whatever moves is smeared like a wave.
+- "Lines of a map": Lines where a noise has a round value, every fifth one thicker.
+
+## Nodes (inputs -> outputs)
+- quantize: Quantize (source, mask -> out as its input). Rounds values to a number of steps between 0 and 1: 2 levels is black and white, 4 gives four greys.
+- dither: Dither (source, mask -> out color). Gives a picture only a few values per channel and hides the steps with a pattern: from 2 levels (black and white, or the two colours of "duotone") …
+- blur: Blur (source, drive, mask -> out as its input). Softens the input.
+- ascii: ASCII (source, mask -> out color). Draws a picture as letters, one for every cell: a dense one where it is bright, an empty one where it is dark.
+- halftone: Halftone (source, mask -> out color). Prints a picture with dots, as a newspaper does: the darker a place, the larger the dot.
+- wetglass: Wet Glass (source, wipe, water, mask -> out color, height mono, wet mono). Rain on a window in front of the picture: drops land and stay, and where enough water comes together a drop starts to run, each at a speed of its own.
+- holo: Holo (source, height, mask -> out color). Makes a picture a hologram.
+- timefield: Time Field (source, field, mask -> out color). Every place shows the picture from its own moment: the field says how far back, from now (0) to "depth" seconds ago (1).
+- contourlines: Contour Lines (source -> lines mono, level mono, distance mono). Draws the lines of a map: where the field has a round value (every 0.1, say), a line with a width in pixels.
+- vectorblur: Vector Blur (source, flow, mask -> out as its input). Smears a picture along a "flow": every place is drawn out over the way it moves while the shutter is open.
+- glow: Glow (source, mask -> out color). The glow around bright parts, as a lamp or a screen has it: everything brighter than "threshold" shines out over "radius".
+- timevolume: Time Volume (source -> out volume). Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.
+
+## Examples (larger; the nodes in them)
+- "Water: waves that meet and run through each other": shape, pointer, math, distance, wave, contourlines, ramp
+- "Light: cut shapes under a lamp that follows the pointer": shape, math, blur, rampgen, pointer, lightsrc, lightcast
+- "The music as a landscape of lines": audioin, spectrum, blur, pattern, pointcode, renderlines
+- "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
+- "A word in the air as a hologram": text, pointer, holo, glow
+- "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo

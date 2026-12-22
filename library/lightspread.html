@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light Spread, a light node · bbops live library</title>
+<meta name="description" content="What glows is the light: everything on &quot;emission&quot; shines over the picture, fades with distance and is held back by what stands on &quot;occluder&quot;, which casts a…">
+<link rel="canonical" href="https://bbops.live/library/lightspread.html">
+<link rel="alternate" type="text/markdown" href="lightspread.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Light Spread, a light node">
+<meta property="og:description" content="What glows is the light: everything on &quot;emission&quot; shines over the picture, fades with distance and is held back by what stands on &quot;occluder&quot;, which casts a…">
+<meta property="og:url" content="https://bbops.live/library/lightspread.html">
+<meta property="og:image" content="https://bbops.live/library/pics/lightspread.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Light node · <a href="topic-light.html">Light</a></p>
+<h1>Light Spread</h1>
+<p class="lead">What glows is the light: everything on <code>emission</code> shines over the picture, fades with distance and is held back by what stands on <code>occluder</code>, which casts a shadow. A dot is a lamp, a word is a light box, a thousand points are a thousand lamps. Without <code>emission</code> the bright parts of the source shine (above <code>threshold</code>). <code>light</code> is the light alone. It works on a coarser grid, so shadows are soft; <code>full</code> is sharper and four times the work.</p>
+<figure class="live" data-graph="graphs/lightspread.json">
+  <img src="pics/lightspread.webp" alt="What Light Spread makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=lightspread">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture the light falls over</span></li><li><i class="w w-color" title="color wire"></i><b>emission</b> <small>color</small><span>what gives light, in its own colours. Nothing wired: the bright parts of the source</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>what holds the light back: 1 blocks it, 0 lets it through</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-color" title="color wire"></i><b>light</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-exposure"><td><code>exposure</code></td><td>1</td><td>0 to 20</td><td>how bright the light is</td></tr>
+<tr id="p-radius"><td><code>radius</code></td><td>300</td><td>10 to 2000</td><td>how far the light reaches, in pixels: at this distance half of it is left</td></tr>
+<tr id="p-occlusion"><td><code>occlusion</code></td><td>1</td><td>0 to 1</td><td>how much the occluder holds back: 0 lets everything through</td></tr>
+<tr id="p-threshold"><td><code>threshold</code></td><td>0.6</td><td>0 to 2</td><td>without <code>emission</code>: the source shines where it is brighter than this</td></tr>
+<tr id="p-limit"><td><code>limit</code></td><td>2</td><td>0.2 to 20</td><td>the light never gets brighter than this: it rolls off softly towards it</td></tr>
+<tr id="p-blend"><td><code>blend</code></td><td><code>add</code></td><td><code>add</code> <code>screen</code> <code>light only</code></td><td>add: the light on top of the source. screen: the same, and it never clips. light only: without the source</td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>half</code></td><td><code>full</code> <code>half</code> <code>quarter</code></td><td>the resolution the light is worked out at: coarser is cheaper and softer</td></tr>
+</tbody></table>
+
+
+<h2>More for Light</h2><p class="near"><a href="light.html">As Light</a> <a href="heighttonormal.html">Height to Normal</a> <a href="lightsrc.html">Light</a> <a href="lightcast.html">Light Cast</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="studiolight.html">Studio Light</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glow.html">Glow</a> <a href="fog.html">Fog</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="lightspread.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

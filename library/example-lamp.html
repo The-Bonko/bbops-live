@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light: cut shapes under a lamp that follows the pointer · bbops live library</title>
+<meta name="description" content="Light: cut shapes under a lamp that follows the pointer: an example made in bbops live, with Shape, Math, Blur, Ramp.">
+<link rel="canonical" href="https://bbops.live/library/example-lamp.html">
+<link rel="alternate" type="text/markdown" href="example-lamp.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Light: cut shapes under a lamp that follows the pointer">
+<meta property="og:description" content="Light: cut shapes under a lamp that follows the pointer: an example made in bbops live, with Shape, Math, Blur, Ramp.">
+<meta property="og:url" content="https://bbops.live/library/example-lamp.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-lamp.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-light.html">Light</a>, <a href="topic-stylize.html">Stylize</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Light: cut shapes under a lamp that follows the pointer</h1>
+<p class="lead">Cut shapes under a lamp that follows the pointer. A demo of 11 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-lamp.json">
+  <img src="pics/example-lamp.webp" alt="Light: cut shapes under a lamp that follows the pointer" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Flamp">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Shape</b> Each shape is a cut in the paper: set shape to another one, and its shadow follows.</li><li><b>Light</b> The lamp follows the pointer: height is how high it hangs, so how long the shadows are.</li><li><b>Light Cast</b> Depth is how deep the cuts are; bump how much the paper bulges.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -41 1526 821" style="width:max(100%, 946px)" role="img" aria-label="The graph: 12 nodes"><g class="wires"><path data-a="a1" data-b="m1" d="M212 80C256 80 256 260 300 260" stroke="#B8BEC9"/><path data-a="a2" data-b="m1" d="M212 260C256 260 256 260 300 260" stroke="#B8BEC9"/><path data-a="a3" data-b="m1" d="M212 440C256 440 256 260 300 260" stroke="#B8BEC9"/><path data-a="a4" data-b="m1" d="M212 620C256 620 256 260 300 260" stroke="#B8BEC9"/><path data-a="m1" data-b="n2" d="M472 260C516 260 516 80 560 80" stroke="#9a929c"/><path data-a="m1" data-b="n3" d="M472 260C516 260 516 320 560 320" stroke="#9a929c"/><path data-a="n2" data-b="n4" d="M732 80C906 80 906 80 1080 80" stroke="#9a929c"/><path data-a="n3" data-b="n4" d="M732 320C906 320 906 80 1080 80" stroke="#9a929c"/><path data-a="p1" data-b="l2" d="M472 580C646 580 646 580 820 580" stroke="#5CC8FF"/><path data-a="l1" data-b="l2" d="M732 740C776 740 776 580 820 580" stroke="#FFB347"/><path data-a="l2" data-b="n4" d="M992 580C1036 580 1036 80 1080 80" stroke="#FFB347"/><path data-a="n4" data-b="n5" d="M1252 80C1296 80 1296 80 1340 80" stroke="#F08AD2"/></g><a href="shape.html"><g class="gn" data-id="a1" transform="translate(40 60)"><title>Shape: A circle, box, ring, line, polygon, star, cross or gear on the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Shape</text></g></a><a href="shape.html"><g class="gn" data-id="a2" transform="translate(40 240)"><title>Shape: A circle, box, ring, line, polygon, star, cross or gear on the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Shape</text></g></a><a href="shape.html"><g class="gn" data-id="a3" transform="translate(40 420)"><title>Shape: A circle, box, ring, line, polygon, star, cross or gear on the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Shape</text></g></a><a href="shape.html"><g class="gn" data-id="a4" transform="translate(40 600)"><title>Shape: A circle, box, ring, line, polygon, star, cross or gear on the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Shape</text></g></a><a href="math.html"><g class="gn" data-id="m1" transform="translate(300 240)"><title>Math: Combines two fields.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Math</text></g></a><a href="blur.html"><g class="gn" data-id="n2" transform="translate(560 60)"><title>Blur: Softens the input.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Blur</text></g></a><a href="rampgen.html"><g class="gn" data-id="n3" transform="translate(560 300)"><title>Ramp: One ramp, as a picture or as a map.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Ramp</text></g></a><a href="pointer.html"><g class="gn" data-id="p1" transform="translate(300 560)"><title>Pointer: The mouse or a finger as numbers.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Pointer</text></g></a><a href="lightsrc.html"><g class="gn" data-id="l1" transform="translate(560 720)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="lightsrc.html"><g class="gn" data-id="l2" transform="translate(820 560)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="lightcast.html"><g class="gn" data-id="n4" transform="translate(1080 60)"><title>Light Cast: Lights a flat picture as if it had relief: &quot;height&quot; says how high every place stands (white is high), and the node…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light Cast</text></g></a><g class="gn" data-id="n5" transform="translate(1340 60)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 339)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Each shape is a cut in the</text><text x="10" y="39">paper: set shape to another</text><text x="10" y="56">one, and its shadow follows.</text></g><g class="note" transform="translate(806 479)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">The lamp follows the pointer:</text><text x="10" y="39">height is how high it hangs,</text><text x="10" y="56">so how long the shadows are.</text></g><g class="note" transform="translate(1066 -21)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Depth is how deep the cuts</text><text x="10" y="39">are; bump how much the paper</text><text x="10" y="56">bulges.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="shape.html">Shape</a> <small>× 4</small><span>A circle, box, ring, line, polygon, star, cross or gear on the canvas.</span></li><li><a href="math.html">Math</a><span>Combines two fields.</span></li><li><a href="blur.html">Blur</a><span>Softens the input.</span></li><li><a href="rampgen.html">Ramp</a><span>One ramp, as a picture or as a map.</span></li><li><a href="pointer.html">Pointer</a><span>The mouse or a finger as numbers.</span></li><li><a href="lightsrc.html">Light</a> <small>× 2</small><span>A lamp.</span></li><li><a href="lightcast.html">Light Cast</a><span>Lights a flat picture as if it had relief: &quot;height&quot; says how high every place stands (white is high), and the node works out the slopes,…</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-lamp.json">graphs/example-lamp.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-lamp.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

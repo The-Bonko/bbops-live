@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delay per letter on the mouse · bbops live library</title>
+<meta name="description" content="The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so the word follows like a tail.">
+<link rel="canonical" href="https://bbops.live/library/recipe-delay-per-letter-on-the-mouse.html">
+<link rel="alternate" type="text/markdown" href="recipe-delay-per-letter-on-the-mouse.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Delay per letter on the mouse">
+<meta property="og:description" content="The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so the word follows like a tail.">
+<meta property="og:url" content="https://bbops.live/library/recipe-delay-per-letter-on-the-mouse.html">
+<meta property="og:image" content="https://bbops.live/library/pics/recipe-delay-per-letter-on-the-mouse.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="recipe">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe · <a href="topic-text.html">Text</a>, <a href="topic-motion.html">Motion</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Delay per letter on the mouse</h1>
+<p class="lead">The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so the word follows like a tail.</p>
+<figure class="live" data-graph="graphs/recipe-delay-per-letter-on-the-mouse.json">
+  <img src="pics/recipe-delay-per-letter-on-the-mouse.webp" alt="Delay per letter on the mouse" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FDelay%20per%20letter%20on%20the%20mouse">Open in the studio</a>
+</figure>
+
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 20 1180 268" style="width:max(100%, 732px)" role="img" aria-label="The graph: 6 nodes"><g class="wires"><path data-a="t" data-b="p" d="M212 60C252 60 242 215 282 215" stroke="#F0D24F"/><path data-a="m" data-b="p" d="M212 205C252 205 242 215 282 215" stroke="#8FE08A"/><path data-a="m" data-b="p" d="M212 205C252 205 242 215 282 215" stroke="#8FE08A"/><path data-a="p" data-b="d" d="M454 215C494 215 484 215 524 215" stroke="#F0D24F"/><path data-a="d" data-b="r" d="M696 215C736 215 726 215 766 215" stroke="#F0D24F"/><path data-a="r" data-b="o" d="M938 215C978 215 968 248 1008 248" stroke="#F08AD2"/></g><a href="text.html"><g class="gn" data-id="t" transform="translate(40 40)"><title>Text: Real text on the canvas: drawn by the browser, so sharp at every size.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Text</text></g></a><a href="pointer.html"><g class="gn" data-id="m" transform="translate(40 185)"><title>Pointer: The mouse or a finger as numbers.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Pointer</text></g></a><a href="pointstyle.html"><g class="gn" data-id="p" transform="translate(282 195)"><title>Point Style: Reads one number of every point and makes a look of it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Style</text></g></a><a href="pointdelay.html"><g class="gn" data-id="d" transform="translate(524 195)"><title>Point Delay: Every point comes out as it was a moment before: the first as it is now, the next &quot;step&quot; milliseconds later, the one…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Delay</text></g></a><a href="rendertype.html"><g class="gn" data-id="r" transform="translate(766 195)"><title>Render Type: Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Type</text></g></a><g class="gn" data-id="o" transform="translate(1008 228)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="text.html">Text</a><span>Real text on the canvas: drawn by the browser, so sharp at every size.</span></li><li><a href="pointer.html">Pointer</a><span>The mouse or a finger as numbers.</span></li><li><a href="pointstyle.html">Point Style</a><span>Reads one number of every point and makes a look of it.</span></li><li><a href="pointdelay.html">Point Delay</a><span>Every point comes out as it was a moment before: the first as it is now, the next &quot;step&quot; milliseconds later, the one after that twice as…</span></li><li><a href="rendertype.html">Render Type</a><span>Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/recipe-delay-per-letter-on-the-mouse.json">graphs/recipe-delay-per-letter-on-the-mouse.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="recipe-delay-per-letter-on-the-mouse.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curve Trim, a curves node · bbops live library</title>
+<meta name="description" content="Keeps a part of every path, measured along its length: wire an Oscillator into &quot;end&quot; and a line draws itself.">
+<link rel="canonical" href="https://bbops.live/library/curvetrim.html">
+<link rel="alternate" type="text/markdown" href="curvetrim.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Curve Trim, a curves node">
+<meta property="og:description" content="Keeps a part of every path, measured along its length: wire an Oscillator into &quot;end&quot; and a line draws itself.">
+<meta property="og:url" content="https://bbops.live/library/curvetrim.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Curves node · <a href="topic-motion.html">Motion</a>, <a href="topic-charts-and-icons.html">Charts and icons</a></p>
+<h1>Curve Trim</h1>
+<p class="lead">Keeps a part of every path, measured along its length: wire an Oscillator into <code>end</code> and a line draws itself. <code>shift</code> moves that part along; on a closed path it goes round and round. Trim works on lines: give the curves a line with Curve Style (a fill closes the part straight across). With points in <code>points</code> that part is divided: every point gets a piece of it, as long as its number says and in its colour. A circle becomes a ring chart, a road on a map its stages.</p>
+<figure class="live" data-graph="graphs/curvetrim.json">
+  <img src="pics/curvetrim.webp" alt="What Curve Trim makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=curvetrim">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>curves</b> <small>curves</small><span>the curves to work on</span></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>divides every path in pieces, one for each point: those of a Table, or others that are known before the picture is made</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>out</b> <small>curves</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-start"><td><code>start</code></td><td>0</td><td>0 to 1</td><td>where the part begins: 0 is the start of the path</td></tr>
+<tr id="p-end"><td><code>end</code></td><td>0.5</td><td>0 to 1</td><td>where it ends: 1 is the end of the path</td></tr>
+<tr id="p-shift"><td><code>shift</code></td><td>0</td><td>-100 to 100</td><td>moves the part along the path; 1 is once around</td></tr>
+<tr id="p-measure"><td><code>measure</code></td><td><code>each path</code></td><td><code>each path</code> <code>all together</code></td><td><code>all together</code> takes the paths one after the other, as if they were one long line</td></tr>
+<tr id="p-by"><td><code>by</code></td><td><code>value</code></td><td></td><td>the number of a point that says how long its piece is, as a part of all of them together. A name they do not have: all as long</td></tr>
+<tr id="p-gap"><td><code>gap</code></td><td>0</td><td>0 to 200</td><td>the space between two pieces, in pixels</td></tr>
+<tr id="p-ink"><td><code>ink</code></td><td><code>of the points</code></td><td><code>of the points</code> <code>their own</code></td><td>the colour of the pieces: that of their point, or that of the curve</td></tr>
+</tbody></table>
+
+
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a> <a href="pointblend.html">Point Blend</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/curves/nodes.js#L311">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="curvetrim.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -8,17 +8,22 @@
 //     comps: [{ id: 'c1', name: 'Main', format: '1920x1080', graph: { nodes, wires, duration, loop } },
 //             { id: 'c2', name: 'Button', graph: { … } }] }
 //
+// "style" beside the comps holds the colours and the kinds of type of the project, by name (style.js).
+//
 // A file of before holds one graph ({ graph }). It reads as a project with one comp, and a project with one comp that has
 // no name and no format of its own is written as such a file again, so nothing changes for work that does not use comps.
 //
-// "format" is the size of the canvas the comp is made for ('1920x1080', or 'fit' for as large as the screen); without one
-// the comp follows the place it is shown in. The length of the timeline and Loop are in the graph, as they always were.
+// "format" is the size of the canvas the comp is made for: '1920x1080', 'x1080' for that height and as wide as the place it is
+// shown in, or 'fit' for as large as the screen, in its pixels. Without one the comp follows the place it is shown in. The length of the timeline and Loop are in the graph, as they always were.
 //
 // Everything here is a pure function on plain data: the studio and an agent make the same edits with it. Nothing here
 // changes the project it is given; an edit returns a new one (the graphs inside are shared, not copied).
 
+import { readStyle, undress } from './style.js';
+import { seedOf } from './vary.js';
+
 export const MAIN_NAME = 'Main';
-const FORMAT = /^(fit|\d{2,4}x\d{2,4})$/;
+const FORMAT = /^(fit|(\d{2,4})?x\d{2,4})$/;
 
 const copy = (v) => JSON.parse(JSON.stringify(v));
 export const isProject = (file) => !!file && Array.isArray(file.comps) && file.comps.length > 0;
@@ -36,14 +41,15 @@ const tidy = (c) => { const out = { id: c.id, name: c.name }; if (c.format && FO
 
 // A file in either shape as a project. A list that is not sound (no graph, the same id twice) is mended, not refused.
 export function readProject(file) {
-  if (!isProject(file)) return { main: 'c1', comps: [{ id: 'c1', name: MAIN_NAME, graph: file?.graph || null }] };
-  const p = { main: '', comps: [] };
+  const style = readStyle(file?.style), own = { ...(style ? { style } : null), ...(seedOf(file?.seed) ? { seed: seedOf(file.seed) } : null), ...(file?.fresh ? { fresh: true } : null) };
+  if (!isProject(file)) return { main: 'c1', comps: [{ id: 'c1', name: MAIN_NAME, graph: file?.graph || null }], ...own };
+  const p = { main: '', comps: [], ...own };
   for (const c of file.comps) {
     if (!c || typeof c !== 'object' || !c.graph) continue;
     const id = typeof c.id === 'string' && /^[A-Za-z][A-Za-z0-9]*$/.test(c.id) && !compOf(p, c.id) ? c.id : newCompId(p);
     p.comps.push(tidy({ id, name: freeName(p, c.name), format: c.format, graph: c.graph }));
   }
-  if (!p.comps.length) return readProject({ graph: file.graph });
+  if (!p.comps.length) return readProject({ graph: file.graph, style, seed: file.seed, fresh: file.fresh });
   p.main = compOf(p, file.main) ? file.main : p.comps[0].id;
   return p;
 }
@@ -53,7 +59,8 @@ export const mainGraph = (file) => (isProject(file) ? mainOf(readProject(file)).
 export const isPlain = (p) => p.comps.length === 1 && p.comps[0].name === MAIN_NAME && !p.comps[0].format;
 // What goes into the file: the keys of "head" first, then the graph or the comps, then those of "tail".
 export function fileOf(p, head = {}, tail = {}) {
-  return isPlain(p) ? { ...head, graph: p.comps[0].graph, ...tail } : { ...head, main: mainOf(p).id, comps: p.comps.map(tidy), ...tail };
+  const seeds = { ...(p.seed ? { seed: p.seed } : null), ...(p.fresh ? { fresh: true } : null) }, style = p.style ? { style: p.style } : null, bare = (g) => (style ? undress(g, p.style) : g);
+  return isPlain(p) ? { ...head, ...style, ...seeds, graph: bare(p.comps[0].graph), ...tail } : { ...head, ...style, ...seeds, main: mainOf(p).id, comps: p.comps.map((c) => tidy({ ...c, graph: bare(c.graph) })), ...tail };
 }
 
 // ------------------------------------------------------------------ edits
@@ -81,6 +88,9 @@ export function removeComp(p, id) {
   const comps = p.comps.filter((c) => c.id !== id);
   return withComps(p, comps, p.main === id ? comps[0].id : p.main);
 }
+export const setStyle = (p, style) => { const { style: _was, ...rest } = p; return style ? { ...rest, style } : rest; };
+// The seed of the project (vary.js), and whether a page takes another one every time it opens.
+export const setSeed = (p, seed, fresh = p.fresh) => { const { seed: _s, fresh: _f, ...rest } = p; return { ...rest, ...(seedOf(seed) ? { seed: seedOf(seed) } : null), ...(fresh ? { fresh: true } : null) }; };
 export const setMain = (p, id) => (compOf(p, id) ? withComps(p, p.comps, id) : p);
 export const setFormat = (p, id, format) => withComps(p, p.comps.map((c) => (c.id === id ? tidy({ ...c, format: FORMAT.test(format || '') ? format : undefined }) : c)));
 export const setGraph = (p, id, graph) => withComps(p, p.comps.map((c) => (c.id === id ? tidy({ ...c, graph }) : c)));
@@ -112,6 +122,6 @@ export const shownComp = (node) => compFor(shown.comps, node?.params?.comp ?? ''
 // (And one for everything else the comp puts outside: compParams in subnet.js.)
 export function knobParams(node) {
   const comp = compFor(shown.comps, node?.params?.comp ?? ''), out = {};
-  for (const k of knobsOf(comp)) out[k.param] = { v: k.v, min: k.min, max: k.max, label: k.name, help: k.help || `"${k.name}" of ${comp.name}, for this node alone`, wire: false, knob: true, ...(k.step ? { step: k.step } : {}), ...(k.soft ? { soft: k.soft } : {}), ...(k.tab ? { tab: k.tab } : {}) };
+  for (const k of knobsOf(comp)) out[k.param] = { v: k.v, min: k.min, max: k.max, label: k.name, help: k.help || `"${k.name}" of ${comp.name}, for this node alone`, knob: true, ...(k.step ? { step: k.step } : {}), ...(k.soft ? { soft: k.soft } : {}), ...(k.tab ? { tab: k.tab } : {}) };
   return out;
 }

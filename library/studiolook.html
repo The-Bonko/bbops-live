@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Look, a recipe node · bbops live library</title>
+<meta name="description" content="Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seams where they meet and a soft shadow.">
+<link rel="canonical" href="https://bbops.live/library/studiolook.html">
+<link rel="alternate" type="text/markdown" href="studiolook.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Studio Look, a recipe node">
+<meta property="og:description" content="Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seams where they meet and a soft shadow.">
+<meta property="og:url" content="https://bbops.live/library/studiolook.html">
+<meta property="og:image" content="https://bbops.live/library/pics/studiolook.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-3d.html">3D</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Studio Look</h1>
+<p class="lead">Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seams where they meet and a soft shadow. Wire the shapes into <code>volume</code>: a Shape 3D, an Extrude, a Points to Volume, a Volume Combine. It gives the picture; <code>surface</code> goes into a Shade of your own. A shape with a colour of its own keeps it. Inside are a Shape 3D (the floor), a Volume Combine, a Volume Surface, a Studio Light, a Light and a Shade: press I to see them, and <code>Make editable</code> to change more.</p>
+<figure class="live" data-graph="graphs/studiolook.json">
+  <img src="pics/studiolook.webp" alt="What Studio Look makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=studiolook">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the shapes that stand in the studio</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera to look through; without one you look straight from the front</span></li><li><i class="w w-light" title="light wire"></i><b>light</b> <small>light</small><span>more lamps, beside its own</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-surface" title="surface wire"></i><b>surface</b> <small>surface</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-floor"><td><code>floor</code></td><td>80</td><td>-100 to 200</td><td>how low the floor lies, in % of the canvas height</td></tr>
+<tr id="p-strength"><td><code>strength</code></td><td>2.3</td><td>0 to 10</td><td>how bright the lamp is</td></tr>
+<tr id="p-softness"><td><code>softness</code></td><td>0.3</td><td>0 to 1</td><td>how soft the shadows are</td></tr>
+<tr id="p-fill"><td><code>fill</code></td><td>0.4</td><td>0 to 3</td><td>how much soft light comes from all around: more is flatter and brighter, less is darker in the shadows</td></tr>
+<tr id="p-occlusion"><td><code>occlusion</code></td><td>1</td><td>0 to 4</td><td>how dark the seams are where shapes meet, and every fold</td></tr>
+</tbody></table>
+<h3>Studio</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-ground"><td><code>ground</code></td><td><span class="swatch" style="background:rgb(236,226,235)"></span></td><td></td><td>the colour of the floor</td></tr>
+<tr id="p-studio"><td><code>studio</code></td><td><code>soft box</code></td><td><code>soft box</code> <code>two strips</code> <code>ring light</code> <code>sky and horizon</code></td><td>what a glossy shape mirrors: one large soft box, two strips, a ring of light, or a sky</td></tr>
+<tr id="p-mirror"><td><code>mirror</code></td><td>1</td><td>0 to 5</td><td>how bright that studio is in what mirrors it</td></tr>
+<tr id="p-bounce"><td><code>bounce</code></td><td>0.6</td><td>0 to 3</td><td>how much light the shapes and the floor throw on each other</td></tr>
+<tr id="p-detail"><td><code>detail</code></td><td><code>full</code></td><td><code>full</code> <code>fine</code></td><td>how fine the picture is worked out: <code>fine</code> is twice as fine each way again, for the cleanest edges, and costs about four times as much. (The studio already works a project out twice as fine)</td></tr>
+<tr id="p-cache"><td><code>cache</code></td><td><code>none</code></td><td><code>none</code> <code>96</code> <code>128</code> <code>192</code></td><td>keeps the shape in a box of that many cells each way, worked out once per picture. For a shape that is heavy and moves (a Volume Repeat with <code>smooth</code>, a warp, many joins): the light then reads the box and not the whole chain, which is many times faster. It is as sharp as its cells: set <code>smooth</code> to soft with it</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td><code>sharp</code></td><td><code>sharp</code> <code>soft</code></td><td>how the surface finds which way it faces: <code>soft</code> for shapes kept in cells, such as a Points to Volume</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="soft-box">Soft box</h3><p>one soft lamp, gentle shadows</p><p class="small"> · also found as Soft box</p>
+<h3 id="high-key">High key</h3><p>bright and flat, hardly a shadow</p><p class="small"><code>strength</code> 2.8 · <code>softness</code> 0.6 · <code>fill</code> 1 · <code>occlusion</code> 0.6 · also found as High key</p>
+<h3 id="low-key">Low key</h3><p>dark, with one hard lamp</p><p class="small"><code>strength</code> 3.2 · <code>softness</code> 0.08 · <code>fill</code> 0.08 · <code>occlusion</code> 1.6 · <code>bounce</code> 0.3 · also found as Low key</p>
+<h3 id="product">Product</h3><p>for chrome and glass: strips of light to mirror</p><p class="small"><code>studio</code> <code>two strips</code> · <code>mirror</code> 2 · <code>strength</code> 1.8 · <code>fill</code> 0.5 · also found as Product</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/lavalamp"><a href="example-lavalamp.html" title="Lava lamp: a word in goop"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-lavalamp.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Lava lamp</b><small>A word in goop</small></a></li><li class="tile" style="--c:#08090B" data-id="example/meltgrid"><a href="example-meltgrid.html" title="Melting grid: one ball, repeated"><span class="pic"><i></i><img src="pics/example-meltgrid.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Melt grid</b><small>One ball, repeated</small></a></li><li class="tile" style="--c:#08090B" data-id="example/wordmorph"><a href="example-wordmorph.html" title="Word morph: one word becomes another"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-wordmorph.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Word morph</b><small>One word becomes another</small></a></li><li class="tile" style="--c:#08090B" data-id="example/mushrooms"><a href="example-mushrooms.html" title="Mushrooms: a shape written as code"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z" opacity=".55"/><path d="M10 9.500L7.500 12l2.500 2.500M14 9.500l2.500 2.500-2.500 2.500"/></svg></i><img src="pics/example-mushrooms.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Mushrooms</b><small>A shape written as code</small></a></li><li class="tile" style="--c:#08090B" data-id="example/coral"><a href="example-coral.html" title="Coral: it grows out of a letter"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-coral.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Coral</b><small>It grows out of a letter</small></a></li><li class="tile" style="--c:#08090B" data-id="example/coralblocks"><a href="example-coralblocks.html" title="Coral from blocks: the same growth, built open"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-coralblocks.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Coral from blocks</b><small>The same growth, built open</small></a></li><li class="tile" style="--c:#08090B" data-id="example/trailknot"><a href="example-trailknot.html" title="Trail: a ball that draws a knot in the air"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c2.5-8 4.5-8 7 0s4.5 8 7 0c1-3 2-4 4-4"/></svg></i><img src="pics/example-trailknot.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Trail</b><small>A ball that draws a knot in the air</small></a></li><li class="tile" style="--c:#08090B" data-id="example/drift"><a href="example-drift.html" title="Drift: a letter that is carried off on a flow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-drift.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Drift</b><small>A letter that is carried off on a flow</small></a></li><li class="tile" style="--c:#08090B" data-id="example/reaction"><a href="example-reaction.html" title="Reaction: two substances that grow shells inside shells"><span class="pic"><i></i><img src="pics/example-reaction.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Reaction</b><small>Two substances that grow shells inside shells</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sponge"><a href="example-sponge.html" title="Sponge: the same reaction from many specks"><span class="pic"><i></i><img src="pics/example-sponge.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sponge</b><small>The same reaction from many specks</small></a></li><li class="tile" style="--c:#08090B" data-id="example/meltdown"><a href="example-meltdown.html" title="Meltdown: a word runs out into a puddle"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-meltdown.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Meltdown</b><small>A word runs out into a puddle</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="studiolook.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

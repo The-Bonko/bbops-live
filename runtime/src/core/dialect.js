@@ -81,6 +81,10 @@ export const COMMON = {
   keysHeld: 'P[22].x',    // a bit per key that is down
   keyCode: 'P[22].y',     // the last key pressed, as its character code
   fine: 'P[22].z',        // texels of the fine letters per CSS px (1, more in an offline render)
+  penPressure: 'P[23].x', // how hard a pen presses, 0..1 (0.5 for a mouse)
+  penTilt: 'P[23].yz',     // how far a pen leans, in degrees (x to the right, y towards the viewer)
+  pressX: 'P[22].w',      // where the pointer went down last, in cells (-1e6 before the first press)
+  pressY: 'P[23].w',
 };
 
 // Numbers in `px` are given in CSS px (or px per second) and reach the kernel
@@ -88,16 +92,17 @@ export const COMMON = {
 const NOT_UNIFORM = new Set(['particles', 'cell', 'iters', 'scale', 'maxDpr']);
 
 // Names in `late` (numbers a graph marks as added later) come after everything
-// else, so the others stand where they stood without them.
-export function layout(opt, px = [], late = []) {
+// else, so the others stand where they stood without them. Names in `aside` are for the runtime alone (what a Comp node
+// gives its instance): no kernel reads them, so they take no place.
+export function layout(opt, px = [], late = [], aside = []) {
   const names = { ...COMMON };
-  const scalars = [], vectors = [], after = new Set(late);
+  const scalars = [], vectors = [], after = new Set(late), out = new Set([...NOT_UNIFORM, ...aside]);
   let slot = FEATURE_BASE * 4;
   const at = {};
   for (const last of [false, true]) {
     const s0 = scalars.length, v0 = vectors.length;
     for (const [k, v] of Object.entries(opt)) {
-      if (NOT_UNIFORM.has(k) || after.has(k) !== last) continue;
+      if (out.has(k) || after.has(k) !== last) continue;
       if (typeof v === 'number') scalars.push(k);
       else if (Array.isArray(v)) vectors.push(k);
     }
@@ -151,6 +156,9 @@ export function packCommon(U, s) {
     U.set([m.held, m.code, 0, 0], 88);
   }
   U[90] = s.fine || 1;
+  U.set([p.pressure ?? 0.5, p.tiltX || 0, p.tiltY || 0], 92);
+  const pressed = m && Number.isFinite(m.pressX) && m.press > -1e5;
+  U[91] = pressed ? m.pressX / c : -1e6; U[95] = pressed ? m.pressY / c : -1e6;
   return U;
 }
 
@@ -164,13 +172,18 @@ struct Particle { pos: vec2f, vel: vec2f, age: f32, gen: f32, light: f32, vis: f
 // grid cells, z towards the viewer, colour times coverage. Its id is its row number.
 // nrm is the way a point faces "outwards", home is where it was made or born;
 // a, b, c and d are four numbers of its own, which a node can give a name.
-struct Point { pos: vec3f, age: f32, vel: vec3f, life: f32, col: vec4f, size: f32, turn: f32, a: f32, b: f32, nrm: vec3f, c: f32, home: vec3f, d: f32 };
+// A splat (Splat In) is a point that is not round: spin turns it in space (a quaternion, x y z w) and axes are its
+// three sizes, in parts of "size". axes 0 is a round point, as every point that is not a splat is.
+// shr, shg and shb are how its red, green and blue change with the side it is seen from (the first band of the
+// spherical harmonics of a capture, Desktop and Render only): each the way in which that colour is strongest, turned
+// along with the point; a Camera adds them (see nodes.js, splatTurn). 0 for every other point.
+struct Point { pos: vec3f, age: f32, vel: vec3f, life: f32, col: vec4f, size: f32, turn: f32, a: f32, b: f32, nrm: vec3f, c: f32, home: vec3f, d: f32, spin: vec4f, axes: vec3f, shr: vec3f, shg: vec3f, shb: vec3f };
 // What a point becomes on its way to the picture: pos.xy in parts of the
 // target, pos.z 1 when it is drawn at all; and its colour.
 struct Splat { pos: vec4f, col: vec4f, fw: f32 };
 // A point from its first four rows: it faces the viewer and is at home where it stands.
 fn mkPoint(pos: vec3f, age: f32, vel: vec3f, life: f32, col: vec4f, size: f32, turn: f32, a: f32, b: f32) -> Point {
-  return Point(pos, age, vel, life, col, size, turn, a, b, vec3f(0.0, 0.0, 1.0), 0.0, pos, 0.0);
+  return Point(pos, age, vel, life, col, size, turn, a, b, vec3f(0.0, 0.0, 1.0), 0.0, pos, 0.0, vec4f(0.0, 0.0, 0.0, 1.0), vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0));
 }
 
 fn pcg(v: u32) -> u32 {
@@ -283,6 +296,7 @@ const list = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
 export function toGLSL(src) {
   const out = src
     .replace(/\/\/[^\n]*/g, '')
+    .replace(/\bvar<private>/g, 'var') // (one of its own for every pixel: a global of GLSL)
     .replace(/\bfn\s+(\w+)\s*\(([^)]*)\)\s*(?:->\s*(\w+)\s*)?\{/g,
       (_, name, params, ret) => `${ret ? ty(ret) : 'void'} ${name}(${list(params).map(field).join(', ')}) {`)
     .replace(/\bstruct\s+(\w+)\s*\{([^}]*)\}/g,
@@ -336,7 +350,8 @@ export function mistake(code, line, message) {
 //              'add', 'over', 'depth' (the nearest point covers) or 'nearest' (the same, kept without
 //              blending, for a 32-bit grid). With z: the name of fn(uv, col, fw) -> f32 every pixel has a
 //              depth of its own, 0 near and 1 far. With more: true the Splat has a fourth
-//              part, more: vec2f, which frag gets as its last argument
+//              part, more: vec2f, which frag gets as its last argument. With cols: [n, m] the square is
+//              n by m squares, for a kernel that bends it
 //              A cells pass may say keep: true (write the other half of a
 //              twin grid but do not swap yet) and flips: [grids] (swap these
 //              after this pass): so several passes can read one state and
@@ -350,7 +365,7 @@ export function mistake(code, line, message) {
 //   image      fn(px: vec2f, sum: vec4f) -> vec4f  one pixel on screen,
 //                                                  premultiplied alpha
 export function compile(feature, opt) {
-  const lay = layout(opt, feature.px, feature.late);
+  const lay = layout(opt, feature.px, feature.late, feature.aside);
   const passes = {};
   const twin = new Set();   // grids that a pass both reads and writes
   let hasSum = false;
@@ -366,7 +381,7 @@ export function compile(feature, opt) {
     // scale 2: a grid at half the resolution (one cell of it covers 2 × 2 cells of the page)
     // full: as large as the image, one cell for a pixel; with twice two cells along each side of a pixel (see finer)
     // size [w, h]: a grid of a fixed size, whatever the canvas (the rows of a pool of points)
-    grids[name] = { prec: spec.prec, twin: twin.has(name), init: spec.init ? spec.init(opt) : null, scale: spec.scale || 1, size: spec.size || null, ...(spec.full ? { full: true } : null), ...(spec.twice ? { twice: true } : null) };
+    grids[name] = { prec: spec.prec, twin: twin.has(name), init: spec.init ? spec.init(opt) : null, scale: spec.scale || 1, size: spec.size || null, ...(spec.full ? { full: true } : null), ...(spec.twice ? { twice: true } : null), ...(spec.points ? { points: true } : null) };
   }
   return {
     N: feature.particles ? Math.round(opt.particles) : 0,

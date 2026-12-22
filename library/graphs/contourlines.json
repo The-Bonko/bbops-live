@@ -1,0 +1,1 @@
+{"title":"Contour Lines","open":"contourlines","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"contourlines","params":{}},"out":{"type":"output"},"so":{"type":"shape","params":{"y":68,"width":36,"height":36}}},"wires":[{"from":["so","out"],"to":["n","source"]},{"from":["n","lines"],"to":["out","source"]}]}}

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume Trail, a recipe node · bbops live library</title>
+<meta name="description" content="A moving shape leaves the way it went behind as a solid, in real 3D: wire a shape that moves into &quot;shape&quot; (a Shape 3D or an Extrude with an LFO on its…">
+<link rel="canonical" href="https://bbops.live/library/volumetrail.html">
+<link rel="alternate" type="text/markdown" href="volumetrail.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Volume Trail, a recipe node">
+<meta property="og:description" content="A moving shape leaves the way it went behind as a solid, in real 3D: wire a shape that moves into &quot;shape&quot; (a Shape 3D or an Extrude with an LFO on its…">
+<meta property="og:url" content="https://bbops.live/library/volumetrail.html">
+<meta property="og:image" content="https://bbops.live/library/pics/volumetrail.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-3d.html">3D</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Volume Trail</h1>
+<p class="lead">A moving shape leaves the way it went behind as a solid, in real 3D: wire a shape that moves into <code>shape</code> (a Shape 3D or an Extrude with an LFO on its place, a hand). <code>fade</code> lets the old part get thinner until it is gone; at 0 it stays for ever. The volume that comes out knows how old each part is: put a Ramp behind it with <code>on: age</code> and <code>to: colour</code> (and a Remap before it for the seconds). Inside are a Block Begin, a Math, a Volume Combine and a Block End: press I to see them, and <code>Make editable</code> to change more.</p>
+<figure class="live" data-graph="graphs/volumetrail.json">
+  <img src="pics/volumetrail.webp" alt="What Volume Trail makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=volumetrail">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>shape</b> <small>volume</small><span>the shape that moves: it is added to the trail at every step</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-fade"><td><code>fade</code></td><td>0.02</td><td>0 to 2</td><td>how much thinner the old part gets every step, in % of the canvas height: 0 keeps it for ever</td></tr>
+<tr id="p-join"><td><code>join</code></td><td>4</td><td>0 to 100</td><td>how round the shape flows into its trail, in pixels</td></tr>
+<tr id="p-resolution"><td><code>resolution</code></td><td><code>96</code></td><td><code>48</code> <code>64</code> <code>96</code> <code>128</code> <code>192</code></td><td>how many cells the box of the trail has each way: more is sharper and heavier</td></tr>
+<tr id="p-room"><td><code>room</code></td><td>90</td><td>10 to 400</td><td>how large the box is that holds the trail, in % of the canvas height: what goes out of it is cut off</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/trailknot"><a href="example-trailknot.html" title="Trail: a ball that draws a knot in the air"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c2.5-8 4.5-8 7 0s4.5 8 7 0c1-3 2-4 4-4"/></svg></i><img src="pics/example-trailknot.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Trail</b><small>A ball that draws a knot in the air</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="volumetrail.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

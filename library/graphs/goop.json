@@ -1,0 +1,1 @@
+{"title":"Goop","open":"goop","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"goop","params":{}},"out":{"type":"output"},"pp":{"type":"pattern","params":{"columns":14,"rows":9,"size":5}}},"wires":[{"from":["pp","out"],"to":["n","points"]},{"from":["n","out"],"to":["out","source"]}]}}

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid Route, a points node · bbops live library</title>
+<meta name="description" content="Finds a way over a grid for every point, from its start to its target, in straight lines and without ever touching: a cell belongs to one point at a time,…">
+<link rel="canonical" href="https://bbops.live/library/gridroute.html">
+<link rel="alternate" type="text/markdown" href="gridroute.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Grid Route, a points node">
+<meta property="og:description" content="Finds a way over a grid for every point, from its start to its target, in straight lines and without ever touching: a cell belongs to one point at a time,…">
+<meta property="og:url" content="https://bbops.live/library/gridroute.html">
+<meta property="og:image" content="https://bbops.live/library/pics/gridroute.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-text.html">Text</a>, <a href="topic-motion.html">Motion</a></p>
+<h1>Grid Route</h1>
+<p class="lead">Finds a way over a grid for every point, from its start to its target, in straight lines and without ever touching: a cell belongs to one point at a time, so a point waits or goes around. It gives curves with their own times, one path for each point. Wire them into <code>curves</code> of a Follow Curve, with the same points as in <code>starts</code>, and they go; or draw them with a Rasterize. Who is in the first row leaves first (a Point Sort changes that), and row 5 goes to the target in row 5 (a Point Match changes that). It works for points that are known before the picture is made: those of a Text, a Point Pattern or a Curves to Points, where they are set out. For a second walk after the first, wire the targets of the first into <code>starts</code>.</p>
+<figure class="live" data-graph="graphs/gridroute.json">
+  <img src="pics/gridroute.webp" alt="What Grid Route makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=gridroute">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>starts</b> <small>points</small><span>where they start: the points of a Text, a Point Pattern or a Curves to Points</span></li><li><i class="w w-points" title="points wire"></i><b>targets</b> <small>points</small><span>where they go, row to row</span></li><li><i class="w w-curves" title="curves wire"></i><b>walls</b> <small>curves</small><span>cells nobody may enter: the <code>curves</code> of a Shape, an SVG In. They count as they are at second 0</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>out</b> <small>curves</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-apart"><td><code>apart</code></td><td>1</td><td>0 to 20</td><td>how many steps there are between one point that leaves and the next (0: all at once, as far as there is room)</td></tr>
+<tr id="p-patience"><td><code>patience</code></td><td>0.5</td><td>0 to 1</td><td>what a point does when another is in its way: 0 walks around, 1 waits</td></tr>
+<tr id="p-first"><td><code>first</code></td><td><code>across</code></td><td><code>across</code> <code>down</code> <code>by chance</code></td><td>which way a point goes first when both are as far</td></tr>
+<tr id="p-cell"><td><code>cell</code></td><td>100</td><td>10 to 400</td><td>the size of a cell: 100 is as wide as the widest letter and as high as the font, or for other points as large as the space between them. Below that letters can touch</td></tr>
+<tr id="p-shape"><td><code>shape</code></td><td><code>letter</code></td><td><code>letter</code> <code>square</code></td><td>cells as wide as a letter, or as wide as they are high</td></tr>
+</tbody></table>
+<h3>More</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-missing"><td><code>missing</code></td><td><code>stay</code></td><td><code>stay</code> <code>come and go</code></td><td>for a point without a target or without a start: <code>stay</code> leaves it where it is. With <code>come and go</code> one without a target makes room when it is its turn, and one without a start begins in a free cell behind the last one</td></tr>
+<tr id="p-snap"><td><code>snap</code></td><td>2</td><td>0 to 60</td><td>how many steps they take to line up on the grid before they go, and to close up at the end</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>for <code>by chance</code>: another seed, other chances</td></tr>
+</tbody></table>
+
+
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a> <a href="pointdelay.html">Point Delay</a> <a href="phases.html">Phases</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/curves/nodes.js#L424">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="gridroute.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

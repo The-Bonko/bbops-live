@@ -14,7 +14,7 @@ import { trackOf } from '../runtime/src/graph/tracks.js';
 import { PORT } from '../runtime/src/graph/types.js';
 import { SOUND_NODES } from '../runtime/src/graph/audio.js';
 
-const SOUNDING = new Set([...SOUND_NODES].filter((t) => t !== 'spectrum').concat('audioin', 'audiohub')), RANK = (t) => ['audiohub', 'band', 'onset', 'beat', 'sections', 'audioin'].indexOf(t);
+const SOUNDING = new Set([...SOUND_NODES].filter((t) => t !== 'spectrum').concat('audioin', 'audiohub')), RANK = (t) => ['audiohub', 'band', 'onset', 'beat', 'sections', 'notes', 'audioin'].indexOf(t);
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const tidy = (n) => +n.toPrecision(4);
@@ -297,6 +297,7 @@ export function createDrives(io) {
   }
   function paintView(cv, v) {
     const { id, node, flat, size } = v;
+    if (node.type === 'blendspace') { if (io.level().nodes[id] === node) io.plane?.(cv, id, node, flat, size); return; }
     if (node.type === 'conductor' && io.level().nodes[id] === node) { paintChannels(cv, v); return; }
     if (node.type === 'audioin' && io.level().nodes[id] === node) { paintWave(cv, v); return; }
     if (node.type === 'audiohub' && io.level().nodes[id] === node) { paintWave(cv, { ...v, flat: v.flat + '_a' }); return; } // (the Audio In inside it)

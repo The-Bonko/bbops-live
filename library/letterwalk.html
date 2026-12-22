@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letter Walk, a recipe node · bbops live library</title>
+<meta name="description" content="Lets the letters of a Text walk to the places of another Text, over a grid, in straight lines and without ever touching.">
+<link rel="canonical" href="https://bbops.live/library/letterwalk.html">
+<link rel="alternate" type="text/markdown" href="letterwalk.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Letter Walk, a recipe node">
+<meta property="og:description" content="Lets the letters of a Text walk to the places of another Text, over a grid, in straight lines and without ever touching.">
+<meta property="og:url" content="https://bbops.live/library/letterwalk.html">
+<meta property="og:image" content="https://bbops.live/library/pics/letterwalk.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-text.html">Text</a>, <a href="topic-motion.html">Motion</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Letter Walk</h1>
+<p class="lead">Lets the letters of a Text walk to the places of another Text, over a grid, in straight lines and without ever touching. Wire <code>points</code> of one Text into <code>points</code> and those of the Text that says where they go into <code>target</code>, and put a Render Type behind it. With <code>letters</code> they also become the other text on their way. Inside are a Grid Route (the ways), a Follow Curve (the going) and a Point Blend (the looks); for another order a Point Sort and a Point Match as well. How far a letter is comes along as a number, <code>walk</code>, for a Letter Swap or a Point Style behind it.</p>
+<figure class="live" data-graph="graphs/letterwalk.json">
+  <img src="pics/letterwalk.webp" alt="What Letter Walk makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=letterwalk">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the letters that walk: the points of a Text</span></li><li><i class="w w-points" title="points wire"></i><b>target</b> <small>points</small><span>where they go: the points of another Text</span></li><li><i class="w w-curves" title="curves wire"></i><b>walls</b> <small>curves</small><span>cells nobody may enter: the <code>curves</code> of a Shape, an SVG In</span></li><li><i class="w w-value" title="value wire"></i><b>time</b> <small>value</small><span>the seconds it counts on: the clock when nothing is wired in, or the seconds since a click</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-speed"><td><code>speed</code></td><td>6</td><td>0.1 to 60</td><td>how many cells a letter walks in a second</td></tr>
+<tr id="p-order"><td><code>order</code></td><td><code>forward</code></td><td><code>forward</code> <code>backward</code> <code>centre</code> <code>edges</code> <code>random</code></td><td>who leaves first: the first letter, the last, the middle one, the two ends, or by chance</td></tr>
+<tr id="p-apart"><td><code>apart</code></td><td>1</td><td>0 to 20</td><td>how many steps there are between one letter that leaves and the next (0: all at once, as far as there is room)</td></tr>
+<tr id="p-patience"><td><code>patience</code></td><td>0.5</td><td>0 to 1</td><td>what a letter does when another is in its way: 0 walks around, 1 waits</td></tr>
+<tr id="p-cell"><td><code>cell</code></td><td>100</td><td>10 to 400</td><td>the size of a cell: 100 is as wide as the widest letter and as high as the font. Below that letters can touch</td></tr>
+<tr id="p-letters"><td><code>letters</code></td><td><code>keep</code></td><td><code>keep</code> <code>become the other text</code></td><td>what they say when they arrive: still the first text, or the other one. A longer text gets letters on the way, a shorter one loses some. They are drawn in the font of the first Text</td></tr>
+</tbody></table>
+<h3>Time</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-by"><td><code>by</code></td><td><code>clock</code></td><td><code>clock</code> <code>amount</code></td><td>what moves it on: the clock (or a wire in <code>time</code>), or the slider <code>amount</code></td></tr>
+<tr id="p-amount"><td><code>amount</code></td><td>0</td><td>0 to 1</td><td>how far the whole walk is: 0 is the first text, 1 the second</td></tr>
+<tr id="p-start"><td><code>start</code></td><td>0.5</td><td>-600 to 600</td><td>how many seconds it waits before it starts</td></tr>
+<tr id="p-then"><td><code>then</code></td><td><code>stay</code></td><td><code>stay</code> <code>back</code> <code>again</code> <code>back and again</code></td><td>what happens at the end: they stay, walk back, start again, or walk back and start again</td></tr>
+<tr id="p-rest"><td><code>rest</code></td><td>1</td><td>0 to 600</td><td>how many seconds they rest before they go back or start again</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="another-sentence">Another sentence</h3><p>on the way the letters turn into those of the other Text, and later back again</p><p class="small"><code>letters</code> <code>become the other text</code> · <code>then</code> <code>back and again</code> · also found as Another sentence</p>
+<h3 id="march">March</h3><p>all at once, in step, and whoever is in the way is waited for</p><p class="small"><code>apart</code> 0 · <code>patience</code> 1 · <code>speed</code> 4 · also found as March</p>
+<h3 id="snake">Snake</h3><p>one after another, in a long row</p><p class="small"><code>apart</code> 1 · <code>patience</code> 1 · <code>speed</code> 10 · also found as Snake</p>
+<h3 id="shuffle">Shuffle</h3><p>by chance, each its own way around the others</p><p class="small"><code>order</code> <code>random</code> · <code>apart</code> 0.5 · <code>patience</code> 0 · also found as Shuffle</p>
+
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a> <a href="pointdelay.html">Point Delay</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="letterwalk.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

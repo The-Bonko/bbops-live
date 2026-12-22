@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Volume, a volume node · bbops live library</title>
+<meta name="description" content="Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.">
+<link rel="canonical" href="https://bbops.live/library/timevolume.html">
+<link rel="alternate" type="text/markdown" href="timevolume.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Time Volume, a volume node">
+<meta property="og:description" content="Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.">
+<meta property="og:url" content="https://bbops.live/library/timevolume.html">
+<meta property="og:image" content="https://bbops.live/library/pics/timevolume.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-3d.html">3D</a>, <a href="topic-stylize.html">Stylize</a></p>
+<h1>Time Volume</h1>
+<p class="lead">Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back. Something that moves becomes a solid of its way through time. Look at it with a Volume Surface and a Shade (the solid where the picture is brighter than <code>threshold</code>), or with a Volume Render as glowing smoke, and turn a Camera around it. In the tab Cut, a plane takes the front away: at a slant its face shows every place of the picture at another moment, a slit-scan in space. Set <code>threshold</code> and <code>bright</code> to 0 to keep a whole film as a solid block. <code>threshold</code> and <code>bright</code> work on the moments that are kept from then on.</p>
+<figure class="live" data-graph="graphs/timevolume.json">
+  <img src="pics/timevolume.webp" alt="What Time Volume makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=timevolume">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture that is kept: a moving Text, a film, a camera</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-depth"><td><code>depth</code></td><td>120</td><td>1 to 600</td><td>how deep the block is, in % of the canvas height: the oldest moment lies that far behind now</td></tr>
+<tr id="p-threshold"><td><code>threshold</code></td><td>0.4</td><td>0 to 1</td><td>for a solid: where the picture is brighter than this, it is inside. It works on the moments kept from then on</td></tr>
+<tr id="p-bright"><td><code>bright</code></td><td>1</td><td>0 to 1</td><td>how much the brightness counts besides the alpha: 0 is only the alpha (every part of a picture with coverage is solid)</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>3</td><td>0.2 to 4</td><td>how much of the guessed distance a ray may walk at once: 4 is all of it and fastest, lower misses fewer thin parts</td></tr>
+</tbody></table>
+<h3>Cut</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-cut"><td><code>cut</code></td><td>0</td><td>0 to 1</td><td>takes away the front of the block, down to this part of the way back: 0 keeps it all, 0.5 cuts it through the middle</td></tr>
+<tr id="p-slant"><td><code>slant</code></td><td>0</td><td>-80 to 80</td><td>leans the cut, in degrees: 0 is one moment, at a slant every place of the face is another moment (a slit-scan)</td></tr>
+<tr id="p-spin"><td><code>spin</code></td><td>0</td><td>-180 to 180</td><td>which way the cut leans: 0 from left to right, 90 from top to bottom</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas height</td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-180 to 180</td><td>around the upright axis, in degrees</td></tr>
+<tr id="p-tilt"><td><code>tilt</code></td><td>0</td><td>-180 to 180</td><td>forwards or backwards, in degrees</td></tr>
+<tr id="p-roll"><td><code>roll</code></td><td>0</td><td>-180 to 180</td><td>in the plane of the canvas, in degrees</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>1</td><td>0.05 to 10</td><td>how large the whole block is: 0.5 is half as wide, high and deep</td></tr>
+</tbody></table>
+<h3>Memory</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-frames"><td><code>frames</code></td><td><code>24</code></td><td><code>8</code> <code>16</code> <code>24</code> <code>32</code> <code>48</code> <code>64</code></td><td>how many pictures it keeps</td></tr>
+<tr id="p-every"><td><code>every</code></td><td><code>2</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code> <code>6</code></td><td>a picture is kept every so many steps of 1/60 s: higher reaches further back with the same memory, but moves in jumps that are blended</td></tr>
+<tr id="p-detail"><td><code>detail</code></td><td><code>medium</code></td><td><code>low</code> <code>medium</code> <code>high</code></td><td>the size of the kept pictures: low 256, medium 384, high 512 on the long side</td></tr>
+<tr id="p-aspect"><td><code>aspect</code></td><td><code>16:9</code></td><td><code>16:9</code> <code>4:3</code> <code>1:1</code> <code>3:4</code> <code>9:16</code></td><td>the shape of the kept pictures: choose the shape of your canvas, or they are stretched and softer</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/timeblock"><a href="example-timeblock.html" title="A slit-scan in space: a block of moments, cut at a slant"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 5v14M12 5v14M16 5v14" opacity=".5"/></svg></i><img src="pics/example-timeblock.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Slit-scan</b><small>A block of moments, cut at a slant</small></a></li><li class="tile" style="--c:#08090B" data-id="example/timesculpture"><a href="example-timesculpture.html" title="A moving dot as a sculpture of its way through time"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-timesculpture.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Time sculpture</b><small>A moving dot as a sculpture of its way through time</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="timevolume.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

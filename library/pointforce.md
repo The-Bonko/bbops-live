@@ -1,0 +1,54 @@
+# pointforce: Point Force
+Shelf: Points
+
+Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), and a pull towards a place. The section Noise adds a noise in space, read at the place of each point (x, y and z), so points swirl without a picture wired in. It changes their speed, not their place. One Point Force does all of these at once. A second one is only needed for another "mask", a second picture in "force", or a second place to pull to.
+
+## In
+- points (points): the points to push
+- force (vector) "direction": a direction (x, y) per place, for example the "flow" of a Noise; scaled by "strength"
+- mask (mono): where it works, read at the place of each point: 1 is fully, 0 not at all
+- every slider with a number, as "p:<name>"
+
+## Out
+- out (points)
+
+## Sliders (name = start value, range)
+- x = 0 (-2000 to 2000): steady push to the right, in pixels per second, each second
+- y = 300 (-2000 to 2000): steady push downwards (gravity), in pixels per second, each second
+- z = 0 (-2000 to 2000): steady push towards you (depth, for a Camera)
+- strength = 200 (0 to 4000): for "force": how hard a direction of length 1 pushes
+- most = 0 (0 to 100000): for "force": it never pushes harder than this, so a fast mouse gives no blow; 0 is no limit
+- pull = 0 (-4000 to 4000): how hard points are pulled towards the place below; negative pushes them away
+- px = 50 (0 to 100): the place, in % of the canvas width
+- py = 50 (0 to 100): the place, in % of the canvas height
+- pz = 0 (-1000 to 1000): the place, towards you, in % of the canvas height. Until this is set or wired the pull works across the canvas only and leaves the depth of a point alone
+- reach = 10 (0.1 to 1000): how far this force works towards you and away from you, in % of the canvas height, around the depth of the place above. A mask is flat and counts at every depth; with this a floor can throw what lies on it and leave what is in the air alone. Until this is set or wired it works at every depth
+- noise = "off" (one of off | curl | turbulent | vortex | warped curl): "curl" swirls and keeps the points spread, "turbulent" draws them together into strands, "vortex" is separate eddies with calm between them, "warped curl" is folded streams and long threads
+- push = 200 (0 to 8000): how hard the noise pushes, in pixels per second, each second; with more "drag" on the Points End the points follow it more closely
+- nscale = 220 (5 to 4000): the size of the swirls, in pixels
+- nspeed = 0.3 (0 to 5): how fast the pattern changes (0 stands still)
+- nlayers = "2" (one of 1 | 2 | 3 | 4 | 5): how many layers of finer swirls are added, each half as large and half as strong; every layer costs as much again
+- nwarp = 1 (0 to 4): for "warped curl": how far the streams are folded
+- nstretch = 1 (0.1 to 20): draws the pattern out along "angle": 4 is four times as long
+- nangle = 0 (-180 to 180): for "stretch": which way, in degrees (0 is sideways, 90 is down)
+- nevolve = "morph" (one of morph | flow): how it changes in time: "morph" becomes another pattern, "flow" turns its swirls where they are
+- nseed = 1 (0 to 99): another seed is another pattern
+- as = "push" (one of push | wind): "push" moves every point as hard. "wind" makes the pushes above the speed of the air, in pixels per second, and only presses on what stands across it: the side of a Hold Together on "sheet", or the way a point faces. Give the weight (gravity) a Point Force of its own then
+- catch = 6 (0 to 60) [only when as is wind]: for "wind": how well it catches the wind: a sail 10, a net 1. It also slows down what falls flat, as a leaf
+- weight = 1 (0 to 1): how much this node counts: 1 is fully, 0 is off; with a mask the two are multiplied
+- maskat = "place" (one of place | home | its number | the rest of its number): where a point reads the mask: where it is now, or at its home (where it was made or born), so a point that was let go stays let go wherever it flies. "its number" needs no mask: a number of the point itself says how much it counts, such as the "t" of a Stagger inside the block, so points are let go one after another; "the rest of its number" is 1 minus that, for the node that holds the others
+- maskname = "t" (text): for "its number": the name of the number, as a Stagger or a Point Attribute writes it
+
+## Used in
+- recipe "A floor that falls where you click"
+- recipe "Trails of light"
+- recipe "A picture that breaks into pieces"
+- recipe "Glass that breaks and falls"
+- example "Points with memory: a picture that lets go"
+- example "Points with memory: a crowd that makes room"
+- example "Kinetic type: letters that let go and come back"
+- example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"
+- example "Points that draw the way they have come, in ink"
+- example "Letters full of balls: they bump into each other"
+- example "Cracks: break through a palette of glass"
+- example "A photo that cracks and falls in a heap of shards"

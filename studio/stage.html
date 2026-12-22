@@ -10,6 +10,8 @@
      comes from the graph. */
   html { background: #08090b; color: #fff; height: 100%; }
   body { margin: 0; height: 100%; overflow: hidden; }
+  /* Real text of a Text node lies on top of the picture: here you drag in the picture, you do not select text. */
+  body { -webkit-user-select: none; user-select: none; cursor: default; }
 </style>
 </head>
 <body>

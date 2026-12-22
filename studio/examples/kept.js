@@ -1,0 +1,840 @@
+// bbops live studio — Examples that stay as they are.
+// The list of all examples is made in ../examples.js.
+
+import { w, EMBER_PATH, EMBER_Z, EMBER_BOX, FLAME_BOX } from './shared.js';
+import { HOUSE } from '../../runtime/src/graph/nodes.js';
+
+export const EXAMPLES = {
+  // This one reads the roles of a page (source, obstacle, trigger, lamp).
+  // On the empty canvas there are none, so the studio only lists them when a
+  // page with roles is loaded.
+  spread: {
+    page: true,
+    title: 'Waves around a page (needs roles)',
+    ledger: { technique: 'distance field around a page', ground: 'ink', composition: 'page', motion: 'flow', input: 'page' },
+    // The feature "spread", rebuilt from nodes: a distance around the
+    // obstacles from every source and from the last trigger, a wave over each
+    // distance, two colours, and the lamp on top.
+    graph: {
+      format: 2,
+      nodes: {
+        n1: { type: 'source', x: 40, y: 40 },
+        n2: { type: 'obstacle', x: 40, y: 120 },
+        n3: { type: 'noise', x: 40, y: 200, params: { scale: 90, speed: 0, detail: 0 } },
+        n4: { type: 'kernel', x: 240, y: 120, params: { k1: 0.55, k2: 0.5,
+          code: '// How hard each place is to cross.\n// a = obstacle, b = noise, k1 = how uneven, k2 = how slow an obstacle is\nreturn vec4f((1.0 + k1 * (b.x * 2.0 - 1.0)) * mix(1.0, 1.0 + k2 * 10.0, a.x));' } },
+        n5: { type: 'distance', x: 440, y: 60 },
+        n6: { type: 'wave', x: 640, y: 60 },
+        n7: { type: 'trigger', x: 40, y: 330 },
+        n8: { type: 'distance', x: 440, y: 300 },
+        n9: { type: 'wave', x: 640, y: 300 },
+        n10: { type: 'math', x: 840, y: 60, params: { op: 'add' } },
+        n11: { type: 'math', x: 840, y: 200, params: { op: 'add' } },
+        n12: { type: 'ramp', x: 1040, y: 60, params: { low: [0, 0, 0], high: [1.0, 0.62, 0.3] } },
+        n13: { type: 'ramp', x: 1040, y: 200, params: { low: [0, 0, 0], high: [0.09, 0.2, 0.54] } },
+        n14: { type: 'math', x: 1240, y: 120, params: { op: 'add' } },
+        n15: { type: 'lamp', x: 1040, y: 330 },
+        n17: { type: 'math', x: 1240, y: 330, params: { op: 'multiply', value: 2 } },
+        n16: { type: 'math', x: 1440, y: 120, params: { op: 'brighten' } },
+        n19: { type: 'light', x: 1640, y: 120, params: { gain: 0.75 } },
+        n18: { type: 'output', x: 1840, y: 120 },
+      },
+      wires: [
+        w('n2', 'out', 'n4', 'a'), w('n3', 'out', 'n4', 'b'),
+        w('n1', 'out', 'n5', 'seed'), w('n4', 'out', 'n5', 'cost'), w('n5', 'distance', 'n6', 'distance'),
+        w('n7', 'area', 'n8', 'seed'), w('n4', 'out', 'n8', 'cost'), w('n8', 'distance', 'n9', 'distance'), w('n7', 'age', 'n9', 'age'),
+        w('n6', 'front', 'n10', 'a'), w('n9', 'front', 'n10', 'b'), w('n6', 'trail', 'n11', 'a'), w('n9', 'trail', 'n11', 'b'),
+        w('n10', 'out', 'n12', 'source'), w('n11', 'out', 'n13', 'source'), w('n12', 'out', 'n14', 'a'), w('n13', 'out', 'n14', 'b'),
+        w('n15', 'out', 'n17', 'a'), w('n14', 'out', 'n16', 'a'), w('n17', 'out', 'n16', 'b'), w('n16', 'out', 'n19', 'source'), w('n19', 'out', 'n18', 'source'),
+      ],
+    },
+  },
+  gold: {
+    title: 'Rays: a gold ring in a photo studio',
+    ledger: { technique: 'raytraced metal', ground: 'ink', composition: 'centred', motion: 'still', input: 'none' },
+    // Metal scatters no light: it mirrors what is around it, in its own colour. "metal" of the Shade is on 1,
+    // the ring has the colour of gold and the floor that of steel. What they mirror is a photo studio, a panorama that a
+    // Studio Light paints: a warm and a cool strip. It goes into "around" of the Shade. Drag "rough" of the Shade
+    // for polished or brushed metal, "kind" of the Studio Light for another studio, and give the ring another "color" for copper.
+    // The light of a studio is brighter than white: keep "tone" of the Shade on film, or the highlights clip.
+    graph: {
+      format: 2,
+      nodes: {
+        n1: { type: 'shape3d', x: 40, y: 80, params: { shape: 'torus', y: 44, width: 52, depth: 13, turn: -35, colour: [1.0, 0.78, 0.34] } },
+        n2: { type: 'shape3d', x: 40, y: 300, params: { shape: 'box', y: 73, width: 240, height: 6, depth: 200, round: 0.5, colour: [0.6, 0.62, 0.66] } },
+        n3: { type: 'volumecombine', x: 300, y: 180 },
+        n4: { type: 'volumesurface', x: 560, y: 80, params: { grid: 'picture', steps: '128' } },
+        c1: { type: 'cameraview', x: 300, y: 440, params: { turn: 20, tilt: -18, distance: 230, fog: 0 } },
+        l1: { type: 'lightsrc', x: 560, y: 440, params: { x: 24, y: -20, height: 70, radius: 110, colour: [1.0, 0.92, 0.8], intensity: 1.5, softness: 0.4 } },
+        k1: { type: 'studiolight', x: 560, y: 680, params: { kind: 'two strips', softness: 0.3 } },
+        n5: { type: 'shade', x: 820, y: 180, params: { edges: 'smooth', tone: 'film', metal: 1, rough: 0.3, gloss: 1.2, matte: 1, denoise: 1 } },
+        n6: { type: 'output', x: 1080, y: 180 },
+      },
+      wires: [w('n1', 'out', 'n3', 'a'), w('n2', 'out', 'n3', 'b'), w('n3', 'out', 'n4', 'volume'), w('c1', 'out', 'n4', 'camera'), w('n4', 'surface', 'n5', 'surface'),
+        w('n3', 'out', 'n5', 'world'), w('l1', 'light', 'n5', 'light'), w('k1', 'out', 'n5', 'around'), w('n5', 'out', 'n6', 'source')],
+      notes: { t1: { kind: 'note', x: 820, y: 40, w: 230, h: 110, text: 'A studio light is brighter than white. With "tone" on film it rolls off softly; set it to off and the highlights in the gold clip to flat white.', colour: 'yellow' } },
+    },
+  },
+  ember: {
+    title: 'Volumes: a glowing ball inside a dark cloud',
+    ledger: { technique: 'volume glow', ground: 'ink', composition: 'centred', motion: 'drift', input: 'none' },
+    // The reference scene for smoke: a small ball that glows moves through a large cloud, with no floor. Two Clouds, one
+    // cut out of the other, fill the Smoke 3D in the first forty steps ("amount" has keys); after that the smoke only
+    // drifts. The ball goes into "world" of the Smoke 3D, so it pushes the smoke aside, and a Light travels with it and
+    // lights the smoke from inside. A second Light stands beside the cloud, high on the right and a little behind it, so
+    // every puff has a light and a dark side. The depth comes from that and from three values of the Volume Render: a high
+    // "density" (what is in front covers what is behind), a "shadow" above 1, and a low "scatter" (the shadows stay dark).
+    // "carry" of the Smoke 3D is on crisp, so the cloud keeps rolling, and "pressure" on two sizes makes that cheap: set
+    // "resolution" to 192 for finer wisps, at about three times the work. A Volume Detail behind it eats wisps out of the
+    // edges with a noise that travels with the smoke, and a Volume Cache of 256 cells keeps that for the Volume Render.
+    // The Volume Render adds its lamps up as light ("tone" on open), and the Tone Map at the end bends the sum as film does.
+    graph: {
+      format: 2, duration: 16,
+      nodes: {
+        s1: { type: 'shape3d', x: 40, y: 80, params: { x: 50, y: 52, width: 105, height: 105, depth: 105 } },
+        s2: { type: 'cloud', x: 300, y: 80, params: { amount: 1, soft: 90, billow: 260, scale: 36, layers: '5', seed: 3 } },
+        s3: { type: 'shape3d', x: 40, y: 230, params: { x: 50, y: 52, width: 90, height: 90, depth: 90 } },
+        s4: { type: 'cloud', x: 300, y: 230, params: { amount: 1, soft: 50, billow: 520, scale: 15, layers: '4', seed: 11 } },
+        s5: { type: 'volumecombine', x: 560, y: 150, params: { mode: 'subtract' } },
+        n1: { type: 'shape3d', x: 40, y: 400, params: { x: 50, y: 54, width: 5.5 }, drives: { ...EMBER_PATH, z: EMBER_Z } },
+        n2: { type: 'smoke3d', x: 820, y: 80, params: { resolution: '128', carry: 'crisp', pressure: 'two sizes', ...EMBER_BOX, rise: 40, curl: 3, fade: 60, eddies: 140, scale: 30, drag: 0.25, layers: '2' },
+          keys: { amount: [{ f: 0, v: 0.8, to: 'constant' }, { f: 40, v: 0.02 }] } },
+        d1: { type: 'volumedetail', x: 1080, y: 80, params: { erosion: 0.7, core: 0.1, grain: 0.5, turbulence: 8, scale: 5, hold: 2.5, ...EMBER_BOX } },
+        d2: { type: 'volumecache', x: 1340, y: 80, params: { keep: 'density', resolution: '256', ...EMBER_BOX } },
+        n3: { type: 'volumerender', x: 1600, y: 80, params: { density: 6, colour: [0.86, 0.88, 0.92], shadow: 3, scatter: 0.15, bounces: 'spread', spread: 0.3, sky: 'on', forward: 0.4, ambient: 0.06, environment: [0.35, 0.5, 1.0], steps: '256', lightGrid: '96', tone: 'open', ...EMBER_BOX } },
+        g1: { type: 'glow', x: 1860, y: 80, params: { radius: 220, exposure: 0.35, threshold: 0.7, falloff: 1.2, blend: 'screen', outer: [1.0, 0.6, 0.3] } },
+        t1: { type: 'tonemap', x: 2120, y: 80, params: { exposure: 0, light: 'linear' } },
+        n4: { type: 'output', x: 2380, y: 80 },
+        c1: { type: 'cameraview', x: 40, y: 760, params: { distance: 230, zoom: 1.2 }, drives: { turn: { source: 'time', shape: 'expression', expr: '10 * sin(t * 0.2)' } } },
+        l1: { type: 'lightsrc', x: 300, y: 760, params: { x: 95, y: -5, height: -15, radius: 160, intensity: 1.6, softness: 0.2, colour: [0.72, 0.85, 1.0] } },
+        l2: { type: 'lightsrc', x: 560, y: 760, params: { x: 50, y: 54, height: 0, radius: 17, intensity: 6, colour: [1.0, 0.6, 0.22], shadows: 'off' }, drives: { ...EMBER_PATH, height: EMBER_Z } },
+        b1: { type: 'volumesurface', x: 300, y: 400, params: { grid: 'fine' } },
+        b2: { type: 'colour', x: 300, y: 560, params: { colour: [1.0, 0.64, 0.25] } },
+        b3: { type: 'blend', x: 560, y: 400 },
+        b4: { type: 'glow', x: 820, y: 440, params: { radius: 70, exposure: 0.9, threshold: 0 } },
+      },
+      wires: [w('s1', 'out', 's2', 'volume'), w('s2', 'out', 's5', 'a'), w('s3', 'out', 's4', 'volume'), w('s4', 'out', 's5', 'b'), w('s5', 'out', 'n2', 'source'), w('n1', 'out', 'n2', 'world'), w('n2', 'out', 'd1', 'volume'), w('d1', 'out', 'd2', 'volume'), w('d2', 'out', 'n3', 'volume'), w('n1', 'out', 'n3', 'world'),
+        w('n3', 'out', 'g1', 'source'), w('g1', 'out', 't1', 'source'), w('t1', 'out', 'n4', 'source'), w('c1', 'out', 'n3', 'camera'), w('c1', 'out', 'b1', 'camera'), w('l1', 'light', 'l2', 'lights'), w('l2', 'light', 'n3', 'light'),
+        w('n1', 'out', 'b1', 'volume'), w('b2', 'out', 'b3', 'b'), w('b1', 'mask', 'b3', 'mask'), w('b3', 'out', 'b4', 'source'), w('b4', 'out', 'n3', 'behind'), w('b1', 'depth', 'n3', 'depth')],
+    },
+  },
+  flame: {
+    title: 'Volumes: a fire, and the smoke it leaves',
+    ledger: { technique: 'fire volume', ground: 'ink', composition: 'centred', motion: 'flicker', input: 'none' },
+    // A flat ball gives smoke that is hot ("heat" of the Smoke 3D is on). Heat rises harder than smoke and is gone in
+    // half a second ("cool"), so there is a flame at the source and dark smoke above it. The Volume Render makes what is
+    // hot glow (its tab Glow), and the glow lights the smoke around it. A Volume Detail and a Volume Cache give the smoke
+    // its wisps; a Glow makes the flame bloom, and a Tone Map keeps the hot core from clipping to flat white.
+    // All of it adds up as light ("tone" of the Volume Render on open, "light" of the Tone Map on linear). The lamp is a warm
+    // white: blue light on smoke that glows red would turn it pink.
+    graph: {
+      format: 2, duration: 12,
+      nodes: {
+        n1: { type: 'shape3d', x: 40, y: 80, params: { x: 50, y: 90, width: 15, height: 6, depth: 15 } },
+        n2: { type: 'smoke3d', x: 300, y: 80, params: { resolution: '128', carry: 'crisp', pressure: 'two sizes', heat: 'on', warmth: 1.6, cool: 0.55, lift: 2600, amount: 7, rise: 250, curl: 4, fade: 4, eddies: 500, ...FLAME_BOX } },
+        n3: { type: 'volumedetail', x: 560, y: 80, params: { erosion: 0.6, core: 0.2, grain: 0.4, turbulence: 6, scale: 5, hold: 0.5, ...FLAME_BOX } },
+        n4: { type: 'volumecache', x: 820, y: 80, params: { keep: 'density', resolution: '256', ...FLAME_BOX } },
+        n5: { type: 'volumerender', x: 1080, y: 80, params: { density: 4, colour: [0.55, 0.53, 0.5], shadow: 1.6, scatter: 0.3, ambient: 0.03, glow: 10, glowLight: 0.4, glowColour: [1.0, 0.6, 0.18], steps: '128', lightGrid: '64', dither: 'settle', tone: 'open', ...FLAME_BOX } },
+        n6: { type: 'glow', x: 1340, y: 80, params: { radius: 160, exposure: 0.6, threshold: 0.6, falloff: 1.2, blend: 'screen', outer: [1.0, 0.5, 0.2] } },
+        t1: { type: 'tonemap', x: 1600, y: 80, params: { exposure: -0.2, light: 'linear' } },
+        n7: { type: 'output', x: 1860, y: 80 },
+        l1: { type: 'lightsrc', x: 820, y: 420, params: { x: 10, y: 20, height: 40, radius: 200, intensity: 1, colour: [1.0, 0.95, 0.88] } },
+      },
+      wires: [w('n1', 'out', 'n2', 'source'), w('n2', 'out', 'n3', 'volume'), w('n3', 'out', 'n4', 'volume'), w('n4', 'out', 'n5', 'volume'), w('l1', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source'), w('n6', 'out', 't1', 'source'), w('t1', 'out', 'n7', 'source')],
+    },
+  },
+  housefire: {
+    title: 'Volumes: the fire in house colours',
+    ledger: { technique: 'fire volume, gradient map', ground: 'ink', composition: 'centred', motion: 'flicker', input: 'none' },
+    // The fire of "Fire", from a bigger source and with more eddies, then mapped onto the house palette. A Convert takes the
+    // brightness of the lit fire (after the Tone Map, so it is between 0 and 1), and a Ramp turns that brightness into
+    // colour: the dark is ink, the smoke goes violet and lavender, the flame is orange, and its hottest core is lime.
+    // A Glow after the Ramp blooms the lime. Drag the stops of the Ramp to recolour the whole fire; the sim is untouched.
+    graph: {
+      format: 2, duration: 12,
+      nodes: {
+        n1: { type: 'shape3d', x: 40, y: 80, params: { x: 50, y: 90, width: 18, height: 6, depth: 18 } },
+        n2: { type: 'smoke3d', x: 300, y: 80, params: { resolution: '128', carry: 'crisp', pressure: 'two sizes', heat: 'on', warmth: 1.6, cool: 0.5, lift: 2600, amount: 8, rise: 260, curl: 5, fade: 3.5, eddies: 650, ...FLAME_BOX } },
+        n3: { type: 'volumedetail', x: 560, y: 80, params: { erosion: 0.65, core: 0.2, grain: 0.45, turbulence: 7, scale: 5, hold: 0.5, ...FLAME_BOX } },
+        n4: { type: 'volumecache', x: 820, y: 80, params: { keep: 'density', resolution: '256', ...FLAME_BOX } },
+        n5: { type: 'volumerender', x: 1080, y: 80, params: { density: 5, colour: [0.6, 0.6, 0.6], shadow: 1.8, scatter: 0.25, ambient: 0.05, glow: 10, glowLight: 0.5, glowColour: [1.0, 0.75, 0.4], steps: '128', lightGrid: '64', dither: 'settle', tone: 'open', ...FLAME_BOX } },
+        t1: { type: 'tonemap', x: 1340, y: 80, params: { exposure: 0, light: 'linear' } },
+        c1: { type: 'convert', x: 1600, y: 80, params: { to: 'mono' } },
+        r1: { type: 'rampgen', x: 1860, y: 80, params: { stops: '5', interpolation: 'smooth',
+          low: HOUSE.ink, at0: 0, colour1: [0.1, 0.05, 0.22], at1: 0.12, colour2: [0.48, 0.34, 0.74], at2: 0.4, colour3: HOUSE.orange, at3: 0.5, high: HOUSE.lime, atHigh: 0.86 } },
+        g1: { type: 'glow', x: 2120, y: 80, params: { radius: 140, exposure: 0.25, threshold: 0.8, falloff: 1.2, blend: 'screen', outer: HOUSE.lime } },
+        n7: { type: 'output', x: 2380, y: 80 },
+        l1: { type: 'lightsrc', x: 820, y: 420, params: { x: 10, y: 20, height: 40, radius: 200, intensity: 1, colour: [1.0, 0.97, 0.94] } },
+      },
+      wires: [w('n1', 'out', 'n2', 'source'), w('n2', 'out', 'n3', 'volume'), w('n3', 'out', 'n4', 'volume'), w('n4', 'out', 'n5', 'volume'), w('l1', 'light', 'n5', 'light'),
+        w('n5', 'out', 't1', 'source'), w('t1', 'out', 'c1', 'source'), w('c1', 'out', 'r1', 'source'), w('r1', 'out', 'g1', 'source'), w('g1', 'out', 'n7', 'source')],
+    },
+  },
+  beams: {
+    title: 'Fog: beams of light between letters',
+    ledger: { technique: 'fog with beams of light', ground: 'ink', composition: 'centred', motion: 'drift', input: 'none' },
+    // A Fog behind the Shade shows the air. Its mode is "lit air": the lamp hangs behind the letters, and what is wired into
+    // "world" keeps its light out of the air, so beams stand between the letters and come towards you. Drag the Light on the
+    // canvas, or "amount" and "glow" of the Fog. Set "mode" to depth for air without lamps: far is paler than near.
+    graph: {
+      format: 2,
+      nodes: {
+        t1: { type: 'text', x: 40, y: 80, params: { text: 'bbops', size: 36, weight: 800 } },
+        n2: { type: 'extrude', x: 300, y: 80, params: { depth: 5, round: 1, grid: 'fine', edge: 'smooth', x: 50, y: 50, colour: [0.06, 0.07, 0.06] } },
+        c1: { type: 'cameraview', x: 300, y: 420, params: { tilt: -4, distance: 230, fog: 0 }, drives: { turn: { source: 'time', shape: 'expression', expr: '16 * sin(t * 0.3)' } } },
+        n3: { type: 'volumesurface', x: 560, y: 80, params: { steps: '128', grid: 'fine' } },
+        g1: { type: 'lightsrc', x: 560, y: 420, params: { x: 50, y: 50, height: -30, radius: 70, colour: [0.867, 1.0, 0.459], intensity: 4, softness: 0.05 },
+          drives: { x: { source: 'time', shape: 'expression', expr: '50 + 14 * sin(t * 0.45)' } } },
+        g2: { type: 'lightsrc', x: 820, y: 420, params: { x: 22, y: 8, height: 90, radius: 200, colour: [0.8, 0.88, 1.0], intensity: 0.5, softness: 0.4 } },
+        n5: { type: 'shade', x: 820, y: 80, params: { tone: 'film', gloss: 0.9, rough: 0.3, environment: [0.3, 0.36, 0.3], ambient: 0.25 } },
+        f1: { type: 'fog', x: 1080, y: 80, params: { mode: 'lit air', tone: 'film', amount: 0.3, colour: [0.9, 0.95, 0.9], glow: 0.6, ambient: 0, reach: 40, patchy: 0.35, patchSize: 35, drift: 1.5 } },
+        n6: { type: 'output', x: 1340, y: 80 },
+      },
+      wires: [w('t1', 'out', 'n2', 'distance'), w('n2', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'), w('n3', 'surface', 'n5', 'surface'), w('n3', 'color', 'n5', 'source'), w('n2', 'out', 'n5', 'world'),
+        w('g1', 'light', 'g2', 'lights'), w('g2', 'light', 'n5', 'light'), w('n5', 'out', 'f1', 'source'), w('n5', 'depth', 'f1', 'depth'), w('n2', 'out', 'f1', 'world'), w('g1', 'light', 'f1', 'light'), w('f1', 'out', 'n6', 'source')],
+    },
+  },
+  planes: {
+    title: 'Planes: 24 tiles that vary, push and flow',
+    ledger: { technique: 'tiles from one comp', ground: 'mixed', composition: 'grid', motion: 'push', input: 'pointer' },
+    // One comp, "Tile", in a mask that a Layout has 24 times. Vary makes every copy another one, the Layout lets them push each
+    // other and flow, and what comes back in is new again. The six sliders of "Planes" are those of the nodes inside it
+    // (double click). How many there are is a line in the Layout. "Seed" under the picture draws the whole composition again.
+    graph: {
+      format: 2, duration: 20,
+      nodes: {
+        pl: { type: 'subnet', title: 'Planes', x: 340, y: 120, params: {}, refs: [['flow', 'la', 'speed'], ['push', 'la', 'push'], ['variation', 'la', 'uneven'], ['field', 'la', 'swell'], ['space', 'la', 'gap'], ['reach', 'la', 'reach']].map(([name, node, param]) => ({ name, node, param })), graph: {
+          format: 2,
+          nodes: {
+            in: { type: 'subin', x: 40, y: 60, ports: [], knobs: [] },
+            la: { type: 'layout', x: 40, y: 240, params: { rows: 'grid 6\n' + '  tile\n'.repeat(23) + '  tile', gap: 1.2, pad: 1.2, speed: 0.12, push: 2.4, uneven: 0.35, swell: 0.3, reach: 26, pace: 0.08 },
+              drives: { pushx: { source: 'time', shape: 'wander', every: 5, from: 5, to: 95 }, pushy: { source: 'time', shape: 'wander', every: 6.5, from: 5, to: 95, seed: 4 } } },
+            ti: { type: 'comp', x: 340, y: 240, params: { comp: 'Tile', in: 'tile' }, vary: {
+              v_seed: { how: 'random', from: 0, to: 99, seed: 1 }, v_pattern: { how: 'random', list: ['stripes', 'truchet', 'weave'], seed: 2 }, v_scale: { how: 'random', from: 34, to: 110, seed: 3 }, v_turn: { how: 'random', list: [0, 45, 90, 135], seed: 4 },
+              v_ink: { how: 'random', list: [[0.87, 1, 0.46], [1, 0.36, 0.2], [0.93, 0.92, 0.88], [0.36, 0.5, 1], [1, 0.68, 0.75]], seed: 5 },
+              v_ground: { how: 'random', list: [[0.05, 0.055, 0.08], [0.11, 0.1, 0.3], [0.3, 0.07, 0.1], [0.03, 0.2, 0.17]], seed: 6 } } },
+            ou: { type: 'subout', x: 640, y: 240, ports: [{ name: 'out' }] },
+          },
+          wires: [w('ti', 'out', 'ou', 'out')],
+        } },
+        ou: { type: 'output', x: 640, y: 120 },
+      },
+      wires: [w('pl', 'out', 'ou', 'source')],
+    },
+  },
+  livingpaint: {
+    title: 'Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches',
+    ledger: { technique: 'wet paint that grows', ground: 'paper', composition: 'full-bleed', motion: 'grow', input: 'drag' },
+    // Sixteen brushes (points of a Point Code): eight wash the canvas above and below the word, eight cross the word, where
+    // the letters of a Text let the paint through. The band of the word stays paper around the letters, so it stays legible. Then the paint creeps, dries and pales, and branches grow out of a few drops of it until the next word.
+    // Press Play and drag over the word: what is still wet goes along, what is dry stays. Change the words in the two Texts.
+    graph: {
+      format: 2, detail: 'fine', duration: 32,
+      nodes: {
+        ti: { type: 'time', x: 40, y: 40 },
+        tu: { type: 'math', x: 300, y: 40, name: 'which word', params: { op: 'expression', expr: 'floor(a / 16) - 2 * floor(a / 32)' } },
+        gr: { type: 'math', x: 300, y: 220, name: 'when it grows', params: { op: 'expression', expr: '0.5 * step(0.4, a / 16 - floor(a / 16))' } },
+        w1: { type: 'text', x: 300, y: 400, params: { text: 'WATER', fit: 'width', width: 86, weight: 800 } },
+        w2: { type: 'text', x: 300, y: 620, params: { text: 'PAINT', fit: 'width', width: 86, weight: 800 } },
+        wo: { type: 'switch', x: 600, y: 400, name: 'the word' },
+        p: { type: 'pattern', x: 300, y: 840, params: { pattern: 'line', count: 16 } },
+        bd: { type: 'shape', x: 300, y: 1060, name: 'the band of the word', params: { shape: 'box', width: 400, height: 38 } },
+        st: { type: 'math', x: 600, y: 620, name: 'the word, and all but its band', params: { op: 'expression', expr: 'max(a, 1 - b)' } },
+        br: { type: 'pointcode', x: 600, y: 840, name: 'the brushes', params: { code: `// Each brush has a height of its own. The first eight wash the whole canvas with wide strokes, the other eight cross the
+// word, one after another at the start of a turn.
+let part: f32 = fract(t / 16.0);
+let turn: f32 = floor(t / 16.0);
+let all: f32 = floor(row * 15.0 + 0.5);
+let wash: bool = all < 7.5;
+let lane: f32 = all - select(8.0, 0.0, wash);
+let far: f32 = (part * 16.0 - 0.4 - lane * 0.3 - select(0.6, 0.0, wash)) / 3.4;
+let back: f32 = select(far, 1.0 - far, wash && fract(lane * 0.5) > 0.25); // the wash goes to and fro
+q.pos.x = U.grid.x * (0.04 + 0.92 * back);
+q.pos.y = select(U.grid.y * 0.5 + U.grid.x * (0.17 * (lane / 7.0 - 0.5) + 0.02 * sin(far * 21.0 + lane * 2.0)),
+  U.grid.y * (select(0.06, 0.5, lane > 3.5) + 0.075 * lane + 0.03 * sin(far * 9.0 + lane * 3.0 + turn)), wash); // above and below the word
+q.size = select(0.031, 0.055, wash) * U.grid.x * select(0.0, 1.0, far > 0.0 && far < 1.0); // (size 0: lifted)
+let hue: f32 = fract((all + turn * 3.0 + floor(far * 3.0)) / 4.0) * 4.0;
+var ink: vec3f = vec3f(0.17, 0.24, 0.86);
+if (hue > 0.5) { ink = vec3f(0.72, 0.62, 0.98); }
+if (hue > 1.5) { ink = vec3f(0.78, 0.92, 0.2); }
+if (hue > 2.5) { ink = vec3f(0.09, 0.1, 0.2); }
+if (wash) { ink = mix(ink, vec3f(0.96, 0.95, 0.92), 0.35); } // the wash is lighter, so the word stays in front
+q.col = vec4f(ink, 1.0);` } },
+        l: { type: 'livingpaint', x: 900, y: 400, params: { who: 'a swarm, and the mouse drags', size: 60, wet: 0.85, spread: 0.42, dry: 6, fade: 20, thick: 0.15, edge: 0.6, hairs: 0.6, relief: 0.4, shine: 0.15, grows: 'veins', lasts: 8, reach: 120, strong: 0.3 } },
+        o: { type: 'output', x: 1200, y: 400 },
+      },
+      wires: [w('ti', 'out', 'tu', 'a'), w('ti', 'out', 'gr', 'a'), w('w1', 'out', 'wo', 'a'), w('w2', 'out', 'wo', 'b'), w('tu', 'out', 'wo', 'p:pick'), w('p', 'out', 'br', 'points'),
+        w('br', 'out', 'l', 'points'), w('wo', 'out', 'st', 'a'), w('bd', 'out', 'st', 'b'), w('st', 'out', 'l', 'stencil'), w('gr', 'out', 'l', 'p:growing'), w('l', 'out', 'o', 'source')],
+    },
+  },
+  cloner: {
+    title: 'Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again',
+    ledger: { technique: 'shape cloner', ground: 'ink', composition: 'grid', motion: 'burst', input: 'sound' },
+    // One Shape on 135 points. Every beat a wave runs out from the middle: the "t" of a Stagger sets the size, the turn and
+    // the colour of a copy (Point Style) and its form (Point Value, on "depth" of the Shape). On the third beat of a bar a
+    // second Stagger lets the points go one after another, and holds them again on the fourth: "its number" on both forces.
+    // Give the Shape another form, or drag "x" and "y" of the waves. The recipe Shape Cloner is the same without the flying.
+    graph: {
+      format: 2, detail: 'fine', duration: 16,
+      nodes: {
+        au: { type: 'audioin', x: 40, y: 620, params: { src: 'sounds/four-chords-120.mp3' } },
+        be: { type: 'beat', x: 300, y: 620 },
+        ba: { type: 'math', x: 560, y: 760, name: 'seconds in the bar', params: { op: 'expression', expr: '(a - 4 * floor(a / 4) + b) * 0.5' } },
+        p: { type: 'pattern', x: 40, y: 60, params: { pattern: 'hex', columns: 15, rows: 9, width: 152, height: 84, size: 50, colour: [0.93, 0.94, 0.96] } },
+        b: { type: 'pointsbegin', x: 300, y: 60, block: 'e', params: { number: 'as source', life: 0, stagger: 0 } },
+        go: { type: 'stagger', x: 560, y: 60, name: 'who lets go', params: { order: 'from a place', reach: 88, start: 1, length: 0.3, overlap: 0.5, then: 'back', rest: 0.15, name: 'free' } },
+        f: { type: 'pointforce', x: 820, y: 60, params: { y: 0, noise: 'curl', nscale: 380, push: 7000, maskat: 'its number', maskname: 'free' } },
+        h: { type: 'pointtarget', x: 1080, y: 60, params: { stiffness: 260, damping: 24, maskat: 'the rest of its number', maskname: 'free' } },
+        e: { type: 'pointsend', x: 1340, y: 60, params: { drag: 1, fade: 0 } },
+        s: { type: 'stagger', x: 820, y: 440, name: 'the wave', params: { order: 'from a place', reach: 88, length: 0.27, overlap: 0.4, then: 'back', rest: 0 } },
+        l: { type: 'pointstyle', x: 1080, y: 440, params: { by: 'name', name: 't', size: 0.72, turn: 90, tint: 1, colour: [0.867, 1, 0.459] } },
+        v: { type: 'pointvalue', x: 820, y: 860, params: { name: 't', low: 0.2, high: 0.8, alone: 0.5 } },
+        sh: { type: 'shape', x: 1080, y: 860, params: { shape: 'star', points: 4, width: 88, height: 88 } },
+        r: { type: 'renderpoints', x: 1340, y: 640, params: { shape: 'stamp', blend: 'over', grid: 'fine' } },
+        o: { type: 'output', x: 1600, y: 640 },
+      },
+      wires: [w('au', 'audio', 'be', 'audio'), w('be', 'beat', 'ba', 'a'), w('be', 'phase', 'ba', 'b'), w('ba', 'out', 'go', 'time'), w('be', 'hit', 's', 'time'),
+        w('p', 'out', 'b', 'source'), w('b', 'out', 'go', 'points'), w('go', 'out', 'f', 'points'), w('f', 'out', 'h', 'points'), w('h', 'out', 'e', 'points'), w('e', 'out', 's', 'points'),
+        w('s', 'out', 'l', 'points'), w('l', 'out', 'r', 'points'), w('v', 'out', 'sh', 'p:depth'), w('sh', 'out', 'r', 'stamp'), w('r', 'out', 'o', 'source')],
+    },
+  },
+  posters: {
+    title: 'Posters: a photo and a title of its own on every poster, and new ones keep coming in',
+    ledger: { technique: 'photo posters from one comp', ground: 'lavender', composition: 'grid', motion: 'arrive', input: 'pointer' },
+    // The comp Poster holds one Image and one Text. Both are put outside, and on the Comp node both have a list that goes in
+    // order, so a photo keeps its title. The photos are pictures of other examples.
+    graph: null, // (below)
+  },
+  cards: {
+    title: 'Cards: one designed card, and every copy has its own title, number, colours and drawing',
+    ledger: { technique: 'varied cards from one comp', ground: 'lavender', composition: 'grid', motion: 'push', input: 'pointer' },
+    // The comp Card is the design: a Layout of its own with a number, a drawing and a title. What may differ is put outside on
+    // its Input; the Comp node in the main comp says how, under Copies. A card that comes in takes the next title and number.
+    graph: null, // (below)
+  },
+  space: {
+    title: 'Living space: planes that make room for each other and for the mouse',
+    ledger: { technique: 'planes that make room', ground: 'lavender', composition: 'grid', motion: 'push', input: 'pointer' },
+    // The mouse says where the Layout pushes. How large a plane is decides its lines (their weight and distance, both by "size"),
+    // its age fades them in and out, and the same field that pushes the planes colours the paper and thickens the thin lines on it.
+    graph: null, // (below)
+  },
+  relight: {
+    title: 'Live Depth: a new lamp in the picture of your camera',
+    ledger: { technique: 'relight with live depth', ground: 'photo', composition: 'full-bleed', motion: 'follow', input: 'camera' },
+    // Live Depth sees what is near and what is far in a flat picture. Depth to Normal makes a surface of that, and the Shade
+    // lights it. Drag the lamp on the canvas. Put an Image or a Film In in the place of the Camera In for a picture of your
+    // own. The first time, press Download in the panel of the Live Depth: the model is 75 MB and then stays in this browser.
+    graph: {
+      format: 2,
+      nodes: {
+        n1: { type: 'camerain', x: 40, y: 80 },
+        n2: { type: 'livedepth', x: 300, y: 80, params: { sync: 'yes', smooth: 0.1 } },
+        n3: { type: 'depthtonormal', x: 560, y: 240, params: { strength: 2, reach: 8 } },
+        l1: { type: 'lightsrc', x: 560, y: 520, params: { x: 25, y: 20, height: 90, radius: 120, colour: [1.0, 0.75, 0.45], intensity: 1.2 } },
+        n4: { type: 'shade', x: 820, y: 80, params: { ambient: 0.25 } },
+        n5: { type: 'output', x: 1080, y: 80 },
+      },
+      wires: [w('n1', 'out', 'n2', 'source'), w('n2', 'out', 'n3', 'depth'), w('n2', 'picture', 'n4', 'source'), w('n3', 'out', 'n4', 'normal'), w('n3', 'depth', 'n4', 'depth'),
+        w('l1', 'light', 'n4', 'light'), w('n4', 'out', 'n5', 'source')],
+    },
+  },
+  cloud: {
+    title: 'Live Depth: the picture of your camera as points in space',
+    ledger: { technique: 'camera as point cloud', ground: 'ink', composition: 'centred', motion: 'turn', input: 'camera' },
+    // Every place of the picture becomes a point at its own depth, and a slow turn of the Camera shows that it has space.
+    graph: {
+      format: 2,
+      nodes: {
+        n1: { type: 'camerain', x: 40, y: 80 },
+        n2: { type: 'livedepth', x: 300, y: 80, params: { sync: 'yes', smooth: 0.1 } },
+        n3: { type: 'depthtopoints', x: 560, y: 80, params: { count: 60000, size: 2, spread: 'as a lens' } },
+        t1: { type: 'lfo', x: 300, y: 480, params: { shape: 'sine', speed: 0.08, min: -25, max: 25 } },
+        c1: { type: 'cameraview', x: 560, y: 480, params: { tilt: 6, fog: 0 }, ports: ['turn'] },
+        n4: { type: 'renderpoints', x: 820, y: 80, params: { blend: 'depth' } },
+        n5: { type: 'output', x: 1080, y: 80 },
+      },
+      wires: [w('n1', 'out', 'n2', 'source'), w('n2', 'picture', 'n3', 'source'), w('n2', 'out', 'n3', 'depth'), w('n3', 'out', 'n4', 'points'), w('t1', 'out', 'c1', 'p:turn'),
+        w('c1', 'out', 'n4', 'camera'), w('n4', 'out', 'n5', 'source')],
+    },
+  },
+  airmouse: {
+    title: 'Hand Tracker: a light that you hold between your fingers',
+    ledger: { technique: 'hand tracker', ground: 'photo', composition: 'full-bleed', motion: 'follow', input: 'camera' },
+    // Hold a hand in front of the camera: lines run along its bones, and a light hangs between your thumb and index finger.
+    // Let the two touch and it grows ("down", through a Follow, into the size of the Shape). The first time, press
+    // Download in the panel of the Hand Tracker: the model then stays in this browser.
+    graph: {
+      format: 2,
+      nodes: {
+        n1: { type: 'camerain', x: 40, y: 80 },
+        n2: { type: 'handtracker', x: 300, y: 80, params: { many: '1', size: 2, colour: [0.55, 0.85, 1.0] } },
+        n3: { type: 'renderlines', x: 560, y: 80 },
+        n4: { type: 'follow', x: 560, y: 420, params: { time: 0.2 } },
+        n5: { type: 'shape', x: 820, y: 420, params: { shape: 'circle' }, ports: ['width', 'height'] },
+        n6: { type: 'glow', x: 1080, y: 420, params: { threshold: 0, outer: [1.0, 0.55, 0.2] } },
+        n7: { type: 'blend', x: 820, y: 80, params: { mode: 'over' } },
+        n8: { type: 'blend', x: 1080, y: 80, params: { mode: 'add' } },
+        n9: { type: 'output', x: 1340, y: 80 },
+      },
+      wires: [w('n1', 'out', 'n2', 'source'), w('n2', 'points', 'n3', 'points'), w('n2', 'down', 'n4', 'source'), w('n2', 'pos', 'n5', 'pos'),
+        { ...w('n4', 'out', 'n5', 'p:width'), range: [3, 12] }, { ...w('n4', 'out', 'n5', 'p:height'), range: [3, 12] }, w('n5', 'out', 'n6', 'source'),
+        w('n1', 'out', 'n7', 'a'), w('n3', 'out', 'n7', 'b'), w('n7', 'out', 'n8', 'a'), w('n6', 'out', 'n8', 'b'), w('n8', 'out', 'n9', 'source')],
+    },
+  },
+  handpaint: {
+    title: 'Hand Tracker: paint in the air with your fingers, or with the mouse',
+    ledger: { technique: 'hand tracker paints a living paint', ground: 'paper', composition: 'full-bleed', motion: 'paint', input: 'camera' },
+    // Hold a hand in front of the camera and stretch out a finger: it paints. A fist lifts the brushes, an open hand paints
+    // with four fingers, each in its own colour. The mouse paints as well, every stroke in the next colour. The round button
+    // at the bottom left goes to the next palette: the house colours, old masters, the sea, ink. The first time, allow the
+    // camera and press Download in the panel of the Hand Tracker: the model then stays in this browser.
+    wall: { at: 9 },
+    graph: {
+      format: 2, detail: 'fine',
+      nodes: {
+        cam: { type: 'camerain', x: 40, y: 80 },
+        hands: { type: 'handtracker', x: 300, y: 80, params: { points: 'joints', many: '2', size: 2 } },
+        mouse: { type: 'pointer', x: 40, y: 360 },
+        strokes: { type: 'counter', x: 300, y: 360, name: 'strokes of the mouse', params: { end: 'wrap', min: 0, max: 4 } },
+        area: { type: 'shape', x: 40, y: 640, name: 'the round button', params: { shape: 'circle', x: 6, y: 90, width: 9, height: 9, edge: 1 } },
+        bt: { type: 'button', x: 300, y: 640, params: { mode: 'plain' } },
+        pal: { type: 'counter', x: 560, y: 640, name: 'the palette', params: { end: 'wrap', min: 0, max: 3 } },
+        free: { type: 'invert', x: 560, y: 820, name: 'all but the button' },
+        tips: { type: 'pointcode', x: 560, y: 80, name: 'the brushes', params: { code: `// The fingertips of each hand (rows 8, 12, 16 and 20; the thumb, 4, does not paint) paint while their finger is
+// stretched out: a fist lifts every brush, one finger draws one line, an open hand four. Row 0 is the mouse ("a" is
+// where it is, "b" whether it is pressed) and row 1 a brush that paints by itself at the start, until someone takes over.
+// k1 counts the strokes of the mouse, so each one has the next colour; k2 is the palette of the round button.
+let g: vec2f = U.grid;
+let hand: u32 = i / 21u;
+let j: u32 = i % 21u;
+let base: u32 = hand * 21u;
+let seen: bool = P(0u).size > 0.0 || P(21u).size > 0.0;
+var place: vec2f = vec2f(0.0);
+var wide: f32 = 0.0;
+var c: u32 = 0u;
+if (j > 4u && j % 4u == 0u) {
+  let tip: Point = P(i);
+  if (tip.size > 0.0) {
+    let wrist: vec2f = P(base).pos.xy;
+    let palm: f32 = length(P(base + 9u).pos.xy - wrist);
+    // stretched: the tip is further from the wrist than the middle joint of the same finger
+    let stretched: f32 = smoothstep(1.08, 1.22, length(tip.pos.xy - wrist) / max(length(P(i - 2u).pos.xy - wrist), 0.001));
+    place = tip.pos.xy;
+    wide = stretched * clamp(palm * 0.2, g.y * 0.012, g.y * 0.05);
+    c = (j / 4u - 2u + hand * 2u) % 5u;
+  }
+} else if (i == 0u) {
+  place = a.xy * g;
+  wide = b.x * g.y * 0.045;
+  c = u32(k1 + 0.5) % 5u;
+} else if (i == 1u && !seen && b.x < 0.5 && t < 14.0) {
+  let s: f32 = t * 0.6 + 0.8;
+  place = g * vec2f(0.5 + 0.34 * sin(s) + 0.07 * sin(s * 2.7 + 1.0), 0.48 + 0.26 * sin(s * 1.63 + 0.6) + 0.08 * cos(s * 3.1));
+  wide = smoothstep(-0.7, -0.4, sin(s * 1.9)) * g.y * 0.04;
+  c = u32(t / 2.6) % 5u;
+}
+c = c + 5u * (u32(k2 + 0.5) % 4u);
+var ink: vec3f = vec3f(0.0);
+if (c == 0u) { ink = vec3f(0.230, 0.360, 1.000); } // house
+if (c == 1u) { ink = vec3f(0.867, 1.000, 0.459); }
+if (c == 2u) { ink = vec3f(1.000, 0.360, 0.200); }
+if (c == 3u) { ink = vec3f(0.740, 0.570, 0.820); }
+if (c == 4u) { ink = vec3f(0.090, 0.100, 0.200); }
+if (c == 5u) { ink = vec3f(0.120, 0.160, 0.500); } // old masters
+if (c == 6u) { ink = vec3f(0.860, 0.220, 0.120); }
+if (c == 7u) { ink = vec3f(0.850, 0.620, 0.200); }
+if (c == 8u) { ink = vec3f(0.100, 0.420, 0.340); }
+if (c == 9u) { ink = vec3f(0.300, 0.180, 0.100); }
+if (c == 10u) { ink = vec3f(0.050, 0.150, 0.350); } // sea
+if (c == 11u) { ink = vec3f(0.000, 0.500, 0.550); }
+if (c == 12u) { ink = vec3f(0.450, 0.820, 0.800); }
+if (c == 13u) { ink = vec3f(0.980, 0.450, 0.400); }
+if (c == 14u) { ink = vec3f(0.930, 0.780, 0.500); }
+if (c == 15u) { ink = vec3f(0.060, 0.060, 0.070); } // ink
+if (c == 16u) { ink = vec3f(0.780, 0.120, 0.100); }
+if (c == 17u) { ink = vec3f(0.150, 0.180, 0.350); }
+if (c == 18u) { ink = vec3f(0.450, 0.450, 0.470); }
+if (c == 19u) { ink = vec3f(0.620, 0.580, 0.520); }
+q.pos = vec3f(place, 0.0);
+q.size = wide; // 0: the brush is lifted
+q.col = vec4f(ink, 1.0);` } },
+        lp: { type: 'livingpaint', x: 820, y: 80, params: { who: 'a swarm', size: 60, wet: 0.5, dry: 7, fade: 40, fades: 'at the end', thick: 0.7, hairs: 0.2, edge: 0.25 } },
+        rg: { type: 'pointcode', x: 560, y: 360, name: 'where the fingers are', params: { code: `// A thin ring where each fingertip that can paint is, so you see where your hand is before it paints.
+let j: u32 = i % 21u;
+q.size = select(0.0, U.grid.y * 0.03, j > 4u && j % 4u == 0u && q.size > 0.0);
+q.col = vec4f(0.09, 0.1, 0.2, 1.0) * 0.55;` } },
+        ring: { type: 'shape', x: 820, y: 520, params: { shape: 'ring', width: 40, height: 40, line: 6, edge: 1 } },
+        rr: { type: 'renderpoints', x: 820, y: 360, params: { shape: 'stamp', blend: 'over' } },
+        dots: { type: 'pattern', x: 820, y: 820, params: { pattern: 'line', count: 5 } },
+        sw: { type: 'pointcode', x: 1080, y: 820, name: 'the palette in the button', params: { code: `// Five dots in a circle in the round button: the colours of the palette that is on. k1: the mouse is over it.
+let c: u32 = i + 5u * (u32(k2 + 0.5) % 4u);
+let turn: f32 = f32(i) * 1.2566371 - 1.5707963;
+q.pos = vec3f(U.grid.x * 0.06 + cos(turn) * U.grid.y * 0.03 * (1.0 + 0.15 * k1), U.grid.y * 0.9 + sin(turn) * U.grid.y * 0.03 * (1.0 + 0.15 * k1), 0.0);
+q.size = U.grid.y * 0.024 * (1.0 + 0.15 * k1);
+var ink: vec3f = vec3f(0.0);
+if (c == 0u) { ink = vec3f(0.230, 0.360, 1.000); } // house
+if (c == 1u) { ink = vec3f(0.867, 1.000, 0.459); }
+if (c == 2u) { ink = vec3f(1.000, 0.360, 0.200); }
+if (c == 3u) { ink = vec3f(0.740, 0.570, 0.820); }
+if (c == 4u) { ink = vec3f(0.090, 0.100, 0.200); }
+if (c == 5u) { ink = vec3f(0.120, 0.160, 0.500); } // old masters
+if (c == 6u) { ink = vec3f(0.860, 0.220, 0.120); }
+if (c == 7u) { ink = vec3f(0.850, 0.620, 0.200); }
+if (c == 8u) { ink = vec3f(0.100, 0.420, 0.340); }
+if (c == 9u) { ink = vec3f(0.300, 0.180, 0.100); }
+if (c == 10u) { ink = vec3f(0.050, 0.150, 0.350); } // sea
+if (c == 11u) { ink = vec3f(0.000, 0.500, 0.550); }
+if (c == 12u) { ink = vec3f(0.450, 0.820, 0.800); }
+if (c == 13u) { ink = vec3f(0.980, 0.450, 0.400); }
+if (c == 14u) { ink = vec3f(0.930, 0.780, 0.500); }
+if (c == 15u) { ink = vec3f(0.060, 0.060, 0.070); } // ink
+if (c == 16u) { ink = vec3f(0.780, 0.120, 0.100); }
+if (c == 17u) { ink = vec3f(0.150, 0.180, 0.350); }
+if (c == 18u) { ink = vec3f(0.450, 0.450, 0.470); }
+if (c == 19u) { ink = vec3f(0.620, 0.580, 0.520); }
+q.col = vec4f(ink, 1.0);` } },
+        rs: { type: 'renderpoints', x: 1340, y: 820, params: { blend: 'over', grid: 'fine' } },
+        b1: { type: 'blend', x: 1080, y: 80 },
+        b2: { type: 'blend', x: 1340, y: 80 },
+        o: { type: 'output', x: 1600, y: 80 },
+      },
+      wires: [w('cam', 'out', 'hands', 'source'), w('hands', 'points', 'tips', 'points'), w('mouse', 'pos', 'tips', 'a'), w('mouse', 'down', 'tips', 'b'),
+        w('mouse', 'click', 'strokes', 'event'), w('strokes', 'out', 'tips', 'p:k1'), w('area', 'out', 'bt', 'area'), w('bt', 'click', 'pal', 'event'),
+        w('pal', 'out', 'tips', 'p:k2'), w('pal', 'out', 'sw', 'p:k2'), w('bt', 'hover', 'sw', 'p:k1'), w('area', 'out', 'free', 'source'),
+        w('tips', 'out', 'lp', 'points'), w('free', 'out', 'lp', 'stencil'), w('hands', 'points', 'rg', 'points'), w('rg', 'out', 'rr', 'points'), w('ring', 'out', 'rr', 'stamp'),
+        w('dots', 'out', 'sw', 'points'), w('sw', 'out', 'rs', 'points'),
+        w('lp', 'out', 'b1', 'a'), w('rr', 'out', 'b1', 'b'), w('b1', 'out', 'b2', 'a'), w('rs', 'out', 'b2', 'b'), w('b2', 'out', 'o', 'source')],
+    },
+  },
+  facelines: {
+    title: 'Face Tracker: lines of light on your face, brighter when you open your mouth',
+    ledger: { technique: 'face tracker', ground: 'photo', composition: 'full-bleed', motion: 'follow', input: 'camera' },
+    // The outline, the eyes and the mouth as lines over the picture of your camera. "mouth" steers the glow. The first
+    // time, press Download in the panel of the Face Tracker: the model then stays in this browser.
+    graph: {
+      format: 2,
+      nodes: {
+        n1: { type: 'camerain', x: 40, y: 80 },
+        n2: { type: 'facetracker', x: 300, y: 80, params: { size: 1.5, colour: [0.45, 1.0, 0.85] } },
+        n3: { type: 'renderlines', x: 560, y: 80 },
+        n4: { type: 'glow', x: 820, y: 80, params: { threshold: 0, outer: [0.2, 0.8, 1.0] }, ports: ['exposure'] },
+        n5: { type: 'blend', x: 1080, y: 80, params: { mode: 'add' } },
+        n6: { type: 'output', x: 1340, y: 80 },
+      },
+      wires: [w('n1', 'out', 'n2', 'source'), w('n2', 'points', 'n3', 'points'), w('n3', 'out', 'n4', 'source'), { ...w('n2', 'mouth', 'n4', 'p:exposure'), range: [0.2, 3] },
+        w('n1', 'out', 'n5', 'a'), w('n4', 'out', 'n5', 'b'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  sandgold: {
+    title: 'Sand, gold and glass on music',
+    ledger: { technique: 'sand plate', ground: 'ink', composition: 'centred', motion: 'settle', input: 'sound' },
+    // Three quarters of a million grains on a plate that rings (Sand Plate). The music with it is made for bbops live (sounds/); choose
+    // a file of your own in the Audio In. Every chord draws a figure of its own and every kick runs over the plate as a ring. Without sound a click throws the sand.
+    // The gold ring and the glass ball look through the "camera" of the Sand Plate and stand in its light; the dust in
+    // the air is a Lit Points of its own.
+    graph: {
+      format: 2,
+      nodes: {
+        a: { type: 'audioin', x: 40, y: 40, params: { src: 'sounds/four-chords-120.mp3' } },
+        c: { type: 'pointer', x: 40, y: 230 },
+        p: { type: 'sandplate', x: 640, y: 40, params: { wide: 1.4, zoom: 1.05, blur: 14, throw: 1.6, flying: [1, 0.62, 0.2] } },
+        e: { type: 'studiolight', x: 340, y: 1750 },
+        t: { type: 'time', x: 40, y: 420, params: { speed: 4 } },
+        ring: { type: 'shape3d', x: 40, y: 610, params: { shape: 'torus', width: 104, height: 104, depth: 2.6, z: 0, colour: [1, 0.72, 0.4] } },
+        rs: { type: 'volumesurface', x: 340, y: 610, params: { grid: 'picture' } },
+        rm: { type: 'surface', x: 340, y: 800, params: { metal: 1, gloss: 1.6, rough: 0.25, fresnel: 1 } },
+        ball: { type: 'shape3d', x: 40, y: 990, params: { shape: 'sphere', width: 15, height: 15, depth: 15, z: 9, colour: [0.9, 0.97, 1] } },
+        bs: { type: 'volumesurface', x: 340, y: 990, params: { grid: 'picture' } },
+        bm: { type: 'surface', x: 340, y: 1180, params: { clear: 0.97, gloss: 2, rough: 0.08, fresnel: 1.2, refraction: 60, reach: 900 } },
+        d: { type: 'pattern3d', x: 40, y: 1370, params: { pattern: 'random', count: 2600, width: 170, height: 90, depth: 120, size: 1.1, colour: [1, 0.86, 0.62] } },
+        dn: { type: 'pointnoise', x: 340, y: 1370, params: { type: 'curl', amount: 60, scale: 420, speed: 0.15 } },
+        dl: { type: 'litpoints', x: 640, y: 1370, params: { size: 1, heap: 0, shadow: 0, blur: 34, sky: 0.35, shine: 0, strength: 4.2, rim: 0.6 } },
+        m: { type: 'blend', x: 940, y: 40, params: { mode: 'add' } },
+        o: { type: 'output', x: 1240, y: 40 },
+      },
+      wires: [w('a', 'audio', 'p', 'audio'), w('c', 'click', 'p', 'hit'), w('t', 'out', 'p', 'p:turn'), w('e', 'out', 'p', 'around'), w('p', 'camera', 'rs', 'camera'), w('ring', 'out', 'rs', 'volume'), w('rs', 'surface', 'rm', 'surface'), w('rm', 'surface', 'p', 'surface'), w('p', 'camera', 'bs', 'camera'), w('ball', 'out', 'bs', 'volume'), w('bs', 'surface', 'bm', 'surface'), w('bm', 'surface', 'p', 'surface2'), w('d', 'out', 'dn', 'points'), w('dn', 'out', 'dl', 'points'), w('p', 'camera', 'dl', 'camera'), w('p', 'out', 'm', 'a'), w('dl', 'out', 'm', 'b'), w('m', 'out', 'o', 'source')],
+    },
+  },
+  balloons: {
+    title: 'Letters as foil balloons: pull at them',
+    ledger: { technique: 'foil balloon letters', ground: 'red', composition: 'centred', motion: 'spring', input: 'drag' },
+    // The Balloon blows up any mask: type another word in the Text, or wire in a Shape. In Play (M) take hold of a letter and pull;
+    // it goes back to its place. The slow wave on "pressure" makes them breathe.
+    graph: {
+      format: 2,
+      nodes: {
+        t: { type: 'text', params: { text: '2027', size: 62, weight: 900, font: 'Arial Black, Arial, sans-serif' } }, l: { type: 'lfo', params: { speed: 0.12 } },
+        p: { type: 'balloon', params: { colour: [1, 0.68, 0.2], wallcolour: [0.36, 0.03, 0.08] } }, o: { type: 'output' },
+      },
+      wires: [w('t', 'out', 'p', 'shape'), { ...w('l', 'out', 'p', 'p:pressure'), range: [3, 5.5] }, w('p', 'out', 'o', 'source')],
+    },
+  },
+  ballpit: {
+    title: 'Letters full of balls: they bump into each other',
+    ledger: { technique: 'balls that collide', ground: 'lime', composition: 'centred', motion: 'slosh', input: 'none' },
+    // Point Relax keeps every ball out of the others and inside the letters (the distance of the Text is wired into it), so the
+    // letters are glasses with balls in them. The slow wave on the Point Force tips the gravity to the left and to the right.
+    // Try "distance" on the Point Relax together with "size" on the Pattern 3D, and type another word.
+    graph: {
+      format: 2, ground: '#ddff75',
+      nodes: {
+        t: { type: 'text', params: { text: 'LIVE', size: 62, weight: 900, font: 'Arial Black, Arial, sans-serif' } }, d: { type: 'monosdf', params: { grid: 'full' } },
+        s: { type: 'pattern3d', params: { pattern: 'random', count: 1500, x: 50, y: 50, width: 170, height: 60, depth: 0, size: 5, colour: [0.098, 0.11, 0.129] } },
+        b: { type: 'pointsbegin', block: 'e', params: { number: 'as source', life: 0, stagger: 0 } }, l: { type: 'lfo', params: { speed: 0.1 } },
+        f: { type: 'pointforce', params: { x: 0, y: 700 } }, h: { type: 'pointrelax', params: { distance: 10, keep: 'inside', rounds: '2' } },
+        e: { type: 'pointsend', params: { fade: 0, drag: 0.6, substeps: 4 } }, r: { type: 'renderpoints', params: { shape: 'disc' } }, o: { type: 'output' },
+      },
+      wires: [w('t', 'out', 'd', 'source'), w('s', 'out', 'b', 'source'), w('b', 'out', 'f', 'points'), { ...w('l', 'out', 'f', 'p:x'), range: [-900, 900] }, w('f', 'out', 'h', 'points'), w('d', 'out', 'h', 'distance'),
+        w('h', 'out', 'e', 'points'), w('e', 'out', 'r', 'points'), w('r', 'out', 'o', 'source')],
+    },
+  },
+  circlepack: {
+    title: 'Letters packed with circles that just touch',
+    ledger: { technique: 'circle packing', ground: 'lime', composition: 'centred', motion: 'still', input: 'none' },
+    // A Scatter throws points into the letters; Circle Packing lays a circle at every point, in the order of their numbers,
+    // as large as it can be between the edge of the letters and the circles laid before. The first ones are large, the
+    // later ones fill the room between them. Try "largest", "smallest" and "gap", the seed of the Scatter, or another word.
+    graph: {
+      format: 2, ground: '#ddff75',
+      nodes: {
+        t: { type: 'text', params: { text: 'PACK', size: 50, weight: 900, font: 'Arial Black, Arial, sans-serif' } }, d: { type: 'monosdf', params: { grid: 'full' } },
+        s: { type: 'scatter', params: { count: 8000, size: 2, colour: [0.098, 0.11, 0.129] } },
+        p: { type: 'circlepack', params: { largest: 40, smallest: 2, gap: 2 } },
+        r: { type: 'renderpoints', params: { shape: 'disc', blend: 'over', soft: 0.05, grid: 'picture' } }, o: { type: 'output' },
+      },
+      wires: [w('t', 'out', 'd', 'source'), w('t', 'out', 's', 'mask'), w('s', 'out', 'p', 'points'), w('d', 'out', 'p', 'distance'), w('p', 'out', 'r', 'points'), w('r', 'out', 'o', 'source')],
+    },
+  },
+  rainwindow: {
+    title: 'Rain on a window: drops run, the glass mists over',
+    ledger: { technique: 'wet glass', ground: 'photo', composition: 'full', motion: 'rain', input: 'pointer' },
+    // Wet Glass remembers the water on the glass: drops land, the large ones run down and leave a trail, and the dry glass
+    // mists over. Behind the glass a heron (a CC0 photo, see photos/SOURCES.md); every drop is a lens that shows it upside
+    // down. Move the pointer over the canvas to wipe the window; try "rain", "size", "stick" and "fog", or wire in your own photo.
+    graph: {
+      format: 2,
+      nodes: {
+        ph: { type: 'image', params: { src: 'photos/heron.webp' } },
+        pt: { type: 'pointer', params: {} }, g: { type: 'wetglass', params: {} }, o: { type: 'output' },
+      },
+      wires: [w('ph', 'out', 'g', 'source'), w('pt', 'glow', 'g', 'wipe'), w('g', 'out', 'o', 'source')],
+    },
+  },
+  hologram: {
+    title: 'A word in the air as a hologram',
+    ledger: { technique: 'hologram', ground: 'ink', composition: 'centred', motion: 'flicker', input: 'pointer' },
+    // Holo on "projection": the word becomes the light of a projector, with lines that run, colours a little apart, a
+    // glowing edge, flicker and now and then a band that slips. The pointer tilts it. Try "look" on "foil".
+    graph: {
+      format: 2, ground: '#0b1018',
+      nodes: {
+        t: { type: 'text', params: { text: 'HOLO', size: 46, weight: 900, font: 'Arial Black, Arial, sans-serif' } },
+        pt: { type: 'pointer', params: {} }, h: { type: 'holo', params: {} }, gl: { type: 'glow', params: {} }, o: { type: 'output' },
+      },
+      wires: [w('t', 'out', 'h', 'source'), { ...w('pt', 'x', 'h', 'p:tiltx'), range: [-1, 1] }, { ...w('pt', 'y', 'h', 'p:tilty'), range: [-1, 1] }, w('h', 'out', 'gl', 'source'), w('gl', 'out', 'o', 'source')],
+    },
+  },
+  foilcard: {
+    title: 'Foil letters that shine as the pointer moves over them',
+    ledger: { technique: 'foil', ground: 'ink', composition: 'centred', motion: 'tilt', input: 'pointer' },
+    // Holo on "foil": a rainbow over silver that moves as the letters tilt, and glitter that lights up at some angles. The
+    // pointer tilts them; a Noise as "height" is the relief pressed into the foil.
+    graph: {
+      format: 2, ground: '#0b1018',
+      nodes: {
+        t: { type: 'text', params: { text: 'FOIL', size: 50, weight: 900, font: 'Arial Black, Arial, sans-serif' } }, n: { type: 'noise', params: {} },
+        pt: { type: 'pointer', params: {} }, h: { type: 'holo', params: { look: 'foil' } }, o: { type: 'output' },
+      },
+      wires: [w('t', 'out', 'h', 'source'), w('n', 'out', 'h', 'height'),
+        { ...w('pt', 'x', 'h', 'p:tiltx'), range: [-1, 1] }, { ...w('pt', 'y', 'h', 'p:tilty'), range: [-1, 1] }, w('h', 'out', 'o', 'source')],
+    },
+  },
+  timeblock: {
+    title: 'A slit-scan in space: a block of moments, cut at a slant',
+    ledger: { technique: 'time volume', ground: 'ink', composition: 'centred', motion: 'orbit', input: 'none' },
+    // A word that swings over a gradient goes into a Time Volume with "threshold" and "bright" at 0: every moment is
+    // solid, so the last moments are one block, now in front. The cut in the tab Cut takes the front away at a slant:
+    // on its face every column of the picture is another moment, so the word is smeared through time. Turn "slant" and
+    // "spin" of the Time Volume, or drag "cut" to walk through the block.
+    graph: {
+      format: 2, ground: '#0b1018',
+      nodes: {
+        g: { type: 'gradient', params: { turn: 90 } },
+        t: { type: 'text', params: { text: 'SLIT', size: 34, weight: 900, font: 'Arial Black, Arial, sans-serif', colour: [0.05, 0.06, 0.1] } },
+        lx: { type: 'lfo', params: { speed: 0.5 } }, m: { type: 'transform' },
+        b: { type: 'blend', params: { mode: 'over' } },
+        tv: { type: 'timevolume', params: { depth: 120, threshold: 0, bright: 0, cut: 0.5, slant: 50, spin: 0, scale: 0.7, frames: '64', every: '2' } },
+        vs: { type: 'volumesurface', params: { grid: 'picture', steps: '128' } },
+        cam: { type: 'cameraview', params: { distance: 260, tilt: -15 }, drives: { turn: { source: 'time', shape: 'expression', expr: '30 * sin(t * 0.3) - 25' } } },
+        l: { type: 'lightsrc', params: { x: 30, y: -10, height: 90, radius: 160, intensity: 1.3, softness: 0.6 } },
+        sh: { type: 'shade', params: { edges: 'smooth', tone: 'film', matte: 1 } }, o: { type: 'output' },
+      },
+      wires: [{ ...w('lx', 'out', 'm', 'p:x'), range: [-25, 25] }, w('t', 'out', 'm', 'source'), w('g', 'out', 'b', 'a'), w('m', 'out', 'b', 'b'), w('b', 'out', 'tv', 'source'), w('tv', 'out', 'vs', 'volume'),
+        w('cam', 'out', 'vs', 'camera'), w('vs', 'surface', 'sh', 'surface'), w('tv', 'out', 'sh', 'world'), w('l', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    },
+  },
+  timesculpture: {
+    title: 'A moving dot as a sculpture of its way through time',
+    ledger: { technique: 'time volume', ground: 'ink', composition: 'centred', motion: 'orbit', input: 'none' },
+    // A dot that swings across the canvas goes into a Time Volume: the last moments stacked into a block, now in front.
+    // The Volume Surface shows where the dot was, as one solid tube; the Camera turns around it.
+    // Try "depth" and "threshold" on the Time Volume, or wire a Text or a film into it.
+    graph: {
+      format: 2, ground: '#0b1018',
+      nodes: {
+        t: { type: 'shape', params: { shape: 'circle', width: 14, height: 14 } }, lx: { type: 'lfo', params: { speed: 0.4 } }, ly: { type: 'lfo', params: { speed: 0.65 } },
+        tv: { type: 'timevolume', params: { depth: 160, frames: '64', every: '2' } },
+        vs: { type: 'volumesurface', params: { grid: 'picture', steps: '128' } },
+        cam: { type: 'cameraview', params: { distance: 260, tilt: -10 }, drives: { turn: { source: 'time', shape: 'expression', expr: '35 * sin(t * 0.25) - 30' } } },
+        l: { type: 'lightsrc', params: { x: 30, y: -10, height: 80, radius: 140, intensity: 1.4, softness: 0.5 } },
+        sh: { type: 'shade', params: { edges: 'smooth', tone: 'film' } }, o: { type: 'output' },
+      },
+      wires: [{ ...w('lx', 'out', 't', 'p:x'), range: [22, 78] }, { ...w('ly', 'out', 't', 'p:y'), range: [25, 75] }, w('t', 'out', 'tv', 'source'), w('tv', 'out', 'vs', 'volume'), w('cam', 'out', 'vs', 'camera'), w('vs', 'surface', 'sh', 'surface'), w('tv', 'out', 'sh', 'world'), w('l', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    },
+  },
+  roundballoon: {
+    title: 'A round balloon that the wind plays with',
+    ledger: { technique: 'balloon in the wind', ground: 'colour', composition: 'centred', motion: 'sway', input: 'none' },
+    // A circle with a small triangle below it: "round" on 1 and "thick" on the radius of the circle make a ball of it.
+    graph: {
+      format: 2,
+      nodes: {
+        c: { type: 'shape', params: { shape: 'circle', width: 56, height: 56, y: 45 } }, k: { type: 'shape', params: { shape: 'polygon', points: 3, width: 9, height: 9, y: 75 } }, m: { type: 'math', params: { op: 'max' } },
+        p: { type: 'balloon', params: { finish: 'rubber', colour: [0.9, 0.06, 0.08], wallcolour: [0.5, 0.62, 0.72], round: 1, thick: 28, pressure: 5, stiff: 0.25, stay: 10, wind: 2.6, calm: 1.5, grab: 120, pieces: 'pass' } }, o: { type: 'output' },
+      },
+      wires: [w('c', 'out', 'm', 'a'), w('k', 'out', 'm', 'b'), w('m', 'out', 'p', 'shape'), w('p', 'out', 'o', 'source')],
+    },
+  },
+  posterwall: {
+    title: 'Poster wall: pull a poster off, and the next one hangs there',
+    ledger: { technique: 'cloth posters', ground: 'grey', composition: 'grid', motion: 'tear', input: 'drag' },
+    // Everything that hangs there is an ordinary graph: two colours and a Text, or Stripes that move. In Play (M) take hold of the
+    // poster and pull. Pull hard and its pins let go: it falls, and "hangs" of the Cloth makes the Counter go on, which picks the
+    // next one in the Switch. The prints stand still, so that you see the cloth move.
+    graph: {
+      format: 2,
+      nodes: {
+        n: { type: 'counter', params: { mode: 'level', max: 2 } },
+        ink: { type: 'colour', params: { colour: [0.03, 0.03, 0.035] } }, lime: { type: 'colour', params: { colour: [0.72, 0.95, 0.1] } }, red: { type: 'colour', params: { colour: [0.95, 0.2, 0.1] } }, white: { type: 'colour', params: { colour: [0.92, 0.91, 0.87] } }, blue: { type: 'colour', params: { colour: [0.1, 0.2, 0.9] } },
+        ta: { type: 'text', params: { text: 'PULL\nME\nOFF', size: 23, weight: 900, leading: 0.86, font: 'Arial Black, Arial, sans-serif' } }, tb: { type: 'text', params: { text: 'loud\nloud\nloud', size: 26, weight: 700, leading: 0.9, font: 'Arial, sans-serif', tracking: -0.05 } }, tc: { type: 'text', params: { text: '&', size: 92, weight: 700, font: 'Georgia, serif', y: 46 } },
+        w: { type: 'stripes', params: { type: 'waves', period: 46, width: 0.5, turn: 90, bend: 0.5, length: 6, speed: 0 } },
+        a: { type: 'mix' }, bg: { type: 'mix' }, b: { type: 'mix' }, c: { type: 'mix' }, pick: { type: 'switch' },
+        p: { type: 'cloth', params: { size: 84, wind: 1.75, gusts: 0.6, breaks: 0.05 } }, o: { type: 'output' },
+      },
+      wires: [w('p', 'hangs', 'n', 'event'), w('n', 'out', 'pick', 'p:pick'),
+        w('lime', 'out', 'a', 'a'), w('ink', 'out', 'a', 'b'), w('ta', 'out', 'a', 'by'), w('red', 'out', 'bg', 'a'), w('white', 'out', 'bg', 'b'), w('w', 'out', 'bg', 'by'), w('bg', 'out', 'b', 'a'), w('ink', 'out', 'b', 'b'), w('tb', 'out', 'b', 'by'), w('white', 'out', 'c', 'a'), w('blue', 'out', 'c', 'b'), w('tc', 'out', 'c', 'by'),
+        w('a', 'out', 'pick', 'a'), w('b', 'out', 'pick', 'b'), w('c', 'out', 'pick', 'c'), w('pick', 'out', 'p', 'picture'), w('p', 'out', 'o', 'source')],
+    },
+  },
+  hair: {
+    title: 'Hair that swings, and the mouse combs it',
+    ledger: { technique: 'hair strands', ground: 'ink', composition: 'centred', motion: 'sway', input: 'pointer' },
+    // Every point of the sphere is a lock of hair (the recipe Hair). An LFO moves the points and the ball together, and the hair
+    // swings after them. Switch on Play (M) and move over it: the mouse combs. Try the presets: fur, wool, under water.
+    graph: {
+      format: 2,
+      nodes: {
+        l: { type: 'lfo', params: { speed: 0.12 } }, m: { type: 'pointer' },
+        d: { type: 'pattern', params: { pattern: 'sphere', count: 12000, width: 24, height: 42, depth: 42, y: 38, colour: [0.72, 0.36, 0.16] }, ports: ['x'] },
+        b: { type: 'shape3d', params: { shape: 'sphere', width: 42, height: 42, depth: 42, y: 38, colour: [0.1, 0.05, 0.03] }, ports: ['x'] },
+        h: { type: 'hair', params: { length: 300, stiff: 0.08, messy: 0.15, hairs: '8', points: '32', gravity: 1.1, wind: 0.15 } }, o: { type: 'output' },
+      },
+      wires: [{ ...w('l', 'out', 'd', 'p:x'), range: [45, 55] }, { ...w('l', 'out', 'b', 'p:x'), range: [45, 55] }, w('d', 'out', 'h', 'points'), w('b', 'out', 'h', 'volume'), w('m', 'motion', 'h', 'push'), w('h', 'out', 'o', 'source')],
+    },
+  },
+  empty: {
+    title: 'Empty',
+    graph: { format: 2, ground: '#ece2eb', nodes: { n1: { type: 'output', x: 520, y: 120 } }, wires: [] },
+  },
+};
+
+// What needs other examples (any group): run once all are in.
+export function after(EXAMPLES) {
+EXAMPLES.planes.comps = [{ id: 't1', name: 'Tile', graph: {
+  format: 2,
+  nodes: {
+    in: { type: 'subin', x: 40, y: 60, ports: [], knobs: [{ name: 'seed', v: 0, min: 0, max: 99, step: 1 }, { name: 'scale', v: 60, min: 8, max: 300 }, { name: 'turn', v: 0, min: -180, max: 180 }], refs: [{ name: 'pattern', node: 'pa', param: 'type' }, { name: 'ink', node: 'a', param: 'colour' }, { name: 'ground', node: 'b', param: 'colour' }] },
+    pa: { type: 'stripes', x: 340, y: 60, params: { type: 'truchet' } },
+    b: { type: 'colour', x: 340, y: 300, params: { colour: [0.05, 0.055, 0.08] } }, a: { type: 'colour', x: 340, y: 460, params: { colour: [0.87, 1, 0.46] } },
+    m: { type: 'mix', x: 640, y: 160 }, o: { type: 'output', x: 940, y: 160 },
+  },
+  wires: [w('in', 'seed', 'pa', 'p:seed'), w('in', 'scale', 'pa', 'p:period'), w('in', 'turn', 'pa', 'p:turn'), w('b', 'out', 'm', 'a'), w('a', 'out', 'm', 'b'), w('pa', 'out', 'm', 'by'), w('m', 'out', 'o', 'source')],
+} }];
+{
+  const hex = (h) => [1, 3, 5].map((i) => +(parseInt(h.slice(i, i + 2), 16) / 255).toFixed(4));
+  const INK = hex('#08090B'), PALE = hex('#ECE2EB'), LILA = hex('#BD91D2'), BLUE = hex('#8DAEE1'), LIME = hex('#DDFF75'), SAGE = hex('#A7CABB'), PAPER = hex('#D9D5D3');
+  const tile = { format: 2, nodes: {
+    in: { type: 'subin', x: 40, y: 60, ports: [], knobs: [{ name: 'seed', v: 0, min: 0, max: 99, step: 1 }, { name: 'line', v: 0.06, min: 0, max: 1 }, { name: 'period', v: 20, min: 6, max: 120 }, { name: 'turn', v: 0, min: -180, max: 180 }, { name: 'show', v: 1, min: 0, max: 1 }], refs: [{ name: 'lines', node: 'li', param: 'type' }, { name: 'light', node: 'ra', param: 'low' }, { name: 'deep', node: 'ra', param: 'high' }, { name: 'ink', node: 'ik', param: 'colour' }] },
+    no: { type: 'noise', version: 2, x: 340, y: 60, params: { basis: 'simplex', scale: 520, detail: 0.1, speed: 0.06, contrast: 1.5 } },
+    ra: { type: 'rampgen', x: 640, y: 60, params: { interpolation: 'smooth', low: PALE, high: LILA } },
+    li: { type: 'stripes', x: 340, y: 300, params: { type: 'waves', bend: 1.4, length: 14, edge: 1, speed: 0.05 } },
+    ik: { type: 'colour', x: 340, y: 500, params: { colour: INK } }, sh: { type: 'math', x: 640, y: 300, params: { op: 'multiply' } },
+    m: { type: 'mix', x: 940, y: 160 }, o: { type: 'output', x: 1240, y: 160 },
+  }, wires: [w('in', 'seed', 'no', 'p:seed'), w('no', 'out', 'ra', 'source'), w('in', 'line', 'li', 'p:width'), w('in', 'period', 'li', 'p:period'), w('in', 'turn', 'li', 'p:turn'), w('in', 'seed', 'li', 'p:seed'), w('li', 'out', 'sh', 'a'), w('in', 'show', 'sh', 'b'), w('ra', 'out', 'm', 'a'), w('ik', 'out', 'm', 'b'), w('sh', 'out', 'm', 'by'), w('m', 'out', 'o', 'source')] };
+  const col = (a, b) => `    column\n      plane ${a}\n      plane ${b}\n`;
+  const main = { format: 2, duration: 30, nodes: {
+    la: { type: 'layout', title: 'Space', x: 40, y: 60, params: { rows: 'row\n  words 640px\n  row 1\n' + col(2, 1) + col(1, 1.6) + col(1.4, 1) + col(1, 2.4) + col(1.8, 1), gap: 0.9, pad: 5, speed: 0.07, push: 2.6, reach: 30, uneven: 0.3, swell: 0.22, pace: 0.05 } },
+    po: { type: 'pointer', x: -260, y: 60, params: {} },
+    pl: { type: 'comp', x: 40, y: 640, params: { comp: 'Plane', in: 'plane' }, vary: {
+      v_seed: { how: 'random', from: 0, to: 99, seed: 1 }, v_turn: { how: 'random', list: [0, 90, 0, 45], seed: 4 }, v_lines: { how: 'random', list: ['waves', 'stripes'], seed: 2 },
+      v_light: { how: 'random', list: [PALE, LIME, PALE, BLUE, SAGE], seed: 3 }, v_deep: { how: 'random', list: [LILA, BLUE, SAGE, LILA, INK], seed: 7 },
+      v_line: { how: 'size', from: 0.05, to: 0.2 }, v_period: { how: 'size', from: 11, to: 34 }, v_show: { how: 'age', list: [0, 0.9, 0.9, 0.9, 0] } } },
+    cl: { type: 'noise', version: 2, x: 40, y: 900, params: { basis: 'simplex', scale: 620, detail: 0.15, speed: 0.05, contrast: 1.3 } },
+    gr: { type: 'rampgen', x: 340, y: 900, params: { interpolation: 'smooth', low: PAPER, high: PALE } },
+    wa: { type: 'rampgen', x: 340, y: 1100, params: { stops: '3', interpolation: 'smooth', low: LILA, at1: 0.5, colour1: BLUE, high: LIME } },
+    ba: { type: 'mix', x: 640, y: 900 },
+    fl: { type: 'stripes', x: 340, y: 60, params: { type: 'stripes', period: 12, turn: 90, edge: 1 } },
+    ik: { type: 'colour', x: 340, y: 300, params: { colour: INK } }, li: { type: 'mix', x: 940, y: 700 }, bl: { type: 'blend', x: 1240, y: 500 },
+    te: { type: 'text', x: 940, y: 60, params: { text: 'Live visuals\nin your browser.', in: 'words', x: 3, y: 50, align: 'left', fit: 'width', width: 88, font: 'Arial, sans-serif', weight: 700, leading: 0.95, tracking: -0.055, colour: INK, letters: 'never' } },
+    br: { type: 'text', x: 940, y: 300, params: { text: 'bbops.live', x: 2.8, y: 7, align: 'left', size: 2.6, font: 'Arial, sans-serif', weight: 700, tracking: -0.03, colour: INK, letters: 'never' } },
+    b2: { type: 'mix', x: 1540, y: 400 }, b3: { type: 'mix', x: 1840, y: 300 }, ou: { type: 'output', x: 2140, y: 300 },
+  }, wires: [{ ...w('po', 'x', 'la', 'p:pushx'), range: [0, 100] }, { ...w('po', 'y', 'la', 'p:pushy'), range: [0, 100] }, w('cl', 'out', 'gr', 'source'), w('cl', 'out', 'wa', 'source'), w('gr', 'out', 'ba', 'a'), w('wa', 'out', 'ba', 'b'), { ...w('la', 'field', 'ba', 'by'), range: [0.05, 0.85] },
+    { ...w('la', 'field', 'fl', 'p:width'), range: [0.07, 0.17] }, w('ba', 'out', 'li', 'a'), w('ik', 'out', 'li', 'b'), w('fl', 'out', 'li', 'by'), w('li', 'out', 'bl', 'a'), w('pl', 'out', 'bl', 'b'), w('bl', 'out', 'b2', 'a'), w('ik', 'out', 'b2', 'b'), w('te', 'out', 'b2', 'by'), w('b2', 'out', 'b3', 'a'), w('ik', 'out', 'b3', 'b'), w('br', 'out', 'b3', 'by'), w('b3', 'out', 'ou', 'source')] };
+  EXAMPLES.space.graph = main; EXAMPLES.space.comps = [{ id: 'p1', name: 'Plane', graph: tile }];
+}
+{
+  const hex = (h) => [1, 3, 5].map((i) => +(parseInt(h.slice(i, i + 2), 16) / 255).toFixed(4));
+  const INK = hex('#08090B'), PALE = hex('#ECE2EB'), LILA = hex('#BD91D2'), BLUE = hex('#8DAEE1'), LIME = hex('#DDFF75'), SAGE = hex('#A7CABB'), RED = hex('#FF5C33');
+  const T = { font: 'Arial, sans-serif', weight: 700, tracking: -0.04, leading: 0.95, colour: INK };
+  const card = { format: 2, nodes: {
+    in: { type: 'subin', x: 0, y: 0, ports: [], knobs: [{ name: 'size', v: 50, min: 0, max: 100 }, { name: 'turn', v: 0, min: -180, max: 180 }], refs: [{ name: 'paper', node: 'bg', param: 'colour' }, { name: 'accent', node: 'ac', param: 'colour' }, { name: 'title', node: 'ti', param: 'text' }, { name: 'nr', node: 'nr', param: 'text' }, { name: 'form', node: 'sh', param: 'shape' }] },
+    la: { type: 'layout', x: 0, y: 200, params: { rows: 'column\n  head 0.5\n  art 2\n  title 1.1', gap: 3, pad: 8, tall: '' } },
+    bg: { type: 'colour', x: 0, y: 400, params: { colour: PALE } }, ac: { type: 'colour', x: 0, y: 550, params: { colour: RED } }, ik: { type: 'colour', x: 0, y: 700, params: { colour: INK } },
+    sh: { type: 'shape', x: 300, y: 200, params: { shape: 'circle', in: 'art', width: 80, height: 80 } },
+    ti: { type: 'text', x: 300, y: 400, params: { ...T, text: 'Field notes', in: 'title', fit: 'box', width: 100, height: 100, align: 'left', x: 0, y: 50 } },
+    nr: { type: 'text', x: 300, y: 600, params: { ...T, text: '01', in: 'head', fit: 'box', width: 100, height: 90, align: 'left', x: 0, y: 50 } },
+    m1: { type: 'mix', x: 600, y: 200 }, m2: { type: 'mix', x: 900, y: 200 }, m3: { type: 'mix', x: 1200, y: 200 }, o: { type: 'output', x: 1500, y: 200 },
+  }, wires: [w('in', 'size', 'sh', 'p:width'), w('in', 'size', 'sh', 'p:height'), w('in', 'turn', 'sh', 'p:turn'), w('bg', 'out', 'm1', 'a'), w('ac', 'out', 'm1', 'b'), w('sh', 'out', 'm1', 'by'), w('m1', 'out', 'm2', 'a'), w('ik', 'out', 'm2', 'b'), w('ti', 'out', 'm2', 'by'), w('m2', 'out', 'm3', 'a'), w('ik', 'out', 'm3', 'b'), w('nr', 'out', 'm3', 'by'), w('m3', 'out', 'o', 'source')] };
+  const main = { format: 2, duration: 20, nodes: {
+    la: { type: 'layout', x: 0, y: 0, params: { rows: 'grid 4\n' + '  card\n'.repeat(12).trimEnd(), gap: 1.4, pad: 1.4, speed: 0.15, push: 1.6, pushx: 40, pushy: 45, reach: 35, uneven: 0.25 } },
+    c: { type: 'comp', x: 0, y: 300, params: { comp: 'Card', in: 'card' }, vary: {
+      v_paper: { how: 'random', list: [PALE, LIME, BLUE, SAGE, LILA], seed: 1 }, v_accent: { how: 'random', list: [RED, INK, hex('#3B5BFF'), hex('#FFFFFF')], seed: 2 },
+      v_title: { how: 'order', list: ['Field notes', 'Slow light', 'Open studio', 'Soft machine', 'Night shift', 'Loose ends', 'Paper trail'] }, v_nr: { how: 'order', list: Array.from({ length: 24 }, (_, i) => String(i + 1).padStart(2, '0')) },
+      v_form: { how: 'random', list: ['circle', 'box'], seed: 4 }, v_size: { how: 'size', from: 35, to: 100 }, v_turn: { how: 'random', list: [0, 45, 20], seed: 6 } } },
+    o: { type: 'output', x: 300, y: 300 } }, wires: [w('c', 'out', 'o', 'source')] };
+  EXAMPLES.cards.graph = main; EXAMPLES.cards.comps = [{ id: 'p1', name: 'Card', graph: card }];
+}
+{
+  const hex = (h) => [1, 3, 5].map((i) => +(parseInt(h.slice(i, i + 2), 16) / 255).toFixed(4));
+  const LIST = [['gold', 'Gold ring'], ['ember', 'Ember sky'], ['hair', 'Hair day'], ['marble', 'Marble'], ['caustics', 'Three glasses'], ['liquid', 'Loud water'], ['onelight', 'One light'], ['stonerelief', 'Soft stone'], ['watersky', 'Still pool'], ['sandgold', 'Gold sand']];
+  const T = { font: 'Arial, sans-serif', weight: 700, tracking: -0.045, leading: 0.92 };
+  const poster = { format: 2, nodes: {
+    in: { type: 'subin', x: 0, y: 0, ports: [], knobs: [], refs: [{ name: 'photo', node: 'ph', param: 'src' }, { name: 'title', node: 'ti', param: 'text' }, { name: 'paper', node: 'bg', param: 'colour' }] },
+    la: { type: 'layout', x: 0, y: 160, params: { rows: 'column\n  photo 3.4\n  title 1', gap: 0, pad: 0 } },
+    ph: { type: 'image', x: 0, y: 420, params: { src: 'photos/gold.webp', in: 'photo' } },
+    bg: { type: 'colour', x: 0, y: 640, params: { colour: hex('#ECE2EB') } }, ik: { type: 'colour', x: 0, y: 780, params: { colour: hex('#08090B') } },
+    ti: { type: 'text', x: 300, y: 640, params: { ...T, text: 'Gold ring', in: 'title', fit: 'box', width: 88, height: 74, align: 'left', x: 6, y: 50 } },
+    m1: { type: 'blend', x: 600, y: 420 }, m2: { type: 'mix', x: 900, y: 420 }, o: { type: 'output', x: 1200, y: 420 },
+  }, wires: [w('bg', 'out', 'm1', 'a'), w('ph', 'out', 'm1', 'b'), w('m1', 'out', 'm2', 'a'), w('ik', 'out', 'm2', 'b'), w('ti', 'out', 'm2', 'by'), w('m2', 'out', 'o', 'source')] };
+  const main = { format: 2, duration: 20, nodes: {
+    po: { type: 'pointer', x: -260, y: 0, params: {} },
+    la: { type: 'layout', x: 0, y: 0, params: { rows: 'row\n' + ['1', '1.4', '1', '1.2', '1.6'].map((n) => `  column ${n}\n    poster ${n === '1.4' ? 1.5 : 1}\n    poster ${n === '1' ? 1.4 : 1}`).join('\n'), gap: 1, pad: 1, speed: 0.12, push: 1.8, reach: 34, uneven: 0.2 } },
+    c: { type: 'comp', x: 0, y: 320, params: { comp: 'Poster', in: 'poster' }, vary: {
+      v_photo: { how: 'order', list: LIST.map(([f]) => `photos/${f}.webp`) }, v_title: { how: 'order', list: LIST.map(([, t]) => t) },
+      v_paper: { how: 'random', list: ['#ECE2EB', '#DDFF75', '#8DAEE1', '#A7CABB', '#BD91D2'].map(hex), seed: 3 } } },
+    o: { type: 'output', x: 300, y: 320 } },
+  wires: [{ ...w('po', 'x', 'la', 'p:pushx'), range: [0, 100] }, { ...w('po', 'y', 'la', 'p:pushy'), range: [0, 100] }, w('c', 'out', 'o', 'source')] };
+  EXAMPLES.posters.graph = main; EXAMPLES.posters.comps = [{ id: 'p1', name: 'Poster', graph: poster }];
+}
+}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A word in the air as a hologram · bbops live library</title>
+<meta name="description" content="A word in the air as a hologram: an example made in bbops live, with Text, Pointer, Holo, Glow.">
+<link rel="canonical" href="https://bbops.live/library/example-hologram.html">
+<link rel="alternate" type="text/markdown" href="example-hologram.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A word in the air as a hologram">
+<meta property="og:description" content="A word in the air as a hologram: an example made in bbops live, with Text, Pointer, Holo, Glow.">
+<meta property="og:url" content="https://bbops.live/library/example-hologram.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-hologram.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-stylize.html">Stylize</a>, <a href="topic-light.html">Light</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>A word in the air as a hologram</h1>
+<p class="lead">A word in the air as a hologram. A demo of 4 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-hologram.json">
+  <img src="pics/example-hologram.webp" alt="A word in the air as a hologram" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fhologram">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Text</b> Type your own word: it hangs in the air as light.</li><li><b>Holo</b> Lines is how many scan lines run through it; flicker and glitch how unsteady it is.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -44 952 332" style="width:max(100%, 590px)" role="img" aria-label="The graph: 5 nodes"><g class="wires"><path data-a="t" data-b="h" d="M212 60C252 60 242 215 282 215" stroke="#B8BEC9"/><path data-a="pt" data-b="h" d="M212 205C252 205 242 215 282 215" stroke="#8FE08A"/><path data-a="pt" data-b="h" d="M212 205C252 205 242 215 282 215" stroke="#8FE08A"/><path data-a="h" data-b="gl" d="M454 215C494 215 484 215 524 215" stroke="#F08AD2"/><path data-a="gl" data-b="o" d="M696 215C736 215 726 248 766 248" stroke="#F08AD2"/></g><a href="text.html"><g class="gn" data-id="t" transform="translate(40 40)"><title>Text: Real text on the canvas: drawn by the browser, so sharp at every size.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Text</text></g></a><a href="pointer.html"><g class="gn" data-id="pt" transform="translate(40 185)"><title>Pointer: The mouse or a finger as numbers.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Pointer</text></g></a><a href="holo.html"><g class="gn" data-id="h" transform="translate(282 195)"><title>Holo: Makes a picture a hologram.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Holo</text></g></a><a href="glow.html"><g class="gn" data-id="gl" transform="translate(524 195)"><title>Glow: The glow around bright parts, as a lamp or a screen has it: everything brighter than &quot;threshold&quot; shines out over…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Glow</text></g></a><g class="gn" data-id="o" transform="translate(766 228)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 -24)"><path class="stem" d="M28 50 L28 64"/><rect width="200" height="50" rx="3"/><text x="10" y="22">Type your own word: it hangs</text><text x="10" y="39">in the air as light.</text></g><g class="note" transform="translate(268 114)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Lines is how many scan lines</text><text x="10" y="39">run through it; flicker and</text><text x="10" y="56">glitch how unsteady it is.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="text.html">Text</a><span>Real text on the canvas: drawn by the browser, so sharp at every size.</span></li><li><a href="pointer.html">Pointer</a><span>The mouse or a finger as numbers.</span></li><li><a href="holo.html">Holo</a><span>Makes a picture a hologram.</span></li><li><a href="glow.html">Glow</a><span>The glow around bright parts, as a lamp or a screen has it: everything brighter than &quot;threshold&quot; shines out over &quot;radius&quot;.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-hologram.json">graphs/example-hologram.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-hologram.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

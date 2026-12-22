@@ -67,6 +67,101 @@ export const PRESETS = {
     { name: 'Snake', help: 'one after another, in a long row', params: { apart: 1, patience: 1, speed: 10 } },
     { name: 'Shuffle', help: 'by chance, each its own way around the others', params: { order: 'random', apart: 0.5, patience: 0 } },
   ],
+  litpoints: [
+    { name: 'Sand', help: 'dry grains in heaps, low light from the side', params: { heap: 0.6, low: 20, shine: 0.1, sky: 0.15 } },
+    { name: 'Dust', help: 'fine and soft, with a lot out of focus', params: { size: 0.6, heap: 0.2, shadow: 0.6, blur: 45, sky: 0.4, shine: 0, low: 35 } },
+    { name: 'Beads', help: 'loose shining balls', params: { size: 2.4, heap: 0, shine: 2, low: 45, sky: 0.45, blur: 8 } },
+    { name: 'Gold', help: 'grains of metal in warm light', params: { size: 1.3, heap: 0.3, metal: 1, shine: 2, sky: 0.7, strength: 6, rim: 1.2, low: 30 } },
+  ],
+  goop: [
+    { name: 'Soft plastic', help: 'glossy balls in the colours of the points', params: {} },
+    { name: 'Lava', help: 'melts far, slow and thick', params: { smooth: 24, size: 1.2 } },
+    { name: 'Chrome drops', help: 'liquid metal that mirrors the studio', params: { material: 'chrome', color: 'none', smooth: 14 } },
+    { name: 'Clay', help: 'matte, as modelled by hand', params: { material: 'clay', smooth: 6, fill: 0.8 } },
+  ],
+  studiolook: [
+    { name: 'Soft box', help: 'one soft lamp, gentle shadows', params: {} },
+    { name: 'High key', help: 'bright and flat, hardly a shadow', params: { strength: 2.8, softness: 0.6, fill: 1, occlusion: 0.6 } },
+    { name: 'Low key', help: 'dark, with one hard lamp', params: { strength: 3.2, softness: 0.08, fill: 0.08, occlusion: 1.6, bounce: 0.3 } },
+    { name: 'Product', help: 'for chrome and glass: strips of light to mirror', params: { studio: 'two strips', mirror: 2, strength: 1.8, fill: 0.5 } },
+  ],
+  weathering: [
+    { name: 'Rust streaks', help: 'rust under the edges that runs down far', params: { from: 'edges', length: 420, speed: 120, amount: 0.3, spots: 14, soft: 4 } },
+    { name: 'Old iron', help: 'patches of rust that hardly run', params: { from: 'edges', length: 60, speed: 40, amount: 0.75, spots: 18, soft: 6 } },
+    { name: 'Washed down', help: 'from the top, in thin lines, as after years of rain', params: { from: 'top', length: 300, speed: 80, amount: 0.5, spots: 8, soft: 2 } },
+    { name: 'In the corners', help: 'rust that starts in the hollows and runs out a little', params: { from: 'hollows', length: 120, speed: 50, amount: 0.7, spots: 40, soft: 8 } },
+  ],
+  hair: [
+    { name: 'Fur', help: 'short and thick, it stands up', params: { length: 90, stiff: 0.45, messy: 0.35, thick: 0.9, hairs: '8', spread: 14, clump: 0.7, gravity: 0.4, shine: 0.4 } },
+    { name: 'Long hair', help: 'heavy and smooth, it hangs and swings', params: { length: 420, stiff: 0.06, messy: 0.1, wind: 0.3, thick: 0.8, hairs: '8', points: '32', spread: 12, clump: 0.5, gravity: 1.4, shine: 0.9 } },
+    { name: 'Wool', help: 'curled, dull and hardly moving', params: { length: 150, stiff: 0.5, messy: 1, wind: 0.15, thick: 1.3, hairs: '8', points: '32', spread: 18, clump: 0.2, shine: 0.1 } },
+    { name: 'Under water', help: 'light and slow, it drifts', params: { length: 380, stiff: 0.03, wind: 0.8, messy: 0.2, thick: 1.4, hairs: '2', points: '32', gravity: 0, calm: 5, shine: 0.7 } },
+  ],
+  hangingletters: [
+    { name: 'Still air', help: 'they hardly move', params: { wind: 0.1, calm: 1.5 } },
+    { name: 'Breeze', help: 'every letter swings a little, its own way', params: { wind: 0.5, calm: 1 } },
+    { name: 'Storm', help: 'thrown about', params: { wind: 2, calm: 0.4 } },
+    { name: 'Balloons', help: 'light on long cords', params: { length: 420, gravity: 0.3, wind: 0.3, calm: 3 } },
+  ],
+  brush: [
+    { name: 'Felt pen', help: 'an even line without hairs', params: { hairs: 0, dry: 0, swift: 0, tip: 0 } },
+    { name: 'Signature', help: 'thin where it is fast', params: { size: 14, hairs: 0.1, dry: 0, swift: 1.6, tip: 3, steady: 0.5 } },
+    { name: 'Chalk', help: 'dry, with a grain', params: { size: 34, hairs: 0.9, fine: 40, dry: 0.7, reach: 4, swift: 0.1, tip: 0 } },
+    { name: 'Wide brush', help: 'coarse hairs that run dry', params: { size: 120, hairs: 0.8, fine: 22, dry: 0.6, reach: 8 } },
+  ],
+  wetpaint: [
+    { name: 'Watercolour', help: 'creeps, dries with a dark edge', params: { wet: 0.7, spread: 0.45, edge: 0.5, dry: 6, thick: 0.05 } },
+    { name: 'Ink on wet paper', help: 'runs far in all directions', params: { wet: 1, spread: 0.85, edge: 0.25, dry: 10, thick: 0, rough: 0.7 } },
+    { name: 'Gouache', help: 'covers, with a mat edge', params: { wet: 0.4, spread: 0.12, edge: 0.3, dry: 4, thick: 0.6 } },
+    { name: 'Oil', help: 'stays where the brush left it, for a Light Cast', params: { wet: 0.4, spread: 0, edge: 0, dry: 20, thick: 0.95, rough: 0.3 } },
+    { name: 'Pale stain', help: 'dries and slowly goes', params: { wet: 0.9, spread: 0.6, edge: 0.6, dry: 3, fade: 12, thick: 0 } },
+  ],
+  growth: [
+    { name: 'Coral', help: 'walls that wind', params: { kind: 'coral', size: 0.6, speed: 0.7 } },
+    { name: 'Moss', help: 'spots that divide', params: { kind: 'moss', size: 0.35, speed: 0.8 } },
+    { name: 'Frost', help: 'ice flowers with six arms', params: { kind: 'frost', speed: 0.6 } },
+    { name: 'Veins', help: 'fine branches', params: { kind: 'veins', speed: 0.5 } },
+  ],
+  livingpaint: [
+    { name: 'Oil', help: 'thick paint in the light, with the hairs of the brush in it', params: { size: 90, count: 5, wet: 0.45, colours: 'four', spread: 0, dry: 14, fade: 0, thick: 0.95, grows: 'off' } },
+    { name: 'Watercolour', help: 'thin layers with a dark edge that pale again', params: { size: 70, count: 6, wet: 0.8, colours: 'four', spread: 0.45, dry: 5, fade: 25, thick: 0.05, grows: 'off' } },
+    { name: 'Ink', help: 'black ink that runs into the paper', params: { size: 34, count: 4, wet: 1, spread: 0.8, dry: 6, fade: 16, thick: 0, grows: 'off', colours: 'only the last' } },
+    { name: 'Growing', help: 'pale stains with branches that grow out of them', params: { size: 80, count: 3, wet: 0.9, colours: 'four', spread: 0.6, dry: 4, fade: 14, thick: 0, grows: 'veins', growing: 0.45 } },
+  ],
+  balloon: [
+    { name: 'Foil', help: 'letters as you hang them up at a party, with folds along the seam', params: {} },
+    { name: 'Full', help: 'blown up until it is round and tight, as a balloon in Vellum: hardly a fold left', params: { finish: 'rubber', stretch: 0.8, pressure: 6, round: 0.3, stiff: 0.2 } },
+    { name: 'Rubber', help: 'soft and rounded, without folds', params: { finish: 'rubber', round: 0.4, stretch: 0.65, pressure: 4, stiff: 0.25 } },
+    { name: 'Ball', help: 'for a round Shape of half the canvas high', params: { finish: 'rubber', round: 1, thick: 25, pressure: 5, stretch: 0.3, stiff: 0.2, pieces: 'pass' } },
+    { name: 'Letting go', help: 'light, and hardly held: it floats about', params: { stay: 3, wind: 2.6, calm: 1.5 } },
+  ],
+  cloth: [
+    { name: 'Poster', help: 'on four pins against a wall; pull at it and they let go', params: {} },
+    { name: 'Flag', help: 'held on the left, in a strong wind, with nothing behind it', params: { shape: 'wide 3:2', pins: 'left', size: 56, x: 45, wind: 4.5, way: 80, weight: 0.3, stiff: 0.12, wall: 'off', breaks: 0 } },
+    { name: 'Curtain', help: 'thin and heavy, along the whole top, moving a little', params: { shape: 'wide 3:2', pins: 'top', size: 95, wind: 2.7, way: 30, weight: 1, stiff: 0.05, shine: 0.5, breaks: 0 } },
+    { name: 'Banner', help: 'long and narrow, from two corners', params: { shape: 'banner 1:3', pins: 'top corners', size: 94, wind: 2.65, way: 25, weight: 1.4, stiff: 0.45 } },
+    { name: 'Over a shape', help: 'falls flat onto the shape in "volume" and lies over it', params: { shape: 'square', pins: 'none', size: 90, y: 20, wind: 0, weight: 1, stiff: 0.1, wall: 'off' } },
+  ],
+  shapecloner: [
+    { name: 'Bloom', help: 'rings of stars that open from the middle', params: { form: 'star', pattern: 'rings', count: 127, width: 90, height: 90, tempo: 2.2, overlap: 0.4, order: 'from the middle', turn: 90, grow: 1.15, ease: 'overshoot' } },
+    { name: 'Wave', help: 'a slanting wave over a field of boxes that get round', params: { form: 'box', pattern: 'grid', count: 180, size: 0.95, tempo: 2.5, overlap: 0.3, order: 'in a direction', direction: 25, turn: 90, grow: 0.45 } },
+    { name: 'Scatter', help: 'thrown over the canvas, each in its own time', params: { form: 'cross', pattern: 'random', count: 110, size: 0.7, tempo: 3, overlap: 0.25, order: 'random', turn: 180, grow: 1.6, ease: 'overshoot' } },
+    { name: 'Marquee', help: 'a row of lamps that light up one after another', params: { form: 'lamp', pattern: 'line', count: 21, size: 0.6, tempo: 1.6, overlap: 0.15, order: 'one by one', wave: 'back and again', turn: 0, grow: 1.8 } },
+    { name: 'Only the falloff', help: 'still until something comes near: wire in a Falloff', params: { form: 'star', pattern: 'hex', count: 150, wave: 'off', turn: 180, grow: 0.3 } },
+  ],
+  trackedlabels: [
+    { name: 'Security camera', help: 'thin lines with small words above them', params: {} },
+    { name: 'Blocks', help: 'filled blocks with large words in the middle', params: { boxes: 'filled', side: 'on the point', letters: 6 } },
+    { name: 'Only words', help: 'the words and nothing else', params: { boxes: 'off', side: 'on the point' } },
+    { name: 'Name tags', help: 'round boxes with words under them', params: { side: 'below its box', round: 0.4, line: 4, letters: 3.5 } },
+  ],
+  sandplate: [
+    { name: 'Powder', help: 'fine and dull, in wide soft ridges', params: { size: 0.6, heap: 0.75, shine: 0, wide: 2.2, mellow: 0.85 } },
+    { name: 'Wet sand', help: 'smooth ridges that shine', params: { size: 1, heap: 1, shine: 1.5, wide: 1.2 } },
+    { name: 'Beads', help: 'large loose balls that glitter', params: { size: 2.4, heap: 0, shine: 2, wide: 1.6 } },
+    { name: 'Against the light', help: 'lit from behind, with long shadows towards you', params: { light: -85, heap: 0.7, wide: 1.4, mellow: 0.2 } },
+    { name: 'Wild', help: 'thrown high, and slow to find its place', params: { throw: 2.4, settle: 0.45, wide: 1.8 } },
+  ],
 };
 
 // Small presets: places to start from for a node that is no large one. They are in the catalogue (catalogue.js) and so
@@ -78,6 +173,21 @@ export const SMALL = {
     { name: 'Kick', help: 'the bass drum and the bass', params: { low: 40, high: 150, attack: 0, release: 0.12 } },
     { name: 'Voice', help: 'where a voice and most instruments are', params: { low: 300, high: 3000, release: 0.25 } },
     { name: 'Hi-hats', help: 'the high ticks: cymbals, hi-hats, breath', params: { low: 6000, high: 16000, attack: 0, release: 0.08 } },
+  ],
+  // What BB Falloff of bbops can, on the Falloff.
+  falloff: [
+    { name: 'Ripples', help: 'rings that run out from a spot and fade', params: { ease: 'smooth', width: 4, height: 4, reach: 500, rings: 'sine', wavelength: 50, speed: 0.6 } },
+    { name: 'Ragged spot', help: 'a spot with a torn edge that slowly changes', params: { ease: 'smooth', width: 30, height: 30, reach: 40, edge: 'ragged', amount: 0.6, size: 110, evolve: 0.3 } },
+    { name: 'Spreading', help: 'starts as a dot and grows over the canvas', params: { ease: 'smooth', width: 0, height: 0, reach: 80, grow: 120 } },
+    { name: 'Soft line', help: 'everything on one side counts, with a soft edge', params: { ease: 'smooth', shape: 'linear', reach: 300 } },
+  ],
+  // (no colours: a preset is a material, the colour is that of the shape)
+  surface: [
+    { name: 'Clay', help: 'matte and soft, hardly a shine', params: { gloss: 0.15, rough: 0.9, fresnel: 0.2 } },
+    { name: 'Soft plastic', help: 'a wide, friendly shine', params: { gloss: 0.9, rough: 0.3, fresnel: 0.8 } },
+    { name: 'Chrome', help: 'a mirror in metal: give it something to mirror', params: { metal: 1, gloss: 1.5, rough: 0.12, fresnel: 1 } },
+    { name: 'Glass', help: 'clear, bends what is behind it', params: { clear: 0.95, gloss: 1.4, rough: 0.08, fresnel: 1, refraction: 60, reach: 200 } },
+    { name: 'Iridescent', help: 'a pearl: its colours turn with the angle', params: { film: 0.8, gloss: 1.2, rough: 0.2, fresnel: 1 } },
   ],
   studiolight: [
     { name: 'Soft box', help: 'one large soft light, as for a product photo', params: { kind: 'soft box' } },
@@ -117,6 +227,18 @@ export const SMALL = {
     { name: 'Herringbone', help: 'planks that lock into each other', params: { layout: 'herringbone', width: 180, planks: 4, gap: 4, turn: 45 } },
     { name: 'Honeycomb', help: 'hexagons with soft corners', params: { layout: 'hexagon', width: 90, gap: 8, round: 0.4 } },
     { name: 'Recursive grid', help: 'large tiles and small ones, cut again and again; the cuts swing and are back after ten seconds', params: { layout: 'split', width: 640, height: 640, gap: 4, levels: 8, speed: 0.1 } },
+  ],
+  stripes: [
+    { name: 'Weave', help: 'strands over and under each other; "height" shows it best', params: { type: 'weave', period: 60, width: 0.92 } },
+    { name: 'Truchet', help: 'loops of quarter circles', params: { type: 'truchet', period: 90, width: 0.35 } },
+    { name: 'Maze', help: 'walls that go one way or the other', params: { type: 'maze', period: 50, width: 0.45 } },
+    { name: 'Waves', help: 'lines that swing, slowly', params: { type: 'waves', period: 36, width: 0.5, speed: 0.1 } },
+  ],
+  cracks: [
+    { name: 'Old paint', help: 'rounded pieces, with a net of fine cracks inside them', params: { type: 'craquelure', scale: 200, width: 4, detail: 0.7 } },
+    { name: 'Dried mud', help: 'wide cracks between smooth plates', params: { type: 'craquelure', scale: 170, width: 16, detail: 0.15, rough: 0.7 } },
+    { name: 'Rock', help: 'long pieces that lie one way', params: { type: 'fracture', scale: 280, width: 6 } },
+    { name: 'Hit glass', help: 'rays and rings around a place, with splinters near the middle', params: { type: 'impact', scale: 300, width: 3, rays: 17, detail: 0.6 } },
   ],
   cellular: [
     { name: 'Dry earth', help: 'cracks between plates', params: { type: 'F2 - F1', scale: 160 } },

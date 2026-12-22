@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume Deform, a volume node · bbops live library</title>
+<meta name="description" content="Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water (&quot;warp&quot;).">
+<link rel="canonical" href="https://bbops.live/library/volumedeform.html">
+<link rel="alternate" type="text/markdown" href="volumedeform.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Volume Deform, a volume node">
+<meta property="og:description" content="Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water (&quot;warp&quot;).">
+<meta property="og:url" content="https://bbops.live/library/volumedeform.html">
+<meta property="og:image" content="https://bbops.live/library/pics/volumedeform.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-3d.html">3D</a></p>
+<h1>Volume Deform</h1>
+<p class="lead">Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water (<code>warp</code>). Its colours and a texture on the object go along. Put it between a Shape 3D, an Extrude or a Volume Combine and a Volume Surface, and wire the same volume into <code>world</code> of a Shade for shadows and mirrors. It twists first and bends the twisted shape then; for the other way round put two behind each other. A Volume Displace behind it gives dents that bend along.</p>
+<figure class="live" data-graph="graphs/volumedeform.json">
+  <img src="pics/volumedeform.webp" alt="What Volume Deform makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=volumedeform">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the solid that is twisted and bent</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-twist"><td><code>twist</code></td><td>0</td><td>-3600 to 3600</td><td>how far one end is turned against the other, in degrees</td></tr>
+<tr id="p-bend"><td><code>bend</code></td><td>0</td><td>-360 to 360</td><td>how far it is bent, in degrees: 180 is half a ring, 360 a whole one. For a ring that closes, set <code>length</code> to how long the shape is</td></tr>
+<tr id="p-warp"><td><code>warp</code></td><td>0</td><td>0 to 400</td><td>lets the whole shape flow, as seen through moving water: how far a place is pushed at most, in pixels. Its colours and its material flow along. It costs three noises for every step of a ray, and a ray takes shorter steps: raise <code>steps</code> of the Volume Surface when holes show</td></tr>
+<tr id="p-warpsize"><td><code>warpSize</code><br><small>warp size</small></td><td>30</td><td>0.5 to 400</td><td>how large the waves of <code>warp</code> are, in % of the canvas height</td></tr>
+<tr id="p-warpspeed"><td><code>warpSpeed</code><br><small>warp speed</small></td><td>0.3</td><td>0 to 10</td><td>how fast <code>warp</code> flows: 0 stands still</td></tr>
+<tr id="p-axis"><td><code>axis</code><br><small>along</small></td><td><code>x</code></td><td><code>x</code> <code>y</code> <code>z</code></td><td>what is the length of the shape: x from left to right (a word), y from top to bottom (a tower), z from front to back</td></tr>
+<tr id="p-direction"><td><code>direction</code></td><td>0</td><td>-180 to 180</td><td>to which side it bends, in degrees around its length. For x and z: 0 is upwards, 90 towards you or sideways. For y: 0 is to the right</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-length"><td><code>length</code></td><td>60</td><td>0.1 to 1000</td><td>over how long a stretch it twists and bends, in % of the canvas height. What sticks out at the ends goes on straight</td></tr>
+<tr id="p-middle"><td><code>middle</code></td><td>0</td><td>-500 to 500</td><td>where the middle of that stretch is, along the shape, in % of the canvas height: 0 is the middle of the shape</td></tr>
+<tr id="p-attach"><td><code>attach</code></td><td><code>object</code></td><td><code>object</code> <code>world</code></td><td><code>object</code>: it bends along its own axes, also when a Shape 3D or an Extrude is moved or turned. <code>world</code>: along those of the canvas, from its middle, so a shape that moves goes through the bend. Behind a Volume Combine it is always the world</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/twisted"><a href="example-twisted.html" title="Deform: a word that is wrung, slowly"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-twisted.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Twisted</b><small>A word that is wrung, slowly</small></a></li><li class="tile" style="--c:#08090B" data-id="example/lavalamp"><a href="example-lavalamp.html" title="Lava lamp: a word in goop"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-lavalamp.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Lava lamp</b><small>A word in goop</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="volumedeform.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+// A queue for the GPU, for the whole machine: one headless Chrome that draws at a time (more with BBOPS_GPU_SLOTS), from any checkout or
+// worktree. Too many at once took the graphics driver down (21 Dec 2026, a bugcheck of the NVIDIA driver with about ten
+// test runs at the same time). Every tool that starts Chrome takes a slot first and gives it back when it closes.
+//
+//   const free = await gpuSlot('test.mjs');   waits until a slot is free, then holds it
+//   free();                                   gives it back (also done when the process ends)
+//
+// The slots are files in the home folder (.bbops-gpu/slot-<n>), holding the pid of who has it; BBOPS_GPU_DIR puts them in another
+// folder (for an agent in a sandbox that cannot write in the home folder; all runs on one machine should use the same one). A slot
+// whose process is gone is taken over, so a run that was killed does not block the others.
+// BBOPS_GPU_SLOTS sets how many (1 when not set: two driver crashes on 21 Dec with 2 and 3).
+//
+// Room for the rest of the machine (22 Dec 2026: a long benchmark made the whole PC stutter). A run that has a slot leaves
+// about a fifth of the GPU free, three ways:
+//   - the process that holds a slot drops to below-normal priority, and lowerChrome(pid) puts the Chrome it starts there too;
+//   - PACE goes into every page (Page.addScriptToEvaluateOnNewDocument): for each 50 ms it waited on the GPU it rests a
+//     quarter of that. The rest is taken out of performance.now, so the timings a page measures stay about the same
+//     (window.__bbopsAway() gives the rest so far, in ms);
+//   - owe(ms) after each evaluate and rested() before the next: a call that kept the GPU busy for ms waits ms / 4 before
+//     the next one (also for WebGL2, which reads back without an await).
+// BBOPS_GPU_SHARE sets the part a run may take (0.8 when not set, 1 turns all three off).
+
+import { openSync, writeSync, closeSync, readFileSync, unlinkSync, mkdirSync } from 'node:fs';
+import { homedir, setPriority, constants } from 'node:os';
+import { spawn } from 'node:child_process';
+import { join } from 'node:path';
+
+const DIR = process.env.BBOPS_GPU_DIR || join(homedir(), '.bbops-gpu'); // in the home folder: a session may have a temp folder of its own
+const SLOTS = Math.max(1, +process.env.BBOPS_GPU_SLOTS || 1);
+const held = new Set();
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function take(file, who) {
+  try {
+    const fd = openSync(file, 'wx');
+    writeSync(fd, `${process.pid} ${who} ${new Date().toISOString()}`); closeSync(fd);
+    return true;
+  } catch (e) {
+    // (On Windows a slot that another run is just letting go of cannot be opened for a moment: EPERM. Busy, then.)
+    if (e.code === 'EPERM' || e.code === 'EBUSY') return false;
+    if (e.code !== 'EEXIST') throw e;
+    let pid;
+    try { pid = parseInt(readFileSync(file, 'utf8'), 10); } catch { return false; }
+    if (pid && pid !== process.pid && !alive(pid)) { try { unlinkSync(file); } catch {} } // left behind by a run that was killed
+    else if (!pid) { try { unlinkSync(file); } catch {} } // half written: try again
+    return false;
+  }
+}
+
+function release(file) {
+  if (!held.delete(file)) return;
+  try { if (parseInt(readFileSync(file, 'utf8'), 10) === process.pid) unlinkSync(file); } catch {}
+}
+process.on('exit', () => { for (const f of [...held]) release(f); });
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(130));
+
+export async function gpuSlot(who = 'a tool') {
+  mkdirSync(DIR, { recursive: true });
+  let told = false;
+  for (;;) {
+    for (let i = 0; i < SLOTS; i++) {
+      const file = join(DIR, `slot-${i}`);
+      if (!held.has(file) && take(file, who)) { held.add(file); lower(); return () => release(file); }
+    }
+    if (!told) { console.log(`(${who}: waiting for the GPU, ${SLOTS} browser runs at a time on this machine)`); told = true; }
+    await sleep(400 + Math.random() * 400);
+  }
+}
+
+export const SHARE = Math.min(1, Math.max(0.2, +process.env.BBOPS_GPU_SHARE || 0.8));
+const REST = (1 - SHARE) / SHARE; // rest per unit of drawing: 0.25 at a share of 0.8
+
+function lower() {
+  if (SHARE >= 1) return;
+  try { setPriority(0, constants.priority.PRIORITY_BELOW_NORMAL); } catch {} // (Chrome started later inherits it)
+}
+
+// The waits between evaluates: a call of ms (at least a tenth of a second) owes ms * REST (at most 3 s), paid just before
+// the next call. So the time a tool measures around one call has no wait in it.
+let debt = 0;
+export const owe = (ms) => { if (SHARE < 1 && ms > 100) debt = Math.min(3000, ms * REST); };
+export const rested = () => { const d = debt; debt = 0; return d ? sleep(d) : Promise.resolve(); };
+
+// In the page: the time the page waits for the GPU (mapAsync, onSubmittedWorkDone) is time the GPU was busy. After 50 ms of
+// such waits the page sleeps waits * REST (at most 1 s), and performance.now skips that sleep. A page that waits little for
+// the GPU (most of a frame on the CPU) hardly rests at all.
+export const PACE = SHARE >= 1 ? '' : `(() => {
+  if (window.__bbopsPace) return; window.__bbopsPace = true;
+  const REST = ${REST}, now0 = performance.now.bind(performance); let away = 0, waited = 0, open = 0, since = 0, resting = null;
+  performance.now = () => now0() - away; window.__bbopsAway = () => away;
+  const rest = () => { if (!resting && waited >= 50) { const ms = Math.min(1000, waited * REST), r = now0(); waited = 0;
+    resting = new Promise((go) => setTimeout(go, ms)).then(() => { away += now0() - r; resting = null; }); } return resting; };
+  const after = (p) => { if (open++ === 0) since = now0(); // (waits that overlap count once)
+    const done = () => { if (--open === 0) waited += now0() - since; return rest(); };
+    return p.then((v) => { const w = done(); return w ? w.then(() => v) : v; }, (e) => { done(); throw e; }); };
+  if (window.GPUQueue) { const d = GPUQueue.prototype.onSubmittedWorkDone; GPUQueue.prototype.onSubmittedWorkDone = function (...a) { return after(d.apply(this, a)); }; }
+  if (window.GPUBuffer) { const m = GPUBuffer.prototype.mapAsync; GPUBuffer.prototype.mapAsync = function (...a) { return after(m.apply(this, a)); }; }
+})();`;
+
+// Chrome puts its GPU process above normal by itself, so after the start the whole Chrome (pid and all it started) is put
+// below normal from outside, once its GPU process is there. Nothing waits for this.
+export function lowerChrome(pid) {
+  if (SHARE >= 1 || process.platform !== 'win32') return;
+  const ps = `$ErrorActionPreference='SilentlyContinue'; for ($i = 0; $i -lt 40; $i++) { $k = @(Get-CimInstance Win32_Process -Filter 'ParentProcessId=${pid}'); if ($k | ? { $_.CommandLine -like '*type=gpu-process*' }) { Start-Sleep 1; break }; Start-Sleep -Milliseconds 250 }; foreach ($p in @(${pid}) + @((Get-CimInstance Win32_Process -Filter 'ParentProcessId=${pid}').ProcessId)) { (Get-Process -Id $p).PriorityClass = 'BelowNormal' }`;
+  try { spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { stdio: 'ignore', windowsHide: true }).unref(); } catch {}
+}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melting grid: one ball, repeated · bbops live library</title>
+<meta name="description" content="Melting grid: one ball, repeated: an example made in bbops live, with Shape 3D, Noise, Kernel, Volume Repeat.">
+<link rel="canonical" href="https://bbops.live/library/example-meltgrid.html">
+<link rel="alternate" type="text/markdown" href="example-meltgrid.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Melting grid: one ball, repeated">
+<meta property="og:description" content="Melting grid: one ball, repeated: an example made in bbops live, with Shape 3D, Noise, Kernel, Volume Repeat.">
+<meta property="og:url" content="https://bbops.live/library/example-meltgrid.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-meltgrid.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-noise.html">Noise</a></p>
+<h1>Melting grid: one ball, repeated</h1>
+<p class="lead">One ball, repeated. A demo of 6 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-meltgrid.json">
+  <img src="pics/example-meltgrid.webp" alt="Melting grid: one ball, repeated" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fmeltgrid">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Shape 3D</b> Set shape to box or torus: every copy in the grid follows.</li><li><b>Volume Repeat</b> Columns and rows make the grid; smooth is how much the copies melt together.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -21 1266 501" style="width:max(100%, 785px)" role="img" aria-label="The graph: 7 nodes"><g class="wires"><path data-a="f1" data-b="k1" d="M212 400C256 400 256 400 300 400" stroke="#B8BEC9"/><path data-a="b1" data-b="r1" d="M212 100C386 100 386 100 560 100" stroke="#5FE0D0"/><path data-a="k1" data-b="r1" d="M472 400C516 400 516 100 560 100" stroke="#9a929c"/><path data-a="r1" data-b="s1" d="M732 100C776 100 776 100 820 100" stroke="#5FE0D0"/><path data-a="c1" data-b="s1" d="M732 440C776 440 776 100 820 100" stroke="#B9A3FF"/><path data-a="s1" data-b="n6" d="M992 100C1036 100 1036 100 1080 100" stroke="#F08AD2"/></g><a href="shape3d.html"><g class="gn" data-id="b1" transform="translate(40 80)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="noise.html"><g class="gn" data-id="f1" transform="translate(40 380)"><title>Noise: Soft noise between 0 and 1.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Noise</text></g></a><a href="kernel.html"><g class="gn" data-id="k1" transform="translate(300 380)"><title>Kernel: Your own lines of WGSL, like a wrangle.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Kernel</text></g></a><a href="volumerepeat.html"><g class="gn" data-id="r1" transform="translate(560 80)"><title>Volume Repeat: One solid, many times: in a grid, round a ring, or mirrored.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Repeat</text></g></a><a href="cameraview.html"><g class="gn" data-id="c1" transform="translate(560 420)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="studiolook.html"><g class="gn" data-id="s1" transform="translate(820 80)"><title>Studio Look: Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seams where they meet and a soft shadow.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Studio Look</text></g></a><g class="gn" data-id="n6" transform="translate(1080 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Set shape to box or torus:</text><text x="10" y="39">every copy in the grid</text><text x="10" y="56">follows.</text></g><g class="note" transform="translate(546 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Columns and rows make the</text><text x="10" y="39">grid; smooth is how much the</text><text x="10" y="56">copies melt together.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="shape3d.html">Shape 3D</a><span>A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</span></li><li><a href="noise.html">Noise</a><span>Soft noise between 0 and 1.</span></li><li><a href="kernel.html">Kernel</a><span>Your own lines of WGSL, like a wrangle.</span></li><li><a href="volumerepeat.html">Volume Repeat</a><span>One solid, many times: in a grid, round a ring, or mirrored.</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="studiolook.html">Studio Look</a><span>Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seams where they meet and a soft shadow.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-meltgrid.json">graphs/example-meltgrid.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-meltgrid.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

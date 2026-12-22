@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standing Wave, a generate node · bbops live library</title>
+<meta name="description" content="The figure of a plate that rings: &quot;petals&quot; around the middle and &quot;rings&quot; from the middle out.">
+<link rel="canonical" href="https://bbops.live/library/standingwave.html">
+<link rel="alternate" type="text/markdown" href="standingwave.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Standing Wave, a generate node">
+<meta property="og:description" content="The figure of a plate that rings: &quot;petals&quot; around the middle and &quot;rings&quot; from the middle out.">
+<meta property="og:url" content="https://bbops.live/library/standingwave.html">
+<meta property="og:image" content="https://bbops.live/library/pics/standingwave.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Generate node</p>
+<h1>Standing Wave</h1>
+<p class="lead">The figure of a plate that rings: <code>petals</code> around the middle and <code>rings</code> from the middle out. <code>out</code> is its height (0.5 is where it stands still), <code>lines</code> the still lines, where sand would gather, <code>distance</code> how far the nearest one is in pixels, <code>pull</code> the way to it, for a Point Force, and <code>mask</code> the plate itself. Wire <code>out</code> of a Notes into <code>notes</code> and every note adds a figure of its own, so each chord has its own drawing; while nothing sounds it is the figure of the sliders. <code>petals</code> and <code>rings</code> may lie between two whole numbers, so one figure flows into the next.</p>
+<figure class="live" data-graph="graphs/standingwave.json">
+  <img src="pics/standingwave.webp" alt="What Standing Wave makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=standingwave">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>notes</b> <small>mono</small><span>the <code>out</code> of a Notes, or any picture: twelve columns, one for each note, and how bright a column is says how much of its figure there is. Nothing wired, or all dark: the figure of the sliders</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>out</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>lines</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>distance</b> <small>mono</small></li><li><i class="w w-vector" title="vector wire"></i><b>pull</b> <small>vector</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-shape"><td><code>shape</code></td><td><code>round</code></td><td><code>round</code> <code>square</code></td><td>the plate</td></tr>
+<tr id="p-petals"><td><code>petals</code></td><td>6</td><td>0 to 16</td><td>how often the figure comes back around the middle; on a square plate how many waves go one way</td></tr>
+<tr id="p-rings"><td><code>rings</code></td><td>3</td><td>0 to 14</td><td>how many still rings lie between the middle and the edge; on a square plate how many waves go the other way</td></tr>
+<tr id="p-rich"><td><code>rich</code></td><td>0</td><td>0 to 1</td><td>adds three finer figures to that of the sliders, so it becomes an ornament: rings, beads and petals inside petals. 0 is the one figure</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-3600 to 3600</td><td>turns the figure on its plate, in degrees</td></tr>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas height</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>90</td><td>1 to 400</td><td>how wide the plate is, in % of the canvas height</td></tr>
+<tr id="p-width"><td><code>width</code></td><td>6</td><td>0.5 to 200</td><td>for <code>lines</code>: how wide they are, in pixels</td></tr>
+</tbody></table>
+
+
+
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="standingwave.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume Grow, a recipe node · bbops live library</title>
+<meta name="description" content="A solid that changes as time runs: coral or mushrooms grow out of it, it drips, it melts, or it is eaten away.">
+<link rel="canonical" href="https://bbops.live/library/grow.html">
+<link rel="alternate" type="text/markdown" href="grow.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Volume Grow, a recipe node">
+<meta property="og:description" content="A solid that changes as time runs: coral or mushrooms grow out of it, it drips, it melts, or it is eaten away.">
+<meta property="og:url" content="https://bbops.live/library/grow.html">
+<meta property="og:image" content="https://bbops.live/library/pics/grow.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-3d.html">3D</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Volume Grow</h1>
+<p class="lead">A solid that changes as time runs: coral or mushrooms grow out of it, it drips, it melts, or it is eaten away. Wire a Shape 3D, an Extrude of a Text or a Mesh In into <code>volume</code>, and a Studio Look (or a Volume Surface with a Shade) behind it. It is built from blocks: a Block Begin and Block End that keep the volume, Noises in space, a Volume Lookup, Volume Measures, and Maths and Remaps on its distance. Press I to see them, and <code>Make editable</code> to grow it your own way. Only <code>melt</code> runs on one node inside. What comes out knows how old each part is (<code>on: age</code> of a Remap or a Ramp), except for <code>melt</code>.</p>
+<figure class="live" data-graph="graphs/grow.json">
+  <img src="pics/grow.webp" alt="What Volume Grow makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=grow">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the solid that it starts from</span></li><li><i class="w w-volume" title="volume wire"></i><b>floor</b> <small>volume</small><span>for <code>melt</code>: what the melt cannot run into and comes to rest on, a floor or a bowl. Join it to the result with a Volume Combine to see it</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-mode"><td><code>mode</code></td><td><code>coral</code></td><td><code>coral</code> <code>branches</code> <code>mushroom</code> <code>drip</code> <code>melt</code> <code>erode</code></td><td><code>coral</code>: tubes that fork, along a pattern. <code>branches</code>: no pattern, it grows where there is room, so branches form by themselves. <code>mushroom</code>: stems with a cap. <code>drip</code>: strands that run down from under the shape. <code>melt</code>: the shape becomes a thick liquid that runs out into a puddle. <code>erode</code>: a noise eats into the shape</td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>6</td><td>0 to 100</td><td>how fast it goes, in % of the canvas height a second. At 0 it stands still as it is</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>18</td><td>0.5 to 200</td><td>how far it grows from the shape, or eats into it, in % of the canvas height <small>(only when {&quot;mode&quot;:[&quot;coral&quot;,&quot;branches&quot;,&quot;mushroom&quot;,&quot;drip&quot;,&quot;erode&quot;]})</small></td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>9</td><td>5 to 200</td><td>how large the pattern is that it grows along, in % of the canvas height: the distance between branches, stems or drips <small>(only when {&quot;mode&quot;:[&quot;coral&quot;,&quot;branches&quot;,&quot;mushroom&quot;,&quot;drip&quot;,&quot;erode&quot;]})</small></td></tr>
+<tr id="p-amount"><td><code>amount</code></td><td>0.35</td><td>0.01 to 1</td><td>how thick and how many: thin branches or few spots at a low number <small>(only when {&quot;mode&quot;:[&quot;coral&quot;,&quot;mushroom&quot;,&quot;drip&quot;,&quot;erode&quot;]})</small></td></tr>
+<tr id="p-up"><td><code>up</code></td><td>0.5</td><td>0 to 1</td><td>how much it prefers to grow upwards <small>(only when {&quot;mode&quot;:[&quot;coral&quot;,&quot;branches&quot;,&quot;mushroom&quot;]})</small></td></tr>
+<tr id="p-avoid"><td><code>avoid</code></td><td>0</td><td>0 to 1</td><td>how much what grows keeps away from itself: it slows down where something is in its way (in a hollow, near another branch), so branches stay apart. <code>branches</code> always has at least half of it <small>(only when {&quot;mode&quot;:[&quot;coral&quot;,&quot;branches&quot;,&quot;mushroom&quot;,&quot;drip&quot;]})</small></td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td>0.5</td><td>0 to 1</td><td>how much the surface is evened out every step: round and soft at a high number, finer and rougher at a low one <small>(only when {&quot;mode&quot;:[&quot;coral&quot;,&quot;branches&quot;,&quot;mushroom&quot;,&quot;drip&quot;,&quot;erode&quot;]})</small></td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 1000</td><td>another number is another pattern <small>(only when {&quot;mode&quot;:[&quot;coral&quot;,&quot;branches&quot;,&quot;mushroom&quot;,&quot;drip&quot;,&quot;erode&quot;]})</small></td></tr>
+<tr id="p-resolution"><td><code>resolution</code></td><td><code>96</code></td><td><code>32</code> <code>48</code> <code>64</code> <code>96</code> <code>128</code> <code>192</code></td><td>how many cells the box has each way: more is sharper, and eight times the work for twice the number</td></tr>
+</tbody></table>
+<h3>Colour</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-tint"><td><code>tint</code></td><td><span class="swatch" style="background:rgb(255,92,51)"></span></td><td></td><td>the colour of what has grown <small>(only when {&quot;mode&quot;:[&quot;coral&quot;,&quot;branches&quot;,&quot;mushroom&quot;,&quot;drip&quot;]})</small></td></tr>
+<tr id="p-tintamount"><td><code>tintAmount</code><br><small>tint amount</small></td><td>0</td><td>0 to 1</td><td>how much of that colour what has grown gets, more the further from the shape. At 0 it has the colour of the shape <small>(only when {&quot;mode&quot;:[&quot;coral&quot;,&quot;branches&quot;,&quot;mushroom&quot;,&quot;drip&quot;]})</small></td></tr>
+</tbody></table>
+<h3>Box</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>5 to 400</td><td>how wide the box of cells is, in % of the canvas height: no larger than what grows needs</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>100</td><td>5 to 400</td><td>how high the box is, in % of the canvas height</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height</td></tr>
+</tbody></table>
+
+
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="grow.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

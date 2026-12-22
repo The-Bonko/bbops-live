@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Relax, a points node · bbops live library</title>
+<meta name="description" content="Keeps points apart: every point moves away from the points that are closer to it than &quot;distance&quot;.">
+<link rel="canonical" href="https://bbops.live/library/pointrelax.html">
+<link rel="alternate" type="text/markdown" href="pointrelax.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Relax, a points node">
+<meta property="og:description" content="Keeps points apart: every point moves away from the points that are closer to it than &quot;distance&quot;.">
+<meta property="og:url" content="https://bbops.live/library/pointrelax.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointrelax.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a>, <a href="topic-dynamics.html">Dynamics</a></p>
+<h1>Point Relax</h1>
+<p class="lead">Keeps points apart: every point moves away from the points that are closer to it than <code>distance</code>. On its own it spreads a heap of points out evenly, in a few rounds. Between Points Begin and Points End the points bump into each other, as balls: with a Point Force that pulls them down and a Point Collide as the floor they lie in a heap. Put it behind the forces, and set <code>substeps</code> on the Points End to 4 or more for a heap that does not sink in. With <code>apart</code> on <code>size</code> every point keeps its own size free, so large and small points pack together.</p>
+<figure class="live" data-graph="graphs/pointrelax.json">
+  <img src="pics/pointrelax.webp" alt="What Point Relax makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointrelax">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points that keep their distance</span></li><li><i class="w w-mono" title="mono wire"></i><b>distance</b> <small>mono</small><span>a shape they stay out of, or inside of: the <code>distance</code> of a Shape or of a Mono to SDF behind a Text, in pixels, negative inside. They are kept there in every round, so a heap can lean on it</span></li><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>a shape in space they stay out of: a Shape 3D, an Extrude</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-apart"><td><code>apart</code></td><td><code>distance</code></td><td><code>distance</code> <code>size</code></td><td><code>distance</code>: every two points stay <code>distance</code> apart. <code>size</code>: every point keeps its own size free, as a ball of that radius; <code>distance</code> is then the largest ball it counts</td></tr>
+<tr id="p-distance"><td><code>distance</code></td><td>24</td><td>1 to 400</td><td>how far apart two points stay, in pixels. With <code>apart</code> on <code>size</code>: the width of the largest ball</td></tr>
+<tr id="p-strength"><td><code>strength</code></td><td>1</td><td>0 to 1</td><td>how much of an overlap is undone in a round: 1 is hard balls, less is soft</td></tr>
+<tr id="p-bounce"><td><code>bounce</code></td><td>0.3</td><td>0 to 1</td><td>between Points Begin and Points End: how much of the speed away from each other they keep: 0 is balls of clay, 1 is rubber, and makes a heap restless</td></tr>
+<tr id="p-keep"><td><code>keep</code></td><td><code>outside</code></td><td><code>outside</code> <code>inside</code></td><td>for <code>distance</code>: <code>outside</code> makes the shape something they lie on or around, <code>inside</code> makes it a box or a letter they fill</td></tr>
+<tr id="p-margin"><td><code>margin</code></td><td>0</td><td>-50 to 200</td><td>for <code>distance</code> and <code>volume</code>: how far they stay from the edge, on top of their own radius, in pixels</td></tr>
+<tr id="p-rounds"><td><code>rounds</code></td><td><code>2</code></td><td><code>1</code> <code>2</code> <code>4</code> <code>8</code></td><td>how many times it is worked out. More spreads further in one go and makes a heap firmer, and costs that many times as much</td></tr>
+<tr id="p-pieces"><td><code>pieces</code></td><td><code>all</code></td><td><code>all</code> <code>apart</code></td><td><code>apart</code>: points with the same number <code>piece</code> do not push each other, only the points of other pieces. For a Hold Shape, whose pieces (boxes, letters) can then have points that overlap, so nothing slips in between</td></tr>
+<tr id="p-balance"><td><code>balance</code></td><td><code>auto</code></td><td><code>auto</code> <code>off</code> <code>on</code></td><td>between Points Begin and Points End: <code>auto</code> is <code>on</code> when <code>pieces</code> is <code>apart</code>, else <code>off</code>. <code>on</code> gives every two balls that push each other away the same speed back, so a heap does not slowly wander off to one side. <code>off</code> is how it was</td></tr>
+<tr id="p-roll"><td><code>roll</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>between Points Begin and Points End: <code>on</code> lets every point turn as it rolls over what it lies on, so a mark or a letter on it rolls along. In the air it keeps its turn</td></tr>
+<tr id="p-within"><td><code>within</code></td><td><code>plane</code></td><td><code>plane</code> <code>space</code></td><td><code>plane</code>: points move apart over the canvas and keep their depth. <code>space</code>: in depth as well</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ballpit"><a href="example-ballpit.html" title="Letters full of balls: they bump into each other"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-ballpit.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ball pit</b><small>They bump into each other</small></a></li><li class="tile" style="--c:#08090B" data-id="example/shards"><a href="example-shards.html" title="A photo that cracks and falls in a heap of shards"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-shards.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shards</b><small>A photo that cracks and falls in a heap of shards</small></a></li><li class="tile" style="--c:#08090B" data-id="example/letters"><a href="example-letters.html" title="A word that falls apart into letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-letters.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Falling letters</b><small>A word that falls apart into letters</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointrelax.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

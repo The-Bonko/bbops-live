@@ -1,0 +1,14 @@
+# subnet: Subnet
+Shelf: Utility
+
+A graph inside a node. Enter or I dives in, U comes back out. Inside, the Input node on the left holds its inputs and the Output node on the right its outputs. Select a few nodes and press Ctrl+G to fold them into one.
+
+## In
+- nothing
+
+## Out
+- the picture
+
+## Used in
+- example "Pop: orange letters of liquid that fall into a glass, on lavender"
+- example "Planes: 24 tiles that vary, push and flow"

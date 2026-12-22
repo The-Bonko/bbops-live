@@ -22,7 +22,7 @@ const KNOWN = new Set(['time', 'lfo', 'wander', 'keys', 'envelope', 'value', 'nu
 
 // audio(id, out): for a Band or the "level" of an Audio In, frame -> number from the table of its file, or null while
 // the studio has no table of it (the page sends it, see core/audio.js).
-const SOUND = new Set(['band', 'audioin', 'onset', 'beat', 'sections']);
+const SOUND = new Set(['band', 'audioin', 'onset', 'beat', 'sections', 'notes']);
 export function aheadOf(g, id, { library, duration, bpm = TEMPO, out, audio = null, param = null }) {
   const leads = conductorIn(g), tempo = (n) => (n.type === 'conductor' ? tempoOf(n) : leads ? tempoOf(g.nodes[leads]) : bpm);
   const wires = (g.wires || []).filter((w) => !w.mute), into = (at, name) => wires.find((w) => w.to[0] === at && w.to[1] === name && g.nodes[w.from[0]]);

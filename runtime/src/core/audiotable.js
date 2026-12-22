@@ -162,6 +162,41 @@ export function onsets(table, { low = LOW, high = HIGH, sensitivity = 0.5, gap =
   return Int32Array.from(out);
 }
 
+// The drums. What tells them apart is where the sound rises, and how: a kick low and in the body above it at once (a bass
+// note has only the low), a clap or a snare all over the upper middle (a note rises there in a few bands only), a hi-hat
+// at the top with little below it.
+export const DRUMS = ['kick', 'clap', 'hi-hat'];
+const part = (low, high) => [Math.floor(bandAt(low)), Math.ceil(bandAt(high))], LOWS = part(45, 130), BODY = part(130, 400), MIDS = part(2500, 6000), TOPS = part(8000, 16000), ALL = [0, BANDS];
+const sum = (bands, [a, b], at) => { let p = 0; if (at >= 0) for (let i = a; i < b; i++) p += bands[at + i]; return p; };
+export const loudOf = (bands, at) => Math.sqrt(sum(bands, ALL, at));
+// How hard this drum starts between two rows of bands: now is where the row of this step begins, was that of two steps
+// before (-1: silence).
+export function drumRise(drum, bands, now, was) {
+  const rise = (r) => Math.max(0, Math.sqrt(sum(bands, r, now)) - Math.sqrt(sum(bands, r, was)));
+  if (drum === 'kick') return Math.sqrt(rise(LOWS) * rise(BODY));
+  const mid = rise(MIDS), top = rise(TOPS);
+  if (drum === 'hi-hat') return mid < 0.42 * top ? top : 0;
+  let up = 0;
+  for (let i = MIDS[0]; i < MIDS[1]; i++) if (bands[now + i] > (was >= 0 ? 2 * bands[was + i] : 0) + 1e-9) up++;
+  return mid > 0.42 * top && up >= 0.7 * (MIDS[1] - MIDS[0]) ? mid : 0;
+}
+// From where on a rise is a hit. most: how hard this drum gets, loud: how loud the sound gets (a sound without this drum
+// has rises too, but small ones).
+export const drumLeast = (sensitivity, most, loud) => { const s = 1 - Math.min(1, Math.max(0, sensitivity)); return Math.max((0.1 + 0.6 * s) * most, (0.004 + 0.032 * s) * loud); };
+// The steps at which a drum is hit.
+export function drums(table, { drum = 'kick', sensitivity = 0.5, gap = 0.1 } = {}) {
+  const { steps, bands } = table, e = new Float32Array(steps), out = [], apart = Math.max(1, Math.round(gap * FPS));
+  let loud = 0;
+  for (let s = 0; s < steps; s++) { e[s] = drumRise(drum, bands, s * BANDS, s >= 2 ? (s - 2) * BANDS : -1); loud = Math.max(loud, loudOf(bands, s * BANDS)); }
+  const least = drumLeast(sensitivity, e.reduce((a, b) => Math.max(a, b), 0), loud);
+  for (let i = 0, last = -1e9; i < steps; i++) {
+    const v = e[i];
+    if (!(v > 0) || v < least || v < (e[i - 1] ?? 0) || v < (e[i - 2] ?? 0) || v <= (e[i + 1] ?? 0) || v < (e[i + 2] ?? 0) || i - last < apart) continue;
+    out.push(i); last = i;
+  }
+  return Int32Array.from(out);
+}
+
 // From a list of steps (in order): the age in seconds at every step since the last one, and how many there were.
 export function ages(list, steps) {
   const age = new Float32Array(steps), count = new Float32Array(steps);

@@ -193,8 +193,83 @@ export function moveBlock(keys, i, to, end) {
   return row.map(({ key, long }) => { const k = { ...key, f }; f += long; return k; });
 }
 
+// ---------------------------------------------------------------- editing the row like a film editor
+// What a clip is: a block. A key may also say where its scene starts in its own time ("start", seconds; see
+// startOf). These rules make new lists of keys and leave the one they are given as it is. null: nothing to do.
+export const LEAST_CLIP = 6; // steps
+
+// Cut the block under step f in two. The second half is the same scene, and goes on in its own time where the first
+// half was (when the key says "start"). Not on a cut, and not so near one that a part would be shorter than least.
+export function splitAt(keys, f, end, least = LEAST_CLIP) {
+  f = Math.round(f);
+  const b = blocksOf(keys, end), i = b.findIndex((q) => f > q.from && f < q.to);
+  if (i < 0 || f - b[i].from < least || b[i].to - f < least) return null;
+  const { in: _, f: __, ...rest } = keys[i], key = { ...rest, f };
+  if (rest.start !== undefined) key.start = +(rest.start + (f - b[i].from) / FPS).toFixed(4);
+  if (key.to === undefined && keys[i].to !== undefined) key.to = keys[i].to;
+  const out = keys.map((k) => ({ ...k }));
+  out.splice(i + 1, 0, key);
+  return out;
+}
+// Take block i out. close: what comes after it moves up into its place, and the whole gets as much shorter (gives
+// { keys, by: the steps it got shorter }). Else the block before it (or after it, for the first) takes its place.
+export function dropBlock(keys, i, end, { close = false } = {}) {
+  if (keys.length < 2 || i < 0 || i >= keys.length) return null;
+  const b = blocksOf(keys, end), by = close ? b[i].to - b[i].from : 0;
+  const out = keys.filter((_, n) => n !== i).map((k, n) => (n >= i && by ? { ...k, f: Math.max(0, k.f - by) } : { ...k }));
+  if (i === 0) { delete out[0].in; out[0].f = Math.min(out[0].f, keys[0].f); }
+  return { keys: out, by };
+}
+// A block of scene v, long steps long, laid over the row at step f, as on a layer: what was there is covered and comes
+// back after it, going on in its own time (start); nothing moves and the whole stays as long. Gives { keys, at }.
+export function placeBlock(keys, f, v, long, end, extra = {}) {
+  const a = Math.max(0, Math.min(end - 1, Math.round(f))), z = Math.min(end, a + Math.max(1, Math.round(long)));
+  const own = (k) => (keys.indexOf(k) === 0 ? 0 : k.f); // (the first block starts at 0)
+  const at = (x) => { let j = 0; for (let i = 0; i < keys.length; i++) if (own(keys[i]) <= x) j = i; return j; };
+  const goOn = (x) => { const k = keys[at(x)], { in: _, f: __, ...rest } = k, key = { ...rest, f: x }; if (rest.start !== undefined) key.start = +(rest.start + (x - own(k)) / FPS).toFixed(4); return key; };
+  const out = keys.filter((k) => own(k) < a).map((k) => ({ ...k }));
+  const { f: _f, in: _in, start: _s, volume: _vol, ...like } = keys[at(a)] || {}; // (a new clip has its own in-point and volume)
+  out.push({ to: 'constant', ...like, f: a, v, ...extra });
+  if (z < end) out.push(goOn(z));
+  for (const k of keys) if (own(k) > z) out.push({ ...k });
+  return { keys: out, at: a };
+}
+// A new block of scene v, long steps long, at the cut nearest to step f (or the end). What comes after it moves on
+// by as much: the whole gets that much longer. extra: what else the key says (start).
+export function insertBlock(keys, f, v, long, end, extra = {}) {
+  long = Math.max(LEAST_CLIP, Math.round(long));
+  const b = blocksOf(keys, end), edges = [...b.map((q) => q.from), end];
+  const at = edges.reduce((best, x) => (Math.abs(x - f) < Math.abs(best - f) ? x : best), edges[0]);
+  const key = { f: at, v, to: 'constant', ...extra };
+  const out = keys.map((k, n) => (n && b[n].from >= at ? { ...k, f: k.f + long } : { ...k }));
+  // The first block starts at 0 whatever step its key has: a block put in front of it makes it start where the new one ends.
+  if (at === 0 && out.length) out[0].f = long;
+  out.push(key);
+  out.sort((p, q) => p.f - q.f);
+  return { keys: out, by: long, at };
+}
+// The cut before or after step f (dir -1 or 1), or null. The start of the project counts as a cut.
+export function cutNear(keys, f, end, dir) {
+  const edges = [0, ...blocksOf(keys, end).slice(1).map((q) => q.from), end];
+  return dir < 0 ? edges.filter((x) => x < f).pop() ?? null : edges.find((x) => x > f) ?? null;
+}
+// Where the scene of a block is in its own time at its start: the seconds the key says, null when it says nothing
+// (then a film in it follows the timeline, as it always did).
+export const startOf = (key) => (key && Number.isFinite(key.start) ? key.start : null);
+// The volume of the sound of a clip (key.volume): 1 when it says nothing. Set one, or take it away with 1.
+export const volumeOf = (key) => (key && Number.isFinite(key.volume) ? key.volume : 1);
+export function setVolume(keys, i, volume) {
+  if (!keys[i]) return null;
+  const out = keys.map((k) => ({ ...k })), v = Math.max(0, Math.min(2, +volume || 0));
+  if (Math.abs(v - 1) < 1e-6) delete out[i].volume; else out[i].volume = +v.toFixed(3);
+  return out;
+}
+
 // The transition into a scene: what its key says (key.in), and for what that leaves out what the node says.
 // node: { transition, duration, angle, pattern: is there a picture on "pattern" }. way: 'cut', 'fade', 'wipe' or 'pattern'.
+// The ways a cut can go, in the order the kernel of the Scenes numbers them ("way", nodes.js): fade 0, wipe 1, along
+// its "pattern" 2, and the mattes a cut of a montage can have of its own: iris 3, dissolve 4, luma (the light of the new scene) 5.
+export const MATTE_WAYS = ['fade', 'wipe', 'pattern', 'iris', 'dissolve', 'luma'];
 export function transitionOf(own, node) {
   const way = own?.transition || (node.transition !== 'cut' && node.pattern ? 'pattern' : node.transition);
   const seconds = way === 'cut' ? 0 : Math.max(0, +(own?.duration ?? node.duration) || 0);

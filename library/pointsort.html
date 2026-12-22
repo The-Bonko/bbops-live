@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Sort, a points node · bbops live library</title>
+<meta name="description" content="Puts the points in another order. They stay where they are: only their row changes, and with that who goes first in a Stagger, who goes where in a Point…">
+<link rel="canonical" href="https://bbops.live/library/pointsort.html">
+<link rel="alternate" type="text/markdown" href="pointsort.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Sort, a points node">
+<meta property="og:description" content="Puts the points in another order. They stay where they are: only their row changes, and with that who goes first in a Stagger, who goes where in a Point…">
+<meta property="og:url" content="https://bbops.live/library/pointsort.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointsort.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-text.html">Text</a>, <a href="topic-particles.html">Particles</a></p>
+<h1>Point Sort</h1>
+<p class="lead">Puts the points in another order. They stay where they are: only their row changes, and with that who goes first in a Stagger, who goes where in a Point Blend, and who lies on top in a Render Points (<code>over</code>). The letters of a Text keep their shape, word and line. <code>left to right</code>, <code>top to bottom</code>, <code>from a place</code> and <code>by name</code> look at where the points are set out, so they need the points of a Text, a Point Pattern or a Curves to Points; nodes in between that move them change nothing about the order. The other orders work on all points.</p>
+<figure class="live" data-graph="graphs/pointsort.json">
+  <img src="pics/pointsort.webp" alt="What Point Sort makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointsort">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points to put in another order</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-order"><td><code>order</code></td><td><code>centre</code></td><td><code>forward</code> <code>backward</code> <code>centre</code> <code>edges</code> <code>random</code> <code>left to right</code> <code>top to bottom</code> <code>from a place</code> <code>by name</code></td><td>who comes first: as they came, the last, the middle one, the two ends, by chance, the point most to the left, the highest, the one nearest to a place, or the one with the lowest number under a name</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>word</code></td><td></td><td>for <code>by name</code>: the name of that number. A Text gives <code>word</code>, <code>line</code>, <code>place</code> and <code>advance</code> (how wide the letter is), a Curves to Points <code>along</code> and <code>path</code></td></tr>
+<tr id="p-px"><td><code>px</code></td><td>50</td><td>0 to 100</td><td>for <code>from a place</code>: the place, in % of the canvas width</td></tr>
+<tr id="p-py"><td><code>py</code></td><td>50</td><td>0 to 100</td><td>for <code>from a place</code>: the place, in % of the canvas height</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>for <code>random</code>: another seed, another order (the same as in a Stagger with that seed)</td></tr>
+<tr id="p-flip"><td><code>flip</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>the other way around: right to left, the furthest first, the highest number first</td></tr>
+</tbody></table>
+
+
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a> <a href="pointdelay.html">Point Delay</a> <a href="phases.html">Phases</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/order.js#L23">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointsort.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

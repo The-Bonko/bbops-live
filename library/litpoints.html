@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lit Points, a recipe node · bbops live library</title>
+<meta name="description" content="Lights points as real grains: every point is a little ball with a lit side, that covers what is behind it and throws a shadow on the others.">
+<link rel="canonical" href="https://bbops.live/library/litpoints.html">
+<link rel="alternate" type="text/markdown" href="litpoints.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Lit Points, a recipe node">
+<meta property="og:description" content="Lights points as real grains: every point is a little ball with a lit side, that covers what is behind it and throws a shadow on the others.">
+<meta property="og:url" content="https://bbops.live/library/litpoints.html">
+<meta property="og:image" content="https://bbops.live/library/pics/litpoints.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-particles.html">Particles</a>, <a href="topic-light.html">Light</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Lit Points</h1>
+<p class="lead">Lights points as real grains: every point is a little ball with a lit side, that covers what is behind it and throws a shadow on the others. For sand, dust, beads and snow; for sparks and glowing dust a Render Points with a Glow is enough. <code>heap</code> lets the light follow the shape of the heap they lie in, <code>blur</code> puts what is far out of focus. Wire a Volume Surface into <code>surface</code> and it stands in the same light, with the shadows of the points on it. Inside are a Render Points, a Point Normal, two Lights, a Shade and a Depth of Field: press I to see them, and <code>Make editable</code> to change more.</p>
+<figure class="live" data-graph="graphs/litpoints.json">
+  <img src="pics/litpoints.webp" alt="Beads in the light: a recipe with Lit Points" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FBeads%20in%20the%20light">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-beads-in-the-light.html">Beads in the light</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points to light; their colour is that of the grain</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera to look through; without one you look straight from the front</span></li><li><i class="w w-surface" title="surface wire"></i><b>surface</b> <small>surface</small><span>something else that stands in the same light: the <code>surface</code> of a Volume Surface or of another Render Points</span></li><li><i class="w w-surface" title="surface wire"></i><b>surface2</b> <small>surface</small><span>another one</span></li><li><i class="w w-surface" title="surface wire"></i><b>surface3</b> <small>surface</small><span>another one</span></li><li><i class="w w-color" title="color wire"></i><b>around</b> <small>color</small><span>what is all around, for gold and glass to mirror: a Studio Light, or a photo of a room all the way round</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-size"><td><code>size</code></td><td>1</td><td>0.05 to 20</td><td>how large the grains are, in sizes of the points</td></tr>
+<tr id="p-heap"><td><code>heap</code></td><td>0.5</td><td>0 to 1</td><td>what the light sees: 0 is every grain by itself, 1 the heap they lie in, in between both</td></tr>
+<tr id="p-light"><td><code>light</code></td><td>-28</td><td>-180 to 180</td><td>where the light comes from, in degrees: 0 is from the right, -90 from behind, 90 from the front</td></tr>
+<tr id="p-shadow"><td><code>shadow</code></td><td>1</td><td>0 to 1</td><td>how dark the shadows are that the grains throw</td></tr>
+<tr id="p-blur"><td><code>blur</code></td><td>16</td><td>0 to 200</td><td>how blurry what is out of focus gets, in pixels</td></tr>
+</tbody></table>
+<h3>Light</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,237,209)"></span></td><td></td><td>the colour of the light</td></tr>
+<tr id="p-low"><td><code>low</code></td><td>24</td><td>1 to 90</td><td>how high the light stands, in degrees: low gives long shadows</td></tr>
+<tr id="p-soft"><td><code>soft</code><br><small>soft shadow</small></td><td>0.4</td><td>0 to 1</td><td>how soft the shadows are: 0 is a hard edge, as in the sun, 1 the light of a large window. A shadow gets softer the further it falls</td></tr>
+<tr id="p-strength"><td><code>strength</code></td><td>2.6</td><td>0 to 10</td><td>how bright the light is</td></tr>
+<tr id="p-rim"><td><code>rim</code></td><td>0.3</td><td>0 to 10</td><td>how bright a second light is, from the other side</td></tr>
+<tr id="p-rimcolour"><td><code>rimcolour</code></td><td><span class="swatch" style="background:rgb(255,115,51)"></span></td><td></td><td>the colour of the second light</td></tr>
+<tr id="p-sky"><td><code>sky</code></td><td>0.2</td><td>0 to 3</td><td>soft light from all around, so the dark side is not black</td></tr>
+</tbody></table>
+<h3>Grain</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-shine"><td><code>shine</code></td><td>0.25</td><td>0 to 5</td><td>how much a grain shines: dry sand hardly, a bead a lot</td></tr>
+<tr id="p-metal"><td><code>metal</code></td><td>0</td><td>0 to 1</td><td>1 is a metal in the colour of the grain, such as gold</td></tr>
+</tbody></table>
+<h3>Focus</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-focus"><td><code>focus</code></td><td>0.55</td><td>0 to 1</td><td>what is sharp: 1 is the nearest place, 0 the furthest</td></tr>
+</tbody></table>
+<h3>Heap</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-normals"><td><code>normals</code></td><td><code>from the heap</code></td><td><code>from the heap</code> <code>of the points</code></td><td>how <code>heap</code> knows the shape: from how thick the points lie, seen from the front (sand on a plate), or by the normal the points carry already (points on a ball, after a Point Normal)</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="sand">Sand</h3><p>dry grains in heaps, low light from the side</p><p class="small"><code>heap</code> 0.6 · <code>low</code> 20 · <code>shine</code> 0.1 · <code>sky</code> 0.15 · also found as Sand</p>
+<h3 id="dust">Dust</h3><p>fine and soft, with a lot out of focus</p><p class="small"><code>size</code> 0.6 · <code>heap</code> 0.2 · <code>shadow</code> 0.6 · <code>blur</code> 45 · <code>sky</code> 0.4 · <code>shine</code> 0 · <code>low</code> 35 · also found as Dust</p>
+<h3 id="beads">Beads</h3><p>loose shining balls</p><p class="small"><code>size</code> 2.4 · <code>heap</code> 0 · <code>shine</code> 2 · <code>low</code> 45 · <code>sky</code> 0.45 · <code>blur</code> 8 · also found as Beads</p>
+<h3 id="gold">Gold</h3><p>grains of metal in warm light</p><p class="small"><code>size</code> 1.3 · <code>heap</code> 0.3 · <code>metal</code> 1 · <code>shine</code> 2 · <code>sky</code> 0.7 · <code>strength</code> 6 · <code>rim</code> 1.2 · <code>low</code> 30 · also found as Gold</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Beads in the light"><a href="recipe-beads-in-the-light.html" title="Beads in the light"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-beads-in-the-light.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Beads in the light</b><small>Every point is a ball in the light, with a shadow.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sandgold"><a href="example-sandgold.html" title="Sand, gold and glass on music"><span class="pic"><i></i><img src="pics/example-sandgold.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sand plate</b><small>Sand, gold and glass on music</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="litpoints.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

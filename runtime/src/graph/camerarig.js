@@ -46,7 +46,7 @@ function drawnBy(graph, shade) {
     const seen = new Set([shade]);
     let at = (graph.wires || []).filter((w) => w.to[0] === shade && w.to[1] === input).map((w) => w.from[0]);
     while (at.length) {
-      const hit = at.find((id) => ['renderpoints', 'renderlines', 'volumesurface', 'volumerender'].includes(graph.nodes[id]?.type));
+      const hit = at.find((id) => ['renderpoints', 'renderlines', 'rendersheet', 'volumesurface', 'volumerender'].includes(graph.nodes[id]?.type));
       if (hit) return hit;
       at.forEach((id) => seen.add(id));
       at = at.filter((id) => graph.nodes[id]?.type !== 'livedepth'); // what a model sees in a picture is no depth of that camera
@@ -55,7 +55,7 @@ function drawnBy(graph, shade) {
   }
   return null;
 }
-const DEPTHS = ['shade', 'surfacesmooth', 'volumesurface', 'volumerender', 'depthtonormal', 'depthtopoints', 'depthoffield', 'panorama', 'map', 'screento3d'];
+const DEPTHS = ['shade', 'surfacesmooth', 'volumesurface', 'volumerender', 'depthtonormal', 'depthtopoints', 'depthoffield', 'panorama', 'map', 'screento3d', 'pointgrab', 'fog', 'cameramotion'];
 const seesDepth = (n) => DEPTHS.includes(n?.type); // works with a depth, so it needs the camera that depth was made with (a Volume Surface makes one)
 const shadesOf = (graph) => Object.keys(graph?.nodes || {}).filter((id) => seesDepth(graph.nodes[id]));
 
@@ -83,7 +83,9 @@ function viewParts(graph) {
   const cameraOf = (id) => { const w = (graph.wires || []).find((x) => x.to[0] === id && x.to[1] === 'points'); return nodes[w?.from[0]]?.type === 'camera' && !nodes[w.from[0]].bypass ? w.from[0] : null; };
   const give = (cam, to, parts) => { if (cam) for (const p of parts) wires.push({ from: [cam, p], to: [to, p] }); };
   const asks = (id) => (graph.wires || []).some((w) => w.from[0] === id && SURFACE_OUTS.includes(w.from[1])) || (graph.view === id && SURFACE_OUTS.includes(graph.viewOut));
-  for (const id of Object.keys(nodes)) if (nodes[id].type === 'renderpoints' && asks(id)) give(cameraOf(id), id, ['lens']);
+  for (const id of Object.keys(nodes)) if (nodes[id].type === 'renderpoints' && asks(id)) give(cameraOf(id), id, VIEW_PARTS); // (the rows for "facing")
+  for (const id of Object.keys(nodes)) if (nodes[id].type === 'rendersheet') give(cameraOf(id), id, VIEW_PARTS);
+  for (const id of Object.keys(nodes)) if (nodes[id].type === 'renderlines' && +nodes[id].params?.strands > 1) give(cameraOf(id), id, VIEW_PARTS); // (to lay them beside each other in the world)
   for (const id of shadesOf(graph)) {
     if ((graph.wires || []).some((w) => w.to[0] === id && w.to[1] === 'lens')) continue; // it has a camera of its own (rig)
     const by = drawnBy(graph, id);
@@ -92,7 +94,7 @@ function viewParts(graph) {
     else if (by) give(cameraOf(by), id, VIEW_PARTS);
   }
   // The floor of the studio is seen through the same camera as every Render Points.
-  if (nodes[FLOOR] && !(graph.wires || []).some((w) => w.to[0] === FLOOR)) give(Object.keys(nodes).filter((id) => ['renderpoints', 'renderlines'].includes(nodes[id].type)).map(cameraOf).find(Boolean), FLOOR, VIEW_PARTS);
+  if (nodes[FLOOR] && !(graph.wires || []).some((w) => w.to[0] === FLOOR)) give(Object.keys(nodes).filter((id) => ['renderpoints', 'renderlines', 'rendersheet'].includes(nodes[id].type)).map(cameraOf).find(Boolean), FLOOR, VIEW_PARTS);
   return wires.length ? { ...graph, wires: [...graph.wires, ...wires] } : graph;
 }
 
@@ -101,7 +103,8 @@ function rig(graph) {
   const nodes = { ...graph.nodes }, src = graph.nodes;
   let wires = [...(graph.wires || [])];
   const forced = isCam(src[graph.view]) ? graph.view : null;
-  const rps = Object.keys(src).filter((id) => src[id].type === 'renderpoints' || src[id].type === 'renderlines');
+  // (front: one inside a recipe that measures the points as they lie, whatever you look through)
+  const rps = Object.keys(src).filter((id) => (src[id].type === 'renderpoints' && !src[id].front) || src[id].type === 'renderlines' || src[id].type === 'rendersheet');
   const camOf = (rp) => wires.find((w) => w.to[0] === rp && w.to[1] === 'camera');
   const active = isCam(src[graph.camera]) ? graph.camera : null;
   const camFor = (rp) => forced || camOf(rp)?.from[0] || active;
@@ -136,10 +139,10 @@ function rig(graph) {
   let used = new Set(); // cameras that became the older node in place
   for (const rp of targets) {
     const own = camOf(rp), cam = camFor(rp);
-    const pointsWire = (graph.wires || []).find((w) => w.to[0] === rp && w.to[1] === 'points');
+    const shade = seesDepth(src[rp]) || rp === FLOOR; // (one that works on points as well, a Point Grab, keeps them as they lie)
+    const pointsWire = !shade && (graph.wires || []).find((w) => w.to[0] === rp && w.to[1] === 'points');
     // The camera wire (and the points wire, which now goes through the camera) leave.
     wires = wires.filter((w) => !(w.to[0] === rp && (w.to[1] === 'camera' || (pointsWire && w.to[1] === 'points'))));
-    const shade = seesDepth(src[rp]) || rp === FLOOR;
     if ((!pointsWire && !shade) || !src[cam] || src[cam].bypass) { if (pointsWire) wires.push(pointsWire); continue; }
     let id;
     if (src[cam].type === 'cameraview') {

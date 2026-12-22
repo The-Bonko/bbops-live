@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Arrange, a points node · bbops live library</title>
+<meta name="description" content="Puts the points in another arrangement: in steps from the first to the last, scattered by chance, larger, turned or in a colour.">
+<link rel="canonical" href="https://bbops.live/library/pointarrange.html">
+<link rel="alternate" type="text/markdown" href="pointarrange.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Arrange, a points node">
+<meta property="og:description" content="Puts the points in another arrangement: in steps from the first to the last, scattered by chance, larger, turned or in a colour.">
+<meta property="og:url" content="https://bbops.live/library/pointarrange.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointarrange.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-text.html">Text</a></p>
+<h1>Point Arrange</h1>
+<p class="lead">Puts the points in another arrangement: in steps from the first to the last, scattered by chance, larger, turned or in a colour. With every slider at rest they stay where they are. Make a few arrangements and keep each with <code>+ State</code>; the slider <code>state</code> then glides from one to the other. With <code>stateby: name</code> every point reads its own place along them, such as the <code>t</code> of a Stagger with <code>then: go on</code>, so the points leave one after another and one Stagger does all the moves.</p>
+<figure class="live" data-graph="graphs/pointarrange.json">
+  <img src="pics/pointarrange.webp" alt="What Point Arrange makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointarrange">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points to arrange: the letters of a Text, a Point Pattern</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-across"><td><code>across</code></td><td>0</td><td>-4000 to 4000</td><td>steps from left to right: the last point moves this far to the right, the first as far to the left, the others in between</td></tr>
+<tr id="p-down"><td><code>down</code></td><td>0</td><td>-4000 to 4000</td><td>steps from top to bottom: the last point moves this far down, the first as far up, the others in between</td></tr>
+<tr id="p-scatter"><td><code>scatter</code></td><td>0</td><td>-4000 to 4000</td><td>how far every point moves by chance, at most</td></tr>
+<tr id="p-unit"><td><code>unit</code></td><td><code>own size</code></td><td><code>own size</code> <code>pixels</code></td><td>what <code>across</code>, <code>down</code> and <code>scatter</code> count in: parts of the size of each point (100 is once its size; for the letters of a Text that is the size of the font), so it stays in proportion on every screen, or pixels</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>1</td><td>0 to 10</td><td>how many times as large (1 leaves the size)</td></tr>
+<tr id="p-sizes"><td><code>sizes</code></td><td>0</td><td>0 to 1</td><td>how much the size differs by chance: 1 is from nothing to twice as large</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-360 to 360</td><td>degrees every point turns</td></tr>
+<tr id="p-turns"><td><code>turns</code></td><td>0</td><td>-360 to 360</td><td>how many degrees it turns by chance, at most, to either side</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,140,64)"></span></td><td></td><td>the colour they go to</td></tr>
+<tr id="p-tint"><td><code>tint</code></td><td>0</td><td>0 to 1</td><td>how much of that colour they take (0 leaves the colour)</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed, other chances</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="staircase">Staircase</h3><p>every next point a step lower</p><p class="small"><code>across</code> 0 · <code>down</code> 60 · <code>unit</code> <code>pixels</code> · also found as Staircase</p>
+<h3 id="thrown-about">Thrown about</h3><p>loose on the canvas, each turned its own way</p><p class="small"><code>scatter</code> 160 · <code>turns</code> 90 · <code>unit</code> <code>pixels</code> · also found as Thrown about</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/arrangements"><a href="example-arrangements.html" title="Kinetic type: three arrangements of one word, without keys"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-arrangements.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Arrangements</b><small>Three arrangements of one word, without keys</small></a></li></ul>
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a> <a href="pointdelay.html">Point Delay</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointarrange.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -17,7 +17,7 @@ import { around, digest, draw, touched } from './geometry.js';
 import { wayTable } from './ways.js';
 import { createTable, fillTable } from './table.js';
 import { readRows } from './far.js';
-import { fillPoints, POINTS_W, POINTS_MAX, TEXELS } from './nodes.js';
+import { fillPoints, peek, POINTS_W, POINTS_MAX, TEXELS } from './nodes.js';
 
 const hex = (s) => { const n = parseInt(s.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 // The nodes with a file: what it is called, and what reads it (only when there is one).
@@ -230,6 +230,7 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
   // Drawn in software (willReadFrequently), so the same curves do not become other pixels on another video card.
   let canvas = null, ctx = null, said = '', inked = [0, 0, 0, 0]; // inked: the part of the canvas that may have something on it
   const sent = new Map(); // node -> what the GPU holds of it
+  const longs = new Map(); // node -> how long its paths are
   // Gives the part it drew in. Only that part is cleared and sent: most curves are small, and sending is what they cost.
   function paint(shapes, w, h) {
     canvas ||= document.createElement('canvas');
@@ -276,6 +277,8 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
     setTable(key, text) { for (const t of named.get(key)) t.set(text); },
     counts: () => [...[...held.keys()].map((id) => [id + '_n', env ? Math.max(0, tableAt(id).list.length) : -1]),
       ...memos.filter((id) => nodes[id].type === 'curvehit' && memory.get(id)?.s).flatMap((id) => ['hover', 'which', 'chosen', 'click', 'down'].map((o) => [`${id}_is_${o}`, MEMORY.curvehit.out(memory.get(id).s, o)]))],
+    // How long the paths are that a node sets things along, as the GPU has them.
+    lengths: (id) => longs.get(id) || [],
     isFile: (key) => (key.endsWith('_src') && files.has(key.slice(0, -4)) && !held.has(key.slice(0, -4))) || (key.endsWith('_address') && held.has(key.slice(0, -8))),
     // now: { time, view, pointer, marks, levels, scrollVel }; w, h: the size of the picture in pixels.
     // inView: with a Scenes, what is in view; the others keep what they had.
@@ -312,6 +315,7 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
         if (sent.get(id) === k && !full.has(id)) return;
         const t = wayTable(r.shapes);
         backend.writeRows('way_' + id, t.rows, t.data);
+        longs.set(id, Array.from({ length: t.paths }, (_, i) => t.data[(2 + 2 * i) * 4]));
         sent.set(id, k);
         full.delete(id);
         if (t.left) full.add(id);
@@ -325,7 +329,7 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
       into.save();
       into.beginPath(); into.rect(x, y, w, h); into.clip();
       into.translate(x, y); into.scale(w / env.view[0], h / env.view[1]);
-      draw(into, shapes);
+      draw(into, NODES[nodes[id]?.type]?.peek ? peek(shapes, 1.2 * env.view[0] / Math.max(w, 1)) : shapes);
       into.restore();
     },
     // Read the file of an SVG In; then() is called when it is there.

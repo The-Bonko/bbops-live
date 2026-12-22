@@ -3,22 +3,27 @@
 // Fluid Surface is a large node: a Render Points draws every point as a ball, a Surface Smooth melts those balls
 // into one skin, and a Shade gives it light. There is no mesh and no solver: any points will do.
 //
-// Surface Smooth blurs a depth, but only over what belongs together: a place whose depth is further off than
-// "join" is another surface, and takes no part. It looks to both sides at once and only counts a pair when both
-// belong to this surface, so a slope stays the slope it was and a rim is not pulled towards the viewer (after the
-// narrow-range filter of Truong and Yuksel, 2018). What is empty stays empty, but for the small holes that "close" fills
-// before the blur (closeHoles): the outline is that of the balls.
+// Surface Smooth blurs a depth, but only over what belongs together: a place that lies more than "join" in front is
+// another surface, and takes no part. It looks to both sides at once, so a slope stays the slope it was (after the
+// narrow-range filter of Truong and Yuksel, 2018). Where the surface ends, onto nothing or onto what lies far behind it,
+// that side counts as lying a little behind the middle: so the blur is as wide at a rim as in the middle of the skin,
+// and the rim bends away. (Leaving such a pair out, as it once did, makes the blur shrink to nothing towards every rim:
+// a band of loose balls and stripes along the outline, wider the higher "smooth" is.) What is empty stays empty, but
+// for the small holes that "close" fills before the blur (closeHoles): the outline is that of the balls.
 //
 // Its depths follow the agreement on the camera (CONCEPT.md), and so does the normal it works out from them.
 
 import { LENS, NOTHING, TONE } from './shade.js';
 
 const TAPS = 16; // places on either side of the middle, per pass
+// How much narrower every next pass is. A wide pass skips texels, and at a rim that leaves steps as wide as what it
+// skips. Half as wide would skip half as many, land on the same steps and keep them; this does not share their rhythm.
+const NARROWER = 0.375;
 const FAR = '100000000.0'; // from here on there is nothing
 
 // One way of the blur, over the raw texels of a grid. depth: the grid that says what belongs together.
 // part: how much of the reach this pass has. A wide pass skips texels, which leaves a pattern as fine as what it skips;
-// the passes after it are half as wide each time, and take that away.
+// the passes after it are narrower each time (NARROWER), and take that away.
 // of: the grid that is blurred, when that is another one (the colour).
 const melt = (c, depth, dir, part = 1, of = null) => {
   c.read(depth); if (of) c.read(of);
@@ -33,22 +38,40 @@ const melt = (c, depth, dir, part = 1, of = null) => {
   let gap: f32 = max(reach / ${TAPS}.0, 1.0);
   let join: f32 = max(${c.u('join')} * U.cell, 0.001);
   let last: vec2i = vec2i(ceil(U.grid / ${c.scale})) - vec2i(1);
-  var acc: vec4f = mid;
+${of ? '' : `  let back: f32 = min(0.5 * ${c.u('radius')}, 0.25 * ${c.u('join')}) * U.cell${part < 1 ? ` * ${part}` : ''};
+`}  var acc: vec4f = mid;
   var total: f32 = 1.0;
   for (var k: i32 = 1; k <= ${TAPS}; k++) {
     let o: f32 = floor(f32(k) * gap + 0.5);
     if (o > reach) { break; }
     let d: vec2i = ${dir} * i32(o);
-    let ca: vec2i = c + d;
+${of ? `    let ca: vec2i = c + d;
     let cb: vec2i = c - d;
     if (min(ca.x, min(ca.y, min(cb.x, cb.y))) < 0 || max(ca.x, cb.x) > last.x || max(ca.y, cb.y) > last.y) { break; }
     let za: f32 = ${depth}Raw(ca).x;
     let zb: f32 = ${depth}Raw(cb).x;
+    let t: f32 = o / reach;
     let off: f32 = max(abs(za - z0), abs(zb - z0)) / join;
+    let w: f32 = exp(-3.0 * t * t) * (1.0 - smoothstep(0.5, 1.0, off));
+    if (w <= 0.0) { continue; }` : `    // Past the edge of the picture the surface goes on as it was at the edge.
+    let za: f32 = ${depth}Raw(clamp(c + d, vec2i(0), last)).x;
+    let zb: f32 = ${depth}Raw(clamp(c - d, vec2i(0), last)).x;
+    // Nearer by more than "join" is another surface, in front of this one: that pair takes no part, so a slope stays the
+    // slope it was. Further off than "join", or empty, is where this surface ends: there it counts as lying "back"
+    // behind. So the blur is as wide at a rim as anywhere else, and the skin bends away there, as the side of a ball does.
+    let off: f32 = (z0 - min(za, zb)) / join;
     let t: f32 = o / reach;
     let w: f32 = exp(-3.0 * t * t) * (1.0 - smoothstep(0.5, 1.0, off));
     if (w <= 0.0) { continue; }
-    acc = acc + (${of ? `${of}Raw(ca) + ${of}Raw(cb)` : 'vec4f(za + zb)'}) * w;
+    // A slope lies as far behind on one side as in front on the other; where a surface ends, it does not. (Further than
+    // "join" needs no such look: a slope that steep has next to no part in this pair.)
+    let ends: f32 = smoothstep(0.5, 1.0, abs(za + zb - 2.0 * z0) / join);
+    let fa: f32 = (za - z0) / join;
+    let fb: f32 = (zb - z0) / join;
+    // (The min: the number that stands for nothing is so large that mixing with it loses the small numbers.)
+    let na: f32 = mix(min(za, z0 + join), z0 + back, smoothstep(0.5, 1.0, fa) * max(ends, smoothstep(0.9, 1.0, fa)));
+    let nb: f32 = mix(min(zb, z0 + join), z0 + back, smoothstep(0.5, 1.0, fb) * max(ends, smoothstep(0.9, 1.0, fb)));`}
+    acc = acc + (${of ? `${of}Raw(ca) + ${of}Raw(cb)` : 'vec4f(na + nb)'}) * w;
     total = total + 2.0 * w;
   }
   return acc / total;`;
@@ -174,7 +197,7 @@ export const surfaceSmooth = {
     radius: { v: 30, min: 0, max: 200, soft: [0, 60], px: true, help: 'how far it smooths, in pixels: about the size of a ball' },
     join: { v: 60, min: 1, max: 1000, soft: [1, 200], px: true, help: 'how far two places may lie apart in depth and still melt together, in pixels' },
     close: { late: true, v: 12, min: 0, max: 100, soft: [0, 40], px: true, help: 'how wide a hole in the skin may be and still be closed, in pixels: the gaps in a thin sheet of drops that fly apart. The outline and loose drops stay as they are. 0 closes nothing' },
-    passes: { v: '3', choice: ['1', '2', '3', '4'], help: 'how many times it goes over the surface, half as far each time: more is smoother, and costs more' },
+    passes: { v: '3', choice: ['1', '2', '3', '4'], help: 'how many times it goes over the surface, less far each time: more is smoother, and costs more' },
     grid: { v: 'fine', choice: ['fine', 'full', 'half'], help: 'how fine the surface is worked out; "fine" is as fine as the picture of a Render Points, "half" is for a slow computer' },
   },
   hold: {
@@ -187,7 +210,7 @@ export const surfaceSmooth = {
         { to: '', body: (c) => tidy(c, c.gridB) },
       ];
       const passes = +c0.choice('passes') || 1;
-      for (let n = 0; n < passes; n++) list.push({ to: 'b', body: (c) => melt(c, c.grid, ACROSS, 0.5 ** n) }, { to: '', body: (c) => melt(c, c.gridB, DOWN, 0.5 ** n) });
+      for (let n = 0; n < passes; n++) list.push({ to: 'b', body: (c) => melt(c, c.grid, ACROSS, NARROWER ** n) }, { to: '', body: (c) => melt(c, c.gridB, DOWN, NARROWER ** n) });
       // The normal: the slope on both sides, or on one side where the other is another surface.
       if (c0.asked('normal')) list.push({ to: 'n', prec: 'f16', body: (c) => {
         c.read(c.grid);

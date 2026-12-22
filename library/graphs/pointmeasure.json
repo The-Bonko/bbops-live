@@ -1,0 +1,1 @@
+{"title":"Point Measure","open":"pointmeasure","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"pointmeasure","params":{}},"out":{"type":"output"},"pp":{"type":"pattern","params":{"columns":14,"rows":9,"size":5}}},"wires":[{"from":["pp","out"],"to":["n","points"]},{"from":["n","middle"],"to":["out","source"]}]}}

@@ -1,6 +1,7 @@
 // bbops live — the table of contents: what there is, in three layers, so that nobody has to read all of it first.
 //
 //   startPage(library, entries)        how a graph works, the topics, and where to go on
+//   aboutPage(words, chains, types, library, entries)   for one thing to make: all three layers of what it needs, in one page
 //   topicPage(topic, library, entries) one topic (or "everything"): a line for every node, recipe and example
 //   nodePage(type, library, entries)   one node in full: its sliders, what goes in and out, presets, where it is used
 //
@@ -18,10 +19,11 @@ const sliders = (d) => Object.entries(d.params || {}).filter(([, p]) => !p.hidde
 
 const HOW = `A graph is plain JSON, and runs from left to right to an Output:
 
-  { "bbopsLive": "0.1", "feature": "graph", "quality": "auto", "graph": { "format": 2,
-      "nodes": { "a": { "type": "noise", "x": 40, "y": 40, "params": { "scale": 200 } }, "o": { "type": "output", "x": 280, "y": 40 } },
+  { "bbopsLive": "0.1", "feature": "graph", "quality": "auto", "graph": { "format": 2, "detail": "fine",
+      "nodes": { "a": { "type": "noise", "version": 2, "x": 40, "y": 40, "params": { "scale": 200 } }, "o": { "type": "output", "x": 280, "y": 40 } },
       "wires": [ { "from": ["a", "out"], "to": ["o", "source"] } ] } }
 
+- A node whose page names a "version" needs it beside its "type"; without it that node works as an older one did.
 - A slider can take a wire too: its input is "p:" and its name, such as ["a", "p:scale"].
 - Mind the numbers. A signal (pointer, button, key, sound) mostly runs from 0 to 1, and a place is 0 to 100. Put
   "range": [low, high] on the wire: 0 becomes low and 1 becomes high. "delay" (seconds) and "add" are there as well.
@@ -29,19 +31,46 @@ const HOW = `A graph is plain JSON, and runs from left to right to an Output:
   surface, cells or audio. Pictures, values and vectors go into each other by themselves; the others only fit their own kind.
 - Places are in % of the canvas from the left top, sizes of a Shape in % of its height, most others in pixels.
 - Letters, dots and other things that move by themselves are points: Text gives "points", nodes change them, Render Type
-  or Render Points draws them. What has to remember (a simulation) goes between Points Begin and Points End.`;
+  or Render Points draws them. Dust, sand, snow and beads are matter, so start with Lit Points: they need a lit side and
+  a shadow. A Glow is for what gives light itself, such as sparks. What has to remember (a simulation) goes between Points Begin and Points End
+  (or Block Begin and Block End, for pictures). They are a pair: the Begin carries "block": "<id of its End>" beside its
+  "type". Without that it forgets everything at every step.
+- One design many times: a block that is in a Layout more than once (its name on several lines), and a node with that block in "in".
+  Make the copies differ by a rule, beside "params": "vary": { "<slider>": { "how": "random", "from": 10, "to": 40, "seed": 1 } } (or "how": "order",
+  or a "list" of colours, words or numbers). A value for one copy: "copies": { "3": { "<slider>": 5 } }. "seed": 12 beside "graph" draws all chance again.
+  "how": "size", "field" or "age" follows the mask of the copy while it plays: several sliders that follow one of them change together.
+  The masks of a Layout push and flow by themselves (Motion), and its output "field" is that push as a picture.
+- A Text takes a font file in "file", an address beside the graph.
+- "detail": "fine" beside "format" draws the picture as sharp as the screen. Without it you get 75% of the pixels, so
+  letters are blurred. "finest" also works out simulations and noise finer, and costs more; "draft" is for a slow device.`;
 const WAY = `The way to work:
 1. Begin with a recipe or an example that looks like it, not with an empty graph.
 2. Change the sliders, then add nodes. The look and the interaction should stay sliders that a person can move.
-3. Check it, look at it with the mouse playing, and read a wire when the picture is not what you meant.
-4. Code of your own (Kernel, Point Code) is the last thing to try. Say then which node you missed.
-5. Fold the work in one node, with the 3 to 6 sliders that matter on the outside.`;
+3. Make a thing once and say a movement once. What comes back is a repeat (a comp in a Layout, a Curve Duplicate, points),
+   not copies of its nodes. What goes on by itself is a speed or a Drive; keys are for a moment that you choose.
+4. Check it, look at it with the mouse playing, and read a wire when the picture is not what you meant.
+5. Code of your own (Kernel, Point Code) is the last thing to try. Say then which node you missed.
+6. Before you call it done: how does it come in, what does it do while nobody touches it, and does it fill the picture with
+   large next to small? A piece that only answers the mouse looks dead until then.
+7. Fold the work in one node, with the 3 to 6 sliders that matter on the outside.`;
 
 export function startPage(library, entries, commands = '') {
   const count = (t, kind) => entries.filter((e) => e.kind === kind && e.topics.includes(t)).length;
   return `# bbops live: where everything is\n\nA node studio for moving images and interaction in the browser. This page is the first of three layers.\n\n${HOW}\n\n${WAY}\n\n## Topics\n` +
     Object.keys(TOPICS).map((t) => `- ${t}: ${count(t, 'node')} nodes, ${count(t, 'recipe')} recipes, ${count(t, 'example')} examples`).join('\n') +
     `\n- Everything: ${entries.filter((e) => e.kind === 'node').length} nodes by shelf\n` + (commands ? `\n## Commands\n${commands}\n` : '');
+}
+
+// A graph in short: a line for the nodes and one for the wires.
+const brief = (chain) => Object.entries(chain.nodes).map(([id, n]) => `  ${id} = ${n.type} ${JSON.stringify(n.params || {})}`).join('\n') + `\n  wires: ${(chain.wires || []).map((w) => `${w.from.join('.')}>${w.to.join('.')}${w.range ? ` ${JSON.stringify(w.range)}` : ''}`).join('  ')}`;
+export function aboutPage(words, chains, types, library, entries) {
+  const first = chains[0], own = first ? [...new Set(Object.values(first.nodes).map((n) => n.type))].filter((t) => library[t] && !library[t].sink) : [];
+  const more = types.filter((t) => !own.includes(t)), full = own.length > 12 ? own.slice(0, 12) : [...own, ...more].slice(0, Math.max(own.length + 3, 9)), page = (t) => nodePage(t, library, entries).replace(/\n\n/g, '\n').replace(/\n## Used in[\s\S]*$/, '\n').replace(/^- every slider with a number.*\n/m, '');
+  return `# To make: ${words}\n\n${HOW}\n\n${WAY}\n\n` +
+    (first ? `## To begin from: "${first.title}"\n${first.why || ''}\n${brief(first)}\n\n` : '') +
+    (chains.length > 1 ? `Others: ${chains.slice(1).map((c) => `"${c.title}"`).join(', ')}\n\n` : '') +
+    `## The nodes for it, in full\n\n${full.map(page).join('\n')}\n` +
+    `## Every other node there is (node <type> <type> … for more)\n${[...Map.groupBy(entries.filter((e) => e.kind === 'node' && !full.includes(e.type)), (e) => e.group)].map(([g, l]) => `- ${g}: ${l.map((e) => e.type).join(', ')}`).join('\n')}\n`;
 }
 
 export function topicPage(topic, library, entries) {
@@ -57,11 +86,12 @@ export function nodePage(type, library, entries) {
   const d = library[type];
   if (!d) return null;
   const used = entries.filter((e) => e.chain && e.types.includes(type)), kinds = (p) => (p.choice ? `one of ${p.choice.join(' | ')}` : typeof p.v === 'number' ? `${p.min ?? '?'} to ${p.max ?? '?'}` : typeof p.v === 'string' ? 'text' : Array.isArray(p.v) ? `a list of ${p.v.length}` : '');
-  const out = [`# ${type}: ${d.title}`, `Shelf: ${d.group}`, '', d.help || ''];
+  const out = [`# ${type}: ${d.title}`, `Shelf: ${d.group}`, ...(d.version > 1 ? [`Write "version": ${d.version} beside its "type"`] : []), '', d.help || '', ...(d.begin ? ['', `It is one of a pair: give it "block": "<id of its ${library[d.pair]?.title}>" beside its "type", or it remembers nothing.`] : d.end ? ['', `It is one of a pair: its ${library[d.pair]?.title} says which End it belongs to, with "block": "<id of this node>" beside its "type".`] : [])];
   out.push('', '## In', ...((d.in || []).length ? d.in.map((i) => `- ${i.name} (${i.type || 'any'})${i.label && i.label !== i.name ? ` "${i.label}"` : ''}${i.help ? `: ${i.help}` : ''}`) : ['- nothing']));
   if (sliders(d).length) out.push('- every slider with a number, as "p:<name>"');
   out.push('', '## Out', ...((d.out || []).length ? d.out.map((o) => `- ${o} (${typeOf(d, o)})${d.outs?.[o]?.label ? ` "${d.outs[o].label}"` : ''}${d.outs?.[o]?.help ? `: ${d.outs[o].help}` : ''}`) : ['- the picture']));
   if (sliders(d).length) out.push('', '## Sliders (name = start value, range)', ...sliders(d).map(([k, p]) => `- ${k} = ${JSON.stringify(p.v)}${kinds(p) ? ` (${kinds(p)})` : ''}${p.when ? ` [only when ${Object.entries(p.when).map(([a, b]) => `${a} is ${[].concat(b).join(' or ')}`).join(', ')}]` : ''}${p.help ? `: ${p.help}` : ''}`));
+  if (d.fresh) out.push('', `Always write these in a new graph, as the studio does (the start values above are for older graphs): ${JSON.stringify(d.fresh)}`);
   if (d.presets?.length) out.push('', '## Presets', ...d.presets.map((p) => `- ${p.name}: ${JSON.stringify(p.params)}`));
   if (used.length) out.push('', '## Used in', ...used.slice(0, 12).map((e) => `- ${e.kind} "${e.title}"`));
   return out.join('\n') + '\n';

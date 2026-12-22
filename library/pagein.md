@@ -1,0 +1,17 @@
+# pagein: Page In
+Shelf: Page
+
+A number that the page gives, the counterpart of Event Out: an HTML menu, the back button of the browser or the buttons of a kiosk. The page says bbopsLive.input("scene", 2), or sends the event "bbops-live:input" with { name, value }, and every Page In with that name gives 2. Wire it into the "pick" of a Scenes and the page chooses the scene. "age" is the seconds since the page gave something, as the "click" of a Pointer. The page can give words too, for a Text with {name}, and a Text people type in gives them itself: "length" is how many letters there are.
+
+## In
+- nothing
+- every slider with a number, as "p:<name>"
+
+## Out
+- length (value)
+- out (value)
+- age (value)
+
+## Sliders (name = start value, range)
+- name = "scene" (text): the name the page uses
+- value = 0 (-1000 to 1000): what it gives until the page gives something

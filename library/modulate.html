@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modulate, a generate node · bbops live library</title>
+<meta name="description" content="A number that moves by a rule, between &quot;from&quot; and &quot;to&quot;: choose what it listens to (the clock, a click, the pointer, the sound, the wheel, any number) and…">
+<link rel="canonical" href="https://bbops.live/library/modulate.html">
+<link rel="alternate" type="text/markdown" href="modulate.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Modulate, a generate node">
+<meta property="og:description" content="A number that moves by a rule, between &quot;from&quot; and &quot;to&quot;: choose what it listens to (the clock, a click, the pointer, the sound, the wheel, any number) and…">
+<meta property="og:url" content="https://bbops.live/library/modulate.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Generate node · <a href="topic-motion.html">Motion</a></p>
+<h1>Modulate</h1>
+<p class="lead">A number that moves by a rule, between <code>from</code> and <code>to</code>: choose what it listens to (the clock, a click, the pointer, the sound, the wheel, any number) and what it makes of that, or write it as an expression. Wire it into a slider. The ~ beside a slider makes the same thing without a node. Dive in to see the small nodes it is made of.</p>
+<p><a class="button" href="/studio/?open=modulate">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>value</b> <small>any</small><span>for the source <code>value</code>: the number it listens to</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>out</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-source"><td><code>source</code></td><td><code>time</code></td><td><code>time</code> <code>click</code> <code>hover</code> <code>sound</code> <code>scroll</code> <code>value</code></td><td>what it listens to: the clock, a click or the pointer on the canvas, the sound, the scroll wheel, or the number wired into <code>value</code></td></tr>
+<tr id="p-band"><td><code>band</code></td><td><code>level</code></td><td><code>level</code> <code>bass</code> <code>mid</code> <code>high</code> <code>block</code></td><td>which part of the sound: block is an output of a block of sound on this level (an Audio In, a Band, an Onset, a Beat); level, bass, mid and high are the old sound of the page</td></tr>
+<tr id="p-shape"><td><code>shape</code></td><td><code>pingpong</code></td><td><code>pingpong</code> <code>loop</code> <code>wander</code> <code>random</code> <code>steps</code> <code>push</code> <code>repeat</code> <code>gate</code> <code>toggle</code> <code>count</code> <code>spin</code> <code>follow</code> <code>expression</code></td><td>what it makes of that. pingpong: there and back. loop: there, and again from the start. wander: noise. random: from one random number to the next. steps: in jumps. push: up and softly down again. repeat: such a push every so many seconds, for as long as it lasts. gate: there as long as it lasts. toggle: there, and back the next time. count: one step further every time. spin: on and on. follow: along with the number itself. expression: what you write</td></tr>
+<tr id="p-expr"><td><code>expr</code></td><td><code>sin(t * 2) * 0.5</code></td><td></td><td>the number itself, written out: t (seconds), pi, tau, numbers, + - * / %, brackets, and min, max, abs, sin, cos, floor, ceil, round, fract, sign, sqrt, pow, step, clamp, mix, mod, smoothstep, random, noise</td></tr>
+<tr id="p-from"><td><code>from</code></td><td>0</td><td>-1000 to 1000</td><td>the number at rest</td></tr>
+<tr id="p-to"><td><code>to</code></td><td>1</td><td>-1000 to 1000</td><td>the number at its furthest. For <code>spin</code>: from <code>from</code> to <code>to</code> is what it goes on by in one round</td></tr>
+<tr id="p-tempo"><td><code>tempo</code></td><td><code>every</code></td><td><code>every</code> <code>beats</code> <code>fit</code></td><td>every: one round in so many seconds. beats: one round in so many beats, of the tempo of the Conductor (120 a minute without one). fit: so many rounds in the length of the timeline, so a loop closes without a seam</td></tr>
+<tr id="p-every"><td><code>every</code></td><td>2</td><td>0.05 to 600</td><td>seconds for one round; for <code>random</code> the seconds from one number to the next, for <code>repeat</code> from one push to the next</td></tr>
+<tr id="p-beats"><td><code>beats</code></td><td>4</td><td>0.0625 to 256</td><td>beats for one round; for <code>random</code> the beats from one number to the next</td></tr>
+<tr id="p-times"><td><code>times</code></td><td>2</td><td>1 to 600</td><td>rounds in the length of the timeline; for <code>random</code> how many numbers</td></tr>
+<tr id="p-phase"><td><code>phase</code></td><td>0</td><td>0 to 1</td><td>where in its round it starts</td></tr>
+<tr id="p-width"><td><code>width</code></td><td>0.5</td><td>0 to 1</td><td>the part of a round that it is there</td></tr>
+<tr id="p-detail"><td><code>detail</code></td><td>0.3</td><td>0 to 1</td><td>how much small, faster movement lies on top</td></tr>
+<tr id="p-hold"><td><code>hold</code></td><td>0.5</td><td>0 to 1</td><td>the part of the time that it stands still: 0 glides on and on, 1 jumps from number to number</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed, another way</td></tr>
+<tr id="p-steps"><td><code>steps</code></td><td>4</td><td>2 to 64</td><td>how many places it stops at, the first and the last too</td></tr>
+<tr id="p-threshold"><td><code>threshold</code></td><td>0.5</td><td>0 to 1</td><td>above this it counts as on</td></tr>
+<tr id="p-attack"><td><code>attack</code></td><td>0.1</td><td>0 to 5</td><td>seconds to get there</td></tr>
+<tr id="p-release"><td><code>release</code></td><td>0.8</td><td>0 to 10</td><td>seconds to come back</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td>0.3</td><td>0.05 to 5</td><td>about how many seconds it takes to get there</td></tr>
+<tr id="p-bounce"><td><code>bounce</code></td><td>0</td><td>0 to 1</td><td>0 arrives without swinging, 1 swings for a long time</td></tr>
+</tbody></table>
+<h3>Active window</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-window"><td><code>window</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>on: it only listens between <code>opens</code> and <code>closes</code>, in seconds on the clock. What began in there finishes</td></tr>
+<tr id="p-opens"><td><code>opens</code></td><td>0</td><td>0 to 3600</td><td>the second from which it listens</td></tr>
+<tr id="p-closes"><td><code>closes</code></td><td>4</td><td>0 to 3600</td><td>the second at which it stops listening</td></tr>
+</tbody></table>
+
+
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a> <a href="pointblend.html">Point Blend</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L4330">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="modulate.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+# 3D
+
+## Recipes (small graphs to begin from)
+- "Solid letters in 3D": The Extrude gives the letters a thickness, a Camera looks at them from the side and a lamp lights them.
+- "A flock of points": Points on a ball in space, carried along by a stream.
+- "Hair that swings": Every point of the ball is a lock of hair.
+- "Lines that flow": Out of every point of a ball a line goes along with a noise in space, and a Shade lights them as threads.
+- "A landscape of points": A grid of points that a noise lifts, drawn as one closed surface in the light.
+- "A splat capture that turns into another": Two Splat In: a wave of the Stagger takes every splat of the first to its row in the second, and the Render Points draws them sorted, back to front.
+- "Shapes that answer the mouse": A Falloff on the pointer drives a Point Style: the copies near it get small and turn.
+- "A drop of liquid": A ball of points becomes one calm drop with a skin of liquid.
+- "A grid that makes way for the mouse": A field of points that opens where the Pointer is, and closes again behind it.
+
+## Nodes (inputs -> outputs)
+- depthcomposite: Depth Composite (a, depthA, b, depthB -> out color, depth mono). Puts two pictures with a depth together: at every place the nearest one covers the other.
+- lightsrc: Light (lights, pos, gobo -> light light). A lamp.
+- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono). Lights what has depth.
+- panorama: Panorama (source, camera -> out color). Shows a panorama through a Camera: the surroundings as a backdrop.
+- surface: Surface (surface, source, depth, normal, thickness, roughMap, clearMap, reliefMap -> surface surface). Gives a surface a look of its own, for a Shade that lights several surfaces together.
+- map: Map (source, surface, camera -> out as its input). Lays a texture on a surface, so it stays in place when the camera moves.
+- surfacemasks: Surface Masks (surface -> edges mono, cavities mono, above mono). Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.
+- fog: Fog (source, depth, world, camera, light -> out color, air color). Air you can see, between the camera and what stands in the picture.
+- pattern: Point Pattern (nothing -> out points). Makes points in a pattern.
+- renderpoints: Render Points (points, stamp, camera -> out color, surface surface, depth mono, normal color, thickness mono, motion vector, id mono). Draws points as a picture: every point a dot of its own size and colour.
+- cameraview: Camera (nothing -> out camera). A camera to look through, apart from the points: wire it into the "camera" input of a Render Points.
+- cameramix: Camera Blend (cam1, cam2, cam3, cam4, cam5, cam6, cam7, cam8 -> out camera, at value). Moves between several cameras (up to 8): "at" 0 is the first, 1 is the last, and in between the picture glides from one camera to the next along the …
+- splatin: Splat In (nothing -> out points). A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour …
+- fluidsurface: Fluid Surface (points, behind, camera, light, around -> out color, surface surface, depth mono, normal color, thickness mono, mask mono). Makes one liquid skin out of points: water, paint, goo.
+- screento3d: Screen to 3D (pos, camera, depth -> x value, y value, z value, hit value). Where a place on the screen lies in space: a ray from the Camera through "pos", and where it lands.
+- depthtopoints: Depth to Points (depth, source, mask -> out points). Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera.
+- shapesheet: Shape to Sheet (distance, colour -> out points). Makes a closed skin of points out of a flat shape: a front and a back that are sewn together along the edge.
+- rendersheet: Render Sheet (points, picture, camera -> out color, surface surface, depth mono, normal color). Draws a grid of points as one closed surface with a picture on it.
+- fluid3d: Fluid 3D (source, world -> out points). Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.
+- meshin: Mesh In (nothing -> out volume). A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.
+- volumecode: Volume Code (volume -> out volume). Your own shape, written as a distance: a few lines of WGSL that say how far a place is from its surface.
+- volumerepeat: Volume Repeat (volume, falloff -> out volume). One solid, many times: in a grid, round a ring, or mirrored.
+- volumeblur: Volume Blur (volume, mask -> out volume). One row of a volume becomes the mean of what lies around each place.
+- volumemeasure: Volume Measure (volume, from -> out volume). What a shape is like at each place, as a number from 0 to 1 in its row "density": whether it faces up (snow), is an edge or a fold, lies in a hollow …
+- volumeadvect: Volume Advect (volume, velocity -> out volume). Moves a volume along a speed: a little at a time, 1/60 s of it.
+- volumelookup: Volume Lookup (volume, shape -> out volume). Asks a volume at another place than where you are.
+- volumedistance: Volume Distance (volume -> out volume). Makes a true distance out of any volume: how far every place is from its surface, in the whole box and not only near the shape.
+- surfacefilter: Surface Filter (volume, source -> out volume). Blurs, grows or shrinks a mask over the surface of a shape, in space: it follows the shape round its edges and never bleeds through a thin wall.
+- surfaceflow: Surface Flow (volume, source -> out volume). What "from" makes wet runs down over the surface of a shape, in streaks, and dries: rust streaks under edges, rain down a statue, paint that drips.
+- timevolume: Time Volume (source -> out volume). Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.
+- shape3d: Shape 3D (nothing -> out volume). A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.
+- extrude: Extrude (distance -> out volume). Gives a flat shape a thickness: it becomes a solid, as a volume.
+- cloud: Cloud (volume -> out volume). Fills a volume with smoke that stands still: thick inside, with a soft edge that a noise in space makes billow.
+- volumecombine: Volume Combine (a, b, c, d, e, f, g, h, i, j, k, l -> out volume). Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the first …
+- volumedisplace: Volume Displace (volume, height -> out volume). Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and with a picture or a pattern …
+- volumedamage: Volume Damage (volume -> out volume). Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn.
+- volumedeform: Volume Deform (volume -> out volume). Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water ("warp").
+- volumeslice: Volume Slice (volume -> out mono, distance mono). A flat cut through a volume, as a picture: "out" is 1 inside the volume, "distance" is how far every place of the cut is from the surface, in …
+- volumesurface: Volume Surface (volume, camera -> out color, depth mono, normal color, mask mono, surface surface, color color, layer mono). Shows the surface of a volume: one ray per cell walks to it.
+- pointstovolume: Points to Volume (points -> out volume). Makes a volume out of points, kept in a box of cells.
+- smoke3d: Smoke 3D (source, world -> out volume). Smoke that moves in space: it wells up in the volume wired into "source" (a Shape 3D, letters from an Extrude, Points to Volume), rises, curls and …
+- volumedetail: Volume Detail (volume -> out volume). Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about.
+- volumerender: Volume Render (volume, behind, depth, world, camera, light -> out color, smoke color, depth mono). Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.
+- cache: Cache (source -> out as its input). Keeps the result of everything before it in a grid, so the nodes after it do not work it out again and again.
+- weathering: Weathering (volume, world, camera, light -> out color, surface surface, layer mono). Rust that starts at the edges of a shape and runs down it in streaks, lit.
+- studiolook: Studio Look (volume, camera, light -> out color, surface surface). Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seams where they meet and a soft shadow.
+- volumetrail: Volume Trail (shape -> out volume). A moving shape leaves the way it went behind as a solid, in real 3D: wire a shape that moves into "shape" (a Shape 3D or an Extrude with an LFO on …
+- grow: Volume Grow (volume, floor -> out volume). A solid that changes as time runs: coral or mushrooms grow out of it, it drips, it melts, or it is eaten away.
+- cloth: Cloth (picture, gust, volume, camera, pos, press, around -> out color, points points, hangs value, depth mono). A piece of cloth with your picture on it: it hangs from pins, moves in the wind, and in Play you can take hold of it with the mouse and pull.
+- balloon: Balloon (shape, picture, gust, volume, camera, pos, press -> out color, points points, depth mono). Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into "shape".
+
+## Examples (larger; the nodes in them)
+- "Rays: a gold ring in a photo studio": shape3d, volumecombine, volumesurface, cameraview, lightsrc, studiolight, shade
+- "Displace: a ball becomes a rock, in three steps": shape3d, volumedisplace, volumecombine, cameraview, volumesurface, noise, map, surface, lightsrc
+- "Mesh In: a model of your own in the light": meshin, shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade
+- "Weathering: iron letters that rust while you look": text, extrude, shape3d, cameraview, weathering
+- "Damage: painted letters with broken edges": text, extrude, pointer, volumedamage, shape3d, volumecombine, cameraview, volumesurface, lightsrc
+- "Deform: a word that is wrung, slowly": text, extrude, volumedeform, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Masks: worn paint and dust on a gear": shape, extrude, cameraview, volumesurface, noise, surfacemasks, map, cache, math
+- "Glass: a glass b in front of an ink b, on lime": text, extrude, shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade
+- "Caustics: the light that one glass ring bends together, on orange": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade
+- "Water: clear water that splashes into a blue dish, with the light it bends": pattern3d, shape3d, fluid3d, cameraview, lightsrc, fluidsurface, volumesurface, volumecombine, pointstodensity
+- "Pop: orange letters of liquid that fall into a glass, on lavender": text, scatter, subnet, fluid3d, cameraview, colour, fluidsurface, shade
+- "Volumes: a glowing ball inside a dark cloud": shape3d, cloud, volumecombine, smoke3d, volumedetail, volumecache, volumerender, glow, tonemap
+- "Volumes: a fire, and the smoke it leaves": shape3d, smoke3d, volumedetail, volumecache, volumerender, glow, tonemap, lightsrc
+- "Volumes: the fire in house colours": shape3d, smoke3d, volumedetail, volumecache, volumerender, tonemap, convert, rampgen, glow
+- "Fog: beams of light between letters": text, extrude, cameraview, volumesurface, lightsrc, shade, fog
+- "Depth of Field: a focus that travels down a row": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade, lfo, depthoffield
+- "Live Depth: a new lamp in the picture of your camera": camerain, livedepth, depthtonormal, lightsrc, shade
+- "Live Depth: the picture of your camera as points in space": camerain, livedepth, depthtopoints, lfo, cameraview, renderpoints
+- "Blend Space: one ring between five materials": pointer, blendspace, colour, shape3d, volumesurface, cameraview, lightsrc, shade, blend
+- "Sand, gold and glass on music": audioin, pointer, sandplate, studiolight, time, shape3d, volumesurface, surface, pattern3d
+- "Cloth: a striped cloth that falls over a ball, on lilac": shape3d, volumecombine, cameraview, colour, stripes, mix, cloth
+- "Hair that swings, and the mouse combs it": lfo, pointer, pattern, shape3d, hair
+- "Threads that flow through a noise": pattern, strands, cameraview, pointstyle, renderlines
+- "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
+- "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
+- "Paths of light: a closed room, lit by one slot of sun": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Motion blur: a camera that sweeps past": text, extrude, shape3d, volumecombine, cameraview, volumesurface, shade, cameramotion, vectorblur
+- "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
+- "Lava lamp: a word in goop": text, extrude, pattern, pointnoise, pointstovolume, volumecombine, volumedeform, cameraview, studiolook
+- "Melting grid: one ball, repeated": shape3d, noise, kernel, volumerepeat, cameraview, studiolook
+- "Word morph: one word becomes another": text, extrude, lfo, volumecombine, cameraview, studiolook
+- "Chrome drops: liquid metal": pattern, pointstyle, pointnoise, cameraview, goop
+- "Mushrooms: a shape written as code": volumecode, volumerepeat, lfo, cameraview, studiolook
+- "Coral: it grows out of a letter": text, extrude, volumegrow, cameraview, studiolook
+- "Coral from blocks: the same growth, built open": text, extrude, remap, rampgen, blockbegin, noise, function, math, volumecombine
+- "Trail: a ball that draws a knot in the air": lfo, shape3d, volumetrail, remap, rampgen, cameraview, studiolook
+- "Drift: a letter that is carried off on a flow": text, extrude, noise, cache, blockbegin, volumeadvect, math, volumecombine, blockend
+- "Reaction: two substances that grow shells inside shells": shape3d, text, extrude, blockbegin, volumeblur, math, remap, blockend, volumedistance
+- "Sponge: the same reaction from many specks": shape3d, blockbegin, volumeblur, math, remap, blockend, volumedistance, volumecombine, volumemeasure
+- "Meltdown: a word runs out into a puddle": text, extrude, shape3d, volumegrow, volumecombine, cameraview, studiolook
+- "Slime: goop on the points of a fluid": pattern3d, fluid3d, cameraview, goop
+- "Splats: a capture that becomes a word": splatin, stagger, pointblend, cameraview, renderpoints

@@ -1,0 +1,1 @@
+{"title":"Position","open":"position","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"position","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","uv"],"to":["out","source"]}]}}

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fog, a light node · bbops live library</title>
+<meta name="description" content="Air you can see, between the camera and what stands in the picture. Wire the picture of a Shade (or a Render Points) into &quot;source&quot; and its depth into &quot;depth&quot;.">
+<link rel="canonical" href="https://bbops.live/library/fog.html">
+<link rel="alternate" type="text/markdown" href="fog.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Fog, a light node">
+<meta property="og:description" content="Air you can see, between the camera and what stands in the picture. Wire the picture of a Shade (or a Render Points) into &quot;source&quot; and its depth into &quot;depth&quot;.">
+<meta property="og:url" content="https://bbops.live/library/fog.html">
+<meta property="og:image" content="https://bbops.live/library/pics/fog.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Light node · <a href="topic-3d.html">3D</a>, <a href="topic-light.html">Light</a></p>
+<h1>Fog</h1>
+<p class="lead">Air you can see, between the camera and what stands in the picture. Wire the picture of a Shade (or a Render Points) into <code>source</code> and its depth into <code>depth</code>. <code>depth</code> makes far paler than near. <code>lit air</code> shows the light of the lamps in the air: wire a Light in, and the same shapes as the Shade has into <code>world</code> for beams between them. A picture in <code>gobo</code> of a Light is a stencil in front of that lamp: letters or a pattern become beams of light. Without a depth the picture lies in the canvas, so it also works on a flat picture.</p>
+<figure class="live" data-graph="graphs/fog.json">
+  <img src="pics/fog.webp" alt="What Fog makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=fog">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture that stands in the air: the <code>out</code> of a Shade, for example</span></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small><span>how far what is in the picture is from the camera, in pixels: the <code>depth</code> of a Shade, a Render Points or a Volume Surface. Nothing wired: the picture lies in the canvas</span></li><li><i class="w w-volume" title="volume wire"></i><b>world</b> <small>volume</small><span>for <code>lit air</code>: solid shapes that keep the light out of the air behind them, so beams stand between them. The same volume as in <code>world</code> of the Shade</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>the Camera the depth was made with. Nothing wired: the one the picture in front of this node was made with</span></li><li><i class="w w-light" title="light wire"></i><b>light</b> <small>light</small><span>for <code>lit air</code>: a Light, or a row of Lights. Nothing wired: the default light of this node</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-color" title="color wire"></i><b>air</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-mode"><td><code>mode</code></td><td><code>depth</code></td><td><code>depth</code> <code>lit air</code></td><td><code>depth</code>: the air has one colour, and what is far fades into it. <code>lit air</code>: the air shows the light of the lamps, with beams past the shapes in <code>world</code> and through the stencil of a Light (its <code>gobo</code>)</td></tr>
+<tr id="p-amount"><td><code>amount</code></td><td>1</td><td>0 to 50</td><td>how thick the air is: at 1 about a third is left of what lies one canvas height away</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(191,204,230)"></span></td><td></td><td>the colour of the air</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>100</td><td>0 to 2000</td><td>how far the air goes on behind the canvas, in % of its height: where nothing stands, that is how much air you look into</td></tr>
+</tbody></table>
+<h3>Light</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-ambient"><td><code>ambient</code></td><td>0.08</td><td>0 to 3</td><td>how bright the air is where no lamp reaches it</td></tr>
+<tr id="p-glow"><td><code>glow</code></td><td>0.35</td><td>-0.9 to 0.9</td><td>how much the air glows around a lamp you look towards: 0 is as bright from every side, higher gives a glow around the lamp and brighter beams that come towards you</td></tr>
+<tr id="p-shadows"><td><code>shadows</code></td><td>1</td><td>0 to 1</td><td>how dark the air is behind the shapes of <code>world</code>: this is what makes beams. A Light can be set to cast none</td></tr>
+</tbody></table>
+<h3>Layer</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-layer"><td><code>layer</code></td><td>0</td><td>0 to 400</td><td>how thick the layer of fog on the floor is, in % of the canvas height: above it the air thins out. 0 is the same air everywhere</td></tr>
+<tr id="p-floor"><td><code>floor</code></td><td>100</td><td>-400 to 400</td><td>where the floor is for <code>layer</code>, in % of the canvas height from the top: 100 is the bottom of the canvas</td></tr>
+</tbody></table>
+<h3>Patches</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-patchy"><td><code>patchy</code></td><td>0</td><td>0 to 1</td><td>how uneven the air is: 0 is smooth, 1 is banks of fog with clear air between them</td></tr>
+<tr id="p-patchsize"><td><code>patchSize</code><br><small>patch size</small></td><td>40</td><td>1 to 400</td><td>how large the banks of fog are, in % of the canvas height</td></tr>
+<tr id="p-drift"><td><code>drift</code></td><td>1</td><td>-20 to 20</td><td>how fast the banks of fog drift by</td></tr>
+</tbody></table>
+<h3>Quality</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-detail"><td><code>detail</code></td><td>1</td><td>0.25 to 8</td><td>how many steps a ray takes through the air, against what the quality gives (16 for Web, 32 for Desktop, 64 in a Render). Raise it when beams show bands</td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>full</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine the air is worked out; <code>half</code> is four times cheaper and softer, <code>fine</code> four times the work</td></tr>
+</tbody></table>
+<h3>Tone</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-tone"><td><code>tone</code></td><td><code>off</code></td><td><code>off</code> <code>film</code> <code>true</code> <code>open</code></td><td>how the light becomes a picture, the same as on a Shade. <code>film</code> adds the lamps up as real light and rolls off what is too bright, as film does; <code>true</code> does that too but leaves colours as you picked them up to near white; <code>open</code> lets what is brighter than white through, for a Glow with a Tone Map behind it (set <code>light</code> there to linear). <code>off</code> adds up the colours of the screen, as older graphs do: bright parts clip</td></tr>
+<tr id="p-exposure"><td><code>exposure</code></td><td>0</td><td>-8 to 8</td><td>the light of this node brighter or darker, in stops: +1 is twice the light <small>(only when {&quot;tone&quot;:[&quot;film&quot;,&quot;true&quot;,&quot;open&quot;]})</small></td></tr>
+</tbody></table>
+<h3>Default light</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-angle"><td><code>angle</code></td><td>-135</td><td>-180 to 180</td><td>where the light comes from, in degrees: 0 is from the right, -90 from above, -135 from the top left</td></tr>
+<tr id="p-elevation"><td><code>elevation</code></td><td>30</td><td>1 to 90</td><td>how far the light stands in front of the canvas, in degrees: 90 shines from where you look</td></tr>
+<tr id="p-intensity"><td><code>intensity</code></td><td>1.5</td><td>0 to 10</td><td>how bright</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/beams"><a href="example-beams.html" title="Fog: beams of light between letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-beams.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Fog beams</b><small>Beams of light between letters</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a> <a href="splatin.html">Splat In</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="fog.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

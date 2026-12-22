@@ -12,7 +12,7 @@
 //
 // The render itself is render.js; this file is only the panel around it.
 
-import { render, dirStore, pixelsOf, framesOf, isStill, isVector } from './render.js';
+import { render, dirStore, pixelsOf, framesOf, isStill, isVector, memoryOf, MEMORY_ASK } from './render.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k !== null && k !== undefined && k !== '')); return n; };
 const size = (b) => (b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' kB');
@@ -36,11 +36,12 @@ export function describe(s, frame = 0) {
   const what = `${pw} × ${ph}` + (isVector(s.file) ? ' · lines' : ' px');
   const nicer = (s.fine > 1 || s.fewer ? ` · ${s.fine * s.fine} sample${s.fine > 1 ? 's' : ''}${s.fewer ? ' (more do not fit)' : ''}` : '') + (s.blur ? ` · motion blur ${s.blur}` : '');
   if (isStill(s.file)) return `${what} · frame ${frame}${nicer}`;
+  if (s.social) return `${s.all.length > 1 ? 'all four formats, ' : ''}${what} · ${(f.count / s.fps).toFixed(1)} s at ${s.fps} with sound` + (s.long ? ` · too long: ${s.long}` : '');
   return `${what}${nicer} · ${f.count} picture${f.count > 1 ? 's' : ''} · ${(f.count / s.fps).toFixed(1)} s at ${s.fps}`;
 }
 
 // host: the panel; play: the place that covers the work area while something plays.
-// outputs(): [{ id, label, settings }] of the graph now;  job(id): everything render() needs for that Output;
+// outputs(): [{ id, label, settings }] of the graph now;  job(id): everything render() needs for that Output (a list: one job for each film it makes);
 // snapshot(): { canvas, name } of the picture on the canvas now, or null;  busy(on): a render starts or the last one ended.
 export function createRenders({ host, play, outputs, job, snapshot, busy = () => {}, onOpen = () => {} }) {
   const db = kept();
@@ -69,7 +70,7 @@ export function createRenders({ host, play, outputs, job, snapshot, busy = () =>
   }
   async function chooseFolder() {
     try {
-      folder = await showDirectoryPicker({ id: 'bbops-live-renders', mode: 'readwrite' });
+      folder = await host.ownerDocument.defaultView.showDirectoryPicker({ id: 'bbops-live-renders', mode: 'readwrite' });
       asked = null; await db.set('folder', folder);
     } catch (e) { if (e.name !== 'AbortError') note('Could not use that folder: ' + e.message); }
     draw();
@@ -80,10 +81,13 @@ export function createRenders({ host, play, outputs, job, snapshot, busy = () =>
   const note = (text) => { message = text; draw(); };
   async function add(outputId) {
     await confirmFolder(); // while this is still the click
-    const j = job(outputId);
-    if (!j) return;
-    queue.push({ id: ++seq, label: j.name, job: j, state: 'waiting', done: 0, total: framesOf(j, j.frame).count, where: folder ? 'folder' : 'browser' });
-    message = '';
+    const js = [].concat(job(outputId) || []); // (a film for social media "all four": four of them)
+    if (!js.length) return;
+    // How much of the video card it takes: above MEMORY_ASK it asks first (a card with less may give up halfway).
+    const bytes = await memoryOf(js[0]).catch(() => 0);
+    if (bytes > MEMORY_ASK && !host.ownerDocument.defaultView.confirm(`This render takes about ${size(bytes)} of the memory of the video card. A card with less may stop halfway (a sequence of pictures can then go on from where it stopped). Render it?`)) return;
+    for (const j of js) queue.push({ id: ++seq, label: j.name, job: j, state: 'waiting', done: 0, total: framesOf(j, j.frame).count, where: folder ? 'folder' : 'browser', bytes });
+    message = js.find((j) => j.long) ? `${js.find((j) => j.long).name}: ${js.find((j) => j.long).long}.` : '';
     open(true); draw(); next();
   }
   async function next() {
@@ -94,15 +98,17 @@ export function createRenders({ host, play, outputs, job, snapshot, busy = () =>
     busy(true); draw();
     try {
       const store = await storeOf(q.where);
-      const r = await render(q.job, { store, stopped: () => q.stop, progress: (p) => { q.done = p.done; drawQueue(); } });
+      const r = await render(q.job, { store, stopped: () => q.stop, progress: (p) => { q.done = p.done; q.last = p.frame; q.every = p.every; q.made = p.name; drawQueue(); } });
       if (r.frames) {
         made.unshift({ id: Date.now() + '-' + q.id, name: r.name, kind: r.kind, w: r.w, h: r.h, fps: r.fps, frames: r.frames, bytes: r.bytes, ms: r.ms, thumb: r.thumb,
-          where: q.where, folder: q.where === 'folder' ? folder.name : '', stopped: r.stopped, codec: r.codec || '', at: Date.now() });
+          where: q.where, folder: q.where === 'folder' ? folder.name : '', stopped: r.stopped, codec: r.codec || '', sound: r.sound || '', at: Date.now() });
         keep();
       }
       queue.splice(queue.indexOf(q), 1);
     } catch (e) {
       q.state = 'failed'; q.error = String(e.message || e);
+      // A sequence of pictures goes on from the last one it wrote, in the same folder (a film starts again).
+      if (q.job.file.endsWith(' sequence') && q.last && q.last < q.job.to) q.goOn = { ...q.job, from: q.last + (q.every || 1), into: q.made };
     }
     running = false; draw(); next();
   }
@@ -141,7 +147,7 @@ export function createRenders({ host, play, outputs, job, snapshot, busy = () =>
       const head = el('div', { className: 'playhead' }, el('b', { textContent: item.name }), el('span', { textContent: about(item) }),
         el('span', { className: 'grow' }), el('button', { type: 'button', textContent: 'Back to the canvas', title: 'Esc', onclick: closePlay }));
       let body, timer = 0;
-      if (item.kind === 'mp4') body = el('video', { src: url(await store.read(item.name)), controls: true, loop: true, autoplay: true, muted: true });
+      if (item.kind === 'mp4' || item.kind === 'webm') body = el('video', { src: url(await store.read(item.name)), controls: true, loop: true, autoplay: true, muted: true });
       else if (isStill(item.kind)) body = el('img', { src: url(picture(await store.read(item.name), item.kind)), alt: item.name });
       else {
         // A folder of pictures: shown one after the other, each read from the folder when it is its turn.
@@ -184,19 +190,22 @@ export function createRenders({ host, play, outputs, job, snapshot, busy = () =>
   }
 
   // ------------------------------------------------------------------- draw
-  const about = (m) => `${m.w} × ${m.h}` + (isStill(m.kind) ? '' : ` · ${(m.frames / (m.fps || 60)).toFixed(1)} s`) + ` · ${size(m.bytes)}`;
+  const about = (m) => `${m.w} × ${m.h}` + (isStill(m.kind) ? '' : ` · ${(m.frames / (m.fps || 60)).toFixed(1)} s`) + (m.sound ? ' · with sound' : '') + ` · ${size(m.bytes)}`;
   const qHost = el('div', { className: 'rqueue' });
   function drawQueue() {
     qHost.replaceChildren(...queue.map((q) => {
       const part = q.total ? q.done / q.total : 0, spent = q.t0 ? (performance.now() - q.t0) / 1000 : 0;
-      const left = q.state === 'running' && q.done > 2 ? ' · ' + clock(spent / q.done * (q.total - q.done)) + ' left' : '';
+      // After ten pictures the whole render is known well enough to say how long it takes in all.
+      const left = q.state === 'running' && q.done > 2 ? ' · ' + clock(spent / q.done * (q.total - q.done)) + ' left' + (q.done >= 10 ? ` of about ${clock(spent / q.done * q.total)}` : '') : '';
       const row = el('div', { className: 'rjob ' + q.state },
         el('div', { className: 'rline' }, el('b', { textContent: q.label, title: q.label }),
           el('button', { type: 'button', textContent: q.state === 'failed' ? '×' : 'Stop', title: q.state === 'failed' ? 'Take this away' : q.state === 'running' ? 'Stop here and keep what is made so far' : 'Take it out of the queue',
             onclick: () => { if (q.state === 'running') q.stop = true; else { queue.splice(queue.indexOf(q), 1); draw(); } } })),
-        q.state === 'failed' ? el('p', { className: 'rerr', textContent: q.error })
+        q.state === 'failed' ? el('p', { className: 'rerr' }, q.error, q.goOn ? el('button', { type: 'button', textContent: `Go on from frame ${q.goOn.from}`, title: `Render the rest into ${q.made}, after the ${q.done} pictures that are there`,
+          onclick: () => { queue.splice(queue.indexOf(q), 1, { id: ++seq, label: q.label, job: q.goOn, state: 'waiting', done: 0, total: framesOf(q.goOn, q.goOn.frame).count, where: q.where, bytes: q.bytes }); draw(); next(); } })
+          : q.job.file === 'mp4' || q.job.file === 'webm' ? el('button', { type: 'button', textContent: 'Again', onclick: () => { queue.splice(queue.indexOf(q), 1, { ...q, id: ++seq, state: 'waiting', done: 0, error: '', t0: 0 }); draw(); next(); } }) : '')
           : el('div', { className: 'rprog' }, el('i', { style: `width:${(part * 100).toFixed(1)}%` })),
-        q.state === 'failed' ? '' : el('small', { textContent: q.state === 'waiting' ? 'waiting' : `${q.done} of ${q.total}${left}` }));
+        q.state === 'failed' ? '' : el('small', { textContent: (q.state === 'waiting' ? 'waiting' : `${q.done} of ${q.total}${left}`) + (q.bytes > 1e9 ? ` · about ${size(q.bytes)} on the video card` : '') }));
       return row;
     }));
   }
@@ -238,5 +247,5 @@ export function createRenders({ host, play, outputs, job, snapshot, busy = () =>
   setInterval(() => { if (running && !host.hidden) drawQueue(); }, 1000);
   restore();
 
-  return { add, draw, open, snap, closePlay, get isOpen() { return !host.hidden; }, get running() { return running; } };
+  return { add, draw, open, snap, closePlay, get isOpen() { return !host.hidden; }, get running() { return running; }, get made() { return made; }, get message() { return message; } };
 }

@@ -1,0 +1,1 @@
+{"title":"Menu","open":"menu","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"menu","params":{}},"out":{"type":"output"},"rp":{"type":"renderpoints"}},"wires":[{"from":["n","out"],"to":["rp","points"]},{"from":["rp","out"],"to":["out","source"]}]}}

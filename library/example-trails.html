@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Points that draw the way they have come, in ink · bbops live library</title>
+<meta name="description" content="Points that draw the way they have come, in ink: an example made in bbops live, with Point Pattern, Points Begin, Point Force, Points End.">
+<link rel="canonical" href="https://bbops.live/library/example-trails.html">
+<link rel="alternate" type="text/markdown" href="example-trails.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Points that draw the way they have come, in ink">
+<meta property="og:description" content="Points that draw the way they have come, in ink: an example made in bbops live, with Point Pattern, Points Begin, Point Force, Points End.">
+<meta property="og:url" content="https://bbops.live/library/example-trails.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-trails.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-particles.html">Particles</a>, <a href="topic-dynamics.html">Dynamics</a></p>
+<h1>Points that draw the way they have come, in ink</h1>
+<p class="lead">Points that draw the way they have come, in ink. A demo of 6 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-trails.json">
+  <img src="pics/example-trails.webp" alt="Points that draw the way they have come, in ink" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Ftrails">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Points Begin</b> Count is how many points draw at once; life how long each one lives.</li><li><b>Point Trail</b> Seconds is how long a trail is.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 -61 1664 194" style="width:max(100%, 1032px)" role="img" aria-label="The graph: 7 nodes"><g class="wires"><path data-a="d" data-b="b" d="M212 60C252 60 242 60 282 60" stroke="#F0D24F"/><path data-a="b" data-b="f" d="M454 60C494 60 484 60 524 60" stroke="#F0D24F"/><path data-a="f" data-b="e" d="M696 60C736 60 726 60 766 60" stroke="#F0D24F"/><path data-a="e" data-b="a" d="M938 60C978 60 968 60 1008 60" stroke="#F0D24F"/><path data-a="a" data-b="r" d="M1180 60C1220 60 1210 60 1250 60" stroke="#F0D24F"/><path data-a="r" data-b="o" d="M1422 60C1462 60 1452 93 1492 93" stroke="#F08AD2"/></g><a href="pattern.html"><g class="gn" data-id="d" transform="translate(40 40)"><title>Point Pattern: Makes points in a pattern.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Pattern</text></g></a><a href="pointsbegin.html"><g class="gn" data-id="b" transform="translate(282 40)"><title>Points Begin: The start of a block for points: points that remember where they are.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Points Begin</text></g></a><a href="pointforce.html"><g class="gn" data-id="f" transform="translate(524 40)"><title>Point Force: Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Force</text></g></a><a href="pointsend.html"><g class="gn" data-id="e" transform="translate(766 40)"><title>Points End: The end of a block for points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Points End</text></g></a><a href="pointtrail.html"><g class="gn" data-id="a" transform="translate(1008 40)"><title>Point Trail: Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Trail</text></g></a><a href="renderlines.html"><g class="gn" data-id="r" transform="translate(1250 40)"><title>Render Lines: Draws points as lines that run through them, from each point to the next.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Lines</text></g></a><g class="gn" data-id="o" transform="translate(1492 73)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(268 -41)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Count is how many points draw</text><text x="10" y="39">at once; life how long each</text><text x="10" y="56">one lives.</text></g><g class="note" transform="translate(994 -24)"><path class="stem" d="M28 50 L28 64"/><rect width="200" height="50" rx="3"/><text x="10" y="22">Seconds is how long a trail</text><text x="10" y="39">is.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="pattern.html">Point Pattern</a><span>Makes points in a pattern.</span></li><li><a href="pointsbegin.html">Points Begin</a><span>The start of a block for points: points that remember where they are.</span></li><li><a href="pointforce.html">Point Force</a><span>Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point…</span></li><li><a href="pointsend.html">Points End</a><span>The end of a block for points.</span></li><li><a href="pointtrail.html">Point Trail</a><span>Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as &quot;seconds&quot;.</span></li><li><a href="renderlines.html">Render Lines</a><span>Draws points as lines that run through them, from each point to the next.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-trails.json">graphs/example-trails.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-trails.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

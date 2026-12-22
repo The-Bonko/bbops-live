@@ -1,0 +1,1 @@
+{"title":"Falling Boxes","open":"fallingboxes","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"fallingboxes","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

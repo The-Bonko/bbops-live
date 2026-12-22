@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weathering, a recipe node · bbops live library</title>
+<meta name="description" content="Rust that starts at the edges of a shape and runs down it in streaks, lit.">
+<link rel="canonical" href="https://bbops.live/library/weathering.html">
+<link rel="alternate" type="text/markdown" href="weathering.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Weathering, a recipe node">
+<meta property="og:description" content="Rust that starts at the edges of a shape and runs down it in streaks, lit.">
+<meta property="og:url" content="https://bbops.live/library/weathering.html">
+<meta property="og:image" content="https://bbops.live/library/pics/weathering.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-3d.html">3D</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Weathering</h1>
+<p class="lead">Rust that starts at the edges of a shape and runs down it in streaks, lit. Wire the shape into <code>volume</code>: a Mesh In, a Shape 3D, an Extrude; a floor goes into <code>world</code>. It grows with the time; <code>age</code> says how far. <code>layer</code> is the mask of the rust, for a look of your own; <code>surface</code> goes into a Shade of your own. Inside are a Surface Flow, a Surface Filter, a Volume Surface, a Blend, a Surface, a Light and a Shade: press I to see them, and <code>Make editable</code> to change more.</p>
+<figure class="live" data-graph="graphs/weathering.json">
+  <img src="pics/weathering.webp" alt="What Weathering makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=weathering">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the shape that rusts: a Mesh In, a Shape 3D, an Extrude</span></li><li><i class="w w-volume" title="volume wire"></i><b>world</b> <small>volume</small><span>what stands around it and does not rust, such as a floor: it is lit and throws shadows with it</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera to look through; without one you look straight from the front</span></li><li><i class="w w-light" title="light wire"></i><b>light</b> <small>light</small><span>more lamps, beside its own</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-surface" title="surface wire"></i><b>surface</b> <small>surface</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-length"><td><code>length</code></td><td>260</td><td>1 to 4000</td><td>how far the streaks run down, in pixels</td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>90</td><td>0 to 2000</td><td>how fast it runs down, in pixels a second</td></tr>
+<tr id="p-amount"><td><code>amount</code></td><td>0.4</td><td>0 to 1</td><td>how much of the edges starts to rust</td></tr>
+<tr id="p-spots"><td><code>spots</code></td><td>30</td><td>1 to 2000</td><td>how large the patches of rust are, in pixels</td></tr>
+<tr id="p-soft"><td><code>soft</code></td><td>4</td><td>0 to 100</td><td>how soft the rust is at its edges, in pixels</td></tr>
+</tbody></table>
+<h3>Rust</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-from"><td><code>from</code></td><td><code>edges</code></td><td><code>edges</code> <code>top</code> <code>hollows</code></td><td>where it starts: the ridges, what faces up, or the corners</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(107,41,15)"></span></td><td></td><td>the colour of the rust</td></tr>
+</tbody></table>
+<h3>Light</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-light"><td><code>light</code></td><td>-35</td><td>-180 to 180</td><td>where the light comes from, in degrees: 0 is from the right, -90 from behind, 90 from the front</td></tr>
+<tr id="p-strength"><td><code>strength</code></td><td>2.5</td><td>0 to 10</td><td>how bright the light is</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="rust-streaks">Rust streaks</h3><p>rust under the edges that runs down far</p><p class="small"><code>from</code> <code>edges</code> · <code>length</code> 420 · <code>speed</code> 120 · <code>amount</code> 0.3 · <code>spots</code> 14 · <code>soft</code> 4 · also found as Rust streaks</p>
+<h3 id="old-iron">Old iron</h3><p>patches of rust that hardly run</p><p class="small"><code>from</code> <code>edges</code> · <code>length</code> 60 · <code>speed</code> 40 · <code>amount</code> 0.75 · <code>spots</code> 18 · <code>soft</code> 6 · also found as Old iron</p>
+<h3 id="washed-down">Washed down</h3><p>from the top, in thin lines, as after years of rain</p><p class="small"><code>from</code> <code>top</code> · <code>length</code> 300 · <code>speed</code> 80 · <code>amount</code> 0.5 · <code>spots</code> 8 · <code>soft</code> 2 · also found as Washed down</p>
+<h3 id="in-the-corners">In the corners</h3><p>rust that starts in the hollows and runs out a little</p><p class="small"><code>from</code> <code>hollows</code> · <code>length</code> 120 · <code>speed</code> 50 · <code>amount</code> 0.7 · <code>spots</code> 40 · <code>soft</code> 8 · also found as In the corners</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/rusted"><a href="example-rusted.html" title="Weathering: iron letters that rust while you look"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-rusted.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Rust</b><small>Iron letters that rust while you look</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="weathering.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

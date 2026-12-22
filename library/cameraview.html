@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera, a points node · bbops live library</title>
+<meta name="description" content="A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.">
+<link rel="canonical" href="https://bbops.live/library/cameraview.html">
+<link rel="alternate" type="text/markdown" href="cameraview.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Camera, a points node">
+<meta property="og:description" content="A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.">
+<meta property="og:url" content="https://bbops.live/library/cameraview.html">
+<meta property="og:image" content="https://bbops.live/library/pics/cameraview.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-3d.html">3D</a></p>
+<h1>Camera</h1>
+<p class="lead">A camera to look through, apart from the points: wire it into the <code>camera</code> input of a Render Points. <code>orbit</code> turns around the middle of the canvas; <code>free</code> is a camera you sit in (drag the handles on the canvas, or fly with the arrow keys; Alt + drag in the picture too). What is nearer is larger. Without a camera you look straight from the front, and depth (z) does not show.</p>
+<figure class="live" data-graph="graphs/cameraview.json">
+  <img src="pics/cameraview.webp" alt="A flock of points: a recipe with Camera" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20flock%20of%20points">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-flock-of-points.html">A flock of points</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-camera" title="camera wire"></i><b>out</b> <small>camera</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-mode"><td><code>mode</code></td><td><code>orbit</code></td><td><code>orbit</code> <code>free</code></td><td><code>orbit</code> turns around the middle of the canvas, <code>free</code> stands at its own place and looks around from there</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>30</td><td>-180 to 180</td><td>around the upright axis, in degrees (wire a Time into it to keep turning); with <code>free</code>: looking to the right</td></tr>
+<tr id="p-tilt"><td><code>tilt</code></td><td>20</td><td>-90 to 90</td><td>looking from below (above 0) or from above (under 0), in degrees</td></tr>
+<tr id="p-roll"><td><code>roll</code></td><td>0</td><td>-180 to 180</td><td>turning the picture itself, in degrees</td></tr>
+<tr id="p-distance"><td><code>distance</code></td><td>200</td><td>20 to 2000</td><td>how far away the camera stands, in % of the canvas height: near gives strong perspective</td></tr>
+<tr id="p-zoom"><td><code>zoom</code></td><td>1</td><td>0.05 to 10</td><td>larger or smaller, without changing the perspective</td></tr>
+<tr id="p-fog"><td><code>fog</code></td><td>0.5</td><td>0 to 1</td><td>how much points that are far away fade</td></tr>
+<tr id="p-projection"><td><code>projection</code></td><td><code>perspective</code></td><td><code>perspective</code> <code>flat</code></td><td><code>flat</code> has no vanishing point: far is as large as near (for <code>orbit</code>)</td></tr>
+</tbody></table>
+<h3>Free</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-right"><td><code>right</code></td><td>0</td><td>-1000 to 1000</td><td>for <code>free</code>: where the camera stands, to the right of the middle, in % of the canvas height</td></tr>
+<tr id="p-up"><td><code>up</code></td><td>0</td><td>-1000 to 1000</td><td>for <code>free</code>: how high the camera stands above the middle</td></tr>
+<tr id="p-back"><td><code>back</code></td><td>200</td><td>-1000 to 1000</td><td>for <code>free</code>: how far the camera stands in front of the canvas (towards you)</td></tr>
+<tr id="p-lens"><td><code>lens</code></td><td>200</td><td>20 to 1000</td><td>for <code>free</code>: a long lens (high) flattens, a short lens (low) is a wide angle</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Solid letters in 3D"><a href="recipe-solid-letters-in-3d.html" title="Solid letters in 3D"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-solid-letters-in-3d.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Solid letters in 3D</b><small>The Extrude gives the letters a thickness, a Camera looks at them from the side and a…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A flock of points"><a href="recipe-a-flock-of-points.html" title="A flock of points"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-a-flock-of-points.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A flock of points</b><small>Points on a ball in space, carried along by a stream.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Lines that flow"><a href="recipe-lines-that-flow.html" title="Lines that flow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-lines-that-flow.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Lines that flow</b><small>Out of every point of a ball a line goes along with a noise in space, and a Shade lights…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A landscape of points"><a href="recipe-a-landscape-of-points.html" title="A landscape of points"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-a-landscape-of-points.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A landscape of points</b><small>A grid of points that a noise lifts, drawn as one closed surface in the light.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A splat capture that turns into another"><a href="recipe-a-splat-capture-that-turns-into-another.html" title="A splat capture that turns into another"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="10" rx="5" ry="2.6" transform="rotate(-30 9 10)"/><ellipse cx="15.500" cy="14.500" rx="4" ry="2" transform="rotate(25 15.500 14.500)" opacity=".7"/><ellipse cx="10" cy="17" rx="2.600" ry="1.400" opacity=".5"/></svg></i><img src="pics/recipe-a-splat-capture-that-turns-into-another.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A splat capture that turns into another</b><small>Two Splat In: a wave of the Stagger takes every splat of the first to its row in the…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/gold"><a href="example-gold.html" title="Rays: a gold ring in a photo studio"><span class="pic"><i></i><img src="pics/example-gold.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Gold ring</b><small>A gold ring in a photo studio</small></a></li><li class="tile" style="--c:#08090B" data-id="example/rock"><a href="example-rock.html" title="Displace: a ball becomes a rock, in three steps"><span class="pic"><i></i><img src="pics/example-rock.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Rock</b><small>A ball becomes a rock, in three steps</small></a></li><li class="tile" style="--c:#08090B" data-id="example/avocado"><a href="example-avocado.html" title="Mesh In: a model of your own in the light"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9M8 5.300l8 4.500M16 5.300L8 9.800" opacity=".55"/></svg></i><img src="pics/example-avocado.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Mesh</b><small>A model of your own in the light</small></a></li><li class="tile" style="--c:#08090B" data-id="example/rusted"><a href="example-rusted.html" title="Weathering: iron letters that rust while you look"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-rusted.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Rust</b><small>Iron letters that rust while you look</small></a></li><li class="tile" style="--c:#08090B" data-id="example/chipped"><a href="example-chipped.html" title="Damage: painted letters with broken edges"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-chipped.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Chipped</b><small>Painted letters with broken edges</small></a></li><li class="tile" style="--c:#08090B" data-id="example/twisted"><a href="example-twisted.html" title="Deform: a word that is wrung, slowly"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-twisted.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Twisted</b><small>A word that is wrung, slowly</small></a></li><li class="tile" style="--c:#08090B" data-id="example/worn"><a href="example-worn.html" title="Masks: worn paint and dust on a gear"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-worn.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Worn</b><small>Worn paint and dust on a gear</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameramix.html">Camera Blend</a> <a href="splatin.html">Splat In</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="cameraview.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

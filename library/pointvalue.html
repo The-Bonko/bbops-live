@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Value, a points node · bbops live library</title>
+<meta name="description" content="Gives a number of the point a picture is drawn at, so every copy can be another shape.">
+<link rel="canonical" href="https://bbops.live/library/pointvalue.html">
+<link rel="alternate" type="text/markdown" href="pointvalue.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Value, a points node">
+<meta property="og:description" content="Gives a number of the point a picture is drawn at, so every copy can be another shape.">
+<meta property="og:url" content="https://bbops.live/library/pointvalue.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointvalue.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-patterns.html">Patterns</a>, <a href="topic-motion.html">Motion</a>, <a href="topic-particles.html">Particles</a></p>
+<h1>Point Value</h1>
+<p class="lead">Gives a number of the point a picture is drawn at, so every copy can be another shape. Put it in the picture that goes into the <code>stamp</code> of a Render Points and wire it into a slider: the <code>depth</code> of a Star that opens, the <code>pick</code> of a Switch that chooses between shapes, the <code>time</code> of a Keys. <code>by</code> picks the number: <code>name</code> is one a node wrote on the points (the <code>t</code> of a Stagger), <code>row</code> runs from 0 at the first point to 1 at the last, <code>random</code> is a chance per point. <code>low</code> and <code>high</code> say what 0 and 1 become; an overshoot goes past them. Outside a stamp there is no point, and it gives what <code>alone</code> makes of it. A node that keeps its picture (a Blur, a Trail) works it out once for all points: put that behind the Render Points.</p>
+<figure class="live" data-graph="graphs/pointvalue.json">
+  <img src="pics/pointvalue.webp" alt="Shapes that open one after another: a recipe with Point Value" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FShapes%20that%20open%20one%20after%20another">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-shapes-that-open-one-after-another.html">Shapes that open one after another</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>out</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-by"><td><code>by</code></td><td><code>name</code></td><td><code>name</code> <code>row</code> <code>random</code> <code>size</code> <code>speed</code> <code>age</code></td><td>the number of the point: one by its name, its place in the row (0 to 1), a chance (0 to 1), its size in pixels, its speed in pixels per second, or how far it is in its life</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>t</code></td><td></td><td>the name of the number, as a Stagger or a Point Attribute writes it</td></tr>
+<tr id="p-low"><td><code>low</code></td><td>0</td><td>-1000 to 1000</td><td>what 0 becomes</td></tr>
+<tr id="p-high"><td><code>high</code></td><td>1</td><td>-1000 to 1000</td><td>what 1 becomes</td></tr>
+<tr id="p-alone"><td><code>alone</code></td><td>0.5</td><td>0 to 1</td><td>the number while there is no point, when you look at the shape by itself: 0 gives <code>low</code>, 1 gives <code>high</code></td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Shapes that open one after another"><a href="recipe-shapes-that-open-one-after-another.html" title="Shapes that open one after another"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-shapes-that-open-one-after-another.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shapes that open one after another</b><small>One Shape on every point.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/cloner"><a href="example-cloner.html" title="Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"><span class="pic"><i></i><img src="pics/example-cloner.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Cloner</b><small>A poster of shapes that opens on the beat, flies apart and stands tight again</small></a></li></ul>
+<h2>More for Patterns</h2><p class="near"><a href="checkerboard.html">Checkerboard</a> <a href="stripes.html">Line Pattern</a> <a href="tiles.html">Tile Pattern</a> <a href="cellular.html">Cellular Noise</a> <a href="cellstagger.html">Cell Stagger</a> <a href="cracks.html">Cracks</a> <a href="mirror.html">Mirror</a> <a href="polar.html">Polar</a> <a href="celltransform.html">Cell Transform</a> <a href="curveduplicate.html">Curve Duplicate</a> <a href="pattern.html">Point Pattern</a> <a href="cellpoints.html">Cells to Points</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L3328">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointvalue.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

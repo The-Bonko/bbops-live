@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pressure 2D, a simulate node · bbops live library</title>
+<meta name="description" content="Makes a flow behave as a fluid: where it piles up it is pushed aside, so it curls, and it goes around walls.">
+<link rel="canonical" href="https://bbops.live/library/pressure.html">
+<link rel="alternate" type="text/markdown" href="pressure.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Pressure 2D, a simulate node">
+<meta property="og:description" content="Makes a flow behave as a fluid: where it piles up it is pushed aside, so it curls, and it goes around walls.">
+<meta property="og:url" content="https://bbops.live/library/pressure.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Simulate node · <a href="topic-water-and-smoke.html">Water and smoke</a></p>
+<h1>Pressure 2D</h1>
+<p class="lead">Makes a flow behave as a fluid: where it piles up it is pushed aside, so it curls, and it goes around walls. <code>flow</code> is the flow put right, <code>pressure</code> the push itself. Put it at the end of a block that moves a flow along itself, with a Cache in front of it (it asks the flow many times). A Trail along that flow is then smoke or ink. Dive into a Smoke to see the whole of it.</p>
+<p><a class="button" href="/studio/?open=pressure">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-vector" title="vector wire"></i><b>flow</b> <small>vector</small><span>the flow to put right, in pixels per second</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where nothing flows: every place above 0.5</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the flow wells up (see <code>blow</code>)</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-vector" title="vector wire"></i><b>flow</b> <small>vector</small></li><li><i class="w w-mono" title="mono wire"></i><b>pressure</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-blow"><td><code>blow</code></td><td>1.2</td><td>-10 to 10</td><td>how hard the flow wells up at <code>source</code>; below 0 it is drawn in there. 0 is off</td></tr>
+</tbody></table>
+
+
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="smoke.html">Smoke 2D</a> <a href="wave.html">Wave 2D</a> <a href="wetpaint.html">Wet Paint</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2845">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pressure.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

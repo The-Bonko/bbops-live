@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Director, a utility node · bbops live library</title>
+<meta name="description" content="Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as &quot;home &gt; smoke on a if…">
+<link rel="canonical" href="https://bbops.live/library/director.html">
+<link rel="alternate" type="text/markdown" href="director.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Director, a utility node">
+<meta property="og:description" content="Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as &quot;home &gt; smoke on a if…">
+<meta property="og:url" content="https://bbops.live/library/director.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Utility node · <a href="topic-motion.html">Motion</a>, <a href="topic-charts-and-icons.html">Charts and icons</a></p>
+<h1>Director</h1>
+<p class="lead">Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as &quot;home &gt; smoke on a if b = 0&quot;: from home to smoke when a click comes in on a, while b is 0. Wire its <code>state</code> into the <code>pick</code> of a Scenes and the Scenes shows the scene of that state, with a fade or a wipe that a cue may give (<code>with wipe 0.8</code>). <code>age</code> is the seconds in this state, <code>on0</code> to <code>on7</code> are 1 while it is in that state. What makes a cue go: <code>on a</code> (a click: an age that starts again, as the <code>click</code> of a Button), &quot;when a &gt; 0.5<code> (the moment that becomes true), </code>after 3<code> (seconds in the state) and </code>at end&quot; (the comp in view has played its length). &quot;any &gt; home ...&quot; goes from every state. The comps of the states one cue away are built in advance, so a click does not wait for them.</p>
+<p><a class="button" href="/studio/?open=director">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-value" title="value wire"></i><b>a</b> <small>value</small><span>a number the cues call <code>a</code>: a click, a <code>chosen</code>, a Page In, a slider</span></li><li><i class="w w-value" title="value wire"></i><b>b</b> <small>value</small><span>a number the cues call <code>b</code>: a click, a <code>chosen</code>, a Page In, a slider</span></li><li><i class="w w-value" title="value wire"></i><b>c</b> <small>value</small><span>a number the cues call <code>c</code>: a click, a <code>chosen</code>, a Page In, a slider</span></li><li><i class="w w-value" title="value wire"></i><b>d</b> <small>value</small><span>a number the cues call <code>d</code>: a click, a <code>chosen</code>, a Page In, a slider</span></li><li><i class="w w-value" title="value wire"></i><b>e</b> <small>value</small><span>a number the cues call <code>e</code>: a click, a <code>chosen</code>, a Page In, a slider</span></li><li><i class="w w-value" title="value wire"></i><b>f</b> <small>value</small><span>a number the cues call <code>f</code>: a click, a <code>chosen</code>, a Page In, a slider</span></li><li><i class="w w-value" title="value wire"></i><b>g</b> <small>value</small><span>a number the cues call <code>g</code>: a click, a <code>chosen</code>, a Page In, a slider</span></li><li><i class="w w-value" title="value wire"></i><b>h</b> <small>value</small><span>a number the cues call <code>h</code>: a click, a <code>chosen</code>, a Page In, a slider</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>state</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>on0</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>on1</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>on2</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>on3</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>on4</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>on5</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>on6</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>on7</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-states"><td><code>states</code></td><td><code>home, one, two</code></td><td></td><td>the names of the states, with commas in between; the first is state 0. At most 8</td></tr>
+<tr id="p-cues"><td><code>cues</code></td><td><code>home &gt; one on a
+one &gt; home on b
+two &gt; home after 5</code></td><td></td><td>one cue a line: &quot;from &gt; to<code> and what makes it go: </code>on a<code>, </code>when a &gt; 0.5<code>, </code>after 3<code> or </code>at end<code>, then perhaps </code>if b = 1<code> and </code>with fade 0.6&quot; (or cut, or wipe with seconds and an angle). <code>any</code> as from is every state. # starts a note</td></tr>
+<tr id="p-start"><td><code>start</code></td><td>0</td><td>0 to 7</td><td>the state it is in at the start; the first is 0</td></tr>
+</tbody></table>
+
+
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2555">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="director.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

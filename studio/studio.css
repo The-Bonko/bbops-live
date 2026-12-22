@@ -9,6 +9,7 @@
      Shelves are muted, and the four green and teal ones (generate, points, volume, simulate) are spread over
      green, olive, teal and sky so they can be told apart; wires keep their own saturated colours. */
   --signal: var(--accent); --ink: #08090b; --header: #23272e; --node: #191c21; --error: #ff797d; --warning: #f2b883;
+  --amber: #ffa51f; /* render only: past the "live" bound of a parameter (runtime/src/graph/live.js). Its own colour, apart from lime and the families */
   --hover: #b4bbc7; --paused: #777f8b; --keyframe: #d3b6f1; --playhead: #ece2eb; --selected: var(--accent);
   --r-node: 9px; --r-control: 7px; --grid: 24px; --node-w: 172px; --head-h: 26px;
   --fam-generate: #93d0a4; --fam-adjust: #b8a7b9; --fam-filter: #bd91d2; --fam-combine: #d3a5c0; --fam-my-nodes: #b2c1c0; --fam-notes: #d3c7af;
@@ -58,7 +59,7 @@ main { display: flex; min-height: 0; min-width: 0; } /* at the left the Renders 
 .frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #000; box-shadow: 0 0 0 1px var(--line), 0 20px 60px rgba(0, 0, 0, 0.5); }
 .frame iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
 .work.behind .stage { position: absolute; inset: 0; }
-.work.behind .graphpane { position: absolute; inset: 0; height: auto !important; min-height: 0; background: rgba(8, 9, 11, 0.22); }
+.work.behind .graphpane { position: absolute; inset: 0; height: auto !important; min-height: 0; background: none; } /* no veil over the picture: you see the true colours */
 .work.behind .split { display: none; }
 /* Over a picture the dots of the graph are in the way; they come back when you zoom out. */
 .work.behind .graph:not(.far) { background-image: none; }
@@ -74,6 +75,7 @@ main { display: flex; min-height: 0; min-width: 0; } /* at the left the Renders 
 .pick { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .pick button { font: 12px/1.45 ui-monospace, Consolas, monospace; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .drop { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; background: rgba(8, 9, 11, 0.8); outline: 2px dashed var(--accent); outline-offset: -14px; }
+.drop.onrow { background: rgba(8, 9, 11, 0.35); }
 .drop p { font-size: 18px; font-weight: 600; color: var(--accent); pointer-events: none; }
 
 /* What floats on the work area. */
@@ -194,13 +196,19 @@ kbd { font: 11px ui-monospace, Consolas, monospace; background: var(--field); bo
 .keys dl { position: absolute; left: 0; top: 34px; width: 360px; margin: 0; padding: 12px 14px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5); }
 .keys dt { color: var(--text); white-space: nowrap; } .keys dd { margin: 0; color: var(--dim); }
-.gerror { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 5; padding: 8px 12px; border: 1px solid #a04040; border-radius: 9px; background: rgba(42, 20, 20, 0.92); color: #ffb0b0; font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; max-height: 40%; overflow: auto; }
-.gerror .spots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; } .gerror .spots:empty { display: none; }
-.gerror button, .nodewrong button { padding: 1px 8px; font: 11.5px system-ui, sans-serif; color: #ffd0d0; background: rgba(255, 90, 90, 0.22); border-color: transparent; }
-.gerror button:hover, .nodewrong button:hover { background: rgba(255, 90, 90, 0.4); }
-.nodewrong { margin: 0 0 8px; padding: 6px 9px; border-left: 3px solid #ff5a5a; border-radius: 4px; background: rgba(255, 90, 90, 0.12); color: #ffb0b0; font: 11.5px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gerror { position: absolute; left: 10px; bottom: 10px; z-index: 5; display: flex; align-items: baseline; gap: 10px; box-sizing: border-box; max-width: min(620px, calc(100% - 20px)); padding: 4px 10px; border-radius: 7px; background: rgba(12, 13, 16, 0.86); color: var(--error); font: 12px/1.5 system-ui, sans-serif; }
+.gerror[hidden] { display: none; }
+.gerror .said { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.gerror.open { display: block; } .gerror.open .said { display: block; max-height: 30vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gerror .spots { display: flex; flex: none; gap: 8px; } .gerror .spots:empty { display: none; } .gerror:not(.open) .spots button + button { display: none; } .gerror.open .spots { flex-wrap: wrap; margin-top: 4px; }
+.gerror button, .nodewrong button { padding: 0; font: 12px system-ui, sans-serif; color: var(--dim); background: none; border: 0; text-decoration: underline; text-underline-offset: 2px; }
+.gerror button:hover, .nodewrong button:hover { color: var(--text); background: none; }
+.nodewrong { margin: 0 0 6px; color: var(--error); font: 12px/1.45 system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
 .nodewrong p { margin: 0; } .nodewrong p + p { margin-top: 6px; } .nodewrong button { margin-left: 8px; }
-.nodewrong.soft { border-left-color: var(--warning); background: rgba(242, 184, 131, 0.12); color: var(--warning); }
+.nodewrong.soft { color: var(--warning); }
+.copies { margin: 2px 0 8px; } .copyhead { display: flex; align-items: center; justify-content: space-between; color: var(--dim); margin-bottom: 4px; } .copies .seg { flex-wrap: wrap; } .copies .seg button { position: relative; }
+.copies .owned { position: absolute; top: 2px; right: 2px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+.copyrow { display: grid; grid-template-columns: 1fr 16px; align-items: center; gap: 4px; } .copyrow .follow { visibility: visible; padding: 0; background: none; color: var(--dim); } .copyrow .follow:hover { color: var(--text); } .copyadd { width: 100%; margin-top: 4px; }
 .nodelower { margin: 0 0 8px; font-size: 11.5px; line-height: 1.45; opacity: 0.62; } .nodelower p { margin: 0; } .nodelower p + p { margin-top: 4px; } .nodelower b { font-weight: 600; }
 #graph { flex: 1; min-height: 0; }
 .graph { position: relative; overflow: hidden; outline: none; cursor: default; user-select: none; touch-action: none;
@@ -266,6 +274,10 @@ textarea.nedit { position: absolute; inset: 0; width: 100%; height: 100%; paddin
 .filebar.wrong { border-color: #a04040; color: #ffb0b0; }
 .filebar button { flex: none; }
 .filebar .go { color: var(--accent); border-color: var(--accent); }
+.keepbar { top: 104px; flex-wrap: wrap; justify-content: center; }
+.keepbar button.on { opacity: .55; }
+.assetbar { top: 146px; }
+.keepbar[hidden] + .assetbar { top: 104px; }
 rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); stroke-width: 1; stroke-dasharray: 6 4; pointer-events: none; }
 .frametag { fill: rgba(221, 255, 117, 0.9); font: 600 10.5px system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; pointer-events: none; }
 .cut { fill: none; stroke: #ff5a5a; stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; vector-effect: non-scaling-stroke; }
@@ -303,6 +315,12 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .node header .bydrive { width: 16px; height: 14px; border-radius: 4px; background: var(--drive); color: #10151b; font: 800 14px/14px system-ui, sans-serif; text-align: center; }
 .node header .bykeys.asleep { background: none; opacity: 0.6; }
 .node header .bydrive.asleep { background: none; color: var(--drive); box-shadow: inset 0 0 0 1px var(--drive); opacity: 0.6; }
+/* a mark you can click: it switches the keys or the Drive of the node off and on; off it is crossed out */
+.node header .moved.tap { cursor: pointer; }
+.node header .bydrive.tap:hover { filter: brightness(1.15); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
+.node header .bykeys.tap:hover { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
+.node header .bydrive.tap.asleep { opacity: 0.75; text-decoration: line-through; text-decoration-thickness: 2px; background: linear-gradient(to top right, transparent calc(50% - 1px), var(--drive) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
+.node header .bykeys.tap.asleep { opacity: 0.75; }
 .node header .bad { flex: none; width: 14px; height: 14px; border-radius: 50%; background: #ff5a5a; color: #fff; font: 700 10px/14px system-ui, sans-serif; text-align: center; }
 .node.wrong.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px rgba(255, 90, 90, 0.7); }
 .node.soft { border-color: var(--warning); box-shadow: 0 0 0 1px rgba(242, 184, 131, 0.45); } .node.soft.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px rgba(242, 184, 131, 0.55); }
@@ -421,6 +439,8 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .ramp { margin: 6px 0 8px; }
 .rampbar { display: block; width: 100%; height: 26px; border-radius: 6px; cursor: copy; image-rendering: auto; border: 1px solid #0008; }
 .ramptrack { position: relative; height: 18px; margin: 2px 6px 6px; }
+.rampcurve { display: block; width: 100%; height: 64px; margin-bottom: 4px; border-radius: 6px; background: #0003; }
+.rampcurve[hidden] { display: none; }
 .rampstop { position: absolute; top: 2px; width: 12px; height: 14px; margin-left: -6px; padding: 0; border-radius: 3px; border: 2px solid #c3c8d4; cursor: ew-resize; }
 .rampstop.on { border-color: var(--accent); box-shadow: 0 0 0 2px #0009; z-index: 1; }
 .rampstop.away { opacity: 0.3; }
@@ -449,7 +469,7 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 
 /* Handles on the canvas (studio/gizmo.js). */
 .gizmo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; overflow: visible; }
-.gizmo .gline { fill: rgba(221, 255, 117, 0.06); stroke: rgba(221, 255, 117, 0.9); stroke-width: 1.2; stroke-dasharray: 5 4; pointer-events: none; vector-effect: non-scaling-stroke; }
+.gizmo .gline { fill: none; /* (a veil would tint the picture you judge: a grey Falloff looked green) */ stroke: rgba(221, 255, 117, 0.9); stroke-width: 1.2; stroke-dasharray: 5 4; pointer-events: none; vector-effect: non-scaling-stroke; }
 .gizmo .body { fill: transparent; stroke: rgba(221, 255, 117, 0.9); stroke-width: 1.2; stroke-dasharray: 5 4; pointer-events: all; cursor: move; }
 .gizmo .gblock { fill: rgba(221, 255, 117, 0.08); stroke: rgba(221, 255, 117, 0.55); stroke-width: 1; pointer-events: none; }
 .gizmo .border { stroke: var(--accent); stroke-opacity: 0.35; stroke-width: 9; pointer-events: stroke; }
@@ -470,6 +490,7 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .gizmo .tip:hover, .gizmo .tip.on, .gizmo .shaft.on { --c: #fff3a8; }
 .gizmo .gnote { fill: #fff; font-size: 12px; paint-order: stroke; stroke: rgba(10, 11, 14, 0.85); stroke-width: 4px; pointer-events: none; }
 .gizmo .spot { fill: rgba(20, 22, 27, 0.35); stroke: rgba(221, 255, 117, 0.75); stroke-width: 1.5; pointer-events: all; cursor: pointer; }
+.gizmo .sheet { fill: transparent; pointer-events: all; cursor: crosshair; }
 .gizmo .spot:hover { fill: var(--accent); }
 .gizmo.yield .spot { pointer-events: none; }
 .gizmo-measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
@@ -480,21 +501,26 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .gizmos { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .gizmo-edit { pointer-events: auto; }
 .viewing.playing { right: auto; left: 50%; transform: translateX(-50%); color: var(--accent); border-color: rgba(221, 255, 117, 0.45); z-index: 9; }
+.viewing.byhand { right: auto; left: 50%; transform: translateX(-50%); top: 112px; color: var(--drive); border-color: var(--drive); z-index: 9; }
+.viewing.byhand { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; }
+.viewing.byhand[hidden] { display: none; }
+.viewing.byhand button { padding: 2px 8px; border-radius: 6px; border: 1px solid var(--drive); background: none; color: var(--drive); font: inherit; cursor: pointer; }
+.viewing.byhand button:hover:not(:disabled) { background: var(--drive); color: #10151b; }
+.viewing.byhand button:disabled { opacity: 0.4; cursor: default; }
 .port.param span { font-style: italic; }
 
 /* Subnets: the arrow that dives in, the two end nodes, the path in the bar. */
-.flag.dive { width: 14px; background: none; position: relative; }
-.flag.dive::before { content: ""; position: absolute; left: 3px; top: 4px; border: 4px solid transparent; border-left: 6px solid var(--dim); }
-.flag.dive:hover { background: none; } .flag.dive:hover::before { border-left-color: var(--accent); }
-.node.net { border-color: rgba(126, 211, 106, 0.4); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 3px 3px 0 -1px rgba(19, 21, 26, 0.9), 3px 3px 0 0 rgba(126, 211, 106, 0.28); }
-.node.net.sel { border-color: var(--accent); }
 .node.viewin .flag.display { background: none; box-shadow: inset 0 0 0 1.5px var(--show); }
 .node.end { border-style: solid; border-color: rgba(126, 211, 106, 0.55); background: rgba(22, 30, 24, 0.92); }
 .port.plus { color: var(--dim); } .port.plus .dot { border-style: dashed; background: none !important; }
 .graph.locked .port { cursor: default; } .graph.locked .node header { cursor: default; }
-.crumbs { display: flex; align-items: center; gap: 2px; padding-right: 6px; margin-right: 2px; border-right: 1px solid var(--line); }
+/* On the upper edge of the graph: where you are, and the networks you can dive into from here. */
+.crumbs { position: absolute; z-index: 4; left: 10px; top: var(--path, 74px); max-width: calc(100% - 20px); display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px 5px; background: var(--glass); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); border: 1px solid var(--line); border-radius: 9px; font-size: 12px; }
+.crumbs[hidden], .work.playing .crumbs { display: none; }
 .crumbs i { color: var(--dim); font-style: normal; }
-.crumbs button { font-weight: 600; } .crumbs button:disabled { color: var(--accent); opacity: 1; cursor: default; }
+.crumbs button { font-weight: 600; padding: 3px 7px; background: none; color: var(--label); } .crumbs button:hover:not(:disabled) { color: var(--text); background: var(--field); } .crumbs button:disabled { color: var(--accent); opacity: 1; cursor: default; }
+.crumbs .dive { font-weight: 500; border: 1px dashed rgba(255, 255, 255, 0.28); } .crumbs .dive:hover { border-color: var(--accent); } .crumbs .dive small { margin-left: 5px; color: var(--dim); font-size: 10px; }
+.crumbs .dive + .dive, .crumbs .more { margin-left: 3px; }
 .crumbs .make { white-space: nowrap; margin-left: 6px; color: #111; background: var(--accent) !important; }
 .crumbs .lock { white-space: nowrap; margin-left: 6px; color: var(--dim); font-size: 11px; }
 .param.canout, .codebox.canout, .textbox.canout { position: relative; }
@@ -519,6 +545,7 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .presets .stname { width: 100%; background: var(--field); color: var(--text); border: 1px solid var(--accent); border-radius: 5px; padding: 3px 6px; font: inherit; }
 .endrow input { width: 100%; min-width: 0; background: var(--field); color: var(--text); border: 1px solid transparent; border-radius: 5px; padding: 2px 5px; font: inherit; }
 .endrow input[type=number] { appearance: textfield; -moz-appearance: textfield; text-align: right; }
+input.pulls { cursor: ew-resize; } input.pulls:focus { cursor: text; } input.pulls.dragging { border-color: var(--accent); }
 .endrow input[type=number]::-webkit-inner-spin-button { display: none; }
 .endrow .undo { padding: 0; background: none; color: var(--dim); } .endrow .undo:hover { color: var(--accent); }
 
@@ -557,8 +584,9 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .drop2 .menu.note .status { white-space: nowrap; overflow: visible; margin: 0; }
 .dropbtn.light { padding: 1px 6px; color: var(--dim); font-size: 10.5px; background: rgba(16, 18, 22, 0.75); border-radius: 6px; }
 .dropbtn.light.slow { color: var(--accent); } .dropbtn.light.bad { color: #ff6a6a; }
-/* The bar of the graph wraps before it runs under the bar at the top right (--topbar: its width, kept by studio.js). */
-.gbar { flex-wrap: wrap; max-width: max(300px, calc(100% - var(--topbar, 480px) - 30px)); }
+/* The bar of the graph wraps before it runs under the bar at the top right (--gbar: the room there is, kept by fitBars in studio.js). */
+.gbar { flex-wrap: wrap; max-width: var(--gbar, 300px); }
+[data-bars="4"] .gbar { top: var(--under, 60px); }
 
 .param .wrange { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; color: var(--dim); font-size: 11px; padding-left: 16px; }
 .param .wrange { flex-wrap: wrap; white-space: nowrap; }
@@ -634,6 +662,8 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .addmenu .list button.shelf.open { background: var(--field); }
 .addmenu .sub { position: absolute; width: 180px; padding: 4px; overflow-y: auto; scrollbar-width: thin; background: var(--glass); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); }
 .addmenu .sub.two { width: 392px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 12), auto); column-gap: 2px; }
+.addmenu .sub.whole { width: 532px; } /* the titles of recipes are sentences */
+.addmenu .sub .start em { display: none; }
 .addmenu .sub[hidden] { display: none; }
 .addmenu h4 { margin: 5px 5px 1px; font-size: 9.5px; }
 .addmenu .star { padding: 0 1px; font-size: 11px; }
@@ -721,6 +751,9 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .wire.new { stroke-dasharray: none; stroke-width: 2; }
 .wire.aim { stroke: var(--accent) !important; stroke-width: 2; stroke-dasharray: 3 5; stroke-linecap: round; }
 circle.aim { fill: rgba(221, 255, 117, 0.18); stroke: var(--accent); stroke-width: 1.5; pointer-events: none; }
+/* A wire in the hand is over this node: the sliders that take it show as inputs, over what lies below. */
+.node.offering { z-index: 20; opacity: 1; } .node.offering .thumb { height: var(--pic); bottom: auto; }
+.port.offer span { color: var(--accent); font-style: normal; } .port.offer .dot { border-style: dashed; }
 .port.aim { color: #fff; } .port.aim .dot { border-color: var(--accent) !important; background: var(--accent) !important; box-shadow: 0 0 0 4px rgba(221, 255, 117, 0.3); }
 /* a port is easier to take hold of than its dot is large */
 .port::before { content: ''; position: absolute; top: 0; bottom: 0; width: 12px; } .port.in::before { left: -10px; } .port.out::before { right: -10px; }
@@ -758,9 +791,13 @@ circle.aim { fill: rgba(221, 255, 117, 0.18); stroke: var(--accent); stroke-widt
 .menu h4.dhead:has(+ #details[hidden]) { display: none; }
 .seg.sect { flex-direction: column; background: none; padding: 0; gap: 2px; }
 .drop2 .sizerow { padding: 4px 10px; display: flex; align-items: center; gap: 4px; }
-#d-status { position: absolute; top: 100%; right: 6px; margin-top: 3px; }
+#d-status { position: absolute; top: 100%; right: 6px; margin-top: 3px; display: flex; align-items: center; gap: 3px; }
+/* The performance switch sits left of the frame rate, as small as it. */
+.perfbtn, .topbar button.perfbtn { color: var(--dim); background: rgba(16, 18, 22, 0.75); border-radius: 6px; cursor: pointer; font-size: 9.5px; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 5px; }
+.perfbtn[hidden] { display: none; }
+.topbar button.perfbtn.on { background: var(--accent); color: var(--accent-ink); }
 #d-status .menu { top: 100%; }
-/* The graph's bar: the file at the left (name, then Start from and Load), editing next to it. */
+/* The graph's bar: the file at the left (name, then Start from), editing next to it. */
 .gbar { gap: 4px 2px; padding: 5px 6px; flex-wrap: wrap; align-items: center; }
 .filecol { display: flex; flex-direction: column; gap: 3px; padding: 0 4px; min-width: 0; }
 .filecol .scene { padding: 0 2px; max-width: 200px; font-size: 11px; font-weight: 600; color: var(--text); line-height: 1.2; }
@@ -776,6 +813,9 @@ circle.aim { fill: rgba(221, 255, 117, 0.18); stroke: var(--accent); stroke-widt
 .gbar .edit .vdiv { height: 18px; align-self: center; }
 .gbar .keys summary { color: var(--dim); }
 #b-play { margin-left: 4px; }
+#t-take.rec { color: #ff6b6b; } #t-take.rec::first-letter { animation: takeblink 1s steps(2) infinite; }
+@keyframes takeblink { 50% { opacity: 0.2; } }
+.seg.take { margin-left: 2px; }
 .dirty { font-size: 8px; vertical-align: 1px; margin-left: 2px; }
 
 /* The bar of the graph stays at the top of the work area, also when the graph is below the picture (Split). */
@@ -799,7 +839,8 @@ circle.aim { fill: rgba(221, 255, 117, 0.18); stroke: var(--accent); stroke-widt
 .tabs button.on { background: var(--on); }
 .topbar .brand { padding: 4px 8px; }
 .early { padding: 0 8px 0 0; font-size: 10.5px; color: var(--dim); white-space: nowrap; cursor: default; }
-@media (max-width: 1100px) { .early { display: none; } }
+:root:not([data-bars="0"]) .early { display: none; } [data-bars="3"] .pill:has(> .brand), [data-bars="4"] .pill:has(> .brand) { display: none; }
+.topbar { flex-wrap: wrap; justify-content: flex-end; max-width: var(--room, none); }
 
 /* The shortcut list: by topic, keys as caps. */
 .keys { position: static; }
@@ -853,12 +894,18 @@ circle.aim { fill: rgba(221, 255, 117, 0.18); stroke: var(--accent); stroke-widt
 .tnames button.thead { display: block; height: 20px; line-height: 20px; padding-left: 10px; color: var(--text); font-weight: 600; background: rgba(255, 255, 255, 0.045); }
 .tnames button:hover, .tnames button.thead.on { color: var(--accent); }
 .tlanes { flex: 1; min-width: 0; display: block; align-self: flex-start; outline: 0; touch-action: none; }
+.motion { position: relative; } .motion .tscroll { max-height: var(--mh, 132px); } .motion:not([hidden]) ~ .tscroll { max-height: 22vh; }
+.mgrip { position: absolute; z-index: 2; left: 0; right: 0; top: -4px; height: 8px; cursor: ns-resize; touch-action: none; } .mgrip:hover { background: linear-gradient(transparent 3px, var(--accent) 3px, var(--accent) 5px, transparent 5px); }
+.mtools b { color: var(--text); font-weight: 600; } .mtools button.on { color: var(--accent); }
+#m-names .msolo { width: 18px; height: 18px; padding: 0; flex: none; text-align: center; font-weight: 700; font-size: 10px; opacity: 0; } #m-names .mline:hover .msolo { opacity: 0.7; } #m-names .msolo:hover, #m-names .msolo.on { opacity: 1; color: var(--accent); }
+#m-names .mnode { font-weight: 600; color: var(--text); padding-left: 0; } #m-names .mline small { color: var(--dim); font-size: 10px; padding: 0 4px; } #m-names .mname.mkid { padding-left: 30px; color: var(--label); }
 .motion .mtools { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 0 10px; color: var(--dim); font-size: 11px; }
 .mtools .seg button { padding: 1px 7px; font-size: 11px; } .mtools button { padding: 2px 8px; font-size: 11px; }
-.mtools input { width: 54px; background: var(--field); color: var(--text); border: 1px solid transparent; border-radius: 5px; padding: 1px 5px; font: inherit; } .mtools .mstep { min-width: 110px; }
+.mtools .mclose { margin-left: auto; font-size: 15px; line-height: 1; } .mtools input { width: 54px; background: var(--field); color: var(--text); border: 1px solid transparent; border-radius: 5px; padding: 1px 5px; font: inherit; } .mtools .mstep { min-width: 110px; }
 /* A channel: its name, its pin and its mute; the number at the playhead is drawn at the right of its lane. */
 #m-names .mline { align-items: center; }
 #m-names .mline .mname { flex: 1; min-width: 0; height: 100%; line-height: normal; }
+#m-names .mfold { flex: none; width: 18px; height: 100%; padding: 0; background: none; border-radius: 0; color: var(--dim); } #m-names .mfold:hover { color: #fff; } #m-names .mfold + .mname { padding-left: 2px; } #m-names .mname.munder { padding-left: 26px; color: var(--label); }
 #m-names .mline.edge { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); }
 #m-names .mchan { color: var(--text); font-weight: 600; padding-left: 10px; background: rgba(255, 255, 255, 0.05); } #m-names .mwire.on { color: var(--drive); }
 #m-names .mone { color: var(--text); padding-left: 10px; cursor: grab; } #m-names .mchan { cursor: grab; } #m-names .mwire { cursor: pointer; }
@@ -937,7 +984,7 @@ body.mdragging, body.mdragging * { cursor: grabbing !important; }
 .work[data-side="left"] .gorg { left: 10px; right: auto; }
 .work[data-side="bottom"] .gorg { top: auto; bottom: calc(10px + var(--tracks, 0px)); }
 .work.playing .gorg { visibility: hidden; }
-.work.behind .gorg { top: 84px; } /* with the picture behind the nodes there is no border: it goes under the top bar and the frame rate */
+.work.behind .gorg { top: calc(var(--under, 56px) + 28px); } .work.behind .viewing:not(.playing) { top: calc(var(--under, 56px) + 74px); } [data-bars="4"] .work.behind .viewing:not(.playing) { top: max(calc(var(--under, 56px) + 74px), var(--low, 0px)); } /* with the picture behind the nodes there is no border: it goes under the top bar and the frame rate */
 
 /* ---- zoomed out: first the smallest signs go, then a node is a card with its name (see nameSize in graph.js) ---- */
 .graph.mid .flag.fold, .graph.mid .node .mem { display: none; }
@@ -979,6 +1026,12 @@ body.mdragging, body.mdragging * { cursor: grabbing !important; }
 .mrow { display: flex; height: 28px; border-top: 1px solid var(--line); }
 .mrow button { flex: none; width: 150px; padding: 0 10px; background: none; border-radius: 0; text-align: left; font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .mrow button:hover { color: var(--accent); }
+.mrow .mside { flex: none; width: 150px; display: flex; min-width: 0; }
+.mrow .mside #t-mname { flex: 1; width: auto; min-width: 0; }
+.mrow .mside .mtool { width: 24px; padding: 0; text-align: center; color: var(--muted, #8a8f98); }
+.mrow .mside .mtool.on { color: var(--accent); }
+.mrow .mside .mtool[hidden] { display: none; }
+#t-layers { display: flex; } .mrow .mside .mlayer { width: 16px; font-size: 10px; } .mrow .mside #t-layer:disabled { opacity: 0.35; }
 .mrow canvas { flex: 1; min-width: 0; height: 27px; display: block; outline: 0; touch-action: none; }
 
 /* ---- the library: what can be added, as a panel that stays open ---- */
@@ -1044,8 +1097,8 @@ body.mdragging, body.mdragging * { cursor: grabbing !important; }
 .atext:hover { background: none; color: #fff; }
 .awrong { color: #ff9c8a; }
 .abusy { color: var(--label); }
-.lstrip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 2px 0 8px; }
-.ltile { min-width: 0; padding: 2px; display: flex; flex-direction: column; gap: 2px; background: none; text-align: left; touch-action: pan-y; } .ltile .lpic { width: 100%; height: 42px; }
+.lstrip { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(60px, 18%, 104px), 1fr)); gap: 4px; padding: 2px 0 8px; }
+.ltile { min-width: 0; padding: 2px; display: flex; flex-direction: column; gap: 2px; background: none; text-align: left; touch-action: pan-y; } .ltile .lpic { width: 100%; height: auto; aspect-ratio: 7 / 5; } .ltile.held .lpic { outline: 2px solid var(--accent); outline-offset: 1px; } .ltile.held span { color: #fff; } .lrow.held { background: var(--on); }
 .ltile span { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; font-size: 10.5px; color: var(--label); } .ltile.more .lpic { font-size: 12px; font-weight: 600; color: var(--dim); }
 .lstar { padding: 1px 5px; background: none; color: var(--dim); } .lstar.on { background: none; color: var(--accent); }
 .llist { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 8px; }
@@ -1059,11 +1112,35 @@ body.mdragging, body.mdragging * { cursor: grabbing !important; }
 .lmain span > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lmain span b { font-weight: 600; } .lmain small { color: var(--dim); font-size: 11px; }
 .lrow.deep .lmain small { color: var(--tone, var(--dim)); }
 .lrow .lstar:not(.on) { opacity: 0; } .lrow:hover .lstar, .lrow .lstar:focus-visible { opacity: 1; }
-.labout { flex: none; height: 104px; overflow-y: auto; scrollbar-width: thin; padding: 8px 12px 8px 0; border-top: 1px solid var(--line); font-size: 11.5px; } .labout p { margin: 2px 0; color: var(--label); } .labout small { color: var(--dim); }
+.labout { flex: none; height: 104px; overflow-y: auto; scrollbar-width: thin; padding: 8px 12px 8px 0; border-top: 1px solid var(--line); font-size: 11.5px; } .labout img { float: left; width: 98px; height: 70px; margin: 1px 10px 4px 0; border-radius: 5px; } .labout .ladd { float: right; margin-left: 8px; padding: 2px 10px; background: var(--accent); color: #111; font-weight: 600; } .labout p { margin: 2px 0; color: var(--label); } .labout small { color: var(--dim); }
 .lghost { position: fixed; left: 0; top: 0; z-index: 95; padding: 4px 10px; border-radius: 8px; border-left: 3px solid var(--tone, var(--accent)); background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); pointer-events: none; font-weight: 600; }
 /* The way from the palette to the library. */
 .addmenu .mhead { display: flex; gap: 3px; margin-bottom: 3px; } .addmenu .mhead input { flex: 1; min-width: 0; margin: 0; }
 .addmenu .tolib { flex: none; width: 24px; padding: 2px 4px; color: var(--dim); } .tolib svg { display: block; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+/* The summary at the top of the context panel (now.js). Lime is only for what is measured. */
+.cnow { flex: none; max-height: 68%; overflow-y: auto; scrollbar-width: thin; margin-right: 12px; padding: 0 0 9px; border-bottom: 1px solid var(--line); }
+.nhead { display: flex; align-items: center; gap: 6px; height: 24px; margin-bottom: 5px; } .nhead > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--kind, #7d8494); }
+.nhead b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; } .nkind { color: var(--dim); font-size: 11.5px; white-space: nowrap; }
+.nhead .icon { flex: none; width: 22px; height: 22px; padding: 3px; display: grid; place-items: center; background: none; color: var(--dim); } .nhead .icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.nhead .icon:hover, .ntext:hover { color: #fff; } .nhead .naim.on { color: var(--accent); }
+.ntext { padding: 2px 6px; background: none; color: var(--dim); font-size: 11.5px; } .ntext.on { background: var(--field); color: #fff; }
+.nbody { display: flex; gap: 10px; max-width: 480px; } /* (the panel can be made very wide) */ .nbody.wait { opacity: 0.45; }
+.nview { position: relative; flex: none; width: 118px; } .npic { display: block; width: 100%; max-height: 118px; object-fit: contain; border-radius: 6px; background: #000; cursor: crosshair; touch-action: none; }
+.ncut { display: none; position: absolute; top: 0; bottom: 0; width: 1px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); pointer-events: none; }
+.nside { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; } .nbars { display: block; width: 100%; height: 0; flex: 1; min-height: 40px; max-height: 72px; }
+.nends { display: flex; justify-content: space-between; min-height: 14px; font: 10.5px/14px ui-monospace, "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; color: var(--label); } .nends span:nth-child(2) { color: var(--dim); }
+.cnow.both .nbody { flex-direction: column; gap: 6px; } .cnow.both .nview { width: 100%; } .cnow.both .npic { max-height: none; cursor: ew-resize; } .cnow.both .nbars { flex: none; height: 44px; } .cnow.both .ncut { display: block; }
+.nsays { flex: none; height: 20px; } .nsaid { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 20px; font-size: 12px; white-space: nowrap; } .nsaid span { overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; } .nsaid[data-kind="clip"] span { color: var(--accent); } .nsaid button { flex: none; height: 20px; padding: 0 7px; font-size: 11.5px; } .cnow.both .nsaid { justify-content: flex-start; } .cnow.both .nsaid small { order: 1; } .cnow.both .nsaid button { order: 2; margin-left: auto; } .nsaid small:empty { display: none; } .nsaid small { color: var(--dim); font-size: 11px; }
+.nnext { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; } .nnext button { display: flex; align-items: center; gap: 5px; padding: 3px 8px 3px 6px; font-size: 11.5px; color: var(--label); } .nnext button:hover { color: #fff; } .nnext em { font-style: normal; color: var(--dim); } .nnext button:hover em { color: var(--accent); } .nnext i { width: 13px; height: 13px; opacity: 0.7; } .nnext svg { display: block; width: 13px; height: 13px; }
+.nrows { margin-top: 8px; } .nrows button { width: 100%; display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 6px; background: none; border-radius: 5px; color: var(--label); } .nrows button:hover { background: var(--field); } .nrows button.on { background: var(--field); color: #fff; }
+.nrows span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; } .nrows canvas { flex: none; width: 60px; height: 16px; } .nrows em { flex: none; width: 116px; text-align: right; font: 11px ui-monospace, "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; }
+.nrows em.swatch::before { content: ""; display: inline-block; vertical-align: -1px; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; background: var(--c); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2); }
+.nspot { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: auto; cursor: grab; touch-action: none; } .nspot.held { cursor: grabbing; }
+.nspot::before { content: ""; position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; } .nspot::after { content: ""; position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--accent); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px rgba(0, 0, 0, 0.55); }
+.nspot span { position: absolute; left: 14px; top: -10px; padding: 1px 6px; border-radius: 5px; background: rgba(16, 18, 22, 0.88); color: #fff; font: 11px/18px ui-monospace, "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; white-space: pre; pointer-events: none; } .nspot span:empty { display: none; } .nspot.left span { left: auto; right: 14px; }
+/* Below the summary the card of Inspect keeps what is not said there: a table per channel, and for a mono nothing. */
+.icard.under :is(.ihead, .iroute, .ipic, .iread, .inote) { display: none; } .icard.under.all { display: none; }
 
 /* ---- a transition of its own for a cut, and the part of the line that plays ---- */
 .cutpop { align-items: stretch; width: 250px; }
@@ -1077,7 +1154,7 @@ canvas.ruler { outline: 0; }
 .filecol .scene { max-width: 220px; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; cursor: text; pointer-events: auto; text-align: center; }
 .filecol .scene:hover { color: var(--text); opacity: 1; }
 .filecol .scene input { width: 200px; font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--accent); border-radius: 5px; padding: 1px 4px; text-align: center; }
-.crumbs button { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs button { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .world3d { flex: none; font: 600 9px/1 system-ui, sans-serif; letter-spacing: .04em; padding: 2px 4px; border-radius: 3px; background: color-mix(in srgb, var(--tone, #8a90a2) 25%, transparent); color: var(--tone, #8a90a2); font-style: normal; margin-left: 4px; }
 /* A Layout on three screens beside each other. */
 .sketches { display: flex; gap: 10px; align-items: flex-end; justify-content: center; margin: 6px 0 8px; }
@@ -1087,6 +1164,26 @@ canvas.ruler { outline: 0; }
 .sketches rect { fill: rgba(221, 255, 117, 0.1); stroke: rgba(221, 255, 117, 0.6); stroke-width: 0.8; }
 .sketches text { fill: var(--text); font: 8px/1 system-ui, sans-serif; text-anchor: middle; }
 .sketches small { font-size: 10px; }
+/* The masks of a Layout on the canvas (studio/masks.js). */
+.gizmo .gmaskhit { fill: transparent; pointer-events: all; cursor: move; }
+.gizmo [data-mask].over { fill: rgba(221, 255, 117, 0.14); }
+.gizmo .gmaskon { fill: rgba(221, 255, 117, 0.1); stroke: var(--accent); stroke-width: 2.5; pointer-events: none; }
+.gizmo .gmaskcell { fill: none; stroke: rgba(255, 255, 255, 0.45); stroke-width: 1; stroke-dasharray: 2 4; pointer-events: none; }
+.gizmo .gmaskgrip { fill: #14161b; stroke: var(--accent); stroke-width: 2; pointer-events: all; } .gizmo .gmaskgrip:hover { fill: var(--accent); }
+.gizmo .gmaskdrop { fill: rgba(221, 255, 117, 0.28); stroke: var(--accent); stroke-width: 2; } .gizmo .gmaskdrop.swap { stroke-dasharray: 6 4; }
+.gizmo .gnote .dim { fill: rgba(255, 255, 255, 0.6); }
+.graphpane .overmask, .overmask { cursor: move; }
+.maskbar { position: absolute; z-index: 8; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 9px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); pointer-events: auto; white-space: nowrap; }
+.maskbar[hidden] { display: none; }
+.maskbar button { height: 26px; min-width: 26px; padding: 0 8px; border-radius: 6px; font-size: 11.5px; } .maskbar button.on { background: var(--on); color: #fff; }
+.maskbar button svg { display: block; width: 16px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.2; } .maskbar > input { width: 84px; height: 26px; padding: 0 7px; border-radius: 6px; }
+.maskbar input.wrong { outline: 1px solid var(--bad, #ff6b6b); }
+.maskbar .pins { display: grid; grid-template-columns: repeat(3, 9px); gap: 1px; padding: 0 3px; } .maskbar .pins button { width: 9px; min-width: 0; height: 9px; padding: 2px; background: none; border-radius: 2px; } .maskbar .pins button::before { content: ""; display: block; width: 5px; height: 5px; border-radius: 1px; background: var(--dim); } .maskbar .pins button:hover::before { background: #fff; } .maskbar .pins button.on::before { background: var(--accent); }
+.maskghost { position: fixed; z-index: 999; pointer-events: none; padding: 3px 9px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); color: var(--dim); font-size: 11.5px; white-space: nowrap; } .maskghost.fits { color: #fff; border-color: var(--accent); }
+.stacks { display: flex; justify-content: space-between; margin: 4px 0 8px; } .stacks button { height: auto; padding: 4px 3px; background: none; border-radius: 7px; color: var(--label); } .stacks button:hover { background: var(--field); color: #fff; }
+.stacks svg { display: block; } .stacks rect { fill: rgba(221, 255, 117, 0.12); stroke: rgba(221, 255, 117, 0.6); stroke-width: 0.8; }
+.maskchips { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; } .maskchips button { display: flex; align-items: baseline; gap: 6px; height: 24px; line-height: 24px; padding: 0 8px; font-size: 11.5px; cursor: grab; touch-action: none; } .maskchips small { color: var(--accent); font-size: 10px; }
+.inblock { cursor: grab; } .inblock.none { background: none; box-shadow: inset 0 0 0 1px rgba(221, 255, 117, 0.35); }
 .inblock { flex: none; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 9px/1 system-ui, sans-serif; padding: 2px 4px; border-radius: 3px; background: rgba(221, 255, 117, 0.14); color: var(--accent); font-style: normal; margin-left: 4px; }
 
 /* The comps of the project: the one you are in, and the list behind it. */
@@ -1131,3 +1228,212 @@ canvas.ruler { outline: 0; }
 .caudio .audioview { display: block; width: 100%; touch-action: none; cursor: crosshair; }
 .caudio .take { margin: 2px 0 10px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line, #333); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .caudio .take:disabled { opacity: 0.45; cursor: default; }
+
+/* ---- the style of the project (style.js): blocks in the look of the nodes ---- */
+.stylecolours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stylecolour, .styletype, .styleadd, .stylepresets button, .stylepick button { background: var(--node); border: 1px solid var(--line); border-radius: var(--r-control); }
+.stylecolour:hover, .styletype:hover, .styleadd:hover, .stylepresets button:hover, .stylepick button:hover { background: var(--header); }
+.stylecolour { display: grid; gap: 4px; padding: 4px 4px 3px; text-align: left; min-width: 0; }
+.stylecolour i { display: block; height: 26px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); }
+.stylecolour span { overflow: hidden; text-overflow: ellipsis; padding: 0 2px; font-size: 11.5px; }
+.stylecolour.on, .styletype.on, .stylepick button.on { border-color: var(--signal); background: var(--node); color: var(--text); }
+.styletype { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; padding: 5px 10px; margin-bottom: 5px; }
+.specimen { overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.styletype small { color: var(--dim); font-variant-numeric: tabular-nums; }
+.styleadd { min-height: 26px; color: var(--dim); font-size: 15px; } .styletype ~ .styleadd { width: 100%; }
+.styleedit { margin: 6px 0 10px; padding: 8px; background: var(--field); border-radius: var(--r-control); }
+.param.line:has(.styledrop) { grid-template-columns: 72px 1fr 18px; } .styledrop { padding: 0; background: none; color: var(--dim); }
+.stylepresets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stylepresets button { display: grid; gap: 5px; padding: 6px; }
+.chips { display: flex; border-radius: 4px; overflow: hidden; } .chips i { flex: 1; height: 16px; }
+.param.canstyle:not(.num) { grid-template-columns: 72px 1fr 74px 14px; } .param.canstyle.canmove:not(.num) { grid-template-columns: 72px 1fr 74px 43px 14px; }
+.stylecell { display: flex; gap: 3px; min-width: 0; }
+.stylechip { flex: none; padding: 0 4px; font-size: 11px; line-height: 17px; border-radius: 5px; color: var(--dim); background: none; }
+.stylechip:hover { color: var(--text); }
+.styled .stylecell input, .letgo .stylecell input { display: none; }
+.styled .stylechip, .letgo .stylechip { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; background: var(--node); border: 1px solid var(--line); color: var(--text); }
+.param label .stylechip { margin-left: 4px; }
+.param.styled label { color: var(--text); }
+.param.letgo label { color: var(--text); } .param.letgo label::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 4px; border-radius: 50%; background: var(--signal); vertical-align: 2px; }
+.param.styled .undo { visibility: hidden; } .param.letgo .undo { visibility: visible; }
+.param.withback.line, .param.withback.choice { grid-template-columns: 72px 1fr 14px; } .param.withback.choice.canmove { grid-template-columns: 72px 1fr 43px 14px; }
+.stylepick { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.stylepick button { display: flex; align-items: center; gap: 5px; padding: 2px 7px 2px 4px; font-size: 11.5px; } .stylepick i { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line); }
+
+/* ---- the choices of a Menu (menulist.js): blocks in the look of the nodes ---- */
+.mcols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; align-items: start; margin: 2px 0 6px; }
+.mcol { display: grid; gap: 4px; min-width: 0; } .mcol .styleadd { min-height: 20px; font-size: 13px; opacity: 0.6; } .mcol .styleadd:hover { opacity: 1; }
+.mblock { position: relative; display: block; width: 100%; min-width: 0; min-height: 26px; padding: 3px 7px; text-align: left; background: var(--node); border: 1px solid var(--line); border-radius: var(--r-control); font-size: 11.5px; touch-action: none; cursor: grab; }
+.mblock span, .mblock small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mblock small { color: var(--dim); font-size: 10.5px; }
+.mblock:hover, .mhead { background: var(--header); } .mhead span { font-family: var(--display-font); } .mblock.on { border-color: var(--signal); } .mblock.wrong small { color: var(--warning); }
+.mblock > i { position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--signal); }
+.mblock.lifted { opacity: 0.35; } .mghost { position: fixed; z-index: 999; pointer-events: none; opacity: 0.9; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+[data-mark]::after { content: ''; position: absolute; background: var(--signal); border-radius: 2px; } .mcol .styleadd { position: relative; }
+[data-mark="left"]::after, [data-mark="right"]::after { top: 0; bottom: 0; width: 2px; } [data-mark="left"]::after { left: -5px; } [data-mark="right"]::after { right: -5px; }
+[data-mark="top"]::after, [data-mark="bottom"]::after { left: 0; right: 0; height: 2px; } [data-mark="top"]::after { top: -4px; } [data-mark="bottom"]::after { bottom: -4px; }
+.medit .param.line { grid-template-columns: 58px 1fr; } .mtext summary { color: var(--dim); font-size: 11.5px; cursor: pointer; margin: 2px 0 4px; } .hint.warn { color: var(--warning); }
+
+/* ---- the plane of a Blend Space (plane.js) */
+.plane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin: 6px 0 10px; }
+.plane .seg button { flex: 1; }
+.plane .seg button:disabled { opacity: 0.35; cursor: not-allowed; }
+.plane .seg button.on { background: var(--on); color: var(--text); }
+.planepad { display: block; width: min(100%, 260px); aspect-ratio: 1; margin: 0 auto; border-radius: 8px; cursor: crosshair; touch-action: none; }
+.planepad:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.planeline { display: flex; gap: 8px; justify-content: space-between; align-items: center; min-height: 22px; color: var(--dim); font-size: 12px; }
+.planehit { display: flex; gap: 6px; align-items: center; color: var(--label); }
+.planehit select { flex: 1; min-width: 0; }
+.planenote { margin: 0; color: var(--dim); font-size: 12px; }
+.planelist { display: grid; gap: 1px; }
+.planerow { display: grid; grid-template-columns: 22px minmax(60px, 1fr) minmax(40px, 90px) 32px 22px; gap: 6px; align-items: center; border-radius: 6px; padding: 1px 2px; }
+.planerow.on { background: var(--on); }
+.planerow em { font-style: normal; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--dim); text-align: right; }
+.planedot { width: 22px; height: 22px; padding: 0; background: none; display: grid; place-items: center; }
+.planedot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--dot); }
+.planename { min-width: 0; width: 100%; background: none; border: 1px solid transparent; border-radius: 5px; color: var(--text); padding: 2px 5px; }
+.planename:hover, .planename:focus { background: var(--field); }
+.planeweight { height: 4px; border-radius: 2px; background: var(--field); overflow: hidden; }
+.planeweight i { display: block; height: 100%; width: 0; }
+.planegone { width: 22px; height: 22px; padding: 0; background: none; color: var(--dim); }
+.planegone:hover:not(:disabled) { color: var(--text); background: var(--field); }
+.planegone:disabled, .planekeep:disabled { opacity: 0.4; }
+.planelook { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
+.planehead { display: flex; gap: 8px; align-items: baseline; }
+.planehead small { color: var(--dim); }
+.planenode { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.planenode select { margin-left: auto; max-width: 96px; }
+.planeopen { background: none; padding: 2px 4px; color: var(--label); font-weight: 600; }
+.planeopen:hover { color: var(--text); text-decoration: underline; }
+.planeadd { display: flex; gap: 6px; margin-top: 4px; }
+.planeadd select { max-width: 130px; }
+.planeoff { opacity: 0.55; }
+
+/* The readout under the bar steps aside while another menu of the bar is open, so it never sits over its list. */
+.topbar:has(.drop2.open:not(#d-status)) #d-status { visibility: hidden; }
+
+/* ---- the style of the project: modes and boxes ---- */
+.modes { flex-wrap: wrap; margin-bottom: 6px; } .modes button { flex: 1 1 auto; } .stylecolour, .styletype { position: relative; }
+.styledot { position: absolute; top: 5px; right: 5px; z-index: 1; width: 6px; height: 6px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 2px var(--node); }
+.stylebox i { margin: 3px 4px; height: 24px; } .styleedit .stylepick { margin: 0 0 4px; } .param.line:has(.stylepick) { align-items: start; }
+/* A node that holds a network: a stack, with how many nodes are inside. It says so from afar as well. */
+.node.net { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.node.net.sel { border-color: var(--accent); }
+.node.net::before, .node.net::after { content: ""; position: absolute; pointer-events: none; border: solid color-mix(in srgb, var(--accent) 75%, #14161b); border-width: 0 calc(1.4px * var(--thick, 1)) calc(1.4px * var(--thick, 1)) 0; border-radius: 0 0 9px 0; }
+.node.net { --deep: calc(4px * var(--thick, 1)); }
+.node.net::before { inset: var(--deep) calc(-1 * var(--deep)) calc(-1 * var(--deep)) var(--deep); } .node.net::after { inset: calc(2 * var(--deep)) calc(-2 * var(--deep)) calc(-2 * var(--deep)) calc(2 * var(--deep)); opacity: 0.6; }
+.flag.dive { width: auto; height: auto; padding: 1px 4px; background: none; color: var(--accent); font: 600 10px/1.3 system-ui, sans-serif; white-space: nowrap; }
+.flag.dive:hover { background: var(--field); color: #fff; }
+.graph.far .node.net header { flex-direction: column; gap: 0; }
+.graph.far .node.net header > .flag.dive { display: block; font-size: calc(var(--name, 13px) * 0.72); text-shadow: 0 0 0.25em #000; }
+
+/* Wires that are a name at their input, or lie in one cable (cables.js). */
+.wire.named, .wire.cabled, .hit.cabled { display: none; }
+.wire.named.near { display: inline; stroke-dasharray: 5 4; } .wire.cabled.near, .hit.cabled.near { display: inline; } .cable.open { display: none; }
+.wire.trunk { stroke-width: 4.5; stroke-dasharray: none; } .graph.far .wire.trunk { stroke-width: calc(4px * var(--thick, 1)); }
+circle.count { fill: #14161b; stroke: var(--kind, #aab1c2); stroke-width: 1.4; pointer-events: none; } text.count { font: 600 10px system-ui, sans-serif; fill: #fff; text-anchor: middle; pointer-events: none; }
+.tag { transition: opacity 0.14s; } .tag .hit { fill: #14161b; stroke: var(--kind, #aab1c2); stroke-width: 1; pointer-events: all; cursor: pointer; } .tag .hit:hover { fill: #2a2f39; }
+.tag text { font: 500 10.5px system-ui, sans-serif; fill: var(--kind, #aab1c2); text-anchor: middle; pointer-events: none; } .tag .stub { fill: none; stroke: var(--kind, #aab1c2); }
+.tag.idle { opacity: 0.45; } .graph.far .tag .hit { fill: var(--kind, #aab1c2); }
+.graph.hovering .tag:not(.lit), .graph.hovering .cable:not(.lit) { opacity: 0.18; } .graph.hovering .cable.lit .wire { opacity: 1; }
+.wireopt { cursor: pointer; } .wireopt rect { fill: #14161b; stroke: var(--accent); pointer-events: all; } .wireopt text { font: 600 10.5px system-ui, sans-serif; fill: var(--accent); text-anchor: middle; pointer-events: none; }
+
+/* Open and Save as sit in the narrow file column: small, so the column plus the edit buttons still fit on one line. */
+.filerow #g-open, .filerow #g-saveas { padding: 0; width: 20px; justify-content: center; }
+.filerow { gap: 1px; }
+
+/* Vary: a slider that is another number in every copy, and the seed of the project (vary.js). */
+.varies { margin: 2px 0 6px; }
+.varybox { margin: 4px 0 6px; padding: 6px 8px; border-left: 2px solid var(--accent); background: rgba(255, 255, 255, 0.03); border-radius: 0 8px 8px 0; }
+.varybox .drow { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; } .varybox .drow b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.varybox .vhow { flex: none; width: 88px; } .varybox .draw { padding: 2px 6px; font-size: 11px; } .varybox .drow .undo { visibility: visible; position: static; }
+.vinks { display: flex; flex-wrap: wrap; gap: 4px; } .vinks input { width: 26px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: none; cursor: pointer; } .vinks input::-webkit-color-swatch-wrapper { padding: 0; } .vinks input::-webkit-color-swatch { border: 0; border-radius: 5px; }
+.vfiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; } .vfile { height: 40px; padding: 0; border-radius: 6px; overflow: hidden; } .vfile img, .vfile video { display: block; width: 100%; height: 100%; object-fit: cover; } .vfile video.gone { background: repeating-linear-gradient(45deg, transparent 0 4px, rgba(255, 255, 255, 0.12) 4px 8px); } .vfile:hover img, .vfile:hover video { opacity: 0.45; }
+.vinks .vmore { width: 26px; height: 22px; padding: 0; } .vwords { display: flex; flex-wrap: wrap; } .vwords button { padding: 2px 6px; font-size: 11px; }
+.drop2.up .menu, .drop2.up .menu.note { inset: auto auto calc(100% + 8px) 0; } .seedrow { display: flex; gap: 6px; margin-bottom: 8px; } .seedrow input { width: 80px; } #seedmenu .seedrow button { background: var(--field); } #seedmenu .seedrow button:disabled { opacity: 0.4; }
+.param.varied { opacity: 0.45; }
+
+/* My nodes as a file, at the start of the library */
+.lmine { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--dim); padding: 2px 0 8px; }
+.lmine span { flex: 1 1 100%; }
+.lmine button { font-size: 12px; padding: 3px 9px; }
+
+/* The contact sheet: twelve variants of a node (evolve.js). */
+.evolve { position: fixed; top: 64px; right: 16px; z-index: 40; width: min(1120px, calc(100vw - 32px)); max-height: calc(100vh - 90px); overflow: auto; padding: 10px 12px 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5); }
+.evolve[hidden] { display: none; }
+.evhead { display: flex; align-items: center; gap: 12px; cursor: move; margin-bottom: 8px; }
+.evhead .close { margin-left: auto; background: none; border: 0; font-size: 18px; color: var(--dim); cursor: pointer; }
+.evtitle { display: flex; align-items: center; gap: 10px; }
+.evtitle b { font-family: var(--display-font); font-size: 15px; }
+.evtitle span { color: var(--dim); }
+.evparent { position: relative; width: calc(var(--evw) * 0.4); height: calc(var(--evh) * 0.4); border-radius: 6px; overflow: hidden; background: var(--field); flex: none; }
+.evparent img, .evpic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.evparent span { position: absolute; left: 4px; bottom: 2px; font-size: 10px; color: var(--accent); text-shadow: 0 0 3px #000; }
+.evcrumbs { display: flex; gap: 4px; align-items: center; margin-bottom: 8px; }
+.crumb { background: var(--field); border: 0; border-radius: 5px; padding: 2px 9px; color: var(--dim); cursor: pointer; }
+.crumb.on { background: var(--accent); color: var(--accent-ink); }
+.evtext { background: none; border: 0; color: var(--dim); text-decoration: underline; cursor: pointer; padding: 2px 6px; }
+.evgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tile { background: var(--node); border: 2px solid transparent; border-radius: 8px; padding: 4px; cursor: pointer; }
+.tile.picked { border-color: var(--accent); }
+.tile:focus-visible { outline: 1px solid var(--show); }
+.evpic { position: relative; aspect-ratio: var(--evw) / var(--evh); background: var(--field); border-radius: 5px; overflow: hidden; }
+.tile.wait .evpic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.07) 50%, transparent 70%); animation: evwait 1.2s linear infinite; }
+@keyframes evwait { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.evpic img.none { visibility: hidden; }
+.evpic em { position: absolute; left: 5px; top: 3px; font-style: normal; font-size: 10px; color: var(--text); text-shadow: 0 0 3px #000; }
+.evcap { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 2px 0; font-size: 11px; color: var(--dim); }
+.evcap > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evbtns { display: flex; gap: 3px; flex: none; }
+.evbtns button { background: var(--field); border: 0; border-radius: 4px; padding: 1px 7px; cursor: pointer; font-size: 11px; }
+.evbtns button:hover { background: var(--on); }
+.evfoot { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.evfoot button { background: var(--field); border: 0; border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+.evfoot button.primary { background: var(--accent); color: var(--accent-ink); }
+.evfoot button:disabled { opacity: 0.4; cursor: default; }
+.evnote { color: var(--warning); }
+.evlocks { margin-top: 8px; color: var(--dim); }
+.evlocks summary { cursor: pointer; }
+.evchips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.evchip { background: var(--field); border: 0; border-radius: 5px; padding: 2px 8px; cursor: pointer; color: var(--text); }
+.evchip.on { background: var(--bypass); color: var(--accent-ink); }
+.evhow { margin-left: 6px; }
+.evhow button.on { background: var(--on); color: var(--text); }
+
+/* ---- panels that float, or stand in a window of their own (float.js) */
+.floatbtns { display: inline-flex; gap: 2px; }
+.floatbtn { display: grid; place-items: center; width: 22px; height: 20px; padding: 0; background: none; color: var(--dim); border-radius: 5px; }
+.floatbtn:hover { color: var(--text); background: var(--field); }
+.floatbtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.floatbar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 4px 8px; background: var(--panel); }
+.floatbar b { margin-right: auto; font-size: 12px; visibility: hidden; }
+.floated { position: fixed !important; right: auto !important; bottom: auto !important; z-index: 9; box-sizing: border-box; resize: both; min-width: 240px; min-height: 160px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px);
+  border: 1px solid var(--line) !important; border-radius: 11px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); background: var(--panel); }
+.floated > .rhead, .floated > .floatbar { cursor: move; touch-action: none; }
+.floated .floatbar b { visibility: visible; }
+.context.floated { overflow: hidden; padding-bottom: 8px; }
+.floated .cedge, .popped .cedge { display: none; }
+.renders.floated { overflow-y: auto; }
+main:has(.work.playing) > .floated, .work.playing .floated { display: none !important; }
+body.floatwin { display: block; margin: 0; height: 100vh; overflow: hidden; background: var(--panel); }
+.popped { position: fixed !important; left: 0 !important; top: 0 !important; right: 0 !important; bottom: 0 !important; width: auto !important; height: auto !important; box-sizing: border-box; border: 0 !important; }
+
+/* Beyond realtime (runtime/src/graph/live.js): what only a render can carry is amber. The part of a field past "live"
+   is hatched, a choice past it has a clock, and a node that stands there has an amber corner with a clock. */
+.field .zone { position: absolute; top: 0; bottom: 0; right: 0; pointer-events: auto; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--amber) 34%, transparent) 0 3px, transparent 3px 6px); border-left: 1px solid var(--amber); }
+.param.beyond .field .bar { background: color-mix(in srgb, var(--amber) 38%, transparent); }
+.param.beyond > label, .param.beyond select { color: var(--amber); }
+.param.choice.beyond select { border-color: var(--amber); }
+.node .clock { position: absolute; top: -1px; right: -1px; width: 22px; height: 22px; border-radius: 0 var(--r-node) 0 9px; background: var(--amber); color: var(--ink); font: 700 13px/22px system-ui, sans-serif; text-align: center; z-index: 2; pointer-events: auto; }
+.node.beyond { border-color: color-mix(in srgb, var(--amber) 70%, transparent); }
+.node.beyond header .flag.display { margin-right: 20px; }
+.graph.far .node.beyond .clock { width: calc(12px * var(--thick, 1)); height: calc(12px * var(--thick, 1)); top: calc(-6px * var(--thick, 1)); right: calc(-6px * var(--thick, 1)); border-radius: 50%; font-size: 0; box-shadow: 0 0 0 2px var(--bg); }
+.node .beyondcount { flex: none; height: 18px; padding: 0 6px; border-radius: 9px; background: var(--amber); color: var(--ink); font: 700 11px/18px system-ui, sans-serif; border: 0; cursor: pointer; }
+.graph.far .node header > .beyondcount { display: none; }
+#proxybar { display: flex; align-items: center; gap: 6px; color: var(--amber); }
+#proxybar .seg button.on { background: color-mix(in srgb, var(--amber) 30%, transparent); color: #fff; }
+#proxybar .differs { font-size: 11.5px; }
+.popped { max-width: none !important; max-height: none !important; }
+.nodefloat.popped { border-radius: 0; box-shadow: none; overflow-y: auto; }
+.floathint { display: none; margin: 16px; color: var(--dim); }
+.popped[hidden] ~ .floathint { display: block; }

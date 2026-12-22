@@ -9,22 +9,29 @@
 // local server (python serve.py) must be running.
 
 import { spawn } from 'node:child_process';
+import { gpuSlot, PACE, owe, rested, lowerChrome } from './gpulock.mjs';
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { webgpuCopies } from './copycheck.js';
 
 const OUT = process.argv[2] || 'fase1.mp4';
 const URL0 = process.argv[3] || 'http://localhost:8000/fase1/?paused=1&nogov=1';
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const W = 1280, H = 720, DPR = 1.5, FPS = 60, PORT = 9333;
+// The size, the rate and the port can be set by the environment (WIDTH, HEIGHT, DPR, FPS, PORT, BITRATE), so a short clip of
+// another page, as the review pages use, is not a 1280 x 720 one of 60 pictures a second.
+const W = +process.env.WIDTH || 1280, H = +process.env.HEIGHT || 720, DPR = +process.env.DPR || 1.5, FPS = +process.env.FPS || 60, PORT = +process.env.PORT || 9333;
+const STEP = +process.env.STEP || 1; // steps of the simulation for each picture of the video (2 at 30 a second is real time)
+const BITRATE = +process.env.BITRATE || 14e6;
 // frame number -> action in the page
-const SCRIPT = { 420: "document.body.classList.add('alt')", 720: "document.body.classList.remove('alt')" };
+const SCRIPT = process.env.SCRIPT ? JSON.parse(process.env.SCRIPT) : { 420: "document.body.classList.add('alt')", 720: "document.body.classList.remove('alt')" };
 const FRAMES = +process.env.FRAMES || 960;
 
 const profile = mkdtempSync(join(tmpdir(), 'bbops-rec-'));
+const freeGpu = await gpuSlot('record.mjs'); // one Chrome that draws at a time on this machine (gpulock.mjs)
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
   '--enable-unsafe-webgpu', '--enable-gpu', '--use-angle=d3d11', '--hide-scrollbars', '--no-first-run',
-  `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' });
+  `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' }); lowerChrome(chrome.pid);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function target() {
@@ -50,18 +57,20 @@ try {
     ws.send(JSON.stringify({ id: n, method, params }));
   });
   const evaluate = async (expression) => {
-    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    await rested(); const t0 = Date.now(), r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); owe(Date.now() - t0); // (gpulock.mjs)
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
 
-  await send('Page.enable');
+  await send('Page.enable'); if (PACE) await send('Page.addScriptToEvaluateOnNewDocument', { source: PACE }); // (room for the rest of the machine: gpulock.mjs)
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: false });
   await send('Page.navigate', { url: URL0 });
   await sleep(1500);
 
   const info = await evaluate(`(async () => {
-    const live = await window.bbopsLive.ready;
+    for (let i = 0; i < 300 && !window.mounted && !window.bbopsLive; i++) await new Promise((r) => setTimeout(r, 100));
+    // (tools/graph.html gives window.mounted, the fase1 page gives bbopsLive.ready)
+    const live = window.mounted ? (await window.mounted, window.bbopsLive) : await window.bbopsLive.ready;
     const s = document.createElement('style');
     s.textContent = '#hud{display:none!important} #live{transition:none!important}';
     document.head.append(s);
@@ -73,7 +82,7 @@ try {
       },
       error: (e) => { R.error = String(e); },
     });
-    const base = { width: ${W * DPR}, height: ${H * DPR}, bitrate: 14e6, framerate: ${FPS}, latencyMode: 'realtime', avc: { format: 'avc' } };
+    const base = { width: ${W * DPR}, height: ${H * DPR}, bitrate: ${BITRATE}, framerate: ${FPS}, latencyMode: 'realtime', avc: { format: 'avc' } };
     let cfg = null;
     for (const codec of ['avc1.64002A', 'avc1.4D002A', 'avc1.42002A']) {
       const c = { ...base, codec };
@@ -92,10 +101,12 @@ try {
     return R.codec + ' / ' + live.st.backend + ' / ' + live.st.adapter + (live.st.tried.length ? ' / failed: ' + live.st.tried.join('; ') : '');
   })()`);
   console.log('backend:', info);
+  const copies = / webgpu \//.test(info) && await evaluate(`(${webgpuCopies})()`).catch(() => null); // (copycheck.js)
+  if (copies) console.log(`WARNING  ${copies}: this recording will be empty; run it on WebGL2`);
 
   for (let i = 0; i < FRAMES; i++) {
     if (SCRIPT[i]) await evaluate(SCRIPT[i]);
-    await evaluate('window.bbopsLive.run(1).then(() => 1)');
+    await evaluate(`window.bbopsLive.run(${STEP}).then(() => 1)`);
     const shot = await send('Page.captureScreenshot', { format: 'png' });
     await evaluate(`window.__rec.add(${JSON.stringify(shot.data)}, ${i}).then(() => 1)`);
     if (i % 60 === 0) console.log(`frame ${i}/${FRAMES}`);
@@ -146,7 +157,7 @@ try {
   console.log(`wrote ${OUT}: ${(size / 1e6).toFixed(1)} MB, ${FRAMES} frames, ${W * DPR}x${H * DPR} @ ${FPS} fps`);
   ws.close();
 } finally {
-  chrome.kill();
+  chrome.kill(); freeGpu();
   await sleep(500);
   try { rmSync(profile, { recursive: true, force: true }); } catch {}
 }

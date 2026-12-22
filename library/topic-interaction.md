@@ -1,0 +1,87 @@
+# Interaction
+
+## Recipes (small graphs to begin from)
+- "Delay per letter on the mouse": The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so the word follows like a tail.
+- "Ripple from the click": A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first, the wave runs out from there …
+- "Cracks that grow where you click": A click starts the Envelope, and that is the "progress" of the Cracks.
+- "Something that follows the mouse": The place of the Pointer is the place of the Shape, and a Glow lies around it.
+- "A trail behind the mouse": A dot at the Pointer, and a Trail that remembers where it was.
+- "A floor that falls where you click": Every tile is a point in a Points block.
+- "Sand on a plate": Choose a sound file in the Audio In: every chord draws its own figure in the sand and every kick throws it up.
+- "Hair that swings": Every point of the ball is a lock of hair.
+- "Letters on cords": Every letter hangs on a cord and swings in the wind.
+- "Paint with your hand in front of the camera": The fingertips of a Hand Tracker are the brushes of a Living Paint.
+- "Shapes that answer the mouse": A Falloff on the pointer drives a Point Style: the copies near it get small and turn.
+- "Glass that breaks and falls": A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.
+- "A button that reacts": The Button knows when the Pointer is on the Shape; the Follow turns that into a glide, and the glow comes up.
+- "Letters pushed by the mouse": Every letter is a point, and the Effector moves it away from the Pointer.
+- "A grid that makes way for the mouse": A field of points that opens where the Pointer is, and closes again behind it.
+- "Smoke from the mouse": The place of the Pointer is where the smoke comes from.
+- "The next text at every click": The Counter counts the clicks, and the Text says that row of the Table.
+- "A click that changes it": A click turns the Toggle over, the Follow makes a glide of it, and the wire says from which size to which.
+- "Scroll turns it": How far the page is scrolled, 0 to 1, becomes a turn.
+- "A key that lights it up": As long as the space bar is down the glow comes up.
+
+## Nodes (inputs -> outputs)
+- envelope: Envelope (age -> out value). Shapes the seconds since something happened into a pulse: it rises in "attack" seconds, stays for "hold", and dies away in "release".
+- opticalflow: Optical Flow (source -> flow vector, mask mono). Says for every place of a film or a camera which way the picture moves there and how fast, in pixels a second.
+- curvehit: Curve Hit (curves -> out curves, hover value, down value, click value, which value, chosen value). Curves that feel the pointer: the bars of a chart, the icons of a menu, a line on a map.
+- screento3d: Screen to 3D (pos, camera, depth -> x value, y value, z value, hit value). Where a place on the screen lies in space: a ray from the Camera through "pos", and where it lands.
+- pointgrab: Point Grab (points, pos, press, camera -> out points). Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.
+- follow: Follow (source -> out as its input). A number that follows the number coming in, with a delay.
+- toggle: Toggle (event -> out value). Flips between 0 and 1 each time something happens.
+- counter: Counter (event, reset -> out value). Counts events: "add" is added each time something happens in "event" (see Toggle).
+- hold: Hold (source, event -> out value). Keeps a number until it is time for a new one.
+- brush: Brush (points -> out color, fresh color, push vector). Draws the way that points go, as strokes of a brush with hairs: thin where it is fast, and drier the further it goes.
+- elastic: Elastic (source, pos, hold, on -> out color, move vector, strain mono, grow mono). Makes a picture a sheet of rubber.
+- pointer: Pointer (nothing -> pos vector, x value, y value, down value, click value, release value, speed value, inside value, pressure value, tilt vector, pressed vector, glow mono, motion vector). The mouse or a finger as numbers.
+- key: Key (nothing -> held value, age value). One key of the keyboard.
+- scroll: Scroll (nothing -> page value, wheel value, speed value). "page" is how far a page that scrolls has been scrolled, 0 to 1.
+- button: Button (area -> hover value, down value, click value, on value). An area that feels the pointer, as a button.
+- pointbuttons: Point Buttons (points, area -> out points, chosen value, click value). Makes a button of every point: one node for three buttons or thirty.
+- menu: Menu (places -> out points, mask mono, chosen value, scene value, opened value, click value). A menu: a list of choices, some with choices folded in under them.
+- midiin: MIDI In (nothing -> out value, gate value, age value). One knob, fader, button or key of a MIDI device, from 0 to 1.
+- mididevice: MIDI Device (nothing -> k0 value, k1 value, k2 value, k3 value, k4 value, k5 value, k6 value, k7 value, k8 value, k9 value, k10 value, k11 value, k12 value, k13 value, k14 value, k15 value, last value, velocity value, bend value, touch value, gate value, age value). A whole MIDI controller in one node.
+- handtracker: Hand Tracker (source -> points points, pos vector, tip vector, down value, click value, release value, open value, fingers value, seen value). Finds hands in a picture and gives their joints as points.
+- facetracker: Face Tracker (source -> points points, pos vector, mouth value, smile value, blink value, brows value, turn value, tilt value, roll value, expression value, size value, seen value). Finds faces in a picture and gives their places as points.
+- blobtracker: Blob Tracker (source, mask -> points points, pos vector, seen value, count value, picture color). Finds things in a picture and gives every one a point in its middle, with its own number and the size of its box: what is bright, dark, of a colour, …
+- audioin: Audio In (nothing -> audio audio, level value). A sound file as input.
+- band: Band (audio -> out value). How loud the sound is between two frequencies, from 0 to 1: a kick or a bass between 40 and 150 Hz, a voice between 300 and 3000, hi-hats above 6000.
+- onset: Onset (audio, source -> hit value, count value). A tick when something starts: a drum hit, a note, a sudden rise.
+- beat: Beat (audio -> phase value, beat value, bar value, hit value, tempo value). The beat of the music.
+- sections: Sections (audio -> index value, age value, progress value, energy value). The parts of a piece of music: intro, verse, chorus, a drop.
+- notes: Notes (audio -> out mono, c value, cs value, d value, ds value, e value, f value, fs value, g value, gs value, a value, as value, b value, root value, minor value, age value). Which notes sound in the music, whatever their octave: "c", "cs" (C sharp) and so on to "b" are 0 to 1, the strongest of the moment is 1.
+- spectrum: Spectrum (audio -> out mono). The sound as a field: from left to right the frequencies (low to high, as the ear hears them), from top to bottom the last seconds, now at the top.
+- pagerole: Page Role (nothing -> out mono, age value). The elements of a web page that have a role, as a mask: 1 inside, 0 outside.
+- eventout: Event Out (source -> out value). Tells the page when something happens: every time "source" fires (see Toggle), the document gets the event "bbops-live:event" with { name, count, …
+- pagein: Page In (nothing -> length value, out value, age value). A number that the page gives, the counterpart of Event Out: an HTML menu, the back button of the browser or the buttons of a kiosk.
+- audiohub: Audio Hub (nothing -> level value, bass value, mid value, high value, hit value, phase value, tempo value, audio audio). A sound and the numbers you use most of it, at once: "level" how loud it is, "bass", "mid" and "high" three parts of it, "hit" the seconds since the …
+- cloth: Cloth (picture, gust, volume, camera, pos, press, around -> out color, points points, hangs value, depth mono). A piece of cloth with your picture on it: it hangs from pins, moves in the wind, and in Play you can take hold of it with the mouse and pull.
+- livingpaint: Living Paint (points, stencil, flow -> out color, height mono, wet mono). A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio).
+
+## Examples (larger; the nodes in them)
+- "Water: waves that meet and run through each other": shape, pointer, math, distance, wave, contourlines, ramp
+- "Routes: the shortest ways over the hills": noise, contrast, quantize, rampgen, remap, pointer, colour, follow, mix
+- "Menu: a bar that goes to three scenes": menu, scenes, box, blend, colour, shape, mix
+- "Style: a whole page goes from day to night": menu, stylemode, colour, shape, mix, box, blend, text
+- "Points with memory: a crowd that makes room": pattern, pointsbegin, pointfield, pointforce, pointer, shape, lfo, math, distance
+- "Light: cut shapes under a lamp that follows the pointer": shape, math, blur, rampgen, pointer, lightsrc, lightcast
+- "Damage: painted letters with broken edges": text, extrude, pointer, volumedamage, shape3d, volumecombine, cameraview, volumesurface, lightsrc
+- "Posters: a photo and a title of its own on every poster, and new ones keep coming in": pointer, layout, comp
+- "Living space: planes that make room for each other and for the mouse": layout, pointer, comp, noise, rampgen, mix, stripes, colour, blend
+- "Kinetic type: three arrangements of one word, without keys": text, stagger, pointarrange, rendertype, renderpoints, cursor, trail, key, kernel
+- "Hand Tracker: a light that you hold between your fingers": camerain, handtracker, renderlines, follow, shape, glow, blend
+- "Face Tracker: lines of light on your face, brighter when you open your mouth": camerain, facetracker, renderlines, glow, blend
+- "Tracked Labels: a note on everything that moves": pattern, pointnoise, renderpoints, colour, blend, blobtracker, trackedlabels
+- "Blend Space: one word between five styles, with a block that is a joystick": pointer, layout, follow, blendspace, text, rendertype, shape, colour, mix
+- "Blend Space: one ring between five materials": pointer, blendspace, colour, shape3d, volumesurface, cameraview, lightsrc, shade, blend
+- "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile": pointer, blendspace, comp, tiles, scenes
+- "Sand, gold and glass on music": audioin, pointer, sandplate, studiolight, time, shape3d, volumesurface, surface, pattern3d
+- "Hair that swings, and the mouse combs it": lfo, pointer, pattern, shape3d, hair
+- "Letters on cords, heavy and swinging": text, pointer, hangingletters
+- "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, pointer, counter, shape, button, invert, pointcode, livingpaint
+- "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
+- "A word in the air as a hologram": text, pointer, holo, glow
+- "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
+- "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
+- "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise

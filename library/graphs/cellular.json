@@ -1,0 +1,1 @@
+{"title":"Cellular Noise","open":"cellular","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"cellular","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

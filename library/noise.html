@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noise, a generate node · bbops live library</title>
+<meta name="description" content="Soft noise between 0 and 1. It is fixed to the document, so it scrolls along with the page.">
+<link rel="canonical" href="https://bbops.live/library/noise.html">
+<link rel="alternate" type="text/markdown" href="noise.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Noise, a generate node">
+<meta property="og:description" content="Soft noise between 0 and 1. It is fixed to the document, so it scrolls along with the page.">
+<meta property="og:url" content="https://bbops.live/library/noise.html">
+<meta property="og:image" content="https://bbops.live/library/pics/noise.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Generate node · <a href="topic-noise.html">Noise</a></p>
+<h1>Noise</h1>
+<p class="lead">Soft noise between 0 and 1. It is fixed to the document, so it scrolls along with the page. <code>flow</code> is a stream that goes around its hills, as a direction (x, y). Everything that moves it is under Motion. It is a sum of layers, each finer than the one before: Layers says how they differ, Warp folds the pattern, Range sets what comes out. <code>volume</code> is the same noise at every place in space, as the density of a volume: for a Math or a Remap on a volume, or a Volume Render.</p>
+<figure class="live" data-graph="graphs/noise.json">
+  <img src="pics/noise.webp" alt="What Noise makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=noise">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-vector" title="vector wire"></i><b>shift</b> <small>vector</small><span>moves the noise sideways, in pixels (x, y)</span></li><li><i class="w w-any" title="any wire"></i><b>time</b> <small>any</small><span>what it counts on, in seconds; the clock when nothing is wired in</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>out</b> <small>mono</small></li><li><i class="w w-vector" title="vector wire"></i><b>flow</b> <small>vector</small></li><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-scale"><td><code>scale</code></td><td>120</td><td>5 to 800</td><td>size of the pattern, in pixels (or in % of the canvas height: <code>unit</code>)</td></tr>
+<tr id="p-unit"><td><code>unit</code></td><td><code>pixels</code></td><td><code>pixels</code> <code>%</code></td><td>what <code>scale</code> counts in. <code>%</code> is % of the canvas height: the pattern is then as large on every canvas, and it fits a volume, which counts that way too (14 is about 150 pixels on a canvas 1080 high)</td></tr>
+<tr id="p-detail"><td><code>detail</code></td><td>0.5</td><td>0 to 1</td><td>how much fine structure: how strong every next layer is against the one before it (roughness)</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 99</td><td>another seed is another pattern; a wire on it makes the pattern jump</td></tr>
+</tbody></table>
+<h3>Motion</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-speed"><td><code>speed</code></td><td>0.2</td><td>0 to 3</td><td>how fast the pattern changes where it is; 0 holds it still</td></tr>
+<tr id="p-driftx"><td><code>driftX</code></td><td>0</td><td>-500 to 500</td><td>the pattern slides sideways, in pixels per second</td></tr>
+<tr id="p-drifty"><td><code>driftY</code></td><td>0</td><td>-500 to 500</td><td>the pattern slides up or down, in pixels per second</td></tr>
+<tr id="p-evolve"><td><code>evolve</code><br><small>fine speed</small></td><td>0</td><td>0 to 3</td><td>how much faster every next, finer layer changes than the one before it (turbulence that develops); 0 is all at the same <code>speed</code></td></tr>
+<tr id="p-loop"><td><code>loop</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>comes back to where it began after <code>period</code> seconds, without a jump (twice the work)</td></tr>
+<tr id="p-period"><td><code>period</code></td><td>4</td><td>0.1 to 60</td><td>for <code>loop</code>: the seconds of one round</td></tr>
+</tbody></table>
+<h3>Shape</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-basis"><td><code>basis</code><br><small>noise</small></td><td><code>value</code></td><td><code>value</code> <code>perlin</code> <code>simplex</code> <code>worley</code></td><td>the noise underneath: <code>value</code> is soft blobs (smoothly blended, no lattice lines), <code>perlin</code> has more structure and no flat spots, <code>simplex</code> is rounder and without a grid in it, <code>worley</code> is cells (the distance to the nearest of scattered points)</td></tr>
+<tr id="p-type"><td><code>type</code><br><small>fractal</small></td><td><code>smooth</code></td><td><code>smooth</code> <code>ridged</code> <code>billow</code></td><td><code>ridged</code> makes sharp ridges, <code>billow</code> sharp valleys (cloud edges)</td></tr>
+<tr id="p-stretch"><td><code>stretch</code></td><td>1</td><td>0.1 to 50</td><td>draws the pattern out along <code>angle</code>: 4 is four times as long (wood, brushed metal, streaks)</td></tr>
+<tr id="p-angle"><td><code>angle</code></td><td>0</td><td>-180 to 180</td><td>turns the pattern around the middle of the canvas, in degrees; with <code>stretch</code> the way it is drawn out (0 is sideways, 90 is down)</td></tr>
+<tr id="p-offsetx"><td><code>offsetX</code></td><td>0</td><td>-10000 to 10000</td><td>moves the pattern to the right, in pixels</td></tr>
+<tr id="p-offsety"><td><code>offsetY</code></td><td>0</td><td>-10000 to 10000</td><td>moves the pattern down, in pixels</td></tr>
+<tr id="p-slice"><td><code>slice</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>the noise fills space, and this picture is one flat cut through it: <code>on</code> lets you move that cut with <code>z</code></td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-4000 to 4000</td><td>for <code>slice</code>: where the cut is, in pixels towards you. A Point Noise of the type <code>noise</code> with the same scale, speed and layers (and here the noise <code>value</code>) reads the same space</td></tr>
+</tbody></table>
+<h3>Layers</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-layers"><td><code>layers</code></td><td><code>3</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code> <code>5</code> <code>6</code> <code>7</code> <code>8</code></td><td>how many layers of finer noise are added (octaves); <code>detail</code> says how strong each next one is</td></tr>
+<tr id="p-lacunarity"><td><code>lacunarity</code></td><td>2</td><td>1.2 to 4</td><td>how much finer every next layer is: 2 is twice as fine</td></tr>
+<tr id="p-terrain"><td><code>terrain</code></td><td>0</td><td>0 to 1</td><td>where the fine layers show: 0 is everywhere, 1 only on the bright parts, so the dark valleys stay smooth and the tops get rough</td></tr>
+<tr id="p-layerx"><td><code>layerX</code></td><td>0</td><td>-10000 to 10000</td><td>moves every next layer this much further to the right than the one before it, in pixels; with keys or a Drive the layers slide over each other</td></tr>
+<tr id="p-layery"><td><code>layerY</code></td><td>0</td><td>-10000 to 10000</td><td>the same, downwards</td></tr>
+<tr id="p-layerturn"><td><code>layerturn</code></td><td>0</td><td>-180 to 180</td><td>turns every next layer this much further, in degrees, around the middle of the canvas</td></tr>
+<tr id="p-layerstretch"><td><code>layerstretch</code></td><td>1</td><td>0.1 to 8</td><td>draws every next layer out this much more than the one before it: the coarse shapes stay round and the fine ones become fibres (below 1 they go the other way)</td></tr>
+</tbody></table>
+<h3>Warp</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-warp"><td><code>warp</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td><code>on</code> pushes the places around with noise of its own (domain warp): the pattern swirls and folds</td></tr>
+<tr id="p-warpby"><td><code>warpby</code></td><td>0.5</td><td>0 to 3</td><td>for the warp: how far places are pushed, in sizes of the pattern</td></tr>
+<tr id="p-warpsize"><td><code>warpsize</code></td><td>0.59</td><td>0.1 to 10</td><td>for the warp: how large the folds are, in sizes of the pattern: small is crumpled, large is a slow bend</td></tr>
+<tr id="p-folds"><td><code>folds</code></td><td><code>1</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code></td><td>for the warp: how often the folded pattern is folded again (marble, smoke, liquid). Each time costs two more noises</td></tr>
+</tbody></table>
+<h3>Range</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-contrast"><td><code>contrast</code></td><td>1</td><td>0 to 20</td><td>around the middle grey: above 1 is harder, below 1 flatter. What goes past black or white is cut off</td></tr>
+<tr id="p-balance"><td><code>balance</code></td><td>0.5</td><td>0 to 1</td><td>more dark or more light, while black and white stay: 0.5 leaves it, lower leaves only the tops, higher only the valleys</td></tr>
+<tr id="p-low"><td><code>low</code></td><td>0</td><td>-10 to 10</td><td>what comes out where the noise is 0; with <code>low</code> above <code>high</code> it is turned round</td></tr>
+<tr id="p-high"><td><code>high</code></td><td>1</td><td>-10 to 10</td><td>what comes out where the noise is 1</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="value">value</h3><p>the noise underneath: <code>value</code> is soft blobs (smoothly blended, no lattice lines), <code>perlin</code> has more structure and no flat spots, <code>simplex</code> is rounder and without a grid in it, <code>worley</code> is cells (the distance to the nearest of scattered points)</p><p class="small"><code>basis</code> <code>value</code> · also found as value, soft blobs</p>
+<h3 id="perlin">perlin</h3><p>the noise underneath: <code>value</code> is soft blobs (smoothly blended, no lattice lines), <code>perlin</code> has more structure and no flat spots, <code>simplex</code> is rounder and without a grid in it, <code>worley</code> is cells (the distance to the nearest of scattered points)</p><p class="small"><code>basis</code> <code>perlin</code> · also found as perlin, gradient</p>
+<h3 id="simplex">simplex</h3><p>the noise underneath: <code>value</code> is soft blobs (smoothly blended, no lattice lines), <code>perlin</code> has more structure and no flat spots, <code>simplex</code> is rounder and without a grid in it, <code>worley</code> is cells (the distance to the nearest of scattered points)</p><p class="small"><code>basis</code> <code>simplex</code> · also found as simplex, opensimplex</p>
+<h3 id="worley">worley</h3><p>the noise underneath: <code>value</code> is soft blobs (smoothly blended, no lattice lines), <code>perlin</code> has more structure and no flat spots, <code>simplex</code> is rounder and without a grid in it, <code>worley</code> is cells (the distance to the nearest of scattered points)</p><p class="small"><code>basis</code> <code>worley</code> · also found as worley, voronoi, cells, cellular</p>
+<h3 id="ridged">ridged</h3><p><code>ridged</code> makes sharp ridges, <code>billow</code> sharp valleys (cloud edges)</p><p class="small"><code>type</code> <code>ridged</code> · also found as ridged, ridges, veins, mountains, turbulence</p>
+<h3 id="billow">billow</h3><p><code>ridged</code> makes sharp ridges, <code>billow</code> sharp valleys (cloud edges)</p><p class="small"><code>type</code> <code>billow</code> · also found as billow, puffy, valleys, turbulence</p>
+<h3 id="loops-in-time">loops in time</h3><p>comes back to where it began after <code>period</code> seconds, without a jump (twice the work)</p><p class="small"><code>loop</code> <code>on</code> · also found as loops in time, looping, seamless loop, cycle</p>
+<h3 id="clouds">Clouds</h3><p>large and soft, with fine edges</p><p class="small"><code>scale</code> 320 · <code>layers</code> <code>6</code> · <code>warp</code> <code>on</code> · <code>warpby</code> 0.4 · also found as Clouds</p>
+<h3 id="marble">Marble</h3><p>thin veins that fold</p><p class="small"><code>scale</code> 260 · <code>type</code> <code>ridged</code> · <code>warp</code> <code>on</code> · <code>warpby</code> 1.2 · <code>speed</code> 0 · also found as Marble</p>
+<h3 id="brushed-metal">Brushed metal</h3><p>fine scratches in one direction</p><p class="small"><code>scale</code> 12 · <code>stretch</code> 40 · <code>layers</code> <code>4</code> · <code>speed</code> 0 · also found as Brushed metal</p>
+<h3 id="mountains">Mountains</h3><p>ridges, smooth in the valleys</p><p class="small"><code>scale</code> 300 · <code>type</code> <code>ridged</code> · <code>layers</code> <code>7</code> · <code>terrain</code> 0.8 · <code>speed</code> 0 · also found as Mountains</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Text that wobbles"><a href="recipe-text-that-wobbles.html" title="Text that wobbles"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-text-that-wobbles.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Text that wobbles</b><small>The flow of a Noise pushes the picture of the text aside.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Marble"><a href="recipe-marble.html" title="Marble"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-marble.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Marble</b><small>A Noise is pushed aside by its own flow, so veins appear.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Cracks that grow where you click"><a href="recipe-cracks-that-grow-where-you-click.html" title="Cracks that grow where you click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-cracks-that-grow-where-you-click.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Cracks that grow where you click</b><small>A click starts the Envelope, and that is the &quot;progress&quot; of the Cracks.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Colours that flow"><a href="recipe-colours-that-flow.html" title="Colours that flow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-colours-that-flow.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Colours that flow</b><small>A slow Noise, mapped to the colours of a Ramp: night, lilac, lavender and lime.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Kaleidoscope"><a href="recipe-kaleidoscope.html" title="Kaleidoscope"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-kaleidoscope.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Kaleidoscope</b><small>A moving Noise, mirrored, cut into four flat colours by a Ramp.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Recursive grid"><a href="recipe-recursive-grid.html" title="Recursive grid"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-recursive-grid.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Recursive grid</b><small>A Tile Pattern that is cut in two again and again, more often where a slow Noise is…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A mosaic"><a href="recipe-a-mosaic.html" title="A mosaic"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-mosaic.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A mosaic</b><small>Every cell of a Cellular Noise takes the colour the picture has in its middle.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A floor that falls where you click"><a href="recipe-a-floor-that-falls-where-you-click.html" title="A floor that falls where you click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-floor-that-falls-where-you-click.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A floor that falls where you click</b><small>Every tile is a point in a Points block.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture that breaks into pieces"><a href="recipe-a-picture-that-breaks-into-pieces.html" title="A picture that breaks into pieces"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-picture-that-breaks-into-pieces.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A picture that breaks into pieces</b><small>Shards of a Cellular Noise blow away one after another and fly back.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Glass that breaks and falls"><a href="recipe-glass-that-breaks-and-falls.html" title="Glass that breaks and falls"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-glass-that-breaks-and-falls.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Glass that breaks and falls</b><small>A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A blind that turns to another picture"><a href="recipe-a-blind-that-turns-to-another-picture.html" title="A blind that turns to another picture"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-blind-that-turns-to-another-picture.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A blind that turns to another picture</b><small>The stripes of a Line Pattern are cells: each slat tips over and shows the other picture…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture engraved in lines"><a href="recipe-a-picture-engraved-in-lines.html" title="A picture engraved in lines"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-picture-engraved-in-lines.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A picture engraved in lines</b><small>The picture makes the waves of a Line Pattern thicker and thinner.</small></a></li></ul>
+<h2>More for Noise</h2><p class="near"><a href="wander.html">Wander</a> <a href="cellular.html">Cellular Noise</a> <a href="warp.html">Warp</a> <a href="curvedeform.html">Curve Deform</a> <a href="pointnoise.html">Point Noise</a> <a href="cloud.html">Cloud</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1433">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="noise.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

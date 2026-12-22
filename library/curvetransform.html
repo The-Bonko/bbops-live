@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curve Transform, a curves node · bbops live library</title>
+<meta name="description" content="Moves, turns and scales curves. They stay lines, so nothing gets soft.">
+<link rel="canonical" href="https://bbops.live/library/curvetransform.html">
+<link rel="alternate" type="text/markdown" href="curvetransform.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Curve Transform, a curves node">
+<meta property="og:description" content="Moves, turns and scales curves. They stay lines, so nothing gets soft.">
+<meta property="og:url" content="https://bbops.live/library/curvetransform.html">
+<meta property="og:image" content="https://bbops.live/library/pics/curvetransform.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Curves node · <a href="topic-charts-and-icons.html">Charts and icons</a></p>
+<h1>Curve Transform</h1>
+<p class="lead">Moves, turns and scales curves. They stay lines, so nothing gets soft. <code>around</code> says which middle they turn around: that of the canvas, of everything together, or each shape its own.</p>
+<figure class="live" data-graph="graphs/curvetransform.json">
+  <img src="pics/curvetransform.webp" alt="What Curve Transform makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=curvetransform">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>curves</b> <small>curves</small><span>the curves to work on</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>out</b> <small>curves</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-around"><td><code>around</code></td><td><code>canvas</code></td><td><code>canvas</code> <code>all</code> <code>each shape</code></td><td>the middle it turns and scales around</td></tr>
+<tr id="p-x"><td><code>x</code></td><td>0</td><td>-100 to 100</td><td>move, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>0</td><td>-100 to 100</td><td>move, in % of the canvas height</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-3600 to 3600</td><td>degrees</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>1</td><td>0 to 20</td><td>2 is twice as large</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/logo"><a href="example-logo.html" title="Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4" opacity=".6"/><path d="M9 17c0-5 6-1 6-6"/></svg></i><img src="pics/example-logo.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>SVG logo</b><small>A word of circles and bars from an SVG file, that answers the pointer piece by piece</small></a></li><li class="tile" style="--c:#08090B" data-id="example/bell"><a href="example-bell.html" title="Curve Hit: a bell on a sign that feels the pointer, and rings"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4" opacity=".6"/><path d="M9 17c0-5 6-1 6-6"/></svg></i><img src="pics/example-bell.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Bell</b><small>A bell on a sign that feels the pointer, and rings</small></a></li></ul>
+<h2>More for Charts and icons</h2><p class="near"><a href="text.html">Text</a> <a href="svgin.html">SVG In</a> <a href="lottiein.html">Lottie In</a> <a href="curvestyle.html">Curve Style</a> <a href="curveduplicate.html">Curve Duplicate</a> <a href="curvehit.html">Curve Hit</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="rasterize.html">Rasterize</a> <a href="pointstocurves.html">Points to Curves</a> <a href="table.html">Table</a> <a href="director.html">Director</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/curves/nodes.js#L241">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="curvetransform.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

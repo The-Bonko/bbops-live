@@ -1,13 +1,15 @@
 // bbops live — surfaces on a wire of their own.
 //
 // A wire of the type "surface" carries what a light needs to know of something that has depth: its colour, depth,
-// normal and thickness, and its look (gloss, rough, fresnel, clear, refraction, reach). Like a camera and a light it
+// normal, thickness and relief, and its look (gloss, rough, fresnel, clear, refraction, reach). Like a camera and a light it
 // holds nothing while the graph runs: before compiling, this file follows every wire into a Shade back to where the
 // surface is made and wires its parts into hidden inputs of that Shade, s0color, s0depth ... s3thru. So there is no
 // new storage, every slider stays live, and a Shade knows how many surfaces it has while its kernel is written.
 //
 //   Volume Surface  gives its color, depth and normal, without a look
 //   Render Points   gives its picture, depth, normal and thickness, without a look: it takes that of the Shade
+//   Render Sheet    the same, without a thickness
+//   Render Lines    only says that it is there: its lines are lit where they are drawn (lineslight.js)
 //   Surface         makes one out of plain fields, or gives a surface that comes in another look (its "parts")
 //   Fluid Surface   has a Surface inside
 //
@@ -16,6 +18,8 @@
 //
 // A Map (map.js) reads a surface as well: its depth and normal go into hidden inputs of that Map, so a texture lies on it,
 // and of a Volume Surface also where that is in the space of its shape (its parts "own" and "ownnormal").
+//
+// Surface Masks (surfacemasks.js) gets the volume behind the surface, the place that is seen and which way it faces.
 //
 // A Shade whose glass lets light through its shadow ("glassShadow") has to know which shapes of its world are glass:
 // those a clear surface was made of. So the volume behind the depth of every surface comes along too, as s0solid ... s3solid,
@@ -30,16 +34,18 @@ import { PORT } from './types.js';
 
 const FIELDS = { color: 'out', depth: 'depth', normal: 'normal', thick: 'thickness' }; // of a Render Points
 const SOLID = { color: 'color', depth: 'depth', normal: 'normal' }; // of a Volume Surface
-const PORTS = { color: 'source', depth: 'depth', normal: 'normal', thick: 'thickness' }; // of a Surface
+const PORTS = { color: 'source', depth: 'depth', normal: 'normal', thick: 'thickness', relief: 'reliefMap' }; // of a Surface
 
 // library: describe(); inferTypes: of types.js.
-export function resolveSurfaces(graph, library, inferTypes) {
+// clear: leave the haze out of a Shade with as many surfaces as it can hold (compileGraph asks for that when they read too many textures with it).
+export function resolveSurfaces(graph, library, inferTypes, clear = false) {
   graph = shown(graph, library, inferTypes);
   graph = withSolid(graph);
   const nodes = graph?.nodes || {};
   const readers = Object.keys(nodes).filter((id) => nodes[id].type === 'shade' && (graph.wires || []).some((w) => w.to[0] === id && SURFACE_SLOTS.includes(w.to[1])));
   const maps = Object.keys(nodes).filter((id) => nodes[id].type === 'map');
-  if (!readers.length && !maps.length) return graph;
+  const masks = Object.keys(nodes).filter((id) => nodes[id].type === 'surfacemasks');
+  if (!readers.length && !maps.length && !masks.length) return graph;
   const into = (id, input) => graph.wires.find((w) => w.to[0] === id && w.to[1] === input)?.from;
 
   const says = (id, k) => nodes[id]?.params?.[k] !== undefined || !!nodes[id]?.keys?.[k]?.length || !!into(id, PORT + k);
@@ -50,14 +56,17 @@ export function resolveSurfaces(graph, library, inferTypes) {
     if (!n || seen.has(id)) return null;
     seen.add(id);
     if (n.type === 'null') return follow(into(id, 'source'), seen); // the ports of a subnet are Nulls by now
-    if (n.type === 'renderpoints' || n.type === 'volumesurface') return n.bypass ? null : Object.fromEntries(Object.entries(n.type === 'volumesurface' ? SOLID : FIELDS).map(([k, out]) => [k, [id, out]]));
+    if (n.type === 'renderpoints' || n.type === 'volumesurface') return n.bypass ? null : { ...Object.fromEntries(Object.entries(n.type === 'volumesurface' ? SOLID : FIELDS).map(([k, out]) => [k, [id, out]])), ...(n.type === 'volumesurface' && looked(graph, id) ? { vlook: [id, 'vlook'] } : null) };
+    if (n.type === 'rendersheet') return n.bypass ? null : { color: [id, 'out'], depth: [id, 'depth'], normal: [id, 'normal'] };
+    if (n.type === 'renderlines') return n.bypass ? null : { color: [id, 'out'], lines: [id, 'out'] }; // (lineslight.js draws them in the light of the Shade)
     if (n.type !== 'surface') return null;
     const base = into(id, 'surface') && follow(into(id, 'surface'), seen);
     if (n.bypass) return base;
     const own = Object.fromEntries(Object.entries(PORTS).filter(([, port]) => into(id, port)).map(([k]) => [k, [id, k]]));
+    // (a relief belongs to the shape: the next Surface keeps it, unless it has one itself)
     // A Surface only says how much of a metal it is once the graph speaks of that, so others keep the kernels they had.
-    const { metal: _, ...under } = base || {}; // (a look of its own takes the place of the whole look below it)
-    return base || Object.keys(own).length ? { ...under, ...own, look: [id, 'look'], thru: [id, 'thru'], ...(says(id, 'metal') ? { metal: [id, 'metal'] } : null) } : null;
+    const { metal: _, film: _f, vlook: _v, ...under } = base || {}; // (a look of its own takes the place of the whole look below it)
+    return base || Object.keys(own).length ? { ...under, ...own, look: [id, 'look'], thru: [id, 'thru'], ...(says(id, 'metal') ? { metal: [id, 'metal'] } : null), ...(says(id, 'film') ? { film: [id, 'film'] } : null) } : null;
   };
 
   // Does this node say something about its haze? Then what is behind its surface goes through a Blur.
@@ -75,8 +84,8 @@ export function resolveSurfaces(graph, library, inferTypes) {
     if (seesThrough(graph, id)) list.forEach((s, k) => { const from = solidOf(graph, id, s.depth, s.look?.[0] || id); if (from) wires.push({ from, to: [id, `s${k}solid`] }); });
     const many = list.length + (['source', 'depth', 'normal'].some((port) => into(id, port)) ? 1 : 0);
     if (!list.some((s) => hazy(s.thru ? s.thru[0] : id)) || (many < 2 && !into(id, 'behind'))) continue;
-    // Four surfaces take all the textures a kernel can read: then what is behind stays sharp, and the node says so.
-    if (list.length >= SURFACE_SLOTS.length) { more[id] = { ...nodes[id], sharp: true }; continue; }
+    // Then what is behind stays sharp, and the Shade and every surface that asked for haze say so.
+    if (clear && list.length >= SURFACE_SLOTS.length) { more[id] = { ...nodes[id], sharp: [id, ...new Set(list.map((s) => s.thru?.[0]).filter((k) => k && hazy(k)))] }; continue; }
     const blur = `${id}_haze`;
     more[blur] = { type: 'blur', x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id, params: { grid: 'fine', radius: HAZE_MOST } };
     wires.push({ from: [id, 'rest'], to: [blur, 'source'] }, { from: [id, 'wide'], to: [blur, 'drive'] }, { from: [blur, 'out'], to: [id, 'back'] });
@@ -92,8 +101,18 @@ export function resolveSurfaces(graph, library, inferTypes) {
     if (nodes[id].params?.attach === 'world' || nodes[vs]?.type !== 'volumesurface') continue;
     for (const part of ['own', 'ownnormal', ...(joined(graph, vs) ? ['ownb', 'ownbnormal'] : [])]) wires.push({ from: [vs, part], to: [id, part] });
   }
-  // Colours that come from a Map cover as much as the surface does: a Ramp behind the Map, say, would fill the whole canvas.
-  if (maps.length) for (const id of Object.keys(nodes)) {
+  // Surface Masks look around in the volume itself, from the place that is seen, and are as fine as that surface.
+  for (const id of masks) if (!nodes[id].bypass) {
+    const vs = follow(into(id, 'surface'))?.depth?.[0];
+    wires = wires.filter((w) => !(w.to[0] === id && w.to[1] === 'surface'));
+    if (nodes[vs]?.type !== 'volumesurface' || !into(vs, 'volume')) continue;
+    for (const part of ['hit', 'facing', ...(nodes[id].params?.attach === 'object' ? ['ownnormal'] : [])]) wires.push({ from: [vs, part], to: [id, part] });
+    wires.push({ from: into(vs, 'volume'), to: [id, 'volume'] });
+    const grid = nodes[vs].params?.grid;
+    more[id] = { ...nodes[id], params: { ...nodes[id].params, grid: grid === 'picture' ? 'fine' : grid || 'full' } };
+  }
+  // Colours that come from a Map (or from Surface Masks) cover as much as the surface does: a Ramp behind the Map, say, would fill the whole canvas.
+  if (maps.length || masks.length) for (const id of Object.keys(nodes)) {
     const type = nodes[id].type, source = into(id, 'source');
     if (nodes[id].bypass || (type !== 'surface' && type !== 'shade') || !source || !mapped(graph, source[0])) continue;
     const under = type === 'surface' && into(id, 'surface') ? follow(into(id, 'surface'))?.color : null;
@@ -122,6 +141,19 @@ function joined(graph, id) {
   return false;
 }
 
+// Has a shape in the volume this node looks at a material of its own ("material", volume.js)? Then its row "look" is read.
+function looked(graph, id) {
+  const seen = new Set(), at = [id];
+  while (at.length) {
+    const k = at.pop(), n = graph.nodes[k];
+    if (seen.has(k) || !n) continue;
+    seen.add(k);
+    if (!n.bypass && NODES[n.type]?.volume?.look && (NODES[n.type].looked ? NODES[n.type].looked(n) : n.params?.material !== undefined && n.params.material !== 'none')) return true;
+    for (const w of graph.wires || []) if (w.to[0] === k && w.to[1] !== 'camera') at.push(w.from[0]);
+  }
+  return false;
+}
+
 // Is there a Map in front of this node, or is it one? (A bypassed one counts, so only the pattern changes and not the edge.)
 function mapped(graph, id) {
   const seen = new Set(), at = [id];
@@ -129,7 +161,7 @@ function mapped(graph, id) {
     const k = at.pop();
     if (seen.has(k)) continue;
     seen.add(k);
-    if (graph.nodes[k]?.type === 'map') return true;
+    if (['map', 'surfacemasks'].includes(graph.nodes[k]?.type)) return true;
     for (const w of graph.wires || []) if (w.to[0] === k) at.push(w.from[0]);
   }
   return false;

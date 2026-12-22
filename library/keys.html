@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keys, a generate node · bbops live library</title>
+<meta name="description" content="A number that follows keys, as a node: one animation for as many sliders as you like.">
+<link rel="canonical" href="https://bbops.live/library/keys.html">
+<link rel="alternate" type="text/markdown" href="keys.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Keys, a generate node">
+<meta property="og:description" content="A number that follows keys, as a node: one animation for as many sliders as you like.">
+<meta property="og:url" content="https://bbops.live/library/keys.html">
+<meta property="og:image" content="https://bbops.live/library/pics/keys.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Generate node · <a href="topic-motion.html">Motion</a></p>
+<h1>Keys</h1>
+<p class="lead">A number that follows keys, as a node: one animation for as many sliders as you like. Put the keys on <code>value</code>, in the timeline, or pull the keys of a slider off into this node with the arrow beside its name there. It runs on the clock. Wire the <code>click</code> of a Pointer or a Button (the seconds since) into <code>time</code> and the same animation plays from its start on every click; before the first click it waits at its first key. It takes Points as well: then it runs for every point in its own time (<code>on</code>: the number with the seconds, as a Stagger with <code>gives: seconds</code> writes them), and <code>to</code> says where the answer goes.</p>
+<figure class="live" data-graph="graphs/keys.json">
+  <img src="pics/keys.webp" alt="A number in a text: a recipe with Keys" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20number%20in%20a%20text">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-number-in-a-text.html">A number in a text</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>time</b> <small>any</small><span>what the keys count on, in seconds: 0 is the start of the timeline. The clock when nothing is wired in</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>out</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-on"><td><code>on</code></td><td><code>name</code></td><td><code>a</code> <code>b</code> <code>c</code> <code>d</code> <code>name</code> <code>colour</code> <code>opacity</code> <code>size</code> <code>x</code> <code>y</code> <code>height</code> <code>speed</code> <code>turn</code> <code>age</code> <code>row</code> <code>random</code></td><td>Points: which number of every point it works on. <code>a</code> to <code>d</code> are the four numbers a point carries for itself, <code>name</code> is one of them by its name. <code>size</code>, <code>x</code>, <code>y</code> (from the left and the top), <code>height</code> (towards you) and <code>speed</code> are lengths, see <code>unit</code>. <code>turn</code> is 1 for a full circle, <code>age</code> runs from 0 to 1 over its life (in seconds when it lives for ever), <code>row</code> from 0 at the first point to 1 at the last, <code>random</code> is a chance per point</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>t</code></td><td></td><td>for <code>on: name</code>: the name of the number, as the node that writes it calls it (a Point Attribute, a Point Buttons, a Point Noise)</td></tr>
+<tr id="p-unit"><td><code>unit</code></td><td>100</td><td>0.1 to 4000</td><td>how many pixels count as 1 for <code>on</code> (for <code>speed</code>: pixels per second) <small>(only when {&quot;on&quot;:[&quot;size&quot;,&quot;x&quot;,&quot;y&quot;,&quot;height&quot;,&quot;speed&quot;]})</small></td></tr>
+<tr id="p-to"><td><code>to</code></td><td><code>size</code></td><td><code>same</code> <code>a</code> <code>b</code> <code>c</code> <code>d</code> <code>name</code> <code>colour</code> <code>opacity</code> <code>size</code> <code>turn</code> <code>push x</code> <code>push y</code> <code>push height</code> <code>speed</code></td><td>Points: where the answer goes. <code>same</code> puts it back where it came from. <code>colour</code> gives the point that colour, <code>size</code> and <code>opacity</code> make it that many times as large or as opaque, <code>turn</code> turns it (1 is a full circle), <code>push x</code>, <code>push y</code> and <code>push height</code> move it, <code>speed</code> sets how fast it goes (only inside a block, and it keeps its direction). <code>a</code> to <code>d</code> and <code>name</code> keep it as a number for the nodes after this one; inside a block <code>b</code> counts the lives of a point</td></tr>
+<tr id="p-toname"><td><code>toname</code></td><td><code>value</code></td><td></td><td>for <code>to: name</code>: the name the number gets; a Point Style or another Adjust node reads it by that name</td></tr>
+<tr id="p-tounit"><td><code>tounit</code></td><td>100</td><td>-4000 to 4000</td><td>how many pixels 1 becomes for <code>to</code> (for <code>speed</code>: pixels per second) <small>(only when {&quot;to&quot;:[&quot;push x&quot;,&quot;push y&quot;,&quot;push height&quot;,&quot;speed&quot;]})</small></td></tr>
+<tr id="p-value"><td><code>value</code></td><td>0</td><td>-100000 to 100000</td><td>the number, and where its keys live</td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-min"><td><code>min</code></td><td>-100000</td><td>-100000 to 100000</td><td>a curve between two keys never goes below this</td></tr>
+<tr id="p-max"><td><code>max</code></td><td>100000</td><td>-100000 to 100000</td><td>a curve between two keys never goes above this</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A number in a text"><a href="recipe-a-number-in-a-text.html" title="A number in a text"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16c4 0 4-8 9-8s5 5 9 5"/><path d="M3 13.5l2.5 2.5L3 18.5.5 16zM12 5.5l2.5 2.5-2.5 2.5L9.5 8zM21 10.5l2.5 2.5-2.5 2.5-2.5-2.5z" fill="currentColor" stroke="none"/></svg></i><img src="pics/recipe-a-number-in-a-text.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A number in a text</b><small>The number on the wire stands where the text says {a}.</small></a></li></ul>
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a> <a href="pointblend.html">Point Blend</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L4314">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="keys.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,14 +1,17 @@
-// bbops live — the numbers a Text says: what is wired into its "a" to "d" and into its "row".
+// bbops live — the numbers the page itself needs: what a Text says (wired into its "a" to "d" and into its "row"), and
+// what is wired into a knob of a Comp node, or comes from a Drive on it.
 //
-// No kernel needs them, and the words are written by the page. So before anything is compiled every such wire is taken
-// out of the graph, and the Text remembers where it came from:
+// No kernel of the page needs them: the words are written by the page, and a knob is a number of another set of kernels
+// (instances.js). So before anything is compiled every such wire is taken out of the graph, and the node remembers where
+// it came from:
 //
 //   known to plain code   a Time, an Oscillator, a Pointer, a Counter, a Director, …: worked out for this very step
 //                         (curves/run.js)
 //   known to the card     anything else: a hidden node writes it down at every step, as for a Director, and it is read
-//                         back beside the picture. The text then runs LATE steps behind, or more when the card is busy;
+//                         back beside the picture. The text, or the comp, then runs LATE steps behind, or more when the card is busy;
 //                         made step by step (a render) it is always exactly LATE steps.
 
+import { MOVED_BY } from './flowing.js';
 import { SAYS } from './holes.js';
 import { LATE, LOG } from './scenes.js';
 import { PORT } from './types.js';
@@ -32,8 +35,12 @@ function plain(graph, id, seen = new Set()) {
   });
 }
 
+// The wires this is about: into a Text, into a knob of a comp (its parameters v_<name>, project.js), or into what moves
+// the masks of a Layout (flowing.js).
+const asked = (type, port) => (type === 'text' ? SAYS.includes(port) || port === PORT + 'row' : type === 'comp' ? port.startsWith(PORT + 'v_') : type === 'layout' && MOVED_BY.includes(port.replace(PORT, '')));
+
 export function resolveSays(graph) {
-  const nodes = graph?.nodes || {}, mine = (w) => nodes[w.to[0]]?.type === 'text' && (SAYS.includes(w.to[1]) || w.to[1] === PORT + 'row');
+  const nodes = graph?.nodes || {}, mine = (w) => asked(nodes[w.to[0]]?.type, w.to[1]);
   const list = (graph?.wires || []).filter(mine);
   if (!list.length) return graph;
   const out = { ...graph, nodes: { ...nodes }, wires: graph.wires.filter((w) => !mine(w)) };

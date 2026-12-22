@@ -13,9 +13,13 @@
 //   lens         how far the canvas lies from the camera (cells), the zoom, 1 with a vanishing point
 //   row0 .. row2 the turn and the shift that bring a place (from the middle of the canvas) in front of the camera
 
-import { raysOf } from './rays.js';
+import { inAir, raysOf } from './rays.js';
+import { PATH_RAYS, pathsOf } from './pathtrace.js';
 import { ALONE, SETTLED } from './lightmemory.js';
 import { STEP } from './step.js';
+import { traceWide } from './motion.js';
+import { FINER } from '../core/dialect.js';
+import { SHADOW_SLOTS, combOf, veilOf } from './pointshadow.js';
 
 export const NOTHING = '1000000000.0';
 
@@ -45,9 +49,17 @@ export const LENS = (c) => (c.wired('lens') ? c.in('lens', 'U.grid * 0.5') : 've
 
 // ------------------------------------------------------------------ Render Points
 const softOf = (c) => `max(${c.u('soft')}, 0.02)`;
+// The picture of the points: how large one cell of it is, in cells of the canvas, how much of the canvas it holds, and
+// the last cell of it. On "picture" it goes with the pixels of the picture, two cells along each side of one.
+export const asPicture = (c) => c.choice('grid') === 'picture';
+export const cellOf = (c) => (asPicture(c) ? `(U.view.x / (U.render.x * ${FINER} * U.cell))` : c.scale);
+export const extOf = (c) => (asPicture(c) ? 'U.view / U.cell' : 'ceil(U.grid / cellsz) * cellsz');
+const lastOf = (c) => (asPicture(c) ? `vec2i(U.render * ${FINER}) - vec2i(1)` : `vec2i(ceil(U.grid / ${c.scale})) - vec2i(1)`);
+export const sheetOf = (c) => (asPicture(c) ? { full: 'one', twice: true } : null);
 const isFlat = (c) => c.choice('shape') === 'square' || (c.choice('shape') === 'stamp' && c.wired('stamp')); // (a stamp without a picture is a disc)
 // How large the ball is against the square that is drawn: where the cut of "depth" falls (see frag of Render Points).
 const ballOf = (c) => ({ gaussian: '0.44853', glow: '0.41628' }[c.choice('shape')] || (isFlat(c) ? '1.0' : `(1.0 - 0.5 * ${softOf(c)})`));
+export const dotPart = (c) => `  return vec4f(${c.u('scale')} * ${ballOf(c)}${c.choice('shape') === 'gaussian' ? ' * 2.0' : ''});`; // the ball of a point against its size
 // A point is drawn larger or smaller than it is in space; from that the size of its ball in space.
 const ballSize = (c) => `  let lens: vec4f = ${LENS(c)};
   let away: f32 = max(lens.x - q.pos.z, 0.01 * lens.x);
@@ -59,10 +71,26 @@ const front = (c) => (isFlat(c) ? '  let front: f32 = 0.0;\n' : `  let e: vec2f 
   let front: f32 = sqrt(max(1.0 - dot(e, e), 0.0));
 `);
 
+// "facing": the normal the point carries, as the camera sees it, mixed into that of its ball. So a grain of sand takes
+// the light of the slope it lies on, and a heap of grains shows its shape. x and y go along; z is always towards the viewer.
+const faced = (c) => !isFlat(c) && c.has('facing');
+const FACE = (c) => `  let nv: vec3f = ${c.wired('row0') ? `vec3f(dot(${c.in('row0', 'U.grid * 0.5')}.xyz, q.nrm), dot(${c.in('row1', 'U.grid * 0.5')}.xyz, q.nrm), dot(${c.in('row2', 'U.grid * 0.5')}.xyz, q.nrm))` : 'q.nrm'};
+  s.more = nv.xy / max(length(nv), 0.0001);
+`;
+
 const surfaced = (c) => c.asked('depth') || c.asked('normal');
 const tracked = (c) => c.asked('motion') || c.asked('id');
 // With the blend "depth" and something that reads the surface, the picture itself is cut along the balls as well,
 // so a colour and its normal are always of the same point.
+// The Point Values in the picture that is drawn at every point (c.lends): their numbers go along with the corners of a
+// point, up to four, or two where the depth or the motion of the point needs the other two. at: where they begin.
+const lentBy = (c) => c.lends('stamp', c.asked('motion') || c.asked('id') || pictureOfBalls(c) ? 2 : 4);
+export const lendsStamp = (c) => c.choice('shape') === 'stamp' && c.wired('stamp') && lentBy(c).n > 0;
+export const lendMore = (c, two, first = 'vec2f(q.pos.z, ball)') => {
+  const texts = lentBy(c).texts(), fill = Array.from({ length: (two ? 2 : 4) - texts.length }, () => '0.0');
+  return `${two && first.includes('ball') ? ballSize(c) : ''}  s.more = vec4f(${[...(two ? [first] : []), ...texts, ...fill].join(', ')});\n`;
+};
+export const lendLine = (c, two) => (lendsStamp(c) ? lentBy(c).line(['x', 'y', 'z', 'w'].slice(two ? 2 : 0).map((k) => `more.${k}`)) : '');
 export const pictureOfBalls = (c) => c.choice('blend') === 'depth' && (surfaced(c) || tracked(c));
 export const ballsMore = (c) => ballSize(c) + '  s.more = vec2f(q.pos.z, ball);\n';
 export const ballsZ = (c) => `  let mid: f32 = more.x;
@@ -72,8 +100,8 @@ ${front(c)}  return ${BUFFER};`;
 // The quad of a point once more, now with what its surface needs in the place of its colour:
 // which way the quad lies (shorter the longer a streak is), the z of its middle and the size of its ball.
 const ballQuad = (c, thick) => `  let q: Point = ${c.pts('points')}(i);
-  let cellsz: f32 = ${c.scale};
-  let ext: vec2f = ceil(U.grid / cellsz) * cellsz;
+  let cellsz: f32 = ${cellOf(c)};
+  let ext: vec2f = ${extOf(c)};
   let want: f32 = q.size * ${c.u('scale')};
   let least: f32 = max(want, 0.75 * cellsz);
   let r: f32 = least${c.choice('shape') === 'gaussian' ? ' * 2.0' : ''};
@@ -94,32 +122,33 @@ ${thick ? `  // A point smaller than a cell is drawn as large as a cell, and hol
 // How much of a card covers this pixel.
 const card = (c) => (c.choice('shape') === 'stamp' ? `${c.in('stamp', 'U.grid * 0.5 + uv * 0.5 * min(U.grid.x, U.grid.y)')}.a`
   : `(1.0 - smoothstep(1.0 - ${softOf(c)}, 1.0, max(abs(uv.x), abs(uv.y))))`);
-const outside = (c) => `  if (${isFlat(c) ? `${card(c)} < 0.5` : `length(uv) > ${ballOf(c)}`}) { return vec4f(0.0, 0.0, 0.0, -1.0); }\n`;
+const outside = (c, two = false) => `${lendLine(c, two)}  if (${isFlat(c) ? `${card(c)} < 0.5` : `length(uv) > ${ballOf(c)}`}) { return vec4f(0.0, 0.0, 0.0, -1.0); }\n`;
 
+const lending = (c, text) => (lendsStamp(c) ? text.replace('  s.fw = 1.0 / r;\n', (a) => a + lendMore(c, false)) : text);
 export const surfaceSteps = (c) => [
   // x and y of the normal, the depth, and 1 where there is a point.
   ...(surfaced(c) ? [{
-    to: 's', prec: 'f32', count: 'points', blend: () => 'nearest', splat: (k) => ballQuad(k, false),
+    to: 's', ...sheetOf(c), prec: 'f32', count: 'points', blend: () => 'nearest', splat: (k) => (faced(k) ? ballQuad(k, false).replace('  s.fw = 1.0 / r;\n', (a) => a + FACE(k)) : lending(k, ballQuad(k, false))), ...(faced(c) ? { more: true } : lendsStamp(c) ? { more: 4 } : {}),
     frag: (k) => `${outside(k)}${front(k)}  let lens: vec4f = ${LENS(k)};
 ${isFlat(k) ? '  let n: vec3f = vec3f(0.0, 0.0, 1.0);\n' : `  let across: vec2f = vec2f(-col.y, col.x) / max(length(col.xy), 0.0001);
-  let n: vec3f = normalize(vec3f(col.xy * e.x + across * e.y, front + 0.00001));
-`}  return vec4f(n.xy, (lens.x - col.z - front * col.w) * U.cell, 1.0);`,
+  ${faced(k) ? 'var' : 'let'} n: vec3f = normalize(vec3f(col.xy * e.x + across * e.y, front + 0.00001));
+${faced(k) ? `  n = normalize(mix(n, vec3f(more, sqrt(max(1.0 - dot(more, more), 0.0))), clamp(${k.u('facing')}, 0.0, 1.0)) + vec3f(0.0, 0.0, 0.00001));\n` : ''}`}  return vec4f(n.xy, (lens.x - col.z - front * col.w) * U.cell, 1.0);`,
     z: (k) => `  let mid: f32 = col.z;
   let ball: f32 = col.w;
 ${front(k)}  return ${BUFFER};`,
   }] : []),
   ...(c.asked('thickness') ? [{
-    to: 't', prec: 'f16', count: 'points', blend: () => 'add', splat: (k) => ballQuad(k, true),
-    frag: (k) => (isFlat(k) ? `  return vec4f(2.0 * col.w * U.cell * clamp(${card(k)}, 0.0, 1.0));` : `${front(k)}  return vec4f(2.0 * front * col.w * U.cell);`),
+    to: 't', ...sheetOf(c), prec: 'f16', count: 'points', blend: () => 'add', splat: (k) => lending(k, ballQuad(k, true)), ...(lendsStamp(c) ? { more: 4 } : {}),
+    frag: (k) => (isFlat(k) ? `${lendLine(k, false)}  return vec4f(2.0 * col.w * U.cell * clamp(${card(k)}, 0.0, 1.0));` : `${front(k)}  return vec4f(2.0 * front * col.w * U.cell);`),
   }] : []),
   // The nearest point of every pixel: how it moves over the screen, and its number. Cut and sorted as the surface is.
   ...(tracked(c) ? [{
-    to: 'm', prec: 'f32', count: 'points', blend: () => 'nearest', more: true,
+    to: 'm', ...sheetOf(c), prec: 'f32', count: 'points', blend: () => 'nearest', more: lendsStamp(c) ? 4 : true,
     splat: (k) => ballQuad(k, false).replace('  s.fw = 1.0 / r;\n', `  s.fw = f32(i) + 1.0;
-${c.asked('motion') && k.wired('trace') ? `  let step: vec4f = ${k.in('trace', 'vec2f(f32(i % 256u) + 0.5, f32(i / 256u) + 0.5)')};
-  s.more = (step.xy - step.zw) * U.cell / ${STEP};
-` : '  s.more = vec2f(0.0);\n'}`),
-    frag: (k) => `${outside(k)}  return vec4f(more, floor(fw + 0.5), 1.0);`,
+${c.asked('motion') && k.wired('trace') ? `  let step: vec4f = ${k.in('trace', ((w) => `vec2f(f32(i % ${w}u) + 0.5, f32(i / ${w}u) + 0.5)`)(traceWide(k.room('points'))))};
+${lendsStamp(k) ? lendMore(k, true, `(step.xy - step.zw) * U.cell / ${STEP}`) : `  s.more = (step.xy - step.zw) * U.cell / ${STEP};
+`}` : lendsStamp(k) ? lendMore(k, true, 'vec2f(0.0)') : '  s.more = vec2f(0.0);\n'}`),
+    frag: (k) => `${outside(k, true)}  return vec4f(${lendsStamp(k) ? 'more.xy' : 'more'}, floor(fw + 0.5), 1.0);`,
     z: (k) => `  let mid: f32 = col.z;
   let ball: f32 = col.w;
 ${front(k)}  return ${BUFFER};`,
@@ -127,8 +156,8 @@ ${front(k)}  return ${BUFFER};`,
 ];
 // Of the four cells around a place the nearest one that holds a point counts, as for "depth": halfway between the
 // numbers of two points there is nothing.
-const nearestOf = (c, give) => { c.read(c.grid + '_m'); return `  let last: vec2i = vec2i(ceil(U.grid / ${c.scale})) - vec2i(1);
-  let q: vec2f = p / ${c.scale} - 0.5;
+const nearestOf = (c, give) => { c.read(c.grid + '_m'); return `  let last: vec2i = ${lastOf(c)};
+  let q: vec2f = p / ${cellOf(c)} - 0.5;
   let o: vec2i = vec2i(floor(q));
   let t: vec2f = fract(q);
   var best: f32 = -1.0;
@@ -145,8 +174,8 @@ export const SURFACE_TYPES = { surface: 'surface', depth: { type: 'mono', label:
 export const surfaceOut = {
   surface: () => '  return vec4f(0.0);', // all of it on one wire: see surfacerig.js
   // Halfway between two depths there is nothing: of the four cells around a place the nearest one that holds a point counts.
-  depth: (c) => { c.read(c.grid + '_s'); return `  let last: vec2i = vec2i(ceil(U.grid / ${c.scale})) - vec2i(1);
-  let q: vec2f = p / ${c.scale} - 0.5;
+  depth: (c) => { c.read(c.grid + '_s'); return `  let last: vec2i = ${lastOf(c)};
+  let q: vec2f = p / ${cellOf(c)} - 0.5;
   let o: vec2i = vec2i(floor(q));
   let t: vec2f = fract(q);
   var best: f32 = -1.0;
@@ -319,6 +348,8 @@ struct Lit { lit: vec3f, shine: vec3f };
 `;
 // The same with how much of a metal it is, once a surface speaks of that.
 export const SURF_METAL = SURF.replace('deep: f32 }', 'deep: f32, metal: f32 }');
+// ... and with how much of a thin film lies on it ("film").
+export const SURF_FILM = SURF.replace('deep: f32 }', 'deep: f32, metal: f32, film: f32 }');
 export const SURFACE_SLOTS = ['surface', 'surface2', 'surface3', 'surface4'];
 const RAYS = { tab: 'Rays', needs: 'world', wakes: true, late: true };
 const OWN = { free: 'light', tab: 'Default light' };
@@ -327,18 +358,36 @@ const LOOK = {
   gloss: { tab: 'Surface', v: 0.5, min: 0, max: 5, help: 'how strong the shine of the lamps is' },
   rough: { tab: 'Surface', v: 0.35, min: 0.05, max: 1, help: 'low is a small sharp shine, high a wide dull one' },
 };
+// The same on a Shade: the material of what comes in without a Surface.
+export const DEFAULT_LOOK = 'Default material';
+const PLAIN = { tab: DEFAULT_LOOK, look: true };
 const REACH = { tab: 'Look through', v: 80, min: 1, max: 5000, soft: [10, 400], px: true };
 // One that is not there until a graph speaks of it, so a Shade without it has the kernels it had.
 const HAZE = { tab: 'Look through', v: 0, min: 0, max: 200, soft: [0, 60], px: true, wakes: true, late: true };
 export const HAZE_MOST = 200; // the radius of the hidden Blur (surfacerig.js); every surface takes its part of it
 // The same for metal: its mirror has the colour of the metal, and it scatters no light of its own.
 const METAL = { tab: 'Surface', v: 0, min: 0, max: 1, wakes: true, late: true, help: 'how much of a metal it is: 1 is gold, copper or steel, in the colour of the surface. A metal has no colour of its own but mirrors what is around it in that colour, so give it something to mirror: a picture in "around" of the Shade, or shapes in its "world"' };
+// A thin film on the surface, as on a soap bubble, oil on water or a pearl: what it mirrors and its own colour turn through
+// the rainbow with the angle you look at it.
+const FILM = { tab: 'Surface', v: 0, min: 0, max: 1, wakes: true, late: true, help: 'a thin film on the surface, as on a soap bubble or a pearl: its colours turn through the rainbow with the angle you look at it. 0 is none. It shows best on something round with a little "gloss"' };
+const filmy = (c) => c.has('film') || SURFACE_SLOTS.some((_, k) => c.wired(`s${k}film`));
+const filmOf = (c) => (c.has('film') ? `clamp(${c.u('film')}, 0.0, 1.0)` : '0.0');
+// The text of a look ("over" and "body") with a film on it. film: kernel text for how much, or null for none.
+const filmed = (c, text, film) => (film ? `${text.replace('  let over: vec3f =', '  let over0: vec3f =').replace('  let body: vec3f =', '  let body0: vec3f =')}  let much: f32 = ${film};
+  let hue: vec3f = 0.5 + 0.5 * cos(6.2831853 * (vec3f(0.0, 0.33, 0.67) + 1.2 * (1.0 - clamp(dot(n, see), 0.0, 1.0)) + 0.55));
+  let over: vec3f = over0 * mix(vec3f(1.0), hue * 1.4, much) + ${aroundOf(c, 'reflect(-see, n)')} * hue * (0.35 * much);
+  let body: vec3f = body0 * mix(vec3f(1.0), hue * 1.2, 0.5 * much);
+` : text);
 // Does any surface here speak of metal? (surfacerig.js wires the metal of a Surface that does.)
-export const metallic = (c) => c.has('metal') || SURFACE_SLOTS.some((_, k) => c.wired(`s${k}metal`));
+export const metallic = (c) => c.has('metal') || filmy(c) || SURFACE_SLOTS.some((_, k) => c.wired(`s${k}metal`) || c.wired(`s${k}vlook`));
 const metalOf = (c) => (c.has('metal') ? `clamp(${c.u('metal')}, 0.0, 1.0)` : '0.0');
 const hazeOf = (c) => (c.has('haze') ? c.u('haze') : '0.0');
 const MAPS = [{ name: 'roughMap', type: 'mono', help: 'how rough it is at every place, from 0 to 1; it takes the place of "rough"' },
-  { name: 'clearMap', type: 'mono', help: 'how see-through it is at every place, from 0 to 1; it takes the place of "clear"' }];
+  { name: 'clearMap', type: 'mono', help: 'how see-through it is at every place, from 0 to 1; it takes the place of "clear"' },
+  { name: 'reliefMap', type: 'mono', help: 'a height at every place, white is high: scratches, pores, the grain of stone. It bends the light on top of the shape of the surface; see "relief". Put a Map in front of it to keep it on the shape' }];
+// How high the white of "reliefMap" is.
+const RELIEF = { tab: 'Surface', needs: 'reliefMap', v: 30, min: -1000, max: 1000, soft: [-100, 100], px: true, wakes: true, late: true, help: 'how high the white of "reliefMap" stands above the surface, in pixels; below 0 it goes in. Only the light changes: the outline and the shadows stay those of the shape' };
+const reliefOf = (c) => `${c.in('reliefMap')}.x * ${c.has('relief') ? c.u('relief') : '(30.0 / U.cell)'}`;
 const roughOf = (c) => (c.wired('roughMap') ? `clamp(${c.in('roughMap')}.x, 0.05, 1.0)` : c.u('rough'));
 const clearOf = (c) => (c.wired('clearMap') ? `${c.in('clearMap')}.x` : c.u('clear'));
 const lookOf = (c) => `vec4f(${c.u('gloss')}, ${roughOf(c)}, ${c.u('fresnel')}, clamp(${clearOf(c)}, 0.0, 1.0))`;
@@ -358,6 +407,8 @@ export const surfaceNode = {
   params: {
     ...LOOK,
     metal: METAL,
+    film: FILM,
+    relief: RELIEF,
     fresnel: { tab: 'Surface', v: 0.5, min: 0, max: 3, help: 'how strongly it mirrors what is around it where it turns away from you, at its rim' },
     clear: { tab: 'Look through', v: 0, min: 0, max: 1, help: 'how much you see through it of the surfaces behind it, and of the picture in "behind" of the Shade' },
     refraction: { tab: 'Look through', v: 40, min: -500, max: 500, soft: [-100, 100], px: true, help: 'how far it bends what is behind it, in pixels' },
@@ -374,6 +425,8 @@ export const surfaceNode = {
     look: (c) => `  return ${lookOf(c)};`,
     thru: (c) => `  return vec4f(${c.u('refraction')}, ${c.u('reach')}, ${hazeOf(c)}, 0.0);`,
     metal: (c) => `  return vec4f(${metalOf(c)});`,
+    film: (c) => `  return vec4f(${filmOf(c)});`,
+    relief: (c) => `  return vec4f(${reliefOf(c)});`,
   },
 };
 
@@ -386,7 +439,7 @@ export const shadeNode = (lampsOf) => ({
     'Wire a volume into "world" for real shadows, reflections and refraction of it. ' +
     'Raise "clear" to look through a surface, bent as by glass, at the surfaces behind it and the picture in "behind". One layer is see-through: a see-through surface behind another one is drawn closed.',
   in: [{ name: 'source', type: 'color', help: 'the colours of the surface. Nothing wired: light grey where there is a surface' },
-    { name: 'surface', type: 'surface', help: 'a surface with all that belongs to it: the "surface" of a Render Points, a Fluid Surface or a Surface. One without a look of its own takes the sliders of this node' },
+    { name: 'surface', type: 'surface', help: 'a surface with all that belongs to it: the "surface" of a Render Points, a Fluid Surface or a Surface. One without a Surface node takes the "Default material" of this node' },
     ...SURFACE_SLOTS.slice(1).map((name) => ({ name, type: 'surface', help: 'one more surface in the same light; the nearest covers the others' })),
     { name: 'depth', type: 'mono', label: 'depth', help: 'how far the surface is from the camera, in pixels: the depth of a Render Points. Nothing wired: the surface lies in the canvas' },
     { name: 'normal', type: 'color', label: 'normal', help: 'where the surface faces: the normal of a Render Points. Nothing wired: it is worked out from the depth' },
@@ -398,23 +451,28 @@ export const shadeNode = (lampsOf) => ({
     ...MAPS,
     { name: 'camera', type: 'camera', help: 'the Camera the depth was made with. Nothing wired: the one the Render Points in front of this node looks through' },
     { name: 'light', type: 'light', help: 'a Light, or a row of Lights. Nothing wired: the default light of this node' }],
-  grow: { names: SURFACE_SLOTS, min: 1 },
-  types: { out: 'color' },
+  grow: { names: SURFACE_SLOTS, min: 1 }, tabs: { [DEFAULT_LOOK]: true, 'All surfaces': true, Environment: true, Rays: true, Tone: true },
+  types: { out: 'color', depth: { type: 'mono', label: 'depth' } },
   // What a Shade made in the editor starts with: its mirror goes by "rough", it adds up in light, its glass is real and lets light through its shadow. An older graph keeps what it had.
-  fresh: { matte: 1, denoise: 1, tone: 'film', glass: 'real', glassShadow: 'clear' },
+  fresh: { matte: 1, denoise: 1, tone: 'film', glass: 'real', glassShadow: 'clear', edges: 'smooth' },
   params: {
-    diffuse: { tab: 'Surface', v: 1, min: 0, max: 4, help: 'how much light of the lamps the surface scatters' },
-    ...LOOK,
-    metal: METAL,
+    // The look of what has no Surface of its own: one section, that goes when everything in this light has one ("look", see nodes.js).
+    diffuse: { tab: 'All surfaces', v: 1, min: 0, max: 4, help: 'how much light of the lamps the surface scatters' },
+    gloss: { ...LOOK.gloss, ...PLAIN, look: 'world' }, rough: { ...LOOK.rough, ...PLAIN, look: 'world' },
+    metal: { ...METAL, ...PLAIN },
+    film: { ...FILM, ...PLAIN },
+    relief: { ...RELIEF, ...PLAIN },
     environment: { tab: 'Environment', v: [0.55, 0.7, 1.0], help: 'the colour of what is all around' },
     ambient: { tab: 'Environment', v: 0.2, min: 0, max: 3, help: 'soft light from all around, so the dark side is not black' },
-    fresnel: { tab: 'Environment', v: 0.5, min: 0, max: 3, help: 'how strongly the surface mirrors what is around it where it turns away from you, at its rim' },
-    clear: { tab: 'Look through', v: 0, min: 0, max: 1, help: 'how much you see through the surface, in the colour of the surface, of the picture in "behind" and of the surfaces behind it; without a wire into "surface" it needs one into "behind"' },
-    refraction: { tab: 'Look through', v: 40, min: -500, max: 500, soft: [-100, 100], px: true, help: 'how far the surface bends what is behind it, in pixels' },
-    glass: { tab: 'Look through', v: 'simple', choice: ['simple', 'real'], help: 'how a clear surface lets light through. "real": what it mirrors is no longer seen through it, more so towards its rim, and a shape that is also in "world" gets deeper in colour where it is thicker (see "reach"). "simple" lays the mirror on top and gives every thickness the same colour, as older graphs do' },
-    reach: { ...REACH, needs: ['thickness', 'surface', 'world'], wakes: true, late: true, help: 'with a thickness, or "glass" on real: how thick it is, in pixels, where what is behind it has the colour of the surface; thinner is clearer, thicker is darker' },
-    haze: { ...HAZE, needs: 'surface', help: 'how blurry what is behind a surface gets where it is thick, in pixels: frosted glass. 0 is clear. It blurs the other surfaces and the picture in "behind"' },
+    fresnel: { ...PLAIN, look: 'world', v: 0.5, min: 0, max: 3, help: 'how strongly the surface mirrors what is around it where it turns away from you, at its rim' },
+    clear: { ...PLAIN, v: 0, min: 0, max: 1, help: 'how much you see through the surface, in the colour of the surface, of the picture in "behind" and of the surfaces behind it; without a wire into "surface" it needs one into "behind"' },
+    refraction: { ...PLAIN, v: 40, min: -500, max: 500, soft: [-100, 100], px: true, help: 'how far the surface bends what is behind it, in pixels' },
+    glass: { tab: 'All surfaces', v: 'simple', choice: ['simple', 'real'], help: 'how a clear surface lets light through. "real": what it mirrors is no longer seen through it, more so towards its rim, and a shape that is also in "world" gets deeper in colour where it is thicker (see "reach"). "simple" lays the mirror on top and gives every thickness the same colour, as older graphs do' },
+    reach: { ...REACH, ...PLAIN, needs: ['thickness', 'surface', 'world'], wakes: true, late: true, help: 'with a thickness, or "glass" on real: how thick it is, in pixels, where what is behind it has the colour of the surface; thinner is clearer, thicker is darker' },
+    haze: { ...HAZE, ...PLAIN, needs: 'surface', help: 'how blurry what is behind a surface gets where it is thick, in pixels: frosted glass. 0 is clear. It blurs the other surfaces and the picture in "behind"' },
     shadows: { ...RAYS, v: 1, min: 0, max: 1, help: 'how dark the shadows are that the world casts. How soft they are is the "softness" of the Light, and a Light can be set to cast none' },
+    pointShadows: { label: 'point shadows', tab: 'Rays', needs: ['surface', 'depth'], wakes: true, late: true, v: 0, min: 0, max: 1, help: 'how dark the shadows are that points cast, on each other and on every other surface in this Shade: grains, dust, a flock. They come from the first Light, so wire one in; how soft they are is its "softness". The points come from every Render Points this Shade lights' },
+    shadowRoom: { label: 'shadow room', tab: 'Rays', needs: ['surface', 'depth'], wakes: true, late: true, v: 100, min: 5, max: 1000, soft: [20, 300], help: 'for "point shadows": how far from the middle of the canvas points still cast a shadow, in % of its height. Smaller is sharper' },
     glassShadow: { label: 'glass shadow', tab: 'Rays', needs: 'world', when: { glass: ['real'] }, v: 'solid', choice: ['solid', 'clear'], help: 'the shadow of clear shapes of the world. "clear": light goes through them, as much as "clear" says, and takes on their colour, deeper where they are thicker (see "reach"). It goes straight on, so it draws no bright lines. "solid": they cast the shadow of something closed, as older graphs do. A surface that takes "clear" from a map stays solid' },
     glassCaustics: { label: 'glass caustics', tab: 'Rays', needs: 'world', when: { glassShadow: ['clear'] }, wakes: true, late: true, v: 0, min: 0, max: 4, soft: [0, 2], help: 'how much of the light that clear shapes of the world bend together is shown: the bright spots and lines in the shadow of glass, and next to it. 0 is none, 1 is as much as there is. The light of the first Light is followed from the lamp through the glass (see "index") to where it lands on the shapes of the world. It needs "glass shadow" on clear and a Light' },
     smokeDensity: { label: 'smoke', tab: 'Rays', needs: 'smoke', late: true, v: 3, min: 0, max: 200, soft: [0, 20], help: 'how dark the shadow of the smoke is: the same number as "density" of the Volume Render that shows it' },
@@ -422,24 +480,35 @@ export const shadeNode = (lampsOf) => ({
     reflections: { ...RAYS, v: 0, min: 0, max: 1, help: 'how much of a mirror the surface is: the world shows in it, and where there is none the colour of "environment"' },
     matte: { ...RAYS, v: 0, min: 0, max: 1, help: 'how matte the mirror and the glass are: 0 is sharp, 1 is as dull as "rough" says. Near things then show clearer than far ones, as in brushed metal or frosted glass. It needs "reflections" or "clear"' },
     bounce: { ...RAYS, v: 0, min: 0, max: 3, soft: [0, 1], help: 'how much light the shapes of the world throw on each other. 0 is none, 1 is as in the real world. What hides in a corner then also gets less of "ambient"' },
+    occlusion: { ...RAYS, v: 0, min: 0, max: 4, soft: [0, 2], help: 'how much less of "ambient" reaches a place that is shut in by the shapes of the world: dark seams where shapes meet and in every fold. 0 is none, 1 is as it is, more is darker' },
+    occlusionReach: { label: 'occlusion reach', ...RAYS, v: 40, min: 1, max: 1000, soft: [5, 200], px: true, help: 'for "occlusion": how far around a place it looks for something that stands in the way, in pixels: low darkens only the seams, high whole corners' },
     denoise: { ...RAYS, v: 1, min: 0, max: 1, help: 'takes the grain out of a matte mirror, matte glass and bounced light, by keeping light over the last pictures and smoothing what is left: 1 is on, 0 is off and shows the bare rays of one picture. It does nothing without "matte" or "bounce"' },
     index: { ...RAYS, v: 1.33, min: 1, max: 3, soft: [1, 2.5], help: 'how strongly a clear surface bends the rays to the world: 1 is air, 1.33 water, 1.5 glass, 2.4 diamond' },
     worldColour: { label: 'world', ...RAYS, v: [0.8, 0.8, 0.8], help: 'the colour of the shapes in the world that have none of their own, in a mirror, through a clear surface and in the light it throws on other shapes ("bounce").'
       + ' Give it the colour of the surface that shows the same shapes' },
-    edges: { tab: 'Surface', v: 'plain', choice: ['plain', 'smooth'], help: 'how the outline of a surface is drawn, and the place where one stands in front of another. "smooth" works every pixel on such an edge out four times, so it has no steps. It is at its best with a Volume Surface on grid "picture"; "plain" takes every pixel once, as older graphs do' },
+    edges: { tab: 'All surfaces', v: 'plain', choice: ['plain', 'smooth'], help: 'how the outline of a surface is drawn, and the place where one stands in front of another. "smooth" works every pixel on such an edge out four times, so it has no steps. It is at its best with a Volume Surface on grid "picture"; "plain" takes every pixel once, as older graphs do' },
     tone: { tab: 'Tone', v: 'off', choice: ['off', 'film', 'true', 'open'], help: 'how the light becomes a picture. "film" adds the lamps up as real light and rolls off what is too bright, as film does; "true" does that too but leaves colours as you picked them up to near white; "open" lets what is brighter than white through, for a Glow with a Tone Map behind it (set "light" there to linear). "off" adds up the colours of the screen, as older graphs do: bright parts clip, also the highlights of a Studio Light in "around"' },
     exposure: { tab: 'Tone', when: { tone: ['film', 'true', 'open'] }, port: true, late: true, v: 0, min: -8, max: 8, soft: [-3, 3], help: 'the whole picture brighter or darker, in stops: +1 is twice the light' },
     angle: { ...OWN, v: -135, min: -180, max: 180, help: 'where the light comes from, in degrees: 0 is from the right, -90 from above, -135 from the top left' },
     elevation: { ...OWN, v: 40, min: 1, max: 90, help: 'how far the light stands in front of the canvas, in degrees: 90 shines from where you look' },
     intensity: { ...OWN, v: 1.2, min: 0, max: 10, help: 'how bright' },
   },
-  out: { out: shadeBody(lampsOf) },
+  out: { out: shadeBody(lampsOf),
+    // How far the nearest of all its surfaces is, in pixels: for a Depth of Field or a Depth Composite behind it.
+    depth: (c) => { const all = [...wiredOf(c).filter((k) => c.wired(`s${k}depth`)).map((k) => `s${k}depth`), ...(c.wired('depth') ? ['depth'] : [])];
+      return all.length ? `  var d: f32 = ${NOTHING};\n${all.map((name) => `  d = min(d, ${c.in(name)}.x);\n`).join('')}  return vec4f(d);` : `  let lens: vec4f = ${LENS(c)};\n  return vec4f(lens.x * U.cell);`; } },
   // What lies behind the nearest see-through surface, and how much of the most haze it gets there. surfacerig.js leads
   // both through a Blur and wires what comes out into the hidden input "back", which the picture then looks through.
-  parts: { rest: (c) => together(c, lampsOf, wiredOf(c), 'rest'), wide: (c) => together(c, lampsOf, wiredOf(c), 'wide'),
+  parts: { room: (c) => `  return vec4f(max(${c.has('shadowRoom') ? c.u('shadowRoom') : '100.0'}, 1.0) * 0.01 * U.grid.y);`, // for pointshadow.js
+    // For lineslight.js: the look of a thread, the light from all around with "diffuse", how dark the shadows are, and the light of the node itself.
+    fibre: (c) => `  return ${lookOf(c)};`, air: (c) => `  return vec4f(${lightOf(c, c.u('environment'))} * ${c.u('ambient')}, ${c.u('diffuse')});`, dark: (c) => `  return vec4f(${c.has('pointShadows') ? c.u('pointShadows') : '0.0'});`,
+    shadowed: (c) => `  return vec4f(${c.has('shadows') ? `clamp(${c.u('shadows')}, 0.0, 1.0)` : '1.0'});`, // how dark the shadows of the world are, for the threads
+    ...Object.fromEntries(['a', 'b', 'c'].map((s, j) => ['own' + s, (c) => `  return ${lampsOf(c, '0.3')[0][j]};`])),
+    rest: (c) => together(c, lampsOf, wiredOf(c), 'rest'), wide: (c) => together(c, lampsOf, wiredOf(c), 'wide'),
     glint: shadeBody(lampsOf, 'glint'), glass: shadeBody(lampsOf, 'glass'), bounced: shadeBody(lampsOf, 'bounced'), facing: shadeBody(lampsOf, 'facing'), // for lightmemory.js
     glintProbe: shadeBody(lampsOf, 'glintProbe'), glassProbe: shadeBody(lampsOf, 'glassProbe'), bouncedProbe: shadeBody(lampsOf, 'bouncedProbe'),
     glintMet: shadeBody(lampsOf, 'glintMet'), glassMet: shadeBody(lampsOf, 'glassMet'),
+    sharp: shadeBody(lampsOf, 'sharp'), pane: shadeBody(lampsOf, 'pane'), // for the Render target, per pixel (pathtrace.js)
     // The rays of the first lamp through the glass, for caustics.js.
     castRays: (c) => { c.lib('lights'); const [a, , cc] = lampsOf(c, '0.3')[0]; return worldOf(c, lampsOf).cast(a, cc); },
     castFind: (c) => { c.lib('lights'); const [a, , cc] = lampsOf(c, '0.3')[0]; return worldOf(c, lampsOf).find(a, cc); },
@@ -450,12 +519,17 @@ const FAR = '100000000.0'; // in pixels: from here on there is nothing
 
 // The lamps on a surface that faces n, at the place "at" in front of the camera, seen from "see": adds to "lit" and "shine".
 // rays: of rays.js, for the shadows; null without a world.
-function lampText(c, lampsOf, rough, rays = null) {
+// veiled: the points on the surfaces cast shadows here (pointshadow.js), of the first lamp.
+function lampText(c, lampsOf, rough, rays = null, veiled = false) {
   if (linear(c)) c.lib('linear');
   const own = !c.wired('lamp0a'), lamps = lampsOf(c, '0.3'), cam = c.wired('row0');
   let t = cam && !own ? VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('') : '';
   const smoke = c.wired('smoke') ? raysOf(c) : null;
+  const veils = veiled ? Array.from({ length: SHADOW_SLOTS }, (_, k) => `veil${k}`).filter((s) => c.wired(s)) : [];
+  const combs = veiled ? SURFACE_SLOTS.map((_, k) => k).filter((k) => c.wired(`comb${k}n`)) : [];
   lamps.forEach(([a, b, cc], k) => {
+    // A Light with a stencil in front of it ("gobo", lightrig.js): its light has the colour of the stencil where it goes through.
+    const gobo = !own && c.wired(`lamp${k}g`), glow = gobo ? `(lb${k}.rgb * go${k})` : `lb${k}.rgb`;
     // A lamp hangs in the world: the camera turns it along with the points. The light of the node itself does not turn.
     const world = `vec4f(la${k}.xy - U.grid * 0.5, la${k}.z, 1.0)`;
     t += `  let la${k}: vec4f = ${a};
@@ -463,12 +537,33 @@ function lampText(c, lampsOf, rough, rays = null) {
   let lc${k}: vec4f = ${cc};
 ${rays ? `  let hang${k}: vec3f = ${cam && !own ? `inView(row0, row1, row2, ${world})` : `${world}.xyz`};
 ` : ''}  var l${k}: vec4f = lampAt(vec4f(${rays ? `hang${k}` : cam && !own ? `inView(row0, row1, row2, ${world})` : `${world}.xyz`}, la${k}.w), lb${k}, lc${k}, at);
-${cam && !own ? `  if (la${k}.w > 0.5) { l${k} = vec4f(inView(row0, row1, row2, vec4f(l${k}.xyz, 0.0)), l${k}.w); }\n` : ''}${rays ? rays.shadow(k) : ''}${smoke ? smoke.smoke(k) : ''}  lit = lit + lb${k}.rgb * (max(dot(n, l${k}.xyz), 0.0) * l${k}.w${rays ? ` * dark${k}` : ''});
-  shine = shine + lb${k}.rgb * (glossOf(n, l${k}.xyz, see, ${rough()}) * l${k}.w${rays ? ` * dark${k}` : ''});
+${cam && !own ? `  if (la${k}.w > 0.5) { l${k} = vec4f(inView(row0, row1, row2, vec4f(l${k}.xyz, 0.0)), l${k}.w); }\n` : ''}${rays ? rays.shadow(k) : ''}${smoke ? smoke.smoke(k) : ''}${veils.length && k === 0 ? veilText(c, veils, lamps[0], cam) : ''}${combs.length && k === 0 ? combText(c, combs, lamps[0], cam) : ''}${gobo ? goboText(c, k, cam) : ''}  lit = lit + ${glow} * (max(dot(n, l${k}.xyz), 0.0) * l${k}.w${rays ? ` * dark${k}` : ''});
+  shine = shine + ${glow} * (glossOf(n, l${k}.xyz, see, ${rough()}) * l${k}.w${rays ? ` * dark${k}` : ''});
 `;
   });
   return t;
 }
+// The stencil of lamp k lies in the canvas: the line from the lamp through the place "at" meets it somewhere, and what the
+// stencil shows there is the colour of the light, as "go".
+const goboText = (c, k, cam) => `  var gw${k}: vec3f = at${cam ? ' - vec3f(row0.w, row1.w, row2.w)' : ''};
+${cam ? `  gw${k} = row0.xyz * gw${k}.x + row1.xyz * gw${k}.y + row2.xyz * gw${k}.z;
+` : ''}  gw${k} = gw${k} + vec3f(U.grid * 0.5, 0.0);
+  var gd${k}: vec3f = la${k}.xyz - gw${k};
+  if (la${k}.w > 0.5) { gd${k} = vec3f(cos(lc${k}.z) * cos(lc${k}.w), sin(lc${k}.z) * cos(lc${k}.w), sin(lc${k}.w)); }
+  let go${k}: vec3f = ${lightOf(c, `${c.in(`lamp${k}g`, `gw${k}.xy - gd${k}.xy * (gw${k}.z / select(gd${k}.z, 0.0001, abs(gd${k}.z) < 0.0001))`)}.rgb`)};
+`;
+// (a little off the surface, so a ball does not stand in its own light)
+const veilText = (c, veils, lamp, cam) => `  let lift: vec3f = at + n * 0.75${cam ? ' - vec3f(row0.w, row1.w, row2.w)' : ''};
+  let free: vec3f = ${cam ? 'row0.xyz * lift.x + row1.xyz * lift.y + row2.xyz * lift.z' : 'lift'};
+  l0.w = l0.w * mix(1.0, ${veilOf(c, veils, lamp)}(p, free), clamp(${c.u('pointShadows')}, 0.0, 1.0));
+`;
+// The same for the shadow of lines (lineslight.js): how much light gets through the hair.
+const combText = (c, combs, lamp, cam) => `  {
+    let lift: vec3f = at + n * 0.75${cam ? ' - vec3f(row0.w, row1.w, row2.w)' : ''};
+    let free: vec3f = ${cam ? 'row0.xyz * lift.x + row1.xyz * lift.y + row2.xyz * lift.z' : 'lift'};
+    l0.w = l0.w * mix(1.0, ${combs.map((k) => `${combOf(c, k, lamp, `max(${c.has('shadowRoom') ? c.u('shadowRoom') : '100.0'}, 1.0) * 0.01 * U.grid.y`)}(p, free)`).join(' * ')}, clamp(${c.u('pointShadows')}, 0.0, 1.0));
+  }
+`;
 // The normal out of a depth.
 export const slopeText = (place) => `  // The slope on the side where the depth changes least: across an edge it says nothing about the surface.
   let xa: vec3f = ${place}(p + vec2f(1.0, 0.0)) - at;
@@ -478,6 +573,37 @@ export const slopeText = (place) => `  // The slope on the side where the depth 
   let dx: vec3f = select(xb, xa, abs(xa.z) < abs(xb.z));
   let dy: vec3f = select(yb, ya, abs(ya.z) < abs(yb.z));
 `;
+// The normal n of a surface with a relief on it (after Mikkelsen, "Bump mapping unparametrized surfaces on the GPU"): how
+// much the height changes from one cell to the next, over how far apart those places are on the surface itself. So the
+// same scratch is as deep seen from the side as from the front, and a Map in front of the height needs no normal of its own.
+// key: a name for it; height: a function, how high it is at a place, in cells; far: a function, how far the surface is, in cells.
+const raised = (c, key, height, far) => c.fn(`raised${key}`, 'vec3f', () => `  let lens: vec4f = ${LENS(c)};
+  let d: f32 = ${far}(p);
+  if (d * U.cell >= ${FAR}) { return n; }
+  // Where the surface goes on: past an edge lies something else, and its height says nothing about this surface.
+  let xa: f32 = abs(${far}(p + vec2f(1.0, 0.0)) - d);
+  let xb: f32 = abs(${far}(p - vec2f(1.0, 0.0)) - d);
+  let ya: f32 = abs(${far}(p + vec2f(0.0, 1.0)) - d);
+  let yb: f32 = abs(${far}(p - vec2f(0.0, 1.0)) - d);
+  let on: vec4f = 0.5 * step(vec4f(xa, xb, ya, yb), 3.0 * vec4f(xb, xa, yb, ya) + vec4f(2.0));
+  // (asked in a loop, so the kernel holds the height once: under WebGL2 it takes much longer to build otherwise)
+  var h: vec4f = vec4f(0.0);
+  let many: i32 = min(4, max(i32(U.shadow), 16));
+  for (var k: i32 = 0; k < many; k++) {
+    let v: f32 = ${height}(p + select(select(select(vec2f(0.0, -on.w), vec2f(0.0, on.z), k == 2), vec2f(-on.y, 0.0), k == 1), vec2f(on.x, 0.0), k == 0)).x;
+    h = h + v * vec4f(f32(k == 0), f32(k == 1), f32(k == 2), f32(k == 3));
+  }
+  let up: vec2f = vec2f(h.x - h.y, h.z - h.w) / max(vec2f(on.x + on.y, on.z + on.w), vec2f(0.5));
+  // The step on the surface that belongs to one cell on the screen, in the plane that n stands on.
+  let k: f32 = 1.0 / max(lens.y * mix(1.0, lens.x / max(d, 0.01 * lens.x), lens.z), 0.0001);
+  let away: vec3f = vec3f((p - U.grid * 0.5) * k * k * lens.y * lens.z * lens.x / max(d * d, 0.0001), -1.0);
+  let faces: f32 = min(dot(n, away), -0.05 * length(away));
+  let dx: vec3f = vec3f(k, 0.0, 0.0) - away * (n.x * k / faces);
+  let dy: vec3f = vec3f(0.0, k, 0.0) - away * (n.y * k / faces);
+  let a: vec3f = cross(dy, n);
+  let b: vec3f = cross(n, dx);
+  let size: f32 = dot(dx, a);
+  return normalize(abs(size) * n - sign(size) * (a * up.x + b * up.y) + n * 0.000001);`, ', n: vec3f');
 export const SLOPE = 'normalize(cross(dx, dy) + vec3f(0.0, 0.0, 0.00001))';
 
 // The rays of this Shade, or null when nothing is wired into "world".
@@ -519,15 +645,29 @@ ${linear(c) && input === 'soft' ? `  // At the edge of a shape there may be no s
 // has to stay the same: where it meets something else than before, the light there changed (lightProbe).
 // A part that ends in "Met" is where the middle one of those rays lands, in the space of the world (lightMet).
 const chanceText = (c, rays, whole, rough, far, { clear, bend, next, alone, metal }) => {
+  // "sharp" and "pane": what the place that a sharp mirror or clear glass shows gets from the shapes around it, with
+  // in w how far the surface is (below 0: nothing to add). Only the Render target asks, per pixel (lightSum).
+  if (whole === 'sharp' || whole === 'pane') {
+    const nothing = 'vec4f(0.0, 0.0, 0.0, -1.0)';
+    if (c.level !== 'ultra' || !c.has('bounce')) return `  return ${nothing};`;
+    const paths = pathsOf(c, rays), turn = `${c.in('eye', 'vec2f(4.5, 0.5)')}.w`;
+    return `  if (${matteOf(c, rough)} > 0.02 || ${whole === 'pane' ? clear : rays.amount(metal)} <= 0.0 || ${c.u('bounce')} <= 0.0) { return ${nothing}; }
+  return vec4f(${whole === 'pane' ? paths.pane() : paths.sharp()}(p, at, n, see, ${turn}), ${far});`;
+  }
   const probe = whole.endsWith('Probe'), met = whole.endsWith('Met'), part = whole.replace(/(Probe|Met)$/, ''), none = probe ? 'vec4f(0.0, 0.0, 0.0, 1.0)' : 'vec4f(0.0, 0.0, 0.0, -1.0)';
-  const sent = (many, first) => (part === 'bounced' ? `${rays.spread()}(p, at, n, ${many}, ${first})`
-    : part === 'glass' ? `${rays.milky(alone && c.wired('behind') ? pictureOf(c, c.in('behind', `p - n.xy * bend - (h.xy - n.xy) * max(abs(bend), 60.0 / U.cell)`)) : '')}(p, at, n, see, dull, ${many}, ${next}, ${bend}, ${first})`
-      : `${rays.scatter()}(p, at, n, see, dull, ${many}, ${first})`);
+  // The Render target follows whole paths of light (pathtrace.js), and keeps nothing from one step to the next: no probe asks.
+  const paths = c.level === 'ultra', from = paths && !probe && !met && part !== 'facing' ? pathsOf(c, rays) : rays;
+  const sent = (many, first) => (part === 'bounced' ? `${from.spread()}(p, at, n, ${many}, ${first})`
+    : part === 'glass' ? `${from.milky(alone && c.wired('behind') ? pictureOf(c, c.in('behind', `p - n.xy * bend - (h.xy - n.xy) * max(abs(bend), 60.0 / U.cell)`)) : '')}(p, at, n, see, dull, ${many}, ${next}, ${bend}, ${first})`
+      : `${from.scatter()}(p, at, n, see, dull, ${many}, ${first})`);
+  if (paths && (probe || met)) return `  return ${none};`;
   if (met) return `  if (${matteOf(c, rough)} <= 0.02 || ${part === 'glass' ? clear : rays.amount(metal)} <= 0.0 || ${ALONE}) { return ${none}; }
   return vec4f(${part === 'glass' ? `${rays.lands(true, alone && c.wired('behind') ? 'p - n.xy * bend' : '')}(p, at, n, see, ${bend})` : `${rays.lands(false)}(p, at, n, see)`}, 1.0);`;
   return `  let dull: f32 = ${matteOf(c, rough)};
 ${c.has('bounce') ? '' : `  if (dull <= 0.02) { return ${none}; }\n`}${part === 'facing' ? `  return vec4f(n.xy, dull, ${far});` : `  if (${part === 'bounced' ? c.u('bounce') : part === 'glass' ? clear : rays.amount(metal)} <= 0.0) { return ${probe ? none : 'vec4f(0.0)'}; }
-${probe ? `  if (${ALONE}) { return ${none}; } // nothing is kept, so nothing asks
+${paths ? `  // So many paths for every time this picture is drawn: the number of that time is in the eye (lightPass).
+  let many: i32 = min(${PATH_RAYS}, max(i32(U.shadow), 16));
+  return ${sent('many', `${c.in('eye', 'vec2f(4.5, 0.5)')}.w`)};` : probe ? `  if (${ALONE}) { return ${none}; } // nothing is kept, so nothing asks
   let met: vec4f = ${sent('1', '7919.0')};
   return vec4f(met.rgb, 1.0 + dull + 2.0 * met.w);` : `  // Few rays when there is something to add them to, many for a picture that stands on its own.
   var many: i32 = 2;
@@ -547,25 +687,34 @@ const glassText = (c, rough, alone) => `    var kept: vec4f = vec4f(0.0, 0.0, 0.
 `;
 
 // The soft light from all around. With "bounce" the part of it that other shapes hide makes way for the light they throw.
-const skyText = (c) => (c.wired('softBounce') ? `  var sky: vec3f = ${lightOf(c, c.u('environment'))} * ${c.u('ambient')};
+// "occlusion": less of that light where the shapes of the world stand in its way: dark seams where shapes meet.
+const occluded = (c) => c.has('occlusion') && c.wired('world');
+const openText = (c) => (occluded(c) ? `  let unshut: f32 = 1.0 - clamp(${c.u('occlusion')} * ${raysOf(c, () => '').occlusion(c.u('occlusionReach'))}, 0.0, 1.0);
+` : '');
+const skyText = (c) => openText(c) + (c.wired('softBounce') ? `  var sky: vec3f = ${lightOf(c, c.u('environment'))} * ${c.u('ambient')};
   if (${c.u('bounce')} > 0.0) {
     let near: vec4f = ${keptOf(c, 'softBounce')}(p, at, n);
     if (near.w >= 0.0) { sky = sky * (1.0 - min(${c.u('bounce')}, 1.0) * clamp(near.w, 0.0, 1.0)) + near.rgb * ${c.u('bounce')}; }
   }
 ` : '');
-const skyOf = (c) => (c.wired('softBounce') ? 'sky' : `${lightOf(c, c.u('environment'))} * ${c.u('ambient')}`);
+const skyOf = (c) => (c.wired('softBounce') ? 'sky' : `${lightOf(c, c.u('environment'))} * ${c.u('ambient')}`) + (occluded(c) ? ' * unshut' : '');
 
 // The same "over" and "body" with a mirror in it: what the ray meets, or the colour of what is all around.
 // With "matte" the kept light of lightmemory.js, where that is of this very surface.
 // metal: kernel text for how much of a metal it is, or null when nothing here is.
-const mirrorText = (c, rays, gloss, rough, metal) => `  let mirror: f32 = ${rays.amount(metal)};
+// What the paths of a Render add to the place a ray met (lightSum, by way of the hidden input "more" or "moreGlass"),
+// as kernel text to put behind its colour. far: how far the surface is that asks, so only the one that sent the ray gets it.
+const moreOf = (c, input, far) => (c.wired(input) ? ` + ${c.fn(input + 'Of', 'vec3f', () => `  let more: vec4f = ${c.in(input)};
+  if (more.w < 0.0 || abs(more.w - far) > 0.002 * far + 0.01) { return vec3f(0.0); }
+  return more.rgb;`, ', far: f32')}(p, ${far})` : '');
+const mirrorText = (c, rays, gloss, rough, metal, far = 'lens.x - at.z') => `  let mirror: f32 = ${rays.amount(metal)};
   var around: vec3f = ${aroundOf(c, 'reflect(-see, n)')};
   if (mirror > 0.0) {
 ${c.wired('soft') ? `    var kept: vec4f = vec4f(0.0, 0.0, 0.0, -1.0);
     if (${matteOf(c, rough)} > 0.02) { kept = ${keptOf(c, 'soft')}(p, at, n); }
     if (kept.w >= 0.0) { around = kept.rgb; } else {
 ` : ''}    let met: vec4f = ${rays.mirror()};
-    if (met.w > 0.0) { around = met.rgb; }
+    if (met.w > 0.0) { around = met.rgb${moreOf(c, 'more', far)}; }
 ${c.wired('soft') ? '    }\n' : ''}  }
 ${metal ? metalText(`shine * ${gloss}`, 'min(rim + mirror, 1.0 + rim)', metal) : `  let over: vec3f = shine * ${gloss} + around * min(rim + mirror, 1.0 + rim);
 `}${skyText(c)}  let body: vec3f = alb * (lit * ${c.u('diffuse')} + ${skyOf(c)}) * (1.0 - mirror);
@@ -599,7 +748,9 @@ const smoothEdges = (c, front, one) => `  let lens: vec4f = ${LENS(c)};
   let apart: vec2f = select(0.0, 0.5, many > 1) * px;
   var sum: vec4f = vec4f(0.0);
   // (the light is named once here: a kernel under WebGL2 holds all of it for every time it is named, and takes as long to build)
-  for (var k: i32 = 0; k < many; k++) { sum = sum + ${one}(p + (vec2f(f32(k & 1), f32(k >> 1u)) - 0.5) * apart); }
+${c.level === 'low' ? `  // On the Web target two places across the pixel, not four: half the work on every edge (weblimits.js).
+  if (many > 1) { many = 2; }
+  for (var k: i32 = 0; k < many; k++) { sum = sum + ${one}(p + (vec2f(f32(k), f32(k)) - 0.5) * apart); }` : `  for (var k: i32 = 0; k < many; k++) { sum = sum + ${one}(p + (vec2f(f32(k & 1), f32(k >> 1u)) - 0.5) * apart); }`}
   return sum / f32(many);`;
 const smooth = (c, part) => part === 'out' && c.choice('edges') === 'smooth';
 
@@ -635,6 +786,8 @@ function shadeText(lampsOf, part) { return (c) => {
   else if (c.wired('depth')) t += `${slopeText(place)}  let n: vec3f = ${SLOPE};
 `;
   else t += '  let n: vec3f = vec3f(0.0, 0.0, 1.0);\n';
+  if (c.wired('reliefMap')) t = `${t.replace('  let n: vec3f', '  var n: vec3f')}  n = ${raised(c, '', c.fn('height', 'vec4f', () => `  return vec4f(${reliefOf(c)});`), c.fn('farAt', 'f32', () => `  let lens: vec4f = ${LENS(c)};\n  return ${depthAt('p')};`))}(p, n);
+`;
   const cover = c.wired('normal') ? 'nv.w' : c.wired('depth') ? `select(1.0, 0.0, ${c.in('depth')}.x >= ${FAR})` : '1.0';
   t += `  let src: vec4f = ${c.wired('source') ? c.in('source') : `vec4f(0.8, 0.8, 0.8, 1.0) * ${cover}`};
 ${c.wired('world') ? `  if (src.a <= 0.0) { return vec4f(0.0${part === 'out' ? '' : ', 0.0, 0.0, -1.0'}); } // no rays from nothing\n` : ''}  let see: vec3f = normalize(vec3f(at.xy * -lens.z, max(lens.x - at.z, 0.01 * lens.x)));
@@ -642,9 +795,9 @@ ${part === 'out' ? '  var lit: vec3f = vec3f(0.0);\n  var shine: vec3f = vec3f(0
   const rays = worldOf(c, lampsOf);
   if (part !== 'out') return t + chanceText(c, rays, part, roughOf(c), 'lens.x - at.z', { clear: clearOf(c), metal: c.has('metal') ? metalOf(c) : null, next: GONE, alone: true,
     bend: `${c.u('refraction')}${c.wired('thickness') ? ` * (1.0 - exp(-max(${c.in('thickness')}.x / U.cell, 0.0) / max(${reachOf(c)}, 0.0001)))` : ''}` });
-  t += lampText(c, lampsOf, () => roughOf(c), rays);
+  t += lampText(c, lampsOf, () => roughOf(c), rays, true);
   t += `  let alb: vec3f = ${lightOf(c, 'src.rgb / max(src.a, 0.0001)')};
-${rimText(c, () => `clamp(${clearOf(c)}, 0.0, 1.0)`, c.u('fresnel'))}${rays?.mirrors ? mirrorText(c, rays, c.u('gloss'), roughOf(c), c.has('metal') ? metalOf(c) : null) : plainText(c, c.u('gloss'), c.has('metal') ? metalOf(c) : null)}`;
+${rimText(c, () => `clamp(${clearOf(c)}, 0.0, 1.0)`, c.u('fresnel'))}${filmed(c, rays?.mirrors ? mirrorText(c, rays, c.u('gloss'), roughOf(c), c.has('metal') ? metalOf(c) : null) : plainText(c, c.u('gloss'), c.has('metal') ? metalOf(c) : null), c.has('film') ? filmOf(c) : null)}`;
   if (!c.wired('behind') && !rays) return `${t}  return ${onScreen(c, 'vec4f((body + over) * src.a, src.a)')};`;
   // With a thickness the surface is a body: it shows what is behind it, bent, and so covers the straight picture it is laid
   // over, also where "behind" is empty (the black of a Stripes is).
@@ -664,7 +817,7 @@ ${real(c) ? `    let way: f32 = ${rays.inside()}(p, at, n, see);
       tint = ${tintText};
     }
 ` : ''}${c.wired('softGlass') ? glassText(c, roughOf(c), true) : ''}    let met: vec4f = ${rays.through(real(c))}(p, at, n, see${real(c) ? ', way' : ''});
-    if (met.w > 0.0) { through = vec4f(met.rgb, 1.0); }
+    if (met.w > 0.0) { through = vec4f(met.rgb${moreOf(c, 'moreGlass', 'lens.x - at.z')}, 1.0); }
 ${c.wired('softGlass') ? '    }\n' : ''}  }
 ${c.wired('behind') ? '' : `  // With nothing behind it a surface is closed, like paint.
   clear = clear * through.a;
@@ -674,13 +827,22 @@ ${c.wired('softGlass') ? '  through = vec4f(through.rgb / max(through.a, 0.0001)
 // Several surfaces in one light (surfacerig.js says what the hidden inputs s0color ... s3thru are). From the front to
 // the back: every surface is lit and covers what lies behind it, and where it covers fully nothing more is worked out.
 // The first see-through one looks at all that lies behind it, drawn closed, at the place it bends the view to.
-const PIECES = ['color', 'depth', 'normal', 'thick', 'look', 'thru'];
+// Lines come in lit already (lineslight.js): what they give is laid in between as it is, and nothing else is asked of them.
+const litOf = (c, ks, list, then) => ks.filter((k) => list[k].has('lit')).map((k) => `    if (k == ${k}) { ${then} }\n`).join('');
+const PIECES = ['color', 'depth', 'normal', 'thick', 'look', 'thru', 'relief'];
+// The look of a surface whose shapes have a material of their own (the row "look" of a volume, as "vlook" of its Volume
+// Surface): gloss, rough, fresnel and clear as a look is, from that shape, or from this Shade where the shape has none.
+const shaped = (s) => s.has('vlook') && !s.has('look');
+const shapedLook = (c, s, k) => `${c.fn(`shaped${k}`, 'vec4f', () => `  let v: vec4f = ${s.get('vlook')};
+  let base: vec4f = ${lookOf(c)};
+  if (v.y <= 0.0) { return base; }
+  return vec4f(v.x, v.y, base.z, v.w);`)}(p)`;
 const GONE = '4000000000.0'; // further than nothing
 // part: the picture, or for a haze what is behind it ('rest') and how wide it blurs ('wide').
 function together(c, lampsOf, wired, part = 'out') {
   if (part === 'rest' || part === 'wide') { c.lib('lights'); c.lib('shading'); }
-  const ores = metallic(c);
-  c.lib(ores ? 'surfmetal' : 'surf');
+  const ores = metallic(c), films = filmy(c);
+  c.lib(films ? 'surffilm' : ores ? 'surfmetal' : 'surf');
   // Every surface: how to read its parts. What is wired into source, depth and normal is one more of them.
   const list = wired.map((k) => ({ has: (s) => c.wired(`s${k}${s}`), get: (s) => c.in(`s${k}${s}`) }));
   const port = { color: 'source', depth: 'depth', normal: 'normal', thick: 'thickness' };
@@ -692,6 +854,14 @@ function together(c, lampsOf, wired, part = 'out') {
   return vec3f((p - U.grid * 0.5) / max(lens.y * mix(1.0, lens.x / max(away, 0.01 * lens.x), lens.z), 0.0001), lens.x - away);`, ', far: f32');
   const far = list.map((s, k) => c.fn(`far${k}`, 'f32', () => (s.has('depth') ? `  return ${s.get('depth')}.x / U.cell;` : `  let lens: vec4f = ${LENS(c)};\n  return lens.x;`)));
   const surf = list.map((s, k) => c.fn(`surf${k}`, 'Surf', () => {
+    if (s.has('lit')) return `  var s: Surf;
+  s.far = far;
+  s.n = vec3f(0.0, 0.0, 1.0);
+  s.col = ${s.get('lit')};
+  s.look = vec4f(0.0);${ores ? '\n  s.metal = 0.0;' : ''}${films ? '\n  s.film = 0.0;' : ''}
+  s.bend = 0.0;
+  s.deep = -1.0;
+  return s;`;
     let t = '  var s: Surf;\n  s.far = far;\n  s.n = vec3f(0.0, 0.0, 1.0);\n', cover = '1.0';
     if (s.has('normal')) {
       t += `  let nv: vec4f = ${s.get('normal')};\n  if (nv.w > 0.001 && dot(nv.xyz, nv.xyz) > 0.000001) { s.n = normalize(nv.xyz); }\n`;
@@ -701,8 +871,12 @@ function together(c, lampsOf, wired, part = 'out') {
       t += `  let at: vec3f = ${c.fn('spot', 'vec3f')}(p, far);\n${slopeText(spot)}  s.n = ${SLOPE};\n`;
       cover = `select(1.0, 0.0, far * U.cell >= ${FAR})`;
     }
+    // Its own relief, or that of this Shade for a surface without a look of its own.
+    const height = s.has('relief') ? c.fn(`height${k}`, 'vec4f', () => `  return ${s.get('relief')};`)
+      : c.wired('reliefMap') && !s.has('look') ? c.fn('height', 'vec4f', () => `  return vec4f(${reliefOf(c)});`) : null;
+    if (height) t += `  s.n = ${raised(c, k, height, c.fn(`far${k}`, 'f32'))}(p, s.n);\n`;
     return t + `  s.col = ${s.has('color') ? s.get('color') : `vec4f(0.8, 0.8, 0.8, 1.0) * ${cover}`};
-  s.look = ${s.has('look') ? s.get('look') : lookOf(c)};${ores ? `\n  s.metal = ${s.has('metal') ? `${s.get('metal')}.x` : metalOf(c)};` : ''}
+  s.look = ${s.has('look') ? s.get('look') : shaped(s) ? shapedLook(c, s, k) : lookOf(c)};${ores ? `\n  s.metal = ${s.has('metal') ? `${s.get('metal')}.x` : metalOf(c)};${shaped(s) ? `\n  let own: vec4f = ${s.get('vlook')};\n  if (own.y > 0.0) { s.metal = own.z; }` : ''}` : ''}${films ? `\n  s.film = ${s.has('film') ? `${s.get('film')}.x` : s.has('look') ? '0.0' : filmOf(c)};` : ''}
 ${s.has('thru') ? `  let th: vec4f = ${s.get('thru')};\n` : ''}  s.bend = ${s.has('thru') ? 'th.x' : c.u('refraction')};
   s.deep = ${s.has('thick') ? `max(${s.get('thick')}.x / U.cell, 0.0) / max(${s.has('thru') ? 'th.y' : reachOf(c)}, 0.0001)` : '-1.0'};
   // A thin rim hardly bends what is behind it.
@@ -712,7 +886,7 @@ ${s.has('thru') ? `  let th: vec4f = ${s.get('thru')};\n` : ''}  s.bend = ${s.ha
   // The nearest see-through surface of a place, as "which" (-1: none) and "at".
   const glassy = () => `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
   var at: f32 = ${GONE};
-${ks.map((k) => `  if (e${k} * U.cell < ${FAR} && e${k} < at && ${list[k].has('look') ? `${list[k].get('look')}.w` : `clamp(${clearOf(c)}, 0.0, 1.0)`} > 0.0) { which = ${k}; at = e${k}; }\n`).join('')}`;
+${ks.filter((k) => !list[k].has('lit')).map((k) => `  if (e${k} * U.cell < ${FAR} && e${k} < at && ${list[k].has('look') ? `${list[k].get('look')}.w` : shaped(list[k]) ? `${shapedLook(c, list[k], k)}.w` : `clamp(${clearOf(c)}, 0.0, 1.0)`} > 0.0) { which = ${k}; at = e${k}; }\n`).join('')}`;
   if (part === 'wide') return `${glassy()}  var wide: f32 = 0.0;
 ${ks.map((k) => `  // (beside its outline a surface is still a little thick: the blur goes on there, so it has no seam)
   if (which == ${k} || which < 0) {
@@ -721,12 +895,12 @@ ${list[k].has('thick') ? `    w = w * (1.0 - exp(-max(${list[k].get('thick')}.x 
   }
 `).join('')}  return vec4f(wide * U.cell / ${HAZE_MOST}.0);`;
   // The nearest surface, for the memory of light.
-  if (/^(facing|(glint|glass|bounced)(Probe|Met)?)$/.test(part)) return `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
+  if (/^(facing|sharp|pane|(glint|glass|bounced)(Probe|Met)?)$/.test(part)) return `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
   var away: f32 = ${GONE};
 ${ks.map((k) => `  if (e${k} * U.cell < ${FAR} && e${k} < away) { which = ${k}; away = e${k}; }\n`).join('')}  if (which < 0) { return vec4f(0.0, 0.0, 0.0, -1.0); }
   var s: Surf;
 ${ks.map((k) => `  if (which == ${k}) { s = ${c.fn(`surf${k}`, 'Surf')}(p, away); }\n`).join('')}  if (s.col.a <= 0.0) { return vec4f(0.0, 0.0, 0.0, -1.0); }
-  let lens: vec4f = ${LENS(c)};
+${litOf(c, ks, list, 'return vec4f(0.0, 0.0, 0.0, -1.0);').replace(/k ==/g, 'which ==')}  let lens: vec4f = ${LENS(c)};
   let at: vec3f = ${c.fn('spot', 'vec3f')}(p, away);
   let n: vec3f = s.n;
   let see: vec3f = normalize(vec3f(at.xy * -lens.z, max(lens.x - at.z, 0.01 * lens.x)));
@@ -741,8 +915,8 @@ ${ks.map((k) => `  if (which != ${k}) { let e: f32 = ${c.fn(`far${k}`, 'f32')}(p
 ${ks.slice(1).map((k) => `    if (d${k} < d) { k = ${k}; d = d${k}; }\n`).join('')}    if (d >= ${GONE} || left < 0.0001) { break; }
     var s: Surf;
 ${ks.map((k) => `    if (k == ${k}) { s = ${c.fn(`surf${k}`, 'Surf')}(p, d); d${k} = ${GONE}; }\n`).join('')}    if (s.col.a <= 0.0) { continue; }
-`;
-  if (part === 'out' && rays) return rounds(c, { rays, list, ks, ores, deepens });
+${litOf(c, ks, list, 'acc = acc + s.col * left; left = left * (1.0 - clamp(s.col.a, 0.0, 1.0)); continue;')}`;
+  if (part === 'out' && rays) return rounds(c, { rays, list, ks, ores, films, deepens });
   // One surface in the light. through: what is seen through it, clear: how much of that.
   const LIT = () => c.fn('lit', 'vec4f', () => `  let lens: vec4f = ${LENS(c)};
   let at: vec3f = ${c.fn('spot', 'vec3f')}(p, s.far);
@@ -750,8 +924,8 @@ ${ks.map((k) => `    if (k == ${k}) { s = ${c.fn(`surf${k}`, 'Surf')}(p, d); d${
   let see: vec3f = normalize(vec3f(at.xy * -lens.z, max(lens.x - at.z, 0.01 * lens.x)));
   var lit: vec3f = vec3f(0.0);
   var shine: vec3f = vec3f(0.0);
-${lampText(c, lampsOf, () => 's.look.y', rays)}  let alb: vec3f = ${lightOf(c, 's.col.rgb / max(s.col.a, 0.0001)')};
-${rimText(c, () => 'clear', 's.look.z')}${rays?.mirrors ? mirrorText(c, rays, 's.look.x', 's.look.y', ores ? 's.metal' : null) : plainText(c, 's.look.x', ores ? 's.metal' : null)}  if (clear <= 0.0) { return vec4f((body + over) * s.col.a, s.col.a); }
+${lampText(c, lampsOf, () => 's.look.y', rays, true)}  let alb: vec3f = ${lightOf(c, 's.col.rgb / max(s.col.a, 0.0001)')};
+${rimText(c, () => 'clear', 's.look.z')}${filmed(c, rays?.mirrors ? mirrorText(c, rays, 's.look.x', 's.look.y', ores ? 's.metal' : null, 's.far') : plainText(c, 's.look.x', ores ? 's.metal' : null), films ? 's.film' : null)}  if (clear <= 0.0) { return vec4f((body + over) * s.col.a, s.col.a); }
   var tint: vec3f = alb;
 ${real(c) ? `${passText(rays?.mirrors, ores)}  var cover: f32 = 1.0 - clear * (1.0 - through.a) * gets;
 ${rays ? `  if (deep >= 0.0) { tint = ${tintText}; }
@@ -810,7 +984,7 @@ ${c.wired('softGlass') ? '    }\n' : ''}` : ''}${c.wired('behind') ? '' : `     
 // loop: every costly part stands in the kernel once. The sums are the ones of "lit", "under" and "look", in the same
 // order, so the picture is the same to the bit. (A number of rounds the compiler does not know keeps it from writing a
 // loop out: "many" is 16 at least, so min(n, many) is n.)
-function rounds(c, { rays, list, ks, ores, deepens }) {
+function rounds(c, { rays, list, ks, ores, films, deepens }) {
   const many = list.length, R = rays.rounds, metal = ores ? 's.metal' : null;
   const far = (k) => c.fn(`far${k}`, 'f32');
   // Is there a round for what lies under the clear surface, at the place it bends the view to?
@@ -893,11 +1067,11 @@ ${rays.mirrors ? '      if (m == 2) { end = end1; way2 = w1; }\n' : ''}      at2
     }
     let got: Lit = ${R.lamps()}(p, at2, n2, see2, rough2);
     if (m == 0) { lit = got.lit; shine = got.shine; } else {
-      let shown: vec4f = ${R.shown('end', 'at2', 'n2', 'see2', 'got')};
+${c.wired('fogAir') ? `      let seen: vec4f = ${R.shown('end', 'at2', 'n2', 'see2', 'got')};\n` : ''}      let shown: vec4f = ${c.wired('fogAir') ? `vec4f(${inAir(c, 'seen.rgb', 'length(at2 - at)')}, seen.w)` : R.shown('end', 'at2', 'n2', 'see2', 'got')};
       ${rays.mirrors ? 'if (m == 1) { met0 = shown; } else { met1 = shown; }' : 'met0 = shown;'}
     }
   }
-  if (open) {
+${c.wired('moreGlass') ? `  if (met0.w > 0.0) { met0 = vec4f(met0.rgb${moreOf(c, 'moreGlass', 's.far')}, met0.w); }\n` : ''}${rays.mirrors && c.wired('more') ? `  if (met1.w > 0.0) { met1 = vec4f(met1.rgb${moreOf(c, 'more', 's.far')}, met1.w); }\n` : ''}  if (open) {
     if (ask0) {
       // What another surface shows nearer than what the ray met stays.
       var next: f32 = ${GONE};
@@ -909,14 +1083,14 @@ ${c.wired('behind') ? '' : `    // With nothing behind it a surface is closed, l
 `}  }
   let alb: vec3f = ${lightOf(c, 's.col.rgb / max(s.col.a, 0.0001)')};
 ${rimText(c, () => 'clear', 's.look.z')}`;
-    if (rays.mirrors) b += `  var around: vec3f = ${aroundOf(c, 'reflect(-see, n)')};
+    if (rays.mirrors) b += filmed(c, `  var around: vec3f = ${aroundOf(c, 'reflect(-see, n)')};
   if (mirror > 0.0) {
     ${soft ? 'if (held.w >= 0.0) { around = held.rgb; } else ' : ''}if (met1.w > 0.0) { around = met1.rgb; }
   }
 ${metal ? metalText('shine * s.look.x', 'min(rim + mirror, 1.0 + rim)', metal) : `  let over: vec3f = shine * s.look.x + around * min(rim + mirror, 1.0 + rim);
 `}${skyText(c)}  let body: vec3f = alb * (lit * ${c.u('diffuse')} + ${skyOf(c)}) * (1.0 - mirror);
-`;
-    else b += plainText(c, 's.look.x', metal);
+`, films ? 's.film' : null);
+    else b += filmed(c, plainText(c, 's.look.x', metal), films ? 's.film' : null);
     return b + `  if (clear <= 0.0) { return vec4f((body + over) * s.col.a, s.col.a); }
   var tint: vec3f = alb;
 ${real(c) ? `${passText(rays.mirrors, ores)}  var cover: f32 = 1.0 - clear * (1.0 - through.a) * gets;
@@ -939,7 +1113,7 @@ ${ks.map((k) => `    if (k == ${k}) { s = ${c.fn(`surf${k}`, 'Surf')}(${at}, d);
   var glass: bool = false;
   for (var i: i32 = 0; i < ${upTo(many)}; i++) {
 ${pick}    if (d >= ${GONE} || left < 0.0001) { break; }
-${take('p')}    let open: bool = !glass && s.look.w > 0.0;
+${take('p')}${litOf(c, ks, list, 'acc = acc + s.col * left; left = left * (1.0 - clamp(s.col.a, 0.0, 1.0)); continue;')}    let open: bool = !glass && s.look.w > 0.0;
     if (open) { glass = true; }
     acc = acc + ${turn}(p, s, k, open) * left;
     left = left * (1.0 - clamp(s.col.a, 0.0, 1.0));
@@ -979,7 +1153,7 @@ ${take('here')}    if (stage == 0) {
       } else { left = left * (1.0 - clamp(s.col.a, 0.0, 1.0)); }
       continue;
     }
-    let open: bool = stage == 2 && !glass && s.look.w > 0.0;
+${litOf(c, ks, list, 'acc = acc + s.col * left; left = left * (1.0 - clamp(s.col.a, 0.0, 1.0)); continue;')}    let open: bool = stage == 2 && !glass && s.look.w > 0.0;
     if (open) { glass = true; }
     acc = acc + ${turn}(here, s, k, open, under) * left;
     left = left * (1.0 - clamp(s.col.a, 0.0, 1.0));

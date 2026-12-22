@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Block Begin, a simulate node · bbops live library</title>
+<meta name="description" content="The start of a block. It gives what its Block End held one step ago, so the nodes between the two work on their own result, step after step: feedback.">
+<link rel="canonical" href="https://bbops.live/library/blockbegin.html">
+<link rel="alternate" type="text/markdown" href="blockbegin.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Block Begin, a simulate node">
+<meta property="og:description" content="The start of a block. It gives what its Block End held one step ago, so the nodes between the two work on their own result, step after step: feedback.">
+<meta property="og:url" content="https://bbops.live/library/blockbegin.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-feedback.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Simulate node</p>
+<h1>Block Begin</h1>
+<p class="lead">The start of a block. It gives what its Block End held one step ago, so the nodes between the two work on their own result, step after step: feedback. On the very first step it gives <code>init</code>. Without a Block End it only passes <code>init</code> on.</p>
+<p><a class="button" href="/studio/?open=blockbegin">Open in the studio</a></p>
+<p class="note">This is the Begin of a pair. Its End must be named on it: <code>"block": "&lt;id of the End&gt;"</code> beside its type, or it forgets everything at every step.</p>
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>init</b> <small>any</small><span>what the block starts from; nothing wired is empty</span></li></ul></div>
+<div><h3>Out</h3><ul><li><i class="w w-any" title="any wire"></i><b>out</b> <small>any</small></li></ul></div>
+</div>
+
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/feedback"><a href="example-feedback.html" title="Feedback in a block: a square that repeats itself into a tunnel"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-feedback.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Feedback</b><small>A square that repeats itself into a tunnel</small></a></li><li class="tile" style="--c:#08090B" data-id="example/coralblocks"><a href="example-coralblocks.html" title="Coral from blocks: the same growth, built open"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-coralblocks.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Coral from blocks</b><small>The same growth, built open</small></a></li><li class="tile" style="--c:#08090B" data-id="example/drift"><a href="example-drift.html" title="Drift: a letter that is carried off on a flow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-drift.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Drift</b><small>A letter that is carried off on a flow</small></a></li><li class="tile" style="--c:#08090B" data-id="example/reaction"><a href="example-reaction.html" title="Reaction: two substances that grow shells inside shells"><span class="pic"><i></i><img src="pics/example-reaction.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Reaction</b><small>Two substances that grow shells inside shells</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sponge"><a href="example-sponge.html" title="Sponge: the same reaction from many specks"><span class="pic"><i></i><img src="pics/example-sponge.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sponge</b><small>The same reaction from many specks</small></a></li></ul>
+
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2780">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="blockbegin.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dither, a adjust node · bbops live library</title>
+<meta name="description" content="Gives a picture only a few values per channel and hides the steps with a pattern: from 2 levels (black and white, or the two colours of &quot;duotone&quot;) to 32.">
+<link rel="canonical" href="https://bbops.live/library/dither.html">
+<link rel="alternate" type="text/markdown" href="dither.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Dither, a adjust node">
+<meta property="og:description" content="Gives a picture only a few values per channel and hides the steps with a pattern: from 2 levels (black and white, or the two colours of &quot;duotone&quot;) to 32.">
+<meta property="og:url" content="https://bbops.live/library/dither.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Adjust node · <a href="topic-stylize.html">Stylize</a></p>
+<h1>Dither</h1>
+<p class="lead">Gives a picture only a few values per channel and hides the steps with a pattern: from 2 levels (black and white, or the two colours of <code>duotone</code>) to 32. <code>bayer</code> is the regular pattern of old screens and prints, <code>noise</code> is grain, <code>gradient</code> a grain without clumps. Make <code>size</code> larger and every dot becomes a pixel of the old screen.</p>
+<figure class="live" data-graph="graphs/dither.json">
+  <img src="pics/dither.webp" alt="A picture in two colours: a recipe with Dither" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20picture%20in%20two%20colours">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-picture-in-two-colours.html">A picture in two colours</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture to dither</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-method"><td><code>method</code></td><td><code>bayer 4</code></td><td><code>bayer 2</code> <code>bayer 4</code> <code>bayer 8</code> <code>noise</code> <code>gradient</code></td><td>the pattern of the thresholds. <code>bayer 2</code>, <code>bayer 4</code> and <code>bayer 8</code> are matrices 2, 4 and 8 pixels wide</td></tr>
+<tr id="p-levels"><td><code>levels</code></td><td>2</td><td>2 to 32</td><td>how many values a channel keeps: 2 is black or white per channel</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>1</td><td>1 to 40</td><td>the size of a dot, in pixels: larger gives chunky pixels</td></tr>
+<tr id="p-amount"><td><code>amount</code></td><td>1</td><td>0 to 1</td><td>how strong the pattern is: 0 is a plain posterize</td></tr>
+<tr id="p-palette"><td><code>palette</code></td><td><code>source</code></td><td><code>source</code> <code>duotone</code></td><td><code>source</code>: every channel keeps its own colour. <code>duotone</code>: the brightness is dithered between <code>dark</code> and <code>light</code></td></tr>
+<tr id="p-dark"><td><code>dark</code></td><td><span class="swatch" style="background:rgb(15,23,18)"></span></td><td></td><td>the colour for the dark dots</td></tr>
+<tr id="p-light"><td><code>light</code></td><td><span class="swatch" style="background:rgb(199,230,140)"></span></td><td></td><td>the colour for the light dots</td></tr>
+<tr id="p-animate"><td><code>animate</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td><code>on</code>: the grain changes with every picture</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture in two colours"><a href="recipe-a-picture-in-two-colours.html" title="A picture in two colours"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/recipe-a-picture-in-two-colours.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A picture in two colours</b><small>Two or a few levels per colour, and a pattern that hides the steps.</small></a></li></ul>
+<h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="blur.html">Blur</a> <a href="ascii.html">ASCII</a> <a href="halftone.html">Halftone</a> <a href="wetglass.html">Wet Glass</a> <a href="holo.html">Holo</a> <a href="timefield.html">Time Field</a> <a href="contourlines.html">Contour Lines</a> <a href="vectorblur.html">Vector Blur</a> <a href="glow.html">Glow</a> <a href="timevolume.html">Time Volume</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="dither.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

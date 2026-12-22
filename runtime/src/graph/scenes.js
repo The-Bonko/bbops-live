@@ -19,9 +19,9 @@
 // of transition, and which one runs is a number (way, turn). Without such a key they are what they always were.
 
 import { PORT } from './types.js';
-import { cutAt, ownCuts, trackOf, transitionOf } from './tracks.js';
+import { MATTE_WAYS, cutAt, foldAt, ownCuts, startOf, trackOf, transitionOf } from './tracks.js';
 import { driveOf, isMuted } from './modulate.js';
-import { weightsAt } from './blendspace.js';
+import { isLogged, mixOf, weightsAt } from './blendspace.js';
 import { COLUMNS } from './audio.js';
 
 export const SCENE_SLOTS = 8;
@@ -48,7 +48,18 @@ export function resolveScenes(graph) {
     const s = from && nodes[from.from[0]], src = from?.from[0];
     // A Blend Space: the Scenes mixes every scene with a weight (by: 'weights'). Where it is on its plane is known at
     // the step (its sliders, their keys) or, when something is wired into it or drives it, written down and read back.
-    if (s?.type === 'blendspace' && !s.bypass && from.from[1] === 'state') {
+    // With "method" on nearest one point wins at a time: then "state" is the number of that point, and the Scenes goes
+    // there with its own transition (a fade, a wipe or its "pattern"), as from any other number.
+    const nearest = (s?.type === 'blendlive' || s?.type === 'blendspace') && s.params?.method === 'nearest';
+    if (s?.type === 'blendlive' && !s.bypass && from.from[1] === 'state' && !nearest) {
+      out.wires = out.wires.filter((w) => w !== wire);
+      // (with live places the weights themselves are written down, whatever they come from)
+      const log = isLogged(wires, src) ? id + 'Space' : null;
+      if (log) { out.nodes[log] = { type: 'spaceweights', like: id }; out.wires.push({ from: [src, 'cells'], to: [log, 'cells'] }); }
+      out.nodes[id] = { ...nodes[id], params: { ...nodes[id].params, by: 'weights' }, spaceFrom: { node: src, log } };
+      continue;
+    }
+    if (s?.type === 'blendspace' && !s.bypass && from.from[1] === 'state' && !nearest) {
       out.wires = out.wires.filter((w) => w !== wire);
       const feeds = [into(src, 'pos'), into(src, PORT + 'x'), into(src, PORT + 'y')].filter(Boolean);
       let log = null;
@@ -68,7 +79,7 @@ export function resolveScenes(graph) {
       continue;
     }
     const directed = s?.type === 'director' && !s.bypass && from.from[1] === 'state';
-    const key = !s || s.bypass || into(src, PORT + 'value') && !directed ? null : s.type === 'pagein' && from.from[1] === 'out' || directed ? 'now' : s.type === 'value' || s.type === 'keys' && !into(src, 'time') ? 'value' : null;
+    const key = !s || s.bypass || into(src, PORT + 'value') && !directed ? null : ['pagein', 'midiin'].includes(s.type) && from.from[1] === 'out' || directed ? 'now' : s.type === 'menu' && ['scene', 'chosen', 'opened'].includes(from.from[1]) ? from.from[1] : s.type === 'value' || s.type === 'keys' && !into(src, 'time') ? 'value' : null;
     // A Director whose cues give a transition of their own: the kernels hold every kind, as with keys that do (cuts).
     const cuts = directed && /\bwith\s+(cut|fade|wipe)\b/i.test(String(s.params?.cues ?? ''));
     if (key) { out.nodes[id] = { ...nodes[id], ...(cuts ? { params: { ...nodes[id].params, cuts: 'each' } } : null), pickFrom: { node: src, key: `${src}_${key}`, range: wire.range || null, add: !!wire.add, ...(directed ? { director: true } : null) } }; continue; }
@@ -120,14 +131,18 @@ export function createScenes(kit, { backend, opt, setAt, pure, keysOf = () => nu
   // plane. null: not known yet (the first steps of a place that is read back).
   function weightsOf(s, step) {
     let x, y;
-    if (s.log) { const st = states[s.id], v = st.known.get(step - LATE); if (v === undefined || step - LATE < st.base) return null; [x, y] = v; }
+    if (s.log) { const st = states[s.id], v = st.known.get(step - LATE); if (v === undefined || step - LATE < st.base) return null; if (s.space.live) return share(s, v); [x, y] = v; }
     else { x = +opt[s.space.x]; y = +opt[s.space.y]; }
     return spread(s, x, y);
   }
   const fromSliders = (s) => spread(s, +opt[s.space.x], +opt[s.space.y]);
   function spread(s, x, y) {
-    const by = weightsAt(s.space.points, s.space.pieces, { x: Number.isFinite(x) ? x : 0.5, y: Number.isFinite(y) ? y : 0.5 }), w = Array(SCENE_SLOTS).fill(0);
-    by.forEach((v, j) => { const i = s.space.scene[j]; if (i < s.count) w[i] += v; });
+    const at = { x: Number.isFinite(x) ? x : 0.5, y: Number.isFinite(y) ? y : 0.5 };
+    return share(s, s.space.live ? mixOf({ ...s.space, soft: +opt[s.space.soft] }, at) : weightsAt(s.space.points, s.space.pieces, at));
+  }
+  function share(s, by) {
+    const w = Array(SCENE_SLOTS).fill(0);
+    by.forEach((v, j) => { const i = s.space.scene[j]; if (v && i < s.count) w[i] += v; });
     return w;
   }
   // The scenes with a weight come into view, each in a picture of its own (at most three); the others go.
@@ -164,6 +179,31 @@ export function createScenes(kit, { backend, opt, setAt, pure, keysOf = () => nu
       if (ran.has(x) && kit.memory[x]) { change.clear.push(...kit.memory[x]); change.fresh.push(x); }
     }
   }
+  // A clip of a montage whose key says where it starts in its own time ("start", see tracks.js): every film in that
+  // scene counts from there, from the step its key stands at (the first key from 0). The seconds of a film at a step
+  // (<film>_clip, core/films.js) follow from the keys alone, so a picture made by hand, a jump and a render agree. A
+  // film in a scene whose key says nothing follows the timeline, as before (NaN). During the transition out of a clip
+  // its film goes on: the last key of its scene up to that step counts.
+  const filmsOf = new Map();
+  function clipsAt(step) {
+    const n = {};
+    for (const s of kit.list) {
+      if (s.space || s.from || s.log) continue;
+      const track = keysOf(s.id + '_pick');
+      if (!track) continue;
+      if (!filmsOf.has(s.id)) filmsOf.set(s.id, Array.from({ length: s.count }, (_, i) => kit.closure(s.id, i).filter((x) => x.startsWith('f:')).map((x) => x.slice(2))));
+      const per = filmsOf.get(s.id), keys = Array.isArray(track) ? track : track.keys, f = Array.isArray(track) ? step : foldAt(keys, track.after, step);
+      per.forEach((list, i) => {
+        if (!list.length) return;
+        let j = keys.length - 1;
+        while (j >= 0 && !((j === 0 || keys[j].f <= f) && Math.round(keys[j].v) === i)) j--;
+        const t0 = j < 0 ? null : startOf(keys[j]), v = t0 === null ? NaN : t0 + Math.max(0, f - (j ? keys[j].f : 0)) * DT;
+        // _loud: the volume of the clip (a key may say "volume", 1 when it says nothing), times the volume of the Film In
+        for (const id of list) if (!(Number.isFinite(n[id + '_clip']))) { n[id + '_clip'] = v; n[id + '_loud'] = j < 0 || keys[j].volume === undefined ? 1 : Math.max(0, +keys[j].volume || 0); }
+      });
+    }
+    return n;
+  }
   function numbers(time) { // time: in steps, also in between two of them
     const n = {};
     for (const s of kit.list) {
@@ -174,7 +214,7 @@ export function createScenes(kit, { backend, opt, setAt, pure, keysOf = () => nu
         continue;
       }
       const cut = into(s, st.at), d = cut.seconds * 60;
-      if (s.each) { n[s.id + '_way'] = ['fade', 'wipe', 'pattern'].indexOf(cut.way); n[s.id + '_turn'] = cut.angle; }
+      if (s.each) { n[s.id + '_way'] = MATTE_WAYS.indexOf(cut.way); n[s.id + '_turn'] = cut.angle; }
       n[s.id + '_flip'] = st.flip; n[s.id + '_now'] = Math.max(st.cur, 0);
       n[s.id + '_mix'] = st.prev < 0 || !(d > 0) ? 1 : Math.min(1, Math.max(0, (time - st.at) / d));
       st.since.forEach((f, i) => { n[`${s.id}_in${i}`] = f === null ? NEVER : f * DT; });
@@ -255,6 +295,7 @@ export function createScenes(kit, { backend, opt, setAt, pure, keysOf = () => nu
       return [view = show(at, change)];
     },
     get view() { return view; },
+    clipsAt,
     // How many steps can be taken now: not more than there are readings for.
     ready(frame) {
       let n = Infinity;
@@ -269,7 +310,7 @@ export function createScenes(kit, { backend, opt, setAt, pure, keysOf = () => nu
         const p = backend.readLater(s.log).then((r) => {
           if (mine !== epoch) return;
           const st = states[s.id];
-          for (let c = 0; c < LOG; c++) { const step = r.data[c * 4 + 1] - 1; if (step > st.last) st.known.set(step, s.space ? [r.data[c * 4], r.data[c * 4 + 2]] : r.data[c * 4]); }
+          for (let c = 0; c < LOG; c++) { const step = r.data[c * 4 + 1] - 1; if (step > st.last) st.known.set(step, s.space?.live ? [1, 2].flatMap((row) => [...r.data.slice((row * LOG + c) * 4, (row * LOG + c) * 4 + 4)]) : s.space ? [r.data[c * 4], r.data[c * 4 + 2]] : r.data[c * 4]); }
           for (const k of st.known.keys()) st.last = Math.max(st.last, k);
           for (const k of st.known.keys()) if (k < st.last - LOG) st.known.delete(k);
         }).catch(() => {}).finally(() => pending.delete(p));
@@ -278,7 +319,9 @@ export function createScenes(kit, { backend, opt, setAt, pure, keysOf = () => nu
     },
     settle: () => Promise.all([...pending]),
     // A number that decides about the scenes changed while the clock stands still.
-    touch(key) { if (kit.list.some((s) => [s.id + '_pick', s.id + '_duration', s.from?.key, s.space?.x, s.space?.y].includes(key))) stale = true; },
+    touch(key) { if (kit.list.some((s) => [s.id + '_pick', s.id + '_duration', s.from?.key, s.space?.x, s.space?.y, s.space?.soft].includes(key))) stale = true; },
+    // The points of a Blend Space moved, with their triangles.
+    move(node, space) { for (const s of kit.list) if (s.space?.node === node && s.space.live) { Object.assign(s.space, space); stale = true; } },
     reset() { epoch++; clean(); },
     ran: (id) => ran.has(id),
     // To the graph that takes the place of this one, and from the one before it.

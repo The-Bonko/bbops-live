@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holo, a filter node · bbops live library</title>
+<meta name="description" content="Makes a picture a hologram. &quot;projection&quot; is the light of a projector in the air: one tint, running lines, the colours a little apart, a glowing edge,…">
+<link rel="canonical" href="https://bbops.live/library/holo.html">
+<link rel="alternate" type="text/markdown" href="holo.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Holo, a filter node">
+<meta property="og:description" content="Makes a picture a hologram. &quot;projection&quot; is the light of a projector in the air: one tint, running lines, the colours a little apart, a glowing edge,…">
+<meta property="og:url" content="https://bbops.live/library/holo.html">
+<meta property="og:image" content="https://bbops.live/library/pics/holo.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Filter node · <a href="topic-stylize.html">Stylize</a></p>
+<h1>Holo</h1>
+<p class="lead">Makes a picture a hologram. <code>projection</code> is the light of a projector in the air: one tint, running lines, the colours a little apart, a glowing edge, flicker and a band that slips now and then; what is dark lets the ground through. <code>foil</code> is the rainbow of a foil card: bands of colour that move as it tilts, and glitter that lights up at some angles. Wire the x and y of a Pointer into <code>tiltx</code> and <code>tilty</code> to tilt it by hand.</p>
+<figure class="live" data-graph="graphs/holo.json">
+  <img src="pics/holo.webp" alt="What Holo makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=holo">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture that becomes a hologram: a Text, a logo, a film</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>for <code>foil</code>: a relief the rainbow follows, as if pressed into the foil: a Noise, a Text, a Height to Normal of a picture</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-look"><td><code>look</code></td><td><code>projection</code></td><td><code>projection</code> <code>foil</code></td><td><code>projection</code>: light in the air with lines and flicker. <code>foil</code>: the rainbow of a foil card</td></tr>
+<tr id="p-tint"><td><code>tint</code></td><td><span class="swatch" style="background:rgb(89,230,255)"></span></td><td></td><td>the colour of the light</td></tr>
+<tr id="p-amount"><td><code>amount</code></td><td>1</td><td>0 to 1</td><td>how much of the effect: 0 is the picture as it was</td></tr>
+<tr id="p-lines"><td><code>lines</code></td><td>4</td><td>0 to 40</td><td>how far apart the lines are, in pixels; 0 is none</td></tr>
+<tr id="p-run"><td><code>run</code></td><td>20</td><td>-400 to 400</td><td>how fast the lines run, in pixels per second</td></tr>
+<tr id="p-split"><td><code>split</code></td><td>3</td><td>0 to 40</td><td>how far red and blue lie apart, in pixels</td></tr>
+<tr id="p-edge"><td><code>edge</code></td><td>0.6</td><td>0 to 2</td><td>how much the edges of the picture glow</td></tr>
+<tr id="p-bands"><td><code>bands</code></td><td>3</td><td>0.2 to 20</td><td>how many rainbows lie across the canvas</td></tr>
+<tr id="p-glitter"><td><code>glitter</code></td><td>0.5</td><td>0 to 2</td><td>how much fine glitter lights up as it tilts</td></tr>
+<tr id="p-tiltx"><td><code>tiltx</code></td><td>0</td><td>-1 to 1</td><td>how far it is tilted to the side: wire the x of a Pointer into it, with a range from -1 to 1</td></tr>
+<tr id="p-tilty"><td><code>tilty</code></td><td>0</td><td>-1 to 1</td><td>how far it is tilted forward</td></tr>
+<tr id="p-sway"><td><code>sway</code></td><td>0.3</td><td>0 to 1</td><td>how much it tilts on its own, slowly</td></tr>
+</tbody></table>
+<h3>Glitch</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-flicker"><td><code>flicker</code></td><td>0.3</td><td>0 to 1</td><td>how much the light flickers</td></tr>
+<tr id="p-glitch"><td><code>glitch</code></td><td>0.3</td><td>0 to 1</td><td>how often a band of the picture slips sideways</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed, other flicker and glitches</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/hologram"><a href="example-hologram.html" title="A word in the air as a hologram"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-hologram.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hologram</b><small>A word in the air as a hologram</small></a></li><li class="tile" style="--c:#08090B" data-id="example/foilcard"><a href="example-foilcard.html" title="Foil letters that shine as the pointer moves over them"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-foilcard.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Foil</b><small>Foil letters that shine as the pointer moves over them</small></a></li></ul>
+<h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="dither.html">Dither</a> <a href="blur.html">Blur</a> <a href="ascii.html">ASCII</a> <a href="halftone.html">Halftone</a> <a href="wetglass.html">Wet Glass</a> <a href="timefield.html">Time Field</a> <a href="contourlines.html">Contour Lines</a> <a href="vectorblur.html">Vector Blur</a> <a href="glow.html">Glow</a> <a href="timevolume.html">Time Volume</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="holo.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

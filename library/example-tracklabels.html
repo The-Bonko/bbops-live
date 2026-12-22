@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracked Labels: a note on everything that moves · bbops live library</title>
+<meta name="description" content="Tracked Labels: a note on everything that moves: an example made in bbops live, with Point Pattern, Point Noise, Render Points, Colour.">
+<link rel="canonical" href="https://bbops.live/library/example-tracklabels.html">
+<link rel="alternate" type="text/markdown" href="example-tracklabels.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Tracked Labels: a note on everything that moves">
+<meta property="og:description" content="Tracked Labels: a note on everything that moves: an example made in bbops live, with Point Pattern, Point Noise, Render Points, Colour.">
+<meta property="og:url" content="https://bbops.live/library/example-tracklabels.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-tracklabels.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-particles.html">Particles</a>, <a href="topic-film-and-camera.html">Film and camera</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Tracked Labels: a note on everything that moves</h1>
+<p class="lead">A note on everything that moves. A demo of 8 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-tracklabels.json">
+  <img src="pics/example-tracklabels.webp" alt="Tracked Labels: a note on everything that moves" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Ftracklabels">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Blob Tracker</b> Set looks to bright or what moves: the labels find other things.</li><li><b>Tracked Labels</b> Say is what a label writes: {id} its number, {speed} how fast it goes.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 -21 2032 321" style="width:max(100%, 1260px)" role="img" aria-label="The graph: 9 nodes"><g class="wires"><path data-a="n1" data-b="n2" d="M212 100C256 100 256 100 300 100" stroke="#F0D24F"/><path data-a="n2" data-b="n3" d="M472 100C516 100 516 100 560 100" stroke="#F0D24F"/><path data-a="bg" data-b="bl" d="M732 260C776 260 776 180 820 180" stroke="#F08AD2"/><path data-a="n3" data-b="bl" d="M732 100C776 100 776 180 820 180" stroke="#F08AD2"/><path data-a="bl" data-b="n4" d="M992 180C1036 180 1036 100 1080 100" stroke="#9a929c"/><path data-a="n4" data-b="n5" d="M1252 100C1296 100 1296 260 1340 260" stroke="#F0D24F"/><path data-a="n4" data-b="n6" d="M1252 100C1426 100 1426 100 1600 100" stroke="#F08AD2"/><path data-a="n5" data-b="n6" d="M1512 260C1556 260 1556 100 1600 100" stroke="#F08AD2"/><path data-a="n6" data-b="n7" d="M1772 100C1816 100 1816 100 1860 100" stroke="#9a929c"/></g><a href="pattern.html"><g class="gn" data-id="n1" transform="translate(40 80)"><title>Point Pattern: Makes points in a pattern.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Pattern</text></g></a><a href="pointnoise.html"><g class="gn" data-id="n2" transform="translate(300 80)"><title>Point Noise: A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Noise</text></g></a><a href="renderpoints.html"><g class="gn" data-id="n3" transform="translate(560 80)"><title>Render Points: Draws points as a picture: every point a dot of its own size and colour.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Points</text></g></a><a href="colour.html"><g class="gn" data-id="bg" transform="translate(560 240)"><title>Colour: One colour, the same everywhere.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Colour</text></g></a><a href="blend.html"><g class="gn" data-id="bl" transform="translate(820 160)"><title>Blend: Lays b on top of a.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#D3A5C0"/><text x="14" y="25">Blend</text></g></a><a href="blobtracker.html"><g class="gn" data-id="n4" transform="translate(1080 80)"><title>Blob Tracker: Finds things in a picture and gives every one a point in its middle, with its own number and the size of its box: what…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Blob Tracker</text></g></a><a href="trackedlabels.html"><g class="gn" data-id="n5" transform="translate(1340 240)"><title>Tracked Labels: Puts a box with words around everything a tracker found.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Tracked Labels</text></g></a><a href="blend.html"><g class="gn" data-id="n6" transform="translate(1600 80)"><title>Blend: Lays b on top of a.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#D3A5C0"/><text x="14" y="25">Blend</text></g></a><g class="gn" data-id="n7" transform="translate(1860 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(1066 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Set looks to bright or what</text><text x="10" y="39">moves: the labels find other</text><text x="10" y="56">things.</text></g><g class="note" transform="translate(1326 159)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Say is what a label writes:</text><text x="10" y="39">{id} its number, {speed} how</text><text x="10" y="56">fast it goes.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="pattern.html">Point Pattern</a><span>Makes points in a pattern.</span></li><li><a href="pointnoise.html">Point Noise</a><span>A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another depth read something else.</span></li><li><a href="renderpoints.html">Render Points</a><span>Draws points as a picture: every point a dot of its own size and colour.</span></li><li><a href="colour.html">Colour</a><span>One colour, the same everywhere.</span></li><li><a href="blend.html">Blend</a> <small>× 2</small><span>Lays b on top of a.</span></li><li><a href="blobtracker.html">Blob Tracker</a><span>Finds things in a picture and gives every one a point in its middle, with its own number and the size of its box: what is bright, dark, of…</span></li><li><a href="trackedlabels.html">Tracked Labels</a><span>Puts a box with words around everything a tracker found.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-tracklabels.json">graphs/example-tracklabels.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-tracklabels.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

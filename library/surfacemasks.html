@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surface Masks, a light node · bbops live library</title>
+<meta name="description" content="Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.">
+<link rel="canonical" href="https://bbops.live/library/surfacemasks.html">
+<link rel="alternate" type="text/markdown" href="surfacemasks.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Surface Masks, a light node">
+<meta property="og:description" content="Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.">
+<meta property="og:url" content="https://bbops.live/library/surfacemasks.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-worn.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Light node · <a href="topic-3d.html">3D</a>, <a href="topic-light.html">Light</a></p>
+<h1>Surface Masks</h1>
+<p class="lead">Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust. Wire in the <code>surface</code> of a Volume Surface. Straight out of here a mask is very even: multiply it with a Noise that goes through a Map, and put a Levels behind it, so it breaks up as real wear does. Then wire it into <code>mask</code> of a Blend of two colours for <code>source</code> of a Surface, or into <code>roughMap</code> or <code>reliefMap</code>. It only works on volumes (Shape 3D, Extrude, Volume Combine, Volume Displace), not on points or a fluid.</p>
+<figure class="live" data-graph="graphs/surfacemasks.json">
+  <img src="pics/surfacemasks.webp" alt="What Surface Masks makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=surfacemasks">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-surface" title="surface wire"></i><b>surface</b> <small>surface</small><span>the <code>surface</code> of a Volume Surface, also through a Surface</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<h3>Edges</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-width"><td><code>width</code></td><td>12</td><td>0.5 to 300</td><td>how far an edge reaches onto the sides next to it, in pixels. Dents that are smaller than this do not count</td></tr>
+<tr id="p-edge"><td><code>edge</code><br><small>strength</small></td><td>1</td><td>0 to 20</td><td>at 1 a right angle is white. Higher also shows blunt and rounded edges</td></tr>
+</tbody></table>
+<h3>Cavities</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-reach"><td><code>reach</code></td><td>50</td><td>1 to 1000</td><td>how far around a place it looks for something that stands in the way, in pixels: low finds cracks, high whole corners</td></tr>
+<tr id="p-cavity"><td><code>cavity</code><br><small>strength</small></td><td>1.5</td><td>0 to 20</td><td>how quickly a hollow is white</td></tr>
+</tbody></table>
+<h3>Above</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-from"><td><code>from</code></td><td><code>above</code></td><td><code>above</code> <code>below</code> <code>left</code> <code>right</code> <code>front</code> <code>back</code></td><td>from which side it comes: <code>above</code> for dust and snow, <code>below</code> for damp, a side for rain or paint</td></tr>
+<tr id="p-slope"><td><code>slope</code></td><td>50</td><td>0 to 180</td><td>how steep the surface may be, in degrees: at 0 only what lies flat, at 90 up to upright walls</td></tr>
+<tr id="p-soft"><td><code>soft</code></td><td>20</td><td>0 to 90</td><td>how gradually it ends there, in degrees</td></tr>
+<tr id="p-attach"><td><code>attach</code></td><td><code>world</code></td><td><code>world</code> <code>object</code></td><td><code>world</code>: above is above, also when the shape turns over. <code>object</code>: it stays on the side it lies on, and turns with a Shape 3D or an Extrude</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/worn"><a href="example-worn.html" title="Masks: worn paint and dust on a gear"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-worn.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Worn</b><small>Worn paint and dust on a gear</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a> <a href="splatin.html">Splat In</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="surfacemasks.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

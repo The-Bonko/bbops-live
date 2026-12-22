@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smoke 3D, a volume node · bbops live library</title>
+<meta name="description" content="Smoke that moves in space: it wells up in the volume wired into &quot;source&quot; (a Shape 3D, letters from an Extrude, Points to Volume), rises, curls and fades.">
+<link rel="canonical" href="https://bbops.live/library/smoke3d.html">
+<link rel="alternate" type="text/markdown" href="smoke3d.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Smoke 3D, a volume node">
+<meta property="og:description" content="Smoke that moves in space: it wells up in the volume wired into &quot;source&quot; (a Shape 3D, letters from an Extrude, Points to Volume), rises, curls and fades.">
+<meta property="og:url" content="https://bbops.live/library/smoke3d.html">
+<meta property="og:image" content="https://bbops.live/library/pics/smoke3d.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-water-and-smoke.html">Water and smoke</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Smoke 3D</h1>
+<p class="lead">Smoke that moves in space: it wells up in the volume wired into <code>source</code> (a Shape 3D, letters from an Extrude, Points to Volume), rises, curls and fades. A source that moves takes the air along. Wire a Volume Render behind it, with the same box (the tab Box). Give <code>amount</code> keys to stop the smoke, and <code>speed</code> keys to freeze it while a Camera moves around it. It is worked out step by step, so its memory grows with <code>resolution</code>: 128 has eight times the cells of 64.</p>
+<figure class="live" data-graph="graphs/smoke3d.json">
+  <img src="pics/smoke3d.webp" alt="What Smoke 3D makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=smoke3d">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>source</b> <small>volume</small><span>where smoke comes from</span></li><li><i class="w w-volume" title="volume wire"></i><b>world</b> <small>volume</small><span>solid shapes the smoke flows around. One that moves pushes the smoke along. Make them at least two cells thick (see <code>resolution</code>), or smoke leaks through. Give the Volume Render the same in its <code>world</code> for the shadows</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-amount"><td><code>amount</code></td><td>9</td><td>0 to 100</td><td>how much smoke the source gives, per second. 0 stops it; the smoke that is there goes on</td></tr>
+<tr id="p-rise"><td><code>rise</code></td><td>1100</td><td>-6000 to 6000</td><td>how hard smoke rises; below 0 it sinks, like fog</td></tr>
+<tr id="p-curl"><td><code>curl</code></td><td>3</td><td>0 to 20</td><td>how much it curls: keeps the small whirls alive that the cells would wipe out</td></tr>
+<tr id="p-fade"><td><code>fade</code></td><td>5</td><td>0.1 to 600</td><td>seconds before it has faded</td></tr>
+<tr id="p-resolution"><td><code>resolution</code></td><td><code>64</code></td><td><code>32</code> <code>48</code> <code>64</code> <code>96</code> <code>128</code> <code>192</code> <code>256</code></td><td>how many cells the box has each way: more is sharper, and eight times the work for twice the number. Past 192 it is render only: the studio plays 192 on target Render, a render works it out in full (another size is another smoke, so the proxy differs)</td></tr>
+</tbody></table>
+<h3>Motion</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-push"><td><code>push</code></td><td>1</td><td>0 to 2</td><td>how much a source that moves takes the air along with it</td></tr>
+<tr id="p-eddies"><td><code>eddies</code></td><td>700</td><td>0 to 8000</td><td>how hard the air around the smoke is stirred; 0 is still air</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>12</td><td>1 to 200</td><td>how large those eddies are, in % of the canvas height</td></tr>
+<tr id="p-drag"><td><code>drag</code></td><td>0.2</td><td>0 to 10</td><td>how quickly the flow comes to rest</td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>1</td><td>0 to 2</td><td>how fast time goes for the smoke: 0 freezes it</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 1000</td><td>another number gives other eddies</td></tr>
+<tr id="p-layers"><td><code>layers</code></td><td><code>1</code></td><td><code>1</code> <code>2</code> <code>3</code></td><td>how many sizes of eddies on top of each other, each half as large and half as strong: more gives finer turbulence</td></tr>
+<tr id="p-pressure"><td><code>pressure</code></td><td><code>plain</code></td><td><code>plain</code> <code>two sizes</code></td><td>how the pressure is found, which is most of the work. <code>plain</code>: every round on the grid itself. <code>two sizes</code>: most rounds on a grid twice as coarse, which reaches further for an eighth of the work, and a few on the grid itself: several times faster, and what makes 192 and 256 cells run live</td></tr>
+<tr id="p-carry"><td><code>carry</code></td><td><code>soft</code></td><td><code>soft</code> <code>crisp</code></td><td>how the smoke is carried along the flow. <code>soft</code> smears whirls and fine shapes out within seconds; <code>crisp</code> looks back at what the carrying lost and puts it back, so whirls keep rolling and edges stay sharp (one more pass and one more grid)</td></tr>
+</tbody></table>
+<h3>Heat</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-heat"><td><code>heat</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>keeps how hot the smoke is, in a grid of its own: new smoke is hot, it cools as it goes, and hot smoke rises harder. A Volume Render makes hot smoke glow (its tab Glow)</td></tr>
+<tr id="p-warmth"><td><code>warmth</code></td><td>1</td><td>0 to 10</td><td>how hot the source is. 1 glows in the <code>glow colour</code> of a Volume Render, above 1 it goes towards white</td></tr>
+<tr id="p-cool"><td><code>cool</code></td><td>1.2</td><td>0.05 to 120</td><td>seconds before the heat is gone: short keeps the glow at the source, like a flame; long lets all the smoke glow</td></tr>
+<tr id="p-lift"><td><code>lift</code></td><td>1500</td><td>-6000 to 12000</td><td>how hard heat rises, on top of <code>rise</code>: a flame shoots up and the smoke it leaves slows down as it cools</td></tr>
+<tr id="p-tint"><td><code>tint</code><br><small>colour</small></td><td><code>plain</code></td><td><code>plain</code> <code>source</code></td><td><code>source</code>: the smoke takes the colour of the shape it comes from (the <code>color</code> of a Shape 3D), carries it along and mixes it where two smokes meet. A Volume Render shows it</td></tr>
+</tbody></table>
+<h3>Box</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>5 to 400</td><td>how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>100</td><td>5 to 400</td><td>how high the box is, in % of the canvas height</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height: half in front of the canvas and half behind it</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="wisp">Wisp</h3><p>a thin thread that curls, as from a candle</p><p class="small"><code>amount</code> 4 · <code>rise</code> 1500 · <code>curl</code> 5 · <code>fade</code> 3 · <code>eddies</code> 300 · <code>scale</code> 6 · <code>carry</code> <code>crisp</code> · <code>pressure</code> <code>two sizes</code> · also found as Wisp</p>
+<h3 id="billow">Billow</h3><p>large, slow masses that roll and stay</p><p class="small"><code>amount</code> 14 · <code>rise</code> 350 · <code>curl</code> 6 · <code>fade</code> 25 · <code>eddies</code> 500 · <code>scale</code> 30 · <code>drag</code> 0.1 · <code>layers</code> <code>2</code> · <code>carry</code> <code>crisp</code> · <code>pressure</code> <code>two sizes</code> · also found as Billow</p>
+<h3 id="steam">Steam</h3><p>rises fast and is gone soon</p><p class="small"><code>amount</code> 12 · <code>rise</code> 2600 · <code>curl</code> 4 · <code>fade</code> 1.6 · <code>eddies</code> 1400 · <code>scale</code> 9 · also found as Steam</p>
+<h3 id="fog">Fog</h3><p>heavy, sinks and stays</p><p class="small"><code>amount</code> 6 · <code>rise</code> -250 · <code>curl</code> 2 · <code>fade</code> 40 · <code>eddies</code> 250 · <code>scale</code> 35 · <code>drag</code> 0.6 · also found as Fog</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ember"><a href="example-ember.html" title="Volumes: a glowing ball inside a dark cloud"><span class="pic"><i></i><img src="pics/example-ember.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ember</b><small>A glowing ball inside a dark cloud</small></a></li><li class="tile" style="--c:#08090B" data-id="example/flame"><a href="example-flame.html" title="Volumes: a fire, and the smoke it leaves"><span class="pic"><i></i><img src="pics/example-flame.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Fire</b><small>A fire, and the smoke it leaves</small></a></li><li class="tile" style="--c:#08090B" data-id="example/housefire"><a href="example-housefire.html" title="Volumes: the fire in house colours"><span class="pic"><i></i><img src="pics/example-housefire.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>House fire</b><small>The fire in house colours</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a> <a href="smoke.html">Smoke 2D</a> <a href="wave.html">Wave 2D</a> <a href="wetpaint.html">Wet Paint</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="smoke3d.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

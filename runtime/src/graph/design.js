@@ -12,9 +12,10 @@
 
 import { pane } from '../core/pane.js';
 import { letterRows, measure } from './letters.js';
-import { anchorIn } from './layout.js';
+import { anchorIn, screen, within } from './layout.js';
 import { fillIn, holesOf } from './holes.js';
-import { STRETCH, familyOf, fontOf, onFont, setSize } from './textfit.js';
+import { createBar } from './menu.js';
+import { STRETCH, familyOf, fileOf, fontOf, onFont, setSize } from './textfit.js';
 
 const hex = (c) => '#' + c.map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('');
 
@@ -42,7 +43,7 @@ function style(el, p, inPlace = true, cut = false, area = null, view = [pane.w, 
   if (!el.isConnected) return; // (nothing to measure yet)
   if (!area) { setSize(el, p, ...view); return; }
   setSize(el, p, ...against(area, grow, view));
-  const r = el.getBoundingClientRect(), [x, y] = anchorIn(area, r.width, r.height, p.pin, p.x, p.y, { left: 0, center: -0.5, right: -1 }[p.align] ?? -0.5);
+  const r = pane.rect(el.getBoundingClientRect()), [x, y] = anchorIn(area, r.width, r.height, p.pin, p.x, p.y, { left: 0, center: -0.5, right: -1 }[p.align] ?? -0.5);
   Object.assign(el.style, { left: x + 'px', top: y + 'px' });
 }
 
@@ -54,7 +55,7 @@ function labels(t, view, words, say) {
   const { el, params: p, got } = t, s = el.style, a = t.area ? against(t.area, t.grow, view) : view, other = { left: 'right', right: 'left' };
   style(el, { ...p, text: el.textContent, fit: 'off' }, t.inPlace, !!t.grid);
   let size = p.size / 100 * a[1];
-  if (p.in) size = Math.min(p.max > 0 ? p.max : Infinity, Math.max(p.min > 0 ? p.min : 0, size));
+  if (p.in) size = within(size, p.min, p.max);
   Object.assign(s, { left: '0', top: '0', width: '100%', height: '100%', maxWidth: 'none', transform: 'none', fontSize: size + 'px', pointerEvents: 'none' });
   const kinds = [p.text, ...(p.foot && got.list[0]?.foot ? [p.foot] : [])], rows = got.list.slice(0, MOST_LABELS), n = rows.length * kinds.length;
   if (el.children.length !== n) words = true;
@@ -63,19 +64,21 @@ function labels(t, view, words, say) {
   rows.forEach((q, i) => kinds.forEach((text, k) => {
     const e = el.children[i * kinds.length + k], z = e.style;
     if (!q) { z.display = 'none'; return; }
-    const at = k ? q.foot : [q.x, q.y], way = k ? -1 : 1, align = k ? other[p.align] || p.align : p.align;
+    // Against the box of its point, when it has one: above it, below it, or in its top left corner.
+    const box = !k && p.side && p.side !== 'on the point' && q.width > 0 && q.height > 0 ? p.side : '';
+    const at = k ? q.foot : box ? [q.x - q.width / 2, q.y + q.height * (box === 'below its box' ? 0.5 : -0.5)] : [q.x, q.y], way = k ? -1 : 1, align = k ? other[p.align] || p.align : box ? 'left' : p.align;
     if (words) { const s = say(text, q, i); if (e.textContent !== s) e.textContent = s; }
     // Side by side on an axis, a name gets the room there is until the next one.
     const wide = k && !got.down && got.gap > 0 && !p.shiftX ? got.gap * 0.96 : p.width / 100 * a[0];
     Object.assign(z, { display: '', textAlign: align, maxWidth: wide + 'px', left: at[0] + p.shiftX * size * way + 'px', top: at[1] + p.shiftY * size * way + 'px',
-      transform: `translate(${{ left: '0', right: '-100%' }[align] || '-50%'}, ${p.shiftY * way > 0 && k ? '0' : p.shiftY * way < 0 && k ? '-100%' : '-50%'})` });
+      transform: `translate(${{ left: '0', right: '-100%' }[align] || '-50%'}, ${p.shiftY * way > 0 && k ? '0' : p.shiftY * way < 0 && k ? '-100%' : box ? (box === 'above its box' ? '-100%' : '0') : '-50%'})`, opacity: q.seen === undefined ? '' : String(q.seen) }); // (seen: a tracker that lost it lets it fade)
   }));
 }
 
 // How many pixels a text needs along an axis, for a block that hugs it (layout.js). el: an element on the page to measure on.
 export function hugOf(el, p, axis, across, canvas) {
   style(el, p, true, false, null, axis === 'x' ? [canvas[0], across] : [across, canvas[1]]);
-  const r = el.getBoundingClientRect();
+  const r = pane.rect(el.getBoundingClientRect());
   return Math.ceil((axis === 'x' ? r.width : r.height) - 0.05);
 }
 
@@ -83,7 +86,7 @@ export function hugOf(el, p, axis, across, canvas) {
 // every picture, and a line that breaks somewhere else on the way would jump. So the size and the lines are worked out
 // at both ends, once, and between them the letters go from the one size to the other; the lines change halfway.
 function between(t, view) {
-  const { el, glide: { a, b, k, grow } } = t, p = t.full || t.params, key = JSON.stringify([p, a, b, view, grow, t.fonts]);
+  const { el, glide: { a, b, k, grow } } = t, p = t.full || t.params, key = JSON.stringify([p, a, b, view, grow, t.fonts, screen.k]);
   if (t.endsFor !== key) {
     t.ends = [a, b].map((r, i) => { style(el, p, t.inPlace, !!t.grid, r, view, grow[i]); return { size: parseFloat(el.style.fontSize), wide: parseFloat(el.style.maxWidth), space: el.style.whiteSpace }; });
     t.endsFor = key;
@@ -91,7 +94,7 @@ function between(t, view) {
   const [from, to] = t.ends, end = k < 0.5 ? from : to, size = from.size + (to.size - from.size) * k, s = el.style;
   s.fontSize = size + 'px'; s.whiteSpace = end.space;
   s.maxWidth = Number.isFinite(end.wide) ? end.wide * size / end.size * 1.002 + 'px' : 'none'; // (a hair more, or a rounding breaks a line)
-  const r = el.getBoundingClientRect(), [x, y] = anchorIn(t.area, r.width, r.height, p.pin, p.x, p.y, { left: 0, center: -0.5, right: -1 }[p.align] ?? -0.5);
+  const r = pane.rect(el.getBoundingClientRect()), [x, y] = anchorIn(t.area, r.width, r.height, p.pin, p.x, p.y, { left: 0, center: -0.5, right: -1 }[p.align] ?? -0.5);
   s.left = x + 'px'; s.top = y + 'px';
 }
 
@@ -100,7 +103,8 @@ function between(t, view) {
 // channel: its place in the text mask, or null when nothing reads its shape.
 // grid: where its letters go as points (letters.js), or null. typed: a Render Type draws them (type.js).
 const LONGEST = 500; // letters people can type into a Text
-export function createDesign(texts) {
+// menus: the Menus, [{ id, items, params }] (menu.js): elements in the same layer.
+export function createDesign(texts, menus = []) {
   const layer = document.createElement('div');
   layer.className = 'bbops-live-design';
   Object.assign(layer.style, { position: pane.position(), inset: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '0' });
@@ -112,7 +116,10 @@ export function createDesign(texts) {
     layer.append(el);
     return { ...t, params: { ...t.params }, el, wired: {} };
   });
-  pane.host().append(layer);
+  pane.lay(layer); pane.host().append(layer);
+  const bars = menus.map((m) => ({ ...m, params: { ...m.params }, ...createBar_(m) }));
+  function createBar_(m) { const bar = createBar(m, layer); return { bar, area: null, places: null, placesFor: '' }; }
+  const setBar = (m) => { m.bar.dress(m.params, { area: m.area, view: view(), places: m.places, grow: m.grow }); };
   let ruler = null, said = 0;
   const lengths = new Map(); // what texts measured, for blocks that hug them
   let version = 0, setFor = '', fontsIn = 0, own = null;
@@ -171,15 +178,27 @@ export function createDesign(texts) {
     if (words || !t.full) t.full = { ...t.params, text: textOf(t) }; else t.full = { ...t.params, text: t.full.text };
     style(t.el, t.full, t.inPlace, !!t.grid, t.area, view(), t.grow); if (t.glide && t.area) { t.fonts = fontsIn; between(t, view()); }
   };
-  const dress = () => { setFor = `${view().join(' ')} ${fontsIn}`; for (const t of items) put(t); };
+  const dress = () => { setFor = `${view().join(' ')} ${screen.k} ${fontsIn}`; for (const t of items) put(t); for (const m of bars) setBar(m); };
   dress();
   // A font that arrives later sets the text again: one of a Text, or one the page was still loading.
   let wake = () => {};
   const arrived = () => { fontsIn++; said++; version++; wake(); }, stop = onFont(arrived);
   document.fonts.addEventListener('loadingdone', arrived);
 
+  const of = (key) => items.find((x) => key.startsWith(x.id + '_') && key.slice(x.id.length + 1) in x.params) || bars.find((x) => key.startsWith(x.id + '_') && key.slice(x.id.length + 1) in x.params);
   return {
     items,
+    // The Menus (menu.js): one of them, for createMenus. places(known): where their points are, when that changed.
+    bar(id) { const m = bars.find((x) => x.id === id); return { params: m.params, rects: m.bar.rects, boxes: m.bar.boxes, placed: !!m.places && m.places.length >= m.items.length, heard: m.bar.heard, paint: (s) => m.bar.paint(m.params, s) }; },
+    get bars() { return bars.length; },
+    places(known) {
+      for (const m of bars) {
+        const got = known(m.id, 'places'), v = got?.v ?? '';
+        if (v === m.placesFor) continue;
+        m.placesFor = v; m.places = got ? got.list.filter(Boolean) : null; setBar(m);
+      }
+    },
+    drawBars(ctx, k, letters) { for (const m of bars) m.bar.draw(ctx, k, m.params, letters); },
     onChange(f) { wake = f; },
     onType(f) { typed = f; },
     // A canvas of another size than the window: that of a comp in a block, or in a format of its own (instances.js).
@@ -188,11 +207,13 @@ export function createDesign(texts) {
       own = [w, h]; Object.assign(layer.style, { right: 'auto', bottom: 'auto', width: w + 'px', height: h + 'px' });
     },
     // Resolves when the fonts of the Texts are there, or could not be read.
-    loaded: () => Promise.all(items.map((t) => fontOf(t.params.file)?.ready)),
-    problems: () => items.map((t) => [t.id, fontOf(t.params.file)?.wrong]).filter(([, w]) => w),
-    has: (key) => items.some((t) => key.startsWith(t.id + '_') && key.slice(t.id.length + 1) in t.params),
-    get(key) { const t = items.find((x) => key.startsWith(x.id + '_') && key.slice(x.id.length + 1) in x.params); return t?.params[key.slice(t.id.length + 1)]; },
+    loaded: () => Promise.all([...items, ...bars].map((t) => fontOf(fileOf(t.params))?.ready)),
+    problems: () => [...items, ...bars].map((t) => [t.id, fontOf(fileOf(t.params))?.wrong]).filter(([, w]) => w).concat(bars.flatMap((m) => m.wrong.map((w) => [m.id, w + '.']))),
+    has: (key) => !!of(key),
+    get(key) { const t = of(key); return t?.params[key.slice(t.id.length + 1)]; },
     set(key, value) {
+      const m = of(key);
+      if (m?.bar) { const k = key.slice(m.id.length + 1); m.params[k] = typeof m.params[k] === 'number' ? +value : value; setBar(m); said++; return; }
       for (const t of items) {
         const k = key.slice(t.id.length + 1);
         if (!key.startsWith(t.id + '_') || !(k in t.params)) continue;
@@ -203,6 +224,7 @@ export function createDesign(texts) {
     },
     // The block of a Layout a Text stands in (layout.js), and where it comes from and goes to when it is on its way.
     place(id, area, glide = null, grow = null) {
+      for (const m of bars) if (m.id === id && (String(m.area) !== String(area) || (grow || null) !== (m.grow || null))) { m.area = area; m.grow = grow; setBar(m); }
       for (const t of items) if (t.id === id && (String(t.area) !== String(area) || !glide !== !t.glide || (grow || null) !== (t.grow || null))) {
         t.area = area; t.glide = glide; t.grow = grow || null; version++;
         if (glide && !many(t) && t.full) { t.fonts = fontsIn; between(t, view()); } else put(t);
@@ -240,10 +262,10 @@ export function createDesign(texts) {
     // block that hugs them. Measured on an element of its own, once for every text and size. said: changes with what they say.
     said: () => said,
     hug(ids, axis, across, canvas) {
-      const mine = items.filter((t) => ids.includes(t.id));
-      if (!mine.length) return null;
-      return Math.max(...mine.map((t) => {
-        const p = t.full || t.params, key = JSON.stringify([p, axis, across, canvas, fontsIn]);
+      const mine = items.filter((t) => ids.includes(t.id)), nav = bars.filter((m) => ids.includes(m.id));
+      if (!mine.length && !nav.length) return null;
+      return Math.max(...nav.map((m) => { m.bar.dress(m.params, { area: axis === 'x' ? [0, 0, canvas[0], across] : [0, 0, across, canvas[1]], view: view(), places: null }); const n = m.bar.needs(axis); setBar(m); return n; }), ...mine.map((t) => {
+        const p = t.full || t.params, key = JSON.stringify([p, axis, across, canvas, fontsIn, screen.k]);
         if (!lengths.has(key)) {
           if (!ruler) { ruler = document.createElement('div'); ruler.style.visibility = 'hidden'; ruler.setAttribute('aria-hidden', 'true'); layer.append(ruler); }
           if (lengths.size > 200) lengths.clear();
@@ -263,7 +285,8 @@ export function createDesign(texts) {
     },
     // Changes whenever the letters would land somewhere else in the mask.
     signature() {
-      if (setFor !== `${view().join(' ')} ${fontsIn}`) dress(); // another format, or a font that came in
+      pane.lay(layer, ...view());
+      if (setFor !== `${view().join(' ')} ${screen.k} ${fontsIn}`) dress(); // another format, or a font that came in
       let s = '#' + version;
       for (const { el } of items) { const r = pane.rect(el.getBoundingClientRect()); s += '|' + r.left.toFixed(1) + ',' + r.top.toFixed(1) + ',' + r.width.toFixed(1) + ',' + r.height.toFixed(1); }
       return s;

@@ -83,8 +83,9 @@ export function resolveDirectors(graph) {
       while (from && nodes[from.from[0]]?.type === 'null' && !nodes[from.from[0]].bypass) from = into(from.from[0], 'source');
       const s = from && nodes[from.from[0]], src = from?.from[0];
       const key = !s || s.bypass || into(src, PORT + 'value') ? null
-        : s.type === 'pagein' && from.from[1] === 'out' ? 'now'
+        : ['pagein', 'midiin'].includes(s.type) && from.from[1] === 'out' ? 'now'
         : s.type === 'director' && from.from[1] === 'state' ? 'now'
+        : s.type === 'menu' && ['scene', 'chosen', 'opened'].includes(from.from[1]) ? from.from[1]
         : s.type === 'value' || s.type === 'keys' && !into(src, 'time') ? 'value' : null;
       if (key) { inputs[name] = { key: `${src}_${key}`, node: src }; continue; }
       const log = `${id}Cue${name}`;

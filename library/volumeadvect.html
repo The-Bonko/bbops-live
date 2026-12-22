@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume Advect, a volume node · bbops live library</title>
+<meta name="description" content="Moves a volume along a speed: a little at a time, 1/60 s of it. Made for a block that keeps a volume (Block Begin and Block End): there it moves on at every…">
+<link rel="canonical" href="https://bbops.live/library/volumeadvect.html">
+<link rel="alternate" type="text/markdown" href="volumeadvect.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Volume Advect, a volume node">
+<meta property="og:description" content="Moves a volume along a speed: a little at a time, 1/60 s of it. Made for a block that keeps a volume (Block Begin and Block End): there it moves on at every…">
+<meta property="og:url" content="https://bbops.live/library/volumeadvect.html">
+<meta property="og:image" content="https://bbops.live/library/pics/volumeadvect.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-3d.html">3D</a></p>
+<h1>Volume Advect</h1>
+<p class="lead">Moves a volume along a speed: a little at a time, 1/60 s of it. Made for a block that keeps a volume (Block Begin and Block End): there it moves on at every step, so a shape sinks, drifts off or follows a field, and smoke is carried along. <code>x</code>, <code>y</code> and <code>z</code> are one speed everywhere; <code>velocity</code> is a speed that differs per place: a Vector picture (a Noise <code>flow</code>) pushes sideways on the canvas, a volume gives its own speed (the smoke of a Smoke 3D). Outside a block it only shifts the volume a hair. Put a Cache before a picture in <code>velocity</code>: the block asks it at every cell.</p>
+<figure class="live" data-graph="graphs/volumeadvect.json">
+  <img src="pics/volumeadvect.webp" alt="What Volume Advect makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=volumeadvect">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the volume that is moved</span></li><li><i class="w w-vector" title="vector wire"></i><b>velocity</b> <small>vector</small><span>a speed that differs per place: a Vector picture (x and y on the canvas), or a volume with a speed of its own</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>0</td><td>-400 to 400</td><td>how fast it goes to the right, in % of the canvas height a second</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>0</td><td>-400 to 400</td><td>how fast it goes down, in % of the canvas height a second (below 0: up)</td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>how fast it comes towards you, in % of the canvas height a second</td></tr>
+<tr id="p-strength"><td><code>strength</code></td><td>10</td><td>-1000 to 1000</td><td>how much of <code>velocity</code> counts: for a Vector picture 1 in the picture is this many % of the canvas height a second; for a volume 1 is its own speed</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/drift"><a href="example-drift.html" title="Drift: a letter that is carried off on a flow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-drift.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Drift</b><small>A letter that is carried off on a flow</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="volumeadvect.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

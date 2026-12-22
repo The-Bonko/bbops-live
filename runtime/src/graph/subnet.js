@@ -47,9 +47,10 @@
 //
 // The display flag of a graph (graph.view) is a path: 'n5/n3'.
 
-import { PORT } from './types.js';
+import { PORT, portable } from './types.js';
 import { channelName, channelParams, channelsOf, conductorIn, conductorInside, TEMPO, tempoOf } from './conductor.js';
 import { named } from './delay.js';
+import { codeParams } from './codesliders.js';
 import { MADE } from './recipes.js';
 import { WRAP, knobParams, refsOf, shownComp } from './project.js';
 import { driveId, everyOf, hasDrives, inBeats, isMuted, modulateInside, withDrives } from './modulate.js';
@@ -98,7 +99,7 @@ export function compParams(node, library) {
     const p = refParam(comp.graph, r, library), t = p && target(WRAP + SEP, comp.graph, r.node, r.param, library);
     if (!p || !t) continue;
     const { ref, fixed, tab, ...rest } = p;
-    out['v_' + r.name] = { ...rest, label: r.name, help: p.help || `"${r.name}" of ${comp.name}, for this node alone`, wire: false, outside: ref, key: t.key };
+    out['v_' + r.name] = { ...rest, label: r.name, help: p.help || `"${r.name}" of ${comp.name}, for this node alone`, ...(portable(p) ? null : { wire: false }), outside: ref, key: t.key };
   }
   return out;
 }
@@ -120,6 +121,7 @@ function bareDef(node, library) {
   if (node.type === 'subout') {
     return { ...d, in: (node.ports || []).map((p) => ({ name: p.name, help: p.help || '', type: 'any', label: '' })), out: [], outs: {}, params: {} };
   }
+  if (node.type === 'volumecode') return { ...d, params: { ...d.params, ...codeParams(node, d.params) } }; // its sliders have the names its code gives them
   if (node.type === 'comp') { const more = compParams(node, library); return Object.keys(more).length ? { ...d, params: { ...d.params, ...more } } : d; } // the knobs of the comp it shows
   if (node.type === 'conductor') { // its channels: sliders and outputs
     const names = channelsOf(node).map((c) => c.name);

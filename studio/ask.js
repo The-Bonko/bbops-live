@@ -11,7 +11,7 @@
 //   ask.follow()         the selection may have changed; ask.leave(): another list is shown
 //   ask.pictures()       there are new pictures
 
-import { checkChain, readAnswer, libraryText, usesSel, SEL } from '../runtime/src/graph/chain.js';
+import { checkChain, readAnswer, libraryText, nodeDetails, relevantTypes, usesSel, SEL } from '../runtime/src/graph/chain.js';
 import { answers } from './recipes.js';
 import { FRAMES } from './thumbs.js';
 
@@ -19,7 +19,7 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 const button = (textContent, className, title, onclick) => el('button', { type: 'button', className, title, textContent, onclick });
 const FEW = 3;
 
-export function createAsk({ editor, library, thumbs, examples, undo, redraw, url = new URL('../ask', import.meta.url).href }) {
+export function createAsk({ editor, library, thumbs, examples, undo, redraw, ground = () => null, url = new URL('../ask', import.meta.url).href }) {
   let server = null, looked = false; // what the server says: { ready, why }
   let asked = '', local = [], many = FEW, on = null, seenKey = '', placed = null, root = null;
   const kept = new Map(); // answer -> its title in My nodes
@@ -37,7 +37,8 @@ export function createAsk({ editor, library, thumbs, examples, undo, redraw, url
   function whole(a) {
     const nodes = { ...a.chain.nodes };
     if (usesSel(a.chain)) nodes[SEL] = JSON.parse(JSON.stringify(a.node));
-    return { format: 2, nodes, wires: a.chain.wires };
+    // on the ground of the project, as it will stand there (a Text in ink is not seen on the black of a bare canvas)
+    return { format: 2, ...(ground() ? { ground: ground() } : null), nodes, wires: a.chain.wires };
   }
   function find() {
     const s = subject(), lib = library();
@@ -74,8 +75,10 @@ export function createAsk({ editor, library, thumbs, examples, undo, redraw, url
     const mine = ++run, lib = library(), s = more ? talk.subject : subject(), was = more ? talk : null;
     talk = { question, subject: s, turns: was?.turns || [], answers: was?.answers || [], busy: true, error: '', missing: '', cost: was ? was.cost : 0 };
     redraw();
-    const send = async (text) => {
-      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ library: libraryText(lib), sees: s?.seen || null, turns: talk.turns, question: text }) });
+    // The list says every node in a line; the full entry (start values, ranges, help) goes along for the nodes the question is about.
+    const withDetails = (text, extra = []) => { const d = nodeDetails(lib, [...relevantTypes(lib, question), ...(s?.seen?.type ? [s.seen.type] : []), ...extra]); return d ? `${text}\n\nDetails of the nodes that matter most here:\n\n${d}` : text; };
+    const send = async (text, extra = []) => {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ library: libraryText(lib), sees: s?.seen || null, turns: talk.turns, question: withDetails(text, extra) }) });
       const got = await r.json().catch(() => ({ error: 'The server gave no answer.' }));
       if (mine !== run) return null;
       if (!r.ok || got.error) throw new Error(got.error || 'The server gave no answer.');
@@ -93,7 +96,8 @@ export function createAsk({ editor, library, thumbs, examples, undo, redraw, url
       let list = read(got);
       const wrong = list.filter((x) => x.errors.length);
       if (wrong.length) {
-        got = await send(`The studio checked your answer and found this:\n${wrong.map((x) => `"${x.a.chain.title}": ${x.errors.slice(0, 8).join('; ')}`).join('\n')}\nGive all answers again, corrected.`);
+        const used = wrong.flatMap((x) => Object.values(x.a.chain.nodes || {}).map((n) => n.type));
+        got = await send(`The studio checked your answer and found this:\n${wrong.map((x) => `"${x.a.chain.title}": ${x.errors.slice(0, 8).join('; ')}`).join('\n')}\nGive all answers again, corrected.`, used);
         if (!got) return;
         list = read(got);
       }

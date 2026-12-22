@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIDI In, a input node · bbops live library</title>
+<meta name="description" content="One knob, fader, button or key of a MIDI device, from 0 to 1. The browser asks for the MIDI devices the first time a graph with this node runs (Chrome, Edge…">
+<link rel="canonical" href="https://bbops.live/library/midiin.html">
+<link rel="alternate" type="text/markdown" href="midiin.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="MIDI In, a input node">
+<meta property="og:description" content="One knob, fader, button or key of a MIDI device, from 0 to 1. The browser asks for the MIDI devices the first time a graph with this node runs (Chrome, Edge…">
+<meta property="og:url" content="https://bbops.live/library/midiin.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-interaction.html">Interaction</a></p>
+<h1>MIDI In</h1>
+<p class="lead">One knob, fader, button or key of a MIDI device, from 0 to 1. The browser asks for the MIDI devices the first time a graph with this node runs (Chrome, Edge and Opera can, Safari cannot). Switch <code>learn</code> on and move the knob you want: the node takes its number from it and switches learn off. <code>gate</code> is 1 while a key is held or a knob is above 0, <code>age</code> is the seconds since it last moved. Until something comes in it gives <code>value</code>, and a render never hears a device: it gives <code>value</code> too.</p>
+<p><a class="button" href="/studio/?open=midiin">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>out</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>gate</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-kind"><td><code>kind</code></td><td><code>cc</code></td><td><code>cc</code> <code>note</code> <code>bend</code> <code>touch</code> <code>poly</code></td><td>cc: a knob, fader or button. note: a key or pad (it gives how hard it is struck, 0 when it is let go). bend: the pitch wheel, from -1 to 1. touch: the pressure on the keys after they are down (aftertouch). poly: the same for one key, and control says which</td></tr>
+<tr id="p-control"><td><code>control</code></td><td>1</td><td>0 to 127</td><td>which knob or key: its number from 0 to 127</td></tr>
+<tr id="p-channel"><td><code>channel</code></td><td>0</td><td>0 to 16</td><td>0 hears every channel, 1 to 16 only that one</td></tr>
+<tr id="p-learn"><td><code>learn</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>on: the next knob or key you move on a device sets kind, control and channel</td></tr>
+<tr id="p-value"><td><code>value</code></td><td>0</td><td>-1 to 1</td><td>what it gives until the device says something, and in a render</td></tr>
+</tbody></table>
+
+
+<h2>More for Interaction</h2><p class="near"><a href="envelope.html">Envelope</a> <a href="opticalflow.html">Optical Flow</a> <a href="curvehit.html">Curve Hit</a> <a href="screento3d.html">Screen to 3D</a> <a href="pointgrab.html">Point Grab</a> <a href="follow.html">Follow</a> <a href="toggle.html">Toggle</a> <a href="counter.html">Counter</a> <a href="hold.html">Hold</a> <a href="brush.html">Brush</a> <a href="elastic.html">Elastic</a> <a href="pointer.html">Pointer</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1205">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="midiin.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

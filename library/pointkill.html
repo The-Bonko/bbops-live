@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Kill, a points node · bbops live library</title>
+<meta name="description" content="Ends the life of points, between Points Begin and Points End. &quot;on&quot; says which: where a mask is bright, points that are too fast or too slow, points outside…">
+<link rel="canonical" href="https://bbops.live/library/pointkill.html">
+<link rel="alternate" type="text/markdown" href="pointkill.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Kill, a points node">
+<meta property="og:description" content="Ends the life of points, between Points Begin and Points End. &quot;on&quot; says which: where a mask is bright, points that are too fast or too slow, points outside…">
+<meta property="og:url" content="https://bbops.live/library/pointkill.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointkill.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a></p>
+<h1>Point Kill</h1>
+<p class="lead">Ends the life of points, between Points Begin and Points End. <code>on</code> says which: where a mask is bright, points that are too fast or too slow, points outside the canvas, a chance for every point, or points older than an age. <code>rate</code> is the share of them that dies per second (1 is at once) and <code>shrink</code> lets a point shrink away first. <code>after</code> says what comes then: <code>born again</code> at the source, or <code>gone</code> for good, so a picture is eaten away. On anything but <code>mask</code> the input says which points may die.</p>
+<figure class="live" data-graph="graphs/pointkill.json">
+  <img src="pics/pointkill.webp" alt="What Point Kill makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointkill">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points of which some die</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>for <code>mask</code>: where points die. For the others: which points may die (1 yes, 0 never)</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-on"><td><code>on</code></td><td><code>mask</code></td><td><code>mask</code> <code>speed</code> <code>outside</code> <code>chance</code> <code>age</code></td><td>which points die: where the mask is bright, by their speed, outside the canvas, every point by chance, or by their age</td></tr>
+<tr id="p-side"><td><code>side</code></td><td><code>too fast</code></td><td><code>too fast</code> <code>too slow</code></td><td>for <code>speed</code>: which side of <code>pace</code> dies</td></tr>
+<tr id="p-threshold"><td><code>threshold</code></td><td>0.5</td><td>0 to 1</td><td>for <code>mask</code>: points die where the mask is above this</td></tr>
+<tr id="p-pace"><td><code>pace</code></td><td>300</td><td>0 to 8000</td><td>for <code>speed</code>: the speed that counts, in pixels per second</td></tr>
+<tr id="p-margin"><td><code>margin</code></td><td>20</td><td>-2000 to 2000</td><td>for <code>outside</code>: how far outside the canvas, in pixels</td></tr>
+<tr id="p-older"><td><code>older</code></td><td>2</td><td>0 to 60</td><td>for <code>age</code>: points older than this many seconds</td></tr>
+<tr id="p-soft"><td><code>soft</code></td><td>0</td><td>0 to 1</td><td>how gradually it starts past the limit: 0 is a hard border, higher makes it rarer close to it</td></tr>
+<tr id="p-rate"><td><code>rate</code></td><td>0.9</td><td>0 to 1</td><td>the share of those points that dies per second: 0.5 is half of them, 1 is all of them at once</td></tr>
+</tbody></table>
+<h3>Death</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-young"><td><code>young</code></td><td>0</td><td>0 to 60</td><td>a point younger than this many seconds never dies here</td></tr>
+<tr id="p-shrink"><td><code>shrink</code></td><td>0.3</td><td>0 to 10</td><td>seconds in which a point shrinks away before it is dead</td></tr>
+<tr id="p-after"><td><code>after</code></td><td><code>born again</code></td><td><code>born again</code> <code>gone</code></td><td>what happens then: the point is born again at the source, or it is gone for good</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed, other chances</td></tr>
+</tbody></table>
+<h3>Weight</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-weight"><td><code>weight</code></td><td>1</td><td>0 to 1</td><td>how much this node counts: 1 is fully, 0 is off; with a mask the two are multiplied</td></tr>
+<tr id="p-maskat"><td><code>maskat</code></td><td><code>place</code></td><td><code>place</code> <code>home</code> <code>its number</code> <code>the rest of its number</code></td><td>where a point reads the mask: where it is now, or at its home (where it was made or born), so a point that was let go stays let go wherever it flies. <code>its number</code> needs no mask: a number of the point itself says how much it counts, such as the <code>t</code> of a Stagger inside the block, so points are let go one after another; <code>the rest of its number</code> is 1 minus that, for the node that holds the others</td></tr>
+<tr id="p-maskname"><td><code>maskname</code></td><td><code>t</code></td><td></td><td>for <code>its number</code>: the name of the number, as a Stagger or a Point Attribute writes it</td></tr>
+</tbody></table>
+
+
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L3928">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointkill.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

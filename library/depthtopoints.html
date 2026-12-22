@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depth to Points, a points node · bbops live library</title>
+<meta name="description" content="Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera.">
+<link rel="canonical" href="https://bbops.live/library/depthtopoints.html">
+<link rel="alternate" type="text/markdown" href="depthtopoints.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Depth to Points, a points node">
+<meta property="og:description" content="Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera.">
+<meta property="og:url" content="https://bbops.live/library/depthtopoints.html">
+<meta property="og:image" content="https://bbops.live/library/pics/depthtopoints.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-3d.html">3D</a>, <a href="topic-film-and-camera.html">Film and camera</a></p>
+<h1>Depth to Points</h1>
+<p class="lead">Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera. Wire the picture into <code>source</code> for its colours. The points face the way the surface does. With the depth of a Render Points the points land where those stood, whatever Camera it was seen through.</p>
+<figure class="live" data-graph="graphs/depthtopoints.json">
+  <img src="pics/depthtopoints.webp" alt="What Depth to Points makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=depthtopoints">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small><span>a nearness (a Live Depth) or a depth in pixels (a Render Points); see <code>reads</code></span></li><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the colours of the points; a place that is empty gets no point. Nothing wired: white</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where points may come: none where it is below 0.5</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-count"><td><code>count</code></td><td>20000</td><td>1 to 65536</td><td>how many points at most, in even rows over the canvas</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>3</td><td>0.5 to 100</td><td>radius of a point, in pixels</td></tr>
+<tr id="p-reads"><td><code>reads</code></td><td><code>auto</code></td><td><code>auto</code> <code>nearness</code> <code>depth</code></td><td>what comes in: a nearness (0 is far, 1 is near: a Live Depth, or any picture as a height) or a depth in pixels (a Render Points, a Fluid Surface). <code>auto</code> goes by what the wire says it is</td></tr>
+<tr id="p-near"><td><code>near</code></td><td>0.7</td><td>0.05 to 4</td><td>how far away a nearness of 1 is: 1 is in the canvas, 0.5 is halfway between you and the canvas</td></tr>
+<tr id="p-far"><td><code>far</code></td><td>1.6</td><td>0.1 to 20</td><td>how far away a nearness of 0 is: 1 is in the canvas, 2 is as far behind it as you are in front</td></tr>
+<tr id="p-spread"><td><code>spread</code></td><td><code>straight</code></td><td><code>straight</code> <code>as a lens</code></td><td><code>straight</code> puts every point right behind its place in the picture, a relief. <code>as a lens</code> spreads what is far, as it was in front of the camera that took the picture: through a Camera that looks straight ahead you then see the picture itself. The depth of a Render Points through a Camera always goes back to where it was</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/cloud"><a href="example-cloud.html" title="Live Depth: the picture of your camera as points in space"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-cloud.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Depth cloud</b><small>The picture of your camera as points in space</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="depthtopoints.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

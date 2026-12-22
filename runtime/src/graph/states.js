@@ -52,7 +52,7 @@ export const stateable = (p, k) => !!p && k !== STATE && !p.choice && !p.ref && 
 // The parameters of a node that can, by its definition (see defOf). None when it has a parameter "state" of its own.
 export const canState = (d) => (!d || d.sink || (d.params[STATE] && !d.params[STATE].states) ? [] : Object.keys(d.params).filter((k) => stateable(d.params[k], k)));
 // The slider "state", as a parameter of the node.
-export const stateParam = (n, d) => ({ v: 0, min: 0, max: n.states.length - 1, states: true, ...(Object.values(d.params).some((p) => p.dom) ? { dom: true } : {}),
+export const stateParam = (n, d) => ({ v: 0, min: 0, max: n.states.length - 1, states: true, ...(Object.values(d.params).some((p) => p.dom) ? { dom: true, says: 'space' } : {}), // (a Text takes a Blend Space, and nothing else)
   help: 'where it is along its states: ' + n.states.map((s, i) => `${i} is ${s.name}`).join(', ') + '; in between it glides from one to the next' });
 
 // Can every point have its own place along the states? A node that only changes the points that come in.

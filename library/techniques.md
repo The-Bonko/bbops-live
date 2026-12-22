@@ -1,0 +1,66 @@
+# Techniques
+
+62 recipes that show how something is made: a few more nodes, each with its graph.
+
+- [Letters that drift apart](https://bbops.live/library/recipe-letters-that-drift-apart.md): Every letter is a point, and a stream in space carries it away.
+- [Letters one after another](https://bbops.live/library/recipe-letters-one-after-another.md): The Stagger gives every letter its own moment; the Point Style says where it comes from.
+- [Delay per letter on the mouse](https://bbops.live/library/recipe-delay-per-letter-on-the-mouse.md): The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so…
+- [Spin, then grow](https://bbops.live/library/recipe-spin-then-grow.md): The Stagger gives every letter its own time, with a character of its own ("vary").
+- [Ripple from the click](https://bbops.live/library/recipe-ripple-from-the-click.md): A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first,…
+- [Every third line the other way](https://bbops.live/library/recipe-every-third-line-the-other-way.md): The Point Attribute gives every third line -1 and the others 1, under the name "dir".
+- [Text that wobbles](https://bbops.live/library/recipe-text-that-wobbles.md): The flow of a Noise pushes the picture of the text aside.
+- [Text that glows](https://bbops.live/library/recipe-text-that-glows.md): The letters are lime on a deep blue (Mix, by the shape of the text), and only what is brighter than "threshold" of the…
+- [Text made of dust](https://bbops.live/library/recipe-text-made-of-dust.md): Points lie on the letters, and a noise makes them restless.
+- [Solid letters in 3D](https://bbops.live/library/recipe-solid-letters-in-3d.md): The Extrude gives the letters a thickness, a Camera looks at them from the side and a lamp lights them.
+- [Marble](https://bbops.live/library/recipe-marble.md): A Noise is pushed aside by its own flow, so veins appear.
+- [Cracks that grow where you click](https://bbops.live/library/recipe-cracks-that-grow-where-you-click.md): A click starts the Envelope, and that is the "progress" of the Cracks.
+- [Something that follows the mouse](https://bbops.live/library/recipe-something-that-follows-the-mouse.md): The place of the Pointer is the place of the Shape, and a Glow lies around it.
+- [A trail behind the mouse](https://bbops.live/library/recipe-a-trail-behind-the-mouse.md): A dot at the Pointer, and a Trail that remembers where it was.
+- [Moves to the music](https://bbops.live/library/recipe-moves-to-the-music.md): The bass the microphone hears makes the Shape grow.
+- [A picture in dots](https://bbops.live/library/recipe-a-picture-in-dots.md): Ink dots lie where the photo is light, and the Contrast leaves its grey ground out.
+- [Outlines](https://bbops.live/library/recipe-outlines.md): Only the edges of a shape or a text, with a little glow.
+- [Words along a shape that you pull](https://bbops.live/library/recipe-words-along-a-shape-that-you-pull.md): Every line of the Text goes round a shape of its own.
+- [A flock of points](https://bbops.live/library/recipe-a-flock-of-points.md): Points on a ball in space, carried along by a stream.
+- [Kaleidoscope](https://bbops.live/library/recipe-kaleidoscope.md): A moving Noise, mirrored, cut into four flat colours by a Ramp.
+- [Recursive grid](https://bbops.live/library/recipe-recursive-grid.md): A Tile Pattern that is cut in two again and again, more often where a slow Noise is bright.
+- [Tiles that turn over](https://bbops.live/library/recipe-tiles-that-turn-over.md): A picture lies on the tiles of a Tile Pattern.
+- [Blocks in the light](https://bbops.live/library/recipe-blocks-in-the-light.md): Thick tiles that each tip their own way.
+- [A mosaic](https://bbops.live/library/recipe-a-mosaic.md): Every cell of a Cellular Noise takes the colour the picture has in its middle.
+- [A floor that falls where you click](https://bbops.live/library/recipe-a-floor-that-falls-where-you-click.md): Every tile is a point in a Points block.
+- [Sand on a plate](https://bbops.live/library/recipe-sand-on-a-plate.md): Choose a sound file in the Audio In: every chord draws its own figure in the sand and every kick throws it up.
+- [Hair that swings](https://bbops.live/library/recipe-hair-that-swings.md): Every point of the ball is a lock of hair.
+- [Lines that flow](https://bbops.live/library/recipe-lines-that-flow.md): Out of every point of a ball a line goes along with a noise in space, and a Shade lights them as threads.
+- [A poster you can pull off](https://bbops.live/library/recipe-a-poster-you-can-pull-off.md): A poster of cloth on a wall.
+- [A landscape of points](https://bbops.live/library/recipe-a-landscape-of-points.md): A grid of points that a noise lifts, drawn as one closed surface in the light.
+- [A splat capture that turns into another](https://bbops.live/library/recipe-a-splat-capture-that-turns-into-another.md): Two Splat In: a wave of the Stagger takes every splat of the first to its row in the second, and the Render Points…
+- [Letters on cords](https://bbops.live/library/recipe-letters-on-cords.md): Every letter hangs on a cord and swings in the wind.
+- [Paint with the mouse](https://bbops.live/library/recipe-paint-with-the-mouse.md): A Brush with nothing wired in follows the mouse or a finger.
+- [Paint with your hand in front of the camera](https://bbops.live/library/recipe-paint-with-your-hand-in-front-of-the-camera.md): The fingertips of a Hand Tracker are the brushes of a Living Paint.
+- [Ice that grows over a logo](https://bbops.live/library/recipe-ice-that-grows-over-a-logo.md): Growth starts in the letters and goes out from there.
+- [Shapes that open one after another](https://bbops.live/library/recipe-shapes-that-open-one-after-another.md): One Shape on every point.
+- [Shapes that answer the mouse](https://bbops.live/library/recipe-shapes-that-answer-the-mouse.md): A Falloff on the pointer drives a Point Style: the copies near it get small and turn.
+- [Trails of light](https://bbops.live/library/recipe-trails-of-light.md): Every point of a Points block draws the way it has come.
+- [Beads in the light](https://bbops.live/library/recipe-beads-in-the-light.md): Every point is a ball in the light, with a shadow.
+- [A picture that breaks into pieces](https://bbops.live/library/recipe-a-picture-that-breaks-into-pieces.md): Shards of a Cellular Noise blow away one after another and fly back.
+- [Glass that breaks and falls](https://bbops.live/library/recipe-glass-that-breaks-and-falls.md): A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.
+- [A blind that turns to another picture](https://bbops.live/library/recipe-a-blind-that-turns-to-another-picture.md): The stripes of a Line Pattern are cells: each slat tips over and shows the other picture on its back.
+- [A picture engraved in lines](https://bbops.live/library/recipe-a-picture-engraved-in-lines.md): The picture makes the waves of a Line Pattern thicker and thinner.
+- [Loops that turn, with light running through](https://bbops.live/library/recipe-loops-that-turn-with-light-running-through.md): Every tile of the Truchet turns a quarter at its own moment.
+- [Woven cloth](https://bbops.live/library/recipe-woven-cloth.md): Every strand has a number of its own for its colour, and "height" makes it round and lets it go under the next one.
+- [Worn edges](https://bbops.live/library/recipe-worn-edges.md): A Noise eats away at the "distance" of the tiles.
+- [Stains and dust](https://bbops.live/library/recipe-stains-and-dust.md): A large Noise gives the stains and a fine one the specks.
+- [Scratches](https://bbops.live/library/recipe-scratches.md): Two Line Patterns of thin waves.
+- [Gears that turn](https://bbops.live/library/recipe-gears-that-turn.md): Two Shapes with 18 and 12 teeth.
+- [A drop of liquid](https://bbops.live/library/recipe-a-drop-of-liquid.md): A ball of points becomes one calm drop with a skin of liquid.
+- [A button that reacts](https://bbops.live/library/recipe-a-button-that-reacts.md): The Button knows when the Pointer is on the Shape; the Follow turns that into a glide, and the glow comes up.
+- [Letters pushed by the mouse](https://bbops.live/library/recipe-letters-pushed-by-the-mouse.md): Every letter is a point, and the Effector moves it away from the Pointer.
+- [A grid that makes way for the mouse](https://bbops.live/library/recipe-a-grid-that-makes-way-for-the-mouse.md): A field of points that opens where the Pointer is, and closes again behind it.
+- [Smoke from the mouse](https://bbops.live/library/recipe-smoke-from-the-mouse.md): The place of the Pointer is where the smoke comes from.
+- [A text that visitors type](https://bbops.live/library/recipe-a-text-that-visitors-type.md): The Text has a name under "field", so it is a field, and "fit" makes whatever is typed fill the screen.
+- [The next text at every click](https://bbops.live/library/recipe-the-next-text-at-every-click.md): The Counter counts the clicks, and the Text says that row of the Table.
+- [A click that changes it](https://bbops.live/library/recipe-a-click-that-changes-it.md): A click turns the Toggle over, the Follow makes a glide of it, and the wire says from which size to which.
+- [Scroll turns it](https://bbops.live/library/recipe-scroll-turns-it.md): How far the page is scrolled, 0 to 1, becomes a turn.
+- [A key that lights it up](https://bbops.live/library/recipe-a-key-that-lights-it-up.md): As long as the space bar is down the glow comes up.
+- [Lines of a map](https://bbops.live/library/recipe-lines-of-a-map.md): Lines where a noise has a round value, every fifth one thicker.
+- [A wall of words](https://bbops.live/library/recipe-a-wall-of-words.md): Rows of words, each word a point, so each can get its own size and glow: here by chance.
+- [A wall of words that sways](https://bbops.live/library/recipe-a-wall-of-words-that-sways.md): The rows slide to and fro, the lower ones further than the upper ones, as rows at different depths.

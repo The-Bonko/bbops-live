@@ -5,7 +5,7 @@
 // writes the same parameters the sliders write (so undo, saving and the panel
 // all keep working). Places are parts of the canvas, so the handles stay right
 // at every canvas size. A node in a block of a Layout has "area" (that block, in pixels of the canvas): its handles
-// are then a part of the block. Kinds: layout (the borders between the blocks), box (Shape), ramp (Gradient), transform,
+// are then a part of the block. Kinds: layout (the borders between the blocks), box (Shape, Box), ramp (Gradient), transform,
 // image, comp (in a block), text, camera, crop, mirror, polar, light, sun, space. A Text node can also be typed into on the canvas itself.
 // A Camera in the mode "free" also flies with the arrow keys.
 //
@@ -25,9 +25,10 @@ const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 // patch), done(id): the drag is over, view(id): the camera a node in space is seen through ({ cam } its numbers or null,
 // { lost } a wire moves it, { flat } no depth at all), spots(): the other things in space, select(id) }.
 import { STRETCH, familyOf, onFont, setSize } from '../runtime/src/graph/textfit.js';
-import { anchorIn, dragEdge, middleIn, pinOf, readLayout, solveLayout, tallOf, within, writeLayout } from '../runtime/src/graph/layout.js';
+import { anchorIn, dragEdge, middleIn, pinOf, screen, within } from '../runtime/src/graph/layout.js';
 import { shownComp } from '../runtime/src/graph/project.js';
 import { PORT } from '../runtime/src/graph/types.js';
+import { readPlaces } from '../runtime/src/graph/pixeltrackers.js';
 import { alongLine, dot, eyeOf, onPlane, plus, turned } from './view3d.js';
 export function createGizmos(host, api) {
   const svg = sv('svg', { class: 'gizmo' });
@@ -52,16 +53,38 @@ export function createGizmos(host, api) {
   const held = (n, f) => (f.block && pinOf(val(n, 'pin'))) || [0, 0];
   const byHowMuch = (n, f, h) => (f.block ? within(h / f.k, val(n, 'min'), val(n, 'max')) * f.k / Math.max(h, 0.001) : 1);
   // The limits of the letters of a Text in a block, as pixels of the screen.
-  const limits = (n, f) => (f.block ? [['in', '1'], ['min', val(n, 'min') * f.k], ['max', val(n, 'max') * f.k]] : []);
+  const limits = (n, f) => (f.block ? [['in', '1'], ['min', val(n, 'min') * f.k / screen.k], ['max', val(n, 'max') * f.k / screen.k]] : []);
   const slid = (f, p, s) => ({ x: s.x + ((p[0] - s.p[0]) / f.w) * 100, y: s.y + ((p[1] - s.p[1]) / f.h) * 100 });
   const X = (f, pct) => f.l + (pct / 100) * f.w, Y = (f, pct) => f.t + (pct / 100) * f.h;
 
   // Each kind: build(n, f) gives { lines: [...], handles: [{ name, x, y, cursor }] } and
   // move(n, f, name, p, start, e) gives the parameters to write for a pointer at p.
+  let taken = null; // a point of a Point Tracker in the hand: { id, i, x, y } in % of the canvas
   const KINDS = {
+    // The points of a Point Tracker. While the picture moves they are not there (they would run behind it).
+    places: {
+      build(n, f) {
+        const t = api.tracker(n.id), list = readPlaces(val(n, 'places')), by = val(n, 'choose') === 'by hand', shapes = [], parts = [];
+        if (t.placing && by) parts.push(sv('rect', { x: f.l, y: f.t, width: f.w, height: f.h, class: 'sheet' }));
+        if (!by || !(t.still || t.placing)) return { shapes, parts, handles: [] };
+        const handles = list.flatMap((q, i) => {
+          const now = taken?.id === n.id && taken.i === i ? [taken.x / 100, taken.y / 100, 1] : t.now?.places?.length === list.length ? t.now.places[i] : [q.x / 100, q.y / 100, 1];
+          if (!now) return [];
+          const at = [f.l + now[0] * f.w, f.t + now[1] * f.h], word = sv('text', { x: at[0] + 10, y: at[1] - 8, class: 'gnote' }); word.textContent = `${i + 1}${now[2] < 0.5 ? ' lost' : ''}`;
+          parts.push(word);
+          return [{ name: 'p' + i, at, cursor: 'move', title: `Point ${i + 1}: drag it to its detail from this picture on, double-click to take it away` }];
+        });
+        return { shapes, parts, handles };
+      },
+      start: () => ({}),
+      move(n, f, name, p) { taken = { id: n.id, i: +name.slice(1), x: Math.min(100, Math.max(0, (p[0] - f.l) / f.w * 100)), y: Math.min(100, Math.max(0, (p[1] - f.t) / f.h * 100)) }; return {}; },
+      drop(n) { const t = taken; taken = null; if (t) api.placeAt(t.id, t.x, t.y, t.i); },
+      click: (n, f, p) => api.placeAt(n.id, (p[0] - f.l) / f.w * 100, (p[1] - f.t) / f.h * 100),
+      gone: (n, name) => api.placeGone(n.id, +name.slice(1)),
+    },
     box: {
       geo(n, f) {
-        const fill = f.block && val(n, 'fit') === 'fill', t = val(n, 'turn');
+        const fill = f.block && val(n, 'fit') === 'fill', t = val(n, 'turn') ?? 0; // (a Box does not turn)
         let hw = fill ? f.w / 2 : val(n, 'width') * 0.005 * f.h, hh = fill ? f.h / 2 : val(n, 'height') * 0.005 * f.h;
         const k = byHowMuch(n, f, hh * 2); hw *= k; hh *= k;
         const c = n.wired?.has('pos') ? [X(f, val(n, 'x')), Y(f, val(n, 'y'))] : spot(n, f, hw * 2, hh * 2), q = held(n, f);
@@ -69,13 +92,13 @@ export function createGizmos(host, api) {
         return { c, t, hw, hh, at, q, fill, side: q.map((v) => (v > 0 ? -1 : 1)) }; // side: the handles of the size stand across from where it is pinned
       },
       build(n, f) {
-        const g = this.geo(n, f), round = val(n, 'shape') === 'circle' || val(n, 'shape') === 'ring';
+        const g = this.geo(n, f), turns = !!n.def.params.turn, round = val(n, 'shape') === 'circle' || val(n, 'shape') === 'ring';
         const outline = round
           ? sv('ellipse', { cx: g.c[0], cy: g.c[1], rx: Math.max(g.hw, 1), ry: Math.max(g.hh, 1), transform: `rotate(${g.t} ${g.c[0]} ${g.c[1]})` })
           : sv('polygon', { points: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => g.at(a * g.hw, b * g.hh).join(',')).join(' ') });
         const top = g.at(0, -g.hh), grip = g.at(0, -g.hh - 30);
         return {
-          shapes: [outline, sv('line', { x1: top[0], y1: top[1], x2: grip[0], y2: grip[1] })],
+          shapes: [outline, ...(turns ? [sv('line', { x1: top[0], y1: top[1], x2: grip[0], y2: grip[1] })] : [])],
           handles: [
             { name: 'move', at: g.c, cursor: 'move', title: 'Move (x, y)' },
             ...(g.fill ? [] : [
@@ -83,7 +106,7 @@ export function createGizmos(host, api) {
               { name: 's', at: g.at(0, g.side[1] * g.hh), cursor: 'ns-resize', title: 'Height' },
               { name: 'se', at: g.at(g.side[0] * g.hw, g.side[1] * g.hh), cursor: g.side[0] === g.side[1] ? 'nwse-resize' : 'nesw-resize', title: 'Width and height (Shift keeps the proportions)' },
             ]),
-            { name: 'turn', at: grip, cursor: 'grab', title: 'Turn (Shift snaps to 15 degrees)' },
+            ...(turns ? [{ name: 'turn', at: grip, cursor: 'grab', title: 'Turn (Shift snaps to 15 degrees)' }] : []),
           ],
         };
       },
@@ -107,6 +130,34 @@ export function createGizmos(host, api) {
         t = wrap(t);
         if (e.shiftKey) t = Math.round(t / 15) * 15;
         return { turn: t };
+      },
+    },
+    // A Falloff: the shape where it counts fully, and how far it fades around it ("reach").
+    falloff: {
+      geo(n, f) {
+        const linear = val(n, 'shape') === 'linear', g = KINDS.box.geo(n, f), r = val(n, 'reach') * f.k;
+        return { ...g, linear, r, far: g.at((linear ? 0 : g.hw) + r, 0) };
+      },
+      build(n, f) {
+        if (n.wired?.has('distance')) return { shapes: [], handles: [] };
+        const g = this.geo(n, f), edge = { name: 'reach', at: g.far, cursor: 'ew-resize', title: 'How far it fades (reach)' };
+        if (g.linear) {
+          const bar = (x, l) => { const a = g.at(x, -l), b = g.at(x, l); return sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }); }, grip = g.at(0, -60);
+          return { shapes: [bar(0, 60), bar(g.r, 40), sv('line', { x1: g.c[0], y1: g.c[1], x2: g.far[0], y2: g.far[1] })],
+            handles: [{ name: 'move', at: g.c, cursor: 'move', title: 'Move (x, y)' }, edge, { name: 'turn', at: grip, cursor: 'grab', title: 'Turn (Shift snaps to 15 degrees)' }] };
+        }
+        const own = KINDS.box.build(n, f), w = g.hw + g.r, h = g.hh + g.r, turned = `rotate(${g.t} ${g.c[0]} ${g.c[1]})`;
+        own.shapes.push(val(n, 'shape') === 'circle' ? sv('ellipse', { cx: g.c[0], cy: g.c[1], rx: Math.max(g.hw * (1 + g.r / Math.max(Math.min(g.hw, g.hh), 1)), 1), ry: Math.max(g.hh * (1 + g.r / Math.max(Math.min(g.hw, g.hh), 1)), 1), transform: turned, 'stroke-dasharray': '3 5' })
+          : sv('rect', { x: g.c[0] - w, y: g.c[1] - h, width: w * 2, height: h * 2, rx: g.r, transform: turned, 'stroke-dasharray': '3 5' }));
+        if (val(n, 'shape') === 'circle') edge.at = g.at(g.hw * (1 + g.r / Math.max(Math.min(g.hw, g.hh), 1)), 0);
+        return { shapes: own.shapes, handles: [...own.handles, edge] };
+      },
+      start: (n) => KINDS.box.start(n),
+      move(n, f, name, p, s, e) {
+        if (name !== 'reach') return KINDS.box.move(n, f, name, p, s, e);
+        const g = this.geo(n, f), d = [p[0] - g.c[0], p[1] - g.c[1]], u = turnBy(1, 0, g.t), x = d[0] * u[0] + d[1] * u[1], small = Math.max(Math.min(g.hw, g.hh), 1);
+        const far = g.linear ? x : val(n, 'shape') === 'circle' ? (Math.abs(x) / Math.max(g.hw, 1) - 1) * small : Math.abs(x) - g.hw;
+        return { reach: Math.max(1, far / f.k) };
       },
     },
     ramp: {
@@ -139,6 +190,17 @@ export function createGizmos(host, api) {
         if (!g.radial) out.turn = wrap((Math.atan2(d[1], d[0]) * 180) / Math.PI);
         return out;
       },
+    },
+    // Corner Pin: the four corners, as long as no points are wired in.
+    corners: {
+      at: (n, f) => [1, 2, 3, 4].map((i) => [f.l + val(n, 'x' + i) / 100 * f.w, f.t + val(n, 'y' + i) / 100 * f.h]),
+      build(n, f) {
+        if (n.wired?.has('points')) return { shapes: [], handles: [] };
+        const at = this.at(n, f), names = ['Top left', 'Top right', 'Bottom right', 'Bottom left'];
+        return { shapes: [sv('polygon', { points: at.map((q) => q.join()).join(' ') })], handles: at.map((q, i) => ({ name: 'c' + (i + 1), at: q, cursor: 'move', title: names[i] })) };
+      },
+      start: () => ({}),
+      move: (n, f, name, p) => ({ ['x' + name[1]]: (p[0] - f.l) / f.w * 100, ['y' + name[1]]: (p[1] - f.t) / f.h * 100 }),
     },
     transform: {
       reach: 0.18, // the handle lies this far (of the canvas height) from the centre at scale 1
@@ -270,24 +332,10 @@ export function createGizmos(host, api) {
         return { scale: Math.hypot(p[0] - g.c[0] - g.q[0] * g.hw, p[1] - g.c[1] - g.q[1] * g.hh) / Math.max(base, 1) };
       },
     },
-    // A Layout: every block with its name, and a grip on every border between two of them.
+    // A Layout: its masks, and a grip on every border between two of them (masks.js).
     layout: {
-      // The arrangement that is in the picture, as a text of its own: the first one, or all of the tall one, written down.
-      shown(n) { const tall = n.tall ? tallOf(val(n, 'rows'), val(n, 'tall')) : null; return tall ? { key: 'tall', text: writeLayout(tall.root) } : { key: 'rows', text: val(n, 'rows') }; },
-      solve(n, f) { return solveLayout(readLayout(this.shown(n).text).root, f.css, val(n, 'gap'), val(n, 'pad'), api.hug); },
-      build(n, f) {
-        const { blocks, edges } = this.solve(n, f), shapes = [], parts = [];
-        for (const [name, [x, y, w, h]] of blocks) {
-          shapes.push(sv('rect', { x: f.l + x * f.k, y: f.t + y * f.k, width: w * f.k, height: h * f.k }));
-          const t = sv('text', { x: f.l + x * f.k + 7, y: f.t + y * f.k + 17, class: 'gnote' }); t.textContent = name; parts.push(t);
-        }
-        edges.forEach((e, i) => {
-          const at = e.at * f.k, a = e.from * f.k, b = e.to * f.k, line = e.axis === 'x' ? { x1: f.l + at, x2: f.l + at, y1: f.t + a, y2: f.t + b } : { x1: f.l + a, x2: f.l + b, y1: f.t + at, y2: f.t + at };
-          const l = sv('line', { ...line, class: `border ${e.axis}`, 'data-h': 'edge' + i }), t = sv('title'); t.textContent = 'Drag this border: the two blocks beside it change, the others stay'; l.append(t); parts.push(l);
-        });
-        return { shapes, handles: [], parts };
-      },
-      start(n, f, p, name) { return { ...this.shown(n), edge: this.solve(n, f).edges[+name.slice(4)] }; },
+      build: (n, f) => api.masks.build(n, f),
+      start: (n, f, p, name) => api.masks.border(n, f, +name.slice(4)),
       move: (n, f, name, p, s) => ({ [s.key]: dragEdge(s.text, s.edge, (s.edge.axis === 'x' ? p[0] - s.p[0] : p[1] - s.p[1]) / f.k) }),
     },
     // A sun (a Light of the kind "sun", or the default light of a Light Cast): an arrow from the middle of
@@ -362,8 +410,8 @@ export function createGizmos(host, api) {
         const c = this.screen(f, here.at), at = (Q) => { const q = eye.to(Q); return q && this.screen(f, q.at); };
         const L = (this.reach * 100) / (f.h * here.s); // an arrow of that many pixels, in space
         // How large the shape is: the source of a smoke is often not in the picture itself.
-        if (n.def.params.width && n.def.params.turn) {
-          const size = ['width', 'height', 'depth'].map((k) => val(n, k) / 2), turn = { turn: val(n, 'turn'), tilt: val(n, 'tilt'), roll: val(n, 'roll') };
+        if ((n.def.params.width || n.def.params.size?.tab === 'Place') && n.def.params.turn) { // (a Mesh In: the cube its model lies in)
+          const size = n.def.params.width ? ['width', 'height', 'depth'].map((k) => val(n, k) / 2) : [0, 0, 0].map(() => val(n, 'size') / 2), turn = { turn: val(n, 'turn'), tilt: val(n, 'tilt'), roll: val(n, 'roll') };
           if (val(n, 'shape') === 'sphere') shapes.push(sv('circle', { cx: c[0], cy: c[1], r: Math.max(1, (size[0] * here.s * f.h) / 100) }));
           else for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) if (!(i & bit)) {
             const [p, q] = [i, i | bit].map((k) => at(plus(P, turned(size.map((h, j) => (k & (1 << j) ? h : -h)), turn))));
@@ -515,9 +563,9 @@ export function createGizmos(host, api) {
       svg.append(ring);
     }
   }
-  // While the clock runs, keys can move the camera or the thing itself: drawn again only when something did move.
+  // While the clock runs, keys can move the camera or the thing itself, and a mask can move (it, or what stands in it): drawn again only when something did move.
   let stood = '';
-  const places = (n, spots) => JSON.stringify([n && ['space', 'light'].includes(n.def.gizmo?.kind) ? [n.id, n.node.params, api.view(n.id)] : 0, spots.map((s) => [s.id, s.cam, s.node.params])]);
+  const places = (n, spots) => JSON.stringify([n && ['space', 'light'].includes(n.def.gizmo?.kind) ? [n.id, n.node.params, api.view(n.id)] : 0, n?.def.gizmo?.kind === 'layout' ? api.masksNow(n) : 0, n?.area?.at, spots.map((s) => [s.id, s.cam, s.node.params])]);
   function follow() {
     if (!editing && api.visible() && places(api.node(), api.spots()) !== stood) draw();
   }
@@ -525,13 +573,15 @@ export function createGizmos(host, api) {
   function draw() {
     if (editing) return;
     svg.replaceChildren();
-    if (!api.visible()) return;
+    if (!api.visible()) { api.masks.rest(); api.askMasks(false); return; }
     const f = F();
     if (f.w < 8 || f.h < 8) return;
     const n = api.node(), spots = api.spots(), kind = n && n.def.gizmo && KINDS[n.def.gizmo.kind];
     stood = places(n, spots);
+    api.askMasks(!!n && (kind === KINDS.layout || !!n.area));
     drawSpots(f, spots);
-    if (!kind) return;
+    if (kind !== KINDS.layout) api.masks.rest();
+    if (!kind || Object.entries(n.def.gizmo.when || {}).some(([k, list]) => !list.includes(val(n, k)))) return; // (a Pointer only has a frame when its area is one)
     if (n.area) { // the block it stands in lights up
       const g = areaOf(n, f), t = sv('text', { x: g.l + 7, y: g.t + 17, class: 'gnote' }); t.textContent = n.area.name;
       svg.append(sv('rect', { x: g.l, y: g.t, width: g.w, height: g.h, class: 'gblock' }), t);
@@ -553,6 +603,8 @@ export function createGizmos(host, api) {
       svg.append(knob);
     }
     for (const el of svg.querySelectorAll('[data-h]')) el.addEventListener('pointerdown', (e) => begin(e, n, kind, el.dataset.h));
+    const sheet = svg.querySelector('.sheet'); // a click on the picture itself
+    if (sheet) sheet.addEventListener('pointerdown', (e) => { if (e.button !== 0 || e.altKey) return; e.preventDefault(); e.stopPropagation(); kind.click(n, f, pointer(e)); });
     const body = svg.querySelector('.body');
     if (body) body.addEventListener('dblclick', () => edit(n));
   }
@@ -561,15 +613,19 @@ export function createGizmos(host, api) {
   // the points always win; the frame of a Text gives way to a node under it
   // (studio.css, "yield"), so a node can always be clicked.
   window.addEventListener('pointermove', (e) => {
-    if (drag || !svg.querySelector('.body, .spot')) return;
+    if (drag || !svg.querySelector('.body, .spot, .sheet')) return;
     const node = document.elementsFromPoint(e.clientX, e.clientY).some((x) => x.classList?.contains('node'));
     svg.classList.toggle('yield', node);
   });
 
   function pointer(e) { const r = host.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  let pressed = null; // (the svg holds the pointer from the first press on, so a double-click never reaches the handle)
   function begin(e, n, kind, name) {
     if (e.button !== 0) return;
     e.preventDefault(); e.stopPropagation();
+    const twice = kind.gone && pressed?.id === n.id && pressed.name === name && e.timeStamp - pressed.at < 400;
+    pressed = { id: n.id, name, at: e.timeStamp };
+    if (twice) { pressed = null; drag = null; kind.gone(n, name); return; }
     const p = pointer(e);
     // Alt + drag is for the camera, also when it begins on an arrow.
     if (e.altKey && (kind === KINDS.space || kind === KINDS.light) && api.camera()) { turning = { x: e.clientX, y: e.clientY }; svg.setPointerCapture?.(e.pointerId); navigate({ phase: 'start', button: 0 }); return; }
@@ -588,11 +644,11 @@ export function createGizmos(host, api) {
     draw();
   });
   let turning = null; // where an Alt + drag on an arrow began
-  const turn = (phase, e) => navigate({ phase, button: 0, dx: e.clientX - turning.x, dy: e.clientY - turning.y, h: api.frame().cssHeight });
+  const turn = (phase, e) => navigate({ phase, button: 0, dx: e.clientX - turning.x, dy: e.clientY - turning.y, h: api.frame().height });
   const end = (e) => {
     if (turning) { turn('end', e); turning = null; return; }
     const d = drag; drag = null;
-    if (d?.moved) { api.done(d.id); draw(); }
+    if (d?.moved) { if (d.kind.drop) d.kind.drop(d.n, d.name); else api.done(d.id); draw(); }
   };
   onFont(() => { if (!editing) draw(); }); // the letters got another shape
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
@@ -643,7 +699,7 @@ export function createGizmos(host, api) {
       else if (m.button === 1 && free) patch = fly({ ...s }, s.turn, s.tilt, 0, (-m.dx / h) * 300, (m.dy / h) * 300);
     }
     if (!nav.moved && n.take && Object.keys(patch).length) { n.take(); n.take = null; } // seen through a Blend: look through this one from here on
-    for (const [k, v] of Object.entries(patch)) if (Number.isFinite(v)) { api.set(n.id, k, lim(n, k, v)); nav.moved = true; }
+    for (const [k, v] of Object.entries(patch)) if (Number.isFinite(v)) { if (n.set) n.set(k, lim(n, k, v)); else api.set(n.id, k, lim(n, k, v)); nav.moved = true; } // (set: a camera of a level around this one)
     if (m.phase === 'end' || wheel) { if (nav.moved) api.done(n.id); nav = null; }
     if (nav) draw();
   }
@@ -658,5 +714,5 @@ export function createGizmos(host, api) {
     return [x + f.ox, y + f.oy];
   }
 
-  return { follow, middle, nav: navigate, canNav: () => !!api.camera?.(), draw, edit: () => { const n = api.node(); if (n?.def.gizmo?.kind === 'text') edit(n); }, get busy() { return !!drag || !!editing; } };
+  return { follow, middle, frame: F, nav: navigate, canNav: () => !!api.camera?.(), draw, edit: () => { const n = api.node(); if (n?.def.gizmo?.kind === 'text') edit(n); }, get busy() { return !!drag || !!editing; } };
 }

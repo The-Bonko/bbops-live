@@ -14,28 +14,31 @@ import { sinkOf, paramOf } from './types.js';
 import { defOf, levelAt } from './subnet.js';
 import { limitsOf } from './tracks.js';
 import { SAYS, holesOf } from './holes.js';
+import { timesOf } from './layout.js';
+import { ASKS } from './volumenear.js';
 
 // The inputs without which a node gives nothing. Where nothing wired in has a meaning of its own (a camera, a light, a
 // mask, the clock) it is not in the list.
 export const NEEDS = {
   ...Object.fromEntries(('curvestyle curvetransform curveduplicate curvetrim curveresample curvedeform rasterize curvestopoints').split(' ').map((t) => [t, ['curves']])),
-  ...Object.fromEntries(('pointstocurves effector pointstyle pointnormal pointattribute pointnoise pointsmooth pointsend pointforce pointflow pointcollide pointtarget pointkill pointfield rendertype renderpoints fluidsurface renderlines pointcode pointsort stagger pointarrange letterswap pointstovolume pointbuttons').split(' ').map((t) => [t, ['points']])),
-  ...Object.fromEntries(('contrast hsv light transform warp blur monosdf edge sharpen dilate mirror crop polar slope tonemap livedepth depthoffield lightspread glow trail handtracker facetracker').split(' ').map((t) => [t, ['source']])),
-  ...Object.fromEntries(['band', 'onset', 'beat', 'sections', 'spectrum'].map((t) => [t, ['audio']])),
+  ...Object.fromEntries(('pointstocurves effector pointstyle pointnormal pointattribute pointnoise pointsmooth pointsend pointforce pointflow pointcollide pointtarget pointkill pointfield rendertype renderpoints fluidsurface renderlines pointcode pointsort stagger pointarrange letterswap pointstovolume pointbuttons strands holdtogether pointgrab pointrelax circlepack rendersheet pointtrail hair hangingletters').split(' ').map((t) => [t, ['points']])),
+  ...Object.fromEntries(('contrast hsv light transform warp blur monosdf edge sharpen dilate mirror crop polar slope tonemap livedepth depthoffield lightspread glow trail handtracker facetracker pointtracker blobtracker opticalflow cornerpin vectorblur').split(' ').map((t) => [t, ['source']])),
+  ...Object.fromEntries(['band', 'onset', 'beat', 'sections', 'notes', 'spectrum'].map((t) => [t, ['audio']])),
   ...Object.fromEntries(['volumeslice', 'volumesurface', 'volumedetail', 'volumerender'].map((t) => [t, ['volume']])),
-  pointsbegin: ['source'], pointblend: ['points', 'target'], followcurve: ['points', 'curves'], gridroute: ['starts', 'targets'], letterwalk: ['points', 'target'], curvemorph: ['a', 'b'], volumecombine: ['a'],
-  edgepoints: ['source'], extrude: ['distance'], distance: ['seed'], surfacesmooth: ['depth'], depthtonormal: ['depth'], depthtopoints: ['depth'], fluid3d: ['source'], smoke3d: ['source'], button: ['area'],
+  pointsbegin: ['source'], pointblend: ['points', 'target'], followcurve: ['points', 'curves'], textoncurve: ['points', 'curves'], gridroute: ['starts', 'targets'], letterwalk: ['points', 'target'], curvemorph: ['a', 'b'], volumedisplace: ['volume'], volumeblur: ['volume'], volumemeasure: ['volume'], volumeadvect: ['volume'], volumelookup: ['volume'], volumedistance: ['volume'], volumetrail: ['shape'], grow: ['volume'], volumedeform: ['volume'], volumedamage: ['volume'], volumecombine: ['a'],
+  wetpaint: ['paint'], growth: ['source'], edgepoints: ['source'], extrude: ['distance'], shapesheet: ['distance'], balloon: ['shape'], distance: ['seed'], surfacesmooth: ['depth'], depthtonormal: ['depth'], heighttonormal: ['height'], surfacemasks: ['surface'], depthtopoints: ['depth'], fluid3d: ['source'], smoke3d: ['source'], button: ['area'],
 };
 
 // What always runs from 0 to 1. Not here: what a slider of the node decides (an LFO, a Counter).
 export const UNIT = {
-  pointer: ['x', 'y', 'down', 'inside'], key: ['held'], scroll: ['page'], button: ['hover', 'down', 'on'], toggle: ['out'], handtracker: ['down', 'open', 'seen'], facetracker: ['mouth', 'smile', 'blink', 'brows', 'seen'],
-  audioin: ['level'], band: ['out'], beat: ['phase', 'beat', 'bar', 'hit'], onset: ['hit'], sections: ['progress', 'energy'], audiohub: ['level', 'bass', 'mid', 'high', 'hit', 'phase'],
+  pointer: ['x', 'y', 'down', 'inside'], key: ['held'], scroll: ['page'], button: ['hover', 'down', 'on'], toggle: ['out'], handtracker: ['down', 'open', 'seen'], facetracker: ['mouth', 'smile', 'blink', 'brows', 'seen'], pointtracker: ['seen'], blobtracker: ['seen'],
+  audioin: ['level'], band: ['out'], beat: ['phase', 'beat', 'bar', 'hit'], onset: ['hit'], sections: ['progress', 'energy'], notes: ['c', 'cs', 'd', 'ds', 'e', 'f', 'fs', 'g', 'gs', 'a', 'as', 'b', 'minor'], audiohub: ['level', 'bass', 'mid', 'high', 'hit', 'phase'],
 };
 // Of these inputs one is enough, and without any the node does nothing.
 export const SOME = { effector: ['move', 'lift', 'size', 'colour'] };
 const PASSES = { follow: 'source', null: 'source' }; // gives on what comes in
 const WIDE = 10; // a slider this long is not moved by 0 to 1 in a way you can see
+const LONG = 3; // so many volume nodes before a node that looks around is a chain worth a word
 const FAR = 20;  // a number may be set past the ends of its slider, and that is often meant; so many times the slider is not
 
 // How many letters two words differ: one too many, too few, another one, or two that changed places.
@@ -64,8 +67,10 @@ export function meant(name, names) {
 
 const round = (v) => +(+v).toFixed(3);
 
+const layoutsIn = (g, library) => Object.values(g?.nodes || {}).flatMap((n) => (n?.graph ? layoutsIn(n.graph, library) : n?.type === 'layout' && !n.bypass ? [{ rows: n.params?.rows ?? library.layout.params.rows.v, tall: n.params?.tall ?? '' }] : []));
+
 export function advise(root, library) {
-  const found = [];
+  const found = [], layouts = layoutsIn(root, library);
   if (!Object.values(library).some((d) => d.outs)) return found; // the library of an older runtime
   (function level(path) {
     const at = path.length ? levelAt(root, path, library) : null, g = path.length ? at?.g : root, nodes = g?.nodes || {}, wires = g?.wires || [];
@@ -97,12 +102,37 @@ export function advise(root, library) {
         const { min, max } = limitsOf(p, (q) => n.params?.[q] ?? d.params[q]?.v);
         if (Math.max(min - v, v - max) > FAR * (max - min)) say(id, `${d.title}: "${k}" is ${round(v)}, and the slider runs from ${min} to ${max}`);
       }
+      // A rule per copy, on a node there is only one of.
+      if (n.vary && !n.bypass && timesOf(n.params?.in || '', layouts) < 2) say(id, `${d.title}: "vary" gives every copy another number, and there is one of this node. Set "in" to a block that a Layout has more than once`);
+      // Half a block: it runs, and forgets everything at every step. (A Begin names its End in the node itself, not with a wire.)
+      if (!n.bypass && d.begin && !n.block) { const end = library[d.pair]; say(id, `${d.title}: it does not say which ${end?.title || 'End'} it belongs to, so it remembers nothing. Give the node a "block" beside its "type", with the id of its ${end?.title || 'End'}: "block": "${Object.keys(nodes).find((k) => nodes[k].type === d.pair && !Object.values(nodes).some((b) => b.block === k)) || 'the id'}"`); }
       // Only of a node that is in use: one that was just put down is not wrong yet.
       if (goesOn.has(id) && !n.bypass) for (const name of Object.hasOwn(NEEDS, n.type) ? NEEDS[n.type] : []) {
         const i = d.in.find((x) => x.name === name);
         if (i && !into(id, name)) say(id, `${d.title}: nothing is wired into "${name}", so it gives nothing${i.help ? ` (${i.help})` : ''}`);
       }
       if (goesOn.has(id) && !n.bypass && Object.hasOwn(SOME, n.type) && !SOME[n.type].some((k) => into(id, k))) say(id, `${d.title}: nothing is wired into ${SOME[n.type].map((k) => `"${k}"`).join(', ')}, so it changes nothing`);
+    }
+    // A node that looks around a place (Volume Blur, Volume Measure) asks the volume before it many times. Behind a grid
+    // (a Block Begin, a Cache, a Volume Grow) that is cheap; behind a chain of volume nodes the whole chain runs each time.
+    const KEPT = ['blockbegin', 'cache', 'volumegrow', 'pointstovolume', 'smoke3d', 'fluid3d', 'meshin', 'timevolume'];
+    const chain = (id, seen = new Set()) => {
+      const n = nodes[id], d = n && defOf(n, library);
+      if (!d || seen.has(id) || KEPT.includes(n.type)) return 0;
+      seen.add(id);
+      const ins = d.in.filter((i) => i.type === 'volume' || (i.takes && [].concat(i.takes).includes('volume'))).map((i) => into(id, i.name)).filter(Boolean);
+      const vol = Object.values(d.outs || {}).some((o) => o.type === 'volume') || ins.length;
+      return vol ? 1 + ins.reduce((s, w) => s + chain(w.from[0], seen), 0) : 0;
+    };
+    for (const [id, n] of Object.entries(nodes)) {
+      if (n.bypass || !Object.hasOwn(ASKS, n.type) || !goesOn.has(id)) continue;
+      const d = defOf(n, library), w = into(id, 'volume'), times = ASKS[n.type]((k) => n.params?.[k] ?? d.params[k]?.v), long = w ? chain(w.from[0]) : 0;
+      if (times > 1 && long >= LONG) say(id, `${d.title}: it asks the ${long} volume nodes before it ${times} times at every place, which is slow. Put a Cache right before it, or use it right behind a Block Begin`);
+    }
+    // A Volume Advect in a block asks the picture in "velocity" at every cell: behind a Cache that is one look at a grid.
+    for (const [id, n] of Object.entries(nodes)) {
+      const w = n.type === 'volumeadvect' && !n.bypass && goesOn.has(id) && into(id, 'velocity'), d = w && defOf(nodes[w.from[0]], library);
+      if (d && !d.hold && !d.state && d.outs?.[w.from[1]]?.type !== 'volume' && nodes[w.from[0]].type !== 'cache') say(id, `Volume Advect: "velocity" comes from ${d.title}, which is worked out again at every cell of the block (slow to build on WebGL2). Put a Cache between the two`);
     }
     // A number for a Text that has no place for it.
     for (const w of wires) {

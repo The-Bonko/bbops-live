@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera Blend, a points node · bbops live library</title>
+<meta name="description" content="Moves between several cameras (up to 8): &quot;at&quot; 0 is the first, 1 is the last, and in between the picture glides from one camera to the next along the list.">
+<link rel="canonical" href="https://bbops.live/library/cameramix.html">
+<link rel="alternate" type="text/markdown" href="cameramix.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Camera Blend, a points node">
+<meta property="og:description" content="Moves between several cameras (up to 8): &quot;at&quot; 0 is the first, 1 is the last, and in between the picture glides from one camera to the next along the list.">
+<meta property="og:url" content="https://bbops.live/library/cameramix.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-3d.html">3D</a></p>
+<h1>Camera Blend</h1>
+<p class="lead">Moves between several cameras (up to 8): <code>at</code> 0 is the first, 1 is the last, and in between the picture glides from one camera to the next along the list. Wire a Time, an Oscillator, a click or a level of the sound into <code>at</code>. The numbers of the cameras are mixed (angles too, straight from one to the other); the kind (<code>orbit</code> or <code>free</code>) is the first one&#39;s.</p>
+<p><a class="button" href="/studio/?open=cameramix">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-camera" title="camera wire"></i><b>cam1</b> <small>camera</small><span>camera number 1 of the list</span></li><li><i class="w w-camera" title="camera wire"></i><b>cam2</b> <small>camera</small><span>camera number 2 of the list</span></li><li><i class="w w-camera" title="camera wire"></i><b>cam3</b> <small>camera</small><span>camera number 3 of the list</span></li><li><i class="w w-camera" title="camera wire"></i><b>cam4</b> <small>camera</small><span>camera number 4 of the list</span></li><li><i class="w w-camera" title="camera wire"></i><b>cam5</b> <small>camera</small><span>camera number 5 of the list</span></li><li><i class="w w-camera" title="camera wire"></i><b>cam6</b> <small>camera</small><span>camera number 6 of the list</span></li><li><i class="w w-camera" title="camera wire"></i><b>cam7</b> <small>camera</small><span>camera number 7 of the list</span></li><li><i class="w w-camera" title="camera wire"></i><b>cam8</b> <small>camera</small><span>camera number 8 of the list</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-camera" title="camera wire"></i><b>out</b> <small>camera</small></li><li><i class="w w-value" title="value wire"></i><b>at</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-at"><td><code>at</code></td><td>0</td><td>0 to 1</td><td>0 is the first camera, 1 the last; in between it glides along the list</td></tr>
+</tbody></table>
+
+
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="splatin.html">Splat In</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="cameramix.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

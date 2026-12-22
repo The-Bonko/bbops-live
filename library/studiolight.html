@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Light, a light node · bbops live library</title>
+<meta name="description" content="A light studio as a panorama, made without a picture: a soft box, two strips, a ring of light or a sky with a low sun.">
+<link rel="canonical" href="https://bbops.live/library/studiolight.html">
+<link rel="alternate" type="text/markdown" href="studiolight.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Studio Light, a light node">
+<meta property="og:description" content="A light studio as a panorama, made without a picture: a soft box, two strips, a ring of light or a sky with a low sun.">
+<meta property="og:url" content="https://bbops.live/library/studiolight.html">
+<meta property="og:image" content="https://bbops.live/library/pics/studiolight.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Light node · <a href="topic-light.html">Light</a></p>
+<h1>Studio Light</h1>
+<p class="lead">A light studio as a panorama, made without a picture: a soft box, two strips, a ring of light or a sky with a low sun. Wire it into <code>around</code> of a Shade, or a Fluid Surface, so a metal or a mirror has something to show, and into a Panorama to see it behind. A panorama is one picture of all that is around: its width is once around, its middle row the horizon.</p>
+<figure class="live" data-graph="graphs/studiolight.json">
+  <img src="pics/studiolight.webp" alt="What Studio Light makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=studiolight">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-kind"><td><code>kind</code></td><td><code>soft box</code></td><td><code>soft box</code> <code>two strips</code> <code>ring light</code> <code>sky and horizon</code></td><td>which light studio: one large soft box, two strips (warm and cool), a ring of light, or a sky with a low sun</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-180 to 180</td><td>turns the studio around you, in degrees</td></tr>
+<tr id="p-intensity"><td><code>intensity</code></td><td>1</td><td>0 to 5</td><td>how bright it is: 1 is as made, a higher number gives brighter highlights and shows more in the metal</td></tr>
+<tr id="p-softness"><td><code>softness</code></td><td>0.3</td><td>0 to 1</td><td>how soft the edges of the lights are: 0 is sharp, 1 is a glow</td></tr>
+<tr id="p-warmth"><td><code>warmth</code></td><td>0</td><td>-1 to 1</td><td>the colour of all of it: -1 is cool, 1 is warm</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="soft-box">Soft box</h3><p>one large soft light, as for a product photo</p><p class="small"><code>kind</code> <code>soft box</code> · also found as Soft box</p>
+<h3 id="two-strips">Two strips</h3><p>a warm and a cool strip: long, clean highlights on a curve</p><p class="small"><code>kind</code> <code>two strips</code> · also found as Two strips</p>
+<h3 id="ring-light">Ring light</h3><p>a ring of light in front of you</p><p class="small"><code>kind</code> <code>ring light</code> · also found as Ring light</p>
+<h3 id="sky-and-horizon">Sky and horizon</h3><p>a bright sky, a low sun and dark ground</p><p class="small"><code>kind</code> <code>sky and horizon</code> · also found as Sky and horizon</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/gold"><a href="example-gold.html" title="Rays: a gold ring in a photo studio"><span class="pic"><i></i><img src="pics/example-gold.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Gold ring</b><small>A gold ring in a photo studio</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sandgold"><a href="example-sandgold.html" title="Sand, gold and glass on music"><span class="pic"><i></i><img src="pics/example-sandgold.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sand plate</b><small>Sand, gold and glass on music</small></a></li></ul>
+<h2>More for Light</h2><p class="near"><a href="light.html">As Light</a> <a href="heighttonormal.html">Height to Normal</a> <a href="lightsrc.html">Light</a> <a href="lightcast.html">Light Cast</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="lightspread.html">Light Spread</a> <a href="glow.html">Glow</a> <a href="fog.html">Fog</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="studiolight.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

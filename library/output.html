@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Output, a utility node · bbops live library</title>
+<meta name="description" content="What reaches the canvas: the picture as it comes in, colour with its coverage.">
+<link rel="canonical" href="https://bbops.live/library/output.html">
+<link rel="alternate" type="text/markdown" href="output.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Output, a utility node">
+<meta property="og:description" content="What reaches the canvas: the picture as it comes in, colour with its coverage.">
+<meta property="og:url" content="https://bbops.live/library/output.html">
+<meta property="og:image" content="https://bbops.live/library/pics/output.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Utility node</p>
+<h1>Output</h1>
+<p class="lead">What reaches the canvas: the picture as it comes in, colour with its coverage. It is also what gets rendered: Render below writes it to a file. A graph may hold several Outputs, each with a format of its own (landscape and portrait, say); the View menu chooses which one you see.</p>
+<figure class="live" data-graph="graphs/output.json">
+  <img src="pics/output.webp" alt="Cracks: a recipe with Output" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FCracks">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-cracks.html">Cracks</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture: colour, with its coverage</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><p>The picture.</p></div>
+</div>
+<h2>Sliders</h2>
+<h3>Render</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-social"><td><code>social</code><br><small>for</small></td><td><code>own settings</code></td><td><code>own settings</code> <code>vertical 9:16</code> <code>feed 4:5</code> <code>square 1:1</code> <code>wide 16:9</code> <code>all four</code></td><td>A film for social media: vertical 9:16 (Reels, TikTok, Shorts) is 1080 x 1920, feed 4:5 is 1080 x 1350, square 1:1 is 1080 x 1080, wide 16:9 (YouTube) is 1920 x 1080; at 30 pictures a second with the sound, from <code>from</code> to <code>to</code>. <code>all four</code> puts the four in the queue at once, each with its own name. The format, fps and sound of this Output are then not used. <small>(only when {&quot;file&quot;:[&quot;mp4&quot;]})</small></td></tr>
+<tr id="p-format"><td><code>format</code></td><td><code>canvas</code></td><td><code>canvas</code> <code>1920x1080</code> <code>1080x1920</code> <code>1080x1350</code> <code>1080x1440</code> <code>1080x1080</code> <code>1000x1500</code> <code>1200x628</code> <code>custom</code></td><td>The size of the picture, in the units everything is laid out in. <code>canvas</code> follows the format in the top bar; any other is this Output&#39;s own, and the canvas shows it while this Output is displayed.</td></tr>
+<tr id="p-width"><td><code>width</code></td><td>1920</td><td>16 to 7680</td><td>width of the format <small>(only when {&quot;format&quot;:[&quot;custom&quot;]})</small></td></tr>
+<tr id="p-height"><td><code>height</code></td><td>1080</td><td>16 to 7680</td><td>height of the format <small>(only when {&quot;format&quot;:[&quot;custom&quot;]})</small></td></tr>
+<tr id="p-pixels"><td><code>pixels</code></td><td><code>1x</code></td><td><code>1x</code> <code>2x</code> <code>3x</code> <code>4x</code></td><td>Pixels of the file per unit of the format. 1920 x 1080 at 2x is 3840 x 2160 (4K): the same picture with the same simulation, drawn sharper. <small>(only when {&quot;file&quot;:[&quot;png&quot;,&quot;png sequence&quot;,&quot;mp4&quot;,&quot;webm&quot;]})</small></td></tr>
+<tr id="p-samples"><td><code>samples</code></td><td><code>1</code></td><td><code>1</code> <code>4</code> <code>9</code> <code>16</code></td><td>How many times every pixel of the file is worked out. 1 is the picture as the canvas draws it; more are averaged into one, so edges, thin lines and small dots come out smoother. It does not change the simulation or the size of the file. It takes that many times the pixels, so 16 is slow, and at a large format fewer may fit (the line above the button says how many). <small>(only when {&quot;file&quot;:[&quot;png&quot;,&quot;png sequence&quot;,&quot;mp4&quot;,&quot;webm&quot;]})</small></td></tr>
+<tr id="p-passes"><td><code>passes</code><br><small>light passes</small></td><td><code>16</code></td><td><code>1</code> <code>4</code> <code>16</code> <code>64</code> <code>256</code> <code>1024</code></td><td>For a project with target Render and a Shade with <code>bounce</code> or <code>matte</code>: how many times the light of every picture is worked out and averaged. Each time follows 8 new paths of light per place, from shape to shape. 4 is a quick look with a soft filter over it; 64 and more is the light as it is, without a filter, and takes that many times as long. The same number gives the same file. Other targets and other projects render as they did. <small>(only when {&quot;file&quot;:[&quot;png&quot;,&quot;png sequence&quot;,&quot;mp4&quot;,&quot;webm&quot;]})</small></td></tr>
+<tr id="p-file"><td><code>file</code></td><td><code>png</code></td><td><code>png</code> <code>png sequence</code> <code>mp4</code> <code>webm</code> <code>svg</code> <code>svg sequence</code></td><td>png: one picture, of the frame the timeline is at. png sequence: a folder with a picture per frame. mp4: a film (H.264). webm: a film (VP9) that can be transparent, for layers in an edit (Premiere, Resolve, After Effects, OBS, a web page). svg: the same frame as lines that stay sharp at every size, for an Output that shows only curves (a Rasterize wired straight into it). svg sequence: a folder with an SVG per frame.</td></tr>
+<tr id="p-from"><td><code>from</code></td><td>1</td><td>1 to 36000</td><td>the first picture, 60 a second: 1 is the start of the timeline (frame 0 there). A render always starts the simulation at time 0 <small>(only when {&quot;file&quot;:[&quot;png sequence&quot;,&quot;mp4&quot;,&quot;webm&quot;,&quot;svg sequence&quot;]})</small></td></tr>
+<tr id="p-to"><td><code>to</code></td><td>600</td><td>1 to 36000</td><td>the last picture: at 600 the film lasts ten seconds <small>(only when {&quot;file&quot;:[&quot;png sequence&quot;,&quot;mp4&quot;,&quot;webm&quot;,&quot;svg sequence&quot;]})</small></td></tr>
+<tr id="p-fps"><td><code>fps</code></td><td><code>60</code></td><td><code>60</code> <code>30</code></td><td>Pictures per second. The simulation always steps 60 times a second; at 30 every second step is kept. <small>(only when {&quot;file&quot;:[&quot;png sequence&quot;,&quot;mp4&quot;,&quot;webm&quot;,&quot;svg sequence&quot;]})</small></td></tr>
+<tr id="p-sound"><td><code>sound</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>The sound the project plays (every Audio In on a file) goes into the film, or beside a sequence as a WAV file. Off: pictures only. <small>(only when {&quot;file&quot;:[&quot;png sequence&quot;,&quot;mp4&quot;]})</small></td></tr>
+<tr id="p-motionblur"><td><code>motionblur</code><br><small>motion blur</small></td><td><code>off</code></td><td><code>off</code> <code>8</code> <code>16</code> <code>32</code> <code>64</code></td><td>Blurs what moves, as a camera does: this many pictures in between are drawn and averaged into one. More is smoother and takes that many times as long; with too few, something fast shows as separate copies. The simulation stays the same. What holds a count or a moment (Counter, Toggle, Distance) does not move in between. It is only in a render, not on the canvas. Streaks of a Render Points are drawn as well, so with both on such points are smeared twice; with its streaks on <code>blur</code> the two go together: every picture in between then smears the points over its own part of the time, so 8 are enough for them. <small>(only when {&quot;file&quot;:[&quot;png&quot;,&quot;png sequence&quot;,&quot;mp4&quot;,&quot;webm&quot;]})</small></td></tr>
+<tr id="p-shutter"><td><code>shutter</code></td><td>0.5</td><td>0 to 1</td><td>How long the shutter is open, as a part of the time between two pictures: 0.5 is what film does (180 degrees), 1 blurs all the way to the picture before. The one shutter of the project: <code>motion blur</code> below uses it for a film or a sequence, and so does everything that blurs by itself, on the canvas too (a Render Points with streaks on <code>blur</code>, a Vector Blur). The canvas shows 60 pictures a second, so a film at 30 blurs twice as far.</td></tr>
+<tr id="p-exposure"><td><code>exposure</code></td><td>2</td><td>0 to 60</td><td>How long the shutter is open for this one picture, in frames of 1/60 s. It closes at the frame the timeline is at. <small>(only when {&quot;file&quot;:[&quot;png&quot;],&quot;motionblur&quot;:[&quot;8&quot;,&quot;16&quot;,&quot;32&quot;,&quot;64&quot;]})</small></td></tr>
+<tr id="p-quality"><td><code>quality</code></td><td><code>high</code></td><td><code>high</code> <code>medium</code> <code>low</code></td><td>How fine every picture of the film is kept. Each picture gets the same fineness, so a film with much movement becomes a larger file. <small>(only when {&quot;file&quot;:[&quot;mp4&quot;,&quot;webm&quot;]})</small></td></tr>
+<tr id="p-background"><td><code>background</code></td><td><code>canvas</code></td><td><code>canvas</code> <code>transparent</code></td><td>canvas: on the dark canvas, as you see it. transparent: no canvas behind it, the picture with its coverage as alpha (a WebM can, an mp4 cannot). Light that is added without covering, such as a glow, covers as much as it is bright. <small>(only when {&quot;file&quot;:[&quot;png&quot;,&quot;png sequence&quot;,&quot;webm&quot;,&quot;svg&quot;,&quot;svg sequence&quot;]})</small></td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code></code></td><td></td><td>How the file is called (without the ending). Empty: the name of the project and of this Output.</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Letters that drift apart"><a href="recipe-letters-that-drift-apart.html" title="Letters that drift apart"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-letters-that-drift-apart.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Letters that drift apart</b><small>Every letter is a point, and a stream in space carries it away.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Letters one after another"><a href="recipe-letters-one-after-another.html" title="Letters one after another"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-letters-one-after-another.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Letters one after another</b><small>The Stagger gives every letter its own moment; the Point Style says where it comes from.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Delay per letter on the mouse"><a href="recipe-delay-per-letter-on-the-mouse.html" title="Delay per letter on the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-delay-per-letter-on-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Delay per letter on the mouse</b><small>The Point Style moves all letters with the mouse; the Point Delay makes each next letter…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Spin, then grow"><a href="recipe-spin-then-grow.html" title="Spin, then grow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-spin-then-grow.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Spin, then grow</b><small>The Stagger gives every letter its own time, with a character of its own (&quot;vary&quot;).</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Ripple from the click"><a href="recipe-ripple-from-the-click.html" title="Ripple from the click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-ripple-from-the-click.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ripple from the click</b><small>A click starts the Stagger, and &quot;pressed at&quot; of the Pointer is the place it starts from:…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Every third line the other way"><a href="recipe-every-third-line-the-other-way.html" title="Every third line the other way"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-every-third-line-the-other-way.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Every third line the other way</b><small>The Point Attribute gives every third line -1 and the others 1, under the name &quot;dir&quot;.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Text that wobbles"><a href="recipe-text-that-wobbles.html" title="Text that wobbles"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-text-that-wobbles.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Text that wobbles</b><small>The flow of a Noise pushes the picture of the text aside.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Text that glows"><a href="recipe-text-that-glows.html" title="Text that glows"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-text-that-glows.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Text that glows</b><small>The letters are lime on a deep blue (Mix, by the shape of the text), and only what is…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Text made of dust"><a href="recipe-text-made-of-dust.html" title="Text made of dust"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-text-made-of-dust.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Text made of dust</b><small>Points lie on the letters, and a noise makes them restless.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Solid letters in 3D"><a href="recipe-solid-letters-in-3d.html" title="Solid letters in 3D"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-solid-letters-in-3d.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Solid letters in 3D</b><small>The Extrude gives the letters a thickness, a Camera looks at them from the side and a…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Marble"><a href="recipe-marble.html" title="Marble"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-marble.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Marble</b><small>A Noise is pushed aside by its own flow, so veins appear.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Cracks"><a href="recipe-cracks.html" title="Cracks"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l5 2 3 4 1 8M9 8l2-4M12 12l5-2 3-5M12 12l-7 4M17 10l3 6"/></svg></i><img src="pics/recipe-cracks.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Cracks</b><small>A Cracks: old paint, rock or broken glass.</small></a></li></ul>
+
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L4535">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="output.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

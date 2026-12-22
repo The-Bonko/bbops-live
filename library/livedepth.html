@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Depth, a filter node · bbops live library</title>
+<meta name="description" content="Sees depth in a flat picture: an Image, a Film In, a Camera In or anything else.">
+<link rel="canonical" href="https://bbops.live/library/livedepth.html">
+<link rel="alternate" type="text/markdown" href="livedepth.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Live Depth, a filter node">
+<meta property="og:description" content="Sees depth in a flat picture: an Image, a Film In, a Camera In or anything else.">
+<meta property="og:url" content="https://bbops.live/library/livedepth.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Filter node · <a href="topic-film-and-camera.html">Film and camera</a></p>
+<h1>Live Depth</h1>
+<p class="lead">Sees depth in a flat picture: an Image, a Film In, a Camera In or anything else. <code>out</code> is a nearness: 1 is the nearest place and 0 the furthest. It knows the proportions and not the real distance. An AI model does it (Depth Anything V2 Small), on your own video card: no picture leaves this computer. It is downloaded once, after you press the button below. It needs WebGPU. Live it runs at its own pace and shows the newest depth it has; a render waits for the depth of every picture. The depths of a film are kept in this browser, so every picture of it is worked out once.</p>
+<p><a class="button" href="/studio/?open=livedepth">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture to look at</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>nearness</b> <small>mono</small></li><li><i class="w w-color" title="color wire"></i><b>picture</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-quality"><td><code>quality</code></td><td><code>auto</code></td><td><code>auto</code> <code>fast</code> <code>small</code> <code>normal</code> <code>fine</code></td><td>how large the picture is that the model sees; larger shows finer shapes and takes longer. <code>auto</code> starts at normal and goes down when the computer cannot keep up; in a render it is always normal</td></tr>
+<tr id="p-weights"><td><code>weights</code></td><td><code>full</code></td><td><code>full</code> <code>light</code></td><td>which file of the model: <code>full</code> is 50 MB, <code>light</code> is 19 MB and a little less precise, for a web page</td></tr>
+<tr id="p-range"><td><code>range</code></td><td><code>steady</code></td><td><code>steady</code> <code>each picture</code></td><td>what counts as the nearest and the furthest. <code>steady</code> keeps the same measure for the whole film, so the depth does not pump; <code>each picture</code> always uses all of 0 to 1</td></tr>
+<tr id="p-rate"><td><code>rate</code></td><td>30</td><td>1 to 60</td><td>how many times per second at most, live; the rest of the video card is for the picture. A render does every picture</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td>0</td><td>0 to 2</td><td>lets the depth glide, in seconds: less flicker, and it lags behind what moves</td></tr>
+<tr id="p-sync"><td><code>sync</code></td><td><code>no</code></td><td><code>no</code> <code>yes</code></td><td>for <code>picture</code>: wait for the depth, so both are of the same moment. Live the picture then runs as fast as the depth does</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/relight"><a href="example-relight.html" title="Live Depth: a new lamp in the picture of your camera"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-relight.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Relight</b><small>A new lamp in the picture of your camera</small></a></li><li class="tile" style="--c:#08090B" data-id="example/cloud"><a href="example-cloud.html" title="Live Depth: the picture of your camera as points in space"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-cloud.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Depth cloud</b><small>The picture of your camera as points in space</small></a></li></ul>
+<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a> <a href="cornerpin.html">Corner Pin</a> <a href="vectorblur.html">Vector Blur</a> <a href="depthtopoints.html">Depth to Points</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="livedepth.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

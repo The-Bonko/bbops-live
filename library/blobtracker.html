@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blob Tracker, a input node · bbops live library</title>
+<meta name="description" content="Finds things in a picture and gives every one a point in its middle, with its own number and the size of its box: what is bright, dark, of a colour, or what…">
+<link rel="canonical" href="https://bbops.live/library/blobtracker.html">
+<link rel="alternate" type="text/markdown" href="blobtracker.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Blob Tracker, a input node">
+<meta property="og:description" content="Finds things in a picture and gives every one a point in its middle, with its own number and the size of its box: what is bright, dark, of a colour, or what…">
+<meta property="og:url" content="https://bbops.live/library/blobtracker.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-tracklabels.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-film-and-camera.html">Film and camera</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Blob Tracker</h1>
+<p class="lead">Finds things in a picture and gives every one a point in its middle, with its own number and the size of its box: what is bright, dark, of a colour, or what moves. Wire <code>points</code> into <code>data</code> of a Text for words that go along (<code>{id}</code>, <code>{area:0.0}</code>, <code>{speed:0}</code>), into a Curve Duplicate on <code>their size</code> for boxes, or into Render Points. Two that pass each other keep their numbers, and one that is away for a moment gets its own back. It runs on this computer and needs no download. While a film plays the track is provisional; press Track in its panel and it goes through the film once, so every picture is right and the track is kept in the project. Of a camera you can record a take.</p>
+<p><a class="button" href="/studio/?open=blobtracker">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture to look at: a Film In, a Camera In or anything else</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where it looks: what lies outside it is no blob</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li><li><i class="w w-vector" title="vector wire"></i><b>pos</b> <small>vector</small></li><li><i class="w w-value" title="value wire"></i><b>seen</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>count</b> <small>value</small></li><li><i class="w w-color" title="color wire"></i><b>picture</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-looks"><td><code>looks</code><br><small>look for</small></td><td><code>what moves</code></td><td><code>bright</code> <code>dark</code> <code>a colour</code> <code>what moves</code></td><td>what counts as something. <code>what moves</code> learns what the picture mostly looks like and finds what differs from it: for a camera that stands still</td></tr>
+<tr id="p-pick"><td><code>pick</code></td><td><span class="swatch" style="background:rgb(255,51,26)"></span></td><td></td><td>the colour to look for</td></tr>
+<tr id="p-threshold"><td><code>threshold</code></td><td>0.25</td><td>0 to 1</td><td>how bright, dark, near the colour or different it has to be. Lower finds more. For <code>bright</code> and <code>dark</code> 0.5 is the middle</td></tr>
+<tr id="p-learn"><td><code>learn</code></td><td>4</td><td>0.1 to 120</td><td>how many seconds until something that stands still is a part of the background</td></tr>
+<tr id="p-many"><td><code>many</code></td><td>8</td><td>1 to 256</td><td>how many at most; the largest go first, but one that has a number keeps it</td></tr>
+<tr id="p-smallest"><td><code>smallest</code></td><td>6</td><td>0 to 100</td><td>the size something has at least, in % of the canvas height (the side of a square as large as it is)</td></tr>
+<tr id="p-largest"><td><code>largest</code></td><td>100</td><td>0 to 200</td><td>the size it has at most, in % of the canvas height</td></tr>
+<tr id="p-join"><td><code>join</code></td><td>3</td><td>0 to 50</td><td>parts nearer to each other than this are one thing, in % of the canvas height: a person in pieces becomes a person</td></tr>
+</tbody></table>
+<h3>Tracking</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-reach"><td><code>reach</code></td><td>12</td><td>1 to 100</td><td>how far something can go from one picture to the next and still be the same, in % of the canvas height</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td>0.3</td><td>0 to 1</td><td>keeps the boxes calm: what stands still comes to rest, and what moves fast hardly lags behind</td></tr>
+<tr id="p-sync"><td><code>sync</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>for the output <code>picture</code>: it waits for the tracker, so what you put on a detail lies exactly on it. <code>off</code> gives the newest picture, a moment ahead of the points (for a mirror or a game). In a render both are always of the same moment</td></tr>
+<tr id="p-quality"><td><code>quality</code></td><td><code>normal</code></td><td><code>small</code> <code>normal</code> <code>large</code></td><td>how large the picture is that it looks at: 320, 640 or 960 pixels on its longest side. Larger is more exact and sees smaller things, and takes longer</td></tr>
+<tr id="p-hold"><td><code>hold</code></td><td>0.5</td><td>0 to 10</td><td>how many seconds something that is lost stays before it fades</td></tr>
+<tr id="p-fade"><td><code>fade</code></td><td>0.3</td><td>0 to 10</td><td>how many seconds it then takes to go: <code>seen</code> slides from 1 to 0</td></tr>
+</tbody></table>
+<h3>Numbers</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-which"><td><code>which</code></td><td>1</td><td>1 to 256</td><td>which blob <code>pos</code> and <code>seen</code> are about</td></tr>
+</tbody></table>
+<h3>Point</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-size"><td><code>size</code></td><td>4</td><td>0 to 200</td><td>radius of a point, in pixels</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>the colour of the points; it fades with <code>seen</code></td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/tracklabels"><a href="example-tracklabels.html" title="Tracked Labels: a note on everything that moves"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-tracklabels.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Labels</b><small>A note on everything that moves</small></a></li></ul>
+<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a> <a href="cornerpin.html">Corner Pin</a> <a href="vectorblur.html">Vector Blur</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="blobtracker.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

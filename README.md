@@ -12,7 +12,13 @@ Living web features at VFX quality (particles, light, interaction) that run on t
 
 ## See it
 
-[The studio](https://bbops.live/): an early preview. It opens on a small graph to play with; "Start from" at the top left holds the examples.
+[The home](https://bbops.live/): every node and every example as one living register. Click an example to see how it is made, then open it in the studio.
+
+[The studio](https://bbops.live/studio/): an early preview. It opens on a small graph to play with; "Start from" at the top left holds the examples. It installs as an app and works offline.
+
+[The library](https://bbops.live/library/): every node, recipe and example explained, with its graph.
+
+[The player](https://bbops.live/studio/player.html): plays a finished piece fullscreen, for a screen of its own.
 
 [The demo](https://bbops.live/runtime/demo/): one page with roles and all three features of the package.
 

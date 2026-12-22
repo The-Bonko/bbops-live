@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes, a utility node · bbops live library</title>
+<meta name="description" content="Shows one scene out of up to 8 and goes to another with a cut, a fade or a wipe: &quot;pick&quot; is the number of the scene.">
+<link rel="canonical" href="https://bbops.live/library/scenes.html">
+<link rel="alternate" type="text/markdown" href="scenes.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Scenes, a utility node">
+<meta property="og:description" content="Shows one scene out of up to 8 and goes to another with a cut, a fade or a wipe: &quot;pick&quot; is the number of the scene.">
+<meta property="og:url" content="https://bbops.live/library/scenes.html">
+<meta property="og:image" content="https://bbops.live/library/pics/scenes.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Utility node · <a href="topic-layout.html">Layout</a>, <a href="topic-motion.html">Motion</a></p>
+<h1>Scenes</h1>
+<p class="lead">Shows one scene out of up to 8 and goes to another with a cut, a fade or a wipe: <code>pick</code> is the number of the scene. Put keys on <code>pick</code> for a montage in the timeline, wire the <code>chosen</code> of a Point Buttons into it for a menu, or a Page In to let the page choose. A scene that is not in view is not worked out, so it costs nothing and its simulations stand still. When it comes back it starts again, or goes on where it was. Wire an <code>age</code> into the <code>time</code> of a Keys and that animation plays every time the scene comes in. For a small choice without a transition there is Switch.</p>
+<figure class="live" data-graph="graphs/scenes.json">
+  <img src="pics/scenes.webp" alt="What Scenes makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=scenes">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>scene0</b> <small>color</small><span>the picture that shows when <code>pick</code> is 0</span></li><li><i class="w w-color" title="color wire"></i><b>scene1</b> <small>color</small><span>the picture that shows when <code>pick</code> is 1</span></li><li><i class="w w-color" title="color wire"></i><b>scene2</b> <small>color</small><span>the picture that shows when <code>pick</code> is 2</span></li><li><i class="w w-color" title="color wire"></i><b>scene3</b> <small>color</small><span>the picture that shows when <code>pick</code> is 3</span></li><li><i class="w w-color" title="color wire"></i><b>scene4</b> <small>color</small><span>the picture that shows when <code>pick</code> is 4</span></li><li><i class="w w-color" title="color wire"></i><b>scene5</b> <small>color</small><span>the picture that shows when <code>pick</code> is 5</span></li><li><i class="w w-color" title="color wire"></i><b>scene6</b> <small>color</small><span>the picture that shows when <code>pick</code> is 6</span></li><li><i class="w w-color" title="color wire"></i><b>scene7</b> <small>color</small><span>the picture that shows when <code>pick</code> is 7</span></li><li><i class="w w-mono" title="mono wire"></i><b>pattern</b> <small>mono</small><span>a transition of your own: where it is light the new scene comes first. A Gradient wipes, a Noise dissolves. It takes the place of the fade or the wipe</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-value" title="value wire"></i><b>now</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age0</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age1</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age2</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age3</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age4</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age5</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age6</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age7</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-pick"><td><code>pick</code></td><td>0</td><td>0 to 7</td><td>the number of the scene to show; the first is 0. Its keys jump: in the timeline they are a row of blocks</td></tr>
+<tr id="p-transition"><td><code>transition</code></td><td><code>fade</code></td><td><code>cut</code> <code>fade</code> <code>wipe</code></td><td>how it goes to another scene: at once, through each other, or with an edge that runs over the canvas. In a montage a cut can have its own: click it in the row of scenes above the timeline</td></tr>
+<tr id="p-duration"><td><code>duration</code></td><td>0.6</td><td>0 to 10</td><td>seconds from one scene to the other. Both are worked out for that time. Another number on <code>pick</code> waits until it is over</td></tr>
+<tr id="p-angle"><td><code>angle</code></td><td>0</td><td>-180 to 180</td><td>where a wipe goes, in degrees: 0 is to the right, 90 down</td></tr>
+<tr id="p-soft"><td><code>soft</code></td><td>0.1</td><td>0 to 1</td><td>how soft the edge of a wipe or of a <code>pattern</code> is</td></tr>
+<tr id="p-names"><td><code>names</code></td><td><code></code></td><td></td><td>names for the scenes, with commas in between (menu, map, film): the timeline shows them</td></tr>
+</tbody></table>
+<h3>Coming back</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-back0"><td><code>back0</code><br><small>scene 0</small></td><td><code>start again</code></td><td><code>start again</code> <code>go on</code></td><td>what scene 0 does when it comes back into view: its simulations start again, or go on where they were</td></tr>
+<tr id="p-back1"><td><code>back1</code><br><small>scene 1</small></td><td><code>start again</code></td><td><code>start again</code> <code>go on</code></td><td>what scene 1 does when it comes back into view: its simulations start again, or go on where they were</td></tr>
+<tr id="p-back2"><td><code>back2</code><br><small>scene 2</small></td><td><code>start again</code></td><td><code>start again</code> <code>go on</code></td><td>what scene 2 does when it comes back into view: its simulations start again, or go on where they were</td></tr>
+<tr id="p-back3"><td><code>back3</code><br><small>scene 3</small></td><td><code>start again</code></td><td><code>start again</code> <code>go on</code></td><td>what scene 3 does when it comes back into view: its simulations start again, or go on where they were</td></tr>
+<tr id="p-back4"><td><code>back4</code><br><small>scene 4</small></td><td><code>start again</code></td><td><code>start again</code> <code>go on</code></td><td>what scene 4 does when it comes back into view: its simulations start again, or go on where they were</td></tr>
+<tr id="p-back5"><td><code>back5</code><br><small>scene 5</small></td><td><code>start again</code></td><td><code>start again</code> <code>go on</code></td><td>what scene 5 does when it comes back into view: its simulations start again, or go on where they were</td></tr>
+<tr id="p-back6"><td><code>back6</code><br><small>scene 6</small></td><td><code>start again</code></td><td><code>start again</code> <code>go on</code></td><td>what scene 6 does when it comes back into view: its simulations start again, or go on where they were</td></tr>
+<tr id="p-back7"><td><code>back7</code><br><small>scene 7</small></td><td><code>start again</code></td><td><code>start again</code> <code>go on</code></td><td>what scene 7 does when it comes back into view: its simulations start again, or go on where they were</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/menubar"><a href="example-menubar.html" title="Menu: a bar that goes to three scenes"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="9" y="11" width="9" height="9" rx="1"/><path d="M11.5 14h4M11.5 17h4"/></svg></i><img src="pics/example-menubar.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Menu bar</b><small>A bar that goes to three scenes</small></a></li><li class="tile" style="--c:#08090B" data-id="example/worlds"><a href="example-worlds.html" title="Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10.5a1.5 1.5 0 0 1 3 0V12M15 11.5a1.5 1.5 0 0 1 3 0V16a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-4-2L5 15.5a1.4 1.4 0 0 1 2.2-1.7L9 15.5"/></svg></i><img src="pics/example-worlds.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Worlds</b><small>Four worlds around a quiet middle, and the pointer goes to one tile by tile</small></a></li></ul>
+<h2>More for Layout</h2><p class="near"><a href="shape.html">Shape</a> <a href="box.html">Box</a> <a href="text.html">Text</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="position.html">Position</a> <a href="crop.html">Crop</a> <a href="pointmeasure.html">Point Measure</a> <a href="menu.html">Menu</a> <a href="stylemode.html">Style Mode</a> <a href="layout.html">Layout</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2459">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="scenes.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

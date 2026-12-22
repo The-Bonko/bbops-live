@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water: waves that meet and run through each other · bbops live library</title>
+<meta name="description" content="Water: waves that meet and run through each other: an example made in bbops live, with Shape, Pointer, Math, Distance.">
+<link rel="canonical" href="https://bbops.live/library/example-water.html">
+<link rel="alternate" type="text/markdown" href="example-water.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Water: waves that meet and run through each other">
+<meta property="og:description" content="Water: waves that meet and run through each other: an example made in bbops live, with Shape, Pointer, Math, Distance.">
+<meta property="og:url" content="https://bbops.live/library/example-water.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-water.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-water-and-smoke.html">Water and smoke</a>, <a href="topic-stylize.html">Stylize</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Water: waves that meet and run through each other</h1>
+<p class="lead">Waves that meet and run through each other. A demo of 11 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-water.json">
+  <img src="pics/example-water.webp" alt="Water: waves that meet and run through each other" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fwater">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Wave 2D</b> The water: period is the length of a wave, speed how fast it runs. Set edges to open and the waves leave the frame.</li><li><b>Contour Lines</b> Count is the number of lines on every wave; raise width for heavier lines.</li><li><b>Shape</b> The drop under the mouse: make width and height larger for bigger rings.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 20 2292 440" style="width:max(100%, 1421px)" role="img" aria-label="The graph: 12 nodes"><g class="wires"><path data-a="p" data-b="m" d="M212 380C256 380 256 380 300 380" stroke="#5CC8FF"/><path data-a="m" data-b="k" d="M472 380C558 380 214 420 300 420" stroke="#B8BEC9"/><path data-a="p" data-b="k" d="M212 380C256 380 256 420 300 420" stroke="#8FE08A"/><path data-a="a" data-b="u" d="M212 60C386 60 386 140 560 140" stroke="#B8BEC9"/><path data-a="b" data-b="u" d="M212 220C386 220 386 140 560 140" stroke="#B8BEC9"/><path data-a="u" data-b="u2" d="M732 140C818 140 474 320 560 320" stroke="#9a929c"/><path data-a="k" data-b="u2" d="M472 420C516 420 516 320 560 320" stroke="#9a929c"/><path data-a="u2" data-b="di" d="M732 320C776 320 776 220 820 220" stroke="#9a929c"/><path data-a="di" data-b="wv" d="M992 220C1036 220 1036 220 1080 220" stroke="#B8BEC9"/><path data-a="wv" data-b="cl" d="M1252 220C1426 220 1426 220 1600 220" stroke="#B8BEC9"/><path data-a="cl" data-b="r" d="M1772 220C1816 220 1816 220 1860 220" stroke="#B8BEC9"/><path data-a="r" data-b="out" d="M2032 220C2076 220 2076 220 2120 220" stroke="#F08AD2"/></g><a href="shape.html"><g class="gn" data-id="a" transform="translate(40 40)"><title>Shape: A circle, box, ring, line, polygon, star, cross or gear on the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Shape</text></g></a><a href="shape.html"><g class="gn" data-id="b" transform="translate(40 200)"><title>Shape: A circle, box, ring, line, polygon, star, cross or gear on the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Shape</text></g></a><a href="pointer.html"><g class="gn" data-id="p" transform="translate(40 360)"><title>Pointer: The mouse or a finger as numbers.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Pointer</text></g></a><a href="shape.html"><g class="gn" data-id="m" transform="translate(300 360)"><title>Shape: A circle, box, ring, line, polygon, star, cross or gear on the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Shape</text></g></a><a href="math.html"><g class="gn" data-id="k" transform="translate(300 400)"><title>Math: Combines two fields.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Math</text></g></a><a href="math.html"><g class="gn" data-id="u" transform="translate(560 120)"><title>Math: Combines two fields.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Math</text></g></a><a href="math.html"><g class="gn" data-id="u2" transform="translate(560 300)"><title>Math: Combines two fields.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Math</text></g></a><a href="distance.html"><g class="gn" data-id="di" transform="translate(820 200)"><title>Distance: How far every place is from the seed, in pixels, going around what is expensive.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Distance</text></g></a><a href="wave.html"><g class="gn" data-id="wv" transform="translate(1080 200)"><title>Wave 2D: A wave that travels over a distance field, worked out (&quot;calculate&quot;) or as a surface that moves like water (&quot;simulate&quot;).</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#72B8BF"/><text x="14" y="25">Wave 2D</text></g></a><a href="contourlines.html"><g class="gn" data-id="cl" transform="translate(1600 200)"><title>Contour Lines: Draws the lines of a map: where the field has a round value (every 0.1, say), a line with a width in pixels.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Contour Lines</text></g></a><g class="gn" data-id="r" transform="translate(1860 200)"><title>Colour ramp: Turns a value into a colour: 0 becomes the first colour, 1 the last, with up to six colours between them.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Colour ramp</text></g><g class="gn" data-id="out" transform="translate(2120 200)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(1066 85)"><path class="stem" d="M28 101 L28 115"/><rect width="200" height="101" rx="3"/><text x="10" y="22">The water: period is the</text><text x="10" y="39">length of a wave, speed how</text><text x="10" y="56">fast it runs. Set edges to</text><text x="10" y="73">open and the waves leave the</text><text x="10" y="90">frame.</text></g><g class="note" transform="translate(1586 119)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Count is the number of lines</text><text x="10" y="39">on every wave; raise width for</text><text x="10" y="56">heavier lines.</text></g><g class="note" transform="translate(286 279)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">The drop under the mouse: make</text><text x="10" y="39">width and height larger for</text><text x="10" y="56">bigger rings.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="shape.html">Shape</a> <small>× 3</small><span>A circle, box, ring, line, polygon, star, cross or gear on the canvas.</span></li><li><a href="pointer.html">Pointer</a><span>The mouse or a finger as numbers.</span></li><li><a href="math.html">Math</a> <small>× 3</small><span>Combines two fields.</span></li><li><a href="distance.html">Distance</a><span>How far every place is from the seed, in pixels, going around what is expensive.</span></li><li><a href="wave.html">Wave 2D</a><span>A wave that travels over a distance field, worked out (&quot;calculate&quot;) or as a surface that moves like water (&quot;simulate&quot;).</span></li><li><a href="contourlines.html">Contour Lines</a><span>Draws the lines of a map: where the field has a round value (every 0.1, say), a line with a width in pixels.</span></li><li><a href="#">Colour ramp</a><span>Turns a value into a colour: 0 becomes the first colour, 1 the last, with up to six colours between them.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-water.json">graphs/example-water.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-water.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

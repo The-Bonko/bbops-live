@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tone Map, a adjust node · bbops live library</title>
+<meta name="description" content="Brings light that is brighter than white back into the picture, the way film does: bright parts roll off softly and keep their colour, where they would clip…">
+<link rel="canonical" href="https://bbops.live/library/tonemap.html">
+<link rel="alternate" type="text/markdown" href="tonemap.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Tone Map, a adjust node">
+<meta property="og:description" content="Brings light that is brighter than white back into the picture, the way film does: bright parts roll off softly and keep their colour, where they would clip…">
+<meta property="og:url" content="https://bbops.live/library/tonemap.html">
+<meta property="og:image" content="https://bbops.live/library/pics/tonemap.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Adjust node</p>
+<h1>Tone Map</h1>
+<p class="lead">Brings light that is brighter than white back into the picture, the way film does: bright parts roll off softly and keep their colour, where they would clip to flat white. Put it last, behind a Volume Render or a Shade and its Glow. <code>exposure</code> makes the whole picture brighter or darker first, in stops.</p>
+<figure class="live" data-graph="graphs/tonemap.json">
+  <img src="pics/tonemap.webp" alt="What Tone Map makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=tonemap">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture, with light that may be brighter than white</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-exposure"><td><code>exposure</code></td><td>0</td><td>-8 to 8</td><td>brighter or darker before the curve, in stops: +1 is twice the light</td></tr>
+<tr id="p-curve"><td><code>curve</code></td><td><code>filmic</code></td><td><code>filmic</code> <code>soft</code> <code>none</code></td><td><code>filmic</code> has the contrast of film, with deep darks and a long shoulder; <code>soft</code> only bends the bright end and leaves the rest as it is; <code>none</code> is the exposure alone</td></tr>
+<tr id="p-light"><td><code>light</code></td><td><code>screen</code></td><td><code>screen</code> <code>linear</code></td><td>what the numbers of the picture are: <code>screen</code> bends them as they come; <code>linear</code> first turns them into real light and back again after the curve, for a Shade with <code>tone</code> on open</td></tr>
+<tr id="p-white"><td><code>white</code></td><td>4</td><td>1 to 64</td><td>for <code>soft</code>: how bright light has to be to come out white</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ember"><a href="example-ember.html" title="Volumes: a glowing ball inside a dark cloud"><span class="pic"><i></i><img src="pics/example-ember.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ember</b><small>A glowing ball inside a dark cloud</small></a></li><li class="tile" style="--c:#08090B" data-id="example/flame"><a href="example-flame.html" title="Volumes: a fire, and the smoke it leaves"><span class="pic"><i></i><img src="pics/example-flame.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Fire</b><small>A fire, and the smoke it leaves</small></a></li><li class="tile" style="--c:#08090B" data-id="example/housefire"><a href="example-housefire.html" title="Volumes: the fire in house colours"><span class="pic"><i></i><img src="pics/example-housefire.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>House fire</b><small>The fire in house colours</small></a></li></ul>
+
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1753">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="tonemap.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

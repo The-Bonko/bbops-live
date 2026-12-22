@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Render Sheet, a points node · bbops live library</title>
+<meta name="description" content="Draws a grid of points as one closed surface with a picture on it. Wire its &quot;surface&quot; into a Shade for light, folds and shadow; &quot;out&quot; is the plain picture,…">
+<link rel="canonical" href="https://bbops.live/library/rendersheet.html">
+<link rel="alternate" type="text/markdown" href="rendersheet.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Render Sheet, a points node">
+<meta property="og:description" content="Draws a grid of points as one closed surface with a picture on it. Wire its &quot;surface&quot; into a Shade for light, folds and shadow; &quot;out&quot; is the plain picture,…">
+<meta property="og:url" content="https://bbops.live/library/rendersheet.html">
+<meta property="og:image" content="https://bbops.live/library/pics/rendersheet.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a>, <a href="topic-cloth.html">Cloth</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Render Sheet</h1>
+<p class="lead">Draws a grid of points as one closed surface with a picture on it. Wire its <code>surface</code> into a Shade for light, folds and shadow; <code>out</code> is the plain picture, without light. It is for points that lie in rows, such as a Point Pattern on <code>grid</code>: whatever moves those points bends the sheet. A point of size 0 leaves a hole. Points carry their own colour, which is laid over the picture. With <code>point shadows</code> on the Shade it throws its shadow on itself and on what is behind it.</p>
+<figure class="live" data-graph="graphs/rendersheet.json">
+  <img src="pics/rendersheet.webp" alt="A landscape of points: a recipe with Render Sheet" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20landscape%20of%20points">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-landscape-of-points.html">A landscape of points</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>a grid of points, row by row: a Point Pattern on <code>grid</code>, also after nodes that move it or a Points block. The strands of a Strands become one sheet, strand beside strand</span></li><li><i class="w w-color" title="color wire"></i><b>picture</b> <small>color</small><span>what is on it: a Text, a film, any picture. Where that is clear there is a hole</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera (or a Camera Blend) to look through; without one you look straight from the front</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-surface" title="surface wire"></i><b>surface</b> <small>surface</small></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small></li><li><i class="w w-color" title="color wire"></i><b>normal</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-sides"><td><code>sides</code></td><td><code>one</code></td><td><code>one</code> <code>two</code></td><td><code>two</code> is a closed skin, as a Shape to Sheet makes: a front and a back, each with the whole picture on it</td></tr>
+<tr id="p-fit"><td><code>fit</code></td><td><code>middle</code></td><td><code>middle</code> <code>whole canvas</code></td><td>which part of <code>picture</code> lies on the sheet: <code>middle</code> is the largest part of it with the shape of the grid, so squares stay squares; <code>whole canvas</code> pulls all of it over the sheet</td></tr>
+<tr id="p-back"><td><code>back</code></td><td><code>the same</code></td><td><code>the same</code> <code>plain</code></td><td>what the back looks like: the picture showing through, or one colour as the paper of a poster</td></tr>
+<tr id="p-backcolour"><td><code>backcolour</code></td><td><span class="swatch" style="background:rgb(217,217,209)"></span></td><td></td><td>for <code>plain</code>: the colour of the back <small>(only when {&quot;back&quot;:[&quot;plain&quot;]})</small></td></tr>
+<tr id="p-gain"><td><code>gain</code></td><td>1</td><td>0 to 10</td><td>brightness</td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>picture</code></td><td><code>picture</code> <code>fine</code> <code>full</code> <code>half</code></td><td>how fine it is drawn: <code>picture</code> goes with the pixels of the picture, two cells along each side of one; <code>fine</code> is twice as fine as the grid of the canvas</td></tr>
+<tr id="p-columns"><td><code>columns</code></td><td>0</td><td>0 to 4096</td><td>how many points are beside each other in a row. 0 finds it by itself: the columns of a Point Pattern, or the points of a strand</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A landscape of points"><a href="recipe-a-landscape-of-points.html" title="A landscape of points"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-a-landscape-of-points.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A landscape of points</b><small>A grid of points that a noise lifts, drawn as one closed surface in the light.</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="rendersheet.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

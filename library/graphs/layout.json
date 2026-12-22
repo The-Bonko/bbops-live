@@ -1,0 +1,1 @@
+{"title":"Layout","open":"layout","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"layout","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","mask"],"to":["out","source"]}]}}

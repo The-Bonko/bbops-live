@@ -119,6 +119,7 @@ export function patternPlaces(kind, pattern, get, n, view) {
       hex: (k) => { const c = whole('columns'), cy = Math.floor(k / c); return [((k % c + (cy % 2) * 0.5 + 0.25) / c - 0.5) * bx, (part(cy, whole('rows')) - 0.5) * by]; },
       line: (k) => [(part(k, n) - 0.5) * bx, 0],
       circle: (k) => [Math.sin(k / n * TAU) * bx / 2, -Math.cos(k / n * TAU) * by / 2],
+      rings: (k) => { if (!k) return [0, 0]; const e = whole('each'); let r = 1; while (e * r * (r + 1) / 2 <= k - 1) r++; const a = (k - 1 - e * r * (r - 1) / 2) / (e * r) * TAU, f = r / whole('rings') / 2; return [Math.sin(a) * bx * f, -Math.cos(a) * by * f]; },
       spiral: (k) => { const u = (k + 0.5) / n, a = u * get('turns') * TAU; return [Math.sin(a) * bx / 2 * u, -Math.cos(a) * by / 2 * u]; },
       disc: (k) => { const r = Math.sqrt((k + 0.5) / n) / 2; return [Math.cos(k * GOLD) * bx * r, Math.sin(k * GOLD) * by * r]; },
       random: (k) => [(rnd(k, s, 21) - 0.5) * bx, (rnd(k, s, 22) - 0.5) * by],
@@ -145,13 +146,14 @@ export function orderTable(goes, back) {
 // view: the size of the canvas, when it is another than that of the page (instances.js).
 // measured: Text -> its letters, turn(): a number that changes with them.
 // Every table is worked out again only when its points or its sliders changed.
-export function createOrders(list, { backend, opt, measured, turn, curves, routes = [], view = () => [pane.w, pane.h] }) {
+export function createOrders(list, { backend, opt, measured, turn, curves, routes = [], view = () => [pane.w, pane.h], tracked = () => null }) {
   const done = new Map(), wrong = new Map(), by = new Map(list.map((o) => [o.id, o]));
   // What is known of some points: { v, list }, v another text whenever they changed.
   function points(from, n) {
     if (!from) return { v: '', list: [] };
     if (from.text) return { v: `t${turn()}`, list: measured.get(from.text)?.list || [], size: measured.get(from.text)?.size };
     if (from.table) return curves?.table(from.table, from.foot) || { v: '', list: [] };
+    if (from.track) return tracked(from.track) || { v: '', list: [] }; // what a Blob Tracker or a Point Tracker holds (core/pixeltrackers.js)
     if (from.layout) { // the middle of every block, or of the one it is about (layout.js)
       const at = from.pick < 0 ? Array.from({ length: n }, (_, i) => i) : [from.pick], b = at.map((i) => ['x', 'y', 'w', 'h'].map((k) => opt[`${from.layout}_b${i}${k}`] || 0));
       return { v: `l${b}`, list: b.map(([x, y, w, h]) => ({ x: x + w / 2, y: y + h / 2, z: 0, width: w, height: h })) };

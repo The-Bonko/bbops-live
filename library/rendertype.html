@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Render Type, a points node · bbops live library</title>
+<meta name="description" content="Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.">
+<link rel="canonical" href="https://bbops.live/library/rendertype.html">
+<link rel="alternate" type="text/markdown" href="rendertype.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Render Type, a points node">
+<meta property="og:description" content="Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.">
+<meta property="og:url" content="https://bbops.live/library/rendertype.html">
+<meta property="og:image" content="https://bbops.live/library/pics/rendertype.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-text.html">Text</a>, <a href="topic-dynamics.html">Dynamics</a></p>
+<h1>Render Type</h1>
+<p class="lead">Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point. So whatever moves the points moves the letters. Wire <code>points</code> of a Text in, with any nodes for points in between. Other points (a Point Pattern, for example) can carry the letters of a Text too: wire those into <code>points</code> and the points of the Text into <code>type</code>. The letters lie on top of the picture as real, sharp text as long as they reach it in place, and are left to the picture behind a node that moves or smears it, or when there are very many (more than 1000, or 300 on a phone). With <code>vary</code> every letter has a weight or a width of its own, from a number of its point, when the font has them (a variable font). A point with a number called <code>bend</code> bends its letter (Text on Curve writes it): 0 is straight, 0.5 is round a circle with a radius of one letter height, below 0 the other way.</p>
+<figure class="live" data-graph="graphs/rendertype.json">
+  <img src="pics/rendertype.webp" alt="Letters that drift apart: a recipe with Render Type" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FLetters%20that%20drift%20apart">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-letters-that-drift-apart.html">Letters that drift apart</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points that carry the letters</span></li><li><i class="w w-points" title="points wire"></i><b>type</b> <small>points</small><span>optional: the points of the Text whose letters to use. The first point gets the first letter, and they start again when there are more points than letters</span></li><li><i class="w w-vector" title="vector wire"></i><b>direction</b> <small>vector</small><span>optional: pulls the letters themselves out of shape, how far in pixels at every place: <code>move</code> of an Elastic, or the <code>flow</code> of a Noise. They stay sharp, and it costs far less than pulling at their picture</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-pivot"><td><code>pivot</code></td><td><code>centre</code></td><td><code>centre</code> <code>baseline</code></td><td>the place in a letter that it turns and grows around: its middle, or the middle of the line it stands on</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>1</td><td>0 to 10</td><td>makes every letter larger or smaller</td></tr>
+<tr id="p-letters"><td><code>letters</code></td><td><code>auto</code></td><td><code>auto</code> <code>always</code> <code>never</code></td><td>the real letters on top: <code>auto</code> hides them when an effect changes their shape</td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>picture</code></td><td><code>picture</code> <code>fine</code></td><td>how fine the letters are drawn: <code>picture</code> goes with the pixels you see, <code>fine</code> is twice as sharp (four times the memory), for a node behind it that makes them larger or pulls them out, such as an Elastic, a Warp or a Transform</td></tr>
+</tbody></table>
+<h3>Labels</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-pick"><td><code>pick</code></td><td><code></code></td><td></td><td>the name of a number of the point that says which letter it shows, or which word or line (see <code>per</code> of the Text): 0 is the first, below 0 none. So a simulation can hand out texts. Empty: in their order</td></tr>
+<tr id="p-stand"><td><code>stand</code></td><td><code>on it</code></td><td><code>on it</code> <code>right of it</code> <code>left of it</code> <code>above it</code> <code>below it</code> <code>on its corner</code> <code>inside it</code></td><td>where the letters stand at their point: in the middle of it, or beside it. A point with a <code>width</code> and a <code>height</code> (a block of a Layout) counts as that box, another one as a dot of its size. <code>inside it</code> makes them as large as fits in the box</td></tr>
+<tr id="p-gap"><td><code>gap</code></td><td>0.2</td><td>-2 to 10</td><td>the room between the letters and what they stand at, in times the height of the letters <small>(only when {&quot;stand&quot;:[&quot;right of it&quot;,&quot;left of it&quot;,&quot;above it&quot;,&quot;below it&quot;,&quot;on its corner&quot;,&quot;inside it&quot;]})</small></td></tr>
+</tbody></table>
+<h3>Axes</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-vary"><td><code>vary</code></td><td><code>off</code></td><td><code>off</code> <code>weight</code> <code>width</code> <code>both</code></td><td>gives every letter a weight, a width or both of its own, for a font that has them. The letters are then always drawn in the picture</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>t</code></td><td></td><td>the name of the number of the point that says where it is: 0 is the first of the two ends below, 1 the second. A Stagger writes <code>t</code></td></tr>
+<tr id="p-weight0"><td><code>weight0</code></td><td>100</td><td>1 to 1000</td><td>the weight of a letter at 0 (100 is thin, 400 normal, 900 black) <small>(only when {&quot;vary&quot;:[&quot;weight&quot;,&quot;both&quot;]})</small></td></tr>
+<tr id="p-weight1"><td><code>weight1</code></td><td>900</td><td>1 to 1000</td><td>the weight of a letter at 1 <small>(only when {&quot;vary&quot;:[&quot;weight&quot;,&quot;both&quot;]})</small></td></tr>
+<tr id="p-width0"><td><code>width0</code></td><td><code>normal</code></td><td><code>ultra condensed</code> <code>extra condensed</code> <code>condensed</code> <code>semi condensed</code> <code>normal</code> <code>semi expanded</code> <code>expanded</code> <code>extra expanded</code> <code>ultra expanded</code></td><td>the width of a letter at 0</td></tr>
+<tr id="p-width1"><td><code>width1</code></td><td><code>extra expanded</code></td><td><code>ultra condensed</code> <code>extra condensed</code> <code>condensed</code> <code>semi condensed</code> <code>normal</code> <code>semi expanded</code> <code>expanded</code> <code>extra expanded</code> <code>ultra expanded</code></td><td>the width of a letter at 1</td></tr>
+<tr id="p-room"><td><code>room</code></td><td>1</td><td>0 to 2</td><td>how much the other letters of the line make room for a letter that gets wider: at 0 they stay where they are <small>(only when {&quot;vary&quot;:[&quot;weight&quot;,&quot;width&quot;,&quot;both&quot;]})</small></td></tr>
+<tr id="p-line"><td><code>line</code></td><td><code>grows</code></td><td><code>grows</code> <code>keeps its length</code></td><td>a line whose letters get wider or narrower: it grows and shrinks with them (as far as <code>room</code> says), or it keeps its length, so a wide letter squeezes the others, as in a poster where every line is as wide as the page. It counts the letters, not the spaces between words</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Letters that drift apart"><a href="recipe-letters-that-drift-apart.html" title="Letters that drift apart"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-letters-that-drift-apart.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Letters that drift apart</b><small>Every letter is a point, and a stream in space carries it away.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Letters one after another"><a href="recipe-letters-one-after-another.html" title="Letters one after another"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-letters-one-after-another.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Letters one after another</b><small>The Stagger gives every letter its own moment; the Point Style says where it comes from.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Delay per letter on the mouse"><a href="recipe-delay-per-letter-on-the-mouse.html" title="Delay per letter on the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-delay-per-letter-on-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Delay per letter on the mouse</b><small>The Point Style moves all letters with the mouse; the Point Delay makes each next letter…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Spin, then grow"><a href="recipe-spin-then-grow.html" title="Spin, then grow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-spin-then-grow.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Spin, then grow</b><small>The Stagger gives every letter its own time, with a character of its own (&quot;vary&quot;).</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Ripple from the click"><a href="recipe-ripple-from-the-click.html" title="Ripple from the click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-ripple-from-the-click.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ripple from the click</b><small>A click starts the Stagger, and &quot;pressed at&quot; of the Pointer is the place it starts from:…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Every third line the other way"><a href="recipe-every-third-line-the-other-way.html" title="Every third line the other way"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-every-third-line-the-other-way.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Every third line the other way</b><small>The Point Attribute gives every third line -1 and the others 1, under the name &quot;dir&quot;.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Words along a shape that you pull"><a href="recipe-words-along-a-shape-that-you-pull.html" title="Words along a shape that you pull"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-words-along-a-shape-that-you-pull.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Words along a shape that you pull</b><small>Every line of the Text goes round a shape of its own.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Letters pushed by the mouse"><a href="recipe-letters-pushed-by-the-mouse.html" title="Letters pushed by the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-letters-pushed-by-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Letters pushed by the mouse</b><small>Every letter is a point, and the Effector moves it away from the Pointer.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A wall of words"><a href="recipe-a-wall-of-words.html" title="A wall of words"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-a-wall-of-words.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A wall of words</b><small>Rows of words, each word a point, so each can get its own size and glow: here by chance.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A wall of words that sways"><a href="recipe-a-wall-of-words-that-sways.html" title="A wall of words that sways"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-a-wall-of-words-that-sways.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A wall of words that sways</b><small>The rows slide to and fro, the lower ones further than the upper ones, as rows at…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/rings"><a href="example-rings.html" title="Rubber: rings of words that you pull open"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-rings.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Rubber rings</b><small>Rings of words that you pull open</small></a></li><li class="tile" style="--c:#08090B" data-id="example/kinetic"><a href="example-kinetic.html" title="Kinetic type: letters that let go and come back"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-kinetic.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Kinetic type</b><small>Letters that let go and come back</small></a></li></ul>
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="gridroute.html">Grid Route</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a> <a href="pointdelay.html">Point Delay</a> <a href="phases.html">Phases</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L4028">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="rendertype.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

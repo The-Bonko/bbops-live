@@ -1,0 +1,1 @@
+{"title":"A picture as letters","open":"recipe/A picture as letters","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"i":{"type":"image","params":{}},"a":{"type":"ascii","params":{"size":14,"paper":"colour"}},"o":{"type":"output","params":{}}},"wires":[{"from":["i","out"],"to":["a","source"]},{"from":["a","out"],"to":["o","source"]}]}}

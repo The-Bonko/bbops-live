@@ -102,6 +102,8 @@ export function createRamp(api) {
   let list = readStops(here(), def), sel = Math.min(picked.get(id) ?? 0, list.length - 1);
   const mode = () => node.params.interpolation ?? def.params.interpolation?.v ?? 'linear';
   const bar = el('canvas', { className: 'rampbar', width: 512, height: 1, title: list.length < MAX ? 'Click to add a stop here' : MAX + ' stops is the most' });
+  // A Ramp that gives one number is a curve: what comes out (up) for what goes in (along).
+  const curve = el('canvas', { className: 'rampcurve', width: 512, height: 128, hidden: true, title: 'What comes out (up) for what goes in (along)' });
   const track = el('div', { className: 'ramptrack' });
   const colour = el('input', { type: 'color' });
   const pos = el('input', { type: 'number', min: 0, max: 1, step: 0.01, title: 'Where this stop sits, from 0 to 1' });
@@ -129,7 +131,7 @@ export function createRamp(api) {
   const even = el('button', { type: 'button', innerHTML: TOOLS.even, title: 'Spread the stops evenly between the first and the last', ariaLabel: 'Spread the stops evenly' });
   swap.onclick = () => { list = reverse(list, mode()); sel = list.length - 1 - sel; write(); api.rebuild(); };
   even.onclick = () => { const a = list[0].at, w = list.at(-1).at - a; list.forEach((s, i) => { s.at = a + w * i / (list.length - 1); }); write(); paint(); api.done(); };
-  const root = el('div', { className: 'ramp' }, el('div', { className: 'ramptools' }, swap, even, presets), shelf, bar, track, el('div', { className: 'ramprow' }, colour, el('label', { textContent: 'at' }, pos), el('label', { textContent: 'alpha', hidden: !clear() }, alpha)),
+  const root = el('div', { className: 'ramp' }, el('div', { className: 'ramptools' }, swap, even, presets), shelf, curve, bar, track, el('div', { className: 'ramprow' }, colour, el('label', { textContent: 'at' }, pos), el('label', { textContent: 'alpha', hidden: !clear() }, alpha)),
     el('div', { className: 'ramprow two' }, el('label', { textContent: 'to next' }, ease), remove));
 
   // Write the list back into the parameters. Says whether the number of stops changed.
@@ -160,8 +162,20 @@ export function createRamp(api) {
     g.clearRect(0, 0, on.width, 1);
     for (let x = 0; x < on.width; x++) { const c = colourAt(stops, (x + 0.5) / on.width, m); g.globalAlpha = clear() ? Math.min(1, Math.max(0, c[3])) : 1; g.fillStyle = hex(seen(c.slice(0, 3))); g.fillRect(x, 0, 1, 1); }
   }
+  function drawCurve() {
+    curve.hidden = !mono();
+    if (curve.hidden) return;
+    const g = curve.getContext('2d'), w = curve.width, h = curve.height, pad = 6, y = (v) => pad + (1 - Math.min(1, Math.max(0, v))) * (h - 2 * pad);
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#ffffff22'; g.lineWidth = 1;
+    for (const v of [0, 0.5, 1]) { g.beginPath(); g.moveTo(0, y(v) + 0.5); g.lineTo(w, y(v) + 0.5); g.stroke(); }
+    g.strokeStyle = '#ddff75'; g.lineWidth = 3; g.beginPath();
+    for (let x = 0; x <= w; x += 2) { const v = grey(colourAt(list, x / w, mode()).slice(0, 3))[0]; if (x) g.lineTo(x, y(v)); else g.moveTo(x, y(v)); }
+    g.stroke();
+  }
   function paint() {
     draw(bar, list, mode());
+    drawCurve();
     track.replaceChildren(...list.map((s, i) => {
       const dot = el('button', { type: 'button', className: 'rampstop' + (i === sel ? ' on' : ''), title: 'Drag to move, drag away to remove' });
       dot.style.left = s.at * 100 + '%'; dot.style.background = hex(seen(s.c));

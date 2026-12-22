@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Links, a points node · bbops live library</title>
+<meta name="description" content="Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its nearest neighbours.">
+<link rel="canonical" href="https://bbops.live/library/links.html">
+<link rel="alternate" type="text/markdown" href="links.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Links, a points node">
+<meta property="og:description" content="Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its nearest neighbours.">
+<meta property="og:url" content="https://bbops.live/library/links.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-dynamics.html">Dynamics</a></p>
+<h1>Links</h1>
+<p class="lead">Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its nearest neighbours. Every link is a point of its own that carries <code>from</code> and <code>to</code> (the rows it joins) and <code>length</code> (how far apart they belong). Wire the points as they are born, in front of the Points Begin. Wire the links into a Hold Together on <code>links</code>, which keeps the pairs together in the block, and into a Link Lines, which draws them.</p>
+<p><a class="button" href="/studio/?open=links">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points to join, as they are born: a Table, a Point Pattern, the points of a Text</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-join"><td><code>join</code></td><td><code>chain</code></td><td><code>chain</code> <code>loop</code> <code>hub</code> <code>columns</code> <code>nearest</code></td><td><code>chain</code>: every point to the next one (points with another <code>path</code> are not joined). <code>loop</code>: the same, and the last back to the first. <code>hub</code>: every point to the point of row <code>hub</code>. <code>columns</code>: every point to the rows that its numbers in <code>columns</code> name, counted from 1 (0 is none), as a Table gives them. <code>nearest</code>: every point to the nearest points around it where they were born</td></tr>
+<tr id="p-hub"><td><code>hub</code></td><td>1</td><td>1 to 1048576</td><td>for <code>hub</code>: the row of the point all others hang on, counted from 1</td></tr>
+<tr id="p-columns"><td><code>columns</code></td><td><code>to</code></td><td></td><td>for <code>columns</code>: the names of up to three columns of a Table, with commas between them, that each say which row this row is joined to</td></tr>
+<tr id="p-nearest"><td><code>nearest</code></td><td><code>2</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code></td><td>for <code>nearest</code>: to how many of its nearest points every point is joined</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>0</td><td>0 to 4000</td><td>for <code>nearest</code>: no link is longer than this, in pixels; 0 has no limit</td></tr>
+<tr id="p-length"><td><code>length</code></td><td>0</td><td>0 to 4000</td><td>how far apart a pair belongs, in pixels. 0: as far as they are apart where they are born, and never closer than <code>room</code> says</td></tr>
+<tr id="p-room"><td><code>room</code></td><td>1.2</td><td>0 to 10</td><td>a pair is never closer than their two sizes together, times this: so discs on a link do not lie in each other. 0 lets them</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>1</td><td>0 to 4</td><td>makes every length that much longer or shorter</td></tr>
+</tbody></table>
+
+
+<h2>More for Dynamics</h2><p class="near"><a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointcollide.html">Point Collide</a> <a href="pointtarget.html">Point Target</a> <a href="rendertype.html">Render Type</a> <a href="renderpoints.html">Render Points</a> <a href="cellpoints.html">Cells to Points</a> <a href="rendercells.html">Render Cells</a> <a href="holdtogether.html">Hold Together</a> <a href="pointgrab.html">Point Grab</a> <a href="pointrelax.html">Point Relax</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="links.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

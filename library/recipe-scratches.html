@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scratches · bbops live library</title>
+<meta name="description" content="Two Line Patterns of thin waves. The &quot;id&quot; keeps only a few of the lines, and a Noise breaks those off.">
+<link rel="canonical" href="https://bbops.live/library/recipe-scratches.html">
+<link rel="alternate" type="text/markdown" href="recipe-scratches.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Scratches">
+<meta property="og:description" content="Two Line Patterns of thin waves. The &quot;id&quot; keeps only a few of the lines, and a Noise breaks those off.">
+<meta property="og:url" content="https://bbops.live/library/recipe-scratches.html">
+<meta property="og:image" content="https://bbops.live/library/pics/recipe-scratches.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="recipe">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe · <a href="topic-noise.html">Noise</a>, <a href="topic-patterns.html">Patterns</a></p>
+<h1>Scratches</h1>
+<p class="lead">Two Line Patterns of thin waves. The <code>id</code> keeps only a few of the lines, and a Noise breaks those off. Grey on purpose: use it as a mask.</p>
+<figure class="live" data-graph="graphs/recipe-scratches.json">
+  <img src="pics/recipe-scratches.webp" alt="Scratches" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FScratches">Open in the studio</a>
+</figure>
+
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 -17 1180 300" style="width:max(100%, 732px)" role="img" aria-label="The graph: 6 nodes"><g class="wires"><path data-a="n" data-b="c" d="M212 60C252 60 242 60 282 60" stroke="#B8BEC9"/><path data-a="c" data-b="k" d="M454 60C494 60 484 23 524 23" stroke="#9a929c"/><path data-a="c" data-b="f" d="M454 60C494 60 484 243 524 243" stroke="#9a929c"/><path data-a="k" data-b="x" d="M696 23C736 23 726 171 766 171" stroke="#B8BEC9"/><path data-a="k" data-b="x" d="M696 23C736 23 726 171 766 171" stroke="#B8BEC9"/><path data-a="f" data-b="x" d="M696 243C736 243 726 171 766 171" stroke="#B8BEC9"/><path data-a="f" data-b="x" d="M696 243C736 243 726 171 766 171" stroke="#B8BEC9"/><path data-a="x" data-b="o" d="M938 171C978 171 968 204 1008 204" stroke="#9a929c"/></g><a href="noise.html"><g class="gn" data-id="n" transform="translate(40 40)"><title>Noise: Soft noise between 0 and 1.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Noise</text></g></a><a href="contrast.html"><g class="gn" data-id="c" transform="translate(282 40)"><title>Contrast: Pushes values away from &quot;pivot&quot; (above 1) or towards it (below 1): the light gets lighter and the dark darker.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Contrast</text></g></a><a href="stripes.html"><g class="gn" data-id="k" transform="translate(524 3)"><title>Line Pattern: Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other,…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Line Pattern</text></g></a><a href="stripes.html"><g class="gn" data-id="f" transform="translate(524 223)"><title>Line Pattern: Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other,…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Line Pattern</text></g></a><a href="math.html"><g class="gn" data-id="x" transform="translate(766 151)"><title>Math: Combines two fields.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Math</text></g></a><g class="gn" data-id="o" transform="translate(1008 184)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="noise.html">Noise</a><span>Soft noise between 0 and 1.</span></li><li><a href="contrast.html">Contrast</a><span>Pushes values away from &quot;pivot&quot; (above 1) or towards it (below 1): the light gets lighter and the dark darker.</span></li><li><a href="stripes.html">Line Pattern</a> <small>× 2</small><span>Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other, and Truchet and a…</span></li><li><a href="math.html">Math</a><span>Combines two fields.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/recipe-scratches.json">graphs/recipe-scratches.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="recipe-scratches.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

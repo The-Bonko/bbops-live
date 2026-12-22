@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Blend, a points node · bbops live library</title>
+<meta name="description" content="Goes from one set of points to another, point 1 to point 1: their place, and their size, colour and turn.">
+<link rel="canonical" href="https://bbops.live/library/pointblend.html">
+<link rel="alternate" type="text/markdown" href="pointblend.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Blend, a points node">
+<meta property="og:description" content="Goes from one set of points to another, point 1 to point 1: their place, and their size, colour and turn.">
+<meta property="og:url" content="https://bbops.live/library/pointblend.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointblend.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-text.html">Text</a>, <a href="topic-motion.html">Motion</a></p>
+<h1>Point Blend</h1>
+<p class="lead">Goes from one set of points to another, point 1 to point 1: their place, and their size, colour and turn. <code>amount</code> says how far: 0 is <code>points</code>, 1 is <code>target</code>. With <code>by: name</code> every point reads a number of its own for that, such as the <code>t</code> of a Stagger, so they leave one after another. <code>arc</code> lets them go there in a bend. There are as many points as in <code>points</code>, and they keep their own numbers. With <code>letters</code> the letters of one Text also turn into those of another. For points that fly there by themselves, use a Point Target in a block.</p>
+<figure class="live" data-graph="graphs/pointblend.json">
+  <img src="pics/pointblend.webp" alt="A splat capture that turns into another: a recipe with Point Blend" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20splat%20capture%20that%20turns%20into%20another">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-splat-capture-that-turns-into-another.html">A splat capture that turns into another</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points at 0</span></li><li><i class="w w-points" title="points wire"></i><b>target</b> <small>points</small><span>the points at 1, point 1 to point 1; with fewer of them they are shared. A point without a target stays</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>how much it counts, read where the point stands in <code>points</code>: 1 is fully, 0 leaves it there</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-by"><td><code>by</code></td><td><code>amount</code></td><td><code>amount</code> <code>name</code></td><td>what says how far a point is: the slider <code>amount</code> for all of them, or a number of the point itself</td></tr>
+<tr id="p-amount"><td><code>amount</code></td><td>0.5</td><td>-1 to 2</td><td>0 is <code>points</code>, 1 is <code>target</code>; below 0 and above 1 it goes on past them</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>t</code></td><td></td><td>for <code>by: name</code>: the name of the number on <code>points</code>, as a Stagger writes it</td></tr>
+<tr id="p-path"><td><code>path</code></td><td><code>straight</code></td><td><code>straight</code> <code>arc</code></td><td>the way from one to the other: a straight line, or a bend</td></tr>
+<tr id="p-bend"><td><code>bend</code></td><td>0.25</td><td>-2 to 2</td><td>for <code>arc</code>: how far the bend goes out, in parts of the distance. Positive is to the left of where the point goes, negative to the right</td></tr>
+<tr id="p-mix"><td><code>mix</code></td><td><code>everything</code></td><td><code>everything</code> <code>place</code> <code>place and turn</code> <code>all but place</code></td><td><code>everything</code> mixes the size, the colour and the turn as well, <code>place</code> only moves the point, <code>place and turn</code> also turns it, and <code>all but place</code> leaves it where it is (behind a Follow Curve, which has put it there)</td></tr>
+<tr id="p-letters"><td><code>letters</code></td><td><code>keep</code></td><td><code>keep</code> <code>become the target</code></td><td>for the letters of a Text with those of another Text in <code>target</code>: <code>keep</code> shows the first text, <code>become the target</code> turns every letter into the other one somewhere on its way. A longer text gets letters, a shorter one loses some. They are drawn in the font of the first Text</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>for <code>become the target</code>: another seed, and the letters turn at other moments <small>(only when {&quot;letters&quot;:[&quot;become the target&quot;]})</small></td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A splat capture that turns into another"><a href="recipe-a-splat-capture-that-turns-into-another.html" title="A splat capture that turns into another"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="10" rx="5" ry="2.6" transform="rotate(-30 9 10)"/><ellipse cx="15.500" cy="14.500" rx="4" ry="2" transform="rotate(25 15.500 14.500)" opacity=".7"/><ellipse cx="10" cy="17" rx="2.600" ry="1.400" opacity=".5"/></svg></i><img src="pics/recipe-a-splat-capture-that-turns-into-another.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A splat capture that turns into another</b><small>Two Splat In: a wave of the Stagger takes every splat of the first to its row in the…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/splatmorph"><a href="example-splatmorph.html" title="Splats: a capture that becomes a word"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="10" rx="5" ry="2.6" transform="rotate(-30 9 10)"/><ellipse cx="15.500" cy="14.500" rx="4" ry="2" transform="rotate(25 15.500 14.500)" opacity=".7"/><ellipse cx="10" cy="17" rx="2.600" ry="1.400" opacity=".5"/></svg></i><img src="pics/example-splatmorph.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Splats</b><small>A capture that becomes a word</small></a></li></ul>
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a> <a href="pointdelay.html">Point Delay</a> <a href="phases.html">Phases</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L3344">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointblend.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

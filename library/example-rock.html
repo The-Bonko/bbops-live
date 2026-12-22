@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Displace: a ball becomes a rock, in three steps · bbops live library</title>
+<meta name="description" content="Displace: a ball becomes a rock, in three steps: an example made in bbops live, with Shape 3D, Volume Displace, Volume Combine, Camera.">
+<link rel="canonical" href="https://bbops.live/library/example-rock.html">
+<link rel="alternate" type="text/markdown" href="example-rock.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Displace: a ball becomes a rock, in three steps">
+<meta property="og:description" content="Displace: a ball becomes a rock, in three steps: an example made in bbops live, with Shape 3D, Volume Displace, Volume Combine, Camera.">
+<meta property="og:url" content="https://bbops.live/library/example-rock.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-rock.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-light.html">Light</a></p>
+<h1>Displace: a ball becomes a rock, in three steps</h1>
+<p class="lead">A ball becomes a rock, in three steps. A demo of 17 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-rock.json">
+  <img src="pics/example-rock.webp" alt="Displace: a ball becomes a rock, in three steps" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Frock">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Volume Displace</b> Amount is how deep the dents go, scale how big they are. Change seed for another rock.</li><li><b>Surface</b> Relief is how deep the small grain in the light is.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 40 2032 740" style="width:max(100%, 1260px)" role="img" aria-label="The graph: 18 nodes"><g class="wires"><path data-a="b2" data-b="d2" d="M212 280C256 280 256 280 300 280" stroke="#5FE0D0"/><path data-a="b3" data-b="d3" d="M212 480C256 480 256 480 300 480" stroke="#5FE0D0"/><path data-a="b1" data-b="v1" d="M212 80C386 80 386 80 560 80" stroke="#5FE0D0"/><path data-a="d2" data-b="v1" d="M472 280C516 280 516 80 560 80" stroke="#5FE0D0"/><path data-a="v1" data-b="v2" d="M732 80C818 80 474 280 560 280" stroke="#5FE0D0"/><path data-a="f1" data-b="v2" d="M472 680C516 680 516 280 560 280" stroke="#5FE0D0"/><path data-a="v2" data-b="v3" d="M732 280C776 280 776 480 820 480" stroke="#5FE0D0"/><path data-a="d3" data-b="v3" d="M472 480C646 480 646 480 820 480" stroke="#5FE0D0"/><path data-a="d3" data-b="s1" d="M472 480C776 480 776 280 1080 280" stroke="#5FE0D0"/><path data-a="c1" data-b="s1" d="M732 680C906 680 906 280 1080 280" stroke="#B9A3FF"/><path data-a="v2" data-b="s2" d="M732 280C776 280 776 80 820 80" stroke="#5FE0D0"/><path data-a="c1" data-b="s2" d="M732 680C776 680 776 80 820 80" stroke="#B9A3FF"/><path data-a="t1" data-b="m1" d="M992 740C1036 740 1036 580 1080 580" stroke="#B8BEC9"/><path data-a="s1" data-b="m1" d="M1252 280C1338 280 994 580 1080 580" stroke="#E8C9A0"/><path data-a="s1" data-b="g1" d="M1252 280C1296 280 1296 280 1340 280" stroke="#E8C9A0"/><path data-a="m1" data-b="g1" d="M1252 580C1296 580 1296 280 1340 280" stroke="#9a929c"/><path data-a="g1" data-b="n5" d="M1512 280C1556 280 1556 280 1600 280" stroke="#E8C9A0"/><path data-a="s2" data-b="n5" d="M992 80C1296 80 1296 280 1600 280" stroke="#E8C9A0"/><path data-a="v3" data-b="n5" d="M992 480C1296 480 1296 280 1600 280" stroke="#5FE0D0"/><path data-a="l1" data-b="n5" d="M1512 680C1556 680 1556 280 1600 280" stroke="#FFB347"/><path data-a="n5" data-b="n6" d="M1772 280C1816 280 1816 280 1860 280" stroke="#F08AD2"/></g><a href="shape3d.html"><g class="gn" data-id="b1" transform="translate(40 60)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="shape3d.html"><g class="gn" data-id="b2" transform="translate(40 260)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="shape3d.html"><g class="gn" data-id="b3" transform="translate(40 460)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="volumedisplace.html"><g class="gn" data-id="d2" transform="translate(300 260)"><title>Volume Displace: Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Displace</text></g></a><a href="volumedisplace.html"><g class="gn" data-id="d3" transform="translate(300 460)"><title>Volume Displace: Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Displace</text></g></a><a href="shape3d.html"><g class="gn" data-id="f1" transform="translate(300 660)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="volumecombine.html"><g class="gn" data-id="v1" transform="translate(560 60)"><title>Volume Combine: Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Combine</text></g></a><a href="volumecombine.html"><g class="gn" data-id="v2" transform="translate(560 260)"><title>Volume Combine: Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Combine</text></g></a><a href="volumecombine.html"><g class="gn" data-id="v3" transform="translate(820 460)"><title>Volume Combine: Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Combine</text></g></a><a href="cameraview.html"><g class="gn" data-id="c1" transform="translate(560 660)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="volumesurface.html"><g class="gn" data-id="s1" transform="translate(1080 260)"><title>Volume Surface: Shows the surface of a volume: one ray per cell walks to it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Surface</text></g></a><a href="volumesurface.html"><g class="gn" data-id="s2" transform="translate(820 60)"><title>Volume Surface: Shows the surface of a volume: one ray per cell walks to it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Surface</text></g></a><a href="noise.html"><g class="gn" data-id="t1" transform="translate(820 720)"><title>Noise: Soft noise between 0 and 1.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Noise</text></g></a><a href="map.html"><g class="gn" data-id="m1" transform="translate(1080 560)"><title>Map: Lays a texture on a surface, so it stays in place when the camera moves.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Map</text></g></a><a href="surface.html"><g class="gn" data-id="g1" transform="translate(1340 260)"><title>Surface: Gives a surface a look of its own, for a Shade that lights several surfaces together.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Surface</text></g></a><a href="lightsrc.html"><g class="gn" data-id="l1" transform="translate(1340 660)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="shade.html"><g class="gn" data-id="n5" transform="translate(1600 260)"><title>Shade: Lights what has depth.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Shade</text></g></a><g class="gn" data-id="n6" transform="translate(1860 260)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(286 379)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Amount is how deep the dents</text><text x="10" y="39">go, scale how big they are.</text><text x="10" y="56">Change seed for another rock.</text></g><g class="note" transform="translate(1326 196)"><path class="stem" d="M28 50 L28 64"/><rect width="200" height="50" rx="3"/><text x="10" y="22">Relief is how deep the small</text><text x="10" y="39">grain in the light is.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="shape3d.html">Shape 3D</a> <small>× 4</small><span>A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</span></li><li><a href="volumedisplace.html">Volume Displace</a> <small>× 2</small><span>Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and with a picture or a…</span></li><li><a href="volumecombine.html">Volume Combine</a> <small>× 3</small><span>Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the…</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="volumesurface.html">Volume Surface</a> <small>× 2</small><span>Shows the surface of a volume: one ray per cell walks to it.</span></li><li><a href="noise.html">Noise</a><span>Soft noise between 0 and 1.</span></li><li><a href="map.html">Map</a><span>Lays a texture on a surface, so it stays in place when the camera moves.</span></li><li><a href="surface.html">Surface</a><span>Gives a surface a look of its own, for a Shade that lights several surfaces together.</span></li><li><a href="lightsrc.html">Light</a><span>A lamp.</span></li><li><a href="shade.html">Shade</a><span>Lights what has depth.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-rock.json">graphs/example-rock.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-rock.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

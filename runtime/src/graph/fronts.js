@@ -21,18 +21,26 @@ export const FRONTS = {
   pagerole: (n, lib) => { const r = word(n, 'role', lib); return r === 'trigger' ? { type: r, outs: { out: 'area' } } : { type: r }; },
   button: (n, lib) => (word(n, 'mode', lib) === 'plain' ? { type: 'hotspot', ins: { area: 'source' } } : null),
   cache: (n, lib, ask) => (ask?.into('source') === 'volume' ? { type: 'volumecache', ins: { source: 'volume' } } : null),
+  // A block that keeps a volume (volumeblock.js): its End says so, and its Begin goes along.
+  blockend: (n, lib) => (word(n, 'type', lib) === 'volume' ? { type: 'volblockend' } : null),
+  blockbegin: (n, lib, ask) => { const e = ask?.node(n.block); return (e?.type === 'blockend' && word(e, 'type', lib) === 'volume') || (!e && ask?.into('init') === 'volume') ? { type: 'volblockbegin' } : null; },
   pointer: (n, lib, ask) => (ask && ['glow', 'motion'].some(ask.reads) && !['pos', 'x', 'y', 'down', 'click', 'release', 'speed', 'inside'].some(ask.reads) ? { type: 'cursor' } : null),
 };
 
+// An Adjust node with a volume in its first input works on a row of that volume (pervolume.js): the engine is the
+// same node under "vol" + its name.
+export const ON_VOLUME = 'vol';
+const onVolume = (n, library, ask) => { const d = library[n.type], first = d?.in?.[0]; return library[ON_VOLUME + n.type] && Array.isArray(first?.takes) && ask.into(first.name) === 'volume' ? { type: ON_VOLUME + n.type } : null; };
+
 // The same graph with the engines in it.
 export function resolveFronts(graph, library, inferTypes) {
-  if (!graph || !Object.values(graph.nodes || {}).some((n) => FRONTS[n.type])) return graph;
+  if (!graph || !Object.values(graph.nodes || {}).some((n) => FRONTS[n.type] || library[ON_VOLUME + n.type])) return graph;
   const wires = graph.wires || [], types = inferTypes(graph, library), names = new Map(), nodes = { ...graph.nodes };
   let viewOut = graph.viewOut;
   for (const [id, n] of Object.entries(graph.nodes)) {
-    const ask = { into: (input) => types.into(id, input)?.type, reads: (out) => wires.some((w) => w.from[0] === id && w.from[1] === out) || (graph.view === id && graph.viewOut === out) };
+    const ask = { node: (k) => graph.nodes[k], into: (input) => types.into(id, input)?.type, reads: (out) => wires.some((w) => w.from[0] === id && w.from[1] === out) || (graph.view === id && graph.viewOut === out) };
     // (a choice with keys: the node itself only says which of its versions counts, and those are nodes of their own here)
-    const to = !n.versions && FRONTS[n.type]?.(n, library, ask);
+    const to = !n.versions && (FRONTS[n.type]?.(n, library, ask) || onVolume(n, library, ask));
     if (!to) continue;
     const from = library[n.type], d = library[to.type], params = { ...n.params, ...to.params };
     // A slider that starts at another number in the engine keeps the one of the library.

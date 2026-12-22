@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinetic type: letters that let go and come back · bbops live library</title>
+<meta name="description" content="Kinetic type: letters that let go and come back: an example made in bbops live, with Text, Oscillator, Points Begin, Point Force.">
+<link rel="canonical" href="https://bbops.live/library/example-kinetic.html">
+<link rel="alternate" type="text/markdown" href="example-kinetic.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Kinetic type: letters that let go and come back">
+<meta property="og:description" content="Kinetic type: letters that let go and come back: an example made in bbops live, with Text, Oscillator, Points Begin, Point Force.">
+<meta property="og:url" content="https://bbops.live/library/example-kinetic.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-kinetic.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-dynamics.html">Dynamics</a>, <a href="topic-particles.html">Particles</a></p>
+<h1>Kinetic type: letters that let go and come back</h1>
+<p class="lead">Letters that let go and come back. A demo of 8 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-kinetic.json">
+  <img src="pics/example-kinetic.webp" alt="Kinetic type: letters that let go and come back" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fkinetic">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Text</b> Type your own words: every letter becomes a point that lets go.</li><li><b>Point Force</b> Push is how hard the letters are blown away; the Oscillator turns it on and off.</li><li><b>Point Target</b> Stiffness and damping: how the letters come home. Low damping overshoots.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 19 2046 401" style="width:max(100%, 1269px)" role="img" aria-label="The graph: 9 nodes"><g class="wires"><path data-a="te" data-b="be" d="M212 140C256 140 256 140 300 140" stroke="#F0D24F"/><path data-a="be" data-b="fo" d="M472 140C516 140 516 140 560 140" stroke="#F0D24F"/><path data-a="lf" data-b="fo" d="M212 380C386 380 386 140 560 140" stroke="#8FE08A"/><path data-a="fo" data-b="ta" d="M732 140C776 140 776 140 820 140" stroke="#F0D24F"/><path data-a="te" data-b="ta" d="M212 140C516 140 516 140 820 140" stroke="#F0D24F"/><path data-a="ta" data-b="en" d="M992 140C1036 140 1036 140 1080 140" stroke="#F0D24F"/><path data-a="en" data-b="ma" d="M1252 140C1296 140 1296 140 1340 140" stroke="#F0D24F"/><path data-a="ma" data-b="ty" d="M1512 140C1556 140 1556 140 1600 140" stroke="#9a929c"/><path data-a="ty" data-b="ou" d="M1772 140C1816 140 1816 140 1860 140" stroke="#F08AD2"/></g><a href="text.html"><g class="gn" data-id="te" transform="translate(40 120)"><title>Text: Real text on the canvas: drawn by the browser, so sharp at every size.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Text</text></g></a><a href="lfo.html"><g class="gn" data-id="lf" transform="translate(40 360)"><title>Oscillator: A number that goes up and down between &quot;min&quot; and &quot;max&quot;, again and again.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Oscillator</text></g></a><a href="pointsbegin.html"><g class="gn" data-id="be" transform="translate(300 120)"><title>Points Begin: The start of a block for points: points that remember where they are.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Points Begin</text></g></a><a href="pointforce.html"><g class="gn" data-id="fo" transform="translate(560 120)"><title>Point Force: Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Force</text></g></a><a href="pointtarget.html"><g class="gn" data-id="ta" transform="translate(820 120)"><title>Point Target: Brings every point to a place of its own, between Points Begin and Points End.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Target</text></g></a><a href="pointsend.html"><g class="gn" data-id="en" transform="translate(1080 120)"><title>Points End: The end of a block for points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Points End</text></g></a><a href="math.html"><g class="gn" data-id="ma" transform="translate(1340 120)"><title>Math: Combines two fields.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Math</text></g></a><a href="rendertype.html"><g class="gn" data-id="ty" transform="translate(1600 120)"><title>Render Type: Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Type</text></g></a><g class="gn" data-id="ou" transform="translate(1860 120)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 39)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Type your own words: every</text><text x="10" y="39">letter becomes a point that</text><text x="10" y="56">lets go.</text></g><g class="note" transform="translate(546 39)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Push is how hard the letters</text><text x="10" y="39">are blown away; the Oscillator</text><text x="10" y="56">turns it on and off.</text></g><g class="note" transform="translate(806 39)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Stiffness and damping: how the</text><text x="10" y="39">letters come home. Low damping</text><text x="10" y="56">overshoots.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="text.html">Text</a><span>Real text on the canvas: drawn by the browser, so sharp at every size.</span></li><li><a href="lfo.html">Oscillator</a><span>A number that goes up and down between &quot;min&quot; and &quot;max&quot;, again and again.</span></li><li><a href="pointsbegin.html">Points Begin</a><span>The start of a block for points: points that remember where they are.</span></li><li><a href="pointforce.html">Point Force</a><span>Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point…</span></li><li><a href="pointtarget.html">Point Target</a><span>Brings every point to a place of its own, between Points Begin and Points End.</span></li><li><a href="pointsend.html">Points End</a><span>The end of a block for points.</span></li><li><a href="math.html">Math</a><span>Combines two fields.</span></li><li><a href="rendertype.html">Render Type</a><span>Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-kinetic.json">graphs/example-kinetic.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-kinetic.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

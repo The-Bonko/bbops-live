@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Grab, a points node · bbops live library</title>
+<meta name="description" content="Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.">
+<link rel="canonical" href="https://bbops.live/library/pointgrab.html">
+<link rel="alternate" type="text/markdown" href="pointgrab.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Grab, a points node">
+<meta property="og:description" content="Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.">
+<meta property="og:url" content="https://bbops.live/library/pointgrab.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointgrab.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a>, <a href="topic-dynamics.html">Dynamics</a>, <a href="topic-cloth.html">Cloth</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Point Grab</h1>
+<p class="lead">Takes hold of the points under the pointer when it goes down, between Points Begin and Points End. They go where the pointer goes until it comes up, and keep the speed they had: so you can throw them. Put it behind the Point Forces, and for cloth in front of the Hold Together, which then hangs from your hand. For a hand in front of a camera, wire the place of a finger into <code>pos</code> and the pinch of a Hand Tracker into <code>press</code>. With a Camera, wire the same one in here. Points carry <code>held</code> for a node behind it: 1 while they are held.</p>
+<figure class="live" data-graph="graphs/pointgrab.json">
+  <img src="pics/pointgrab.webp" alt="What Point Grab makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointgrab">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points to take hold of</span></li><li><i class="w w-vector" title="vector wire"></i><b>pos</b> <small>vector</small><span>where the hand is, from 0 to 1 over the canvas: the <code>pos</code> of a Pointer, a finger of a Hand Tracker. Without it that is the mouse or a finger on the screen</span></li><li><i class="w w-mono" title="mono wire"></i><b>press</b> <small>mono</small><span>above 0.5 it holds on, below it lets go. Without it that is the button of the mouse or a finger on the screen</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>the Camera the points are seen through; without one you look straight from the front</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-radius"><td><code>radius</code></td><td>40</td><td>1 to 1000</td><td>how far around the pointer it takes hold, in pixels</td></tr>
+<tr id="p-lag"><td><code>lag</code></td><td>0.04</td><td>0 to 2</td><td>about how many seconds they are behind the pointer: 0 is at once, more feels heavy</td></tr>
+<tr id="p-lift"><td><code>lift</code></td><td>0</td><td>-200 to 200</td><td>how far towards you what you hold comes, in % of the canvas height. Until this is set or wired it keeps its depth</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/letters"><a href="example-letters.html" title="A word that falls apart into letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-letters.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Falling letters</b><small>A word that falls apart into letters</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointgrab.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

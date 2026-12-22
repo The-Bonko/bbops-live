@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face Tracker, a input node · bbops live library</title>
+<meta name="description" content="Finds faces in a picture and gives their places as points. Wire &quot;points&quot; into Render Lines for the outline, the eyes and the mouth, or set &quot;points&quot; to all…">
+<link rel="canonical" href="https://bbops.live/library/facetracker.html">
+<link rel="alternate" type="text/markdown" href="facetracker.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Face Tracker, a input node">
+<meta property="og:description" content="Finds faces in a picture and gives their places as points. Wire &quot;points&quot; into Render Lines for the outline, the eyes and the mouth, or set &quot;points&quot; to all…">
+<meta property="og:url" content="https://bbops.live/library/facetracker.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-film-and-camera.html">Film and camera</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Face Tracker</h1>
+<p class="lead">Finds faces in a picture and gives their places as points. Wire <code>points</code> into Render Lines for the outline, the eyes and the mouth, or set <code>points</code> to all for the 478 places of the whole face. <code>mouth</code>, <code>smile</code>, <code>blink</code> and <code>brows</code> run from 0 to 1, <code>turn</code>, <code>tilt</code> and <code>roll</code> say in degrees how the head is held in the picture (turn: the nose to the right, tilt: the chin up, roll: clockwise), and <code>pos</code> is the tip of the nose. The model (MediaPipe, as in BB Body Track) runs on this computer: no picture leaves it. It is downloaded once, after you press the button below. It works on WebGPU and WebGL2. Live the points are of the newest picture it has looked at, so they come a moment later than the picture; a render waits for every picture.</p>
+<p><a class="button" href="/studio/?open=facetracker">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture to look at: a Camera In, a Film In, an Image or anything else</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li><li><i class="w w-vector" title="vector wire"></i><b>pos</b> <small>vector</small></li><li><i class="w w-value" title="value wire"></i><b>mouth</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>smile</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>blink</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>brows</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>turn</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>tilt</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>roll</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>expression</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>size</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>seen</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-points"><td><code>points</code></td><td><code>contours</code></td><td><code>contours</code> <code>all</code> <code>key points</code></td><td><code>contours</code> gives the points of the outline, lips, eyes, eyebrows, irises and nose in the order of their lines, for Render Lines; <code>all</code> gives the 478 places; <code>key points</code> the 17 that say most. Each point knows its <code>joint</code> (the number of its place) and its <code>face</code></td></tr>
+<tr id="p-many"><td><code>many</code></td><td><code>1</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code></td><td>how many faces it looks for; more than one takes longer. The first is the one furthest to the left</td></tr>
+</tbody></table>
+<h3>Numbers</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-which"><td><code>which</code></td><td>1</td><td>1 to 4</td><td>which face the numbers are about (every output but <code>points</code>)</td></tr>
+<tr id="p-expression"><td><code>expression</code></td><td><code>jawOpen</code></td><td><code>browDownLeft</code> <code>browDownRight</code> <code>browInnerUp</code> <code>browOuterUpLeft</code> <code>browOuterUpRight</code> <code>cheekPuff</code> <code>cheekSquintLeft</code> <code>cheekSquintRight</code> <code>eyeBlinkLeft</code> <code>eyeBlinkRight</code> <code>eyeLookDownLeft</code> <code>eyeLookDownRight</code> <code>eyeLookInLeft</code> <code>eyeLookInRight</code> <code>eyeLookOutLeft</code> <code>eyeLookOutRight</code> <code>eyeLookUpLeft</code> <code>eyeLookUpRight</code> <code>eyeSquintLeft</code> <code>eyeSquintRight</code> <code>eyeWideLeft</code> <code>eyeWideRight</code> <code>jawForward</code> <code>jawLeft</code> <code>jawOpen</code> <code>jawRight</code> <code>mouthClose</code> <code>mouthDimpleLeft</code> <code>mouthDimpleRight</code> <code>mouthFrownLeft</code> <code>mouthFrownRight</code> <code>mouthFunnel</code> <code>mouthLeft</code> <code>mouthLowerDownLeft</code> <code>mouthLowerDownRight</code> <code>mouthPressLeft</code> <code>mouthPressRight</code> <code>mouthPucker</code> <code>mouthRight</code> <code>mouthRollLower</code> <code>mouthRollUpper</code> <code>mouthShrugLower</code> <code>mouthShrugUpper</code> <code>mouthSmileLeft</code> <code>mouthSmileRight</code> <code>mouthStretchLeft</code> <code>mouthStretchRight</code> <code>mouthUpperUpLeft</code> <code>mouthUpperUpRight</code> <code>noseSneerLeft</code> <code>noseSneerRight</code></td><td>which of the 51 parts of an expression the output <code>expression</code> gives, from 0 to 1</td></tr>
+</tbody></table>
+<h3>Tracking</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-quality"><td><code>quality</code></td><td><code>normal</code></td><td><code>small</code> <code>normal</code> <code>large</code></td><td>how large the picture is that the model sees: 320, 640 or 960 pixels on its longest side. Larger finds what is further away and takes longer</td></tr>
+<tr id="p-rate"><td><code>rate</code></td><td>30</td><td>1 to 60</td><td>how many times per second it looks at most, live. A render looks at every picture</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td>0.3</td><td>0 to 1</td><td>takes the trembling out: what stands still comes to rest, and what moves fast hardly lags behind. 0 is what the model says</td></tr>
+<tr id="p-hold"><td><code>hold</code></td><td>0.1</td><td>0 to 2</td><td>how long something stays where it was when the model loses it, in seconds, so it does not flicker</td></tr>
+</tbody></table>
+<h3>Point</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-size"><td><code>size</code></td><td>2</td><td>0 to 200</td><td>radius of a point, in pixels</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>the colour of the points, and of the lines a Render Lines draws through them</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>1</td><td>0 to 5</td><td>how deep the points lie, for a Camera: 1 is as the model sees it, 0 is flat</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/facelines"><a href="example-facelines.html" title="Face Tracker: lines of light on your face, brighter when you open your mouth"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-facelines.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Face lines</b><small>Lines of light on your face, brighter when you open your mouth</small></a></li></ul>
+<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a> <a href="cornerpin.html">Corner Pin</a> <a href="vectorblur.html">Vector Blur</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="facetracker.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

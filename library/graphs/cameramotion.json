@@ -1,0 +1,1 @@
+{"title":"Camera Motion","open":"cameramotion","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"cameramotion","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","flow"],"to":["out","source"]}]}}

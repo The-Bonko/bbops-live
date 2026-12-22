@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloth, a recipe node · bbops live library</title>
+<meta name="description" content="A piece of cloth with your picture on it: it hangs from pins, moves in the wind, and in Play you can take hold of it with the mouse and pull.">
+<link rel="canonical" href="https://bbops.live/library/cloth.html">
+<link rel="alternate" type="text/markdown" href="cloth.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Cloth, a recipe node">
+<meta property="og:description" content="A piece of cloth with your picture on it: it hangs from pins, moves in the wind, and in Play you can take hold of it with the mouse and pull.">
+<meta property="og:url" content="https://bbops.live/library/cloth.html">
+<meta property="og:image" content="https://bbops.live/library/pics/cloth.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-motion.html">Motion</a>, <a href="topic-cloth.html">Cloth</a>, <a href="topic-3d.html">3D</a>, <a href="topic-recipes.html">Recipes</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Cloth</h1>
+<p class="lead">A piece of cloth with your picture on it: it hangs from pins, moves in the wind, and in Play you can take hold of it with the mouse and pull. Pull too hard and its pins let go: it falls, and a new one is hung up. Wire what should be on it into <code>picture</code>: a Text, a film, anything. Wire a hit or a level of sound into <code>gust</code> and the wind blows with it. With a shape in <code>volume</code> it lies over that. Inside are a grid of points in a Points block with a Hold Together, a Render Sheet, a Light and a Shade: press I to see them, and <code>Make editable</code> to change more.</p>
+<figure class="live" data-graph="graphs/cloth.json">
+  <img src="pics/cloth.webp" alt="A poster you can pull off: a recipe with Cloth" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20poster%20you%20can%20pull%20off">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-poster-you-can-pull-off.html">A poster you can pull off</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>picture</b> <small>color</small><span>what is on it: a Text, a film, any picture. It takes the middle of the canvas, with the shape of the cloth; where that is clear there is a hole</span></li><li><i class="w w-mono" title="mono wire"></i><b>gust</b> <small>mono</small><span>wind that comes and goes: 0 is none, 1 a hard gust, such as an Envelope on the kick of a song. <code>gusts</code> says how much it counts</span></li><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>a shape it lies on or blows against: a Shape 3D, an Extrude. It stands in the same light</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera to look through; without one you look straight from the front</span></li><li><i class="w w-vector" title="vector wire"></i><b>pos</b> <small>vector</small><span>where the hand is that takes hold of it, from 0 to 1 over the canvas: a finger of a Hand Tracker. Without it that is the mouse</span></li><li><i class="w w-mono" title="mono wire"></i><b>press</b> <small>mono</small><span>above 0.5 the hand holds on: the pinch of a Hand Tracker. Without it that is the button of the mouse</span></li><li><i class="w w-color" title="color wire"></i><b>around</b> <small>color</small><span>what is all around, for its shine to mirror: a Studio Light, or a photo of a room all the way round</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li><li><i class="w w-value" title="value wire"></i><b>hangs</b> <small>value</small></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-size"><td><code>size</code></td><td>78</td><td>1 to 400</td><td>how high it is, in % of the canvas height</td></tr>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-50 to 150</td><td>its middle, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>-50 to 150</td><td>its middle, in % of the canvas height</td></tr>
+<tr id="p-wind"><td><code>wind</code></td><td>2.85</td><td>0 to 20</td><td>how hard the wind blows: 0 is still air</td></tr>
+<tr id="p-weight"><td><code>weight</code></td><td>0.6</td><td>-4 to 6</td><td>how heavy it is; below 0 it floats up</td></tr>
+<tr id="p-stiff"><td><code>stiff</code></td><td>0.3</td><td>0 to 1</td><td>how well it resists folds: 0 is silk, 0.3 is cotton, 1 is cardboard</td></tr>
+</tbody></table>
+<h3>Hanging</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-shape"><td><code>shape</code></td><td><code>poster 5:7</code></td><td><code>poster 5:7</code> <code>wide 3:2</code> <code>square</code> <code>banner 1:3</code></td><td>its width and height</td></tr>
+<tr id="p-pins"><td><code>pins</code></td><td><code>corners</code></td><td><code>corners</code> <code>top corners</code> <code>top</code> <code>left</code> <code>none</code></td><td>where it is held: <code>corners</code> is a poster, <code>top</code> a curtain, <code>left</code> a flag. <code>none</code> lets it fall, lying flat, onto what is in <code>volume</code>; it then stays out of itself where it folds</td></tr>
+<tr id="p-breaks"><td><code>breaks</code></td><td>0.08</td><td>0 to 4</td><td>how hard you have to pull before a pin lets go: 0.03 is easy, 0.3 is hard, 0 is never</td></tr>
+<tr id="p-grab"><td><code>grab</code></td><td>45</td><td>0 to 1000</td><td>how large the hand is that takes hold of it, in pixels: 0 is none</td></tr>
+<tr id="p-way"><td><code>way</code></td><td>60</td><td>-180 to 180</td><td>where the wind blows to, in degrees: 0 towards you, 90 to the right, 180 away from you</td></tr>
+<tr id="p-gusts"><td><code>gusts</code></td><td>1</td><td>0 to 10</td><td>how hard the wind of <code>gust</code> is</td></tr>
+<tr id="p-stretch"><td><code>stretch</code></td><td>0</td><td>0 to 1</td><td>how far it stretches: 0 is cloth, 1 is thin rubber</td></tr>
+</tbody></table>
+<h3>Light</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-wall"><td><code>wall</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>a wall behind it, that it hangs against and throws its shadow on</td></tr>
+<tr id="p-light"><td><code>light</code></td><td>-125</td><td>-180 to 180</td><td>where the light comes from, in degrees: 0 is from the right, -90 from above</td></tr>
+<tr id="p-shine"><td><code>shine</code></td><td>0.12</td><td>0 to 5</td><td>how much it shines: 0 is cotton, 1 is silk</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="poster">Poster</h3><p>on four pins against a wall; pull at it and they let go</p><p class="small"> · also found as Poster</p>
+<h3 id="flag">Flag</h3><p>held on the left, in a strong wind, with nothing behind it</p><p class="small"><code>shape</code> <code>wide 3:2</code> · <code>pins</code> <code>left</code> · <code>size</code> 56 · <code>x</code> 45 · <code>wind</code> 4.5 · <code>way</code> 80 · <code>weight</code> 0.3 · <code>stiff</code> 0.12 · <code>wall</code> <code>off</code> · <code>breaks</code> 0 · also found as Flag</p>
+<h3 id="curtain">Curtain</h3><p>thin and heavy, along the whole top, moving a little</p><p class="small"><code>shape</code> <code>wide 3:2</code> · <code>pins</code> <code>top</code> · <code>size</code> 95 · <code>wind</code> 2.7 · <code>way</code> 30 · <code>weight</code> 1 · <code>stiff</code> 0.05 · <code>shine</code> 0.5 · <code>breaks</code> 0 · also found as Curtain</p>
+<h3 id="banner">Banner</h3><p>long and narrow, from two corners</p><p class="small"><code>shape</code> <code>banner 1:3</code> · <code>pins</code> <code>top corners</code> · <code>size</code> 94 · <code>wind</code> 2.65 · <code>way</code> 25 · <code>weight</code> 1.4 · <code>stiff</code> 0.45 · also found as Banner</p>
+<h3 id="over-a-shape">Over a shape</h3><p>falls flat onto the shape in <code>volume</code> and lies over it</p><p class="small"><code>shape</code> <code>square</code> · <code>pins</code> <code>none</code> · <code>size</code> 90 · <code>y</code> 20 · <code>wind</code> 0 · <code>weight</code> 1 · <code>stiff</code> 0.1 · <code>wall</code> <code>off</code> · also found as Over a shape</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A poster you can pull off"><a href="recipe-a-poster-you-can-pull-off.html" title="A poster you can pull off"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/recipe-a-poster-you-can-pull-off.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A poster you can pull off</b><small>A poster of cloth on a wall.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/posterwall"><a href="example-posterwall.html" title="Poster wall: pull a poster off, and the next one hangs there"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h2v10M13 9a2 2 0 1 1 3 1.700L13 16h4"/></svg></i><img src="pics/example-posterwall.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Poster wall</b><small>Pull a poster off, and the next one hangs there</small></a></li><li class="tile" style="--c:#08090B" data-id="example/unveil"><a href="example-unveil.html" title="Cloth: a striped cloth that falls over a ball, on lilac"><span class="pic"><i></i><img src="pics/example-unveil.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Cloth</b><small>A striped cloth that falls over a ball, on lilac</small></a></li></ul>
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="cloth.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

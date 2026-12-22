@@ -1,0 +1,1 @@
+{"title":"A picture in two colours","open":"recipe/A picture in two colours","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"i":{"type":"image","params":{}},"d":{"type":"dither","params":{"size":3,"palette":"duotone"}},"o":{"type":"output","params":{}}},"wires":[{"from":["i","out"],"to":["d","source"]},{"from":["d","out"],"to":["o","source"]}]}}

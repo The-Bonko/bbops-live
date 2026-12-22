@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Line Chart, a recipe node · bbops live library</title>
+<meta name="description" content="Numbers as a line, sharp at every size, with a dot, a name and its number at each.">
+<link rel="canonical" href="https://bbops.live/library/linechart.html">
+<link rel="alternate" type="text/markdown" href="linechart.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Line Chart, a recipe node">
+<meta property="og:description" content="Numbers as a line, sharp at every size, with a dot, a name and its number at each.">
+<meta property="og:url" content="https://bbops.live/library/linechart.html">
+<meta property="og:image" content="https://bbops.live/library/pics/linechart.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-charts-and-icons.html">Charts and icons</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Line Chart</h1>
+<p class="lead">Numbers as a line, sharp at every size, with a dot, a name and its number at each. Type or paste the numbers in <code>rows</code>. Inside are a Table, a Points to Curves and a Text: press I to see them, and <code>Make editable</code> to change more. <code>points</code> gives every number as a point, for smoke, sparks or labels of your own.</p>
+<figure class="live" data-graph="graphs/linechart.json">
+  <img src="pics/linechart.webp" alt="What Line Chart makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=linechart">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-rows"><td><code>rows</code></td><td><code>label, value
+Mon, 12
+Tue, 18
+Wed, 9
+Thu, 24
+Fri, 30</code></td><td></td><td>the numbers: one row a line, a name and a number. Paste them from a spreadsheet; the first line holds the names of the columns. While it runs other numbers glide to their place</td></tr>
+<tr id="p-between"><td><code>between</code></td><td><code>smooth</code></td><td><code>straight</code> <code>smooth</code></td><td>the line from number to number</td></tr>
+<tr id="p-line"><td><code>line</code></td><td>5</td><td>0.5 to 60</td><td>how thick the line is, in pixels</td></tr>
+<tr id="p-dots"><td><code>dots</code></td><td>2</td><td>0 to 20</td><td>how large the dots are, in % of the height</td></tr>
+<tr id="p-grow"><td><code>grow</code></td><td>1</td><td>0 to 1</td><td>how far the numbers have come: 0 is nothing, 1 is all there. Keys on it build the chart up</td></tr>
+</tbody></table>
+<h3>Look</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-paint"><td><code>paint</code></td><td><code>one colour</code></td><td><code>one colour</code> <code>a colour each</code></td><td>one colour for all rows, or one for each that is easy to tell apart. A column of colours in the rows, such as #ff8800, goes first</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(222,255,117)"></span></td><td></td><td>the colour of the chart</td></tr>
+</tbody></table>
+<h3>Letters</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-say"><td><code>say</code></td><td><code>{value}</code></td><td></td><td>what stands at every number: {value}, {value:1} with one digit, {share:0}%, or any column by its name. Empty: nothing</td></tr>
+<tr id="p-names"><td><code>names</code></td><td><code>{label}</code></td><td></td><td>what stands on the axis under every row. Empty: nothing</td></tr>
+<tr id="p-letters"><td><code>letters</code></td><td>4.5</td><td>1 to 30</td><td>the size of the letters, in % of the height</td></tr>
+<tr id="p-ink"><td><code>ink</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>the colour of the letters</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>0 to 100</td><td>centre, in % of the width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>0 to 100</td><td>centre, in % of the height</td></tr>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>1 to 300</td><td>in % of the canvas height, or of the width of its mask</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>60</td><td>1 to 300</td><td>in % of the height</td></tr>
+<tr id="p-in"><td><code>in</code></td><td><code></code></td><td></td><td>the mask of a Layout node it stands in. Every place and size is then a part of that mask. <code>canvas</code> is no mask</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="sparkline">Sparkline</h3><p>a small, fine line without dots</p><p class="small"><code>line</code> 3 · <code>dots</code> 0 · <code>width</code> 40 · <code>height</code> 14 · <code>letters</code> 2.5 · also found as Sparkline</p>
+<h3 id="steps">Steps</h3><p>straight from dot to dot</p><p class="small"><code>between</code> <code>straight</code> · <code>line</code> 3 · <code>dots</code> 2.5 · also found as Steps</p>
+<h3 id="bold">Bold</h3><p>thick and smooth</p><p class="small"><code>line</code> 14 · <code>dots</code> 0 · also found as Bold</p>
+
+<h2>More for Charts and icons</h2><p class="near"><a href="text.html">Text</a> <a href="svgin.html">SVG In</a> <a href="lottiein.html">Lottie In</a> <a href="curvestyle.html">Curve Style</a> <a href="curvetransform.html">Curve Transform</a> <a href="curveduplicate.html">Curve Duplicate</a> <a href="curvehit.html">Curve Hit</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="rasterize.html">Rasterize</a> <a href="pointstocurves.html">Points to Curves</a> <a href="table.html">Table</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="linechart.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

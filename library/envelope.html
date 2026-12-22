@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Envelope, a generate node · bbops live library</title>
+<meta name="description" content="Shapes the seconds since something happened into a pulse: it rises in &quot;attack&quot; seconds, stays for &quot;hold&quot;, and dies away in &quot;release&quot;.">
+<link rel="canonical" href="https://bbops.live/library/envelope.html">
+<link rel="alternate" type="text/markdown" href="envelope.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Envelope, a generate node">
+<meta property="og:description" content="Shapes the seconds since something happened into a pulse: it rises in &quot;attack&quot; seconds, stays for &quot;hold&quot;, and dies away in &quot;release&quot;.">
+<meta property="og:url" content="https://bbops.live/library/envelope.html">
+<meta property="og:image" content="https://bbops.live/library/pics/envelope.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Generate node · <a href="topic-motion.html">Motion</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Envelope</h1>
+<p class="lead">Shapes the seconds since something happened into a pulse: it rises in <code>attack</code> seconds, stays for <code>hold</code>, and dies away in <code>release</code>. Wire the <code>age</code> of a Key, the <code>click</code> of a Pointer or a Button into <code>age</code>, and the output into a slider: a flash, a kick or a ripple on every click. It takes Points as well: then it runs for every point in its own time (<code>on</code>: the number with the seconds, as a Stagger with <code>gives: seconds</code> writes them), and <code>to</code> says where the answer goes.</p>
+<figure class="live" data-graph="graphs/envelope.json">
+  <img src="pics/envelope.webp" alt="Cracks that grow where you click: a recipe with Envelope" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FCracks%20that%20grow%20where%20you%20click">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-cracks-that-grow-where-you-click.html">Cracks that grow where you click</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>age</b> <small>any</small><span>the seconds since the event (it falls back to 0 on a new one)</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>out</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-on"><td><code>on</code></td><td><code>name</code></td><td><code>a</code> <code>b</code> <code>c</code> <code>d</code> <code>name</code> <code>colour</code> <code>opacity</code> <code>size</code> <code>x</code> <code>y</code> <code>height</code> <code>speed</code> <code>turn</code> <code>age</code> <code>row</code> <code>random</code></td><td>Points: which number of every point it works on. <code>a</code> to <code>d</code> are the four numbers a point carries for itself, <code>name</code> is one of them by its name. <code>size</code>, <code>x</code>, <code>y</code> (from the left and the top), <code>height</code> (towards you) and <code>speed</code> are lengths, see <code>unit</code>. <code>turn</code> is 1 for a full circle, <code>age</code> runs from 0 to 1 over its life (in seconds when it lives for ever), <code>row</code> from 0 at the first point to 1 at the last, <code>random</code> is a chance per point</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>t</code></td><td></td><td>for <code>on: name</code>: the name of the number, as the node that writes it calls it (a Point Attribute, a Point Buttons, a Point Noise)</td></tr>
+<tr id="p-unit"><td><code>unit</code></td><td>100</td><td>0.1 to 4000</td><td>how many pixels count as 1 for <code>on</code> (for <code>speed</code>: pixels per second) <small>(only when {&quot;on&quot;:[&quot;size&quot;,&quot;x&quot;,&quot;y&quot;,&quot;height&quot;,&quot;speed&quot;]})</small></td></tr>
+<tr id="p-to"><td><code>to</code></td><td><code>size</code></td><td><code>same</code> <code>a</code> <code>b</code> <code>c</code> <code>d</code> <code>name</code> <code>colour</code> <code>opacity</code> <code>size</code> <code>turn</code> <code>push x</code> <code>push y</code> <code>push height</code> <code>speed</code></td><td>Points: where the answer goes. <code>same</code> puts it back where it came from. <code>colour</code> gives the point that colour, <code>size</code> and <code>opacity</code> make it that many times as large or as opaque, <code>turn</code> turns it (1 is a full circle), <code>push x</code>, <code>push y</code> and <code>push height</code> move it, <code>speed</code> sets how fast it goes (only inside a block, and it keeps its direction). <code>a</code> to <code>d</code> and <code>name</code> keep it as a number for the nodes after this one; inside a block <code>b</code> counts the lives of a point</td></tr>
+<tr id="p-toname"><td><code>toname</code></td><td><code>value</code></td><td></td><td>for <code>to: name</code>: the name the number gets; a Point Style or another Adjust node reads it by that name</td></tr>
+<tr id="p-tounit"><td><code>tounit</code></td><td>100</td><td>-4000 to 4000</td><td>how many pixels 1 becomes for <code>to</code> (for <code>speed</code>: pixels per second) <small>(only when {&quot;to&quot;:[&quot;push x&quot;,&quot;push y&quot;,&quot;push height&quot;,&quot;speed&quot;]})</small></td></tr>
+<tr id="p-attack"><td><code>attack</code></td><td>0.05</td><td>0 to 5</td><td>seconds to rise</td></tr>
+<tr id="p-hold"><td><code>hold</code></td><td>0</td><td>0 to 5</td><td>seconds it stays at the top</td></tr>
+<tr id="p-release"><td><code>release</code></td><td>0.8</td><td>0 to 10</td><td>seconds to die away</td></tr>
+<tr id="p-curve"><td><code>curve</code></td><td><code>smooth</code></td><td><code>linear</code> <code>smooth</code> <code>exp</code></td><td>the shape of the rise and the fall; <code>exp</code> starts fast and ends slowly</td></tr>
+<tr id="p-base"><td><code>base</code></td><td>0</td><td>-100 to 100</td><td>the number before and after</td></tr>
+<tr id="p-peak"><td><code>peak</code></td><td>1</td><td>-100 to 100</td><td>the number at the top</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="hit">Hit</h3><p>at once there, gone slowly</p><p class="small"><code>attack</code> 0 · <code>release</code> 1.2 · <code>curve</code> <code>exp</code> · also found as Hit</p>
+<h3 id="swell">Swell</h3><p>comes up and goes down slowly</p><p class="small"><code>attack</code> 1.5 · <code>hold</code> 0.5 · <code>release</code> 2 · also found as Swell</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Cracks that grow where you click"><a href="recipe-cracks-that-grow-where-you-click.html" title="Cracks that grow where you click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-cracks-that-grow-where-you-click.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Cracks that grow where you click</b><small>A click starts the Envelope, and that is the &quot;progress&quot; of the Cracks.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Glass that breaks and falls"><a href="recipe-glass-that-breaks-and-falls.html" title="Glass that breaks and falls"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-glass-that-breaks-and-falls.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Glass that breaks and falls</b><small>A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/shatter"><a href="example-shatter.html" title="Cracks: break through a palette of glass"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-shatter.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shatter</b><small>Break through a palette of glass</small></a></li></ul>
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a> <a href="pointblend.html">Point Blend</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1590">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="envelope.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

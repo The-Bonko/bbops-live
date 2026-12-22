@@ -1,0 +1,258 @@
+# Nodes
+
+Every node of bbops live, 254 in all, by family. The small tools you look up by name, such as Math, Remap and Switch, are a plain list.
+
+- [Camera Motion](https://bbops.live/library/cameramotion.md): Says for every place of a picture how fast it moves over the canvas because the camera moves, in pixels a second.
+- [Shape](https://bbops.live/library/shape.md): A circle, box, ring, line, polygon, star, cross or gear on the canvas.
+- [Box](https://bbops.live/library/box.md): A filled rectangle with a line around it and round corners: a panel, a card or a button behind a text.
+- [Text](https://bbops.live/library/text.md): Real text on the canvas: drawn by the browser, so sharp at every size.
+- [Image](https://bbops.live/library/image.md): A picture as input: a file you choose, or an address.
+- [Film In](https://bbops.live/library/filmin.md): A film as input: a file you choose, or an address.
+- [Camera In](https://bbops.live/library/camerain.md): What the camera of this computer or phone sees, live.
+- [Noise](https://bbops.live/library/noise.md): Soft noise between 0 and 1.
+- [Value](https://bbops.live/library/value.md): One number, the same everywhere.
+- [Colour](https://bbops.live/library/colour.md): One colour, the same everywhere.
+- [Time](https://bbops.live/library/time.md): Seconds since the start.
+- [Oscillator](https://bbops.live/library/lfo.md): A number that goes up and down between "min" and "max", again and again.
+- [Wander](https://bbops.live/library/wander.md): A number that wanders between "min" and "max" without ever repeating: noise over time.
+- [Envelope](https://bbops.live/library/envelope.md): Shapes the seconds since something happened into a pulse: it rises in "attack" seconds, stays for "hold", and dies…
+- [Position](https://bbops.live/library/position.md): Where on the page: "uv" runs from 0 to 1 over the window, "pixels" is in CSS pixels.
+- [Checkerboard](https://bbops.live/library/checkerboard.md): A checkerboard of 0 and 1, turned around the middle of the canvas.
+- [Line Pattern](https://bbops.live/library/stripes.md): Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other,…
+- [Tile Pattern](https://bbops.live/library/tiles.md): Tiles in nine layouts: 1 inside a tile and 0 in the gaps.
+- [Cellular Noise](https://bbops.live/library/cellular.md): Cells around random points: "out" is the distance to the nearest point (0 at the point, about 1 at the edge of the…
+- [Ramp](https://bbops.live/library/rampgen.md): One ramp, as a picture or as a map.
+- [Keys](https://bbops.live/library/keys.md): A number that follows keys, as a node: one animation for as many sliders as you like.
+- [Modulate](https://bbops.live/library/modulate.md): A number that moves by a rule, between "from" and "to": choose what it listens to (the clock, a click, the pointer,…
+- [Standing Wave](https://bbops.live/library/standingwave.md): The figure of a plate that rings: "petals" around the middle and "rings" from the middle out.
+- [Cell Stagger](https://bbops.live/library/cellstagger.md): Gives every cell of a pattern its own moment: one after another they go from 0 to 1.
+- [Cracks](https://bbops.live/library/cracks.md): Cracks that grow, and the pieces between them.
+- [Conductor](https://bbops.live/library/conductor.md): One place for the movement and the main sliders of a piece.
+- [Math](https://bbops.live/library/math.md): Combines two fields.
+- [Levels](https://bbops.live/library/levels.md): Stretches the values between low and high to 0…1, then bends them with gamma.
+- [Tone Map](https://bbops.live/library/tonemap.md): Brings light that is brighter than white back into the picture, the way film does: bright parts roll off softly and…
+- [Remap](https://bbops.live/library/remap.md): Moves a range of values to another: "from low" becomes "to low" and "from high" becomes "to high", with everything…
+- [Clamp](https://bbops.live/library/clamp.md): Keeps values between low and high: anything below becomes low, anything above becomes high.
+- [Function](https://bbops.live/library/function.md): A simple function of every value.
+- [HSV Adjust](https://bbops.live/library/hsv.md): Changes a colour as hue, saturation and value: "hue" turns the colours round the wheel (in degrees), "saturation" 0 is…
+- [Contrast](https://bbops.live/library/contrast.md): Pushes values away from "pivot" (above 1) or towards it (below 1): the light gets lighter and the dark darker.
+- [Compare](https://bbops.live/library/compare.md): Gives 1 where a value is above (or below) "value" and 0 elsewhere: a threshold.
+- [Quantize](https://bbops.live/library/quantize.md): Rounds values to a number of steps between 0 and 1: 2 levels is black and white, 4 gives four greys.
+- [Falloff](https://bbops.live/library/falloff.md): Says where something counts: 1 inside a shape, fading to 0 over "reach".
+- [As Light](https://bbops.live/library/light.md): Draws the input as light: every channel saturates softly by itself and adds to a dark page.
+- [Invert](https://bbops.live/library/invert.md): One minus the input: what was 1 becomes 0.
+- [SDF Adjust](https://bbops.live/library/sdfadjust.md): Changes a distance field: "offset" grows (above 0) or shrinks (below 0) the shape, "shell" keeps only an outline of…
+- [Dither](https://bbops.live/library/dither.md): Gives a picture only a few values per channel and hides the steps with a pattern: from 2 levels (black and white, or…
+- [Transform](https://bbops.live/library/transform.md): Moves, turns and scales the input around the middle of the canvas.
+- [Warp](https://bbops.live/library/warp.md): Shows the input pushed aside: at every place it looks up the input a bit further on, in the direction "by" gives.
+- [Slope](https://bbops.live/library/slope.md): The direction in which a field rises (x, y), per 100 pixels.
+- [Blur](https://bbops.live/library/blur.md): Softens the input.
+- [Mono to SDF](https://bbops.live/library/monosdf.md): The distance to the edge of a shape, in pixels, negative inside: where a mono is above "threshold" is inside.
+- [Edge Detect](https://bbops.live/library/edge.md): Finds edges: 0 where the input is flat, bright where it changes quickly.
+- [Sharpen](https://bbops.live/library/sharpen.md): Makes edges crisper: adds what the input has more than its surroundings.
+- [Dilate Erode](https://bbops.live/library/dilate.md): Makes the bright parts wider ("dilate") or narrower ("erode").
+- [Mirror](https://bbops.live/library/mirror.md): Mirrors the input across a line, or repeats it side by side ("tile").
+- [Crop](https://bbops.live/library/crop.md): Keeps a rectangle of the input and clears the rest.
+- [Polar](https://bbops.live/library/polar.md): "unwrap" lays a ring of the input out as a rectangle (the angle runs along the width, the distance from the middle up…
+- [Distance](https://bbops.live/library/distance.md): How far every place is from the seed, in pixels, going around what is expensive.
+- [ASCII](https://bbops.live/library/ascii.md): Draws a picture as letters, one for every cell: a dense one where it is bright, an empty one where it is dark.
+- [Halftone](https://bbops.live/library/halftone.md): Prints a picture with dots, as a newspaper does: the darker a place, the larger the dot.
+- [Wet Glass](https://bbops.live/library/wetglass.md): Rain on a window in front of the picture: drops land and stay, and where enough water comes together a drop starts to…
+- [Holo](https://bbops.live/library/holo.md): Makes a picture a hologram.
+- [Time Field](https://bbops.live/library/timefield.md): Every place shows the picture from its own moment: the field says how far back, from now (0) to "depth" seconds ago (1).
+- [Contour Lines](https://bbops.live/library/contourlines.md): Draws the lines of a map: where the field has a round value (every 0.1, say), a line with a width in pixels.
+- [Cell Transform](https://bbops.live/library/celltransform.md): Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over…
+- [Surface Smooth](https://bbops.live/library/surfacesmooth.md): Melts the balls of a Render Points into one skin: it smooths a depth, and only joins what lies close together in…
+- [Live Depth](https://bbops.live/library/livedepth.md): Sees depth in a flat picture: an Image, a Film In, a Camera In or anything else.
+- [Depth to Normal](https://bbops.live/library/depthtonormal.md): Works out where a surface faces from how far away it is, so a Shade can light it.
+- [Height to Normal](https://bbops.live/library/heighttonormal.md): Turns a height into a normal: which way every place of a relief faces.
+- [Depth of Field](https://bbops.live/library/depthoffield.md): Blurs what is out of focus, as a camera lens does: "focus" says which distance is sharp.
+- [Optical Flow](https://bbops.live/library/opticalflow.md): Says for every place of a film or a camera which way the picture moves there and how fast, in pixels a second.
+- [Corner Pin](https://bbops.live/library/cornerpin.md): Puts a picture in perspective, with its corners on four points: a poster on a wall, a screen in a film.
+- [Vector Blur](https://bbops.live/library/vectorblur.md): Smears a picture along a "flow": every place is drawn out over the way it moves while the shutter is open.
+- [Mix](https://bbops.live/library/mix.md): Blends from a to b.
+- [Blend](https://bbops.live/library/blend.md): Lays b on top of a.
+- [SDF Blend](https://bbops.live/library/sdfblend.md): Joins two distance fields (a Shape's "distance", or Mono to SDF): "union" is both shapes, "intersect" only where they…
+- [Depth Composite](https://bbops.live/library/depthcomposite.md): Puts two pictures with a depth together: at every place the nearest one covers the other.
+- [Light](https://bbops.live/library/lightsrc.md): A lamp.
+- [Light Cast](https://bbops.live/library/lightcast.md): Lights a flat picture as if it had relief: "height" says how high every place stands (white is high), and the node…
+- [Shade](https://bbops.live/library/shade.md): Lights what has depth.
+- [Panorama](https://bbops.live/library/panorama.md): Shows a panorama through a Camera: the surroundings as a backdrop.
+- [Studio Light](https://bbops.live/library/studiolight.md): A light studio as a panorama, made without a picture: a soft box, two strips, a ring of light or a sky with a low sun.
+- [Surface](https://bbops.live/library/surface.md): Gives a surface a look of its own, for a Shade that lights several surfaces together.
+- [Map](https://bbops.live/library/map.md): Lays a texture on a surface, so it stays in place when the camera moves.
+- [Surface Masks](https://bbops.live/library/surfacemasks.md): Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners…
+- [Light Spread](https://bbops.live/library/lightspread.md): What glows is the light: everything on "emission" shines over the picture, fades with distance and is held back by…
+- [Glow](https://bbops.live/library/glow.md): The glow around bright parts, as a lamp or a screen has it: everything brighter than "threshold" shines out over…
+- [Fog](https://bbops.live/library/fog.md): Air you can see, between the camera and what stands in the picture.
+- [SVG In](https://bbops.live/library/svgin.md): An SVG file as curves, with its own fills and lines: a logo, an icon, a drawing.
+- [Lottie In](https://bbops.live/library/lottiein.md): A Lottie animation as curves: what After Effects, Figma and LottieFiles write, as .json or .lottie.
+- [Curve Style](https://bbops.live/library/curvestyle.md): How curves are painted: a fill, a line along them, or both.
+- [Curve Transform](https://bbops.live/library/curvetransform.md): Moves, turns and scales curves.
+- [Curve Duplicate](https://bbops.live/library/curveduplicate.md): Copies curves in a grid, a ring, a line, or along another curve.
+- [Curve Hit](https://bbops.live/library/curvehit.md): Curves that feel the pointer: the bars of a chart, the icons of a menu, a line on a map.
+- [Curve Trim](https://bbops.live/library/curvetrim.md): Keeps a part of every path, measured along its length: wire an Oscillator into "end" and a line draws itself.
+- [Curve Resample](https://bbops.live/library/curveresample.md): Draws every path again through a number of points at equal distances.
+- [Curve Morph](https://bbops.live/library/curvemorph.md): Turns the curves of a into those of b, with their colours and lines.
+- [Curve Deform](https://bbops.live/library/curvedeform.md): Pushes the lines out of shape: "noise" wobbles them, "wave" runs a wave through them, "twist" turns them more the…
+- [Rasterize](https://bbops.live/library/rasterize.md): Draws curves as a picture, at the full sharpness of the canvas or of the render: from here on every other node works…
+- [Points to Curves](https://bbops.live/library/pointstocurves.md): Draws lines between points, as curves: a line through them in row order, a line for every path of a Curves to Points,…
+- [Curves to Points](https://bbops.live/library/curvestopoints.md): Puts points on curves at equal distances, in order: the first point is at the start of the first path, the last one at…
+- [Point Pattern](https://bbops.live/library/pattern.md): Makes points in a pattern.
+- [Points on Edge](https://bbops.live/library/edgepoints.md): Puts points on the edge of a picture: where it crosses "level" (the outline of a Shape, of letters, a contour line of…
+- [Scatter](https://bbops.live/library/scatter.md): Spreads points at random where the mask is: many where it is 1, none where it is 0.
+- [Point Effector](https://bbops.live/library/effector.md): Changes points with pictures: each point reads the inputs at its own place.
+- [Point Style](https://bbops.live/library/pointstyle.md): Reads one number of every point and makes a look of it.
+- [Point Normal](https://bbops.live/library/pointnormal.md): Gives every point a normal: the way it faces "outwards".
+- [Point Attribute](https://bbops.live/library/pointattribute.md): Writes a number of its own on every point, under a name you choose.
+- [Point Value](https://bbops.live/library/pointvalue.md): Gives a number of the point a picture is drawn at, so every copy can be another shape.
+- [Point Blend](https://bbops.live/library/pointblend.md): Goes from one set of points to another, point 1 to point 1: their place, and their size, colour and turn.
+- [Point Noise](https://bbops.live/library/pointnoise.md): A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another…
+- [Point Smooth](https://bbops.live/library/pointsmooth.md): Evens points out over their neighbours, like a blur for points: the place, the size or the colour of a point becomes…
+- [Points Begin](https://bbops.live/library/pointsbegin.md): The start of a block for points: points that remember where they are.
+- [Points End](https://bbops.live/library/pointsend.md): The end of a block for points.
+- [Point Force](https://bbops.live/library/pointforce.md): Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the…
+- [Point Flow](https://bbops.live/library/pointflow.md): Lets points go along with a flow, between Points Begin and Points End: each point reads the direction at its own place…
+- [Point Collide](https://bbops.live/library/pointcollide.md): Keeps points out of a shape, or inside it, between Points Begin and Points End.
+- [Point Target](https://bbops.live/library/pointtarget.md): Brings every point to a place of its own, between Points Begin and Points End.
+- [Point Kill](https://bbops.live/library/pointkill.md): Ends the life of points, between Points Begin and Points End.
+- [Points to Field](https://bbops.live/library/pointfield.md): Turns points back into pictures that other nodes can read: "density" is how many points are near each place,…
+- [Render Type](https://bbops.live/library/rendertype.md): Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the…
+- [Render Points](https://bbops.live/library/renderpoints.md): Draws points as a picture: every point a dot of its own size and colour.
+- [Camera](https://bbops.live/library/cameraview.md): A camera to look through, apart from the points: wire it into the "camera" input of a Render Points.
+- [Camera Blend](https://bbops.live/library/cameramix.md): Moves between several cameras (up to 8): "at" 0 is the first, 1 is the last, and in between the picture glides from…
+- [Splat In](https://bbops.live/library/splatin.md): A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat…
+- [Surface Walk](https://bbops.live/library/surfacewalk.md): Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run…
+- [Cells to Points](https://bbops.live/library/cellpoints.md): Gives every cell of a pattern a point in its middle, as large as the cell.
+- [Render Cells](https://bbops.live/library/rendercells.md): Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its…
+- [Fluid Surface](https://bbops.live/library/fluidsurface.md): Makes one liquid skin out of points: water, paint, goo.
+- [Screen to 3D](https://bbops.live/library/screento3d.md): Where a place on the screen lies in space: a ray from the Camera through "pos", and where it lands.
+- [Depth to Points](https://bbops.live/library/depthtopoints.md): Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera.
+- [Grid Route](https://bbops.live/library/gridroute.md): Finds a way over a grid for every point, from its start to its target, in straight lines and without ever touching: a…
+- [Table](https://bbops.live/library/table.md): Rows of numbers as points: one row is one point, and its columns are numbers with a name.
+- [Route](https://bbops.live/library/route.md): The shortest way from every start point to the goal, as a row of points.
+- [Strands](https://bbops.live/library/strands.md): Grows a strand out of every point: a row of points that starts along the way the point faces and bends with a noise in…
+- [Hold Together](https://bbops.live/library/holdtogether.md): Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of…
+- [Point Grab](https://bbops.live/library/pointgrab.md): Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.
+- [Point Relax](https://bbops.live/library/pointrelax.md): Keeps points apart: every point moves away from the points that are closer to it than "distance".
+- [Circle Packing](https://bbops.live/library/circlepack.md): Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a…
+- [Shape to Sheet](https://bbops.live/library/shapesheet.md): Makes a closed skin of points out of a flat shape: a front and a back that are sewn together along the edge.
+- [Point Trail](https://bbops.live/library/pointtrail.md): Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as…
+- [Links](https://bbops.live/library/links.md): Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its…
+- [Link Lines](https://bbops.live/library/linklines.md): Draws the links of a Links node between points as they are now: for every link a row of points along a curve from one…
+- [Hold Shape](https://bbops.live/library/holdshape.md): Keeps the points of a piece in the shape they were born in, between Points Begin and Points End, so a box, a brick or…
+- [Letter Points](https://bbops.live/library/letterpoints.md): Fills every letter of a Text with points that carry the number of the letter ("piece"), for a Hold Shape that keeps…
+- [Render Lines](https://bbops.live/library/renderlines.md): Draws points as lines that run through them, from each point to the next.
+- [Render Sheet](https://bbops.live/library/rendersheet.md): Draws a grid of points as one closed surface with a picture on it.
+- [Point Code](https://bbops.live/library/pointcode.md): Your own lines of WGSL for every point, like a wrangle.
+- [Point Sort](https://bbops.live/library/pointsort.md): Puts the points in another order.
+- [Point Match](https://bbops.live/library/pointmatch.md): Says who goes where.
+- [Follow Curve](https://bbops.live/library/followcurve.md): Takes every point along a curve: the first point along the first path, the second along the second.
+- [Text on Curve](https://bbops.live/library/textoncurve.md): Sets the lines of a Text along curves: the first line along the first path, the second along the second, turned with…
+- [Stagger](https://bbops.live/library/stagger.md): Gives every point its own moment: one after another they go from 0 to 1.
+- [Point Delay](https://bbops.live/library/pointdelay.md): Every point comes out as it was a moment before: the first as it is now, the next "step" milliseconds later, the one…
+- [Phases](https://bbops.live/library/phases.md): One time becomes a few movements after each other.
+- [Point Measure](https://bbops.live/library/pointmeasure.md): Where a set of points is, as numbers: the box around them ("low" is its left top corner, "high" the right bottom one,…
+- [Point Arrange](https://bbops.live/library/pointarrange.md): Puts the points in another arrangement: in steps from the first to the last, scattered by chance, larger, turned or in…
+- [Letter Swap](https://bbops.live/library/letterswap.md): Now and then a letter shows another letter for a moment.
+- [Fluid 3D](https://bbops.live/library/fluid3d.md): Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.
+- [Mesh In](https://bbops.live/library/meshin.md): A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.
+- [Volume Code](https://bbops.live/library/volumecode.md): Your own shape, written as a distance: a few lines of WGSL that say how far a place is from its surface.
+- [Volume Repeat](https://bbops.live/library/volumerepeat.md): One solid, many times: in a grid, round a ring, or mirrored.
+- [Volume Blur](https://bbops.live/library/volumeblur.md): One row of a volume becomes the mean of what lies around each place.
+- [Volume Measure](https://bbops.live/library/volumemeasure.md): What a shape is like at each place, as a number from 0 to 1 in its row "density": whether it faces up (snow), is an…
+- [Volume Advect](https://bbops.live/library/volumeadvect.md): Moves a volume along a speed: a little at a time, 1/60 s of it.
+- [Volume Lookup](https://bbops.live/library/volumelookup.md): Asks a volume at another place than where you are.
+- [Volume Distance](https://bbops.live/library/volumedistance.md): Makes a true distance out of any volume: how far every place is from its surface, in the whole box and not only near…
+- [Surface Filter](https://bbops.live/library/surfacefilter.md): Blurs, grows or shrinks a mask over the surface of a shape, in space: it follows the shape round its edges and never…
+- [Surface Flow](https://bbops.live/library/surfaceflow.md): What "from" makes wet runs down over the surface of a shape, in streaks, and dries: rust streaks under edges, rain…
+- [Time Volume](https://bbops.live/library/timevolume.md): Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.
+- [Shape 3D](https://bbops.live/library/shape3d.md): A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.
+- [Extrude](https://bbops.live/library/extrude.md): Gives a flat shape a thickness: it becomes a solid, as a volume.
+- [Cloud](https://bbops.live/library/cloud.md): Fills a volume with smoke that stands still: thick inside, with a soft edge that a noise in space makes billow.
+- [Volume Combine](https://bbops.live/library/volumecombine.md): Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only…
+- [Volume Displace](https://bbops.live/library/volumedisplace.md): Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and…
+- [Volume Damage](https://bbops.live/library/volumedamage.md): Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn.
+- [Volume Deform](https://bbops.live/library/volumedeform.md): Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water…
+- [Volume Slice](https://bbops.live/library/volumeslice.md): A flat cut through a volume, as a picture: "out" is 1 inside the volume, "distance" is how far every place of the cut…
+- [Volume Surface](https://bbops.live/library/volumesurface.md): Shows the surface of a volume: one ray per cell walks to it.
+- [Points to Volume](https://bbops.live/library/pointstovolume.md): Makes a volume out of points, kept in a box of cells.
+- [Smoke 3D](https://bbops.live/library/smoke3d.md): Smoke that moves in space: it wells up in the volume wired into "source" (a Shape 3D, letters from an Extrude, Points…
+- [Volume Detail](https://bbops.live/library/volumedetail.md): Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it…
+- [Volume Render](https://bbops.live/library/volumerender.md): Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud…
+- [Block Begin](https://bbops.live/library/blockbegin.md): The start of a block.
+- [Block End](https://bbops.live/library/blockend.md): The end of a block.
+- [Trail](https://bbops.live/library/trail.md): Remembers what came in and lets it fade.
+- [Pressure 2D](https://bbops.live/library/pressure.md): Makes a flow behave as a fluid: where it piles up it is pushed aside, so it curls, and it goes around walls.
+- [Smoke 2D](https://bbops.live/library/smoke.md): Smoke that wells up at "source", rises while it is warm, curls, and goes around "walls".
+- [Time Filter](https://bbops.live/library/timefilter.md): Smooths a picture or a number over time: every place follows what comes in with a delay.
+- [Follow](https://bbops.live/library/follow.md): A number that follows the number coming in, with a delay.
+- [Toggle](https://bbops.live/library/toggle.md): Flips between 0 and 1 each time something happens.
+- [Counter](https://bbops.live/library/counter.md): Counts events: "add" is added each time something happens in "event" (see Toggle).
+- [Accumulate](https://bbops.live/library/accumulate.md): Adds up the number at "source" over time: 90 at the source is 90 more after every second.
+- [Hold](https://bbops.live/library/hold.md): Keeps a number until it is time for a new one.
+- [Wave 2D](https://bbops.live/library/wave.md): A wave that travels over a distance field, worked out ("calculate") or as a surface that moves like water ("simulate").
+- [Brush](https://bbops.live/library/brush.md): Draws the way that points go, as strokes of a brush with hairs: thin where it is fast, and drier the further it goes.
+- [Wet Paint](https://bbops.live/library/wetpaint.md): Paper that remembers paint: what comes into "paint" is wet, creeps until the paper stops it, mixes as pigment (blue…
+- [Growth](https://bbops.live/library/growth.md): Grows out of what you put in: coral, moss, ice flowers or fine veins.
+- [Elastic](https://bbops.live/library/elastic.md): Makes a picture a sheet of rubber.
+- [Pointer](https://bbops.live/library/pointer.md): The mouse or a finger as numbers.
+- [Key](https://bbops.live/library/key.md): One key of the keyboard.
+- [Scroll](https://bbops.live/library/scroll.md): "page" is how far a page that scrolls has been scrolled, 0 to 1.
+- [Button](https://bbops.live/library/button.md): An area that feels the pointer, as a button.
+- [Point Buttons](https://bbops.live/library/pointbuttons.md): Makes a button of every point: one node for three buttons or thirty.
+- [Menu](https://bbops.live/library/menu.md): A menu: a list of choices, some with choices folded in under them.
+- [MIDI In](https://bbops.live/library/midiin.md): One knob, fader, button or key of a MIDI device, from 0 to 1.
+- [MIDI Device](https://bbops.live/library/mididevice.md): A whole MIDI controller in one node.
+- [Hand Tracker](https://bbops.live/library/handtracker.md): Finds hands in a picture and gives their joints as points.
+- [Face Tracker](https://bbops.live/library/facetracker.md): Finds faces in a picture and gives their places as points.
+- [Point Tracker](https://bbops.live/library/pointtracker.md): Puts points on details of a picture and keeps them there.
+- [Blob Tracker](https://bbops.live/library/blobtracker.md): Finds things in a picture and gives every one a point in its middle, with its own number and the size of its box: what…
+- [Audio In](https://bbops.live/library/audioin.md): A sound file as input.
+- [Band](https://bbops.live/library/band.md): How loud the sound is between two frequencies, from 0 to 1: a kick or a bass between 40 and 150 Hz, a voice between…
+- [Onset](https://bbops.live/library/onset.md): A tick when something starts: a drum hit, a note, a sudden rise.
+- [Beat](https://bbops.live/library/beat.md): The beat of the music.
+- [Sections](https://bbops.live/library/sections.md): The parts of a piece of music: intro, verse, chorus, a drop.
+- [Notes](https://bbops.live/library/notes.md): Which notes sound in the music, whatever their octave: "c", "cs" (C sharp) and so on to "b" are 0 to 1, the strongest…
+- [Spectrum](https://bbops.live/library/spectrum.md): The sound as a field: from left to right the frequencies (low to high, as the ear hears them), from top to bottom the…
+- [Page Role](https://bbops.live/library/pagerole.md): The elements of a web page that have a role, as a mask: 1 inside, 0 outside.
+- [Event Out](https://bbops.live/library/eventout.md): Tells the page when something happens: every time "source" fires (see Toggle), the document gets the event…
+- [Page In](https://bbops.live/library/pagein.md): A number that the page gives, the counterpart of Event Out: an HTML menu, the back button of the browser or the…
+- [Style Mode](https://bbops.live/library/stylemode.md): Takes everything that follows the style of the project to one of its modes, such as day or night: 0 is the style as it…
+- [Kernel](https://bbops.live/library/kernel.md): Your own lines of WGSL, like a wrangle.
+- [Convert](https://bbops.live/library/convert.md): Turns one type into another.
+- [Channel Split](https://bbops.live/library/split.md): The four channels of a picture as four numbers.
+- [Channel Join](https://bbops.live/library/join.md): Four numbers as the four channels of a picture.
+- [Premultiply](https://bbops.live/library/premultiply.md): A picture on a wire holds colour times coverage.
+- [Null](https://bbops.live/library/null.md): Passes its input on unchanged.
+- [Switch](https://bbops.live/library/switch.md): Passes one of its inputs on: 0 is a, 1 is b, 2 is c, 3 is d.
+- [Scenes](https://bbops.live/library/scenes.md): Shows one scene out of up to 8 and goes to another with a cut, a fade or a wipe: "pick" is the number of the scene.
+- [Director](https://bbops.live/library/director.md): Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue…
+- [Blend Space](https://bbops.live/library/blendspace.md): States as points on a plane, and where "pos" is, a weight for each: together always 1.
+- [Layout](https://bbops.live/library/layout.md): Divides the canvas into masks with a name: rows, columns or a grid, all dragged on the canvas itself.
+- [Cache](https://bbops.live/library/cache.md): Keeps the result of everything before it in a grid, so the nodes after it do not work it out again and again.
+- [Subnet](https://bbops.live/library/subnet.md): A graph inside a node.
+- [Comp](https://bbops.live/library/comp.md): Shows another comp of this project, as it is there: change that comp and every node that shows it changes along.
+- [Output](https://bbops.live/library/output.md): What reaches the canvas: the picture as it comes in, colour with its coverage.
+- [Weathering](https://bbops.live/library/weathering.md): Rust that starts at the edges of a shape and runs down it in streaks, lit.
+- [Studio Look](https://bbops.live/library/studiolook.md): Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seams where they meet and a soft shadow.
+- [Goop](https://bbops.live/library/goop.md): Melts points into one soft shape, lit in a studio: wire points into "points" (a Pattern, a Text to Points, the points…
+- [Volume Trail](https://bbops.live/library/volumetrail.md): A moving shape leaves the way it went behind as a solid, in real 3D: wire a shape that moves into "shape" (a Shape 3D…
+- [Volume Grow](https://bbops.live/library/grow.md): A solid that changes as time runs: coral or mushrooms grow out of it, it drips, it melts, or it is eaten away.
+- [Letter Walk](https://bbops.live/library/letterwalk.md): Lets the letters of a Text walk to the places of another Text, over a grid, in straight lines and without ever touching.
+- [Audio Hub](https://bbops.live/library/audiohub.md): A sound and the numbers you use most of it, at once: "level" how loud it is, "bass", "mid" and "high" three parts of…
+- [Bar Chart](https://bbops.live/library/barchart.md): Numbers as bars, sharp at every size, with a name under each and its number on top.
+- [Line Chart](https://bbops.live/library/linechart.md): Numbers as a line, sharp at every size, with a dot, a name and its number at each.
+- [Ring Chart](https://bbops.live/library/ringchart.md): Numbers as parts of a ring, sharp at every size, each with its name beside it.
+- [Lit Points](https://bbops.live/library/litpoints.md): Lights points as real grains: every point is a little ball with a lit side, that covers what is behind it and throws a…
+- [Sand Plate](https://bbops.live/library/sandplate.md): Sand on a plate that rings: the grains slide to where the plate stands still, and draw its figure in the light.
+- [Hair](https://bbops.live/library/hair.md): Grows hair out of points, lets it swing and lights it.
+- [Hanging Letters](https://bbops.live/library/hangingletters.md): Hangs every letter of a Text on a cord.
+- [Cloth](https://bbops.live/library/cloth.md): A piece of cloth with your picture on it: it hangs from pins, moves in the wind, and in Play you can take hold of it…
+- [Balloon](https://bbops.live/library/balloon.md): Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into "shape".
+- [Tracked Labels](https://bbops.live/library/trackedlabels.md): Puts a box with words around everything a tracker found.
+- [Shape Cloner](https://bbops.live/library/shapecloner.md): Puts one shape on many points and lets a wave run through them: every copy opens, turns and takes a colour in its own…
+- [Living Paint](https://bbops.live/library/livingpaint.md): A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play…
+- [Swatch Graph](https://bbops.live/library/swatchgraph.md): A graph that falls: every row of the table is a disc with its label, joined by a soft wire to the row that "to" names…
+- [Ball Maze](https://bbops.live/library/ballmaze.md): Balls in a round maze that turns: they roll along its walls, fall through its gaps and hang on each other on thin wires.
+- [Falling Boxes](https://bbops.live/library/fallingboxes.md): Boxes that fall, tumble and pile up, and in Play you can take one with the mouse and throw it.

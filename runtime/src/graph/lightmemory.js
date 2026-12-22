@@ -70,11 +70,42 @@ ${PARTS.map((k, i) => `  if (c.x == ${i}) { return ${k === 'lens' ? LENS(c) : c.
   out: { out: (c) => `  return ${c.grid}Raw(vec2i(p));` },
 };
 
+// For the Render target (pathtrace.js): the camera, and how many times this very picture was drawn before. The runtime
+// says that number ("pass", see lightPasses in compile.js and index.js): every time adds paths, and nothing else is kept.
+export const lightPass = {
+  ...lightEye, title: 'Light Pass', help: 'Counts the times a picture of a Render is drawn.', params: { pass: { v: 0, min: 0, max: 1000000 } },
+  state: {
+    prec: 'f32', size: [5, 2], light: true,
+    step: (c) => `  if (c.y > 0) { return ${c.grid}Raw(vec2i(c.x, 0)); }
+${PARTS.map((k, i) => `  if (c.x == ${i}) { return ${k === 'lens' ? LENS(c) : c.in(k, 'U.grid * 0.5')}; }\n`).join('')}  return vec4f(U.frame, 1.0, 0.0, ${c.u('pass')});`,
+  },
+};
+// That number, for the nodes below.
+const drawn = (c) => `${c.in('eye', 'vec2f(4.5, 0.5)')}.w`;
+const whole = (c) => c.level === 'ultra';
+
 const hold = (title, help, prec) => ({
   ...hidden, title, help, in: [{ name: 'source' }], types: { out: 'value' },
   hold: { prec, scale: () => 1, steps: [{ to: '', body: (c) => `  return ${c.in('source')};` }] },
   out: { out: (c) => raw(c, c.grid) },
 });
+// For the Render target: the mean, pixel for pixel, of what a part of the Shade gave every time this picture was drawn
+// (what a sharp mirror and clear glass show, see "seen" in pathtrace.js). Nothing is smoothed: w is the depth it belongs to.
+export const lightSum = {
+  ...hidden, title: 'Light Sum', help: 'The mean of the paths of a Render, per pixel.', in: [{ name: 'source' }], types: { out: 'value' },
+  hold: {
+    prec: 'f32', scale: () => 1,
+    steps: [
+      { to: 'b', full: 'one', body: (c) => { c.read(c.grid); return `  let now: vec4f = ${c.in('source')};
+  let times: f32 = ${drawn(c)};
+  let old: vec4f = ${c.grid}Raw(c);
+  if (times < 0.5 || now.w < 0.0 || old.w < 0.0) { return now; }
+  return vec4f(mix(old.rgb, now.rgb, 1.0 / (times + 1.0)), now.w);`; } },
+      { to: '', full: 'one', body: (c) => { c.read(c.gridB); return `  return ${c.gridB}Raw(c);`; } },
+    ],
+  },
+  out: { out: (c) => `  return ${c.grid}At(p);` },
+};
 export const lightFace = hold('Light Face', 'Where the surface of a Shade faces, and how far it is.', 'f32');
 export const lightRays = hold('Light Rays', 'What the rays of a Shade met.', 'f16');
 
@@ -144,7 +175,11 @@ export const lightFront = {
   ...hidden, title: 'Light Front', help: 'How far a surface is and was, and how long its light is kept.', in: [], types: { out: 'value' },
   state: {
     prec: 'f32', light: true,
-    step: (c) => `  let face: vec4f = ${c.in('face')};
+    // (a Render: what the light of a place counts for grows with the times it was drawn, and the filter narrows by that)
+    step: (c) => (whole(c) ? `  let face: vec4f = ${c.in('face')};
+  let old: vec4f = ${c.grid}Raw(c);
+  if (face.w < 0.0) { return vec4f(-1.0, old.x, 0.0, ${KEPT}.0); }
+  return vec4f(face.w, old.x, ${FIRST}.0 * pow(1.0 + ${drawn(c)}, 0.75), ${KEPT}.0);` : `  let face: vec4f = ${c.in('face')};
   let old: vec4f = ${c.grid}Raw(c);
   if (face.w < 0.0) { return vec4f(-1.0, old.x, 0.0, ${KEPT}.0); }
   if (${fresh(c)}) { return vec4f(face.w, old.x, ${FIRST}.0, ${KEPT}.0); }
@@ -160,7 +195,7 @@ ${before(c, 'face.w', 'n', `    let was: vec4f = ${c.grid}Raw(vec2i(cell));
     count = count + was.z * g;
     all = all + g;
 `)}  if (all < 0.05) { return vec4f(face.w, old.x, 1.0, ${KEPT}.0); }
-  return vec4f(face.w, old.x, min(floor(count / all + 0.5) + 1.0, select(${KEPT}.0, ${SETTLED}.0, quiet >= ${KEPT}.0)), quiet);`,
+  return vec4f(face.w, old.x, min(floor(count / all + 0.5) + 1.0, select(${KEPT}.0, ${SETTLED}.0, quiet >= ${KEPT}.0)), quiet);`),
   },
   out: { out: (c) => raw(c, c.grid) },
 };
@@ -304,7 +339,8 @@ export const lightGrain = {
   }
   mean = mean / max(many, 1.0);
   let around: f32 = max(square / max(many, 1.0) - mean * mean, 0.0);
-  if (${fresh(c)}) { return vec4f(bright, bright * bright, ${FIRST}.0, sqrt(around)); }
+${whole(c) ? `  // (a Render: the grain of the mean of all the times it was drawn)
+  return vec4f(bright, bright * bright, ${FIRST}.0, sqrt(around / (1.0 + ${drawn(c)})));` : `  if (${fresh(c)}) { return vec4f(bright, bright * bright, ${FIRST}.0, sqrt(around)); }
   let n: vec3f = ${NORMAL('face')};
 ${lookup(c)}  if (all < 0.05) { return vec4f(bright, bright * bright, 1.0, sqrt(around)); }
   sum = sum / all;
@@ -318,7 +354,7 @@ ${lookup(c)}  if (all < 0.05) { return vec4f(bright, bright * bright, 1.0, sqrt(
   // Over the pictures: that also sees what changes. So the smallest of both, once there are a few pictures.
   var grain: f32 = around;
   if (count > 3.5) { grain = min(grain, max(two - one * one, 0.0)); }
-  return vec4f(one, two, count, sqrt(grain / count));`,
+  return vec4f(one, two, count, sqrt(grain / count));`}`,
   },
   out: { out: (c) => raw(c, c.grid) },
 };
@@ -345,7 +381,11 @@ export const lightMemory = {
   ...hidden, title: 'Light Memory', help: 'The mean of the rays over the last steps.', in: [], types: { out: 'value' },
   state: {
     prec: 'f32', light: true,
-    step: (c) => `  let now: vec4f = ${c.in('rays')};
+    // (a Render: the plain mean of every time this picture was drawn, each place for itself)
+    step: (c) => (whole(c) ? `  let now: vec4f = ${c.in('rays')};
+  let times: f32 = ${drawn(c)};
+  if (times < 0.5) { return now; }
+  return mix(${c.grid}Raw(c), now, 1.0 / (times + 1.0));` : `  let now: vec4f = ${c.in('rays')};
   let front: vec4f = ${c.in('front')};
   let count: f32 = ${c.wired('grain') ? `${c.in('grain')}.z` : 'front.z'};
   if (front.x < 0.0 || count < 1.5 || ${fresh(c)}) { return now; }
@@ -375,7 +415,7 @@ ${lookup(c)}  if (all < 0.05) { return now; }
     let wide: vec4f = sqrt(max(square / max(many, 1.0) - mean * mean, vec4f(0.0))) * 0.5 + 0.002;
     sum = clamp(sum, mean - wide, mean + wide);
   }
-  return mix(sum, now, 1.0 / count);`,
+  return mix(sum, now, 1.0 / count);`),
   },
   out: { out: (c) => raw(c, c.grid) },
 };
@@ -401,7 +441,7 @@ ${calm ? `  // One ray in many that meets a lamp leaves a bright speck, much bri
       if (s.w >= 0.0) { most = max(most, s); beside = beside + 1.0; }
     }
   }
-  if (beside > 2.5) { here = min(here, most); }
+  if (beside > 2.5${whole(c) && c.wired('eye') ? ` && ${drawn(c)} < 15.5` : ''}) { here = min(here, most); }
 ` : ''}${c.wired('grain') ? `  // The grain around here: the more there is the wider this smooths, and the more a neighbour may differ. Light that
   // settles gets narrower by the number of its pictures, as it always did.
   var grain: f32 = 0.0;
@@ -449,7 +489,7 @@ const softer = (wide) => ({
       { to: 'b', body: (c) => smooth(c, (q) => c.in('kept', q), 'vec2f(1.0, 0.0)', wide, asLight(c)) },
       { to: '', body: (c) => { c.read(c.gridB); const text = smooth(c, (q) => `${c.gridB}Raw(clamp(vec2i(floor(${q})), vec2i(0), vec2i(U.cells) - vec2i(1)))`, 'vec2f(0.0, 1.0)', wide);
         // (with "denoise" of the Shade below 1 the bare rays of this picture show through)
-        return c.wired('quiet') ? text.replace('  return sum / all;', `  return mix(${c.in('rays')}, sum / all, ${c.in('quiet')}.x);`) : text; } },
+        return c.wired('quiet') ? text.replace('  return sum / all;', `  return mix(${whole(c) ? c.in('kept') : c.in('rays')}, sum / all, ${c.in('quiet')}.x);`) : text; } }, // (a Render: of all the times it was drawn)
     ],
   },
   out: { out: (c) => raw(c, c.grid) },
@@ -458,7 +498,8 @@ export const lightSoft = softer('60.0 * face.z');
 export const lightWide = softer('120.0'); // for light from all around, which has no sharp parts
 
 // Every Shade with a world that says something about "bounce", or about "matte" and mirrors it or is seen through. After the cameras.
-export function resolveLightMemory(graph) {
+// level: the target; for a Render ('ultra') the eye is a lightPass.
+export function resolveLightMemory(graph, level = 'high') {
   const nodes = graph?.nodes || {}, wires = graph?.wires || [];
   const into = (id, input) => wires.find((w) => w.to[0] === id && w.to[1] === input);
   const speaks = (id, k) => nodes[id]?.params?.[k] !== undefined || !!nodes[id]?.keys?.[k]?.length || !!into(id, 'p:' + k);
@@ -479,7 +520,7 @@ export function resolveLightMemory(graph) {
     const add = (name, type) => { const key = `${id}_${name}`; out.nodes[key] = { type, x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id }; return key; };
     const join = (from, port, to, input) => out.wires.push({ from: [from, port], to: [to, input] });
     const camera = (to, parts) => { for (const k of parts) { const w = into(id, k); if (w) join(...w.from, to, k); } };
-    const eye = add('eye', 'lighteye'), face = add('face', 'lightface'), front = add('front', 'lightfront'), moved = add('moved', 'lightmoved');
+    const eye = add('eye', level === 'ultra' ? 'lightpass' : 'lighteye'), face = add('face', 'lightface'), front = add('front', 'lightfront'), moved = add('moved', 'lightmoved');
     join(moved, 'out', front, 'moved');
     camera(eye, PARTS); camera(front, PARTS);
     join(eye, 'out', id, 'eye'); join(eye, 'out', front, 'eye');
@@ -502,7 +543,13 @@ export function resolveLightMemory(graph) {
       for (const to of [kept, soft]) { join(face, 'out', to, 'face'); join(front, 'out', to, 'front'); }
       if (speaks(id, 'denoise')) { join(id, 'quiet', soft, 'quiet'); join(rays, 'out', soft, 'rays'); }
       if ((nodes[id].params?.tone ?? 'off') !== 'off') out.nodes[soft].params = { kind: 'light' };
+      if (level === 'ultra') join(eye, 'out', soft, 'eye');
       join(kept, 'out', soft, 'kept'); join(soft, 'out', id, input);
+    }
+    // What a sharp mirror and clear glass show gets the light of the shapes around it too, per pixel (pathtrace.js).
+    if (level === 'ultra' && speaks(id, 'bounce')) for (const [part, input, G] of [...(mirror(id) ? [['sharp', 'more', '']] : []), ...(glass(id) ? [['pane', 'moreGlass', 'G']] : [])]) {
+      const sum = add('sum' + G, 'lightsum');
+      join(id, part, sum, 'source'); join(eye, 'out', sum, 'eye'); join(sum, 'out', id, input);
     }
   }
   return any ? out : graph;

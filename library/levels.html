@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Levels, a adjust node · bbops live library</title>
+<meta name="description" content="Stretches the values between low and high to 0…1, then bends them with gamma.">
+<link rel="canonical" href="https://bbops.live/library/levels.html">
+<link rel="alternate" type="text/markdown" href="levels.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Levels, a adjust node">
+<meta property="og:description" content="Stretches the values between low and high to 0…1, then bends them with gamma.">
+<meta property="og:url" content="https://bbops.live/library/levels.html">
+<meta property="og:image" content="https://bbops.live/library/pics/levels.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Adjust node</p>
+<h1>Levels</h1>
+<p class="lead">Stretches the values between low and high to 0…1, then bends them with gamma. Of a picture it changes the colour and leaves the coverage alone. It takes Points as well: then it works on one number of every point (<code>on</code>), and <code>to</code> says where the answer goes. And it takes a volume: then it works on one row of it at every place in space (<code>on</code>), and <code>to</code> says which row gets the answer.</p>
+<figure class="live" data-graph="graphs/levels.json">
+  <img src="pics/levels.webp" alt="What Levels makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=levels">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>source</b> <small>any</small><span>the values to stretch</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-any" title="any wire"></i><b>out</b> <small>any</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-von"><td><code>von</code><br><small>on</small></td><td><code>distance</code></td><td><code>distance</code> <code>density</code> <code>heat</code> <code>colour</code> <code>age</code></td><td>A volume: which row of it the node works on, at every place in space. <code>distance</code>: how far a place is from the surface, in % of the canvas height, below 0 inside. <code>density</code>: how much there is, 1 inside (what a Noise gives as a volume). <code>heat</code>: how hot it is. <code>colour</code>: the colour of the shape. <code>age</code>: how many seconds ago a place filled up, in a volume that comes out of a block (Block End) or a Volume Trail</td></tr>
+<tr id="p-vto"><td><code>vto</code><br><small>to</small></td><td><code>same</code></td><td><code>same</code> <code>distance</code> <code>density</code> <code>heat</code> <code>colour</code> <code>age</code></td><td>A volume: the row that gets the answer. <code>same</code> puts it back where it came from; another row leaves the one that was read as it is. A Ramp on <code>distance</code> to <code>colour</code> paints rings around a shape, a Remap on <code>distance</code> to <code>density</code> turns a solid into smoke</td></tr>
+<tr id="p-on"><td><code>on</code></td><td><code>colour</code></td><td><code>a</code> <code>b</code> <code>c</code> <code>d</code> <code>name</code> <code>colour</code> <code>opacity</code> <code>size</code> <code>x</code> <code>y</code> <code>height</code> <code>speed</code> <code>turn</code> <code>age</code> <code>row</code> <code>random</code></td><td>Points: which number of every point it works on. <code>a</code> to <code>d</code> are the four numbers a point carries for itself, <code>name</code> is one of them by its name. <code>size</code>, <code>x</code>, <code>y</code> (from the left and the top), <code>height</code> (towards you) and <code>speed</code> are lengths, see <code>unit</code>. <code>turn</code> is 1 for a full circle, <code>age</code> runs from 0 to 1 over its life (in seconds when it lives for ever), <code>row</code> from 0 at the first point to 1 at the last, <code>random</code> is a chance per point</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>value</code></td><td></td><td>for <code>on: name</code>: the name of the number, as the node that writes it calls it (a Point Attribute, a Point Buttons, a Point Noise)</td></tr>
+<tr id="p-unit"><td><code>unit</code></td><td>100</td><td>0.1 to 4000</td><td>how many pixels count as 1 for <code>on</code> (for <code>speed</code>: pixels per second) <small>(only when {&quot;on&quot;:[&quot;size&quot;,&quot;x&quot;,&quot;y&quot;,&quot;height&quot;,&quot;speed&quot;]})</small></td></tr>
+<tr id="p-to"><td><code>to</code></td><td><code>same</code></td><td><code>same</code> <code>a</code> <code>b</code> <code>c</code> <code>d</code> <code>name</code> <code>colour</code> <code>opacity</code> <code>size</code> <code>turn</code> <code>push x</code> <code>push y</code> <code>push height</code> <code>speed</code></td><td>Points: where the answer goes. <code>same</code> puts it back where it came from. <code>colour</code> gives the point that colour, <code>size</code> and <code>opacity</code> make it that many times as large or as opaque, <code>turn</code> turns it (1 is a full circle), <code>push x</code>, <code>push y</code> and <code>push height</code> move it, <code>speed</code> sets how fast it goes (only inside a block, and it keeps its direction). <code>a</code> to <code>d</code> and <code>name</code> keep it as a number for the nodes after this one; inside a block <code>b</code> counts the lives of a point</td></tr>
+<tr id="p-toname"><td><code>toname</code></td><td><code>value</code></td><td></td><td>for <code>to: name</code>: the name the number gets; a Point Style or another Adjust node reads it by that name</td></tr>
+<tr id="p-tounit"><td><code>tounit</code></td><td>100</td><td>-4000 to 4000</td><td>how many pixels 1 becomes for <code>to</code> (for <code>speed</code>: pixels per second) <small>(only when {&quot;to&quot;:[&quot;push x&quot;,&quot;push y&quot;,&quot;push height&quot;,&quot;speed&quot;]})</small></td></tr>
+<tr id="p-low"><td><code>low</code></td><td>0</td><td>0 to 1</td><td>this value becomes 0</td></tr>
+<tr id="p-high"><td><code>high</code></td><td>1</td><td>0 to 1</td><td>this value becomes 1</td></tr>
+<tr id="p-gamma"><td><code>gamma</code></td><td>1</td><td>0.1 to 5</td><td>above 1 keeps only the peaks</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/worn"><a href="example-worn.html" title="Masks: worn paint and dust on a gear"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-worn.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Worn</b><small>Worn paint and dust on a gear</small></a></li></ul>
+
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1738">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="levels.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

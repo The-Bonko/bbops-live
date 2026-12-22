@@ -1,0 +1,1 @@
+{"title":"Surface Masks","open":"surfacemasks","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"surfacemasks","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","edges"],"to":["out","source"]}]}}

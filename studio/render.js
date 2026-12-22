@@ -27,6 +27,8 @@
 // tools/render.html uses it for the tests.
 
 import { createFilm } from './mp4.js';
+import { createWebm } from '../runtime/src/core/webm.js';
+import { createSoundtrack, wavOf } from './soundtrack.js';
 
 const STAGE = new URL('stage.html?render=1', import.meta.url).href;
 // One picture (of the frame the timeline is at), and files that hold lines instead of pixels.
@@ -35,10 +37,21 @@ export const isVector = (file) => file === 'svg' || file === 'svg sequence';
 const LARGEST = 8192; // pixels along a side that every video card can draw
 const int = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+v) || lo));
 
+// The films for social media an Output can be made for: format, and what goes after the name.
+export const SOCIAL = { 'vertical 9:16': [1080, 1920, 'vertical'], 'feed 4:5': [1080, 1350, 'feed'], 'square 1:1': [1080, 1080, 'square'], 'wide 16:9': [1920, 1080, 'wide'] };
+// The longest a film for these is best: Shorts take 3 minutes at most, and a longer Reel is only shown to followers.
+export const SOCIAL_LONGEST = 180;
+
 // What the Render section of an Output asks for, with the defaults of the
 // library filled in. canvas: [w, h] of the canvas as it is now, for format "canvas".
 export function settingsOf(node, def, canvas) {
   const v = (k) => node?.params?.[k] ?? def.params[k].v;
+  const social = def.params.social && String(v('file')) === 'mp4' ? String(v('social')) : 'own settings', pick = SOCIAL[social] || (social === 'all four' ? Object.values(SOCIAL)[0] : null);
+  if (pick) { // a film for social media: its own format, an mp4 at 30, with the sound
+    const own = settingsOf({ ...node, params: { ...node?.params, social: 'own settings', format: 'custom', width: pick[0], height: pick[1], file: 'mp4', fps: '30', sound: 'on' } }, def, canvas);
+    const seconds = (own.to - own.from) / 60, all = social === 'all four' ? Object.keys(SOCIAL) : [social];
+    return { ...own, social, all, long: pick[2] !== 'wide' && seconds > SOCIAL_LONGEST ? `${Math.round(seconds)} s is longer than the 3 minutes Shorts take, and a Reel that long is only shown to followers` : '' };
+  }
   const f = String(v('format'));
   const [w, h] = f === 'canvas' ? canvas : f === 'custom' ? [v('width'), v('height')] : f.split('x').map(Number);
   const file = String(v('file')), ratio = isVector(file) ? 1 : int(parseInt(v('pixels'), 10), 1, 8);
@@ -49,16 +62,24 @@ export function settingsOf(node, def, canvas) {
   const from = int(v('from'), 1, 1e6), to = Math.max(from, int(v('to'), 1, 1e6));
   return {
     w: int(w, 16, 8192), h: int(h, 16, 8192), ratio, file, from, to, fps: +v('fps') === 30 ? 30 : 60,
+    sound: def.params.sound ? String(v('sound')) : 'on',
     quality: String(v('quality')), alpha: file !== 'mp4' && v('background') === 'transparent', name: String(v('name') || '').trim(),
     fine, fewer: fine < asked, // fewer: not as many samples as asked
+    passes: isVector(file) ? 1 : int(parseInt(v('passes'), 10), 1, 4096), // (only a project at target Render with paths of light draws them)
     blur, shutter: isStill(file) ? Math.min(60, Math.max(0, +v('exposure'))) : Math.min(1, Math.max(0, +v('shutter'))),
     own: f !== 'canvas', // the Output has a format of its own
   };
 }
+// The renders of one Output: one, or one for each of "all four", each with the format of its own and its name after the name.
+export function jobsOf(s, name) {
+  if (!s.social || s.all.length < 2) return [{ ...s, name: s.social ? `${name}_${SOCIAL[s.social][2]}` : name }];
+  return s.all.map((k) => ({ ...s, w: SOCIAL[k][0], h: SOCIAL[k][1], social: k, name: `${name}_${SOCIAL[k][2]}`,
+    long: SOCIAL[k][2] !== 'wide' ? s.long || '' : '' }));
+}
 // The size of the file in pixels (a film needs even numbers: one row or column may go).
 export function pixelsOf(s) {
   const pw = Math.round(s.w * s.ratio), ph = Math.round(s.h * s.ratio);
-  return s.file === 'mp4' ? [pw - (pw % 2), ph - (ph % 2)] : [pw, ph];
+  return s.file === 'mp4' || s.file === 'webm' ? [pw - (pw % 2), ph - (ph % 2)] : [pw, ph];
 }
 // first: the steps up to the first picture. A still is the picture the timeline is at, and that counts from 0: the picture
 // of frame 100 is there after 101 steps. A film counts its pictures from 1: its first is frame 0 of the timeline.
@@ -77,9 +98,10 @@ export function momentsOf(s, frame) {
 // How good a film is: how coarse a picture may be (H.264's quantizer, lower is finer), and the bits
 // per pixel per picture for an encoder that only takes a number of bits.
 const FILM = { high: [18, 0.1], medium: [24, 0.05], low: [30, 0.025] };
+const WEBM = { high: 16, medium: 26, low: 36 }; // VP9's quantizer, 0 to 63
 
 // The graph on a page of its own, out of sight, ready to be stepped.
-export async function openStage({ graph, output, w, h, ratio = 1, quality = 'auto', backend = 'auto', models, comps, previews = false }) {
+export async function openStage({ graph, output, w, h, ratio = 1, quality = 'auto', backend = 'auto', models, comps, look, seed, previews = false, chunk = 0 }) {
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
   Object.assign(host.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', overflow: 'hidden', opacity: '0', pointerEvents: 'none', zIndex: '-1' });
@@ -97,11 +119,14 @@ export async function openStage({ graph, output, w, h, ratio = 1, quality = 'aut
     if (g.camera === undefined && ['cameraview', 'cameramix'].includes(g.nodes[g.view]?.type)) g.camera = g.view;
     delete g.view; delete g.viewOut; // a render is the Output, whatever the display flag is on
     if (output) g.output = output;
-    const live = await win.bbopsMount({ graph: g, quality, backend, offline: true, pixelRatio: ratio, models, comps, previews });
+    const live = await win.bbopsMount({ graph: g, quality, backend, offline: true, pixelRatio: ratio, models, comps, look, style: look, seed, previews, chunk }); // (style: so the fields that follow its names get its values, as on a page)
     // A kernel with a mistake in it is not a computer without a video card: say which node it is.
     if (live.st.wrong.length) throw Object.assign(new Error(live.st.wrong.map((w) => `${w.node}: ${w.message}`).join('\n')), { wrong: live.st.wrong });
     if (live.backend === 'none') throw new Error('no WebGPU and no WebGL2 for the render' + (live.st.tried.length ? ': ' + live.st.tried.join('; ') : ''));
     await live.loaded();
+    // The letters of the page are drawn onto canvases of this document (drawText): they need its fonts too, or a font of
+    // a Text (its file, the house font) falls back to another one, or to one of the computer that ignores the width.
+    try { for (const face of win.document.fonts) if (!document.fonts.has(face)) document.fonts.add(face); } catch { /* a font of another page that this one does not take */ }
     const stuck = (live.models?.() || []).find((m) => !['on', 'idle'].includes(m.state));
     if (stuck) throw new Error(live.problems().find((p) => p.node === stuck.node)?.message || 'the model of a Live Depth is not ready');
     return { live, win, background: win.getComputedStyle(win.document.documentElement).backgroundColor, close };
@@ -170,7 +195,7 @@ function createMixer(w, h, fine, alpha) {
 // progress({ done, total, frame, canvas }) after every picture; stopped() true ends it early.
 export async function render(job, { store, progress = () => {}, stopped = () => false } = {}) {
   const t0 = performance.now();
-  const film = job.file === 'mp4', seq = job.file.endsWith(' sequence'), vector = isVector(job.file), ext = vector ? '.svg' : '.png';
+  const webm = job.file === 'webm', film = job.file === 'mp4' || webm, seq = job.file.endsWith(' sequence'), vector = isVector(job.file), ext = vector ? '.svg' : '.png';
   const { first, every, count } = framesOf(job, job.frame);
   const [cw, ch] = pixelsOf(job);
   const fine = job.fine || 1, blur = !vector && job.blur > 1;
@@ -188,6 +213,7 @@ export async function render(job, { store, progress = () => {}, stopped = () => 
     if (!job.alpha && ctx.getImageData(0, 0, 1, 1).data[3] !== 255) throw new Error('the picture could not be read from the canvas');
   };
   const mixer = !vector && (fine > 1 || blur || job.alpha) ? createMixer(cw, ch, fine, job.alpha) : null;
+  const result0 = {};
   const put = (x, canvas, behind) => {
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, cw * fine, ch * fine);
@@ -201,37 +227,60 @@ export async function render(job, { store, progress = () => {}, stopped = () => 
     if (mixer.solid.getImageData(0, 0, 1, 1).data[3] !== 255) throw new Error('the picture could not be read from the canvas');
     mixer.add();
   };
+  // The Render target follows whole paths of light: the picture of a step is drawn "light passes" times, each adding
+  // paths to the mean (runtime/src/graph/pathtrace.js). Any other project is drawn once, as it was.
+  const passes = stage.live.passes ? Math.max(1, job.passes || 1) : 1;
+  result0.passes = passes;
+  // One picture after "steps" steps, handed to take.
+  const draw = async (steps, take) => {
+    if (passes < 2) return stage.live.step(steps, take);
+    await stage.live.step(steps);
+    for (let i = 1; i < passes; i += 16) { if (stopped()) return; await stage.live.refine(Math.min(16, passes - i), i + 16 >= passes ? take : null, i); }
+  };
   // "steps" steps on, to the picture at "frame". Says false when it was stopped halfway the picture.
   async function shoot(steps, frame) {
-    if (!mixer) { await stage.live.step(steps, grab); return true; }
+    // What blurs by itself (a Render Points with streaks "blur") has the shutter open as long as a picture of this
+    // file says: of a film at 30 a second twice as long as on the canvas.
+    const alone = isStill(job.file) ? null : Math.min(1, Math.max(0, job.shutter ?? 0.5)) * every;
+    stage.live.shutter?.(alone);
+    if (!mixer) { await draw(steps, grab); return !stopped() || passes < 2; }
     const moments = blur ? momentsOf(job, frame) : [0];
-    if (moments.length === 1) await stage.live.step(steps, mix);
+    if (moments.length === 1) { await draw(steps, mix); if (passes > 1 && stopped()) return false; }
     else {
+      // Every picture in between smears over its own part of the time the shutter is open, up to the next one: so all
+      // of them together are one unbroken smear, and few of them are enough.
+      stage.live.shutter?.((moments[0] - moments[1]));
       let back = Math.floor(moments[0]) + 1, j = 0; // the steps the shutter is open in
       if (steps > back) await stage.live.step(steps - back);
       while (back--) {
         await stage.live.step(1, null, true);
-        for (; j < moments.length && moments[j] >= back; j++) { if (stopped()) return false; await stage.live.between(1 - (moments[j] - back), mix); }
+        for (; j < moments.length && moments[j] >= back; j++) { if (stopped()) return false; await stage.live.between(1 - (moments[j] - back), mix, Math.ceil(passes / moments.length)); }
       }
     }
     mixer.finish(ctx);
     return true;
   }
-  const base = await free(store, job.name || 'render', film ? '.mp4' : seq ? '' : ext);
-  const result = { kind: job.file, name: base + (film ? '.mp4' : seq ? '' : ext), w: cw, h: ch, fps: film || seq ? job.fps : 0, first, every, frames: 0, bytes: 0, stopped: false, backend: stage.live.backend };
+  // into: a folder of pictures of an earlier render that stopped (the card gave up): it goes on in that folder.
+  const ending = webm ? '.webm' : '.mp4', base = seq && job.into ? job.into : await free(store, job.name || 'render', film ? ending : seq ? '' : ext);
+  const result = { kind: job.file, name: base + (film ? ending : seq ? '' : ext), w: cw, h: ch, fps: film || seq ? job.fps : 0, first, every, frames: 0, bytes: 0, stopped: false, backend: stage.live.backend, passes: result0.passes };
   let movie = null, thumb = null;
   try {
     const why = vector && stage.live.notVector();
     if (why) throw new Error(why);
     const folder = seq ? await store.folder(base) : null;
     let sum = 2166136261;
-    if (film) movie = await createFilm({ width: cw, height: ch, fps: job.fps, quantizer: (FILM[job.quality] || FILM.high)[0], bitrate: Math.round(cw * ch * job.fps * (FILM[job.quality] || FILM.high)[1]), sink: await store.file(result.name) });
+    // A WebM (webm.js) holds the coverage too, when the background is transparent; an mp4 cannot.
+    if (webm) movie = await createWebm({ width: cw, height: ch, fps: job.fps, alpha: !!job.alpha, quantizer: (WEBM[job.quality] || WEBM.high), sink: await store.file(result.name) });
+    else if (film) movie = await createFilm({ width: cw, height: ch, fps: job.fps, quantizer: (FILM[job.quality] || FILM.high)[0], bitrate: Math.round(cw * ch * job.fps * (FILM[job.quality] || FILM.high)[1]), sink: await store.file(result.name) });
     if (movie) result.codec = movie.codec;
+    // The sound the project hears (soundtrack.js): into the film, or beside a sequence as a WAV file. sound "off" leaves it out.
+    const track = ((film && !webm) || seq) && job.sound !== 'off' ? createSoundtrack(stage.live) : null;
     for (let i = 0; i < count; i++) {
       if (stopped()) { result.stopped = true; break; }
       const frame = first + i * every;
       if (!(await shoot(i ? every : first, frame))) { result.stopped = true; break; }
       if (stage.live.st.frame !== frame) throw new Error(`the render is at step ${stage.live.st.frame} where frame ${frame} was asked`);
+      track?.at(frame);
       if (film) {
         const rgba = ctx.getImageData(0, 0, cw, ch).data;
         // job.sum: a checksum over the pictures that go into the film (for tests: the pictures of
@@ -246,12 +295,22 @@ export async function render(job, { store, progress = () => {}, stopped = () => 
         await sink.write(bytes); await sink.close();
         result.bytes += bytes.length;
       }
-      result.frames = i + 1;
+      result.frames = i + 1; result.banded = stage.live.banded?.() || 0; result.card = stage.live.times?.() || null; // (ms on the card per pass, a mean over the pictures)
       if (i === Math.floor((count - 1) / 2)) thumb = await small(out);
-      progress({ done: i + 1, total: count, frame, canvas: out });
+      progress({ done: i + 1, total: count, frame, canvas: out, name: result.name, every });
     }
     if (film && job.sum) result.sum = (sum >>> 0).toString(16).padStart(8, '0');
-    if (movie) { if (result.frames) result.bytes = (await movie.finish()).bytes; else await movie.abort(); movie = null; }
+    const sound = track && result.frames ? await track.mix(first, result.frames * every) : null;
+    if (sound) { result.soundOf = track.names; if (job.soundCodecs) sound.codecs = job.soundCodecs; }
+    if (movie) {
+      if (result.frames) { const done = await movie.finish(sound); result.bytes = done.bytes; result.sound = done.sound; } else await movie.abort();
+      movie = null;
+    }
+    if (seq && sound) {
+      const bytes = wavOf(sound), sink = await folder.file(base + '.wav');
+      await sink.write(bytes); await sink.close();
+      result.bytes += bytes.length; result.sound = 'WAV';
+    }
     if (!thumb && result.frames) thumb = await small(out);
   } catch (e) {
     await movie?.abort();
@@ -262,6 +321,29 @@ export async function render(job, { store, progress = () => {}, stopped = () => 
 }
 
 // A name nothing in the store has yet: name, name_2, name_3, …
+// About how much memory of the video card a render takes, in bytes, before it starts: every grid of the graph at the target
+// of the render, both its halves. A grid of a fixed size (the box of a volume) is what it is; one that follows the canvas
+// is worked out from the format. It is the grids that make it large: 384 cells each way in a Volume Grow are 1.9 GB.
+// (A guess on the high side: not every grid has two halves.)
+export async function memoryOf(job) {
+  const { compileGraph } = await import('../runtime/src/graph/compile.js');
+  const level = ['low', 'high', 'ultra'].includes(job.target) ? job.target : 'high';
+  const f = compileGraph(structuredClone(job.graph), { level });
+  const cell = { low: 4, high: 3, ultra: 2 }[level], gw = Math.ceil(job.w / cell), gh = Math.ceil(job.h / cell);
+  // With motion blur, what moves inside a step is kept twice more: as it was one step ago, and mixed ("blends").
+  const mixed = job.blur > 1 ? new Set((f.blends || []).map((x) => x.grid)) : new Set();
+  let bytes = 0;
+  for (const [name, g] of Object.entries(f.grids || {})) {
+    const o = typeof g === 'object' ? g : { prec: g }, texel = o.prec === 'f16' ? 8 : 16;
+    const cells = o.size ? o.size[0] * o.size[1] : Math.ceil(gw / (o.scale || 1)) * Math.ceil(gh / (o.scale || 1));
+    bytes += cells * texel * (mixed.has(name) ? 4 : 2);
+  }
+  const [pw, ph] = pixelsOf(job);
+  return bytes + pw * ph * 4 * 4 * (job.fine || 1) ** 2; // (and the pictures)
+}
+// Past this a render asks first: a card with less memory than the studio's may give up halfway.
+export const MEMORY_ASK = 8e9;
+
 async function free(store, name, ext) {
   const clean = name.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '_').replace(/^\.+/, '') || 'render';
   for (let n = 1; ; n++) { const base = n > 1 ? `${clean}_${n}` : clean; if (!(await store.exists(base + ext))) return base; }

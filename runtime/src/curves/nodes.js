@@ -20,6 +20,7 @@
 // Two nodes are bridges to the GPU: Rasterize (a picture) and Curves to Points. They have
 // ordinary kernel text, which reads what run.js uploaded for them.
 
+import { CORNERS, cornered } from '../graph/shapes.js';
 import { along, bounds, cut, divide, ellipse, measure, morph, move, placing, polyline, rect, smooth, spread, transform, trim } from './geometry.js';
 import { planRoutes, ROUTE_MOST } from '../graph/routeplan.js';
 import { hitNode } from './hit.js';
@@ -40,6 +41,13 @@ function inFrame(c, shapes, w, h) {
   return transform(shapes, [k, 0, 0, k, c.num('x') * 0.01 * c.view[0] - k * w / 2, c.num('y') * 0.01 * c.view[1] - k * h / 2]);
 }
 const none = { out: () => '  return vec4f(0.0);' }; // never asked for: curves do not reach a kernel
+// How the studio shows curves that lie on each other (the copies of a Curve Duplicate): every shape with a faint fill of its
+// own colour and its outline, so each one can be read. width: of the outline, in the units of the shapes.
+export function peek(shapes, width) {
+  const solid = (q) => (q ? [q[0], q[1], q[2], 1] : [1, 1, 1, 1]);
+  return shapes.map((s) => ({ ...s, fill: s.fill && [s.fill[0], s.fill[1], s.fill[2], (s.fill[3] ?? 1) * 0.08],
+    line: { colour: solid(s.line?.colour || s.fill), width, cap: 'round', join: 'round' } }));
+}
 const onPaths = (shapes, f) => shapes.map((s) => ({ ...s, paths: s.paths.flatMap(f) }));
 
 // The Shape node as lines: its second output. A ring and a line are a single line with a thickness.
@@ -53,7 +61,7 @@ export function shapeCurves(c) {
   }
   const kind = c.choice('shape'), white = [1, 1, 1, 1], lined = kind === 'ring' || kind === 'line';
   const path = kind === 'box' ? rect(-a, -b, 2 * a, 2 * b, clamp(c.num('round'), 0, 1) * Math.min(a, b)) : kind === 'line' ? polyline([-a, 0, a, 0], false) : ellipse(0, 0, a, b);
-  return transform([{ paths: [path], rule: 'nonzero', fill: lined ? null : white, line: lined ? { colour: white, width: c.num('line'), cap: 'butt', join: 'miter' } : null }],
+  return transform([{ paths: CORNERS[kind] ? cornered(kind, a, b, c.num) : [path], rule: CORNERS[kind] ? 'evenodd' : 'nonzero', fill: lined ? null : white, line: lined ? { colour: white, width: c.num('line'), cap: 'butt', join: 'miter' } : null }],
     placing(0, 0, c.num('turn'), 1, x, y));
 }
 
@@ -158,7 +166,7 @@ export const CURVE_NODES = {
       y: { v: 50, min: 0, max: 100, help: 'centre, in % of the canvas height' },
       size: { v: 60, min: 0, max: 400, soft: [0, 100], help: 'height of the drawing, in % of the canvas height' },
       ...inBlock(),
-      fit: { placed: true, v: 'fill', choice: ['fill', 'size'], fixed: true, tab: 'Place', help: '"fill" is as large as fits in the block. "size" uses "size", in % of the height of the block' },
+      fit: { placed: true, v: 'fill', choice: ['fill', 'size'], fixed: true, tab: 'Place', help: '"fill" is as large as fits in the mask. "size" uses "size", in % of the height of the mask' },
     },
     curves: { out: (c) => {
       if (!c.file) return [];
@@ -185,7 +193,7 @@ export const CURVE_NODES = {
       from: { tab: 'Part', v: 0, min: 0, max: 1, help: 'where the part that plays starts: 0 is the start of the file' },
       to: { tab: 'Part', v: 1, min: 0, max: 1, help: 'where the part that plays ends: 1 is the end of the file' },
       ...inBlock(),
-      fit: { placed: true, v: 'fill', choice: ['fill', 'size'], fixed: true, tab: 'Place', help: '"fill" is as large as fits in the block. "size" uses "size", in % of the height of the block' },
+      fit: { placed: true, v: 'fill', choice: ['fill', 'size'], fixed: true, tab: 'Place', help: '"fill" is as large as fits in the mask. "size" uses "size", in % of the height of the mask' },
     },
     clocked: (c) => !!c.file && c.choice('play') !== 'by hand' && !c.vec('time'),
     curves: { out: (c) => {
@@ -196,6 +204,18 @@ export const CURVE_NODES = {
       if (q.left.length) c.say(`left out of the Lottie file: ${q.left.join(', ')}`);
       return inFrame(c, q.at(mixed(a, b, u)), q.w, q.h);
     } },
+    out: none,
+  },
+  // Internal: the curves of a node and of its copy in a block that is there more than once (graph/layout.js).
+  // Internal: what the studio shows of a node that has "peek" (see peek above), behind it when it is displayed.
+  curvepeek: {
+    hidden: true, group: 'Curves', title: 'Outlines', help: 'Curves as their outlines, to read them.', in: [CURVES], types: { out: 'curves' }, params: {},
+    curves: { out: (c) => peek(c.in('curves'), Math.max(1.5, c.view[1] * 0.0025)) },
+    out: none,
+  },
+  curvejoin: {
+    hidden: true, group: 'Curves', title: 'Curves together', help: 'Two sets of curves as one.', in: [{ name: 'a', type: 'curves' }, { name: 'b', type: 'curves' }], types: { out: 'curves' }, params: {},
+    curves: { out: (c) => [...c.in('a'), ...c.in('b')] },
     out: none,
   },
   curvestyle: {
@@ -239,12 +259,13 @@ export const CURVE_NODES = {
   curveduplicate: {
     group: 'Curves', title: 'Curve Duplicate', also: ['Copy', 'Repeat', 'Array', 'Duplicator', 'Cloner', 'Ring', 'Grid'],
     help: 'Copies curves in a grid, a ring, a line, or along another curve. The middle of the canvas is the middle of a copy, so keep the original there. ' +
-      'Under Copies the copies change one after the other: what you set there is reached at the last copy. "delay" lets every copy run behind the one before it. ' +
+      'Under Copies the copies change one after the other: with "change" on "per copy" every copy differs that much from the one before it, so a higher count gives more of them and the others stay as they are. "delay" lets every copy run behind the one before it. ' +
       'With "points" the copies stand on the points of a Table, a Text, a Layout or a Point Pattern, wherever the original is, and a number of each point can say how large its copy is: a box becomes bars, an icon a pin on a map.',
-    asks: ['points'], asksMaybe: true,
+    asks: ['points'], asksMaybe: true, peek: true, // (shown as outlines: copies lie on each other)
     in: [CURVES, { name: 'along', type: 'curves', help: 'for the pattern "curve": the copies stand on the first path in here' },
-      { name: 'points', type: 'points', help: 'for the pattern "points": a copy on each of these. They have to be known before the picture is made: those of a Table, a Text, a Layout, a Point Pattern or a Curves to Points' }],
+      { name: 'points', type: 'points', help: 'for the pattern "points": a copy on each of these. They have to be known before the picture is made: those of a Table, a Text, a Layout, a Point Pattern, a tracker or a Curves to Points' }],
     types: { out: 'curves' },
+    fresh: { change: 'per copy' }, // an older graph keeps "at the last"
     params: {
       pattern: { v: 'ring', choice: ['grid', 'ring', 'line', 'curve', 'points'] },
       columns: { show: { pattern: ['grid'] }, v: 5, min: 1, max: 200, soft: [1, 30], step: 1, help: 'copies next to each other' },
@@ -262,10 +283,11 @@ export const CURVE_NODES = {
       full: { show: { pattern: ['points'], way: ['both', 'up', 'sideways'] }, v: 0, min: 0, max: 1000000, soft: [0, 100], help: 'the number at which a copy is as large as the original. 0: the largest there is' },
       room: { show: { pattern: ['points'], way: ['both', 'up', 'sideways', 'from the axis'] }, v: 0, min: 0, max: 2, help: 'how much of the space between two points a copy takes, so it fits however many there are. 0 leaves it as it is' },
       ink: { show: { pattern: ['points'] }, v: 'their own', choice: ['their own', 'of the points'], help: 'the colour of the copies: that of the original, or that of its point' },
-      turn: { tab: COPY, v: 0, min: -3600, max: 3600, soft: [-360, 360], help: 'degrees the last copy is turned; the others in between' },
-      size: { tab: COPY, v: 1, min: 0, max: 20, soft: [0, 3], help: 'the size of the last copy: 1 is like the first' },
-      opacity: { tab: COPY, v: 1, min: 0, max: 1, help: 'the opacity of the last copy' },
-      tint: { tab: COPY, v: 0, min: 0, max: 1, help: 'how far the last copy has the colour below' },
+      change: { tab: COPY, v: 'at the last', choice: ['per copy', 'at the last'], help: '"per copy": what you set below is the step from one copy to the next, so more copies go on from there. "at the last": it is reached at the last copy, so more copies lie closer together' },
+      turn: { tab: COPY, v: 0, min: -3600, max: 3600, soft: [-360, 360], help: 'degrees a copy is turned from the one before it (or the last copy as a whole)' },
+      size: { tab: COPY, v: 1, min: 0, max: 20, soft: [0, 3], help: 'the size of the second copy (or of the last): 1 is like the first. Above 1 every next copy grows by as much, below 1 it is that part of the one before it' },
+      opacity: { tab: COPY, v: 1, min: 0, max: 1, help: 'the opacity of a copy next to the one before it (or of the last copy)' },
+      tint: { tab: COPY, v: 0, min: 0, max: 1, help: 'how far a copy goes to the colour below from the one before it (or the last copy as a whole)' },
       colour: { tab: COPY, v: [0.3, 0.6, 1.0], help: 'the colour the copies go to' },
       delay: { tab: COPY, v: 0, min: -10, max: 10, soft: [0, 0.5], help: 'seconds every copy runs behind the one before it (for an original that moves)' },
     },
@@ -273,11 +295,13 @@ export const CURVE_NODES = {
     curves: { out: (c) => {
       const list = copies(c), [w, h] = c.view, follow = c.choice('follow') === 'on' && ['ring', 'curve'].includes(c.choice('pattern')), to = c.colour('colour');
       const placed = c.choice('pattern') === 'points' ? onPoints(c, c.in('curves'), list) : null, pts = placed && c.points('points').list, ink = placed && c.choice('ink') === 'of the points';
+      const per = c.choice('change') === 'per copy';
       return list.flatMap(([x, y, a, row], i) => {
-        const u = list.length > 1 ? i / (list.length - 1) : 0, fade = 1 + (c.num('opacity') - 1) * u, t = c.num('tint') * u;
-        const paint = (q) => q && [q[0] + (to[0] - q[0]) * t, q[1] + (to[1] - q[1]) * t, q[2] + (to[2] - q[2]) * t, q[3] * fade];
+        const u = per ? i : list.length > 1 ? i / (list.length - 1) : 0, size = c.num('size'), fade = per ? c.num('opacity') ** i : 1 + (c.num('opacity') - 1) * u, t = per ? 1 - (1 - c.num('tint')) ** i : c.num('tint') * u;
+        const seen = placed && pts[row]?.seen !== undefined ? pts[row].seen : 1; // (a tracker that lost something lets it fade)
+        const paint = (q) => q && [q[0] + (to[0] - q[0]) * t, q[1] + (to[1] - q[1]) * t, q[2] + (to[2] - q[2]) * t, q[3] * fade * seen];
         if (placed) return (c.back.length ? onPoints(c, c.back[i], [list[i]])[0] : placed[i]).map((s) => { const own = ink && pts[row].colour; return { ...s, of: row, fill: paint(own ? inkOf(s.fill, own) : s.fill), line: s.line && { ...s.line, colour: paint(own ? inkOf(s.line.colour, own) : s.line.colour) } }; });
-        return transform(c.back.length ? c.back[i] : c.in('curves'), placing(w / 2, h / 2, (follow ? a : 0) + c.num('turn') * u, 1 + (c.num('size') - 1) * u, x, y))
+        return transform(c.back.length ? c.back[i] : c.in('curves'), placing(w / 2, h / 2, (follow ? a : 0) + c.num('turn') * u, per && size < 1 ? size ** i : 1 + (size - 1) * u, x, y))
           .map((s) => (t || fade !== 1 ? { ...s, of: i, fill: paint(s.fill), line: s.line && { ...s.line, colour: paint(s.line.colour) } } : { ...s, of: i })); // (of: the number of its copy, for a Curve Hit)
       });
     } },

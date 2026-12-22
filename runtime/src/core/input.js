@@ -20,11 +20,13 @@ export function createInput() {
   const on = (target, type, fn, o) => { target.addEventListener(type, fn, o); off.push(() => target.removeEventListener(type, fn, o)); };
 
   // --------------------------------------------------------------- cursor
-  const pointer = { x: 0, y: 0, vx: 0, vy: 0, on: false, down: false };
+  // pressure 0..1 (0.5 for a mouse and for anything that cannot tell: the neutral middle) and tiltX, tiltY in degrees, -90..90, of a pen.
+  const pointer = { x: 0, y: 0, vx: 0, vy: 0, on: false, down: false, pressure: 0.5, tiltX: 0, tiltY: 0 };
+  const pen = (e) => { pointer.pressure = e.pointerType !== 'mouse' && e.pressure > 0 ? e.pressure : 0.5; pointer.tiltX = e.tiltX || 0; pointer.tiltY = e.tiltY || 0; };
   let px = 0, py = 0, seen = false;
-  on(window, 'pointermove', (e) => { px = e.clientX; py = e.clientY; if (!seen) { [pointer.x, pointer.y] = pane.point(px, py); seen = true; } pointer.on = true; }, { passive: true });
-  on(window, 'pointerdown', (e) => { px = e.clientX; py = e.clientY; pointer.on = true; pointer.down = true; }, { passive: true });
-  const up = (e) => { pointer.down = false; if (e.pointerType !== 'mouse') pointer.on = false; };
+  on(window, 'pointermove', (e) => { px = e.clientX; py = e.clientY; pen(e); if (!seen) { [pointer.x, pointer.y] = pane.point(px, py); seen = true; } pointer.on = true; }, { passive: true });
+  on(window, 'pointerdown', (e) => { px = e.clientX; py = e.clientY; pen(e); pointer.on = true; pointer.down = true; [todo.x, todo.y] = pane.point(px, py); }, { passive: true });
+  const up = (e) => { pointer.down = false; pointer.pressure = 0.5; if (e.pointerType !== 'mouse') pointer.on = false; };
   on(window, 'pointerup', up, { passive: true });
   on(window, 'pointercancel', up, { passive: true });
   on(document.documentElement, 'pointerleave', () => { pointer.on = false; });
@@ -43,10 +45,47 @@ export function createInput() {
       pointer.vy += (clamp((y - pointer.y) / s) - pointer.vy) * 0.5;
       pointer.x = x; pointer.y = y;
     }
-    const dy = scrollY - lastScrollY;
+    const dy = (scrollY - lastScrollY) / pane.k;
     lastScrollY = scrollY;
     scrollVel += (clamp(dy / s) - scrollVel) * 0.5;
     return dy;
+  }
+
+  // ----------------------------------------------------------------- MIDI
+  // Knobs, faders and keys. What comes in is given by name to the log of the page (give), so a MIDI In reads it like a Page In,
+  // at the step it came and no other. The browser is asked only when a graph with a MIDI In runs (enable) and never in a render.
+  // "midi:cc:7" is a controller on any channel, "midi:cc:2:7" on channel 2, "midi:note:60" a key (its velocity, 0 when let go).
+  const midi = { on: false, devices: [], error: '', heard: null };
+  let midiAsked = null;
+  const keysDown = new Set(); // "channel:key"
+  function takeMidi(data) {
+    if (!data || data.length < 2) return;
+    const type = data[0] & 0xf0, channel = (data[0] & 15) + 1, a = data[1], b = data[2] || 0;
+    const both = (name, v, tail = '') => { give(`${name}${tail}`, v); give(`${name}:${channel}${tail}`, v); };
+    let heard = null;
+    if (type === 0xb0) { both('midi:cc', b / 127, ':' + a); heard = { kind: 'cc', control: a, channel, value: b / 127 }; }
+    else if (type === 0x90 || type === 0x80) {
+      const on = type === 0x90 && b > 0, v = on ? b / 127 : 0;
+      both('midi:note', v, ':' + a); heard = { kind: 'note', control: a, channel, value: v };
+      if (on) { keysDown.add(channel + ':' + a); both('midi:last', a / 127); both('midi:velocity', v); } else keysDown.delete(channel + ':' + a);
+      give('midi:held', keysDown.size); give(`midi:held:${channel}`, [...keysDown].filter((k) => k.startsWith(channel + ':')).length);
+    }
+    else if (type === 0xe0) { const v = ((b << 7 | a) - 8192) / 8192; both('midi:bend', v); heard = { kind: 'bend', control: 0, channel, value: v }; }
+    else if (type === 0xd0) { both('midi:touch', a / 127); heard = { kind: 'touch', control: 0, channel, value: a / 127 }; }
+    else if (type === 0xa0) { both('midi:poly', b / 127, ':' + a); give('midi:touch', b / 127); give(`midi:touch:${channel}`, b / 127); heard = { kind: 'poly', control: a, channel, value: b / 127 }; }
+    else return;
+    midi.heard = heard;
+    document.dispatchEvent(new CustomEvent('bbops-live:midi', { detail: heard }));
+  }
+  function enableMidi() {
+    if (midiAsked) return midiAsked;
+    if (!navigator.requestMIDIAccess) { midi.error = 'this browser has no MIDI (Chrome, Edge and Opera have)'; return (midiAsked = Promise.resolve(false)); }
+    midiAsked = navigator.requestMIDIAccess().then((access) => {
+      const hook = () => { midi.devices = []; for (const port of access.inputs.values()) { midi.devices.push(port.name || port.id); port.onmidimessage = (e) => takeMidi(e.data); } };
+      hook(); access.onstatechange = hook; midi.on = true; midi.error = '';
+      return true;
+    }, (err) => { midi.error = err?.name === 'SecurityError' || err?.name === 'NotAllowedError' ? 'MIDI is blocked for this site' : err?.message || 'no MIDI'; midiAsked = null; return false; });
+    return midiAsked;
   }
 
   // ---------------------------------------------------------------- events
@@ -56,8 +95,9 @@ export function createInput() {
   // that is stepped by hand sees them at the same step every time.
   const NEVER = -1e6;
   const KEY_OF = Object.fromEntries(KEYS.map((k, i) => [k, i]));
-  const marks = { press: NEVER, release: NEVER, wheel: 0, page: 0, keys: new Float32Array(KEYS.length).fill(NEVER), held: 0, code: 0 };
-  const todo = { press: false, release: false, keys: new Set() };
+  // pressX, pressY: where the pointer went down last (CSS px of the canvas), NaN before the first press.
+  const marks = { press: NEVER, release: NEVER, wheel: 0, page: 0, keys: new Float32Array(KEYS.length).fill(NEVER), held: 0, code: 0, pressX: NaN, pressY: NaN };
+  const todo = { press: false, release: false, keys: new Set(), x: 0, y: 0 };
   const keyOf = (e) => (e.key === ' ' ? 'space' : e.key === 'ArrowLeft' ? 'left' : e.key === 'ArrowRight' ? 'right' : e.key === 'ArrowUp' ? 'up'
     : e.key === 'ArrowDown' ? 'down' : e.key === 'Enter' ? 'enter' : e.key === 'Shift' ? 'shift' : e.key.length === 1 ? e.key.toLowerCase() : '');
   const typing = (t) => t?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName || '');
@@ -88,20 +128,25 @@ export function createInput() {
   // The same as a text, for {name} in a Text: undefined while nothing was given.
   const wordAt = (name, time) => given.get(name)?.findLast((q) => q.at <= time)?.s;
 
+  // For a take (core/take.js): what comes in is told as it is stamped, and what every name had last.
+  let heard = null;
+  const listen = (fn) => { heard = fn; };
+  const lastGiven = () => [...given].map(([name, list]) => [name, list.findLast((q) => q.v !== null)?.v ?? null, list[list.length - 1].s]);
+
   // Once per frame, with the sim time of the first step of it.
   // What was clicked and typed while nothing ran is not for now.
   const forget = () => { todo.press = todo.release = false; todo.keys.clear(); };
   function stamp(time) {
-    if (todo.press) marks.press = time;
+    if (todo.press) { marks.press = time; marks.pressX = todo.x; marks.pressY = todo.y; }
     if (todo.release) marks.release = time;
     for (const k of todo.keys) marks.keys[k] = time;
     // (the number the page gave last still counts when time runs back, but then it was always there)
     for (const [name, list] of given) if (list[list.length - 1].at > time) given.set(name, [{ at: NEVER, v: list.findLast((q) => q.v !== null)?.v ?? null, s: list[list.length - 1].s }]);
-    for (const [name, v, s] of giving) { if (!given.has(name)) given.set(name, []); const list = given.get(name); list.push({ at: time, v, s }); if (list.length > 1000) list.shift(); }
+    for (const [name, v, s] of giving) { if (!given.has(name)) given.set(name, []); const list = given.get(name); list.push({ at: time, v, s }); if (list.length > 1000) list.shift(); heard?.(name, v, s, time); }
     giving = [];
     todo.press = todo.release = false; todo.keys.clear();
     // Time ran backwards (restart, scrubbing): what lies ahead did not happen yet.
-    if (marks.press > time) marks.press = NEVER;
+    if (marks.press > time) { marks.press = NEVER; marks.pressX = marks.pressY = NaN; }
     if (marks.release > time) marks.release = NEVER;
     for (let k = 0; k < marks.keys.length; k++) if (marks.keys[k] > Math.fround(time)) marks.keys[k] = NEVER; // (they are kept as 32 bits: rounded up, a press of this very step would count as one that is still to come)
     marks.page = Math.max(0, Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
@@ -256,16 +301,16 @@ export function createInput() {
   });
 
   return {
-    pointer, pulses, audio, marks, give, pageAt, wordAt, sample, stamp, forget, updatePulses, readAudio, fire,
+    pointer, pulses, audio, marks, midi, enableMidi, takeMidi, give, pageAt, wordAt, sample, stamp, forget, updatePulses, readAudio, fire, listen, lastGiven,
     get scrollVel() { return scrollVel; },
-    api: { mic: useMic, element: useElement, stop: stopAudio, get active() { return audio.active; }, get levels() { return audio.level; }, get error() { return audio.error; },
-      // The last 2048 samples of what it hears, into a Float32Array; false when it hears nothing.
+    api: { midi: { enable: enableMidi, send: takeMidi, get devices() { return midi.devices; }, get error() { return midi.error; } }, mic: useMic, element: useElement, stop: stopAudio, get active() { return audio.active; }, get levels() { return audio.level; }, get error() { return audio.error; },
+      // The last samples of what it hears, into a Float32Array (2048 of them, or more for a Notes); false when it hears nothing.
       // With the ear: the next 1/60 s of sound in order, every step its own (it waits for nothing: when the steps run
       // ahead of the sound it gives the last again, when they are more than a quarter second behind it catches up).
       samples(into) {
         if (!audio.active || !wide) return false;
         if (ac.state !== 'running') ac.resume().catch(() => {});
-        if (!ear || got < into.length) { wide.getFloatTimeDomainData(into); return true; }
+        if (!ear || got < into.length) { wide.getFloatTimeDomainData(into.length > 2048 ? into.fill(0).subarray(into.length - 2048) : into); return true; }
         const step = ac.sampleRate / 60;
         read = read ? read + step : got;
         if (read > got) read = got;

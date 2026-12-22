@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living Paint, a recipe node · bbops live library</title>
+<meta name="description" content="A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio).">
+<link rel="canonical" href="https://bbops.live/library/livingpaint.html">
+<link rel="alternate" type="text/markdown" href="livingpaint.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Living Paint, a recipe node">
+<meta property="og:description" content="A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio).">
+<meta property="og:url" content="https://bbops.live/library/livingpaint.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-livingpaint.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-water-and-smoke.html">Water and smoke</a>, <a href="topic-recipes.html">Recipes</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Living Paint</h1>
+<p class="lead">A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio). The paint flows, mixes as pigment, dries, fades, and branches can grow out of it. Wire points of your own into <code>points</code> (a Hand Tracker, a simulation) and they paint in the place of the swarm. Wire letters or a Shape into <code>stencil</code> and the swarm only paints in there. Inside are a Brush or two, a Wet Paint, a Growth and a Light Cast: press I to see them, and <code>Make editable</code> to change more.</p>
+<figure class="live" data-graph="graphs/livingpaint.json">
+  <img src="pics/livingpaint.webp" alt="Paint with your hand in front of the camera: a recipe with Living Paint" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FPaint%20with%20your%20hand%20in%20front%20of%20the%20camera">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-paint-with-your-hand-in-front-of-the-camera.html">Paint with your hand in front of the camera</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>points that paint in the place of the swarm, each with its own size and colour</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the swarm (or your points) can paint: letters, a Shape</span></li><li><i class="w w-vector" title="vector wire"></i><b>flow</b> <small>vector</small><span>a stream that moves what is wet, in pixels per second: the <code>flow</code> of a Noise</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>height</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-who"><td><code>who</code></td><td><code>a swarm and the mouse</code></td><td><code>a swarm and the mouse</code> <code>a swarm, and the mouse drags</code> <code>a swarm</code> <code>the mouse</code></td><td>who paints. <code>The mouse drags</code>: it takes along what is still wet, with a clean brush</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>60</td><td>1 to 1000</td><td>how wide the brushes are, in pixels on a canvas that is 1080 high</td></tr>
+<tr id="p-wet"><td><code>wet</code></td><td>0.7</td><td>0 to 1</td><td>how much water is in the paint</td></tr>
+<tr id="p-dry"><td><code>dry</code></td><td>5</td><td>0.1 to 600</td><td>seconds before it is dry</td></tr>
+<tr id="p-thick"><td><code>thick</code></td><td>0.05</td><td>0 to 1</td><td>how much body the paint has: 0 is watercolour, 1 is oil paint</td></tr>
+<tr id="p-grows"><td><code>grows</code></td><td><code>off</code></td><td><code>off</code> <code>veins</code> <code>moss</code> <code>coral</code> <code>frost</code></td><td>what grows out of the paint</td></tr>
+</tbody></table>
+<h3>Swarm</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-count"><td><code>count</code></td><td>6</td><td>1 to 2000</td><td>how many brushes the swarm has</td></tr>
+</tbody></table>
+<h3>Paint</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-spread"><td><code>spread</code></td><td>0.45</td><td>0 to 1</td><td>how far wet paint creeps</td></tr>
+<tr id="p-fade"><td><code>fade</code></td><td>25</td><td>0 to 600</td><td>seconds before dry paint has gone again; 0 is never</td></tr>
+</tbody></table>
+<h3>Colours</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-colours"><td><code>colours</code></td><td><code>four</code></td><td><code>four</code> <code>only the last</code></td><td>whether the swarm paints with four colours or with one</td></tr>
+<tr id="p-first"><td><code>first</code></td><td><span class="swatch" style="background:rgb(43,61,219)"></span></td><td></td><td>a colour of the swarm</td></tr>
+<tr id="p-second"><td><code>second</code></td><td><span class="swatch" style="background:rgb(184,158,250)"></span></td><td></td><td>a colour of the swarm</td></tr>
+<tr id="p-third"><td><code>third</code></td><td><span class="swatch" style="background:rgb(199,235,51)"></span></td><td></td><td>a colour of the swarm</td></tr>
+<tr id="p-fourth"><td><code>fourth</code></td><td><span class="swatch" style="background:rgb(23,26,51)"></span></td><td></td><td>a colour of the swarm</td></tr>
+<tr id="p-ink"><td><code>ink</code></td><td><span class="swatch" style="background:rgb(242,89,51)"></span></td><td></td><td>the colour of the mouse</td></tr>
+</tbody></table>
+<h3>Growth</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-growing"><td><code>growing</code></td><td>0.5</td><td>0 to 1</td><td>how fast it grows</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="oil">Oil</h3><p>thick paint in the light, with the hairs of the brush in it</p><p class="small"><code>size</code> 90 · <code>count</code> 5 · <code>wet</code> 0.45 · <code>colours</code> <code>four</code> · <code>spread</code> 0 · <code>dry</code> 14 · <code>fade</code> 0 · <code>thick</code> 0.95 · <code>grows</code> <code>off</code> · also found as Oil</p>
+<h3 id="watercolour">Watercolour</h3><p>thin layers with a dark edge that pale again</p><p class="small"><code>size</code> 70 · <code>count</code> 6 · <code>wet</code> 0.8 · <code>colours</code> <code>four</code> · <code>spread</code> 0.45 · <code>dry</code> 5 · <code>fade</code> 25 · <code>thick</code> 0.05 · <code>grows</code> <code>off</code> · also found as Watercolour</p>
+<h3 id="ink">Ink</h3><p>black ink that runs into the paper</p><p class="small"><code>size</code> 34 · <code>count</code> 4 · <code>wet</code> 1 · <code>spread</code> 0.8 · <code>dry</code> 6 · <code>fade</code> 16 · <code>thick</code> 0 · <code>grows</code> <code>off</code> · <code>colours</code> <code>only the last</code> · also found as Ink</p>
+<h3 id="growing">Growing</h3><p>pale stains with branches that grow out of them</p><p class="small"><code>size</code> 80 · <code>count</code> 3 · <code>wet</code> 0.9 · <code>colours</code> <code>four</code> · <code>spread</code> 0.6 · <code>dry</code> 4 · <code>fade</code> 14 · <code>thick</code> 0 · <code>grows</code> <code>veins</code> · <code>growing</code> 0.45 · also found as Growing</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Paint with your hand in front of the camera"><a href="recipe-paint-with-your-hand-in-front-of-the-camera.html" title="Paint with your hand in front of the camera"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/recipe-paint-with-your-hand-in-front-of-the-camera.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Paint with your hand in front of the camera</b><small>The fingertips of a Hand Tracker are the brushes of a Living Paint.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/livingpaint"><a href="example-livingpaint.html" title="Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-livingpaint.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Living paint</b><small>The canvas that is never finished, a word is painted, dries, pales and grows branches</small></a></li><li class="tile" style="--c:#08090B" data-id="example/handpaint"><a href="example-handpaint.html" title="Hand Tracker: paint in the air with your fingers, or with the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-handpaint.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hand Tracker</b><small>Paint in the air with your fingers, or with the mouse</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a> <a href="smoke.html">Smoke 2D</a> <a href="wave.html">Wave 2D</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="livingpaint.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

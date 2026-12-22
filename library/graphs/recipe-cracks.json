@@ -1,0 +1,1 @@
+{"title":"Cracks","open":"recipe/Cracks","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"c":{"type":"cracks","params":{}},"r":{"type":"rampgen","params":{"low":[0.86,0.83,0.76],"high":[0.12,0.1,0.09]}},"o":{"type":"output","params":{}}},"wires":[{"from":["c","out"],"to":["r","source"]},{"from":["r","out"],"to":["o","source"]}]}}

@@ -1,0 +1,1 @@
+{"title":"Volume Slice","open":"volumeslice","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"volumeslice","params":{}},"out":{"type":"output"},"vovolume":{"type":"shape3d","params":{"shape":"box","width":50,"height":50,"depth":50,"round":0.2,"turn":30,"tilt":20}}},"wires":[{"from":["vovolume","out"],"to":["n","volume"]},{"from":["n","out"],"to":["out","source"]}]}}

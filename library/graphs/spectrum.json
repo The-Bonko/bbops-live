@@ -1,0 +1,1 @@
+{"title":"Spectrum","open":"spectrum","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"spectrum","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

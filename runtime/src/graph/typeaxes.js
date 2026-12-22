@@ -19,6 +19,7 @@
 //   per sign      0  x, y, width and height of one step in the picture     1  the middle and the line it stands on
 //   (16 texels)      inside that, and how far the next step is (x, y)      2… the room it takes, per step
 
+import { FINER } from '../core/dialect.js';
 import { POINTS_W } from '../curves/nodes.js';
 import { STRETCH } from './textfit.js';
 
@@ -161,10 +162,11 @@ ${letterAt(t)}  let own: vec4f = ${g}Raw(at);
   let r1: f32 = ${g}Raw(vec2i((b + 1) % 256, (b + 1) / 256)).x;
   return vec4f(f32(s), f, mix(r0, r1, f) - ${g}Raw(at + vec2i(0, 1)).w, mix(t0.y, t1.y, f) * own.w);`;
   } },
-  { to: 'room', prec: 'f32', size: [256, 256], body: (c) => { // per point: how far it moves along its line for the others
+  { to: 'room', prec: 'f32', size: [256, 256], body: (c) => { // per point: how far it moves along its line for the others, and how wide it is drawn (1, or less where the line keeps its length)
     const t = c.type();
     if (!t) return '  return vec4f(0.0);';
     const g = t.rows(); c.read(`${c.grid}_ax`);
+    const keep = c.choice('line') === 'keeps its length';
     return `  let i: u32 = u32(c.y * 256 + c.x);
   let n: u32 = u32(max(${t.n}, 0.0) + 0.5);
   let many: u32 = ${c.many('points')};
@@ -174,17 +176,46 @@ ${letterAt(t)}  let own: vec4f = ${g}Raw(at);
   let last: i32 = min(i32(i - k) + i32(own.z + 0.5), i32(many) - 1);
   var before: f32 = 0.0;
   var all: f32 = 0.0;
+  var was: f32 = 0.0; // keeps its length: the room the letters before it took in the Text itself, and the whole line
+  var line: f32 = 0.0;
   ${t.back ? `for (var l: i32 = i32(own.y + 0.5); l <= i32(own.z + 0.5); l++) { // the letters of its line, each in the row where it stands now
     let j: i32 = ${t.back('l')};
     if (j < 0 || j >= i32(many)) { continue; }` : 'for (var j: i32 = first; j <= last; j++) {'}
     let more: vec2f = ${c.grid}_axRaw(vec2i(j % 256, j / 256)).zw;
     if (${t.back ? 'l < i32(k)' : 'j < i32(i)'}) { before = before + more.x + more.y; }
     if (${t.back ? 'l == i32(k)' : 'j == i32(i)'}) { before = before + more.x * 0.5 + more.y; }
-    all = all + more.x + more.y;
-  }
-  return vec4f((before - ${g}Raw(vec2i(0, 0)).z * all) * ${c.u('room')}, 0.0, 0.0, 0.0);`;
+    all = all + more.x + more.y;${keep ? `
+    let kk: u32 = ${t.back ? 'u32(l)' : `${t.row('u32(j)')} % n`};
+    let wide: f32 = ${g}Raw(vec2i(i32(kk % 256u), 2 + i32(kk / 256u) * 2)).w;
+    if (${t.back ? 'l < i32(k)' : 'j < i32(i)'}) { was = was + wide; }
+    if (${t.back ? 'l == i32(k)' : 'j == i32(i)'}) { was = was + wide * 0.5; }
+    line = line + wide;` : ''}
+  }${keep ? `
+  // The whole line is squeezed back to the length it had, from its first letter: every letter narrower by as much.
+  let squeeze: f32 = line / max(line + all, 0.000001);
+  return vec4f(squeeze * (was + before) - was, squeeze, 0.0, 0.0);` : `
+  return vec4f((before - ${g}Raw(vec2i(0, 0)).z * all) * ${c.u('room')}, 1.0, 0.0, 0.0);`}`;
   } },
 ];
+
+// A letter that bends: a place in it (local, in pixels from its point, y down) goes along a circle. The number "bend" of the point is
+// half the height of the letter in times the radius. The line it stands on keeps its length, so its top gets wider. Below 0 the middle is above the letter.
+export const bent = (c, more = '') => (!c.given('bend') ? '' : `  let bow: f32 = clamp(q.${c.given('bend')} * ${c.u('scale')}, -0.8, 0.6) / max(q.size * U.cell * ${c.u('scale')}, 0.000001); // 1 over the radius
+  if (abs(bow) > 0.000001) {
+    let round: f32 = 1.0 / bow;
+    let arc: f32 = clamp(local.x / (round - 0.8 * q.size * U.cell * ${c.u('scale')}), -3.1, 3.1);
+    local = vec2f((round - local.y) * sin(arc), round - (round - local.y) * cos(arc));
+  }
+${more ? `  local = local${more};\n` : ''}`);
+
+// A letter that is pulled along: every corner of its squares (to, in pixels) goes as far as "move" says there.
+export const pulled = (c) => (!c.wired('move') ? '' : `  let spot: vec2f = to / U.cell;
+  let shove: vec2f = ${c.in('move', 'spot')}.xy;
+  let sideways: vec2f = (${c.in('move', 'spot + vec2f(1.0, 0.0)')}.xy - shove) / U.cell;
+  let upright: vec2f = (${c.in('move', 'spot + vec2f(0.0, 1.0)')}.xy - shove) / U.cell;
+  let wider: f32 = sqrt(max(abs((1.0 + sideways.x) * (1.0 + upright.y) - sideways.y * upright.x), 0.04)); // so many times as large
+  to = to + shove;
+`);
 
 export function axisSplat(c) {
   const t = c.type();
@@ -200,18 +231,19 @@ ${letterAt(t)}  let own: vec4f = ${g}Raw(at);
   let fine: f32 = max(${g}Raw(vec2i(0, 0)).y, 0.000001);
   let here: vec2i = vec2i(i32(i % 256u), i32(i / 256u));
   let axis: vec4f = ${c.grid}_axRaw(here);
+  let room: vec4f = ${c.grid}_roomRaw(here);
   let grow: f32 = q.size * U.cell / max(rest.x, 0.000001) * ${c.u('scale')};
   let part: vec2f = corner * 0.5 + 0.5;
   let pivot: vec2f = vec2f(0.0, ${c.choice('pivot') === 'baseline' ? 'rest.y' : '0.0'});
-  let local: vec2f = ((part * cell.zw - mid.xy) / fine + vec2f(rest.z + ${c.grid}_roomRaw(here).x, rest.y) - pivot) * grow;
-  let ca: f32 = cos(q.turn);
+  ${c.given('bend') ? 'var' : 'let'} local: vec2f = ((part * cell.zw - mid.xy) / fine * vec2f(room.y, 1.0) + vec2f(rest.z + room.x, rest.y) - pivot) * grow;
+${bent(c)}  let ca: f32 = cos(q.turn);
   let sa: f32 = sin(q.turn);
-  let to: vec2f = q.pos.xy * U.cell + pivot + vec2f(local.x * ca - local.y * sa, local.x * sa + local.y * ca);
-  var s: Splat;
+  ${c.wired('move') ? 'var' : 'let'} to: vec2f = q.pos.xy * U.cell + pivot + vec2f(local.x * ca - local.y * sa, local.x * sa + local.y * ca);
+${pulled(c)}  var s: Splat;
   s.pos = vec4f(to / U.view, select(0.0, 1.0, grow > 0.0 && rest.x > 0.0), 0.0);
   s.col = q.col;
   s.more = vec4f(cell.xy + mid.zw * axis.x + part * cell.zw, mid.z - mid.w, axis.y);
-  s.fw = fine * U.view.x / max(grow * U.render.x, 0.000001); // texels per pixel of the image
+  s.fw = fine * U.view.x / max(grow${c.wired('move') ? ' * wider' : ''} * U.render.x${c.choice('grid') === 'fine' ? ` * ${FINER}` : ''}, 0.000001); // texels per pixel of the image
   return s;`;
 }
 

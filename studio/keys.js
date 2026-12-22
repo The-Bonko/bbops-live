@@ -12,7 +12,7 @@
 // nothing is built again; the panel works out the same numbers here, to let the sliders follow the time.
 
 import { token } from './tokens.js';
-import { AFTERS, EASES, afterOf, handlesOf, keyable, blocksOf, keyAt, ownCuts, playRange, transitionOf, limitsOf, liveTrack, moveBlock, moveCut, putKey, setAfter, setTrack, trackOf, valueAt, wayAt } from '../runtime/src/graph/tracks.js';
+import { AFTERS, EASES, afterOf, handlesOf, keyable, blocksOf, keyAt, ownCuts, playRange, transitionOf, limitsOf, liveTrack, moveBlock, moveCut, splitAt, dropBlock, insertBlock, placeBlock, cutNear, volumeOf, setVolume, putKey, setAfter, setTrack, trackOf, valueAt, wayAt } from '../runtime/src/graph/tracks.js';
 import { isMuted, setDrive, setMute, shifted } from '../runtime/src/graph/modulate.js';
 import { STATE, differs, glides, listOf, mixAt } from '../runtime/src/graph/states.js';
 import { PORT, portable } from '../runtime/src/graph/types.js';
@@ -68,6 +68,8 @@ export function createKeys(io) {
   function stateNow(node, flat, f = now()) {
     const own = +node.params?.[STATE] || 0;
     if (isMuted(node, STATE)) return own;
+    const at = io.mixed?.(node); // a Blend Space: the state of the point with the most weight
+    if (at != null) return at;
     const heard = io.moved(node) ? drives.last(flat + 'S', f) : null;
     return heard ?? (trackOf(node, STATE) ? valueAt(liveTrack(node, STATE), f, { min: 0, max: node.states.length - 1 }) : own);
   }
@@ -366,6 +368,7 @@ export function createKeys(io) {
   const sceneColour = (v, light = 34) => `hsl(${(Math.round(v) * 67 + 205) % 360} 45% ${light}%)`;
   const row = $('t-montage'), strip = $('t-blocks');
   let montage = null, cutting = null; // { t, id, here }, and what is dragged: { i, edge, way, x, was, keys, moved }
+  let layers = []; // every montage of the level that is open (and of the top level): a layer each, the row shows one of them
   function findMontage() {
     const ed = S.mode === 'graph' && S.graph ? io.editor() : null, all = [];
     for (const [prefix, g, here] of ed ? [[ed.level.prefix, ed.graph, true], ...(ed.level.path.length ? [['', S.graph, false]] : [])] : []) for (const [id, n] of Object.entries(g.nodes)) {
@@ -373,9 +376,10 @@ export function createKeys(io) {
       const t = targetIn(prefix, g, id, 'pick', S.page.library);
       if (awake(t) && !drives.of(t)) all.push({ t, id, here, off: here && ed.isIdle(id) });
     }
-    montage = all.find((m) => m.here && m.id === ed.selected) || all.find((m) => !m.off) || all[0] || null;
+    montage = all.find((m) => m.here && m.id === ed.selected) || (montage && all.find((m) => m.id === montage.id && m.here === montage.here)) || all.find((m) => !m.off) || all[0] || null;
+    layers = all.filter((m) => m.here);
     row.hidden = !montage;
-    if (montage) { const { node } = montage.t; $('t-mname').textContent = node.name || defOf(node, S.page.library).title; }
+    if (montage) { const { node } = montage.t; $('t-mname').textContent = node.name || defOf(node, S.page.library).title; syncTools(); syncLayers(); }
   }
   const lastStep = () => Math.round(io.duration() * 60);
   const fixed = () => montage.here && locked();
@@ -398,11 +402,11 @@ export function createKeys(io) {
     c.font = '11px system-ui, sans-serif'; c.textBaseline = 'middle';
     const ways = waysOf(keys), all = blocksOf(keys, end), part = playRange(S.graph);
     all.forEach((b, i) => {
-      const x0 = Math.max(0, XS(b.from)), x1 = Math.min(w, XS(b.to)), held = cutting?.moved && !cutting.edge && cutting.i === i;
+      const x0 = Math.max(0, XS(b.from)), x1 = Math.min(w, XS(b.to)), held = cutting?.moved && !cutting.edge && cutting.i === i, mine = !cutting && chosen === b.from;
       if (x1 <= x0) return;
       c.fillStyle = sceneColour(b.v, held ? 50 : f >= b.from && f < b.to ? 42 : 32);
       c.beginPath(); c.roundRect(x0 + 1, 3, Math.max(1, x1 - x0 - 2), h - 6, 4); c.fill();
-      if (held) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
+      if (held || mine) { c.strokeStyle = mine ? token('--accent') : '#fff'; c.lineWidth = 1.5; c.stroke(); }
       // The transition into it: what is left of the scene before it, up to where this one is alone.
       const way = ways[i], over = Math.min(XS(b.from + way.seconds * 60) - XS(b.from), x1 - x0);
       if (over > 1) {
@@ -415,10 +419,11 @@ export function createKeys(io) {
         c.fillStyle = 'rgba(255,255,255,0.75)'; c.fillRect(x0 + over - 1, 6, 2, h - 12); // its end, to drag
         c.restore();
       }
-      const name = sceneName(montage.t.node, b.v), long = `${+((b.to - b.from) / 60).toFixed(2)} s`, a = c.measureText(name).width, off = over > 1 && a + over + 16 < x1 - x0 ? over : 0, room = x1 - x0 - 16 - off; // (after the transition, when that fits)
+      const name = sceneName(montage.t.node, b.v) + (keys[i].start > 0 ? ` · from ${+keys[i].start.toFixed(2)} s` : '') + (volumeOf(keys[i]) !== 1 ? ` · ${Math.round(volumeOf(keys[i]) * 100)} %` : ''), long = `${+((b.to - b.from) / 60).toFixed(2)} s`, a = c.measureText(name).width, off = over > 1 && a + over + 16 < x1 - x0 ? over : 0, room = x1 - x0 - 16 - off; // (after the transition, when that fits)
       c.fillStyle = '#fff'; if (a < room) c.fillText(name, x0 + 8 + off, h / 2);
       c.fillStyle = 'rgba(255,255,255,0.65)'; if (a + 12 + c.measureText(long).width < room) c.fillText(long, x1 - 8 - c.measureText(long).width, h / 2);
     });
+    paintMarks(c, XS, w, h);
     if (part) { c.fillStyle = 'rgba(13,15,20,0.6)'; c.fillRect(0, 0, XS(part[0]), h); c.fillRect(XS(part[1]), 0, w, h); } // what does not play
     c.fillStyle = token('--playhead'); c.fillRect(Math.round(XS(Math.floor(io.frame()))) - 1, 0, 2, h);
   }
@@ -437,6 +442,7 @@ export function createKeys(io) {
     e.preventDefault(); strip.focus({ preventScroll: true }); strip.setPointerCapture(e.pointerId);
     cutting = { ...blockAt(e), x: e.clientX, was: track(montage.t), moved: false };
     cutting.n = cutting.i;
+    cutting.slip = e.altKey && !cutting.edge && !cutting.way; // Alt: another part of its film, the clip stays where it is
   });
   strip.addEventListener('pointermove', (e) => {
     if (!montage) return;
@@ -445,7 +451,10 @@ export function createKeys(io) {
     if (fixed() || !d.moved && Math.abs(e.clientX - d.x) < 4) return;
     d.moved = true;
     const end = Math.max(lastStep(), d.was[d.was.length - 1].f);
-    if (d.edge) { d.keys = moveCut(d.was, d.n, d.was[d.n].f + by, end, { ripple: e.shiftKey, least: least(d.was) }); putRow(d.keys); }
+    if (d.slip) { // dragged to the right, the clip starts earlier in its film (as slip does in a film editor)
+      d.keys = d.was.map((k, i) => (i === d.n ? { ...k, start: Math.max(0, +((k.start ?? 0) - by / 60).toFixed(3)) } : k)); putRow(d.keys); strip.style.cursor = 'ew-resize';
+    }
+    else if (d.edge) { d.keys = moveCut(d.was, d.n, snap(d.was[d.n].f + by, e.ctrlKey), end, { ripple: e.shiftKey, least: least(d.was) }); putRow(d.keys); }
     else if (d.way) { // longer or shorter, up to where the next scene comes
       const b = blocksOf(d.was, end)[d.n], long = Math.round(Math.min(b.to - b.from, Math.max(0, waysOf(d.was)[d.n].seconds * 60 + by)));
       d.keys = d.was.map((k, i) => (i === d.n ? { ...k, in: { ...k.in, duration: +(long / 60).toFixed(4) } } : k)); putRow(d.keys); drawCut();
@@ -461,11 +470,133 @@ export function createKeys(io) {
   function letGo(keep) {
     const d = cutting; cutting = null;
     if (!d || !montage) return;
-    if (!d.moved) { if (!keep) return; if ((d.edge || d.way || d.into) && !fixed()) openCut(d.n); else io.seek(d.n ? d.was[d.n].f : 0); return; }
+    if (!d.moved) { if (!keep) return; if ((d.edge || d.way || d.into) && !fixed()) openCut(d.n); else { chosen = blocksOf(d.was, lastStep())[d.n].from; io.seek(chosen); paint(); } return; }
     const same = JSON.stringify(d.keys) === JSON.stringify(d.was);
     if (!keep || same) { if (d.edge || d.way) putRow(d.was); drawCut(); paint(); return; }
     putRow(d.keys); io.changed(); draw(); follow(true);
   }
+  // ---------------------------------------------------------------- editing it as a film editor does
+  // The block that was clicked last (the step it starts at), for Delete. Cuts with C at the playhead, the arrows go
+  // from cut to cut. What changes the length of the whole (Delete, a new clip) changes the length of the project.
+  let chosen = null;
+  const chosenIndex = () => { const b = blocksOf(track(montage.t), lastStep()); const i = b.findIndex((q) => q.from === chosen); return i >= 0 ? i : b.findIndex((q) => now() >= q.from && now() < q.to); };
+  function edited(keys, by = 0) {
+    putRow(keys);
+    if (by) io.setLength((lastStep() + by) / 60);
+    io.changed(); draw(); follow(true);
+  }
+  // C (or Ctrl+K): cut at the playhead. Delete: the clip away and the gap closed. Shift+Delete: the clip before
+  // takes its place. Left and right: to the cut before or after the playhead.
+  function rowKey(e) {
+    const k = e.key.toLowerCase(), keys = track(montage.t), end = lastStep();
+    if (e.altKey || e.metaKey) return false;
+    if (k === 'arrowleft' || k === 'arrowright') {
+      if (e.ctrlKey || e.shiftKey) return false;
+      const to = cutNear(keys, now(), end, k === 'arrowleft' ? -1 : 1);
+      if (to !== null) { chosen = to < end ? to : chosen; io.seek(Math.min(to, end - 1)); paint(); }
+      return true;
+    }
+    if (fixed()) return false;
+    if (k === 'c' && !e.ctrlKey || k === 'k' && e.ctrlKey) {
+      const got = splitAt(keys, now(), end);
+      if (got) { chosen = now(); edited(got); }
+      return true;
+    }
+    if (k === 'delete' || k === 'backspace') {
+      const got = dropBlock(keys, chosenIndex(), end, { close: !e.shiftKey });
+      if (got) { chosen = null; edited(got.keys, -got.by); }
+      return true;
+    }
+    return false;
+  }
+  // A film or a picture dropped on the row: a node of its own into a free input of the Scenes, and a clip of it at the
+  // cut nearest to where it was dropped. A film is as long as it is (at most 10 s), a picture 2 s.
+  async function dropOnRow(file, x) {
+    if (!montage || fixed()) return false;
+    const r = strip.getBoundingClientRect(), f = (x - r.left - PADX) / (r.width - 2 * PADX) * seconds * 60 + from * 60;
+    const film = /^video\//.test(file.type), got = await io.addClip(montage, file, film ? 'filmin' : 'image');
+    if (!got) return false;
+    const long = film ? Math.min(10, got.seconds || 3) * 60 : 120, keys = track(montage.t);
+    const beat = marks()?.beats || [], fits = beat.length > 1 && snapping() ? Math.max(1, Math.round(long / ((beat[beat.length - 1] - beat[0]) / (beat.length - 1)))) * ((beat[beat.length - 1] - beat[0]) / (beat.length - 1)) : long; // (as many whole beats as come nearest)
+    // On a layer over another one the clip is laid where it was dropped (on the beat with the magnet), over what is there; the lowest row makes room.
+    const over = layers.indexOf(layers.find((m) => m.id === montage.id)) > 0, at = over ? snap(f, false) : f;
+    const put = over ? { ...placeBlock(keys, at, got.slot, fits, lastStep(), film ? { start: 0 } : {}), by: 0 } : insertBlock(keys, f, got.slot, fits, lastStep(), film ? { start: 0 } : {});
+    chosen = put.at; edited(put.keys, put.by);
+    io.seek(put.at);
+    return true;
+  }
+  // ---------------------------------------------------------------- on the beat
+  // The beats, bars and parts of the sound on the level of the montage (io.marks): a cut that is dragged near one
+  // lands on it (Ctrl: not). The magnet is on until it is switched off (UI.snap).
+  const marks = () => (montage ? io.marks?.(montage) || null : null);
+  const snapping = () => UI.snap !== false;
+  function snap(f, off = false) {
+    const m = marks();
+    if (!m || off || !snapping()) return f;
+    const per = (strip.clientWidth - 2 * PADX) / seconds / 60, near = [...m.beats, ...m.parts].reduce((a, x) => (Math.abs(x - f) < Math.abs(a - f) ? x : a), Infinity);
+    return Math.abs(near - f) * per <= 7 ? near : f;
+  }
+  // A new clip every few beats (or every bar, every part) over the whole row, the sources one after another: first in
+  // the order the row has them, then the other inputs that are wired. Each source goes on in its own time where it was
+  // the time before (start), so a film is not seen from its beginning again and again.
+  function fillOn(every) {
+    const m = marks(), end = lastStep();
+    if (!m || fixed()) return false;
+    const at = every === 'part' ? m.parts : every === 'bar' ? m.bars : m.beats.filter((_, i) => i % every === 0);
+    const steps = [0, ...at.filter((f) => f >= LEAST && f <= end - LEAST)];
+    const g = montage.here ? io.editor().graph : S.graph, wired = Array.from({ length: 8 }, (_, i) => i).filter((i) => g.wires.some((w) => w.to[0] === montage.id && w.to[1] === 'scene' + i));
+    const order = [...new Set([...track(montage.t).map((k) => Math.round(k.v)), ...wired])].filter((i) => wired.includes(i));
+    if (!order.length || steps.length < 2) return false;
+    const used = {}, keys = steps.map((f, n) => { const v = order[n % order.length], start = used[v] || 0; used[v] = start + ((steps[n + 1] ?? end) - f) / 60; return { f, v, to: 'constant', start: +start.toFixed(4) }; });
+    chosen = null; edited(keys);
+    return true;
+  }
+  const LEAST = 6;
+  function openFill() {
+    closeCut(); closeCurve();
+    const m = marks();
+    const box = el('div', { className: 'curvepop cutpop', id: 't-fillpop' });
+    const shut = () => { box.remove(); removeEventListener('pointerdown', away, true); };
+    const away = (e) => { if (!box.contains(e.target) && e.target !== $('t-fill')) shut(); };
+    const choices = m ? [[1, 'every beat'], [2, 'every 2'], [4, 'every 4'], ...(m.bars.length ? [['bar', 'every bar']] : []), ...(m.parts.length ? [['part', 'every part']] : [])] : [];
+    box.append(el('b', { textContent: 'Fill the row on the beats' }), m ? el('span', { className: 'seg' }, ...choices.map(([k, text]) => el('button', { type: 'button', textContent: text, onclick: () => { fillOn(k); shut(); } })))
+      : el('p', { textContent: 'Add an Audio In with a song and a Beat (or a Sections) behind it: its beats show in the row.' }));
+    document.body.append(box);
+    const r = $('t-fill').getBoundingClientRect();
+    box.style.left = Math.max(6, r.left) + 'px'; box.style.top = Math.max(6, r.top - box.offsetHeight - 8) + 'px';
+    addEventListener('pointerdown', away, true);
+  }
+  // The volume of the sound of the chosen clip (key.volume), times the volume of its Film In: one film can be loud in one clip and soft in another.
+  function openVolume() {
+    closeCut(); closeCurve(); $('t-fillpop')?.remove();
+    const keys = track(montage.t), i = chosenIndex();
+    if (!keys || i < 0) return;
+    const box = el('div', { className: 'curvepop cutpop', id: 't-volpop' }), was = volumeOf(keys[i]);
+    const shut = () => { box.remove(); removeEventListener('pointerdown', away, true); };
+    const away = (e) => { if (!box.contains(e.target) && e.target !== $('t-vol')) shut(); };
+    const out = el('span', { textContent: Math.round(was * 100) + ' %' });
+    const range = el('input', { type: 'range', min: 0, max: 2, step: 0.05, value: was, oninput: () => { out.textContent = Math.round(range.value * 100) + ' %'; }, onchange: () => { const got = setVolume(track(montage.t), i, +range.value); if (got) edited(got); } });
+    box.append(el('b', { textContent: `Volume of this clip (${sceneName(montage.t.node, Math.round(keys[i].v))})` }), range, out,
+      el('p', { textContent: 'Times the "volume" of its Film In. 100 % is as the film is; a Film In at volume 0 stays silent.' }));
+    document.body.append(box);
+    const r = $('t-vol').getBoundingClientRect();
+    box.style.left = Math.max(6, r.left) + 'px'; box.style.top = Math.max(6, r.top - box.offsetHeight - 8) + 'px';
+    addEventListener('pointerdown', away, true);
+  }
+  $('t-vol').onclick = () => { if (montage && !fixed()) openVolume(); };
+  $('t-snap').onclick = () => { UI.snap = !snapping(); io.keepUI(); paint(); syncTools(); };
+  $('t-fill').onclick = openFill;
+  function syncTools() { const m = marks(); $('t-snap').classList.toggle('on', !!m && snapping()); $('t-snap').hidden = $('t-fill').hidden = !m; }
+  // The beats over the clips: a thin line at every beat, a longer one at every bar, the parts at the top.
+  function paintMarks(c, XS, w, h) {
+    const m = marks();
+    if (!m || !snapping()) return;
+    const per = (w - 2 * PADX) / seconds / 60, bars = new Set(m.bars), dense = m.beats.length > 1 && (m.beats[1] - m.beats[0]) * per < 5;
+    for (const f of m.beats) { if (dense && !bars.has(f)) continue; const x = Math.round(XS(f)); if (x < 0 || x > w) continue; c.fillStyle = bars.has(f) ? 'rgba(221,255,117,0.7)' : 'rgba(255,255,255,0.28)'; c.fillRect(x, bars.has(f) ? 0 : h - 7, 1, bars.has(f) ? 5 : 7); }
+    for (const f of m.parts) { const x = Math.round(XS(f)); c.fillStyle = token('--accent'); c.fillRect(x - 1, 0, 2, 4); }
+  }
+  const rowAt = (x, y) => { if (!montage || row.hidden) return false; const r = row.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top - 6 && y <= r.bottom + 6; };
+
   // Twice on a scene: only that one plays, and again: everything.
   strip.addEventListener('dblclick', (e) => {
     if (!montage) return;
@@ -479,7 +610,9 @@ export function createKeys(io) {
   // The transition of one cut, in a small window over it: what the node says, or its own. It goes with the scene it
   // leads to. Only what was changed here is kept (key.in), the rest goes on following the node.
   let cut = null; // { f, box, away, esc }
-  const WAYS = { '': 'As the node', cut: 'Cut', fade: 'Fade', wipe: 'Wipe' };
+  const WAYS = { '': 'As the node', cut: 'Cut', fade: 'Fade', wipe: 'Wipe', iris: 'Iris', dissolve: 'Dissolve', luma: 'Luma' };
+  // (a matte of its own: "pattern" when a picture is wired into it, so one cut can go along it and the others not)
+  const waysHere = (n) => (n.pattern ? { ...WAYS, pattern: 'Matte' } : WAYS);
   function closeCut() { if (!cut) return; const was = cut; cut = null; was.box.remove(); removeEventListener('pointerdown', was.away, true); removeEventListener('keydown', was.esc, true); }
   function openCut(i) {
     closeCut(); closeCurve();
@@ -505,13 +638,16 @@ export function createKeys(io) {
     };
     const kind = keys[i].in?.transition || '';
     const rows = [el('b', { textContent: `${name(keys[i - 1])} → ${name(keys[i])}` }),
-      el('span', { className: 'seg', title: 'How it goes from one scene to the other' }, ...Object.entries(WAYS).map(([k, text]) => el('button', { type: 'button', textContent: text, className: k === kind ? 'on' : '',
+      el('span', { className: 'seg', title: 'How it goes from one scene to the other' }, ...Object.entries(waysHere(n)).map(([k, text]) => el('button', { type: 'button', textContent: text, className: k === kind ? 'on' : '',
         onclick: () => put(k ? { transition: k } : { transition: undefined, duration: undefined, angle: undefined }) })))];
     if ((kind || n.transition) !== 'cut') {
       const num = (k, help, value, base, range, limit) => io.valueRow({ name: k, help, value, base, range, put: (v) => put({ [k]: Math.min(limit[1], Math.max(limit[0], v)) }, false), done: () => { io.changed(); drawCut(); } });
       rows.push(num('duration', 'seconds from one scene to the other. At most as long as the scene it leads to', +(keys[i].in?.duration ?? n.duration), n.duration, [0, Math.min(most, Math.max(2, q.seconds))], [0, most]));
       if (q.way === 'wipe') rows.push(num('angle', 'where the wipe goes, in degrees: 0 is to the right, 90 down', q.angle, n.angle, [-180, 180], [-180, 180]));
-      if (q.way === 'pattern') rows.push(el('p', { textContent: 'Goes along the picture on "pattern"' }));
+      if (q.way === 'pattern') rows.push(el('p', { textContent: 'Goes along the picture on "pattern": where it is light the new scene comes first' }));
+      if (q.way === 'iris') rows.push(el('p', { textContent: 'Opens from the middle' }));
+      if (q.way === 'dissolve') rows.push(el('p', { textContent: 'Grain by grain' }));
+      if (q.way === 'luma') rows.push(el('p', { textContent: 'Where the new scene is light it comes first' }));
     }
     cut.box.replaceChildren(...rows);
     const r = strip.getBoundingClientRect(), x = r.left + PADX + (cut.f / 60 - from) / seconds * (r.width - 2 * PADX);
@@ -519,7 +655,23 @@ export function createKeys(io) {
     cut.box.style.top = Math.max(6, r.top - cut.box.offsetHeight - 8) + 'px';
   }
   strip.addEventListener('pointerup', () => letGo(true)); strip.addEventListener('pointercancel', () => letGo(false));
-  strip.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cutting) { letGo(false); e.preventDefault(); e.stopPropagation(); } });
+  strip.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && cutting) { letGo(false); e.preventDefault(); e.stopPropagation(); return; }
+    if (montage && !cutting && rowKey(e)) { e.preventDefault(); e.stopPropagation(); }
+  });
+  // Layers: a chip for every montage of this level (click: the row shows that one), and + for a new layer on top.
+  function syncLayers() {
+    const box = $('t-layers');
+    if (!box) return;
+    const many = layers.length > 1;
+    box.replaceChildren(...(many ? layers.map((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mtool mlayer' + (m === montage || (m.id === montage?.id && montage.here) ? ' on' : ''); b.textContent = String(i + 1); b.tabIndex = -1;
+      b.title = `Layer ${i + 1}: ${m.t.node.name || 'Scenes'}${i ? ', over the layer below' : ', the lowest'}. Click to edit its clips`; b.onclick = () => { io.editor().select(m.id); findMontage(); paint(); }; return b; }) : []));
+    const add = $('t-layer');
+    add.hidden = !montage?.here || fixed();
+    add.disabled = layers.length >= 4;
+    add.title = layers.length >= 4 ? 'At most four layers' : 'A new layer over this film: a Scenes of its own on top, through a Blend. Its empty places are clear, so the layer below shows';
+  }
+  $('t-layer').onclick = () => { if (montage?.here && layers.length < 4) io.addLayer(montage); };
   $('t-mname').onclick = () => { const ed = io.editor(), { id, here } = montage; if (!here) ed.leave(0); ed.focus(here ? ed.level.prefix + id : id); };
   new ResizeObserver(paint).observe(strip);
 
@@ -702,9 +854,9 @@ export function createKeys(io) {
     const list = [...picked].filter(canBend), r = b.getBoundingClientRect();
     if (list.length) openCurve(list, r.left + r.width / 2, r.top);
   };
-  for (const b of $('t-which').children) b.onclick = () => { UI.tracksAll = b.dataset.which === 'all'; UI.tracks = true; io.keepUI(); draw(); };
+  for (const b of $('t-which').children) b.onclick = () => { UI.tracksAll = b.dataset.which === 'all'; if (!UI.motion) UI.tracks = true; io.keepUI(); draw(); };
   $('t-keys').onclick = () => { UI.tracks = UI.tracks === false; io.keepUI(); draw(); };
   new ResizeObserver(paint).observe(canvas);
 
-  return { value, stateNow, watch, write, finish, lend, stopped, track, awake, controls, headControl, fresh, also, keyUnder, keyNode, follow, draw, paint, keyable, cuts };
+  return { value, stateNow, watch, write, keyAt: put, finish, lend, stopped, track, awake, controls, headControl, fresh, also, keyUnder, keyNode, follow, draw, paint, keyable, cuts, dropOnRow, rowAt };
 }

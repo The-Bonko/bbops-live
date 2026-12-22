@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math, a adjust node · bbops live library</title>
+<meta name="description" content="Combines two fields. With nothing wired into b it uses the number. &quot;brighten&quot; is a × (1 + b), &quot;cut&quot; is a × (1 − b), &quot;mod&quot; is what is left of a after the…">
+<link rel="canonical" href="https://bbops.live/library/math.html">
+<link rel="alternate" type="text/markdown" href="math.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Math, a adjust node">
+<meta property="og:description" content="Combines two fields. With nothing wired into b it uses the number. &quot;brighten&quot; is a × (1 + b), &quot;cut&quot; is a × (1 − b), &quot;mod&quot; is what is left of a after the…">
+<meta property="og:url" content="https://bbops.live/library/math.html">
+<meta property="og:image" content="https://bbops.live/library/pics/math.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Adjust node</p>
+<h1>Math</h1>
+<p class="lead">Combines two fields. With nothing wired into b it uses the number. <code>brighten</code> is a × (1 + b), <code>cut</code> is a × (1 − b), <code>mod</code> is what is left of a after the whole times b: with b = 3 a count runs 0, 1, 2, 0, 1, 2. Wire into c and d as well and the same operation goes on with them, so three Adds in a row are one. It takes Points as well: then it works on one number of every point (<code>on</code>), and <code>to</code> says where the answer goes. And it takes a volume: then it works on one row of it at every place in space (<code>on</code>), and <code>to</code> says which row gets the answer.</p>
+<figure class="live" data-graph="graphs/math.json">
+  <img src="pics/math.webp" alt="Loops that turn, with light running through: a recipe with Math" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FLoops%20that%20turn%2C%20with%20light%20running%20through">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-loops-that-turn-with-light-running-through.html">Loops that turn, with light running through</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>a</b> <small>any</small><span>the first number or picture</span></li><li><i class="w w-any" title="any wire"></i><b>b</b> <small>any</small><span>the number below when nothing is wired in</span></li><li><i class="w w-any" title="any wire"></i><b>c</b> <small>any</small><span>a third one, combined in the same way (optional)</span></li><li><i class="w w-any" title="any wire"></i><b>d</b> <small>any</small><span>a fourth one (optional)</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-any" title="any wire"></i><b>out</b> <small>any</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-von"><td><code>von</code><br><small>on</small></td><td><code>distance</code></td><td><code>distance</code> <code>density</code> <code>heat</code> <code>colour</code> <code>age</code></td><td>A volume: which row of it the node works on, at every place in space. <code>distance</code>: how far a place is from the surface, in % of the canvas height, below 0 inside. <code>density</code>: how much there is, 1 inside (what a Noise gives as a volume). <code>heat</code>: how hot it is. <code>colour</code>: the colour of the shape. <code>age</code>: how many seconds ago a place filled up, in a volume that comes out of a block (Block End) or a Volume Trail</td></tr>
+<tr id="p-vto"><td><code>vto</code><br><small>to</small></td><td><code>same</code></td><td><code>same</code> <code>distance</code> <code>density</code> <code>heat</code> <code>colour</code> <code>age</code></td><td>A volume: the row that gets the answer. <code>same</code> puts it back where it came from; another row leaves the one that was read as it is. A Ramp on <code>distance</code> to <code>colour</code> paints rings around a shape, a Remap on <code>distance</code> to <code>density</code> turns a solid into smoke</td></tr>
+<tr id="p-on"><td><code>on</code></td><td><code>colour</code></td><td><code>a</code> <code>b</code> <code>c</code> <code>d</code> <code>name</code> <code>colour</code> <code>opacity</code> <code>size</code> <code>x</code> <code>y</code> <code>height</code> <code>speed</code> <code>turn</code> <code>age</code> <code>row</code> <code>random</code></td><td>Points: which number of every point it works on. <code>a</code> to <code>d</code> are the four numbers a point carries for itself, <code>name</code> is one of them by its name. <code>size</code>, <code>x</code>, <code>y</code> (from the left and the top), <code>height</code> (towards you) and <code>speed</code> are lengths, see <code>unit</code>. <code>turn</code> is 1 for a full circle, <code>age</code> runs from 0 to 1 over its life (in seconds when it lives for ever), <code>row</code> from 0 at the first point to 1 at the last, <code>random</code> is a chance per point</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>value</code></td><td></td><td>for <code>on: name</code>: the name of the number, as the node that writes it calls it (a Point Attribute, a Point Buttons, a Point Noise)</td></tr>
+<tr id="p-unit"><td><code>unit</code></td><td>100</td><td>0.1 to 4000</td><td>how many pixels count as 1 for <code>on</code> (for <code>speed</code>: pixels per second) <small>(only when {&quot;on&quot;:[&quot;size&quot;,&quot;x&quot;,&quot;y&quot;,&quot;height&quot;,&quot;speed&quot;]})</small></td></tr>
+<tr id="p-to"><td><code>to</code></td><td><code>same</code></td><td><code>same</code> <code>a</code> <code>b</code> <code>c</code> <code>d</code> <code>name</code> <code>colour</code> <code>opacity</code> <code>size</code> <code>turn</code> <code>push x</code> <code>push y</code> <code>push height</code> <code>speed</code></td><td>Points: where the answer goes. <code>same</code> puts it back where it came from. <code>colour</code> gives the point that colour, <code>size</code> and <code>opacity</code> make it that many times as large or as opaque, <code>turn</code> turns it (1 is a full circle), <code>push x</code>, <code>push y</code> and <code>push height</code> move it, <code>speed</code> sets how fast it goes (only inside a block, and it keeps its direction). <code>a</code> to <code>d</code> and <code>name</code> keep it as a number for the nodes after this one; inside a block <code>b</code> counts the lives of a point</td></tr>
+<tr id="p-toname"><td><code>toname</code></td><td><code>value</code></td><td></td><td>for <code>to: name</code>: the name the number gets; a Point Style or another Adjust node reads it by that name</td></tr>
+<tr id="p-tounit"><td><code>tounit</code></td><td>100</td><td>-4000 to 4000</td><td>how many pixels 1 becomes for <code>to</code> (for <code>speed</code>: pixels per second) <small>(only when {&quot;to&quot;:[&quot;push x&quot;,&quot;push y&quot;,&quot;push height&quot;,&quot;speed&quot;]})</small></td></tr>
+<tr id="p-op"><td><code>op</code></td><td><code>multiply</code></td><td><code>add</code> <code>subtract</code> <code>multiply</code> <code>divide</code> <code>min</code> <code>max</code> <code>difference</code> <code>power</code> <code>brighten</code> <code>cut</code> <code>mod</code> <code>expression</code></td><td><code>expression</code> mixes the inputs the way you write it, for example (a + c) * d</td></tr>
+<tr id="p-expr"><td><code>expr</code></td><td><code>a + b * c</code></td><td></td><td>the inputs a to d, t (seconds), pi, tau, numbers, + - * / %, brackets, and min, max, abs, sin, cos, floor, ceil, round, fract, sign, sqrt, pow, step, clamp, mix, mod, smoothstep, random, noise</td></tr>
+<tr id="p-value"><td><code>value</code></td><td>1</td><td>-5 to 5</td><td>b, when nothing is wired into b</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="add">add</h3><p><code>expression</code> mixes the inputs the way you write it, for example (a + c) * d</p><p class="small"><code>op</code> <code>add</code> · also found as add, plus, sum</p>
+<h3 id="subtract">subtract</h3><p><code>expression</code> mixes the inputs the way you write it, for example (a + c) * d</p><p class="small"><code>op</code> <code>subtract</code> · also found as subtract, minus</p>
+<h3 id="multiply">multiply</h3><p><code>expression</code> mixes the inputs the way you write it, for example (a + c) * d</p><p class="small"><code>op</code> <code>multiply</code> · also found as multiply, times</p>
+<h3 id="divide">divide</h3><p><code>expression</code> mixes the inputs the way you write it, for example (a + c) * d</p><p class="small"><code>op</code> <code>divide</code> · also found as divide</p>
+<h3 id="min">min</h3><p><code>expression</code> mixes the inputs the way you write it, for example (a + c) * d</p><p class="small"><code>op</code> <code>min</code> · also found as min</p>
+<h3 id="max">max</h3><p><code>expression</code> mixes the inputs the way you write it, for example (a + c) * d</p><p class="small"><code>op</code> <code>max</code> · also found as max</p>
+<h3 id="difference">difference</h3><p><code>expression</code> mixes the inputs the way you write it, for example (a + c) * d</p><p class="small"><code>op</code> <code>difference</code> · also found as difference</p>
+<h3 id="power">power</h3><p><code>expression</code> mixes the inputs the way you write it, for example (a + c) * d</p><p class="small"><code>op</code> <code>power</code> · also found as power, gamma</p>
+<h3 id="mod">mod</h3><p><code>expression</code> mixes the inputs the way you write it, for example (a + c) * d</p><p class="small"><code>op</code> <code>mod</code> · also found as mod, modulo, remainder, wrap around</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Moves to the music"><a href="recipe-moves-to-the-music.html" title="Moves to the music"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></i><img src="pics/recipe-moves-to-the-music.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Moves to the music</b><small>The bass the microphone hears makes the Shape grow.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Recursive grid"><a href="recipe-recursive-grid.html" title="Recursive grid"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-recursive-grid.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Recursive grid</b><small>A Tile Pattern that is cut in two again and again, more often where a slow Noise is…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Loops that turn, with light running through"><a href="recipe-loops-that-turn-with-light-running-through.html" title="Loops that turn, with light running through"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M12 4v16M17 4v16" stroke-width="2.6"/></svg></i><img src="pics/recipe-loops-that-turn-with-light-running-through.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Loops that turn, with light running through</b><small>Every tile of the Truchet turns a quarter at its own moment.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Woven cloth"><a href="recipe-woven-cloth.html" title="Woven cloth"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M12 4v16M17 4v16" stroke-width="2.6"/></svg></i><img src="pics/recipe-woven-cloth.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Woven cloth</b><small>Every strand has a number of its own for its colour, and &quot;height&quot; makes it round and…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Worn edges"><a href="recipe-worn-edges.html" title="Worn edges"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg></i><img src="pics/recipe-worn-edges.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Worn edges</b><small>A Noise eats away at the &quot;distance&quot; of the tiles.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Stains and dust"><a href="recipe-stains-and-dust.html" title="Stains and dust"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-stains-and-dust.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Stains and dust</b><small>A large Noise gives the stains and a fine one the specks.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Scratches"><a href="recipe-scratches.html" title="Scratches"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-scratches.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Scratches</b><small>Two Line Patterns of thin waves.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/water"><a href="example-water.html" title="Water: waves that meet and run through each other"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-water.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Water</b><small>Waves that meet and run through each other</small></a></li><li class="tile" style="--c:#08090B" data-id="example/smoke"><a href="example-smoke.html" title="Smoke: light smoke that rises around two lime shapes, on deep green"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-smoke.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Smoke</b><small>Light smoke that rises around two lime shapes, on deep green</small></a></li><li class="tile" style="--c:#08090B" data-id="example/feedback"><a href="example-feedback.html" title="Feedback in a block: a square that repeats itself into a tunnel"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-feedback.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Feedback</b><small>A square that repeats itself into a tunnel</small></a></li><li class="tile" style="--c:#08090B" data-id="example/crowd"><a href="example-crowd.html" title="Points with memory: a crowd that makes room"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-crowd.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Crowd</b><small>A crowd that makes room</small></a></li><li class="tile" style="--c:#08090B" data-id="example/lamp"><a href="example-lamp.html" title="Light: cut shapes under a lamp that follows the pointer"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-lamp.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Lamp</b><small>Cut shapes under a lamp that follows the pointer</small></a></li></ul>
+
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1696">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="math.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

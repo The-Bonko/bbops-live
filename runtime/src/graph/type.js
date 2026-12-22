@@ -27,7 +27,7 @@ import { bake, stepsBetween } from './typeaxes.js';
 export const TYPE_ROWS = 4; // rows of 256 points that can be read back
 // From here on the letters are only drawn (measured in the trial of step 0; the number for a phone is a guess).
 const MOST = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 300 : 1000;
-const PAD = 4;    // clear texels around a letter, so none shows a part of its neighbour
+const ROOM = 4e6;  // texels a sheet may take for letters that are finer than the Text
 const RING = 4;   // pictures on their way
 const REST = 30;  // pictures without a change before the letters count as at rest
 
@@ -43,7 +43,7 @@ const canvasFont = (ctx, cs, weight = cs.fontWeight, stretch = stretchWord(cs.fo
 // The sheet of a Text and the rows that say where each letter is in it. list, size: what design.letters() measured.
 // k: texels per CSS pixel it would like to have, most: the largest a side may be.
 // Drawn by the processor (willReadFrequently): the graphics card gives letters other edges from one load of the page to the next.
-function drawSheet(canvas, el, list, size, k, most) {
+function drawSheet(canvas, el, list, size, k, most, least) {
   const cs = getComputedStyle(el), ctx = canvas.getContext('2d', { willReadFrequently: true });
   const asc = canvasFont(ctx, cs), glyphs = new Map();
   for (const { text } of list) if (!glyphs.has(text)) {
@@ -51,9 +51,13 @@ function drawSheet(canvas, el, list, size, k, most) {
     glyphs.set(text, { left: -m.actualBoundingBoxLeft, top: -m.actualBoundingBoxAscent, w: Math.max(0, m.actualBoundingBoxRight + m.actualBoundingBoxLeft), h: Math.max(0, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) });
   }
   const order = [...glyphs.values()].sort((a, b) => b.h - a.h);
-  let w = 1, h = 1;
+  // Letters may be drawn far larger than the Text itself is ("least": the texels their size has at least), but not when there are very many, and not so fine that small letters get rough.
+  const px = parseFloat(cs.fontSize) || 16, many = order.reduce((s, g) => s + g.w * g.h, 0);
+  k = Math.max(k, Math.min(least / px, k * 3, Math.sqrt(ROOM / Math.max(many, 1))));
+  let w = 1, h = 1, PAD = 4;
   // On shelves, the tall ones first; coarser when they do not fit.
   const pack = () => {
+    PAD = Math.max(4, Math.ceil(k * 0.7)); // clear texels around a letter, so none shows a part of its neighbour: more for large ones, which were measured small
     const area = order.reduce((s, g) => s + (g.w * k + PAD * 2 + 1) * (g.h * k + PAD * 2 + 1), 0);
     const wide = Math.max(256, Math.ceil(Math.sqrt(area) * 1.1), ...order.map((g) => Math.ceil(g.w * k) + PAD * 2 + 1));
     let x = 0, y = 0, shelf = 0; w = 1;
@@ -100,7 +104,8 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   layer.className = 'bbops-live-type';
   layer.setAttribute('aria-hidden', 'true');
   Object.assign(layer.style, { position: pane.position(), inset: '0', overflow: 'hidden', pointerEvents: 'none', userSelect: 'none', zIndex: '0' });
-  pane.host().append(layer);
+  pane.lay(layer); pane.host().append(layer);
+  const fine = new Set(list.filter((t) => t.fine).map((t) => t.text)); // Texts whose letters become larger than they are ("grid" of a Render Type)
   const nodes = list.filter((t) => t.html).map((t) => {
     const el = document.createElement('div');
     el.dataset.liveType = t.id; el.style.display = 'none';
@@ -186,7 +191,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     for (const s of slots) if (s.state === 'ready' && (!next || s.order > next.order)) next = s;
     if (!next) return;
     for (const s of slots) if ((s.state === 'ready' && s !== next) || s.state === 'shown') s.state = 'free';
-    backend.show(next.i); fit(...next.page);
+    backend.show(next.i); fit(...next.page); pane.lay(layer);
     next.state = 'shown'; shown = next;
     for (const t of nodes) { const got = next.got.get(t); if (got) set(t, got); else hide(t); }
     if (waits) { waits = false; missed(); }
@@ -201,7 +206,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       if (!item.typed) return;
       const own = list.length;
       list = besides(item.el, list, extra);
-      const s = drawSheet(sheet, item.el, list, size, 2 * sharp, most);
+      const s = drawSheet(sheet, item.el, list, size, (fine.has(item.id) ? 6 : 2) * sharp, most, (fine.has(item.id) ? 192 : 128) * sharp);
       backend.uploadSheet('type_' + item.id, sheet, s.w, s.h);
       backend.writeRows('glyphs_' + item.id, s.rows, s.data);
       const cs = getComputedStyle(item.el), css = {};
@@ -223,7 +228,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     // That picture went to the GPU: ask for its numbers. byHand: the caller waits for them (settle).
     sent(s, inView, byHand) {
       const mine = age, on = nodes.filter((t) => showing(t, inView));
-      s.state = 'busy'; s.order = ++order; s.got = new Map(); s.page = [pane.w, pane.h];
+      s.state = 'busy'; s.order = ++order; s.got = new Map(); s.page = [pane.cssW, pane.cssH];
       const all = Promise.all(on.map(async (t) => {
         const n = many(t), layout = layouts.get(t.text), { data } = await backend.readLater(t.grid, Math.ceil(n / POINTS_W) * 2);
         s.got.set(t, { data, n, layout });

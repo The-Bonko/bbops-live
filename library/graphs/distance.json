@@ -1,0 +1,1 @@
+{"title":"Distance","open":"distance","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"distance","params":{}},"out":{"type":"output"},"so":{"type":"shape","params":{"y":68,"width":36,"height":36}}},"wires":[{"from":["so","out"],"to":["n","seed"]},{"from":["n","distance"],"to":["out","source"]}]}}

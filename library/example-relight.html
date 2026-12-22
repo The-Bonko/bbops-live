@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Depth: a new lamp in the picture of your camera · bbops live library</title>
+<meta name="description" content="Live Depth: a new lamp in the picture of your camera: an example made in bbops live, with Camera In, Live Depth, Depth to Normal, Light.">
+<link rel="canonical" href="https://bbops.live/library/example-relight.html">
+<link rel="alternate" type="text/markdown" href="example-relight.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Live Depth: a new lamp in the picture of your camera">
+<meta property="og:description" content="Live Depth: a new lamp in the picture of your camera: an example made in bbops live, with Camera In, Live Depth, Depth to Normal, Light.">
+<meta property="og:url" content="https://bbops.live/library/example-relight.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-film-and-camera.html">Film and camera</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Live Depth: a new lamp in the picture of your camera</h1>
+<p class="lead">A new lamp in the picture of your camera. A demo of 5 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-relight.json">
+  <img src="pics/example-relight.webp" alt="Live Depth: a new lamp in the picture of your camera" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Frelight">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Camera In</b> Allow the camera: the lamp lights you, as if you were in the room with it.</li><li><b>Light</b> Move the lamp with x and y, or change its colour.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -21 1266 601" style="width:max(100%, 785px)" role="img" aria-label="The graph: 6 nodes"><g class="wires"><path data-a="n1" data-b="n2" d="M212 100C256 100 256 100 300 100" stroke="#F08AD2"/><path data-a="n2" data-b="n3" d="M472 100C516 100 516 260 560 260" stroke="#B8BEC9"/><path data-a="n2" data-b="n4" d="M472 100C646 100 646 100 820 100" stroke="#F08AD2"/><path data-a="n3" data-b="n4" d="M732 260C776 260 776 100 820 100" stroke="#F08AD2"/><path data-a="n3" data-b="n4" d="M732 260C776 260 776 100 820 100" stroke="#B8BEC9"/><path data-a="l1" data-b="n4" d="M732 540C776 540 776 100 820 100" stroke="#FFB347"/><path data-a="n4" data-b="n5" d="M992 100C1036 100 1036 100 1080 100" stroke="#F08AD2"/></g><a href="camerain.html"><g class="gn" data-id="n1" transform="translate(40 80)"><title>Camera In: What the camera of this computer or phone sees, live.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Camera In</text></g></a><a href="livedepth.html"><g class="gn" data-id="n2" transform="translate(300 80)"><title>Live Depth: Sees depth in a flat picture: an Image, a Film In, a Camera In or anything else.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Live Depth</text></g></a><a href="depthtonormal.html"><g class="gn" data-id="n3" transform="translate(560 240)"><title>Depth to Normal: Works out where a surface faces from how far away it is, so a Shade can light it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Depth to Normal</text></g></a><a href="lightsrc.html"><g class="gn" data-id="l1" transform="translate(560 520)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="shade.html"><g class="gn" data-id="n4" transform="translate(820 80)"><title>Shade: Lights what has depth.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Shade</text></g></a><g class="gn" data-id="n5" transform="translate(1080 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Allow the camera: the lamp</text><text x="10" y="39">lights you, as if you were in</text><text x="10" y="56">the room with it.</text></g><g class="note" transform="translate(546 456)"><path class="stem" d="M28 50 L28 64"/><rect width="200" height="50" rx="3"/><text x="10" y="22">Move the lamp with x and y, or</text><text x="10" y="39">change its colour.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="camerain.html">Camera In</a><span>What the camera of this computer or phone sees, live.</span></li><li><a href="livedepth.html">Live Depth</a><span>Sees depth in a flat picture: an Image, a Film In, a Camera In or anything else.</span></li><li><a href="depthtonormal.html">Depth to Normal</a><span>Works out where a surface faces from how far away it is, so a Shade can light it.</span></li><li><a href="lightsrc.html">Light</a><span>A lamp.</span></li><li><a href="shade.html">Shade</a><span>Lights what has depth.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-relight.json">graphs/example-relight.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-relight.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

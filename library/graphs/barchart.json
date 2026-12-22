@@ -1,0 +1,1 @@
+{"title":"Bar Chart","open":"barchart","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"barchart","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

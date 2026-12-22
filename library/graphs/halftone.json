@@ -1,0 +1,1 @@
+{"title":"A newspaper print","open":"recipe/A newspaper print","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"i":{"type":"image","params":{}},"h":{"type":"halftone","params":{"size":10,"mode":"cmyk"}},"o":{"type":"output","params":{}}},"wires":[{"from":["i","out"],"to":["h","source"]},{"from":["h","out"],"to":["o","source"]}]}}

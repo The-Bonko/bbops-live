@@ -1,0 +1,44 @@
+# Light
+
+## Recipes (small graphs to begin from)
+- "Text that glows": The letters are lime on a deep blue (Mix, by the shape of the text), and only what is brighter than "threshold" of the Glow shines out: the letters, …
+- "Something that follows the mouse": The place of the Pointer is the place of the Shape, and a Glow lies around it.
+- "Moves to the music": The bass the microphone hears makes the Shape grow.
+- "Outlines": Only the edges of a shape or a text, with a little glow.
+- "Paint with the mouse": A Brush with nothing wired in follows the mouse or a finger.
+- "Ice that grows over a logo": Growth starts in the letters and goes out from there.
+- "A button that reacts": The Button knows when the Pointer is on the Shape; the Follow turns that into a glide, and the glow comes up.
+- "A key that lights it up": As long as the space bar is down the glow comes up.
+
+## Nodes (inputs -> outputs)
+- light: As Light (source, mask -> out color). Draws the input as light: every channel saturates softly by itself and adds to a dark page.
+- heighttonormal: Height to Normal (height -> out color). Turns a height into a normal: which way every place of a relief faces.
+- lightsrc: Light (lights, pos, gobo -> light light). A lamp.
+- lightcast: Light Cast (source, height, normal, light, gloss, mask -> out color, light color, shadow mono). Lights a flat picture as if it had relief: "height" says how high every place stands (white is high), and the node works out the slopes, the shadows …
+- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono). Lights what has depth.
+- panorama: Panorama (source, camera -> out color). Shows a panorama through a Camera: the surroundings as a backdrop.
+- studiolight: Studio Light (nothing -> out color). A light studio as a panorama, made without a picture: a soft box, two strips, a ring of light or a sky with a low sun.
+- surface: Surface (surface, source, depth, normal, thickness, roughMap, clearMap, reliefMap -> surface surface). Gives a surface a look of its own, for a Shade that lights several surfaces together.
+- map: Map (source, surface, camera -> out as its input). Lays a texture on a surface, so it stays in place when the camera moves.
+- surfacemasks: Surface Masks (surface -> edges mono, cavities mono, above mono). Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.
+- lightspread: Light Spread (source, emission, occluder, mask -> out color, light color). What glows is the light: everything on "emission" shines over the picture, fades with distance and is held back by what stands on "occluder", which …
+- glow: Glow (source, mask -> out color). The glow around bright parts, as a lamp or a screen has it: everything brighter than "threshold" shines out over "radius".
+- fog: Fog (source, depth, world, camera, light -> out color, air color). Air you can see, between the camera and what stands in the picture.
+- surfacefilter: Surface Filter (volume, source -> out volume). Blurs, grows or shrinks a mask over the surface of a shape, in space: it follows the shape round its edges and never bleeds through a thin wall.
+- surfaceflow: Surface Flow (volume, source -> out volume). What "from" makes wet runs down over the surface of a shape, in streaks, and dries: rust streaks under edges, rain down a statue, paint that drips.
+- volumerender: Volume Render (volume, behind, depth, world, camera, light -> out color, smoke color, depth mono). Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.
+- litpoints: Lit Points (points, camera, surface, surface2, surface3, around -> out color, depth mono). Lights points as real grains: every point is a little ball with a lit side, that covers what is behind it and throws a shadow on the others.
+
+## Examples (larger; the nodes in them)
+- "Light: cut shapes under a lamp that follows the pointer": shape, math, blur, rampgen, pointer, lightsrc, lightcast
+- "Rays: a gold ring in a photo studio": shape3d, volumecombine, volumesurface, cameraview, lightsrc, studiolight, shade
+- "Displace: a ball becomes a rock, in three steps": shape3d, volumedisplace, volumecombine, cameraview, volumesurface, noise, map, surface, lightsrc
+- "Mesh In: a model of your own in the light": meshin, shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade
+- "Masks: worn paint and dust on a gear": shape, extrude, cameraview, volumesurface, noise, surfacemasks, map, cache, math
+- "Glass: a glass b in front of an ink b, on lime": text, extrude, shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade
+- "Caustics: the light that one glass ring bends together, on orange": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade
+- "Fog: beams of light between letters": text, extrude, cameraview, volumesurface, lightsrc, shade, fog
+- "Face Tracker: lines of light on your face, brighter when you open your mouth": camerain, facetracker, renderlines, glow, blend
+- "Sand, gold and glass on music": audioin, pointer, sandplate, studiolight, time, shape3d, volumesurface, surface, pattern3d
+- "A word in the air as a hologram": text, pointer, holo, glow
+- "Paths of light: a closed room, lit by one slot of sun": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade

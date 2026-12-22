@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goop: balls that melt into each other · bbops live library</title>
+<meta name="description" content="Goop: balls that melt into each other: an example made in bbops live, with Point Pattern, Point Style, Point Noise, Points to Volume.">
+<link rel="canonical" href="https://bbops.live/library/example-goop.html">
+<link rel="alternate" type="text/markdown" href="example-goop.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Goop: balls that melt into each other">
+<meta property="og:description" content="Goop: balls that melt into each other: an example made in bbops live, with Point Pattern, Point Style, Point Noise, Points to Volume.">
+<meta property="og:url" content="https://bbops.live/library/example-goop.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-goop.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-particles.html">Particles</a></p>
+<h1>Goop: balls that melt into each other</h1>
+<p class="lead">Balls that melt into each other. A demo of 11 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-goop.json">
+  <img src="pics/example-goop.webp" alt="Goop: balls that melt into each other" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fgoop">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Point Pattern</b> Count is the number of balls; raise it and they crowd into one mass.</li><li><b>Points to Volume</b> Smooth is how far two balls reach for each other before they melt.</li><li><b>Shade</b> The material: gloss and rough. Set metal to 1 for chrome.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -21 2306 541" style="width:max(100%, 1430px)" role="img" aria-label="The graph: 12 nodes"><g class="wires"><path data-a="p1" data-b="s1" d="M212 100C256 100 256 100 300 100" stroke="#F0D24F"/><path data-a="s1" data-b="n1" d="M472 100C516 100 516 100 560 100" stroke="#F0D24F"/><path data-a="n1" data-b="g1" d="M732 100C776 100 776 100 820 100" stroke="#F0D24F"/><path data-a="g1" data-b="v1" d="M992 100C1036 100 1036 100 1080 100" stroke="#5FE0D0"/><path data-a="f1" data-b="v1" d="M992 440C1036 440 1036 100 1080 100" stroke="#5FE0D0"/><path data-a="v1" data-b="n3" d="M1252 100C1296 100 1296 100 1340 100" stroke="#5FE0D0"/><path data-a="c1" data-b="n3" d="M1252 440C1296 440 1296 100 1340 100" stroke="#B9A3FF"/><path data-a="n3" data-b="n5" d="M1512 100C1556 100 1556 100 1600 100" stroke="#E8C9A0"/><path data-a="v1" data-b="n5" d="M1252 100C1426 100 1426 100 1600 100" stroke="#5FE0D0"/><path data-a="l1" data-b="n5" d="M1512 480C1556 480 1556 100 1600 100" stroke="#FFB347"/><path data-a="n5" data-b="k1" d="M1772 100C1816 100 1816 100 1860 100" stroke="#F08AD2"/><path data-a="n3" data-b="k1" d="M1512 100C1686 100 1686 100 1860 100" stroke="#B8BEC9"/><path data-a="k1" data-b="n6" d="M2032 100C2076 100 2076 100 2120 100" stroke="#9a929c"/></g><a href="pattern.html"><g class="gn" data-id="p1" transform="translate(40 80)"><title>Point Pattern: Makes points in a pattern.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Pattern</text></g></a><a href="pointstyle.html"><g class="gn" data-id="s1" transform="translate(300 80)"><title>Point Style: Reads one number of every point and makes a look of it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Style</text></g></a><a href="pointnoise.html"><g class="gn" data-id="n1" transform="translate(560 80)"><title>Point Noise: A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Noise</text></g></a><a href="pointstovolume.html"><g class="gn" data-id="g1" transform="translate(820 80)"><title>Points to Volume: Makes a volume out of points, kept in a box of cells.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Points to Volume</text></g></a><a href="shape3d.html"><g class="gn" data-id="f1" transform="translate(820 420)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="volumecombine.html"><g class="gn" data-id="v1" transform="translate(1080 80)"><title>Volume Combine: Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Combine</text></g></a><a href="cameraview.html"><g class="gn" data-id="c1" transform="translate(1080 420)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="volumesurface.html"><g class="gn" data-id="n3" transform="translate(1340 80)"><title>Volume Surface: Shows the surface of a volume: one ray per cell walks to it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Surface</text></g></a><a href="lightsrc.html"><g class="gn" data-id="l1" transform="translate(1340 460)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="shade.html"><g class="gn" data-id="n5" transform="translate(1600 80)"><title>Shade: Lights what has depth.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Shade</text></g></a><a href="kernel.html"><g class="gn" data-id="k1" transform="translate(1860 80)"><title>Kernel: Your own lines of WGSL, like a wrangle.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Kernel</text></g></a><g class="gn" data-id="n6" transform="translate(2120 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Count is the number of balls;</text><text x="10" y="39">raise it and they crowd into</text><text x="10" y="56">one mass.</text></g><g class="note" transform="translate(806 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Smooth is how far two balls</text><text x="10" y="39">reach for each other before</text><text x="10" y="56">they melt.</text></g><g class="note" transform="translate(1586 16)"><path class="stem" d="M28 50 L28 64"/><rect width="200" height="50" rx="3"/><text x="10" y="22">The material: gloss and rough.</text><text x="10" y="39">Set metal to 1 for chrome.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="pattern.html">Point Pattern</a><span>Makes points in a pattern.</span></li><li><a href="pointstyle.html">Point Style</a><span>Reads one number of every point and makes a look of it.</span></li><li><a href="pointnoise.html">Point Noise</a><span>A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another depth read something else.</span></li><li><a href="pointstovolume.html">Points to Volume</a><span>Makes a volume out of points, kept in a box of cells.</span></li><li><a href="shape3d.html">Shape 3D</a><span>A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</span></li><li><a href="volumecombine.html">Volume Combine</a><span>Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the…</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="volumesurface.html">Volume Surface</a><span>Shows the surface of a volume: one ray per cell walks to it.</span></li><li><a href="lightsrc.html">Light</a><span>A lamp.</span></li><li><a href="shade.html">Shade</a><span>Lights what has depth.</span></li><li><a href="kernel.html">Kernel</a><span>Your own lines of WGSL, like a wrangle.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-goop.json">graphs/example-goop.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-goop.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

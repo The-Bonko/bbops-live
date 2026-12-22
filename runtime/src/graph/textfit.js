@@ -38,8 +38,13 @@ export function fontOf(src) {
   return font;
 }
 
+// The type of the house (brand kit 05) travels with the runtime: a Text whose font names Anybody gets that file when it
+// has none of its own, on every page (the studio, a player, a render), not only where a style sheet has it.
+export const HOUSE_FONT = new URL('../../../studio/fonts/Anybody-Variable.ttf', import.meta.url).href;
+// The file a Text reads its letters from: its own, or that of the house.
+export const fileOf = (p) => p.file || (/\banybody\b/i.test(p.font || '') ? HOUSE_FONT : '');
 // The families of a Text: its file first, then what "font" says.
-export const familyOf = (p) => { const f = fontOf(p.file); return f && !f.wrong ? `${f.family}, ${p.font}` : p.font; };
+export const familyOf = (p) => { const f = fontOf(fileOf(p)); return f && !f.wrong ? `${f.family}, ${p.font}` : p.font; };
 
 // ---------------------------------------------------------------- the size
 // el: the element of the text, styled but for its size. w, h: the canvas in CSS pixels, or the block of a Layout the

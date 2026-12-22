@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll turns it · bbops live library</title>
+<meta name="description" content="How far the page is scrolled, 0 to 1, becomes a turn. Any slider can take the place of &quot;turn&quot;.">
+<link rel="canonical" href="https://bbops.live/library/recipe-scroll-turns-it.html">
+<link rel="alternate" type="text/markdown" href="recipe-scroll-turns-it.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Scroll turns it">
+<meta property="og:description" content="How far the page is scrolled, 0 to 1, becomes a turn. Any slider can take the place of &quot;turn&quot;.">
+<meta property="og:url" content="https://bbops.live/library/recipe-scroll-turns-it.html">
+<meta property="og:image" content="https://bbops.live/library/pics/recipe-scroll-turns-it.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="recipe">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe · <a href="topic-motion.html">Motion</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Scroll turns it</h1>
+<p class="lead">How far the page is scrolled, 0 to 1, becomes a turn. Any slider can take the place of <code>turn</code>.</p>
+<figure class="live" data-graph="graphs/recipe-scroll-turns-it.json">
+  <img src="pics/recipe-scroll-turns-it.webp" alt="Scroll turns it" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FScroll%20turns%20it">Open in the studio</a>
+</figure>
+
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 8 938 113" style="width:max(100%, 582px)" role="img" aria-label="The graph: 4 nodes"><g class="wires"><path data-a="p" data-b="f" d="M212 60C252 60 242 48 282 48" stroke="#8FE08A"/><path data-a="f" data-b="s" d="M454 48C494 48 484 48 524 48" stroke="#9a929c"/><path data-a="s" data-b="o" d="M696 48C736 48 726 81 766 81" stroke="#B8BEC9"/></g><a href="scroll.html"><g class="gn" data-id="p" transform="translate(40 40)"><title>Scroll: &quot;page&quot; is how far a page that scrolls has been scrolled, 0 to 1.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Scroll</text></g></a><a href="follow.html"><g class="gn" data-id="f" transform="translate(282 28)"><title>Follow: A number that follows the number coming in, with a delay.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#72B8BF"/><text x="14" y="25">Follow</text></g></a><a href="shape.html"><g class="gn" data-id="s" transform="translate(524 28)"><title>Shape: A circle, box, ring, line, polygon, star, cross or gear on the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Shape</text></g></a><g class="gn" data-id="o" transform="translate(766 61)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="scroll.html">Scroll</a><span>&quot;page&quot; is how far a page that scrolls has been scrolled, 0 to 1.</span></li><li><a href="follow.html">Follow</a><span>A number that follows the number coming in, with a delay.</span></li><li><a href="shape.html">Shape</a><span>A circle, box, ring, line, polygon, star, cross or gear on the canvas.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/recipe-scroll-turns-it.json">graphs/recipe-scroll-turns-it.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="recipe-scroll-turns-it.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

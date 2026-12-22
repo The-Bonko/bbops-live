@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shape Cloner, a recipe node · bbops live library</title>
+<meta name="description" content="Puts one shape on many points and lets a wave run through them: every copy opens, turns and takes a colour in its own time.">
+<link rel="canonical" href="https://bbops.live/library/shapecloner.html">
+<link rel="alternate" type="text/markdown" href="shapecloner.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Shape Cloner, a recipe node">
+<meta property="og:description" content="Puts one shape on many points and lets a wave run through them: every copy opens, turns and takes a colour in its own time.">
+<meta property="og:url" content="https://bbops.live/library/shapecloner.html">
+<meta property="og:image" content="https://bbops.live/library/pics/shapecloner.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-patterns.html">Patterns</a>, <a href="topic-motion.html">Motion</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Shape Cloner</h1>
+<p class="lead">Puts one shape on many points and lets a wave run through them: every copy opens, turns and takes a colour in its own time. Wire a Falloff into <code>falloff</code> and the copies near it do the same, wherever you drag it or the mouse takes it; <code>wave: off</code> leaves only that. Wire a picture into <code>shape</code> for a shape of your own, with a Point Value inside it for what changes. A <code>click</code> or an Onset in <code>time</code> plays the wave from there. Inside are a Point Pattern, a Stagger, a Point Style, a Shape with a Point Value and a Render Points: press I to see them, and <code>Make editable</code> to change more.</p>
+<figure class="live" data-graph="graphs/shapecloner.json">
+  <img src="pics/shapecloner.webp" alt="What Shape Cloner makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=shapecloner">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the copies change whatever the wave does: a Falloff, a Noise, the <code>motion</code> of a camera. Read at the fixed place of each copy</span></li><li><i class="w w-color" title="color wire"></i><b>shape</b> <small>color</small><span>a shape of your own in the place of the one below: the square in the middle of this picture lies on every point. Put a Point Value in it and it differs per copy</span></li><li><i class="w w-value" title="value wire"></i><b>time</b> <small>value</small><span>the seconds the wave counts on: the clock when nothing is wired in, or the seconds since a click or a kick</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera to look through; without one you look straight from the front</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-form"><td><code>form</code><br><small>shape</small></td><td><code>star</code></td><td><code>star</code> <code>circle</code> <code>lamp</code> <code>ring</code> <code>box</code> <code>polygon</code> <code>cross</code></td><td>what stands on every point, and how it changes: a star opens, a box gets round, a ring thin, a lamp stays as it is; with something in <code>shape</code> that is it</td></tr>
+<tr id="p-pattern"><td><code>pattern</code></td><td><code>hex</code></td><td><code>grid</code> <code>hex</code> <code>rings</code> <code>disc</code> <code>line</code> <code>random</code></td><td>how the copies lie</td></tr>
+<tr id="p-count"><td><code>count</code></td><td>150</td><td>1 to 20000</td><td>about how many copies there are: a grid and rings are filled up to a whole number</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>1</td><td>0 to 10</td><td>how large they are: at 1 they just touch</td></tr>
+<tr id="p-tempo"><td><code>tempo</code></td><td>2</td><td>0.05 to 600</td><td>how many seconds the wave takes to go through all of them</td></tr>
+<tr id="p-overlap"><td><code>overlap</code></td><td>0.35</td><td>0 to 1</td><td>how many move at the same time: 0 is one after another, 1 all at once</td></tr>
+</tbody></table>
+<h3>Look</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-grow"><td><code>grow</code></td><td>0.6</td><td>0 to 6</td><td>how large a copy becomes when it changes: 1 stays the same, 0 is gone</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>90</td><td>-720 to 720</td><td>how many degrees it turns meanwhile</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(237,240,245)"></span></td><td></td><td>the colour at rest</td></tr>
+<tr id="p-accent"><td><code>accent</code></td><td><span class="swatch" style="background:rgb(221,255,117)"></span></td><td></td><td>the colour it changes to</td></tr>
+</tbody></table>
+<h3>Wave</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-wave"><td><code>wave</code></td><td><code>back and again</code></td><td><code>back and again</code> <code>again</code> <code>back</code> <code>stay</code> <code>off</code></td><td>what the wave does at its end: go back and start again, start again, go back once, or stay. <code>off</code>: there is no wave, only what comes in at <code>falloff</code></td></tr>
+<tr id="p-order"><td><code>order</code></td><td><code>from the middle</code></td><td><code>from the middle</code> <code>from a place</code> <code>in a direction</code> <code>one by one</code> <code>random</code></td><td>who goes first</td></tr>
+<tr id="p-direction"><td><code>direction</code></td><td>0</td><td>-180 to 180</td><td>for <code>in a direction</code>: which way it runs, in degrees: 0 from left to right, 90 from top to bottom</td></tr>
+<tr id="p-ease"><td><code>ease</code></td><td><code>smooth</code></td><td><code>linear</code> <code>smooth</code> <code>ease out</code> <code>overshoot</code> <code>bounce</code></td><td>how a copy changes: at one speed, softly, fast at first, past the end and back, or with a few bounces</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-width"><td><code>width</code></td><td>150</td><td>1 to 400</td><td>how wide the pattern is, in % of the canvas height</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>84</td><td>1 to 400</td><td>how high the pattern is, in % of the canvas height</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="bloom">Bloom</h3><p>rings of stars that open from the middle</p><p class="small"><code>form</code> <code>star</code> · <code>pattern</code> <code>rings</code> · <code>count</code> 127 · <code>width</code> 90 · <code>height</code> 90 · <code>tempo</code> 2.2 · <code>overlap</code> 0.4 · <code>order</code> <code>from the middle</code> · <code>turn</code> 90 · <code>grow</code> 1.15 · <code>ease</code> <code>overshoot</code> · also found as Bloom</p>
+<h3 id="wave">Wave</h3><p>a slanting wave over a field of boxes that get round</p><p class="small"><code>form</code> <code>box</code> · <code>pattern</code> <code>grid</code> · <code>count</code> 180 · <code>size</code> 0.95 · <code>tempo</code> 2.5 · <code>overlap</code> 0.3 · <code>order</code> <code>in a direction</code> · <code>direction</code> 25 · <code>turn</code> 90 · <code>grow</code> 0.45 · also found as Wave</p>
+<h3 id="scatter">Scatter</h3><p>thrown over the canvas, each in its own time</p><p class="small"><code>form</code> <code>cross</code> · <code>pattern</code> <code>random</code> · <code>count</code> 110 · <code>size</code> 0.7 · <code>tempo</code> 3 · <code>overlap</code> 0.25 · <code>order</code> <code>random</code> · <code>turn</code> 180 · <code>grow</code> 1.6 · <code>ease</code> <code>overshoot</code> · also found as Scatter</p>
+<h3 id="marquee">Marquee</h3><p>a row of lamps that light up one after another</p><p class="small"><code>form</code> <code>lamp</code> · <code>pattern</code> <code>line</code> · <code>count</code> 21 · <code>size</code> 0.6 · <code>tempo</code> 1.6 · <code>overlap</code> 0.15 · <code>order</code> <code>one by one</code> · <code>wave</code> <code>back and again</code> · <code>turn</code> 0 · <code>grow</code> 1.8 · also found as Marquee</p>
+<h3 id="only-the-falloff">Only the falloff</h3><p>still until something comes near: wire in a Falloff</p><p class="small"><code>form</code> <code>star</code> · <code>pattern</code> <code>hex</code> · <code>count</code> 150 · <code>wave</code> <code>off</code> · <code>turn</code> 180 · <code>grow</code> 0.3 · also found as Only the falloff</p>
+
+<h2>More for Patterns</h2><p class="near"><a href="checkerboard.html">Checkerboard</a> <a href="stripes.html">Line Pattern</a> <a href="tiles.html">Tile Pattern</a> <a href="cellular.html">Cellular Noise</a> <a href="cellstagger.html">Cell Stagger</a> <a href="cracks.html">Cracks</a> <a href="mirror.html">Mirror</a> <a href="polar.html">Polar</a> <a href="celltransform.html">Cell Transform</a> <a href="curveduplicate.html">Curve Duplicate</a> <a href="pattern.html">Point Pattern</a> <a href="pointvalue.html">Point Value</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="shapecloner.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

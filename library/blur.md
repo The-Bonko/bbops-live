@@ -1,0 +1,24 @@
+# blur: Blur
+Shelf: Filter
+
+Softens the input. It keeps its result in a grid of its own, so it asks the input once per cell however wide it is. For a very wide blur choose half or quarter: that is faster and smoother. "drive" changes the radius per place.
+
+## In
+- source (any): what to soften
+- drive (mono): how much of the radius, per place (see Drive)
+- mask (mono): where the node works: 1 is fully, 0 leaves the source as it was
+- every slider with a number, as "p:<name>"
+
+## Out
+- out (as its input)
+
+## Sliders (name = start value, range)
+- radius = 12 (0 to 300): how soft
+- drive = 1 (-2 to 2): how strongly "drive" steers the radius: 0 is off, 1 is radius times drive, negative turns it around
+- grid = "full" (one of auto | fine | full | half | quarter): the resolution it blurs at; "fine" is twice as sharp as the canvas grid, for a small blur over letters or thin lines (four times the work). "auto" is fine for a small blur over letters and full otherwise
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"grid":"auto"}
+
+## Used in
+- example "Light: cut shapes under a lamp that follows the pointer"
+- example "The music as a landscape of lines"

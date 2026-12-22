@@ -13,7 +13,8 @@
 // SPECTRUM_RING steps it can show, 64 bands four to a cell, which the runtime fills step by step (core/audio.js). So it
 // costs the same for a song of an hour as for a jingle, and a live sound can fill it in the same way.
 
-import { FPS, LOW, HIGH, BANDS } from '../core/audiotable.js';
+import { FPS, LOW, HIGH, BANDS, DRUMS } from '../core/audiotable.js';
+import { NOTES } from '../core/tones.js';
 
 export const AUDIO_W = 2048, AUDIO_ROWS = 8; // 65536 steps, four to a cell: 18 minutes of sound
 export const AUDIO_MOST = 64; // columns in one graph
@@ -27,7 +28,7 @@ const HOLDS = -1000000;
 export const BAND_LEVEL = { low: LOW, high: HIGH }; // the preset "Level": a Band over everything
 export const NEVER = '1000000.0'; // an age: it has not happened (yet)
 // What a block gives, for each output: which columns it has.
-export const COLUMNS = { audioin: ['level'], band: ['out'], onset: ['hit', 'count'], beat: ['phase', 'beat', 'bar', 'hit', 'tempo'], sections: ['index', 'age', 'progress', 'energy'] };
+export const COLUMNS = { audioin: ['level'], band: ['out'], onset: ['hit', 'count'], beat: ['phase', 'beat', 'bar', 'hit', 'tempo'], sections: ['index', 'age', 'progress', 'energy'], notes: [...NOTES, 'root', 'minor', 'age'] };
 export const SOUND_NODES = new Set([...Object.keys(COLUMNS), 'spectrum']);
 
 // The number of a step of the file in the column at row r: kernel text. a: the audio wire. none: before a file.
@@ -100,15 +101,16 @@ ${cell(c.column(c.id, 'level'), 'a', { gain: true })});`,
   },
   onset: {
     moves: true,
-    group: 'Input', title: 'Onset', also: ['Hit', 'Transient', 'Kick detect', 'Peak', 'Trigger', 'Attack', 'Tick'],
+    group: 'Input', title: 'Onset', also: ['Hit', 'Transient', 'Kick detect', 'Drum', 'Kick', 'Clap', 'Snare', 'Hi-hat', 'Peak', 'Trigger', 'Attack', 'Tick'],
     help: 'A tick when something starts: a drum hit, a note, a sudden rise. "hit" is the seconds since the last one, as the "click" of a Pointer, so an Envelope, a Keys on "time" or a Counter react to it at once; "count" is how many there were. ' +
       'Wire "audio" of an Audio In into it, or any number into "source": then it ticks where that number rises much faster than it usually does (the speed of the mouse, a Band). ' +
-      'With sound, "low" and "high" say which frequencies it listens to; the ticks are shown in the Audio view.',
+      'With sound, "drum" picks one drum out of the music: only the kicks, the claps and snares, or the hi-hats, so three Onsets on one Audio In move three things. On "any", "low" and "high" say which frequencies it listens to. The ticks are shown in the Audio view.',
     uses: ['a flash on every drum hit of a clip', 'a burst of particles when the mouse is flicked'],
     in: [SOUND_IN, { name: 'source', help: 'or a number: it ticks where it rises hard' }],
     types: { hit: 'value', count: 'value' },
     params: {
-      ...RANGE,
+      drum: { v: 'any', choice: ['any', ...DRUMS], help: 'with sound: which drum it ticks at. "clap" is a snare as well; "any" is everything that starts between "low" and "high"' },
+      low: { ...RANGE.low, show: { drum: ['any'] } }, high: { ...RANGE.high, show: { drum: ['any'] } },
       sensitivity: { v: 0.5, min: 0, max: 1, port: false, help: 'how small a rise still counts: 1 finds the softest hits' },
       gap: { v: 0.1, min: 0, max: 2, soft: [0, 0.5], port: false, help: 'seconds that at least lie between two ticks' },
     },
@@ -179,6 +181,37 @@ ${cell(c.column(c.id, 'level'), 'a', { gain: true })});`,
       least: { v: 8, min: 1, max: 60, soft: [2, 30], port: false, help: 'for "auto": seconds a part lasts at least' },
     },
     out: { index: read('index'), age: read('age'), progress: read('progress'), energy: read('energy') },
+  },
+  notes: {
+    moves: true,
+    group: 'Input', title: 'Notes', also: ['Chord', 'Key', 'Pitch', 'Tone', 'Harmony', 'Melody', 'Chroma', 'Piano', 'Root', 'Minor', 'Major'],
+    help: 'Which notes sound in the music, whatever their octave: "c", "cs" (C sharp) and so on to "b" are 0 to 1, the strongest of the moment is 1. "out" is all twelve as a picture, from C on the left to B on the right. ' +
+      '"root" is the note the chord stands on (0 is C, 11 is B), "minor" is 1 in a minor chord, and "age" is the seconds since the chord changed, as the "click" of a Pointer. Wire "audio" of an Audio In into it. ' +
+      'It hears tones that last, so drums do not count; it is at its best with chords, a piano or a pad, and it guesses in a dense mix.',
+    uses: ['a colour that changes with every chord', 'a row of twelve strings or keys that light up as they are played'],
+    in: [SOUND_IN],
+    types: { out: 'mono', ...Object.fromEntries([...NOTES, 'root', 'minor', 'age'].map((n) => [n, 'value'])) },
+    params: {
+      hold: { v: 0.25, min: 0, max: 2, soft: [0, 1], port: false, help: 'seconds a tone has to last to count: longer leaves out more of a melody and keeps the chords' },
+      release: { v: 0.4, min: 0, max: 4, soft: [0, 2], port: false, help: 'seconds it takes to fade once it has stopped' },
+    },
+    out: {
+      out: (c) => {
+        const a = c.audio('audio');
+        if (!a) return '  return vec4f(0.0);';
+        const rows = NOTES.map((n) => c.column(a.of, n));
+        return `  let a: vec4f = ${a.fn}(p);
+  if (a.y < 0.5) { return vec4f(0.0); }
+  let k: i32 = i32(a.x + 0.5);
+  let q: i32 = k / 4;
+  let m: i32 = k - q * 4;
+  let n: i32 = i32(clamp(p.x / U.grid.x * 12.0, 0.0, 11.0));
+  var row: i32 = ${rows[0]};
+${rows.slice(1).map((r, i) => `  if (n == ${i + 1}) { row = ${r}; }\n`).join('')}  let t: vec4f = audioRaw(vec2i(q % ${AUDIO_W}, row * ${AUDIO_ROWS} + q / ${AUDIO_W}));
+  return vec4f(select(select(t.w, t.z, m == 2), select(t.y, t.x, m == 0), m < 2));`;
+      },
+      ...Object.fromEntries([...NOTES, 'root', 'minor'].map((n) => [n, read(n)])), age: read('age', { none: NEVER }),
+    },
   },
   spectrum: {
     moves: true,

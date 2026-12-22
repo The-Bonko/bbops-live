@@ -2,7 +2,7 @@
 //
 // A field is a picture in the canvas: it is asked at a place of the canvas, p. Map asks it at another place, one that
 // is worked out from where the surface is in the world and which way it faces there. So the pattern stays where it is
-// when the camera moves. It is for what a material reads per place: "roughMap", "clearMap" and the colours.
+// when the camera moves. It is for what a material reads per place: "roughMap", "clearMap", "reliefMap" and the colours.
 //
 // The world is that of the agreement on the camera (CONCEPT.md): x to the right, y down, z towards the viewer, with
 // (0, 0, 0) in the middle of the canvas. With "size" 1 a texture seen from the front lies as it does in the canvas.
@@ -46,7 +46,7 @@ export const mapNode = {
   version: 2, // 1: x and y counted from the middle, both in % of the height (oldMap in types.js brings it along)
   group: 'Light', title: 'Map', also: ['Triplanar', 'Texture', 'Texture mapping', 'Mapping', 'Projection', 'Project', 'UV', 'Wrap', 'Material', 'Skin', 'Sticker'], mask: false,
   help: 'Lays a texture on a surface, so it stays in place when the camera moves. Wire a texture into "source" (a Noise, Tiles, an Image), and the "surface" of a Volume Surface, a Render Points or a Fluid Surface into "surface". ' +
-    'What comes out goes into "roughMap" or "clearMap" of a Shade or a Surface, or with a Ramp behind it into "source" of a Surface for its colours. Without a Map a texture sticks to the screen. ' +
+    'What comes out goes into "roughMap", "clearMap" or "reliefMap" of a Shade or a Surface, or with a Ramp behind it into "source" of a Surface for its colours. Without a Map a texture sticks to the screen. ' +
     'It moves and turns with a Shape 3D or an Extrude, also inside a Volume Combine; on points or a fluid it lies in the world. ' +
     'A Noise, Tiles or Checkerboard goes on for ever. A picture that is kept (an Image, a Blur, a Cache) ends at the edge of the canvas: make "size" large enough for the shape to fit in it.',
   in: [{ name: 'source', help: 'the texture, as it looks in the canvas' },

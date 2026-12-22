@@ -1,0 +1,1 @@
+{"title":"Notes","open":"notes","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"notes","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

@@ -1,0 +1,1 @@
+{"title":"Channel Join","open":"join","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"join","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

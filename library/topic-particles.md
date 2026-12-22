@@ -1,0 +1,79 @@
+# Particles
+
+## Recipes (small graphs to begin from)
+- "Text made of dust": Points lie on the letters, and a noise makes them restless.
+- "A picture in dots": Ink dots lie where the photo is light, and the Contrast leaves its grey ground out.
+- "A flock of points": Points on a ball in space, carried along by a stream.
+- "A floor that falls where you click": Every tile is a point in a Points block.
+- "Sand on a plate": Choose a sound file in the Audio In: every chord draws its own figure in the sand and every kick throws it up.
+- "Lines that flow": Out of every point of a ball a line goes along with a noise in space, and a Shade lights them as threads.
+- "A landscape of points": A grid of points that a noise lifts, drawn as one closed surface in the light.
+- "Shapes that open one after another": One Shape on every point.
+- "Shapes that answer the mouse": A Falloff on the pointer drives a Point Style: the copies near it get small and turn.
+- "Trails of light": Every point of a Points block draws the way it has come.
+- "Beads in the light": Every point is a ball in the light, with a shadow.
+- "A picture that breaks into pieces": Shards of a Cellular Noise blow away one after another and fly back.
+- "Glass that breaks and falls": A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.
+- "A drop of liquid": A ball of points becomes one calm drop with a skin of liquid.
+- "Letters pushed by the mouse": Every letter is a point, and the Effector moves it away from the Pointer.
+- "A grid that makes way for the mouse": A field of points that opens where the Pointer is, and closes again behind it.
+- "A wall of words": Rows of words, each word a point, so each can get its own size and glow: here by chance.
+
+## Nodes (inputs -> outputs)
+- falloff: Falloff (distance, pos, with, mask -> out mono, distance mono, direction vector). Says where something counts: 1 inside a shape, fading to 0 over "reach".
+- pattern: Point Pattern (nothing -> out points). Makes points in a pattern.
+- edgepoints: Points on Edge (source -> out points). Puts points on the edge of a picture: where it crosses "level" (the outline of a Shape, of letters, a contour line of a Noise).
+- scatter: Scatter (mask -> out points). Spreads points at random where the mask is: many where it is 1, none where it is 0.
+- effector: Point Effector (points, move, lift, size, colour, mask -> out points). Changes points with pictures: each point reads the inputs at its own place.
+- pointstyle: Point Style (points, drive -> out points). Reads one number of every point and makes a look of it.
+- pointvalue: Point Value (nothing -> out value). Gives a number of the point a picture is drawn at, so every copy can be another shape.
+- pointnoise: Point Noise (points -> out points). A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another depth read something else.
+- pointsbegin: Points Begin (source, mask, colour -> out points). The start of a block for points: points that remember where they are.
+- pointsend: Points End (points -> out points). The end of a block for points.
+- pointforce: Point Force (points, force, mask -> out points). Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), …
+- pointflow: Point Flow (points, flow, mask -> out points). Lets points go along with a flow, between Points Begin and Points End: each point reads the direction at its own place and takes over that speed, …
+- pointcollide: Point Collide (points, distance, mask, volume -> out points). Keeps points out of a shape, or inside it, between Points Begin and Points End.
+- pointtarget: Point Target (points, target, mask -> out points). Brings every point to a place of its own, between Points Begin and Points End.
+- pointkill: Point Kill (points, mask -> out points). Ends the life of points, between Points Begin and Points End.
+- renderpoints: Render Points (points, stamp, camera -> out color, surface surface, depth mono, normal color, thickness mono, motion vector, id mono). Draws points as a picture: every point a dot of its own size and colour.
+- surfacewalk: Surface Walk (points, volume -> out points). Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run down, paint that creeps.
+- cellpoints: Cells to Points (cells, colour, mask -> out points). Gives every cell of a pattern a point in its middle, as large as the cell.
+- rendercells: Render Cells (points, cells, source, back -> out color). Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its cell, wherever it goes, with its …
+- strands: Strands (points, direction, volume, mask -> out points). Grows a strand out of every point: a row of points that starts along the way the point faces and bends with a noise in space, a direction you wire …
+- holdtogether: Hold Together (points, shape, volume, mask, links -> out points, hangs value). Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair …
+- pointgrab: Point Grab (points, pos, press, camera -> out points). Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.
+- pointrelax: Point Relax (points, distance, volume -> out points). Keeps points apart: every point moves away from the points that are closer to it than "distance".
+- circlepack: Circle Packing (points, distance -> out points). Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with circles of many …
+- pointtrail: Point Trail (points -> out points). Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as "seconds".
+- renderlines: Render Lines (points, camera -> out color, surface surface). Draws points as lines that run through them, from each point to the next.
+- rendersheet: Render Sheet (points, picture, camera -> out color, surface surface, depth mono, normal color). Draws a grid of points as one closed surface with a picture on it.
+- pointcode: Point Code (points, a, b -> out points). Your own lines of WGSL for every point, like a wrangle.
+- pointsort: Point Sort (points -> out points). Puts the points in another order.
+- pointmatch: Point Match (points, who -> out points). Says who goes where.
+- brush: Brush (points -> out color, fresh color, push vector). Draws the way that points go, as strokes of a brush with hairs: thin where it is fast, and drier the further it goes.
+- litpoints: Lit Points (points, camera, surface, surface2, surface3, around -> out color, depth mono). Lights points as real grains: every point is a little ball with a lit side, that covers what is behind it and throws a shadow on the others.
+- sandplate: Sand Plate (audio, hit, surface, surface2, around -> out color, points points, camera camera). Sand on a plate that rings: the grains slide to where the plate stands still, and draw its figure in the light.
+- hair: Hair (points, volume, camera, push, around -> out color, points points, depth mono). Grows hair out of points, lets it swing and lights it.
+
+## Examples (larger; the nodes in them)
+- "Routes: the shortest ways over the hills": noise, contrast, quantize, rampgen, remap, pointer, colour, follow, mix
+- "Points with memory: a picture that lets go": image, pattern, pointsbegin, noise, compare, pointforce, invert, pointtarget, pointsend
+- "Points with memory: a crowd that makes room": pattern, pointsbegin, pointfield, pointforce, pointer, shape, lfo, math, distance
+- "Pop: orange letters of liquid that fall into a glass, on lavender": text, scatter, subnet, fluid3d, cameraview, colour, fluidsurface, shade
+- "Kinetic type: letters that let go and come back": text, lfo, pointsbegin, pointforce, pointtarget, pointsend, math, rendertype
+- "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches": time, math, text, switch, pattern, shape, pointcode, livingpaint
+- "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again": audioin, beat, math, pattern, pointsbegin, stagger, pointforce, pointtarget, pointsend
+- "Tracked Labels: a note on everything that moves": pattern, pointnoise, renderpoints, colour, blend, blobtracker, trackedlabels
+- "The music as a landscape of lines": audioin, spectrum, blur, pattern, pointcode, renderlines
+- "Threads that flow through a noise": pattern, strands, cameraview, pointstyle, renderlines
+- "Points that draw the way they have come, in ink": pattern, pointsbegin, pointforce, pointsend, pointtrail, renderlines
+- "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, pointer, counter, shape, button, invert, pointcode, livingpaint
+- "Letters full of balls: they bump into each other": text, monosdf, pattern3d, pointsbegin, lfo, pointforce, pointrelax, pointsend, renderpoints
+- "Letters packed with circles that just touch": text, monosdf, scatter, circlepack, renderpoints
+- "LOUDER: rows of type that swell with the music": audioin, text, pointcode, kernel, rendertype
+- "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
+- "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointcode, pointsend
+- "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointcode, pointrelax, holdshape
+- "Motion blur: points in a curl": pattern3d, pointsbegin, pointforce, pointsend, pointstyle, cameraview, renderpoints
+- "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
+- "Chrome drops: liquid metal": pattern, pointstyle, pointnoise, cameraview, goop

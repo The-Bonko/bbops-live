@@ -1,0 +1,1 @@
+{"title":"Checkerboard","open":"checkerboard","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"checkerboard","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

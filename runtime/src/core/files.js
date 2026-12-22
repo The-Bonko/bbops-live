@@ -39,6 +39,12 @@ export async function keepFile(file) {
   return `local:${key}/${encodeURIComponent(file.name)}`;
 }
 
+// Is a "local:" name kept in this browser?
+export async function hasFile(src) {
+  if (!isLocal(src)) return false;
+  return (await ask('readonly', (s) => s.count(src.slice(6, src.indexOf('/'))))) > 0;
+}
+
 // The bytes behind an address or behind a "local:" name.
 export async function readFile(src) {
   if (isLocal(src)) {

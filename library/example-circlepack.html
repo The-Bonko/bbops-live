@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letters packed with circles that just touch · bbops live library</title>
+<meta name="description" content="Letters packed with circles that just touch: an example made in bbops live, with Text, Mono to SDF, Scatter, Circle Packing.">
+<link rel="canonical" href="https://bbops.live/library/example-circlepack.html">
+<link rel="alternate" type="text/markdown" href="example-circlepack.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Letters packed with circles that just touch">
+<meta property="og:description" content="Letters packed with circles that just touch: an example made in bbops live, with Text, Mono to SDF, Scatter, Circle Packing.">
+<meta property="og:url" content="https://bbops.live/library/example-circlepack.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-circlepack.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-particles.html">Particles</a>, <a href="topic-patterns.html">Patterns</a></p>
+<h1>Letters packed with circles that just touch</h1>
+<p class="lead">Letters packed with circles that just touch. A demo of 5 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-circlepack.json">
+  <img src="pics/example-circlepack.webp" alt="Letters packed with circles that just touch" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fcirclepack">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Text</b> Type your own word: it is packed with circles.</li><li><b>Circle Packing</b> Largest and smallest are the sizes of the circles; gap is the room between them.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -44 1194 289" style="width:max(100%, 740px)" role="img" aria-label="The graph: 6 nodes"><g class="wires"><path data-a="t" data-b="d" d="M212 60C252 60 242 60 282 60" stroke="#B8BEC9"/><path data-a="t" data-b="s" d="M212 60C252 60 242 205 282 205" stroke="#B8BEC9"/><path data-a="s" data-b="p" d="M454 205C494 205 484 133 524 133" stroke="#F0D24F"/><path data-a="d" data-b="p" d="M454 60C494 60 484 133 524 133" stroke="#B8BEC9"/><path data-a="p" data-b="r" d="M696 133C736 133 726 106 766 106" stroke="#F0D24F"/><path data-a="r" data-b="o" d="M938 106C978 106 968 166 1008 166" stroke="#F08AD2"/></g><a href="text.html"><g class="gn" data-id="t" transform="translate(40 40)"><title>Text: Real text on the canvas: drawn by the browser, so sharp at every size.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Text</text></g></a><a href="monosdf.html"><g class="gn" data-id="d" transform="translate(282 40)"><title>Mono to SDF: The distance to the edge of a shape, in pixels, negative inside: where a mono is above &quot;threshold&quot; is inside.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Mono to SDF</text></g></a><a href="scatter.html"><g class="gn" data-id="s" transform="translate(282 185)"><title>Scatter: Spreads points at random where the mask is: many where it is 1, none where it is 0.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Scatter</text></g></a><a href="circlepack.html"><g class="gn" data-id="p" transform="translate(524 113)"><title>Circle Packing: Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Circle Packing</text></g></a><a href="renderpoints.html"><g class="gn" data-id="r" transform="translate(766 86)"><title>Render Points: Draws points as a picture: every point a dot of its own size and colour.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Points</text></g></a><g class="gn" data-id="o" transform="translate(1008 146)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 -24)"><path class="stem" d="M28 50 L28 64"/><rect width="200" height="50" rx="3"/><text x="10" y="22">Type your own word: it is</text><text x="10" y="39">packed with circles.</text></g><g class="note" transform="translate(510 32)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Largest and smallest are the</text><text x="10" y="39">sizes of the circles; gap is</text><text x="10" y="56">the room between them.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="text.html">Text</a><span>Real text on the canvas: drawn by the browser, so sharp at every size.</span></li><li><a href="monosdf.html">Mono to SDF</a><span>The distance to the edge of a shape, in pixels, negative inside: where a mono is above &quot;threshold&quot; is inside.</span></li><li><a href="scatter.html">Scatter</a><span>Spreads points at random where the mask is: many where it is 1, none where it is 0.</span></li><li><a href="circlepack.html">Circle Packing</a><span>Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with…</span></li><li><a href="renderpoints.html">Render Points</a><span>Draws points as a picture: every point a dot of its own size and colour.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-circlepack.json">graphs/example-circlepack.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-circlepack.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

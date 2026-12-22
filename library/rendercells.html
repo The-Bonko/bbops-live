@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Render Cells, a points node · bbops live library</title>
+<meta name="description" content="Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its cell, wherever it goes, with its size…">
+<link rel="canonical" href="https://bbops.live/library/rendercells.html">
+<link rel="alternate" type="text/markdown" href="rendercells.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Render Cells, a points node">
+<meta property="og:description" content="Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its cell, wherever it goes, with its size…">
+<meta property="og:url" content="https://bbops.live/library/rendercells.html">
+<meta property="og:image" content="https://bbops.live/library/pics/rendercells.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-patterns.html">Patterns</a>, <a href="topic-particles.html">Particles</a>, <a href="topic-dynamics.html">Dynamics</a></p>
+<h1>Render Cells</h1>
+<p class="lead">Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its cell, wherever it goes, with its size and turn. Wire the same <code>cells</code> into both. A piece is a card with a thickness: <code>tumble</code> tips it over as it gets further from home. A later point lies over an earlier one. The pattern has to stand still, because a piece is cut out of it anew in every picture.</p>
+<figure class="live" data-graph="graphs/rendercells.json">
+  <img src="pics/rendercells.webp" alt="A picture that breaks into pieces: a recipe with Render Cells" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20picture%20that%20breaks%20into%20pieces">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-picture-that-breaks-into-pieces.html">A picture that breaks into pieces</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points of a Cells to Points, after anything that moves them</span></li><li><i class="w w-cells" title="cells wire"></i><b>cells</b> <small>cells</small><span>the <code>cells</code> of a Tile Pattern, a Cellular Noise, a Cracks or a Line Pattern. Nothing wired: the whole canvas is one cell</span></li><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture that is cut up. Nothing wired: pieces in the colour of their point</span></li><li><i class="w w-color" title="color wire"></i><b>back</b> <small>color</small><span>what is on the back of a piece. Nothing wired: the same picture, darker</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-scale"><td><code>scale</code></td><td>1</td><td>0 to 10</td><td>makes every piece larger or smaller; at 1 a point that has not changed gives a piece that fits</td></tr>
+<tr id="p-gap"><td><code>gap</code></td><td>0</td><td>0 to 200</td><td>takes this much off the edges, in pixels, so there is room between the pieces</td></tr>
+<tr id="p-tumble"><td><code>tumble</code></td><td>120</td><td>-3600 to 3600</td><td>how far a piece has tipped over once it is its own size away from home, in degrees. 0 keeps it flat</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>40</td><td>-3600 to 3600</td><td>the same in the plane of the canvas: how far it has turned, half of the pieces to the left and half to the right</td></tr>
+<tr id="p-thickness"><td><code>thickness</code></td><td>12</td><td>0 to 400</td><td>how thick a piece is, in pixels</td></tr>
+<tr id="p-side"><td><code>side</code></td><td><span class="swatch" style="background:rgb(217,214,204)"></span></td><td></td><td>the colour of the edge of a piece</td></tr>
+<tr id="p-perspective"><td><code>perspective</code></td><td>0.4</td><td>0 to 1</td><td>how strongly the part of a piece that comes near looks larger</td></tr>
+<tr id="p-shade"><td><code>shade</code></td><td>0.6</td><td>0 to 1</td><td>makes a piece darker as it turns away from you</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A floor that falls where you click"><a href="recipe-a-floor-that-falls-where-you-click.html" title="A floor that falls where you click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-floor-that-falls-where-you-click.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A floor that falls where you click</b><small>Every tile is a point in a Points block.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture that breaks into pieces"><a href="recipe-a-picture-that-breaks-into-pieces.html" title="A picture that breaks into pieces"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-picture-that-breaks-into-pieces.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A picture that breaks into pieces</b><small>Shards of a Cellular Noise blow away one after another and fly back.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Glass that breaks and falls"><a href="recipe-glass-that-breaks-and-falls.html" title="Glass that breaks and falls"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-glass-that-breaks-and-falls.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Glass that breaks and falls</b><small>A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/shatter"><a href="example-shatter.html" title="Cracks: break through a palette of glass"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-shatter.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shatter</b><small>Break through a palette of glass</small></a></li><li class="tile" style="--c:#08090B" data-id="example/shards"><a href="example-shards.html" title="A photo that cracks and falls in a heap of shards"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-shards.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shards</b><small>A photo that cracks and falls in a heap of shards</small></a></li></ul>
+<h2>More for Patterns</h2><p class="near"><a href="checkerboard.html">Checkerboard</a> <a href="stripes.html">Line Pattern</a> <a href="tiles.html">Tile Pattern</a> <a href="cellular.html">Cellular Noise</a> <a href="cellstagger.html">Cell Stagger</a> <a href="cracks.html">Cracks</a> <a href="mirror.html">Mirror</a> <a href="polar.html">Polar</a> <a href="celltransform.html">Cell Transform</a> <a href="curveduplicate.html">Curve Duplicate</a> <a href="pattern.html">Point Pattern</a> <a href="pointvalue.html">Point Value</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="rendercells.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

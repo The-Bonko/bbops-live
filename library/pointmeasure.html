@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Measure, a points node · bbops live library</title>
+<meta name="description" content="Where a set of points is, as numbers: the box around them (&quot;low&quot; is its left top corner, &quot;high&quot; the right bottom one, &quot;middle&quot; its middle, all three 0 to 1…">
+<link rel="canonical" href="https://bbops.live/library/pointmeasure.html">
+<link rel="alternate" type="text/markdown" href="pointmeasure.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Measure, a points node">
+<meta property="og:description" content="Where a set of points is, as numbers: the box around them (&quot;low&quot; is its left top corner, &quot;high&quot; the right bottom one, &quot;middle&quot; its middle, all three 0 to 1…">
+<meta property="og:url" content="https://bbops.live/library/pointmeasure.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointmeasure.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-text.html">Text</a>, <a href="topic-layout.html">Layout</a></p>
+<h1>Point Measure</h1>
+<p class="lead">Where a set of points is, as numbers: the box around them (<code>low</code> is its left top corner, <code>high</code> the right bottom one, <code>middle</code> its middle, all three 0 to 1 over the canvas as a Pointer gives a place), its <code>width</code> and <code>height</code> in pixels, and how many points there are. Wire them into sliders: a second Text beside the real width of the first (wire <code>high</code> into its place, with a range of 0 to 100), a frame that grows with the words, a camera that keeps everything in view. <code>by: size</code> counts each point with its size, so the box holds the letters and not only their middles.</p>
+<figure class="live" data-graph="graphs/pointmeasure.json">
+  <img src="pics/pointmeasure.webp" alt="What Point Measure makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointmeasure">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points to measure: the letters of a Text, copies, the points of a block</span></li></ul></div>
+<div><h3>Out</h3><ul><li><i class="w w-vector" title="vector wire"></i><b>middle</b> <small>vector</small></li><li><i class="w w-vector" title="vector wire"></i><b>low</b> <small>vector</small></li><li><i class="w w-vector" title="vector wire"></i><b>high</b> <small>vector</small></li><li><i class="w w-value" title="value wire"></i><b>width</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>height</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>count</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-by"><td><code>by</code></td><td><code>size</code></td><td><code>size</code> <code>middles</code></td><td><code>size</code>: the box holds every point with its size (half of it on each side). <code>middles</code>: only the middles of the points</td></tr>
+</tbody></table>
+
+
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a> <a href="pointdelay.html">Point Delay</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointmeasure.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

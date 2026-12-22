@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blend Space: one ring between five materials · bbops live library</title>
+<meta name="description" content="Blend Space: one ring between five materials: an example made in bbops live, with Pointer, Blend Space, Colour, Shape 3D.">
+<link rel="canonical" href="https://bbops.live/library/example-spacematerial.html">
+<link rel="alternate" type="text/markdown" href="example-spacematerial.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Blend Space: one ring between five materials">
+<meta property="og:description" content="Blend Space: one ring between five materials: an example made in bbops live, with Pointer, Blend Space, Colour, Shape 3D.">
+<meta property="og:url" content="https://bbops.live/library/example-spacematerial.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-spacematerial.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-motion.html">Motion</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Blend Space: one ring between five materials</h1>
+<p class="lead">One ring between five materials. A demo of 10 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-spacematerial.json">
+  <img src="pics/example-spacematerial.webp" alt="Blend Space: one ring between five materials" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fspacematerial">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Blend Space</b> Every point here is a material of the ring: drag the points, or set method to nearest for hard steps.</li><li><b>Shape 3D</b> Set shape to sphere or box: the five materials go with it.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -38 1526 658" style="width:max(100%, 946px)" role="img" aria-label="The graph: 11 nodes"><g class="wires"><path data-a="vs" data-b="ti" d="M472 340C646 340 646 100 820 100" stroke="#B8BEC9"/><path data-a="co" data-b="ti" d="M732 100C776 100 776 100 820 100" stroke="#F08AD2"/><path data-a="sk" data-b="sh" d="M732 580C906 580 906 220 1080 220" stroke="#9a929c"/><path data-a="po" data-b="bs" d="M212 100C256 100 256 100 300 100" stroke="#5CC8FF"/><path data-a="bs" data-b="co" d="M472 100C516 100 516 100 560 100" stroke="#8FE08A"/><path data-a="bs" data-b="sh" d="M472 100C776 100 776 220 1080 220" stroke="#8FE08A"/><path data-a="kn" data-b="vs" d="M212 340C256 340 256 340 300 340" stroke="#5FE0D0"/><path data-a="ca" data-b="vs" d="M212 580C256 580 256 340 300 340" stroke="#B9A3FF"/><path data-a="ti" data-b="sh" d="M992 100C1036 100 1036 220 1080 220" stroke="#9a929c"/><path data-a="vs" data-b="sh" d="M472 340C776 340 776 220 1080 220" stroke="#B8BEC9"/><path data-a="vs" data-b="sh" d="M472 340C776 340 776 220 1080 220" stroke="#F08AD2"/><path data-a="kn" data-b="sh" d="M212 340C646 340 646 220 1080 220" stroke="#5FE0D0"/><path data-a="li" data-b="sh" d="M472 580C776 580 776 220 1080 220" stroke="#FFB347"/><path data-a="sh" data-b="ou" d="M1252 220C1296 220 1296 220 1340 220" stroke="#F08AD2"/></g><a href="pointer.html"><g class="gn" data-id="po" transform="translate(40 80)"><title>Pointer: The mouse or a finger as numbers.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Pointer</text></g></a><a href="blendspace.html"><g class="gn" data-id="bs" transform="translate(300 80)"><title>Blend Space: States as points on a plane, and where &quot;pos&quot; is, a weight for each: together always 1.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Blend Space</text></g></a><a href="colour.html"><g class="gn" data-id="co" transform="translate(560 80)"><title>Colour: One colour, the same everywhere.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Colour</text></g></a><a href="shape3d.html"><g class="gn" data-id="kn" transform="translate(40 320)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="volumesurface.html"><g class="gn" data-id="vs" transform="translate(300 320)"><title>Volume Surface: Shows the surface of a volume: one ray per cell walks to it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Surface</text></g></a><a href="cameraview.html"><g class="gn" data-id="ca" transform="translate(40 560)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="lightsrc.html"><g class="gn" data-id="li" transform="translate(300 560)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="shade.html"><g class="gn" data-id="sh" transform="translate(1080 200)"><title>Shade: Lights what has depth.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Shade</text></g></a><a href="blend.html"><g class="gn" data-id="ti" transform="translate(820 80)"><title>Blend: Lays b on top of a.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#D3A5C0"/><text x="14" y="25">Blend</text></g></a><a href="rampgen.html"><g class="gn" data-id="sk" transform="translate(560 560)"><title>Ramp: One ramp, as a picture or as a map.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Ramp</text></g></a><g class="gn" data-id="ou" transform="translate(1340 200)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(286 -18)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Every point here is a material</text><text x="10" y="39">of the ring: drag the points,</text><text x="10" y="56">or set method to nearest for</text><text x="10" y="73">hard steps.</text></g><g class="note" transform="translate(26 256)"><path class="stem" d="M28 50 L28 64"/><rect width="200" height="50" rx="3"/><text x="10" y="22">Set shape to sphere or box:</text><text x="10" y="39">the five materials go with it.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="pointer.html">Pointer</a><span>The mouse or a finger as numbers.</span></li><li><a href="blendspace.html">Blend Space</a><span>States as points on a plane, and where &quot;pos&quot; is, a weight for each: together always 1.</span></li><li><a href="colour.html">Colour</a><span>One colour, the same everywhere.</span></li><li><a href="shape3d.html">Shape 3D</a><span>A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</span></li><li><a href="volumesurface.html">Volume Surface</a><span>Shows the surface of a volume: one ray per cell walks to it.</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="lightsrc.html">Light</a><span>A lamp.</span></li><li><a href="shade.html">Shade</a><span>Lights what has depth.</span></li><li><a href="blend.html">Blend</a><span>Lays b on top of a.</span></li><li><a href="rampgen.html">Ramp</a><span>One ramp, as a picture or as a map.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-spacematerial.json">graphs/example-spacematerial.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-spacematerial.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

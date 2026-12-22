@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell Transform, a filter node · bbops live library</title>
+<meta name="description" content="Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over like a card with a thickness and a…">
+<link rel="canonical" href="https://bbops.live/library/celltransform.html">
+<link rel="alternate" type="text/markdown" href="celltransform.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Cell Transform, a filter node">
+<meta property="og:description" content="Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over like a card with a thickness and a…">
+<meta property="og:url" content="https://bbops.live/library/celltransform.html">
+<meta property="og:image" content="https://bbops.live/library/pics/celltransform.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Filter node · <a href="topic-patterns.html">Patterns</a>, <a href="topic-motion.html">Motion</a></p>
+<h1>Cell Transform</h1>
+<p class="lead">Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over like a card with a thickness and a back. <code>amount</code> is how far each cell is: at 0 the picture is whole, at 1 the cell has done all that the sliders say. Wire a Cell Stagger into it and the cells go one after another. A cell stays within its own place: what goes past its edge is cut off there (<code>fit</code> makes it small enough to turn). <code>normal</code> says where every card faces: wire it with <code>out</code> into a Shade and a lamp lights the cards.</p>
+<figure class="live" data-graph="graphs/celltransform.json">
+  <img src="pics/celltransform.webp" alt="A mosaic: a recipe with Cell Transform" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20mosaic">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-mosaic.html">A mosaic</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture on the cells. Nothing wired: every cell a grey of its own</span></li><li><i class="w w-cells" title="cells wire"></i><b>cells</b> <small>cells</small><span>the <code>cells</code> of a Tile Pattern, a Cellular Noise, a Cracks or a Line Pattern. Nothing wired: the whole canvas is one cell</span></li><li><i class="w w-mono" title="mono wire"></i><b>amount</b> <small>mono</small><span>how far every cell is, 0 to 1, read in the middle of the cell: a Cell Stagger, or any mask. It takes the place of the slider</span></li><li><i class="w w-color" title="color wire"></i><b>back</b> <small>color</small><span>what is on the back of a cell that tips over. Nothing wired: the same picture, darker</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-color" title="color wire"></i><b>normal</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-amount"><td><code>amount</code></td><td>0.2</td><td>0 to 1</td><td>how far the cells are, when nothing is wired into <code>amount</code>: 0 is the whole picture</td></tr>
+<tr id="p-picture"><td><code>picture</code></td><td><code>cut up</code></td><td><code>cut up</code> <code>in every cell</code> <code>one colour</code></td><td><code>cut up</code>: every cell has its own piece of the picture. <code>in every cell</code>: each shows the whole picture, small, such as a star. <code>one colour</code>: a cell takes the colour in its middle, as a mosaic</td></tr>
+<tr id="p-gap"><td><code>gap</code></td><td>0</td><td>0 to 100</td><td>space between the cells, on top of the gap of the pattern: for a Cellular Noise, whose cells touch</td></tr>
+</tbody></table>
+<h3>Move</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>0</td><td>-800 to 800</td><td>how far a cell has moved to the right at amount 1</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>0</td><td>-800 to 800</td><td>how far a cell has moved down at amount 1</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-720 to 720</td><td>how far it has turned in the plane, in degrees</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>1</td><td>0 to 4</td><td>how large it is at amount 1: 0 is gone</td></tr>
+<tr id="p-fade"><td><code>fade</code></td><td>0</td><td>0 to 1</td><td>how far it has faded away</td></tr>
+<tr id="p-fit"><td><code>fit</code></td><td>1</td><td>0 to 1</td><td>1 makes a cell small enough to stay whole while it turns, 0 keeps its size and cuts it off at its edge</td></tr>
+</tbody></table>
+<h3>Tip</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-flip"><td><code>flip</code></td><td>180</td><td>-1080 to 1080</td><td>how far it has tipped over, in degrees: 180 shows the back, 360 the front again</td></tr>
+<tr id="p-axis"><td><code>axis</code></td><td>0</td><td>-180 to 180</td><td>the line it tips around: 0 stands upright, as in a door, 90 lies flat</td></tr>
+<tr id="p-vary"><td><code>vary</code></td><td>0</td><td>0 to 1</td><td>gives every cell another axis: 0 all the same, 1 any way</td></tr>
+<tr id="p-thickness"><td><code>thickness</code></td><td>8</td><td>0 to 400</td><td>how thick the cards are</td></tr>
+<tr id="p-side"><td><code>side</code></td><td><span class="swatch" style="background:rgb(217,214,204)"></span></td><td></td><td>the colour of the side of a card</td></tr>
+<tr id="p-perspective"><td><code>perspective</code></td><td>0.4</td><td>0 to 1</td><td>0 is seen from far away, 1 from close by</td></tr>
+<tr id="p-shade"><td><code>shade</code></td><td>0.6</td><td>0 to 1</td><td>how much darker a card is when it faces away from you. Set it to 0 when a Shade lights the cards</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="cards">Cards</h3><p>tip over and show their back</p><p class="small"><code>flip</code> 180 · <code>thickness</code> 10 · also found as Cards</p>
+<h3 id="blocks">Blocks</h3><p>thick tiles that tip a quarter, each its own way</p><p class="small"><code>flip</code> 90 · <code>vary</code> 1 · <code>thickness</code> 60 · <code>perspective</code> 0.6 · also found as Blocks</p>
+<h3 id="away">Away</h3><p>turn and shrink until they are gone</p><p class="small"><code>flip</code> 0 · <code>turn</code> 120 · <code>scale</code> 0 · also found as Away</p>
+<h3 id="motif">Motif</h3><p>the whole picture small in every cell, turning</p><p class="small"><code>picture</code> <code>in every cell</code> · <code>flip</code> 0 · <code>turn</code> 360 · <code>fit</code> 0 · also found as Motif</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Tiles that turn over"><a href="recipe-tiles-that-turn-over.html" title="Tiles that turn over"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-tiles-that-turn-over.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Tiles that turn over</b><small>A picture lies on the tiles of a Tile Pattern.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Blocks in the light"><a href="recipe-blocks-in-the-light.html" title="Blocks in the light"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg></i><img src="pics/recipe-blocks-in-the-light.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Blocks in the light</b><small>Thick tiles that each tip their own way.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A mosaic"><a href="recipe-a-mosaic.html" title="A mosaic"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-mosaic.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A mosaic</b><small>Every cell of a Cellular Noise takes the colour the picture has in its middle.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A blind that turns to another picture"><a href="recipe-a-blind-that-turns-to-another-picture.html" title="A blind that turns to another picture"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-blind-that-turns-to-another-picture.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A blind that turns to another picture</b><small>The stripes of a Line Pattern are cells: each slat tips over and shows the other picture…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/tilewall"><a href="example-tilewall.html" title="Tiles: a wall that turns over into another picture"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-tilewall.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Tile wall</b><small>A wall that turns over into another picture</small></a></li></ul>
+<h2>More for Patterns</h2><p class="near"><a href="checkerboard.html">Checkerboard</a> <a href="stripes.html">Line Pattern</a> <a href="tiles.html">Tile Pattern</a> <a href="cellular.html">Cellular Noise</a> <a href="cellstagger.html">Cell Stagger</a> <a href="cracks.html">Cracks</a> <a href="mirror.html">Mirror</a> <a href="polar.html">Polar</a> <a href="curveduplicate.html">Curve Duplicate</a> <a href="pattern.html">Point Pattern</a> <a href="pointvalue.html">Point Value</a> <a href="cellpoints.html">Cells to Points</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="celltransform.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

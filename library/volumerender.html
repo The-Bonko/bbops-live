@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume Render, a volume node · bbops live library</title>
+<meta name="description" content="Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.">
+<link rel="canonical" href="https://bbops.live/library/volumerender.html">
+<link rel="alternate" type="text/markdown" href="volumerender.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Volume Render, a volume node">
+<meta property="og:description" content="Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.">
+<meta property="og:url" content="https://bbops.live/library/volumerender.html">
+<meta property="og:image" content="https://bbops.live/library/pics/volumerender.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-water-and-smoke.html">Water and smoke</a>, <a href="topic-3d.html">3D</a>, <a href="topic-light.html">Light</a></p>
+<h1>Volume Render</h1>
+<p class="lead">Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side. Wire a Cloud (or a Cache behind it) into <code>volume</code>, and a Light. A solid volume looks like thick smoke in its shape. Only what lies in the box (the tab Box) is seen. Wire the depth of a Volume Surface or a Render Points into <code>depth</code> and its picture into <code>behind</code>, and things stand in the smoke.</p>
+<figure class="live" data-graph="graphs/volumerender.json">
+  <img src="pics/volumerender.webp" alt="What Volume Render makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=volumerender">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the volume whose density is shown</span></li><li><i class="w w-color" title="color wire"></i><b>behind</b> <small>color</small><span>the picture behind the smoke, and of what stands in it (see <code>depth</code>)</span></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small><span>how far what stands in the smoke is from the camera, in pixels: smoke behind it is not seen. Made with the same camera</span></li><li><i class="w w-volume" title="volume wire"></i><b>world</b> <small>volume</small><span>solid shapes that keep the light from the smoke behind them: the volume of what stands in it. Give a Shade the same in its <code>world</code>, and this smoke in its <code>smoke</code></span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera (or a Camera Blend) to look through; without one you look straight from the front</span></li><li><i class="w w-light" title="light wire"></i><b>light</b> <small>light</small><span>a Light, or a row of Lights. Nothing wired: the default light of this node</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-color" title="color wire"></i><b>smoke</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-show"><td><code>show</code></td><td><code>lit</code></td><td><code>lit</code> <code>density</code></td><td><code>lit</code> is smoke in the light; <code>density</code> shows only how much smoke there is, in white</td></tr>
+<tr id="p-density"><td><code>density</code></td><td>3</td><td>0 to 200</td><td>how quickly the smoke closes: at 1, a tenth of the canvas height of full smoke lets about a third of the light through</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(230,230,235)"></span></td><td></td><td>the colour of the smoke</td></tr>
+</tbody></table>
+<h3>Light</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-shadow"><td><code>shadow</code></td><td>1</td><td>0 to 4</td><td>how much the smoke keeps light from the smoke behind it: 0 is no shadow, 1 is as dense as it looks</td></tr>
+<tr id="p-scatter"><td><code>scatter</code></td><td>0.25</td><td>0 to 1</td><td>how much of the light bounces on inside the smoke, which softens its shadow: 0 is dark soot, 1 a bright cloud</td></tr>
+<tr id="p-bounces"><td><code>bounces</code><br><small>scattering</small></td><td><code>simple</code></td><td><code>simple</code> <code>spread</code></td><td>how light bounces on inside the smoke. <code>simple</code> only lifts the shadows by <code>scatter</code>. <code>spread</code> lets the light really travel from puff to puff: the lit side of a cloud lights its own shadow side and the smoke behind it, as far as <code>scatter</code> lets it</td></tr>
+<tr id="p-spread"><td><code>spread</code><br><small>spread light</small></td><td>1</td><td>0 to 10</td><td>for <code>spread</code>: how bright the light is that came by way of other smoke</td></tr>
+<tr id="p-forward"><td><code>forward</code></td><td>0.2</td><td>-0.9 to 0.9</td><td>where the smoke sends the light: above 0 it glows when the lamp is behind it, below 0 when the lamp is behind you, 0 is every way the same</td></tr>
+<tr id="p-environment"><td><code>environment</code></td><td><span class="swatch" style="background:rgb(140,179,255)"></span></td><td></td><td>the colour of what is all around</td></tr>
+<tr id="p-ambient"><td><code>ambient</code></td><td>0.12</td><td>0 to 3</td><td>soft light from all around, so the dark side is not black</td></tr>
+<tr id="p-sky"><td><code>sky</code><br><small>ambient shadow</small></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td><code>on</code> lets the smoke keep the light from all around out of itself: the folds and the inside of a cloud go dark, the edge stays soft. With it <code>ambient</code> can go much higher. <code>off</code> is the same light everywhere</td></tr>
+</tbody></table>
+<h3>Glow</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-glow"><td><code>glow</code></td><td>2</td><td>0 to 200</td><td>how bright what is hot glows. It needs a volume that is hot: a Smoke 3D with <code>heat</code> on</td></tr>
+<tr id="p-glowlight"><td><code>glowLight</code><br><small>glow light</small></td><td>1</td><td>0 to 20</td><td>how much the glow lights the smoke around it: a flame in a cloud lights the cloud from inside. 0 is the glow alone</td></tr>
+<tr id="p-glowcolour"><td><code>glowColour</code><br><small>glow colour</small></td><td><span class="swatch" style="background:rgb(255,107,26)"></span></td><td></td><td>the colour of the glow at a heat of 1. Cooler is darker and deeper, hotter goes towards white</td></tr>
+</tbody></table>
+<h3>Tone</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-tone"><td><code>tone</code></td><td><code>off</code></td><td><code>off</code> <code>film</code> <code>true</code> <code>open</code></td><td>how the light becomes a picture, the same as on a Shade. <code>film</code> adds the lamps up as real light and rolls off what is too bright, as film does; <code>true</code> does that too but leaves colours as you picked them up to near white; <code>open</code> lets what is brighter than white through, for a Glow with a Tone Map behind it (set <code>light</code> there to linear). <code>off</code> adds up the colours of the screen, as older graphs do: bright parts clip</td></tr>
+<tr id="p-exposure"><td><code>exposure</code></td><td>0</td><td>-8 to 8</td><td>the light of this node brighter or darker, in stops: +1 is twice the light <small>(only when {&quot;tone&quot;:[&quot;film&quot;,&quot;true&quot;,&quot;open&quot;]})</small></td></tr>
+</tbody></table>
+<h3>Default light</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-angle"><td><code>angle</code></td><td>-150</td><td>-180 to 180</td><td>where the light comes from, in degrees: 0 is from the right, -90 from above, -135 from the top left</td></tr>
+<tr id="p-elevation"><td><code>elevation</code></td><td>20</td><td>1 to 90</td><td>how far the light stands in front of the canvas, in degrees: 90 shines from where you look</td></tr>
+<tr id="p-intensity"><td><code>intensity</code></td><td>1.5</td><td>0 to 10</td><td>how bright</td></tr>
+</tbody></table>
+<h3>Quality</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-steps"><td><code>steps</code></td><td><code>64</code></td><td><code>32</code> <code>64</code> <code>128</code> <code>256</code></td><td>how many steps a ray takes through the box. Too few shows layers in the smoke</td></tr>
+<tr id="p-lightgrid"><td><code>lightGrid</code><br><small>light cells</small></td><td><code>48</code></td><td><code>32</code> <code>48</code> <code>64</code> <code>96</code> <code>128</code></td><td>how many cells the box has each way for the light in the smoke: more gives sharper shadows, and eight times the work for twice the number</td></tr>
+<tr id="p-dither"><td><code>dither</code></td><td><code>off</code></td><td><code>off</code> <code>on</code> <code>settle</code></td><td><code>on</code> starts every ray a little further than its neighbour, so the layers that too few steps leave in thin smoke become a fine grain. A Glow or a Depth of Field behind it takes the grain away. <code>settle</code> does the same, and a picture that stands still (the timeline is paused) loses that grain within a second: it is drawn again and again, and the pictures are added up. While it plays, and in a Render, it is as <code>on</code></td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>full</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine the smoke is worked out; <code>fine</code> is twice as fine as the grid of the canvas (four times the work)</td></tr>
+</tbody></table>
+<h3>Box</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>5 to 400</td><td>how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>100</td><td>5 to 400</td><td>how high the box is, in % of the canvas height</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height: half in front of the canvas and half behind it</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ember"><a href="example-ember.html" title="Volumes: a glowing ball inside a dark cloud"><span class="pic"><i></i><img src="pics/example-ember.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ember</b><small>A glowing ball inside a dark cloud</small></a></li><li class="tile" style="--c:#08090B" data-id="example/flame"><a href="example-flame.html" title="Volumes: a fire, and the smoke it leaves"><span class="pic"><i></i><img src="pics/example-flame.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Fire</b><small>A fire, and the smoke it leaves</small></a></li><li class="tile" style="--c:#08090B" data-id="example/housefire"><a href="example-housefire.html" title="Volumes: the fire in house colours"><span class="pic"><i></i><img src="pics/example-housefire.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>House fire</b><small>The fire in house colours</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="pressure.html">Pressure 2D</a> <a href="smoke.html">Smoke 2D</a> <a href="wave.html">Wave 2D</a> <a href="wetpaint.html">Wet Paint</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="volumerender.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

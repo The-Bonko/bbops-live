@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion blur: points in a curl · bbops live library</title>
+<meta name="description" content="Motion blur: points in a curl: an example made in bbops live, with Point Pattern 3D, Points Begin, Point Force, Points End.">
+<link rel="canonical" href="https://bbops.live/library/example-whirl.html">
+<link rel="alternate" type="text/markdown" href="example-whirl.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Motion blur: points in a curl">
+<meta property="og:description" content="Motion blur: points in a curl: an example made in bbops live, with Point Pattern 3D, Points Begin, Point Force, Points End.">
+<meta property="og:url" content="https://bbops.live/library/example-whirl.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-whirl.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-particles.html">Particles</a>, <a href="topic-dynamics.html">Dynamics</a></p>
+<h1>Motion blur: points in a curl</h1>
+<p class="lead">Points in a curl. A demo of 7 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-whirl.json">
+  <img src="pics/example-whirl.webp" alt="Motion blur: points in a curl" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fwhirl">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Point Force</b> Pull draws the points to the middle; set noise to vortex or curl for another whirl.</li><li><b>Render Points</b> Streaks blur each point along its way: set it to off to see the points sharp.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 -21 1772 461" style="width:max(100%, 1099px)" role="img" aria-label="The graph: 8 nodes"><g class="wires"><path data-a="n1" data-b="n2" d="M212 100C256 100 256 100 300 100" stroke="#F0D24F"/><path data-a="n2" data-b="n3" d="M472 100C516 100 516 100 560 100" stroke="#F0D24F"/><path data-a="n3" data-b="n4" d="M732 100C776 100 776 100 820 100" stroke="#F0D24F"/><path data-a="n4" data-b="n5" d="M992 100C1036 100 1036 100 1080 100" stroke="#F0D24F"/><path data-a="n5" data-b="n6" d="M1252 100C1296 100 1296 100 1340 100" stroke="#F0D24F"/><path data-a="cv" data-b="n6" d="M1252 400C1296 400 1296 100 1340 100" stroke="#B9A3FF"/><path data-a="n6" data-b="n7" d="M1512 100C1556 100 1556 100 1600 100" stroke="#F08AD2"/></g><g class="gn" data-id="n1" transform="translate(40 80)"><title>Point Pattern 3D: Makes points in a shape in space: a sphere, a grid with layers, a helix, or spread at random in a box or a ball.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Pattern 3D</text></g><a href="pointsbegin.html"><g class="gn" data-id="n2" transform="translate(300 80)"><title>Points Begin: The start of a block for points: points that remember where they are.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Points Begin</text></g></a><a href="pointforce.html"><g class="gn" data-id="n3" transform="translate(560 80)"><title>Point Force: Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Force</text></g></a><a href="pointsend.html"><g class="gn" data-id="n4" transform="translate(820 80)"><title>Points End: The end of a block for points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Points End</text></g></a><a href="pointstyle.html"><g class="gn" data-id="n5" transform="translate(1080 80)"><title>Point Style: Reads one number of every point and makes a look of it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Style</text></g></a><a href="cameraview.html"><g class="gn" data-id="cv" transform="translate(1080 380)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="renderpoints.html"><g class="gn" data-id="n6" transform="translate(1340 80)"><title>Render Points: Draws points as a picture: every point a dot of its own size and colour.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Points</text></g></a><g class="gn" data-id="n7" transform="translate(1600 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(546 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Pull draws the points to the</text><text x="10" y="39">middle; set noise to vortex or</text><text x="10" y="56">curl for another whirl.</text></g><g class="note" transform="translate(1326 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Streaks blur each point along</text><text x="10" y="39">its way: set it to off to see</text><text x="10" y="56">the points sharp.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="#">Point Pattern 3D</a><span>Makes points in a shape in space: a sphere, a grid with layers, a helix, or spread at random in a box or a ball.</span></li><li><a href="pointsbegin.html">Points Begin</a><span>The start of a block for points: points that remember where they are.</span></li><li><a href="pointforce.html">Point Force</a><span>Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point…</span></li><li><a href="pointsend.html">Points End</a><span>The end of a block for points.</span></li><li><a href="pointstyle.html">Point Style</a><span>Reads one number of every point and makes a look of it.</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="renderpoints.html">Render Points</a><span>Draws points as a picture: every point a dot of its own size and colour.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-whirl.json">graphs/example-whirl.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-whirl.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

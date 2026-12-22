@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surface, a light node · bbops live library</title>
+<meta name="description" content="Gives a surface a look of its own, for a Shade that lights several surfaces together.">
+<link rel="canonical" href="https://bbops.live/library/surface.html">
+<link rel="alternate" type="text/markdown" href="surface.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Surface, a light node">
+<meta property="og:description" content="Gives a surface a look of its own, for a Shade that lights several surfaces together.">
+<meta property="og:url" content="https://bbops.live/library/surface.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-rock.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Light node · <a href="topic-3d.html">3D</a>, <a href="topic-light.html">Light</a></p>
+<h1>Surface</h1>
+<p class="lead">Gives a surface a look of its own, for a Shade that lights several surfaces together. Wire the <code>surface</code> of a Render Points or a Fluid Surface into it, or make a surface out of a picture with its depth and normal. Then wire its <code>surface</code> into a Shade. Displaying it shows the surface in a light from the top left.</p>
+<p><a class="button" href="/studio/?open=surface">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-surface" title="surface wire"></i><b>surface</b> <small>surface</small><span>the surface that gets this look</span></li><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>other colours for the surface. Without a wire into <code>surface</code>: its colours (nothing wired is light grey)</span></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small><span>another depth, in pixels from the camera. Without a wire into <code>surface</code>: its depth (nothing wired: it lies in the canvas)</span></li><li><i class="w w-color" title="color wire"></i><b>normal</b> <small>color</small><span>another normal. Without a wire into <code>surface</code>: its normal (nothing wired: it is worked out from the depth)</span></li><li><i class="w w-mono" title="mono wire"></i><b>thickness</b> <small>mono</small><span>another thickness, in pixels: how much there is to look through</span></li><li><i class="w w-mono" title="mono wire"></i><b>roughMap</b> <small>mono</small><span>how rough it is at every place, from 0 to 1; it takes the place of <code>rough</code></span></li><li><i class="w w-mono" title="mono wire"></i><b>clearMap</b> <small>mono</small><span>how see-through it is at every place, from 0 to 1; it takes the place of <code>clear</code></span></li><li><i class="w w-mono" title="mono wire"></i><b>reliefMap</b> <small>mono</small><span>a height at every place, white is high: scratches, pores, the grain of stone. It bends the light on top of the shape of the surface; see <code>relief</code>. Put a Map in front of it to keep it on the shape</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-surface" title="surface wire"></i><b>surface</b> <small>surface</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<h3>Surface</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-gloss"><td><code>gloss</code></td><td>0.5</td><td>0 to 5</td><td>how strong the shine of the lamps is</td></tr>
+<tr id="p-rough"><td><code>rough</code></td><td>0.35</td><td>0.05 to 1</td><td>low is a small sharp shine, high a wide dull one</td></tr>
+<tr id="p-metal"><td><code>metal</code></td><td>0</td><td>0 to 1</td><td>how much of a metal it is: 1 is gold, copper or steel, in the colour of the surface. A metal has no colour of its own but mirrors what is around it in that colour, so give it something to mirror: a picture in <code>around</code> of the Shade, or shapes in its <code>world</code></td></tr>
+<tr id="p-film"><td><code>film</code></td><td>0</td><td>0 to 1</td><td>a thin film on the surface, as on a soap bubble or a pearl: its colours turn through the rainbow with the angle you look at it. 0 is none. It shows best on something round with a little <code>gloss</code></td></tr>
+<tr id="p-relief"><td><code>relief</code></td><td>30</td><td>-1000 to 1000</td><td>how high the white of <code>reliefMap</code> stands above the surface, in pixels; below 0 it goes in. Only the light changes: the outline and the shadows stay those of the shape</td></tr>
+<tr id="p-fresnel"><td><code>fresnel</code></td><td>0.5</td><td>0 to 3</td><td>how strongly it mirrors what is around it where it turns away from you, at its rim</td></tr>
+</tbody></table>
+<h3>Look through</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-clear"><td><code>clear</code></td><td>0</td><td>0 to 1</td><td>how much you see through it of the surfaces behind it, and of the picture in <code>behind</code> of the Shade</td></tr>
+<tr id="p-refraction"><td><code>refraction</code></td><td>40</td><td>-500 to 500</td><td>how far it bends what is behind it, in pixels</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>80</td><td>1 to 5000</td><td>how thick it is, in pixels, where what is behind it has the colour of the surface; thinner is clearer, thicker is darker</td></tr>
+<tr id="p-haze"><td><code>haze</code></td><td>0</td><td>0 to 200</td><td>how blurry what is behind it gets where it is thick, in pixels: frosted glass. 0 is clear</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="clay">Clay</h3><p>matte and soft, hardly a shine</p><p class="small"><code>gloss</code> 0.15 · <code>rough</code> 0.9 · <code>fresnel</code> 0.2 · also found as Clay</p>
+<h3 id="soft-plastic">Soft plastic</h3><p>a wide, friendly shine</p><p class="small"><code>gloss</code> 0.9 · <code>rough</code> 0.3 · <code>fresnel</code> 0.8 · also found as Soft plastic</p>
+<h3 id="chrome">Chrome</h3><p>a mirror in metal: give it something to mirror</p><p class="small"><code>metal</code> 1 · <code>gloss</code> 1.5 · <code>rough</code> 0.12 · <code>fresnel</code> 1 · also found as Chrome</p>
+<h3 id="glass">Glass</h3><p>clear, bends what is behind it</p><p class="small"><code>clear</code> 0.95 · <code>gloss</code> 1.4 · <code>rough</code> 0.08 · <code>fresnel</code> 1 · <code>refraction</code> 60 · <code>reach</code> 200 · also found as Glass</p>
+<h3 id="iridescent">Iridescent</h3><p>a pearl: its colours turn with the angle</p><p class="small"><code>film</code> 0.8 · <code>gloss</code> 1.2 · <code>rough</code> 0.2 · <code>fresnel</code> 1 · also found as Iridescent</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/rock"><a href="example-rock.html" title="Displace: a ball becomes a rock, in three steps"><span class="pic"><i></i><img src="pics/example-rock.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Rock</b><small>A ball becomes a rock, in three steps</small></a></li><li class="tile" style="--c:#08090B" data-id="example/avocado"><a href="example-avocado.html" title="Mesh In: a model of your own in the light"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9M8 5.300l8 4.500M16 5.300L8 9.800" opacity=".55"/></svg></i><img src="pics/example-avocado.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Mesh</b><small>A model of your own in the light</small></a></li><li class="tile" style="--c:#08090B" data-id="example/worn"><a href="example-worn.html" title="Masks: worn paint and dust on a gear"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-worn.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Worn</b><small>Worn paint and dust on a gear</small></a></li><li class="tile" style="--c:#08090B" data-id="example/settle"><a href="example-settle.html" title="Glass: a glass b in front of an ink b, on lime"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-settle.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Glass</b><small>A glass b in front of an ink b, on lime</small></a></li><li class="tile" style="--c:#08090B" data-id="example/caustics"><a href="example-caustics.html" title="Caustics: the light that one glass ring bends together, on orange"><span class="pic"><i></i><img src="pics/example-caustics.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Caustics</b><small>The light that one glass ring bends together, on orange</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sandgold"><a href="example-sandgold.html" title="Sand, gold and glass on music"><span class="pic"><i></i><img src="pics/example-sandgold.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sand plate</b><small>Sand, gold and glass on music</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a> <a href="splatin.html">Splat In</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="surface.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

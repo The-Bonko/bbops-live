@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hair, a recipe node · bbops live library</title>
+<meta name="description" content="Grows hair out of points, lets it swing and lights it. Wire points that face outwards into &quot;points&quot; (a Point Pattern on &quot;sphere&quot;, or any points with a Point…">
+<link rel="canonical" href="https://bbops.live/library/hair.html">
+<link rel="alternate" type="text/markdown" href="hair.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Hair, a recipe node">
+<meta property="og:description" content="Grows hair out of points, lets it swing and lights it. Wire points that face outwards into &quot;points&quot; (a Point Pattern on &quot;sphere&quot;, or any points with a Point…">
+<meta property="og:url" content="https://bbops.live/library/hair.html">
+<meta property="og:image" content="https://bbops.live/library/pics/hair.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-motion.html">Motion</a>, <a href="topic-particles.html">Particles</a>, <a href="topic-hair-and-lines.html">Hair and lines</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Hair</h1>
+<p class="lead">Grows hair out of points, lets it swing and lights it. Wire points that face outwards into <code>points</code> (a Point Pattern on <code>sphere</code>, or any points with a Point Normal) and the shape they stand on into <code>volume</code>: the hair lies over it and it stands in the same light. The colour of a point is that of its hair. Wire the <code>flow</code> of a Pointer into <code>push</code> and the mouse combs it. Inside are a Strands, a Points block with a Point Force and a Hold Together, a Render Lines, a Light and a Shade: press I to see them, and <code>Make editable</code> to change more.</p>
+<figure class="live" data-graph="graphs/hair.json">
+  <img src="pics/hair.webp" alt="Hair that swings: a recipe with Hair" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FHair%20that%20swings">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-hair-that-swings.html">Hair that swings</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the roots: every point is a lock of hair, with the colour of the point</span></li><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>what it stands on: a Shape 3D, an Extrude</span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera to look through; without one you look straight from the front</span></li><li><i class="w w-vector" title="vector wire"></i><b>push</b> <small>vector</small><span>a direction (x, y) per place that pushes the hair, in pixels per second, such as the <code>flow</code> of a Pointer; <code>comb</code> says how hard</span></li><li><i class="w w-color" title="color wire"></i><b>around</b> <small>color</small><span>what is all around, for the body to mirror: a Studio Light, or a photo of a room all the way round</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-length"><td><code>length</code></td><td>220</td><td>1 to 4000</td><td>how long the hair is, in pixels</td></tr>
+<tr id="p-stiff"><td><code>stiff</code></td><td>0.2</td><td>0 to 1</td><td>how well it keeps its shape: 0 hangs down as thread, 1 stands as wire</td></tr>
+<tr id="p-wind"><td><code>wind</code></td><td>0.25</td><td>0 to 10</td><td>how hard the wind blows through it</td></tr>
+<tr id="p-messy"><td><code>messy</code></td><td>0.25</td><td>0 to 2</td><td>how wild it grows: 0 is combed</td></tr>
+<tr id="p-comb"><td><code>comb</code></td><td>0.4</td><td>0 to 10</td><td>how hard the mouse combs it: what comes in at <code>push</code>. 0 does nothing</td></tr>
+<tr id="p-thick"><td><code>thick</code></td><td>1</td><td>0.05 to 20</td><td>how thick a hair is</td></tr>
+</tbody></table>
+<h3>Swing</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-move"><td><code>move</code></td><td><code>swings</code></td><td><code>swings</code> <code>stands</code></td><td><code>swings</code> gives it weight, so it lags behind and swings on; it has a memory. <code>stands</code> has none: it bends in the wind at once, costs less and can be scrubbed</td></tr>
+<tr id="p-gravity"><td><code>gravity</code></td><td>0.6</td><td>-4 to 4</td><td>how heavy it is; below 0 it floats up, as under water</td></tr>
+<tr id="p-calm"><td><code>calm</code></td><td>3</td><td>0 to 20</td><td>how soon it comes to rest: 0 swings on for a long time</td></tr>
+</tbody></table>
+<h3>Lock</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-hairs"><td><code>hairs</code></td><td><code>4</code></td><td><code>1</code> <code>2</code> <code>4</code> <code>8</code> <code>16</code> <code>32</code></td><td>how many hairs a lock has: every point gives this many, beside each other</td></tr>
+<tr id="p-points"><td><code>points</code></td><td><code>16</code></td><td><code>8</code> <code>16</code> <code>32</code> <code>64</code></td><td>how many points a hair has: more bend finer, for long hair</td></tr>
+<tr id="p-spread"><td><code>spread</code></td><td>10</td><td>0 to 1000</td><td>how far the hairs of a lock lie apart, in pixels</td></tr>
+<tr id="p-clump"><td><code>clump</code></td><td>0.6</td><td>-1 to 1</td><td>1 brings them together at the end, as wet hair; 0 keeps them apart; below 0 they fan out</td></tr>
+</tbody></table>
+<h3>Light</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-light"><td><code>light</code></td><td>-120</td><td>-180 to 180</td><td>where the light comes from, in degrees: 0 is from the right, -90 from behind, 90 from the front</td></tr>
+<tr id="p-shine"><td><code>shine</code></td><td>0.6</td><td>0 to 5</td><td>how much it shines</td></tr>
+<tr id="p-bodyshadow"><td><code>bodyShadow</code><br><small>body shadow</small></td><td>0.6</td><td>0 to 1</td><td>how dark the shadow is that the shape in <code>volume</code> throws on the hair, and on itself: the hair behind it is out of the light. 0 is none, as it was before</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="fur">Fur</h3><p>short and thick, it stands up</p><p class="small"><code>length</code> 90 · <code>stiff</code> 0.45 · <code>messy</code> 0.35 · <code>thick</code> 0.9 · <code>hairs</code> <code>8</code> · <code>spread</code> 14 · <code>clump</code> 0.7 · <code>gravity</code> 0.4 · <code>shine</code> 0.4 · also found as Fur</p>
+<h3 id="long-hair">Long hair</h3><p>heavy and smooth, it hangs and swings</p><p class="small"><code>length</code> 420 · <code>stiff</code> 0.06 · <code>messy</code> 0.1 · <code>wind</code> 0.3 · <code>thick</code> 0.8 · <code>hairs</code> <code>8</code> · <code>points</code> <code>32</code> · <code>spread</code> 12 · <code>clump</code> 0.5 · <code>gravity</code> 1.4 · <code>shine</code> 0.9 · also found as Long hair</p>
+<h3 id="wool">Wool</h3><p>curled, dull and hardly moving</p><p class="small"><code>length</code> 150 · <code>stiff</code> 0.5 · <code>messy</code> 1 · <code>wind</code> 0.15 · <code>thick</code> 1.3 · <code>hairs</code> <code>8</code> · <code>points</code> <code>32</code> · <code>spread</code> 18 · <code>clump</code> 0.2 · <code>shine</code> 0.1 · also found as Wool</p>
+<h3 id="under-water">Under water</h3><p>light and slow, it drifts</p><p class="small"><code>length</code> 380 · <code>stiff</code> 0.03 · <code>wind</code> 0.8 · <code>messy</code> 0.2 · <code>thick</code> 1.4 · <code>hairs</code> <code>2</code> · <code>points</code> <code>32</code> · <code>gravity</code> 0 · <code>calm</code> 5 · <code>shine</code> 0.7 · also found as Under water</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Hair that swings"><a href="recipe-hair-that-swings.html" title="Hair that swings"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c2.5-8 4.5-8 7 0s4.5 8 7 0c1-3 2-4 4-4"/></svg></i><img src="pics/recipe-hair-that-swings.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hair that swings</b><small>Every point of the ball is a lock of hair.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/hair"><a href="example-hair.html" title="Hair that swings, and the mouse combs it"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c2.5-8 4.5-8 7 0s4.5 8 7 0c1-3 2-4 4-4"/></svg></i><img src="pics/example-hair.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hair</b><small>Hair that swings, and the mouse combs it</small></a></li></ul>
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="hair.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

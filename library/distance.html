@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distance, a filter node · bbops live library</title>
+<meta name="description" content="How far every place is from the seed, in pixels, going around what is expensive.">
+<link rel="canonical" href="https://bbops.live/library/distance.html">
+<link rel="alternate" type="text/markdown" href="distance.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Distance, a filter node">
+<meta property="og:description" content="How far every place is from the seed, in pixels, going around what is expensive.">
+<meta property="og:url" content="https://bbops.live/library/distance.html">
+<meta property="og:image" content="https://bbops.live/library/pics/distance.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Filter node</p>
+<h1>Distance</h1>
+<p class="lead">How far every place is from the seed, in pixels, going around what is expensive. It is a map, not a simulation: nothing in it travels, a Wave behind it does that. The method <code>steady</code> gets there in many small steps; <code>fast</code> has the whole map in every picture, so it follows a seed that moves. <code>direction</code> points the way back to the seed. <code>cost</code> is how hard a place is to cross: 1 is normal, 6 is slow ground.</p>
+<figure class="live" data-graph="graphs/distance.json">
+  <img src="pics/distance.webp" alt="What Distance makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=distance">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the distance is 0: every place above 0.5</span></li><li><i class="w w-mono" title="mono wire"></i><b>cost</b> <small>mono</small><span>how hard each place is to cross</span></li></ul></div>
+<div><h3>Out</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>distance</b> <small>mono</small></li><li><i class="w w-vector" title="vector wire"></i><b>direction</b> <small>vector</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-method"><td><code>method</code></td><td><code>steady</code></td><td><code>steady</code> <code>fast</code></td><td>how the distances are worked out. Neither is a simulation: both give how far each place is, and it is Wave that moves. <code>fast</code> works out the whole canvas afresh in every picture, so it follows a seed that moves at once, with straight ways at any angle. <code>steady</code> does one step of the grid at a time and keeps what it had: light, but after a change it takes many pictures before far places know</td></tr>
+<tr id="p-directions"><td><code>directions</code></td><td><code>free</code></td><td><code>free</code> <code>8</code> <code>4</code></td><td>how a way may run: <code>free</code> at any angle, <code>8</code> straight and diagonal, <code>4</code> only across and up and down</td></tr>
+<tr id="p-snap"><td><code>snap</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td><code>direction</code> points exactly at the next cell of the grid on the way back (one of 8, or of 4 with directions <code>4</code>), so what follows it runs in straight pieces with corners. Directions <code>free</code> is then solved as <code>8</code></td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>full</code></td><td><code>fine</code> <code>full</code> <code>half</code> <code>quarter</code> <code>eighth</code></td><td>the resolution it solves at: <code>fine</code> is twice as fine as the grid of the canvas (four times the work); coarser is cheaper, and gives a coarser maze with <code>snap</code></td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-rounds"><td><code>rounds</code></td><td><code>3</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code></td><td>how often it goes over the whole canvas when a <code>cost</code> is wired in: more finds better ways through ground with many corners, fewer is faster</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/water"><a href="example-water.html" title="Water: waves that meet and run through each other"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-water.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Water</b><small>Waves that meet and run through each other</small></a></li><li class="tile" style="--c:#08090B" data-id="example/routes"><a href="example-routes.html" title="Routes: the shortest ways over the hills"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/example-routes.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Routes</b><small>The shortest ways over the hills</small></a></li><li class="tile" style="--c:#08090B" data-id="example/crowd"><a href="example-crowd.html" title="Points with memory: a crowd that makes room"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-crowd.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Crowd</b><small>A crowd that makes room</small></a></li></ul>
+
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2734">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="distance.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

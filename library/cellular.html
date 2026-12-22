@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cellular Noise, a generate node · bbops live library</title>
+<meta name="description" content="Cells around random points: &quot;out&quot; is the distance to the nearest point (0 at the point, about 1 at the edge of the cell), or what &quot;type&quot; says.">
+<link rel="canonical" href="https://bbops.live/library/cellular.html">
+<link rel="alternate" type="text/markdown" href="cellular.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Cellular Noise, a generate node">
+<meta property="og:description" content="Cells around random points: &quot;out&quot; is the distance to the nearest point (0 at the point, about 1 at the edge of the cell), or what &quot;type&quot; says.">
+<meta property="og:url" content="https://bbops.live/library/cellular.html">
+<meta property="og:image" content="https://bbops.live/library/pics/cellular.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Generate node · <a href="topic-noise.html">Noise</a>, <a href="topic-patterns.html">Patterns</a></p>
+<h1>Cellular Noise</h1>
+<p class="lead">Cells around random points: <code>out</code> is the distance to the nearest point (0 at the point, about 1 at the edge of the cell), or what <code>type</code> says. <code>edge</code> is 0 on the borders between cells, <code>id</code> is a different number for every cell; a cell keeps its number when the points move. <code>distance</code> is how far the border is, in pixels, negative inside, so lines drawn with it are equally wide everywhere, and <code>centre</code> is where the point of the cell is on the canvas (0 to 1, as the <code>pos</code> of a Pointer). <code>cells</code> is all of that on one wire, for a Cell Stagger or a Cell Transform.</p>
+<figure class="live" data-graph="graphs/cellular.json">
+  <img src="pics/cellular.webp" alt="What Cellular Noise makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=cellular">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>out</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>edge</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>id</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>distance</b> <small>mono</small></li><li><i class="w w-vector" title="vector wire"></i><b>centre</b> <small>vector</small></li><li><i class="w w-cells" title="cells wire"></i><b>cells</b> <small>cells</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-scale"><td><code>scale</code></td><td>120</td><td>8 to 800</td><td>the size of a cell</td></tr>
+<tr id="p-jitter"><td><code>jitter</code></td><td>1</td><td>0 to 1</td><td>0 puts the points on a grid, 1 spreads them freely</td></tr>
+<tr id="p-type"><td><code>type</code></td><td><code>F1</code></td><td><code>F1</code> <code>F2</code> <code>F2 - F1</code></td><td>what <code>out</code> gives: <code>F1</code> is the distance to the nearest point, <code>F2</code> to the second nearest, <code>F2 - F1</code> is how much further that one is: 0 on the borders, so it draws cracks and nets</td></tr>
+<tr id="p-metric"><td><code>metric</code></td><td><code>euclidean</code></td><td><code>euclidean</code> <code>manhattan</code> <code>chebyshev</code></td><td>how the distance is measured: <code>euclidean</code> is straight through (round cells), <code>manhattan</code> along x and y, as through the streets of a city (diamonds), <code>chebyshev</code> the longer of the two (squares)</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 99</td><td>another seed is another pattern</td></tr>
+</tbody></table>
+<h3>Motion</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-speed"><td><code>speed</code></td><td>0</td><td>-3 to 3</td><td>the points wander around in their cells, in rounds per second: 0.25 is back where it began after 4 seconds, without a jump</td></tr>
+<tr id="p-phase"><td><code>phase</code></td><td>0</td><td>-100 to 100</td><td>where in their round the points are: 1 is all the way round. For keys or a wire, to move them by hand</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="f1">F1</h3><p>what <code>out</code> gives: <code>F1</code> is the distance to the nearest point, <code>F2</code> to the second nearest, <code>F2 - F1</code> is how much further that one is: 0 on the borders, so it draws cracks and nets</p><p class="small"><code>type</code> <code>F1</code> · also found as F1, nearest</p>
+<h3 id="f2">F2</h3><p>what <code>out</code> gives: <code>F1</code> is the distance to the nearest point, <code>F2</code> to the second nearest, <code>F2 - F1</code> is how much further that one is: 0 on the borders, so it draws cracks and nets</p><p class="small"><code>type</code> <code>F2</code> · also found as F2, second nearest</p>
+<h3 id="f2-f1">F2 - F1</h3><p>what <code>out</code> gives: <code>F1</code> is the distance to the nearest point, <code>F2</code> to the second nearest, <code>F2 - F1</code> is how much further that one is: 0 on the borders, so it draws cracks and nets</p><p class="small"><code>type</code> <code>F2 - F1</code> · also found as F2 - F1, cracks, borders, edges, net, craquelure</p>
+<h3 id="manhattan">manhattan</h3><p>how the distance is measured: <code>euclidean</code> is straight through (round cells), <code>manhattan</code> along x and y, as through the streets of a city (diamonds), <code>chebyshev</code> the longer of the two (squares)</p><p class="small"><code>metric</code> <code>manhattan</code> · also found as manhattan, taxicab, diamonds, city</p>
+<h3 id="chebyshev">chebyshev</h3><p>how the distance is measured: <code>euclidean</code> is straight through (round cells), <code>manhattan</code> along x and y, as through the streets of a city (diamonds), <code>chebyshev</code> the longer of the two (squares)</p><p class="small"><code>metric</code> <code>chebyshev</code> · also found as chebyshev, chessboard, squares, blocks</p>
+<h3 id="dry-earth">Dry earth</h3><p>cracks between plates</p><p class="small"><code>type</code> <code>F2 - F1</code> · <code>scale</code> 160 · also found as Dry earth</p>
+<h3 id="living-cells">Living cells</h3><p>the cells move, without a jump every four seconds</p><p class="small"><code>type</code> <code>F2 - F1</code> · <code>scale</code> 140 · <code>speed</code> 0.25 · also found as Living cells</p>
+<h3 id="circuit">Circuit</h3><p>straight edges and corners</p><p class="small"><code>type</code> <code>F2 - F1</code> · <code>metric</code> <code>chebyshev</code> · <code>scale</code> 110 · also found as Circuit</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A mosaic"><a href="recipe-a-mosaic.html" title="A mosaic"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-mosaic.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A mosaic</b><small>Every cell of a Cellular Noise takes the colour the picture has in its middle.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture that breaks into pieces"><a href="recipe-a-picture-that-breaks-into-pieces.html" title="A picture that breaks into pieces"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-picture-that-breaks-into-pieces.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A picture that breaks into pieces</b><small>Shards of a Cellular Noise blow away one after another and fly back.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A blind that turns to another picture"><a href="recipe-a-blind-that-turns-to-another-picture.html" title="A blind that turns to another picture"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-blind-that-turns-to-another-picture.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A blind that turns to another picture</b><small>The stripes of a Line Pattern are cells: each slat tips over and shows the other picture…</small></a></li></ul>
+<h2>More for Noise</h2><p class="near"><a href="noise.html">Noise</a> <a href="wander.html">Wander</a> <a href="warp.html">Warp</a> <a href="curvedeform.html">Curve Deform</a> <a href="pointnoise.html">Point Noise</a> <a href="cloud.html">Cloud</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1669">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="cellular.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

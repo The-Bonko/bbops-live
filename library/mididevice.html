@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIDI Device, a input node · bbops live library</title>
+<meta name="description" content="A whole MIDI controller in one node. &quot;k0&quot; to &quot;k15&quot; are sixteen knobs or faders in a row: k0 is the controller number &quot;first&quot;, k1 the next, and so on.">
+<link rel="canonical" href="https://bbops.live/library/mididevice.html">
+<link rel="alternate" type="text/markdown" href="mididevice.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="MIDI Device, a input node">
+<meta property="og:description" content="A whole MIDI controller in one node. &quot;k0&quot; to &quot;k15&quot; are sixteen knobs or faders in a row: k0 is the controller number &quot;first&quot;, k1 the next, and so on.">
+<meta property="og:url" content="https://bbops.live/library/mididevice.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-interaction.html">Interaction</a></p>
+<h1>MIDI Device</h1>
+<p class="lead">A whole MIDI controller in one node. <code>k0</code> to <code>k15</code> are sixteen knobs or faders in a row: k0 is the controller number <code>first</code>, k1 the next, and so on. <code>last</code> is the key that was struck last (0 to 1 over the keyboard), <code>velocity</code> is how hard, <code>gate</code> is 1 while any key is down, <code>bend</code> is the pitch wheel from -1 to 1, <code>touch</code> is the pressure on the keys after they are down, and <code>age</code> is the seconds since a key was struck. Switch <code>learn</code> on and turn one knob: <code>first</code> becomes its number. A MIDI In is the same for one control. Nothing comes in without a device, and a render hears none: everything is 0.</p>
+<p><a class="button" href="/studio/?open=mididevice">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>k0</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k1</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k2</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k3</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k4</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k5</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k6</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k7</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k8</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k9</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k10</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k11</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k12</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k13</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k14</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>k15</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>last</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>velocity</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>bend</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>touch</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>gate</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-first"><td><code>first</code></td><td>1</td><td>0 to 127</td><td>the controller number of k0; the other fifteen follow it</td></tr>
+<tr id="p-channel"><td><code>channel</code></td><td>0</td><td>0 to 16</td><td>0 hears every channel, 1 to 16 only that one</td></tr>
+<tr id="p-learn"><td><code>learn</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>on: the next knob you turn sets <code>first</code> (and the channel)</td></tr>
+</tbody></table>
+
+
+<h2>More for Interaction</h2><p class="near"><a href="envelope.html">Envelope</a> <a href="opticalflow.html">Optical Flow</a> <a href="curvehit.html">Curve Hit</a> <a href="screento3d.html">Screen to 3D</a> <a href="pointgrab.html">Point Grab</a> <a href="follow.html">Follow</a> <a href="toggle.html">Toggle</a> <a href="counter.html">Counter</a> <a href="hold.html">Hold</a> <a href="brush.html">Brush</a> <a href="elastic.html">Elastic</a> <a href="pointer.html">Pointer</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1226">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="mididevice.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

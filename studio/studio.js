@@ -21,37 +21,61 @@ import { createFollow } from './ondisk.js';
 import { parseExpression } from '../runtime/src/graph/expr.js';
 import { defOf, flatten, insideOf, levelAt, ends, target, PATH, SEP } from '../runtime/src/graph/subnet.js';
 import { STATE, byPoint, canState, differing, differs, glides, nearest, stateable, MOST_STATES } from '../runtime/src/graph/states.js';
-import { camShown as isCamShown, goState, moveState, removeState, renameState, saveState, shapeWire, splitState, writeParam } from '../runtime/src/graph/edit.js';
+import { camShown as isCamShown, levelOf, addNode as addNodeAt, connect as connectAt, setCamera as chooseCamera, goState, moveState, removeState, renameState, saveState, shapeWire, splitState, writeParam } from '../runtime/src/graph/edit.js';
 import { DELAY_MOST, stepsOf } from '../runtime/src/graph/delay.js';
 import { advise } from '../runtime/src/graph/advice.js';
+import { beyondLive, renderOnly } from '../runtime/src/graph/live.js';
 import { presetNow, presetValues, presetable, startOf } from '../runtime/src/graph/presets.js';
 import { createDrives } from './drive.js';
-import { createSounds } from './sound.js';
+import { createSounds, fileStep, hubIn, listenersOf } from './sound.js';
 import { createMotion } from './motion.js';
 import { barOf, channelsOf, conductorFor, MOST_CHANNELS, tempoAt, tempoWire } from '../runtime/src/graph/conductor.js';
 import { driveId, driveOf, everyOf, isMuted, setMute } from '../runtime/src/graph/modulate.js';
 import { keepFile, isLocal, localName } from '../runtime/src/core/files.js';
-import { EXAMPLES } from './examples.js';
+import { EXAMPLES, SHOWN, shortOf } from './examples.js';
+import { arrangeExamples } from '../runtime/src/graph/tidy.js';
+import { ADDED } from './added.js';
 import { starts } from './recipes.js';
 import { LEAST_RANGE, playRange } from '../runtime/src/graph/tracks.js';
-import { compFor, knobsOf, refsOf, showComps, addComp, compOf, duplicateComp, fileOf, isPlain, isProject, mainOf, readProject, removeComp, renameComp, setFormat, setGraph, setMain } from '../runtime/src/graph/project.js';
+import { compFor, knobsOf, refsOf, showComps, addComp, compOf, duplicateComp, fileOf, isPlain, isProject, mainOf, readProject, removeComp, renameComp, setFormat, setGraph, setMain, setSeed, setStyle } from '../runtime/src/graph/project.js';
+import { dressHere, followed, partOf } from '../runtime/src/graph/style.js';
+import { createStyle } from './style.js';
+import { createSeed, varyRows } from './vary.js';
+import { varyOf, variedValue } from '../runtime/src/graph/vary.js';
+import { motionOf } from '../runtime/src/graph/flowing.js';
+import { menuList } from './menulist.js';
+import { scenesFor } from '../runtime/src/graph/menu.js';
 import { createContext } from './context.js';
+import { createFloats } from './float.js';
+import { createSpot } from './now.js';
 import { createSpots } from './points.js';
 import { createReader } from './reader.js';
 import { createGizmos } from './gizmo.js';
+import { createMasks } from './masks.js';
 import { MIX_SLOTS, blendCams, cameraFor } from './view3d.js';
 import { createRamp } from './ramp.js';
+import { createPlane, paintPlane } from './plane.js';
+import { mixOf, outsOf, piecesOf, pointsOf, restOf, roomsOf, wandered } from '../runtime/src/graph/blendspace.js';
+import { spaceFor, spacePoints, stateAt } from '../runtime/src/graph/spaceedit.js';
 import { createModel, drawModels } from './model.js';
-import { settingsOf, isStill } from './render.js';
+import { createTrack, drawTracks } from './trackpanel.js';
+import { readPlaces, writePlaces } from '../runtime/src/graph/pixeltrackers.js';
+import { settingsOf, isStill, jobsOf } from './render.js';
 import { createKeys } from './keys.js';
-import { createThumbs } from './thumbs.js';
+import { createThumbs, graphAround } from './thumbs.js';
+import { createEvolve } from './evolve.js';
+import { genes as genesIn, hostOf } from '../runtime/src/graph/evolve.js';
 import { createLibrary } from './library.js';
 import { createAsk } from './ask.js';
 import { createRenders, describe } from './renders.js';
+import { createKeep } from './keep.js';
+import { createAssets } from './assets.js';
+import { viewOf as canvasOf } from '../runtime/src/core/pane.js';
 import { hugOf } from '../runtime/src/graph/design.js';
-import { blockList, blocksFor, blocksOf, readLayout, solveLayout, tallOf, wantedOf } from '../runtime/src/graph/layout.js';
+import { AGAIN, baseOf, blockList, blocksFor, blocksOf, keyOf, readLayout, screen, solveLayout, tallOf, timesOf, wantedOf } from '../runtime/src/graph/layout.js';
 
-const $ = (id) => document.getElementById(id);
+let floats = null; // the panels that can float (float.js), made at the end
+const $ = (id) => document.getElementById(id) || floats?.find(id) || null; // (a panel can be in another window)
 const frame = $('page'), box = $('frame'), stage = $('stage'), note = $('note'), panel = $('panel'), work = $('work');
 
 const S = {
@@ -63,7 +87,8 @@ const S = {
   fresh: true,      // the next state is the page as its own code started it
   baseline: '',     // the preset as last saved or loaded: decides "unsaved"
   handle: null, fileName: '',
-  size: 'fit',
+  size: 'fit',      // 'x1080' (Fit), '1920x1080', or 'fit': Fit as it was, in pixels of the screen (work from before)
+  wasFit: false,    // this work came in as 'fit': the choice stays in the list
   graph: null,      // the graph of nodes being worked on (kept while a built-in feature runs)
   project: null,    // the comps of the project; the graph above is the one of comp "comp" (see project())
   comp: '',
@@ -75,7 +100,7 @@ const S = {
 
 // How the studio itself is laid out. Kept between visits.
 const UI_KEY = 'bbops-live-studio:ui';
-const UI = Object.assign({ layout: 'behind', side: 'top', graph: true, thumbs: true, map: false, floor: true, float: null, load: false, renders: false, library: false, view: 'browse', tracks: true, tracksAll: false },
+const UI = Object.assign({ layout: 'behind', side: 'top', graph: true, thumbs: true, map: false, quiet: true, corner: false, floor: true, float: null, load: false, renders: false, library: false, view: 'browse', tracks: true, tracksAll: false, floats: {} },
   (() => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch { return {}; } })());
 const keepUI = () => localStorage.setItem(UI_KEY, JSON.stringify(UI));
 let editor = null;
@@ -95,7 +120,8 @@ const changed = () => editable().filter((k) => !same(S.values[k], S.page.default
 function preset() {
   const page = new URL(S.url, location.href).href;
   // A project with one comp, as it came, is the file it always was ({ graph }); with more it holds the list of comps.
-  if (S.mode === 'graph') return fileOf(project(), { bbopsLive: S.page.contract, feature: 'graph', quality: S.page.qualityAsked }, { page });
+  // A canvas with a format says so in the file, so a page of any size shows it as it stands here.
+  if (S.mode === 'graph') return fileOf(S.size !== 'fit' && !compOf(project(), S.comp)?.format ? setFormat(project(), S.comp, S.size) : project(), { bbopsLive: S.page.contract, feature: 'graph', quality: S.page.qualityAsked }, { page });
   const params = {};
   for (const k of changed()) params[k] = isColour(S.values[k]) ? toHex(S.values[k]) : tidy(S.values[k]);
   // "page" is only a note for the studio: drop the file on an empty studio
@@ -106,15 +132,28 @@ const presetText = () => JSON.stringify(preset(), null, 2) + '\n';
 
 // ------------------------------------------------------------------- frame
 // (a graph with a Comp node takes the other comps of the project along: the page builds the ones it shows)
-const say = (type, data) => frame.contentWindow?.postMessage({ bbopsLive: type, ...data, ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph) } : null) }, S.origin);
+// Past realtime (runtime/src/graph/live.js). On target Render the studio plays the nodes past their "live" bound at that
+// bound (a proxy), unless Full is on. Standing still, a graph whose amber nodes have no memory is shown in full: the
+// same picture, only finer. A simulation is never swapped: at another size it is another simulation.
+function proxyWanted(quality) {
+  const q = quality ?? S.page?.qualityAsked;
+  if (q !== 'ultra' || UI.fullPlay) return false;
+  const b = S.page?.beyond;
+  return !(S.clock.paused && b && !b.memory.length);
+}
+const say = (type, data) => (type === 'step' && letGo(), frame.contentWindow?.postMessage({ bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }, S.origin));
 
 // The studio's own empty canvas, and the graph last made on it.
-const STAGE = new URL('stage.html', location.href).pathname, CANVAS = 'bbops-live-studio:canvas';
+const STAGE = new URL('stage.html', location.href).pathname;
 const isStage = () => !!S.url && new URL(S.url, location.href).pathname === STAGE;
 // Work made here is fine unless it says otherwise. The choice is written into
 // the graph, so it looks the same wherever it is shown.
 const fineByDefault = (g) => { if (g && !g.detail) g.detail = 'fine'; return g; };
-const savedCanvas = () => { try { const g = JSON.parse(localStorage.getItem(CANVAS)); return g?.nodes ? g : null; } catch { return null; } };
+// What the canvas kept in this browser (keep.js): the graph and the project around it, read once when the studio opens.
+let keptNow = null, keptRead = false;
+const keep = createKeep({ failed: (why) => keepSaid(why), kept: () => keepSaid('') });
+keep.ready.then((k) => { keptNow = k; keptRead = true; });
+const savedCanvas = () => (keptNow?.canvas?.nodes ? structuredClone(keptNow.canvas) : null);
 // The length and Loop once were settings of the studio: the canvas that was made with them takes them along, once.
 const ownLine = (g) => {
   if (g && (UI.duration || UI.loop)) { if (g.duration === undefined && UI.duration && UI.duration !== 10) g.duration = UI.duration; if (g.loop === undefined && UI.loop) g.loop = true; }
@@ -123,6 +162,7 @@ const ownLine = (g) => {
 };
 // Where the length of the line and Loop are kept: in the graph, so they travel with the project.
 const line = () => (S.mode === 'graph' && S.graph ? S.graph : S.line);
+const T = { recording: false }; // a take that is being made (see drawTake)
 const seconds = () => line().duration || 10;
 
 function normalise(text) {
@@ -145,12 +185,13 @@ function load(text, keepFile = false) {
   if (!url) return;
   S.url = url; S.page = null; S.origin = '*'; S.fresh = true; S.booted = false; S.project = null;
   $('address').hidden = isStage();
+  if (!isStage()) showSize(bare()); // a page of your own is as it was made: in its own pixels, until you choose otherwise
   $('graphpane').hidden = $('split').hidden = $('nodefloat').hidden = $('pinfloat').hidden = $('viewing').hidden = true;
   if (!keepFile) { S.handle = null; S.fileName = ''; }
   $('url').value = url;
   panel.hidden = true;
   showNote('<h1>Loading…</h1>');
-  frame.allow = ownPage(url) ? 'microphone; camera; autoplay' : 'autoplay';
+  frame.allow = ownPage(url) ? 'microphone; camera; midi; autoplay' : 'autoplay';
   frame.src = url;
 }
 
@@ -214,6 +255,7 @@ window.addEventListener('message', (e) => {
   switch (m?.bbopsLive) {
     case 'state': onState(m, e.origin); break;
     case 'stats': onStats(m); break;
+    case 'masks': if (masksAsked) { S.masksNow = m.layouts; gizmos.follow(); } break;
     case 'roles': S.roles = m.roles; drawRoles(); drawExamples(); break;
     case 'error':
       S.building = false;
@@ -241,9 +283,14 @@ window.addEventListener('message', (e) => {
       break;
     case 'thumbs': if (editor && S.mode === 'graph' && UI.thumbs) editor.thumbs(m); else m.bitmap?.close?.(); break;
     case 'inspected': reader.heard(m); break;
+    case 'together': reader.heardTogether(m); break;
+    case 'spot': reader.heardSpot(m); break;
     case 'driven': drives.heard(m); keys.follow(true); break;
-    case 'sounds': sounds.heard(m); drives.paint(); followTempo(); break;
+    case 'sounds': sounds.heard(m); drives.paint(); followTempo(); keys.draw(); break;
     case 'take': tookTake(m); break;
+    case 'takerec': tookTakeRec(m); break;
+    case 'tracked': tracked(m); break;
+    case 'midi': learnMidi(m); break;
     case 'livesound': sounds.heardLive(m); context.paint(); drives.paint(); break;
     case 'nav': gizmos.nav(m); break;
     case 'drag': shield(true); break; // a file is dragged over the page: catch it here
@@ -263,13 +310,18 @@ function onState(m, origin) {
     showNote('<h1>Waiting for the page to start bbops live…</h1><p>The script is there, but <code>mount()</code> has not been called yet.</p>');
     return;
   }
+  if (m.library) arrangeExamples(EXAMPLES, m.library); // (the examples lie as the Lay out button would put them; once)
   // The empty canvas has just loaded: put the graph on it that was last made
   // here, or the one to start from. Its answer is then the fresh state.
   if (S.fresh && !S.booted && !S.pending && isStage() && m.library) {
+    if (!keptRead) { keep.ready.then(() => { if (!S.booted) onState(m, origin); }); return; } // (it is read from IndexedDB)
     S.booted = true; S.origin = origin; S.graph = null;
-    const mine = savedCanvas(), first = fineByDefault(ownLine(mine || structuredClone(EXAMPLES.start.graph))), kept = mine && keptProject(first);
+    const mine = savedCanvas(), first = fineByDefault(ownLine(mine || structuredClone(EXAMPLES.rings.graph))), kept = mine && keptProject(first);
     S.project = kept ? kept.p : null; S.comp = kept ? kept.comp : '';
+    if (!mine) { if (S.size === 'fit') steady('x1080'); S.project = readProject({ graph: first }); S.comp = S.project.main; if (S.size !== 'fit') S.project = setFormat(S.project, S.comp, S.size); S.wasFit = false; }
+    else if (kept && compOf(kept.p, kept.comp).format === 'x1080') { showSize('x1080'); S.wasFit = false; } // (back from a page of your own)
     say('mount', { floor: UI.floor, graph: first, quality: 'auto' });
+    offerKept();
     return;
   }
   // The page may tell about its own empty canvas once more while ours is on its way. Taken for the answer, it
@@ -281,7 +333,7 @@ function onState(m, origin) {
   S.seeking = null;
   S.values = { ...m.values };
   // Nodes: the page says which nodes its runtime knows; the editor draws those.
-  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: drawNodePanel, onDraw: () => { placeFloat(); gizmos.draw(); drives.paint(); }, onWire: inspectWire, onPeek: peekOutput, onWave: (...a) => drives.view(...a), onPath: (titles) => { drawPath(titles); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), starts: startsHere });
+  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: drawNodePanel, onDraw: () => { placeFloat(); gizmos.draw(); drives.paint(); drawPath(); }, onWire: inspectWire, onPeek: peekOutput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere });
   const wasGraph = S.mode === 'graph';
   S.mode = m.graph && editor ? 'graph' : 'feature';
   if (S.drawer === undefined || (S.mode === 'graph') !== wasGraph) S.drawer = S.mode !== 'graph'; // a built-in feature has its parameters in the drawer
@@ -289,10 +341,11 @@ function onState(m, origin) {
   $('timeline').hidden = false; $('topbar').hidden = false;
   say('previews', { on: S.mode === 'graph' && UI.thumbs && UI.graph });
   motion.again();
-  say('timing', { on: !!UI.load }); reader.again();
+  say('timing', { on: !!UI.load }); if (masksAsked) say('masks', { on: true }); reader.again();
   if (S.mode === 'graph' && (S.fresh || !S.graph || !wasGraph)) {
     // The page came with a graph of its own (a preset made with nodes).
     S.graph = S.broken?.graph || structuredClone(m.graph);
+    if (!S.project && m.style) { S.project = readProject({ graph: S.graph, style: m.style }); S.comp = S.project.main; }
     S.pin = null; context.clear(); motion?.clear(); editor.set(S.graph);
     past.list = []; past.at = -1; pushHistory();
   }
@@ -309,7 +362,15 @@ function onState(m, origin) {
     return;
   }
   S.pending = null;
-  if (S.fresh) { S.fresh = false; S.baseline = presetText(); }
+  if (S.fresh && S.opening && S.mode === 'graph' && editor) { // (once, after the first canvas: what the address asked for)
+    const pick = openingOf(S.opening, S.page.library);
+    const key = S.opening.startsWith('example/') ? S.opening.slice(8) : '';
+    if (pick) window.bbCount?.(S.opening.startsWith('example/') ? S.opening : 'open/' + S.opening);
+    S.opening = null;
+    history.replaceState(null, '', location.pathname + location.search.replace(/[?&]open=[^&]*/, '').replace(/^&/, '?') + location.hash);
+    if (pick) setTimeout(() => openStart(pick, key));
+  }
+  if (S.fresh) { S.fresh = false; S.baseline = presetText(); if (S.mode === 'graph') assets.check(true); }
   showNote(m.backend === 'none'
     ? (S.mode === 'graph' ? '' : '<p><b>No WebGPU and no WebGL2 here.</b> The page runs without the live layer, so there is nothing to see. ' + escapeHtml((m.tried || []).join('; ')) + '</p>')
     : '', true);
@@ -321,7 +382,7 @@ function onState(m, origin) {
   $('roles-block').hidden = isStage() && !S.roles.length;
   drawSetup(); drawParams(); drawExport(); renders.draw(); drawLine(); keys.draw();
   // Leave the node panel alone while someone is typing in it (code, a number).
-  if (!panels.some((p) => $(p).contains(document.activeElement) || $(p).querySelector('.dragging'))) drawNodePanel(); // a slider in use keeps the pointer
+  if (!panels.some((p) => $(p).contains($(p).ownerDocument.activeElement) || $(p).querySelector('.dragging'))) drawNodePanel(); // a slider in use keeps the pointer
 }
 
 // ------------------------------------------------------------------- load
@@ -378,7 +439,9 @@ function drawLoad(m) {
   const budget = BUDGET[m.quality] ?? null, ms = m.ms;
   const running = m.fps > 0;
   $('l-frame').textContent = running ? `${ms.toFixed(1)} ms` : '';
-  $('l-budget').textContent = `${TARGET[m.quality] || m.quality}: ` + (running ? `${ms.toFixed(1)} ms a frame` : 'no frames (paused or still)') + (budget ? ` of ${budget.toFixed(1)} ms` : ' · no budget, a frame may take seconds') + (card ? ` · video card ${card.toFixed(2)} ms` : '');
+  $('l-budget').textContent = `${TARGET[m.quality] || m.quality}: ` + (running ? `${ms.toFixed(1)} ms a frame` : 'no frames (paused or still)') + (budget ? ` of ${budget.toFixed(1)} ms` : ' · no budget, a frame may take seconds') + (card ? ` · video card ${card.toFixed(2)} ms` : '')
+    // Past realtime (graph/live.js): on Web they are held at the bound, on Desktop they run in full and may not keep up, on Render they are a proxy.
+    + (S.page?.beyond ? ` · ${S.page.beyond.nodes.length} past realtime (amber): ${m.quality === 'low' ? 'held at their live bound' : m.quality === 'ultra' ? (S.page.beyond.proxied ? 'played as a proxy, rendered in full' : 'played in full') : 'played in full, it may not keep up'}` : '');
   $('l-budget').title = card ? 'Measured on the video card, for the picture alone: without the small pictures on the nodes. A pass that holds several nodes is shared out over them by a guess.' : 'The shares of the nodes are a guess from their kernels.';
   const fill = $('l-fill');
   fill.style.width = budget && running ? Math.min(100, (ms / (budget * 2)) * 100) + '%' : '0';
@@ -393,12 +456,12 @@ function drawLoad(m) {
     return b;
   }));
 }
-$('b-load').onclick = () => { UI.load = !UI.load; keepUI(); say('timing', { on: !!UI.load }); if (S.lastStats) drawLoad(S.lastStats); else $('loadbar').hidden = !UI.load; };
+$('b-load').onclick = () => { UI.load = !UI.load; $('b-load').classList.toggle('on', UI.load); keepUI(); say('timing', { on: !!UI.load }); if (S.lastStats) drawLoad(S.lastStats); else $('loadbar').hidden = !UI.load; };
 
 // ------------------------------------------------------------ wire inspector
 // A selected wire is inspected: the page sends the numbers that run through it.
 // With Inspect open in the context panel that follows a selected node as well, and holds what you pinned.
-const reader = createReader((list) => say('inspect', { list }));
+const reader = createReader((list) => say('inspect', { list }), (ask) => say('together', ask));
 // The ring around a point that was chosen in the table of points, over the picture.
 const spots = createSpots($('gizmos'), {
   frame: () => box.getBoundingClientRect(), now: () => frameNow(), visible: () => S.mode === 'graph' && !!S.graph && !UI.play,
@@ -414,6 +477,51 @@ function setBlock(b, values, done) {
   if (done) { pushHistory(); drawExport(); drawNodePanel(); editor.draw(); }
 }
 const onLevel = (b) => b.path.join() === editor.level.path.join();
+// The trackers without a model (runtime/src/graph/pixeltrackers.js). placing: the Point Tracker whose points are put in the
+// picture by clicks. toTrack: the node that waits for its track.
+let placing = null, toTrack = null;
+const trackerNow = (id) => S.lastStats?.models?.find((m) => m.pixels && editor.flatOf(id).includes(m.node));
+function askTracker(id, what) {
+  const s = trackerNow(id); if (!s) return;
+  if (what !== 'stop') toTrack = { node: editor.graph.nodes[id], id: s.node };
+  if (what === 'track' || what === 'take') setPlacing(null);
+  say('tracker', { id: s.node, what });
+}
+// A MIDI In with "learn" on takes the next control that moves: its kind, number and channel, and learn goes off again.
+function learnMidi(m) {
+  if (!editor || S.mode !== 'graph' || editor.level?.locked) return;
+  const learning = Object.entries(editor.graph?.nodes || {}).filter(([, n]) => ['midiin', 'mididevice'].includes(n.type) && n.params?.learn === 'on' && (n.type === 'midiin' || m.kind === 'cc'));
+  if (!learning.length) return;
+  for (const [, n] of learning) { n.params = { ...n.params, ...(n.type === 'midiin' ? { kind: m.kind, control: m.control } : { first: m.control }), channel: m.channel }; delete n.params.learn; }
+  pushHistory(); sendGraph(); drawExport(); drawNodePanel();
+}
+function tracked(m) {
+  const t = toTrack; if (!t || t.id !== m.id) return;
+  toTrack = null;
+  if (m.wrong) { console.warn('bbops live: ' + m.wrong); return; }
+  if (m.text) keepTrack(t.node, m.text);
+}
+function keepTrack(node, text) {
+  node.params = { ...node.params, track: text };
+  if (!text) delete node.params.track;
+  pushHistory(); sendGraph(); drawExport(); drawNodePanel();
+}
+function setPlacing(id) {
+  if (placing === id) return;
+  placing = id;
+  const s = id && trackerNow(id);
+  if (id && !s?.live && !S.paused) say('pause', { on: true }); // (a detail that stands still can be clicked)
+  gizmos.draw(); drawTracks();
+}
+// The points of a Point Tracker after a click, a drag or a double-click: another list is another graph, and an old track goes.
+function setPlaces(id, change) {
+  const node = editor.graph.nodes[id], s = trackerNow(id), list = change(readPlaces(node.params?.places), s?.step ?? Math.floor(frameNow()));
+  if (!list) return;
+  node.params = { ...node.params, places: writePlaces(list) };
+  delete node.params.track;
+  pushHistory(); sendGraph(); drawExport(); drawNodePanel();
+}
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && placing) { e.stopPropagation(); setPlacing(null); } }, true);
 // A take of a live Audio In came back as a file: from now on that Audio In reads the file, so it is exact again.
 let takeOf = null;
 function tookTake(m) {
@@ -453,6 +561,7 @@ const context = createContext({
     take: (src, on) => { if (on) takeOf = src; say('take', { id: src.flat, on }); },
     addBand: (src, low, high) => onLevel(src) && editor.addBehind(src.id, 'audio', 'band', 'audio', { low, high }) },
   pick(view) { if (view) { UI.graph = true; UI.view = view; } UI.library = !!view; keepUI(); syncLayout(); },
+  summary: { editor: () => editor, library: () => S.page?.library || {}, spot: createSpot($('gizmos'), { frame: () => box.getBoundingClientRect(), visible: () => S.mode === 'graph' && !!S.graph && !UI.play }) },
   letGo: () => editor?.deselectWire(), go: (flat) => flat && editor?.goToFlat(flat[0]),
   // The strip at the timeline: Motion is a view of this panel too, but it lies above the line and shares its ruler.
   strip: { open: () => !!UI.motion, toggle: () => motion.toggle() },
@@ -471,7 +580,7 @@ function onStats(m) {
   if (!S.page) return;
   const was = S.lastStats;
   S.lastStats = m;
-  if (S.mode === 'graph' && JSON.stringify(m.models || []) !== JSON.stringify(was?.models || [])) drawModels();
+  if (S.mode === 'graph' && JSON.stringify(m.models || []) !== JSON.stringify(was?.models || [])) { drawModels(); drawTracks(); if (editor?.selected && editor.def(editor.selected)?.gizmo?.kind === 'places' && !gizmos.busy) gizmos.draw(); }
   if (S.mode === 'graph' && JSON.stringify(m.problems || []) !== JSON.stringify(S.problems || [])) { S.problems = m.problems || []; showErrors(); }
   const bits = [`<b>${escapeHtml(m.backend)}</b>`, escapeHtml(m.quality)];
   if (m.still) bits.push(`<span class="warn">still image${m.stillWhy && m.stillWhy !== 'requested' ? ` (${escapeHtml(m.stillWhy)})` : ''}</span>`);
@@ -495,10 +604,14 @@ function onStats(m) {
   if (S.seeking !== null && m.frame >= S.seeking && m.frame < S.seeking + 60) S.seeking = null;
   // Unseen on its way to the start of the part that plays: the line waits there.
   S.clock = { frame: S.seeking ?? m.catching ?? (m.frame || 0), at: performance.now(), paused: !!m.paused || !!m.still, stateless: !!m.stateless, held: m.catching != null && S.seeking === null };
+  S.cached = m.cached || [];
+  // Play: the camera follows its animation again. (A step and the timeline say so themselves: see say() and seek(). The
+  // frame is no sign of it: a graph with a Time in it may come back from its copy at another one.)
+  if (byEye && !byEye.hand && !S.building && !S.clock.paused) letGo();
   $('t-time').classList.toggle('held', S.clock.held);
   $('home').classList.toggle('paused', S.clock.paused);
   if (S.clock.paused) keys.stopped();
-  drawLoad(m); drawLower();
+  drawLoad(m); drawLower(); drawProxy();
   editor?.setPlaying(!S.clock.paused);
   // At the end of the line: start again, when Loop is on. (A graph does that itself.)
   if (S.mode !== 'graph' && line().loop && !S.clock.paused && S.seeking === null && S.clock.frame >= seconds() * 60) seek(0);
@@ -558,10 +671,18 @@ function drawClock() {
     c.fillStyle = part ? '#8fc7ff' : 'rgba(255,255,255,0.45)';
     c.beginPath(); c.moveTo(a, h); c.lineTo(a, h - 9); c.lineTo(a + 6, h); c.fill(); c.beginPath(); c.moveTo(b, h); c.lineTo(b, h - 9); c.lineTo(b - 6, h); c.fill();
   }
+  // The sim cache: up to where a jump back is quick, and a mark at every kept copy of the simulation.
+  if (S.mode === 'graph' && S.cached?.length && t0 === 0) {
+    const last = S.cached[S.cached.length - 1];
+    c.fillStyle = token('--accent'); c.globalAlpha = 0.45; c.fillRect(x(0), 0, x(last / 60) - x(0), 2); c.globalAlpha = 0.9;
+    for (const f of S.cached) c.fillRect(Math.round(x(f / 60)) - 1, 0, 2, 4);
+    c.globalAlpha = 1;
+  }
   if (ghost != null) { c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(Math.round(x(ghost)), 0, 1, h); }
   c.fillStyle = token('--playhead'); c.fillRect(Math.round(x(t)) - 1, 0, 2, h);       // the playhead
   c.beginPath(); c.moveTo(x(t) - 5, 0); c.lineTo(x(t) + 5, 0); c.lineTo(x(t), 6); c.fill();
   keys.paint(); keys.follow(); drives.paint();
+  for (const p of planes) if (p.isConnected) p.refresh(); else planes.delete(p);
 }
 (function tick() { if (S.page && !S.clock.paused) { drawClock(); if (S.mode === 'graph') gizmos.follow(); } requestAnimationFrame(tick); })();
 new ResizeObserver(drawClock).observe(ruler);
@@ -569,6 +690,7 @@ new ResizeObserver(drawClock).observe(ruler);
 let seekLate = 0;
 function seek(frame) {
   if (!S.page) return;
+  letGo(); // the timeline: the camera follows its animation again
   frame = Math.max(0, Math.round(frame));
   const back = frame < S.clock.frame;
   S.seeking = frame;
@@ -632,7 +754,7 @@ function seek(frame) {
   list.onpointerdown = (e) => e.preventDefault(); // the field keeps the focus
   field.addEventListener('pointerdown', (e) => {
     if (e.button > 1 || field.disabled) return;
-    if (e.button === 0 && document.activeElement === field && !list.hidden) return; // typing: a click places the cursor
+    if (e.button === 0 && field.ownerDocument.activeElement === field && !list.hidden) return; // typing: a click places the cursor
     e.preventDefault(); shut(); field.blur();
     pullLadder(e, field, { steps: [60, 10, 1, 0.1], start: 2, above: true, value: seconds(),
       put: (v) => { v = bounded(v); if (v !== seconds()) { line().duration = v; drawLine(); } },
@@ -645,6 +767,7 @@ function seek(frame) {
   $('t-loop').onclick = () => { if (line().loop) delete line().loop; else line().loop = true; changedLine(); };
 }
 function drawLine() {
+  drawTake();
   if (+$('t-range').value !== seconds()) $('t-range').value = seconds();
   $('t-loop').classList.toggle('on', !!line().loop);
   const part = range();
@@ -659,7 +782,52 @@ const drives = createDrives({
   valueRow: (o) => valueRow(o), say, editor: () => editor, duration: () => seconds(), frame: () => Math.floor(frameNow()),
   changed: () => { pushHistory(); drawExport(); editor.draw(); keys.draw(); }, rebuild: () => sendGraph(), redraw: () => drawNodePanel(),
   level: () => editor.graph, library: () => S.page.library, target: (id, k) => aim(id, k), tempo: (node) => tempoAt(S.graph, editor.level.path, node), painted: () => { motion.paint(); context.paint(); }, sounds, audio: () => sounds.ahead(S.graph, editor.level.path, S.page.library), liveColumn: (id) => sounds.liveColumn(S.graph, editor.level.path, id, S.page.library), resized: () => placeFloat(), renamed: (now, was) => { (S.renamed ||= {})[now] = was; },
+  plane: (cv, id, node, flat, size) => paintPlane(cv, spaceNow(id, node), { size }),
 });
+// ---- a Blend Space at this moment (blendspace.js): where its points and its stick are, and what weight every point has.
+// What only the page knows (a wire into "pos", points that wander) comes back with the numbers of the Drives.
+const cuts = new Map(); // text of points -> what follows from it
+const planes = new Set(); // the planes in a panel: they go along with every picture
+let trying = null; // the stick under a hand while a wire moves it: { id, x, y }
+function spaceNow(id, node = editor.graph.nodes[id]) {
+  const p = atNow(id, node, editor.level.prefix, editor.graph).params || {}, d = S.page.library.blendspace.params, v = (k) => p[k] ?? d[k].v, text = String(v('points'));
+  let cut = cuts.get(text);
+  if (!cut) { if (cuts.size > 200) cuts.clear(); const points = pointsOf(text), pieces = piecesOf(points); cuts.set(text, cut = { points, pieces, rooms: roomsOf(points, pieces) }); }
+  const flat = editor.level.prefix + id, f = Math.floor(frameNow()), into = (k) => editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === k && !w.mute), heard = (k) => drives.last(flat + ':' + k, f);
+  const held = +v('held') > 0.5, wired = into('pos') && !held, off = wired || into(PORT + 'x') || into(PORT + 'y'), hand = trying?.id === id ? trying : null;
+  const x = heard('px'), y = heard('py'), pos = hand ? { x: hand.x, y: hand.y } : !off ? { x: +v('x'), y: +v('y') } : x !== null && y !== null ? { x, y } : null;
+  const far = heard('far'), live = held || hand || far === null ? cut.points : wandered(cut.points, cut.rooms, +v('wander'), far), method = v('method'), soft = +v('soft');
+  return { points: cut.points, live, pieces: cut.pieces, method, soft, pos, held, moved: off, weights: pos ? mixOf({ points: live, pieces: cut.pieces, method, soft }, pos) : cut.points.map((_, i) => heard('w' + i) ?? 0) };
+}
+// The state a node on a Blend Space is closest to: changes go into that one. null: no Blend Space mixes it.
+function mixedState(node) {
+  if (!editor || !node?.states || S.mode !== 'graph') return null;
+  const g = editor.graph, id = Object.keys(g.nodes).find((k) => g.nodes[k] === node), bs = id && spaceFor({ g }, id);
+  if (!bs) return null;
+  const { points, weights } = spaceNow(bs), i = weights.indexOf(Math.max(...weights)), s = stateAt(node, points, i);
+  return s >= 0 ? s : 0;
+}
+// The plane in the panel of a Blend Space (plane.js). put, live: how the panel writes a slider and tells the page.
+function planeOf(id, node, d, { put, live }) {
+  const key = (k) => aim(id, k)?.key || editor.level.prefix + id + '_' + k, tell = (k, v) => say('set', { params: { [key(k)]: v } });
+  const done = () => { if (keys.finish()) pushHistory(); drawExport(); editor.draw(); };
+  const box = createPlane({
+    id, node, at: () => ({ g: editor.graph, library: S.page.library, locked: editor.level.locked, prefix: editor.level.prefix }), now: () => spaceNow(id, node), def: (o) => editor.def(o),
+    title: (o) => editor.graph.nodes[o].title || editor.def(o).title, open: (o) => editor.focus(o), flat: (o) => editor.level.prefix + o, key, valueRow, holdValue,
+    stick(x, y) { for (const [k, v] of [['x', x], ['y', y]]) { put(k, v); live(k, d.params[k], v); box.parentElement?.querySelector(`[data-k="${k}"]`)?.follow?.(v); } },
+    try(x, y) { const back = x === null; trying = back ? null : { id, x, y }; say('set', { params: { [key('held')]: back ? +node.params.held || 0 : 1, [key('x')]: back ? +(node.params.x ?? 0.5) : x, [key('y')]: back ? +(node.params.y ?? 0.5) : y } }); },
+    hold(on, quiet) {
+      const moves = editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === 'pos') || +node.params.wander > 0;
+      if (on === +node.params.held > 0.5 || on && !moves) return;
+      if (on) node.params.held = 1; else delete node.params.held;
+      if (!quiet) { tell('held', on ? 1 : 0); if (!on) done(); box.refresh(); }
+    },
+    points(text) { if (node.params.places !== 'live') { node.params.places = 'live'; sendGraph(); } else tell('points', text); drawExport(); editor.draw(); },
+    changed(build) { pushHistory(); if (build) sendGraph(); drawExport(); editor.draw(); drawNodePanel(); },
+    done(quiet) { done(); if (quiet) keys.follow(true); else drawNodePanel(); }, say: (k, v) => { say('set', { params: { [k]: v } }); drawExport(); },
+  });
+  return box;
+}
 // A parameter of a node of this level (target in subnet.js). In a node with states a change goes into the state it
 // is at now, which keys, a Drive or a wire may have moved.
 const aim = (id, k, prefix = editor.level.prefix, g = editor.graph) => {
@@ -671,12 +839,81 @@ const aim = (id, k, prefix = editor.level.prefix, g = editor.graph) => {
 const stateMoved = (node) => !!driveOf(node, STATE) || node.params?.stateby === 'name' || editor.graph.wires.some((w) => w.to[1] === PORT + STATE && editor.graph.nodes[w.to[0]] === node);
 const keys = createKeys({
   S, UI, keepUI, say, seek, drives, rebuild: () => sendGraph(), editor: () => editor, frame: () => frameNow(),
-  target: aim, moved: stateMoved,
+  target: aim, moved: stateMoved, mixed: (node) => mixedState(node),
   driven: (id, k) => editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k && !w.add),
   line: () => ({ from: pageStart(frameNow() / 60), seconds: seconds() }), duration: () => seconds(),
   changed: () => { pushHistory(); drawExport(); editor.draw(); }, motion: () => motion,
   redraw: () => drawNodePanel(), setRange: (part) => setRange(part), valueRow: (o) => valueRow(o),
+  setLength: (v) => { line().duration = Math.min(600, Math.max(1, +v.toFixed(3))); say('timeline', { duration: seconds(), loop: !!line().loop, range: playRange(S.graph) }); drawLine(); },
+  addClip: (m, file, type) => addClip(m, file, type),
+  addLayer: (m) => addLayer(m),
+  marks: (m) => soundMarks(m.here ? editor.level.path : []),
 });
+// The beats, the first beats of the bars and the borders of the parts that the sound on a level gives, as steps of the
+// timeline, for the row of clips to lie on (keys.js). Every Beat and Sections behind every Audio In of that level, where
+// its column changes. null: none.
+let marksMemo = null; // { key, cols, got }: worked out again only when the length, the sound or its columns change
+function soundMarks(path) {
+  const lib = S.page?.library, at = lib && S.graph && levelOf(S.graph, path, lib);
+  if (!at) return null;
+  const end = Math.round(seconds() * 60), jobs = [];
+  for (const [id, n] of Object.entries(at.g.nodes)) {
+    const src = n.type === 'audioin' ? { id, path, flat: at.prefix + id, node: n } : n.type === 'audiohub' ? hubIn(S.graph, path, id, lib) : null;
+    if (!src) continue;
+    for (const b of listenersOf(S.graph, src.path, src.id, lib)) for (const [out, kind] of b.node.type === 'beat' ? [['beat', 'beats'], ['bar', 'bars']] : b.node.type === 'sections' ? [['index', 'parts']] : []) {
+      const col = sounds.column(b.flat, out);
+      if (col) jobs.push({ col, kind, node: src.node });
+    }
+  }
+  const key = [path.join('/'), end, ...jobs.map((j) => j.kind + JSON.stringify([j.node.params?.start, j.node.params?.end]))].join('|');
+  if (marksMemo?.key === key && marksMemo.cols.length === jobs.length && marksMemo.cols.every((c, i) => c === jobs[i].col)) return marksMemo.got;
+  const out = { beats: new Set(), bars: new Set(), parts: new Set() };
+  for (const { col, kind, node } of jobs) {
+    let was = null;
+    for (let f = 0; f < end; f++) { const k = fileStep(f, node, lib, col.length), v = k < 0 ? null : col[k]; if (f && v !== null && was !== null && v !== was) out[kind].add(f); was = v; }
+  }
+  const sorted = (x) => [...x].sort((a, b) => a - b);
+  const got = out.beats.size || out.parts.size ? { beats: sorted(out.beats), bars: sorted(out.bars), parts: sorted(out.parts) } : null;
+  marksMemo = { key, cols: jobs.map((j) => j.col), got };
+  return got;
+}
+// A file dropped on the row of scenes (keys.js): a Film In or an Image of its own, wired into the first free input of
+// that Scenes. Gives { slot, seconds } (seconds: how long a film is), or null with a note that says why.
+async function addClip(m, file, type) {
+  const lib = S.page.library, at = levelOf(S.graph, m.here ? editor.level.path : [], lib), node = at?.g.nodes[m.id];
+  if (!node) return null;
+  const taken = new Set(at.g.wires.filter((w) => w.to[0] === m.id).map((w) => w.to[1])), named = String(node.params?.names || '').split(',').map((x) => x.trim());
+  const slot = Array.from({ length: 8 }, (_, i) => i).find((i) => !taken.has('scene' + i) && named[i] !== 'empty'); // ("empty": the clear place of a layer)
+  if (slot === undefined) { showNote('<p><b>This Scenes has all eight inputs in use.</b> A clip can use a scene again: put a key on "pick" with its number, or chain a second Scenes into one of its inputs.</p>', true); return null; }
+  if (type === 'image' && Object.values(at.g.nodes).some((n) => n.type === 'image')) { showNote('<p><b>A graph holds one Image node for now.</b> Drop a film, or make the picture into a short film first.</p>', true); return null; }
+  let src, long = 0;
+  try { src = await embed(file, type === 'filmin' ? 'video/*' : 'image/*'); } catch (e) { showNote(`<p><b>${escapeHtml(file.name)} could not be used.</b> ${escapeHtml(e.message || String(e))}</p>`, true); return null; }
+  if (type === 'filmin') long = await new Promise((done) => { const v = document.createElement('video'), url = URL.createObjectURL(file); v.preload = 'metadata'; v.onloadedmetadata = () => { done(v.duration || 0); URL.revokeObjectURL(url); }; v.onerror = () => { done(0); URL.revokeObjectURL(url); }; v.src = url; });
+  const below = Math.max(node.y ?? 0, ...Object.values(at.g.nodes).filter((n) => (n.x ?? 0) < (node.x ?? 0)).map((n) => (n.y ?? 0) + 180)); // under what feeds it already
+  const id = addNodeAt(at, type, (node.x ?? 0) - 300, below, { src });
+  if (!connectAt(at, [id, 'out'], [m.id, 'scene' + slot])) { delete at.g.nodes[id]; return null; }
+  const names = String(node.params?.names || '').split(',').map((x) => x.trim());
+  while (names.length < slot) names.push('scene ' + names.length);
+  names[slot] = file.name.replace(/\.[^.]+$/, '').replace(/,/g, ' ').slice(0, 24);
+  (node.params ||= {}).names = names.join(', ');
+  sendGraph(); editor.draw();
+  return { slot, seconds: long };
+}
+// A new layer over the montage m: a Scenes of its own, whose first place is "empty" (nothing wired: clear), laid over m
+// with a Blend where m went to. Its clips are laid over the row (keys.js), so the layer below shows where it is empty.
+function addLayer(m) {
+  const lib = S.page.library, at = levelOf(S.graph, editor.level.path, lib), node = at?.g.nodes[m.id];
+  if (!node) return null;
+  const out = at.g.wires.find((w) => w.from[0] === m.id && w.from[1] === 'out');
+  if (!out) { showNote('<p><b>This Scenes goes nowhere yet.</b> Wire it into an Output first: the new layer is laid over it there.</p>', true); return null; }
+  const to = [...out.to], x = node.x ?? 0, y = node.y ?? 0;
+  const id = addNodeAt(at, 'scenes', x, y + 340, { transition: 'cut', names: 'empty' });
+  at.g.nodes[id].keys = { pick: [{ f: 0, v: 0, to: 'constant' }] };
+  const blend = addNodeAt(at, 'blend', x + 300, y + 170, { mode: 'over' });
+  if (!connectAt(at, [m.id, 'out'], [blend, 'a']) || !connectAt(at, [id, 'out'], [blend, 'b']) || !connectAt(at, [blend, 'out'], to)) { delete at.g.nodes[id]; delete at.g.nodes[blend]; at.g.wires = at.g.wires.filter((w) => ![id, blend].includes(w.from[0]) && ![id, blend].includes(w.to[0])); if (!at.g.wires.includes(out)) at.g.wires.push(out); return null; }
+  pushHistory(); sendGraph(); drawExport(); editor.select(id); keys.draw();
+  return id;
+}
 // Other delays, of one wire or of many: [[wire, seconds]]. Another delay needs no new kernels, the first one and the last
 // one of a wire do (runtime/src/graph/delay.js). finished: let go of, so it can be undone.
 function setLate(list, finished) {
@@ -700,11 +937,16 @@ const motion = createMotion({
 });
 // The numbers of a node at this moment: the handles on the canvas stand where the keys put them.
 function atNow(id, node, prefix, g) {
-  if (!node?.keys && !node?.drives && !glides(node)) return node;
+  // A camera on a wire: where the wire has it now, when that can be worked out ahead (a Time, a Keys, an Oscillator
+  // and the sums between them; ahead.js), so a hand that takes it begins there. What only the page knows stays the slider.
+  const level = g || editor?.graph, wired = node?.type === 'cameraview' && level ? (level.wires || []).filter((w) => w.to[0] === id && level.nodes[id] === node && w.to[1].startsWith(PORT) && !w.mute).map((w) => w.to[1].slice(PORT.length)) : [];
+  if (!node?.keys && !node?.drives && !glides(node) && !wired.length) return node;
   const params = { ...node.params }, at = (k) => aim(id, k, prefix, g);
+  for (const k of wired) { const a = drives.aheadAt(id, undefined, k, g && g !== editor.graph ? { g, prefix } : null).ahead, v = a?.(Math.floor(frameNow())); if (Number.isFinite(v)) params[k] = v; }
   if (glides(node)) for (const k of differing(node)) params[k] = keys.value(at(k)) ?? params[k];
   for (const [k, d] of Object.entries(node.drives || {})) { const v = !d.add && !node.mute?.[k] && drives.at(at(k), Math.floor(frameNow())); if (v || v === 0) params[k] = v; }
   for (const k of Object.keys(node.keys || {})) { const t = at(k); if (t) params[k] = keys.value(t) ?? params[k]; }
+  if (byEye?.of.has(node)) Object.assign(params, byEye.of.get(node)); // a camera in the hand stands where the hand put it
   return { ...node, params };
 }
 addEventListener('keydown', (e) => {
@@ -729,15 +971,18 @@ function syncLayout() {
   // With the picture next to the graph it has the mouse of its own: no Play needed.
   if (split && UI.play) setPlay(false);
   panel.hidden = !S.page || !S.drawer;
+  $('stylepanel').hidden = !graph || !S.styling; $('b-style').hidden = !graph; $('b-style').classList.toggle('on', graph && !!S.styling); styles.draw(); drawSeed();
   $('layouts').classList.toggle('on', UI.layout === 'split');
   $('b-graph').classList.toggle('on', UI.graph);
-  $('b-library').classList.toggle('on', UI.library && UI.view === 'browse'); $('b-thumbs').classList.toggle('on', UI.thumbs); $('b-map').classList.toggle('on', UI.map); work.classList.toggle('mapped', UI.map); $('b-project').classList.toggle('on', !!S.drawer);
+  $('b-library').classList.toggle('on', UI.library && UI.view === 'browse'); $('g-library').classList.toggle('on', UI.library && UI.view === 'browse'); $('b-thumbs').classList.toggle('on', UI.thumbs); $('b-map').classList.toggle('on', UI.map); work.classList.toggle('mapped', UI.map); $('b-project').classList.toggle('on', !!S.drawer);
   for (const id of ['b-graph', 'b-thumbs', 'b-map', 'layouts', 'b-play', 'b-renders', 'b-library']) $(id).hidden = !graph;
   { const view = graph && UI.graph && UI.library ? UI.view : null; context.show(view, graph && UI.graph); shelves.show(view === 'browse'); }
   if (!graph && renders.isOpen) renders.open(false);
   $('b-play').hidden = !graph || split;
   if (!graph && UI.play) setPlay(false);
-  editor?.setThumbs(UI.thumbs); editor?.setMap(UI.map);
+  floats?.sync();
+  editor?.setThumbs(UI.thumbs); editor?.setMap(UI.map); editor?.setWires(UI);
+  $('b-quiet').classList.toggle('on', UI.quiet); $('b-corner').classList.toggle('on', UI.corner);
   if (!graph || !UI.graph) $('nodefloat').hidden = $('pinfloat').hidden = true; else if (!panels.some((p) => $(p).querySelector('.dragging'))) drawNodePanel();
   layout();
 }
@@ -745,6 +990,8 @@ const flip = (key) => { UI[key] = !UI[key]; keepUI(); syncLayout(); say('preview
 $('b-graph').onclick = () => flip('graph');
 $('b-thumbs').onclick = () => flip('thumbs');
 $('b-map').onclick = () => flip('map');
+$('b-quiet').onclick = () => flip('quiet');
+$('b-corner').onclick = () => flip('corner');
 // The floor grid (runtime/src/graph/floor.js): there while a Camera is displayed, and never in a render.
 const camShown = () => S.mode === 'graph' && !!S.graph && !!S.page?.library && isCamShown(S.graph, S.page.library);
 function flipFloor() { UI.floor = !UI.floor; keepUI(); drawFloor(); if (camShown()) sendGraph(); gizmos.draw(); }
@@ -762,7 +1009,8 @@ $('b-floor').onclick = flipFloor;
 frame.addEventListener('load', () => { try { frame.contentWindow.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') && !e.target?.isContentEditable && floorKey(e)) e.preventDefault(); }); } catch { /* another address */ } });
 // What lies over the bottom of the work: the overview and the line with a mistake stay above it.
 { const over = new ResizeObserver(() => { work.style.setProperty('--tracks', $('t-tracks').offsetHeight + 'px'); work.style.setProperty('--mistake', $('g-error').offsetHeight + 'px'); }); over.observe($('t-tracks')); over.observe($('g-error')); }
-$('b-project').onclick = () => { S.drawer = !S.drawer; syncLayout(); };
+$('b-project').onclick = () => { S.drawer = !S.drawer; S.styling = false; syncLayout(); };
+$('b-style').onclick = () => { S.styling = !S.styling; if (S.styling) S.drawer = false; syncLayout(); };
 for (const b of $('splitctl').children) b.onclick = (e) => { e.stopPropagation(); UI.side = b.dataset.side; keepUI(); syncLayout(); editor?.fit(); };
 $('layouts').onclick = () => { UI.layout = UI.layout === 'split' ? 'behind' : 'split'; keepUI(); syncLayout(); editor?.fit(); };
 addEventListener('keydown', (e) => {
@@ -794,16 +1042,24 @@ function showViewing() {
   if (names.length) $('viewing').innerHTML = cam ? `Looking through <b>${names.map(escapeHtml).join(' › ')}</b> (${escapeHtml(cam)}) · click to let go`
     : `Showing <b>${names.map(escapeHtml).join(' › ')}</b> instead of the Output · click to show the Output`;
 }
-// Where you are, inside a subnet: <the project> › Glow. The project's own name leads (at the top level that name is the
-// title above the bar, so nothing is shown there). Every crumb but the last goes back to that level.
-function drawPath(titles = []) {
+// Where you are, on the upper edge of the graph: <the project> › Glow, and behind it the networks you can dive into from
+// here, the largest first. Every crumb goes back to its level. Without a subnet anywhere there is nothing to say.
+let pathNow = '', allNets = false;
+function drawPath() {
   const host = $('g-path');
-  host.hidden = !titles.length;
-  host.replaceChildren(...[sceneName(), ...titles].flatMap((t, i, all) => {
-    const b = el('button', { type: 'button', textContent: t, disabled: i === all.length - 1, title: i === all.length - 1 ? 'You are here' : i === 0 ? 'Back to the top level of ' + t : 'Back to ' + t + (i === all.length - 2 ? ' (U)' : ''), onclick: () => editor.leave(i) });
-    return i ? [el('i', { textContent: '›' }), b] : [b];
-  }));
-  if (titles.length && editor?.level.locked) host.append(
+  if (!editor || S.mode !== 'graph') { host.hidden = true; pathNow = ''; return; }
+  const { titles, path, locked } = editor.level, nets = editor.networks, name = sceneName(), key = JSON.stringify([name, titles, path, locked, nets, allNets]);
+  if (key === pathNow) return; // (this runs at every draw)
+  if (path.join(PATH) !== host.dataset.at) { host.dataset.at = path.join(PATH); allNets = false; }
+  pathNow = key;
+  host.hidden = !titles.length && !nets.length;
+  const next = () => el('i', { textContent: '›' }), shown = allNets || nets.length <= 4 ? nets : nets.slice(0, 3);
+  host.replaceChildren(...[name, ...titles].flatMap((t, i, all) => {
+    const b = el('button', { type: 'button', textContent: t, disabled: i === all.length - 1, title: i === all.length - 1 ? t + ': you are here' : i === 0 ? 'Back to the top level of ' + t : 'Back to ' + t + (i === all.length - 2 ? ' (U)' : ''), onclick: () => editor.leave(i) });
+    return i ? [next(), b] : [b];
+  }), ...(nets.length ? [next()] : []), ...shown.map((n) => el('button', { type: 'button', className: 'dive', title: `Dive into ${n.title}: ${n.count} nodes are inside`, onclick: () => editor.enter(n.id) }, n.title, el('small', { textContent: n.count }))),
+  ...(shown.length < nets.length ? [el('button', { type: 'button', className: 'more', textContent: `+${nets.length - shown.length}`, title: nets.slice(shown.length).map((n) => n.title).join(', '), onclick: () => { allNets = true; drawPath(); } })] : []));
+  if (titles.length && locked) host.append(
     el('span', { className: 'lock', textContent: 'from the library, to look at' }),
     el('button', { type: 'button', className: 'make', textContent: 'Make editable', title: 'Make this your own copy, to change. It no longer follows the library after that.', onclick: () => editor.makeEditable() }));
 }
@@ -820,6 +1076,16 @@ function drawPath(titles = []) {
     tell('start', e);
   }, true);
   graph.addEventListener('pointermove', (e) => { if (from) { e.stopImmediatePropagation(); tell('move', e); } }, true);
+  // The mouse over the empty space between the nodes is over the picture too: it moves the pointer of the work (a Pointer,
+  // a Screen to 3D), so a shape follows it without Play. Over a node, a wire or a panel it stays where it was, and a
+  // press is always the graph's: Play (M) gives the work the clicks as well.
+  const empty = (t) => t === graph || ['world', 'nodes', 'frames', 'wires'].some((k) => t.classList?.contains(k));
+  graph.addEventListener('pointermove', (e) => {
+    if (from || e.buttons || UI.layout !== 'behind' || S.mode !== 'graph' || UI.play || !empty(e.target)) return;
+    const r = box.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    say('hover', { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+  });
   const stop = (e) => { if (from) { e.stopImmediatePropagation(); tell('end', e); from = null; } };
   graph.addEventListener('pointerup', stop, true); graph.addEventListener('pointercancel', stop, true);
   graph.addEventListener('contextmenu', (e) => { if (e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
@@ -838,16 +1104,24 @@ function drawCams() {
   const shown = S.graph?.view && String(S.graph.view).split(PATH).pop(), name = (k) => nodes[k].name || editor.def(k).title || k;
   const back = () => editor.setView(null);
   // The camera of the project (graph.camera; an older graph showed one with the display flag).
-  const through = String((cams.includes(shown) ? S.graph.view : S.graph?.camera) || '').split(PATH).pop();
+  const here = [...(editor?.level.path || []), ''].join(PATH), full = String((cams.includes(shown) ? S.graph.view : S.graph?.camera) || ''), through = full.startsWith(here) && !full.slice(here.length).includes(PATH) ? full.slice(here.length) : '';
   const cur = shownOutput(), own = (k) => { const s = settingsFor(k); return s.own ? ` · ${s.w} × ${s.h}` : ''; };
+  // The cameras of the levels around this one stay in reach.
+  const around = [];
+  for (let i = (editor?.level.path.length || 0) - 1; i >= 0; i--) {
+    const at = levelOf(S.graph, editor.level.path.slice(0, i), S.page.library);
+    if (at && !at.locked) for (const k of Object.keys(at.g.nodes)) if (['cameraview', 'cameramix'].includes(at.g.nodes[k].type)) around.push({ at, k, id: [...at.path, k].join(PATH), title: at.g.nodes[k].name || S.page.library[at.g.nodes[k].type].title });
+  }
+  const chosen = String(S.graph?.camera || '');
   host.replaceChildren(
     // Choosing an Output shows that one (and takes the display flag off any other node).
     ...outs.map((k) => el('button', { type: 'button', className: (!shown || cams.includes(shown)) && k === cur ? 'on' : '', textContent: outputLabel(k) + own(k), onclick: () => { if (top) editor.setView(k); else back(); } })),
     ...(outs.length ? [] : [el('button', { type: 'button', className: shown && !cams.includes(shown) ? '' : 'on', textContent: 'Output', onclick: back })]),
     // Which camera you look through is a choice next to that: it stays whatever node is shown, and it is what a render uses.
-    ...(cams.length ? [el('hr')] : []),
+    ...(cams.length || around.length ? [el('hr')] : []),
+    ...around.map((c) => el('button', { type: 'button', className: chosen === c.id ? 'on' : '', textContent: `Through ${c.title} (${c.at.path.length ? 'around this' : 'top level'}${around.filter((o) => o.title === c.title).length > 1 ? ', ' + c.k : ''})`, title: 'Look through this camera of a level around the one you are in. Alt + drag in the picture moves it from here as well', onclick: () => { chooseCamera(c.at, c.k); pushHistory(); sendGraph(); drawExport(); editor.draw(); drawCams(); drawNodePanel(); } })),
     ...cams.map((k) => el('button', { type: 'button', className: through === k ? 'on' : '', textContent: 'Through ' + name(k) + (cams.length > 1 ? ' (' + k + ')' : ''), title: 'Look through this camera, whatever is wired into a Render Points and the node you show stays shown', onclick: () => editor.setCamera(k, true) })),
-    ...(cams.length ? [el('button', { type: 'button', className: through ? '' : 'on', textContent: 'No camera (flat)', title: 'Look straight from the front; a camera wired into a Render Points still counts', onclick: () => editor.setCamera(null) })] : []));
+    ...(cams.length ? [el('button', { type: 'button', className: chosen ? '' : 'on', textContent: 'No camera (flat)', title: 'Look straight from the front; a camera wired into a Render Points still counts', onclick: () => editor.setCamera(null) })] : []));
 }
 
 // The parameters hang under the selected node, or beside it when there is no
@@ -875,7 +1149,9 @@ function placeFloat() {
     pinned.style.left = Math.round(Math.max(8, Math.min(S.pin.x * work.clientWidth, work.clientWidth - pinned.offsetWidth - 8))) + 'px';
     pinned.style.top = Math.round(Math.max(8, Math.min(S.pin.y * work.clientHeight, room - pinned.offsetHeight - 8))) + 'px';
   }
-  const f = $('nodefloat'), r = !f.hidden && editor?.selected && editor.rectOf(editor.selected);
+  const out = floats?.isOut('params'); // in a window of its own: nothing to place here
+  if (out) placeEdges();
+  const f = $('nodefloat'), r = !out && !f.hidden && editor?.selected && editor.rectOf(editor.selected);
   f.classList.toggle('parked', !!UI.float);
   f.style.width = UI.floatWidth ? Math.min(UI.floatWidth, work.clientWidth - 16) + 'px' : '';
   if (!r) return;
@@ -889,10 +1165,12 @@ function placeFloat() {
   if (m?.width && x < m.right + 10 && x + fw > m.left && Math.min(y, floor - fh - 8) + fh > m.top - 10) x = m.right + 10;
   const p = !pinned.hidden && !f.classList.contains('moving') && pinned.getBoundingClientRect();
   // Not over the arrows of what stands in space either: else beside the node, or at a side of the work.
-  const keep = (px, py) => [Math.min(Math.max(px, w.left + 8), w.right - fw - 8), Math.max(w.top + 8, Math.min(py, floor - fh - 8))];
+  // … nor over the project or the style, while one of them is open.
+  const side = ['panel', 'stylepanel'].map((id) => $(id)).find((e) => !e.hidden && !e.classList.contains('floated')), right = side ? side.getBoundingClientRect().left : w.right;
+  const keep = (px, py) => [Math.max(w.left + 8, Math.min(px, right - fw - 8)), Math.max(w.top + 8, Math.min(py, floor - fh - 8))];
   const c = !UI.float && gizmos.middle();
   if (c) {
-    const spots = [[x, y], [r.right + 12, r.top], [r.left - fw - 12, r.top], [w.right - fw - 8, r.top], [w.left + 8, r.top]].map(([px, py]) => keep(px, py)), far = 100;
+    const spots = [[x, y], [r.right + 12, r.top], [r.left - fw - 12, r.top], [right - fw - 8, r.top], [w.left + 8, r.top]].map(([px, py]) => keep(px, py)), far = 100;
     const free = (good) => spots.findIndex(good), clear = ([px, py]) => c[0] + far < px || c[0] - far > px + fw || c[1] + far < py || c[1] - far > py + fh;
     const pinOver = ([px, py]) => p && px < p.right + 10 && px + fw > p.left - 10 && py < p.bottom + 10 && py + fh > p.top - 10;
     const of = [editor.selected, Math.round(r.left), Math.round(r.top), fw, Math.round(w.width), Math.round(w.height), p && [p.left, p.top]].join();
@@ -902,7 +1180,7 @@ function placeFloat() {
   [x, y] = keep(x, y);
   // Beside the pinned panel, on the nearest side with room, and not over it (while you drag it, it goes where you go).
   if (p && x < p.right + 10 && x + fw > p.left - 10 && y < p.bottom + 10 && y + fh > p.top - 10) {
-    const sides = [p.right + 10, p.left - fw - 10].filter((q) => q >= w.left + 8 && q + fw <= w.right - 8).sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
+    const sides = [p.right + 10, p.left - fw - 10].filter((q) => q >= w.left + 8 && q + fw <= right - 8).sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
     if (sides.length) x = sides[0];
   }
   f.style.left = Math.round(x - w.left) + 'px';
@@ -935,14 +1213,15 @@ const edges = ['left', 'right'].map((side) => {
   return edge;
 });
 function placeEdges() {
-  const f = $('nodefloat');
+  const f = $('nodefloat'), out = !!floats?.isOut('params');
+  for (const edge of edges) edge.style.display = out ? 'none' : '';
   edges.forEach((edge, i) => { edge.style.left = f.offsetLeft + (i ? f.offsetWidth : -7) + 'px'; edge.style.top = f.offsetTop + 'px'; edge.style.height = f.offsetHeight + 'px'; });
 }
 // Take a panel by its head. put(x, y): where it is now, as a part of the work area; drop(moved): let go.
 function movable(f, put, dropped) {
   let grab = null;
   f.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.nodehead') || e.target.closest('button') || e.button !== 0) return;
+    if (f.classList.contains('popped') || !e.target.closest('.nodehead') || e.target.closest('button') || e.button !== 0) return;
     const r = f.getBoundingClientRect();
     grab = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false, x0: e.clientX, y0: e.clientY };
     f.setPointerCapture(e.pointerId);
@@ -977,11 +1256,36 @@ $('b-full').onclick = () => (document.fullscreenElement ? document.exitFullscree
 // The second fullscreen: the whole studio (graph, parameters, timeline) without the browser's bars. Key Z.
 const wholeFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
 $('b-zen').onclick = wholeFull;
+// Open in Player: the project as it stands now, in a window of its own (player.html), to put full screen on another
+// screen. The Player says when it is there, and gets the file then; a second click sends it again.
+let playerWindow = null;
+$('b-player').onclick = () => {
+  if (!S.page || !isStage() || S.mode !== 'graph') { showNote('<p>The Player plays a graph on the empty canvas. Make or open one first.</p>', true); return; }
+  playerWindow = window.open(new URL('player.html?studio', location.href).href, 'bbops-live-player');
+  // Past realtime (graph/live.js): the Player, like a page, plays the live version, with those nodes at their bound.
+  const n = editor?.beyondCount() || 0;
+  if (n) showNote(`<p><b>${n} node${n > 1 ? 's' : ''} past realtime</b> (amber) play${n > 1 ? '' : 's'} at the live bound in the Player, so it keeps up. For the full look, render the Output as a film in Renders and play that.</p>`, true);
+};
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !playerWindow || e.source !== playerWindow || e.data?.bbopsPlayer !== 'ready') return;
+  playerWindow.postMessage({ bbopsPlayer: 'work', text: presetText(), name: S.fileName || (S.scene ? S.scene + '.live.json' : '') }, location.origin);
+});
 addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() !== 'z' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   e.preventDefault(); wholeFull();
 });
 document.addEventListener('fullscreenchange', () => { const on = document.fullscreenElement === document.documentElement; $('b-zen').classList.toggle('on', on); $('b-zen').textContent = on ? 'Leave full studio' : 'Full studio'; });
+// With the picture behind the nodes, the graph takes every move of the mouse, so a Pointer, Point Grab or a comb
+// never feels it. The full studio is for looking at the work and playing with it: it starts with the nodes hidden
+// (H shows them again), and leaving it brings them back if they were shown before.
+{
+  let hid = false;
+  document.addEventListener('fullscreenchange', () => {
+    const on = document.fullscreenElement === document.documentElement;
+    if (on && UI.graph && UI.layout === 'behind' && S.mode === 'graph') { hid = true; flip('graph'); }
+    else if (!on && hid) { hid = false; if (!UI.graph) flip('graph'); }
+  });
+}
 
 // ------------------------------------------------- the bar's drop-down buttons
 // Each shows the choice it holds; the choices are the buttons of the menu inside.
@@ -1004,7 +1308,7 @@ function remount(feature, quality, params) {
 const currentParams = () => preset().params || {};
 // Start the current thing again: the graph when nodes are open, else the feature.
 function restart(quality = S.page.qualityAsked) {
-  if (S.mode === 'graph') say('mount', { floor: UI.floor, graph: S.graph, quality });
+  if (S.mode === 'graph') say('mount', { floor: UI.floor, graph: viewed(S.graph), quality });
   else remount(S.page.feature, quality, currentParams());
 }
 
@@ -1039,6 +1343,12 @@ function drawSetup() {
     b.classList.toggle('on', b.dataset.detail === (S.graph?.detail || 'normal'));
     b.onclick = () => { if (!S.graph || S.graph.detail === b.dataset.detail) return; S.graph.detail = b.dataset.detail; pushHistory(); drawExport(); restart(); };
   }
+  // The ground: the colour behind the picture (runtime/src/graph/ground.js). It lives in the graph; new projects start light.
+  $('grounds').hidden = !graph || !S.graph;
+  for (const b of $('grounds').children) {
+    b.classList.toggle('on', b.dataset.ground === (S.graph?.ground || ''));
+    b.onclick = () => { if (!S.graph || (S.graph.ground || '') === b.dataset.ground) return; if (b.dataset.ground) S.graph.ground = b.dataset.ground; else delete S.graph.ground; pushHistory(); drawExport(); sendGraph(); for (const o of $('grounds').children) o.classList.toggle('on', o === b); };
+  }
   $('b-mask').classList.toggle('on', !!p.mask);
 }
 
@@ -1067,19 +1377,20 @@ let held = 0;
 const still = (e) => e.preventDefault();
 function holdValue(e, node, move, end) {
   let over = false;
+  const win = node.ownerDocument.defaultView || window;
   const mine = (f) => (m) => { if (m.pointerId === e.pointerId) f(m); };
   const go = mine((m) => { if (!over) move(m); });
   const stop = mine(() => {
     if (over) return;
     over = true;
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) removeEventListener(t, stop, true);
-    removeEventListener('pointermove', go, true); removeEventListener('wheel', still, { capture: true });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) win.removeEventListener(t, stop, true);
+    win.removeEventListener('pointermove', go, true); win.removeEventListener('wheel', still, { capture: true });
     held--;
     try { end(); } finally { if (!held && panelDue) { panelDue = false; drawNodePanel(); } }
   });
   held++;
-  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(t, stop, true);
-  addEventListener('pointermove', go, true); addEventListener('wheel', still, { capture: true, passive: false });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) win.addEventListener(t, stop, true);
+  win.addEventListener('pointermove', go, true); win.addEventListener('wheel', still, { capture: true, passive: false });
   try { node.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
 }
 
@@ -1093,9 +1404,9 @@ function pullLadder(e, field, { steps, start, value, above = false, put, done })
   const box = field.getBoundingClientRect();
   ladder.style.left = (above ? box.left + box.width / 2 : e.clientX) + 'px';
   ladder.style.top = (above ? box.top - rowH * steps.length - 10 : e.clientY - rowH * (start + 0.5)) + 'px';
-  document.body.append(ladder);
+  field.ownerDocument.body.append(ladder);
   // Near the bottom of the window a shorter way down reaches the last row.
-  const below = steps.length - 1 - start, down = below ? Math.min(rowH, Math.max(6, 2 * (innerHeight - 2 - e.clientY) / (2 * below - 1))) : rowH;
+  const below = steps.length - 1 - start, down = below ? Math.min(rowH, Math.max(6, 2 * (field.ownerDocument.defaultView.innerHeight - 2 - e.clientY) / (2 * below - 1))) : rowH;
   const rows = [...ladder.children];
   let pick = start, x0 = e.clientX, from = value, now = value, moved = false;
   const mark = () => rows.forEach((r, i) => r.classList.toggle('on', i === pick));
@@ -1109,6 +1420,29 @@ function pullLadder(e, field, { steps, start, value, above = false, put, done })
   };
   field.classList.add('dragging');
   holdValue(e, field, move, () => { ladder.remove(); field.classList.remove('dragging'); done(moved); });
+}
+
+// A small number box that is also pulled, as the large fields are: drag in it, or hold the middle button for the ladder.
+// A click still types. step(): the size of a step of a drag; live(v): called on the way. The end is a "change" of the box.
+function pulls(inp, step = () => 0.01, live = () => {}) {
+  const give = (v) => { inp.value = tidy(v); live(+inp.value); };
+  const end = (moved) => { if (moved) inp.dispatchEvent(new Event('change')); };
+  inp.title += '. Drag to change it (Shift: finer), or hold the middle button; click to type';
+  inp.classList.add('pulls');
+  inp.addEventListener('mousedown', (e) => { if (e.button === 1 || inp.ownerDocument.activeElement !== inp) e.preventDefault(); });
+  inp.addEventListener('pointerdown', (e) => {
+    if (inp.disabled || (e.button !== 1 && (e.button !== 0 || inp.ownerDocument.activeElement === inp))) return;
+    const v0 = parseFloat(inp.value) || 0;
+    if (e.button === 1) { inp.blur(); pullLadder(e, inp, { steps: [100, 10, 1, 0.1, 0.01, 0.001], start: Math.max(0, Math.min(5, 2 - Math.round(Math.log10(step() * 10)))), value: v0, put: give, done: end }); return; }
+    const st = step(); let moved = false;
+    holdValue(e, inp, (m) => {
+      const dx = m.clientX - e.clientX;
+      if (!moved && Math.abs(dx) < 3) return;
+      moved = true; inp.classList.add('dragging');
+      give(m.shiftKey ? v0 + Math.round(dx / 2) * st * 0.1 : Math.round((v0 + Math.round(dx / 2) * st) / st) * st);
+    }, () => { inp.classList.remove('dragging'); if (moved) end(true); else { inp.focus({ preventScroll: true }); inp.select(); } });
+  });
+  return inp;
 }
 
 // One row of the panel: a number (slider and field) or a colour.
@@ -1127,7 +1461,7 @@ function delayField(port) {
   const inp = el('input', { type: 'number', step: 0.01, min: 0, max: DELAY_MOST, value: wire.delay || 0, title: `How many seconds later this wire arrives (0 to ${DELAY_MOST})` });
   const put = (v, finished) => {
     const was = wire.delay || 0; v = Math.max(0, Math.min(DELAY_MOST, Math.round((+v || 0) * 1000) / 1000));
-    shapeWire(wire, { delay: v }); port.late?.(was, finished); if (finished || document.activeElement !== inp) inp.value = wire.delay || 0;
+    shapeWire(wire, { delay: v }); port.late?.(was, finished); if (finished || inp.ownerDocument.activeElement !== inp) inp.value = wire.delay || 0;
   };
   inp.oninput = () => { if (inp.value !== '') put(inp.value, false); };
   inp.onchange = () => put(inp.value, true);
@@ -1140,7 +1474,7 @@ function delayField(port) {
   return el('span', { className: 'wdelay' }, word, inp, 's');
 }
 
-function valueRow({ name, help, value, base, range, step, limit = null, put, done = () => {}, port = null, angle = null, grown = null, reset = null, anim = null }) {
+function valueRow({ name, help, value, base, range, step, limit = null, put, done = () => {}, port = null, angle = null, grown = null, reset = null, anim = null, live = null }) {
   const row = el('div', { className: 'param' });
   const label = el('label', { textContent: name, title: help ? `${name}: ${help}` : name });
   const undo = el('button', { type: 'button', className: 'undo', textContent: '↺', title: 'Back to the default' });
@@ -1155,7 +1489,7 @@ function valueRow({ name, help, value, base, range, step, limit = null, put, don
     text.onchange = () => { if (/^#[0-9a-f]{6}$/i.test(text.value.trim())) { pick.value = text.value.trim(); set(fromHex(pick.value), true); } else text.value = pick.value; };
     undo.onclick = () => { pick.value = text.value = toHex(base); set([...base], true); };
     label.htmlFor = pick.id = 'p-' + ++rowIds; // the same name can be on screen twice, with a pinned panel
-    row.follow = (v) => { if (same(v, now) || document.activeElement === text) return; now = v; pick.value = text.value = toHex(v); row.classList.toggle('changed', !same(now, base)); };
+    row.follow = (v) => { if (same(v, now) || text.ownerDocument.activeElement === text) return; now = v; pick.value = text.value = toHex(v); row.classList.toggle('changed', !same(now, base)); };
     if (anim) row.classList.add('canmove');
     row.append(label, pick, text, ...(anim ? [anim(row)] : []), undo);
   } else {
@@ -1169,7 +1503,17 @@ function valueRow({ name, help, value, base, range, step, limit = null, put, don
     const bar = el('i', { className: 'bar' });
     const num = el('input', { type: 'text', inputMode: 'decimal', spellcheck: false, readOnly: true, tabIndex: -1, value: tidy(value) });
     const field = el('div', { className: 'field' + (plain ? ' plain' : ''), tabIndex: 0, title: (plain ? 'Drag to change, double-click or Enter to type' : 'Drag in the field to change it (Shift: finer), double-click or Enter to type') }, bar, num);
-    const paint = () => { bar.style.width = plain ? '0' : Math.max(0, Math.min(1, (now - lo) / ((hi - lo) || 1))) * 100 + '%'; };
+    field.dataset.title = field.title;
+    // live: past this number the value is render only. That part of the field is hatched in amber (graph/live.js).
+    const zone = live === null ? null : el('i', { className: 'zone', title: `Render only past ${tidy(live)}` });
+    if (zone) field.prepend(zone);
+    const paint = () => {
+      bar.style.width = plain ? '0' : Math.max(0, Math.min(1, (now - lo) / ((hi - lo) || 1))) * 100 + '%';
+      if (!zone) return;
+      const at = Math.max(0, Math.min(1, (live - lo) / ((hi - lo) || 1)));
+      zone.hidden = plain || at >= 1; zone.style.left = at * 100 + '%';
+      row.classList.toggle('beyond', now > live); field.title = now > live ? `Render only: live shows ${tidy(live)}` : field.dataset.title;
+    };
     // Show a value (typed values may go outside the range: the bar then grows)
     const show = (v) => { const was = lo + '|' + hi; if (v < lo) lo = v; if (v > hi) hi = v; if (grown && was !== lo + '|' + hi) grown(lo, hi); num.value = tidy(v); paint(); dial?.draw(v); };
     const snap = (v) => { const st = stepOf(); return tidy(Math.round(v / st) * st); };
@@ -1268,7 +1612,7 @@ function valueRow({ name, help, value, base, range, step, limit = null, put, don
         // What 0 and 1 on the wire become on this slider: hover 0 to 1 becomes size 1 to 1.2.
         if (port.wire) {
           const box = (i) => { const inp = el('input', { type: 'number', step: 'any', value: port.wire.range?.[i] ?? i, title: i ? 'what 1 on the wire becomes' : 'what 0 on the wire becomes' });
-            inp.onchange = () => { const r = [...(port.wire.range || [0, 1])]; r[i] = +inp.value || 0; shapeWire(port.wire, { range: r }); port.rangeDone?.(); }; return inp; };
+            inp.onchange = () => { const r = [...(port.wire.range || [0, 1])]; r[i] = +inp.value || 0; shapeWire(port.wire, { range: r }); port.rangeDone?.(); }; return pulls(inp, () => r.step); };
           row.append(el('div', { className: 'wrange', title: 'Range of the wire: what 0 and 1 on the wire become on this slider' }, el('span', { className: 'wends' }, '0 →', box(0), '1 →', box(1)),
             el('button', { type: 'button', className: 'wadd' + (port.wire.add ? ' on' : ''), textContent: 'add', title: 'On: what the wire gives is added to the slider and its keys. Off: the wire takes their place', onclick: () => { shapeWire(port.wire, { add: !port.wire.add }); port.rangeDone?.(); port.redraw?.(); } }),
             delayField(port)));
@@ -1358,13 +1702,24 @@ function wakeUp(t) {
   for (const q of [t.param, ...(S.page.library[t.node.type].together || [])]) awake.add(of + q);
   sendGraph();
 }
+// The bar of what plays past realtime: only on target Render with amber nodes. A pause or play, or the choice, that asks
+// for the other build builds it again (from where the clock is).
+function drawProxy() {
+  const b = S.mode === 'graph' && S.page?.beyond, render = S.page?.quality === 'ultra';
+  $('proxybar').hidden = !b || !render;
+  if (!b || !render) return;
+  $('t-proxy').classList.toggle('on', !UI.fullPlay); $('t-fullplay').classList.toggle('on', !!UI.fullPlay);
+  $('t-differs').hidden = !b.proxied || !b.memory.length;
+  if (!S.building && proxyWanted() !== !!b.proxied) sendGraph();
+}
+for (const [id, full] of [['t-proxy', false], ['t-fullplay', true]]) $(id).onclick = () => { if (!!UI.fullPlay === full) return; UI.fullPlay = full; keepUI(); drawProxy(); };
 function sendGraph() {
   clearTimeout(graphTimer);
   S.stuck = ''; S.stuckNodes = []; // what was wrong was wrong with the graph before
   // The clock carries on from where it is: a new wire does not send time back to 0.
   // building: until the page answers, a number goes along even when the page did not know its node yet.
   // was: a Drive that just became a node, so that what it remembers goes along.
-  graphTimer = setTimeout(() => { S.building = true; say('mount', { floor: UI.floor, graph: S.graph, awake: [...awake], quality: S.page.qualityAsked, frame: Math.floor(frameNow()), ...(S.renamed ? { was: S.renamed } : {}) }); S.renamed = null; }, 120);
+  graphTimer = setTimeout(() => { S.building = true; say('mount', { floor: UI.floor, graph: viewed(S.graph), awake: [...awake], quality: S.page.qualityAsked, frame: Math.floor(frameNow()), ...(S.renamed ? { was: S.renamed } : {}) }); S.renamed = null; }, 120);
 }
 // What is wrong with the graph: the line under it, the nodes that caused it in red, and the message in the
 // panel of such a node. In this order: the graph could not be built (S.stuck), a kernel does not compile
@@ -1384,8 +1739,10 @@ function showErrors() {
   const soft = S.mode === 'graph' && S.graph && m.library ? advise(S.graph, m.library).filter((a) => !list.some((w) => w.node === a.flat)) : [];
   const spots = editor.flag([...list, ...soft.map((a) => ({ node: a.flat, message: a.message, soft: true }))]).filter((s) => !s.soft), bar = $('g-error');
   bar.hidden = !text;
+  // One quiet line. What does not fit on it opens with a click; the node itself says it in full as well.
+  if (bar.dataset.said !== text) { bar.dataset.said = text; bar.classList.remove('open'); }
   // A button for every node it is about: to its level, with the node selected.
-  bar.replaceChildren(el('span', { textContent: text }), ...(spots.length ? [el('span', { className: 'spots' }, ...spots.slice(0, 8).map((s, i) =>
+  bar.replaceChildren(el('span', { className: 'said', textContent: text, title: text, onclick: () => bar.classList.toggle('open') }), ...(spots.length ? [el('span', { className: 'spots' }, ...spots.slice(0, 8).map((s, i) =>
     el('button', { type: 'button', textContent: 'Go to ' + nodeName(s.flat), title: 'Show this node and what is wrong with it', onclick: () => editor.reveal(i) })))] : []));
   drawWrong();
 }
@@ -1421,9 +1778,14 @@ function drawWrongIn(panel, id) {
 
 const past = { list: [], at: -1 }; // undo: the graph after every change
 let batching = false; // a reset of many values at once is one step to go back
+// A photo inside the graph is a long text, and every moment to go back to would hold it again: here each is kept once,
+// and those moments hold its number.
+const bigs = [], bigAt = new Map(), BIG = 'data:big;';
+const thin = (_, v) => { if (typeof v !== 'string' || v.length < 4000 || !v.startsWith('data:')) return v; if (!bigAt.has(v)) { bigAt.set(v, bigs.length); bigs.push(v); } return BIG + bigAt.get(v); };
+const whole = (_, v) => (typeof v === 'string' && v.startsWith(BIG) ? bigs[+v.slice(BIG.length)] : v);
 function pushHistory() {
   if (batching) return;
-  const now = JSON.stringify(S.graph);
+  const now = JSON.stringify(S.graph, thin) + '\n' + JSON.stringify(project().style || null) + '\n' + (S.size === 'fit' ? 'fit' : '') + '\n' + (project().seed || 0); // (JSON has no line ends of its own)
   if (past.list[past.at] === now) return;
   past.list.splice(past.at + 1);
   past.list.push(now);
@@ -1433,8 +1795,16 @@ function pushHistory() {
 function travel(step) {
   const then = past.list[past.at + step];
   if (!then || S.mode !== 'graph') return;
+  const [graph, style, fit, seed] = then.split('\n'), [, styleWas, fitWas, seedWas] = past.list[past.at].split('\n');
   past.at += step;
-  S.graph = JSON.parse(then);
+  S.graph = JSON.parse(graph, whole);
+  // Back from an example to work from before: that has its own kind of Fit.
+  if (fit !== fitWas && ['fit', 'x1080'].includes(S.size)) steady(fit || 'x1080');
+  // The style is of all comps: it only goes along when this very step changed it.
+  if (style !== styleWas) S.project = setStyle(project(), JSON.parse(style));
+  if (seed !== seedWas) S.project = setSeed(project(), +seed);
+  for (const c of project().comps) dressHere(c.graph, S.project.style);
+  drawSeed(); styles.draw();
   editor.set(S.graph, true);
   sendGraph(); drawExport(); showViewing(); drawLine();
   say('timeline', { duration: seconds(), loop: !!line().loop, range: playRange(S.graph) });
@@ -1452,6 +1822,7 @@ function promotedGizmo(id) {
   for (const [cid, cn] of Object.entries(inner.nodes || {})) {
     const cd = lib[cn.type];
     if (!cd?.gizmo) continue;
+    if (cn.type === 'layout' && layoutsNow().some((l) => l.id === level.prefix + id + SEP + cid && motionOf(l, 0, l.flows))) continue; // (the masks at rest, over a picture in which they move)
     const map = {}; // parameter of the inner node -> name on the subnet
     for (const w of inner.wires || []) if (w.from[0] === iid && w.to[0] === cid && w.to[1].startsWith(PORT) && inn?.knobs?.some((x) => x.name === w.from[1])) map[w.to[1].slice(PORT.length)] = w.from[1];
     for (const r of node.refs || []) if (r.node === cid) map[r.param] = r.name;
@@ -1465,6 +1836,26 @@ function promotedGizmo(id) {
     return { id, node: { params }, def: cd, map, only: Object.keys(map), outer: node };
   }
   return null;
+}
+// The Camera of a level around the one you are in: the one that is wired into the node you are inside, or the camera of the
+// project. { id, at } with at its level, or null; a level of the library is only there to look at.
+function cameraAround() {
+  const lib = S.page.library, { path } = editor.level;
+  const found = (at, id) => {
+    if (!at || at.locked || !at.g.nodes[id]) return null;
+    if (at.g.nodes[id].type === 'cameramix') id = at.g.wires.find((w) => w.to[0] === id && at.g.nodes[w.from[0]]?.type === 'cameraview')?.from[0];
+    return editable(at.g.nodes[id]) ? { id, at } : null;
+  };
+  const editable = (n) => n && !n.bypass && lib[n.type]?.gizmo?.kind === 'camera';
+  const names = String(S.graph.camera || '').split(PATH), project = () => S.graph.camera && names.length <= path.length ? found(levelOf(S.graph, names.slice(0, -1), lib), names[names.length - 1]) : null;
+  // A shown node of points or a volume in here is drawn by a reader of the moment, which looks through that of the project.
+  const shown = String(S.graph.view || '').split(PATH), last = shown.pop(), d = shown.join(PATH) === path.join(PATH) && editor.def(last);
+  if (d && !d.sink && ['points', 'volume'].includes(d.outs?.[S.graph.viewOut && d.outs[S.graph.viewOut] ? S.graph.viewOut : d.out[0]]?.type)) return project();
+  for (let i = path.length - 1; i >= 0; i--) {
+    const at = levelOf(S.graph, path.slice(0, i), lib), cam = at && cameraFor(at.g, path[i], []).cam;
+    if (cam) return found(at, cam);
+  }
+  return project();
 }
 // Which Cameras of this level the picture is seen through: straight (direct), or as one of the list of a Camera Blend (blended).
 function seenThrough() {
@@ -1480,7 +1871,11 @@ function seenThrough() {
   else for (const id of Object.keys(g.nodes)) {
     if (editor.isIdle(id)) continue;
     if (type(id) === 'camera') direct.add(id); // the older Camera, which turns the points themselves
-    else if (['renderpoints', 'renderlines', 'fluidsurface', 'volumesurface', 'volumerender'].includes(type(id))) through(g.wires.find((w) => w.to[0] === id && w.to[1] === 'camera')?.from[0] || at(S.graph.camera));
+    else if (['renderpoints', 'renderlines', 'rendersheet', 'fluidsurface', 'volumesurface', 'volumerender'].includes(type(id))) through(g.wires.find((w) => w.to[0] === id && w.to[1] === 'camera')?.from[0] || at(S.graph.camera));
+    else if (insideOf(g.nodes[id], S.page.library)) { // a subnet or a recipe (Hair): what is drawn inside looks through the camera that is wired in, or that of the project
+      const wired = g.wires.filter((w) => w.to[0] === id && (isCam(w.from[0]) || type(w.from[0]) === 'cameramix'));
+      if (wired.length) wired.forEach((w) => through(w.from[0])); else through(at(S.graph.camera));
+    }
   }
   // A shown node of points or a volume gets a reader of the moment (compile.js): it looks through the project camera.
   const sd = editor.def(shown), sk = shown && sd && !sd.sink ? sd.outs?.[S.graph.viewOut && sd.outs[S.graph.viewOut] ? S.graph.viewOut : sd.out[0]]?.type : '';
@@ -1531,27 +1926,157 @@ function byHand(id, k, t, v) {
   say('set', { params: { [t.key]: v } });
   return true;
 }
+// The camera by hand. Alt + drag (or a grip of the Camera) on a camera whose slider moves by keys or a Drive changes only
+// what you see now: the graph keeps its animation and is not changed, so the project, an export and a render stay as they
+// were. The page gets a copy of the graph in which those sliders stand still at the numbers of the hand (viewed). While
+// it plays the camera goes back to its animation when you let go; paused it stays until time moves (Play, a step, the
+// timeline) or the button on the canvas gives it back. A slider that does not move is written as it always was.
+let byEye = null; // { of: Map(node -> { param: value }), at: Map(key -> slider), hand: is it held now }
+// The level of the graph a node stands in (also inside a subnet), and whether a wire moves one of its sliders.
+function holderOf(node, g = S.graph) {
+  for (const n of Object.values(g?.nodes || {})) { if (n === node) return g; const inner = n.graph && holderOf(node, n.graph); if (inner) return inner; }
+  return null;
+}
+const wiredSlider = (node, k) => { const g = holderOf(node); return !!g && (g.wires || []).some((w) => g.nodes[w.to[0]] === node && w.to[1] === PORT + k); };
+function lookByHand(t, v) {
+  if (t.node?.type !== 'cameraview' || t.knob || t.state !== undefined || typeof v !== 'number') return false;
+  const held = byEye?.of.get(t.node)?.[t.param] !== undefined;
+  if (!held && !keys.awake(t) && !(driveOf(t.node, t.param) && !isMuted(t.node, t.param)) && !wiredSlider(t.node, t.param)) return false;
+  byEye ||= { of: new Map(), at: new Map(), hand: true };
+  byEye.hand = true;
+  const vals = byEye.of.get(t.node) || byEye.of.set(t.node, {}).get(t.node);
+  vals[t.param] = v; byEye.at.set(t.key, t);
+  if (held) say('set', { params: { [t.key]: v } }); // (the copy the page has holds this slider already)
+  else { sendGraph(); drawByEye(); }
+  refreshPanel();
+  return true;
+}
+// The graph the page shows: the graph itself, or a copy with the camera where the hand put it.
+let viewedLast = null; // (the copy stands for the comp it was made of: see say)
+function viewed(g) {
+  if (!byEye || g !== S.graph) return g;
+  const copy = viewedLast = structuredClone(g);
+  (function walk(a, b) {
+    for (const [id, n] of Object.entries(a?.nodes || {})) {
+      const vals = byEye.of.get(n), m = b.nodes[id];
+      if (vals && m) {
+        m.params = { ...m.params, ...vals }; for (const k of Object.keys(vals)) setMute(m, k, true);
+        b.wires = (b.wires || []).filter((w) => !(w.to[0] === id && w.to[1].startsWith(PORT) && w.to[1].slice(PORT.length) in vals)); // a wire that moves it waits too
+      }
+      if (n.graph && m?.graph) walk(n.graph, m.graph);
+    }
+  })(g, copy);
+  return copy;
+}
+// Give the camera back to its animation.
+function letGo() {
+  if (!byEye) return;
+  byEye = null; sendGraph(); drawByEye(); refreshPanel();
+}
+// Keep the view: as a key at this moment (the Drive then swings around the keys, as with any first key), or as the
+// value of the slider, with its keys and Drive put to sleep (the ~ on the node wakes them). A slider a wire moves is
+// not kept: the wire stays what moves it.
+function keepByEye(as) {
+  if (!byEye) return;
+  const list = [...byEye.at.values()].filter((t) => !wiredSlider(t.node, t.param)), vals = (t) => byEye.of.get(t.node)[t.param];
+  if (!list.length) return;
+  for (const t of list) {
+    if (as === 'key') keys.keyAt(t, vals(t));
+    else { (t.node.params ||= {})[t.param] = vals(t); setMute(t.node, t.param, true); }
+  }
+  byEye = null; drawByEye();
+  graphChanged({ rebuild: true }); editor?.draw();
+}
+function drawByEye() {
+  const box = $('byhand-box'), wired = byEye ? [...byEye.at.values()].every((t) => wiredSlider(t.node, t.param)) : false;
+  box.hidden = !byEye;
+  for (const b of box.querySelectorAll('.keep')) { b.disabled = wired; b.title = wired ? 'A wire moves this camera: change what goes into the wire, or take the wire away' : b.dataset.help; }
+}
+$('byhand').onclick = () => letGo();
+for (const b of document.querySelectorAll('#byhand-box .keep')) { b.dataset.help = b.title; b.onclick = () => keepByEye(b.dataset.as); }
 // The Layouts of the graph as it is now, also those inside a subnet, and the block a node stands in (runtime/src/graph/layout.js).
 function layoutsNow() {
   const out = [];
   (function walk(g, prefix) {
     for (const [id, n] of Object.entries(g?.nodes || {})) {
-      if (n.type === 'layout' && !n.bypass) { const p = { ...Object.fromEntries(Object.entries(S.page.library.layout.params).map(([k, q]) => [k, q.v])), ...atNow(id, n, prefix, g).params }; out.push({ ...p, id: prefix + id, wired: (g.wires || []).some((w) => w.to[0] === id && w.to[1] === PORT + 'arrange') }); }
+      if (n.type === 'layout' && !n.bypass) { const p = { ...Object.fromEntries(Object.entries(S.page.library.layout.params).map(([k, q]) => [k, q.v])), ...atNow(id, n, prefix, g).params }; out.push({ ...p, id: prefix + id, wired: (g.wires || []).some((w) => w.to[0] === id && w.to[1] === PORT + 'arrange'), flows: !!n.keys?.flow || !!n.drives?.flow || (g.wires || []).some((w) => w.to[0] === id && w.to[1] === PORT + 'flow') }); }
       const inner = insideOf(n, S.page.library); if (inner) walk(inner, prefix + id + SEP);
     }
   })(S.graph, '');
   return out;
 }
+// The same as they are in the picture at this moment: what keys, a wire, a Drive or its own motion makes of them. The page
+// tells that while a mask is drawn over it (askMasks); before it did, they are at rest.
+let masksAsked = false;
+function askMasks(on) { if (on === masksAsked) return; masksAsked = on; if (!on) S.masksNow = null; say('masks', { on }); }
+const layoutsLive = () => layoutsNow().map((l) => ({ ...l, inTall: isTall(l) && !!tallOf(l.rows, l.tall), ...S.masksNow?.[l.id] }));
 // Which arrangement is in the picture: a wire that says it is only known by the picture itself.
-const isTall = (l, view = [box.offsetWidth, box.offsetHeight]) => !!l && (l.wired && l.choose === 'by slider' ? S.lastStats?.layouts?.[l.id] ?? 0 : wantedOf(l, view)) >= 0.5;
+const isTall = (l, view = viewNow()) => !!l && (l.wired && l.choose === 'by slider' ? S.lastStats?.layouts?.[l.id] ?? 0 : wantedOf(l, view)) >= 0.5;
 const blockNames = () => [...new Set(layoutsNow().flatMap((l) => [readLayout(l.rows).root, tallOf(l.rows, l.tall)?.root].filter(Boolean).flatMap(blocksOf)))];
+// What "in" can say: a block that is there more than once as all of them, and each by itself.
+const timesNow = (name) => timesOf(name, layoutsNow());
+const placesNow = () => blockNames().filter((x) => x === x.trim() && !/ \d+$/.test(x)).flatMap((x) => { const n = timesNow(x); return n > 1 ? [x, ...Array.from({ length: n }, (_, i) => `${x} ${i + 1}`)] : [x]; });
+const placeName = (x) => { const n = timesNow(x); return n > 1 ? `${x} (all ${n})` : / \d+$/.test(x) ? `${x} (only this one)` : x; };
+// A node in a block that is there more than once: the sliders are for every copy, and here a copy gets values of its own.
+const copyAt = new Map(); // node -> the copy its panel shows, 0 is all of them
+function copyRows(id, node, d, shown, { val, tgt }) {
+  const many = node.params?.in && !node.bypass ? timesNow(node.params.in) : 1;
+  if (many < 2) return null;
+  const at = Math.min(copyAt.get(editor.level.prefix + id) || 0, many), host = el('div', { className: 'copies' });
+  const own = node.copies?.[at] || {}, pick = (i) => { copyAt.set(editor.level.prefix + id, i); drawNodePanel(); };
+  host.append(el('div', { className: 'copyhead' }, el('span', { textContent: 'Copies', title: `"${node.params.in}" is there ${many} times. The sliders below are for every copy; choose one to give it values of its own` }),
+    el('div', { className: 'seg' }, ...Array.from({ length: many + 1 }, (_, i) => el('button', { type: 'button', className: i === at ? 'on' : '', textContent: i || 'All', title: i ? `Values for copy ${i} alone` : 'The sliders below, for every copy', onclick: () => pick(i) }, ...(i && Object.keys(node.copies?.[i] || {}).length ? [el('i', { className: 'owned' })] : []))))));
+  const inkOf = { toHex, fromHex: (h) => fromHex(h) };
+  const keyOfCopy = (k, i) => { const key = tgt(k)?.key || `${editor.level.prefix}${id}_${k}`; return key.endsWith('_' + k) ? `${key.slice(0, -k.length - 1)}${AGAIN}${i}_${k}` : null; };
+  if (!at) {
+    host.append(varyRows({ node, many, list: shown.filter(([k]) => k !== STATE), value: val, io: { ...inkOf, valueRow, seed: () => project().seed || 0, graph: () => editor.graph, files: pickFiles, rebuild: () => sendGraph(), redraw: () => drawNodePanel(), done: () => { pushHistory(); drawExport(); if (layoutsNow().some((l) => l.flows || l.flow || l.speed)) sendGraph(); },
+      live: (k, i, v) => { const p = d.params[k], key = keyOfCopy(k, i); if (!key || S.building || (p.choice && !p.dom) || p.wakes && !((`${editor.level.prefix}${id}_${k}`) in S.page.values) || !p.dom && !p.file && !((`${editor.level.prefix}${id}_${k}`) in S.page.values)) return false; say('set', { params: { [key]: v } }); return true; } } }));
+    return host;
+  }
+  const wired = (k) => !!node.keys?.[k] || !!node.drives?.[k] || editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k);
+  const store = (k, v) => {
+    const all = { ...node.copies }, mine = { ...all[at] };
+    if (v === undefined) delete mine[k]; else mine[k] = v;
+    if (Object.keys(mine).length) all[at] = mine; else delete all[at];
+    if (Object.keys(all).length) node.copies = all; else delete node.copies;
+  };
+  // The running graph takes a number, a colour or words of a copy as they are; anything else builds it again.
+  const send = (k, p, v) => {
+    const key = tgt(k)?.key || `${editor.level.prefix}${id}_${k}`, flat = key.slice(0, -k.length - 1);
+    if (key.endsWith('_' + k) && !(p.choice && !p.dom) && !wired(k) && !p.wakes && (key in S.page.values || p.dom) && !S.building) say('set', { params: { [`${flat}${AGAIN}${at}_${k}`]: v } }); else sendGraph();
+  };
+  const can = shown.filter(([k, p]) => !p.blocks && !p.file && !p.code && !p.out && !p.fixed && !p.lines && !p.table && !p.states && k !== STATE), word = ([k, p]) => p.label || k;
+  for (const [k, p] of can) {
+    if (!(k in own)) continue;
+    const base = val(k, p), drop = el('button', { type: 'button', className: 'undo follow', textContent: '×', title: 'Follow the slider of all copies again', onclick: () => { store(k, undefined); pushHistory(); sendGraph(); drawExport(); drawNodePanel(); } });
+    const done = () => { pushHistory(); drawExport(); };
+    let row;
+    if (p.choice || p.text) {
+      const field = p.choice ? el('select', {}, ...p.choice.map((c) => el('option', { value: c, textContent: c }))) : el('input', { type: 'text', spellcheck: false });
+      field.value = own[k];
+      if (p.choice) field.onchange = () => { store(k, field.value); send(k, p, field.value); done(); };
+      else { field.oninput = () => { store(k, field.value); send(k, p, field.value); }; field.onchange = done; }
+      row = el('div', { className: p.choice ? 'param choice' : 'param line' }, el('label', { textContent: word([k, p]), title: p.help || k }), field);
+    } else {
+      const isInk = isColour(startOf(d, k)), rgb = (v) => (isInk && typeof v === 'string' ? fromHex(v) : v);
+      row = valueRow({ name: word([k, p]), help: p.help, value: rgb(own[k]), base: rgb(base), range: isInk ? null : node.ranges?.[k] || p.soft || [p.min, p.max], step: p.step,
+        put: (v) => { v = isColour(v) ? v.map((x) => +x.toFixed(4)) : tidy(v); store(k, v); send(k, p, v); }, done });
+    }
+    row.dataset.copy = k; host.append(el('div', { className: 'copyrow' }, row, drop));
+  }
+  const left = can.filter(([k]) => !(k in own)), more = el('select', { className: 'copyadd' }, el('option', { value: '', textContent: `Give copy ${at} its own…` }), ...left.map((x) => el('option', { value: x[0], textContent: word(x) })));
+  more.onchange = () => { const k = more.value, p = d.params[k], v = varyOf(node, k) ? variedValue(varyOf(node, k), p, at - 1, many, project().seed) : val(k, p); store(k, Array.isArray(v) ? [...v] : v); send(k, p, v); pushHistory(); drawExport(); drawNodePanel(); };
+  if (left.length) host.append(more);
+  return host;
+}
 // What the Texts in a block need (layout.js, "hug"), measured here as the page does it: also for a screen that is not there.
 let hugRuler = null;
 function hugNow(name, axis, across, view) {
   const found = [], d = S.page?.library?.text; if (!d) return null;
+  const nth = +/ (\d+)$/.exec(name)?.[1] || 1, isIn = (n) => { const at = keyOf(n.params?.in); return at === name || at === baseOf(name); }; // (a repeat: with what that copy has of its own)
   (function walk(g, prefix) {
     for (const [id, n] of Object.entries(g?.nodes || {})) {
-      if (n.type === 'text' && !n.bypass && String(n.params?.in || '').toLowerCase() === name) found.push({ ...Object.fromEntries(Object.entries(d.params).map(([k, q]) => [k, q.v])), ...atNow(id, n, prefix, g).params });
+      if (n.type === 'text' && !n.bypass && isIn(n)) found.push({ ...Object.fromEntries(Object.entries(d.params).map(([k, q]) => [k, q.v])), ...atNow(id, n, prefix, g).params, ...n.copies?.[nth] });
       const inner = insideOf(n, S.page.library); if (inner) walk(inner, prefix + id + SEP);
     }
   })(S.graph, '');
@@ -1564,14 +2089,16 @@ const SCREENS = [['16:9', 1920, 1080], ['1:1', 1080, 1080], ['9:16', 1080, 1920]
 function layoutSketches(id) {
   const host = el('div', { className: 'sketches' });
   host.refresh = () => {
+    const now = screen.k; screen.k = 1; // (each of these is shown at its own size)
     const l = layoutsNow().find((x) => x.id === editor.level.prefix + id), first = l && readLayout(l.rows).root, second = l && tallOf(l.rows, l.tall)?.root;
     host.replaceChildren(...(l ? SCREENS : []).map(([name, w, h]) => {
       const tall = second && isTall(l, [w, h]), high = 84, k = high / Math.max(w, h), safe = (t) => t.replace(/[<>&]/g, '');
-      const rects = [...solveLayout(tall ? second : first, [w, h], l.gap, l.pad, hugNow).blocks].map(([n, r]) => { const [x, y, a, b] = r.map((v) => +(v * k).toFixed(1)), short = safe(n).slice(0, Math.max(0, Math.floor(a / 4.4)));
+      const rects = [...solveLayout(tall ? second : first, [w, h], l.gap, l.pad, hugNow, l.inset).blocks].map(([n, r]) => { const [x, y, a, b] = r.map((v) => +(v * k).toFixed(1)), short = safe(n).slice(0, Math.max(0, Math.floor(a / 4.4)));
         return `<rect x="${x}" y="${y}" width="${a}" height="${b}" rx="1.5"><title>${safe(n)}</title></rect>` + (b > 9 && short.length > 1 ? `<text x="${x + a / 2}" y="${y + b / 2 + 3}">${short}</text>` : ''); }).join('');
       return el('button', { type: 'button', title: `${name}${second ? (tall ? ', the tall arrangement' : ', the first arrangement') : ''}. Click for this format`, innerHTML: `<svg width="${w * k}" height="${h * k}" viewBox="0 0 ${w * k} ${h * k}">${rects}</svg><small>${name}${tall ? ' · tall' : ''}</small>`,
         onclick: () => document.querySelector(`#sizes [data-size="${w}x${h}"]`)?.click() });
     }));
+    screen.k = now;
   };
   host.refresh();
   return host;
@@ -1579,12 +2106,42 @@ function layoutSketches(id) {
 function areaOf(node) {
   const name = node?.params?.in;
   if (!name || !S.page?.library?.layout) return null;
-  const got = blocksFor(layoutsNow().map((l) => ({ ...l, at: +isTall(l) })), [box.offsetWidth, box.offsetHeight], hugNow).all.get(String(name).toLowerCase());
+  // (what the page said, or for a moment what is known here: then without what a wire gives it)
+  const got = blocksFor(layoutsLive().map((l) => (S.masksNow?.[l.id] ? l : { ...l, at: +isTall(l), move: motionOf(l, frameNow() / 60, l.flows) })), viewNow(), hugNow).all.get(keyOf(name));
   return got ? { at: got.at, name, grow: got.grow[got.k] } : null;
+}
+// A new node follows the names of the project's style that its definition says ("style"), when the project has them.
+function styleNew(node) {
+  const names = Object.entries(S.page?.library?.[node.type]?.style || {}).filter(([k, name]) => partOf(node, k) === 'sizes' && name in (S.project?.style?.sizes || {}));
+  if (names.length && !node.style) node.style = Object.fromEntries(names);
+}
+// What the nodes say in "in", as names in small letters, once for every node.
+const inMasks = () => { const out = []; (function walk(g) { for (const n of Object.values(g?.nodes || {})) { if (n.params?.in && !n.bypass) out.push(keyOf(n.params.in)); const inner = insideOf(n, S.page.library); if (inner) walk(inner); } })(S.graph); return out; };
+const masks = createMasks($('gizmos'), {
+  editor: () => editor, graph: () => S.graph, library: () => S.page.library, hug: hugNow,
+  view: () => viewNow(), frame: () => gizmos.frame(),
+  layouts: layoutsLive, now: (id) => S.masksNow?.[editor.level.prefix + id] || null,
+  taken: () => new Set(inMasks()), count: (name) => inMasks().filter((x) => x === name).length,
+  placeable: () => Object.entries(editor.graph.nodes).map(([id, node]) => ({ id, node, def: editor.def(id) })).filter((q) => q.def?.params.in?.blocks === true),
+  behind: () => UI.layout === 'behind', redraw: () => gizmos.draw(),
+  live: (id, k, text) => gizmoSet(id, k, text), done: (id) => gizmoDone(id),
+  commit: () => { pushHistory(); sendGraph(); drawExport(); editor.draw(); drawNodePanel(); gizmos.draw(); },
+});
+// Behind the nodes the graph lies over the picture: a press on an empty place there is for the masks of the selected Layout.
+{
+  const graph = $('graph'), open = () => S.mode === 'graph' && editor && !UI.play && !editor.level.locked;
+  graph.addEventListener('pointerdown', (e) => {
+    if (!open() || e.button !== 0) return;
+    const badge = e.target.closest('.inblock');
+    if (badge) { const id = badge.closest('.node').dataset.id; e.preventDefault(); e.stopImmediatePropagation(); graph.focus({ preventScroll: true }); editor.select(id); masks.carry(e, id, graph); return; }
+    if (masks.take(e)) { e.preventDefault(); e.stopImmediatePropagation(); graph.focus({ preventScroll: true }); }
+  }, true);
+  graph.addEventListener('pointermove', (e) => { graph.classList.toggle('overmask', open() && masks.hover(e)); });
 }
 let exportLater = 0;
 const gizmos = createGizmos($('gizmos'), {
-  frame: () => { const r = box.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, cssWidth: box.offsetWidth, cssHeight: box.offsetHeight }; },
+  masks,
+  frame: () => { const r = box.getBoundingClientRect(), v = canvasView(); return { left: r.left, top: r.top, width: r.width, height: r.height, cssWidth: v.w, cssHeight: v.h }; },
   node: () => {
     const id = editor?.selected, node = S.mode === 'graph' && S.graph && id && editor.graph.nodes[id], def = node && editor.def(id);
     // The default light of a Light Cast has its arrow only while no Light is wired in.
@@ -1597,15 +2154,19 @@ const gizmos = createGizmos($('gizmos'), {
     const found = def.gizmo ? { id, node: atNow(id, node), def } : promotedGizmo(id), n = found && { ...found, wired, area: areaOf(found.node), tall: found.node.type === 'layout' && isTall(layoutsNow().find((l) => l.id === editor.level.prefix + id)) };
     return n && hand?.id === id ? { ...n, node: { ...n.node, params: { ...n.node.params, ...hand.values } } } : n;
   },
-  view: viewOf,
+  view: viewOf, askMasks, masksNow: (n) => S.masksNow?.[editor.level.prefix + n.id],
   hug: hugNow,
   byHand: (id) => hand?.id === id,
+  // The points of a Point Tracker (kind "places"): where they are now, whether a click makes one, and what a hand does to them.
+  tracker: (id) => ({ now: trackerNow(id), placing: placing === id, still: S.paused || !!S.lastStats?.still }),
+  placeAt: (id, x, y, i = -1) => setPlaces(id, (list, step) => (i < 0 ? [...list, { x, y, at: step }] : list.map((q, k) => (k === i ? { x, y, at: step } : q)))),
+  placeGone: (id, i) => setPlaces(id, (list) => list.filter((_, k) => k !== i)),
   select: (id) => editor.select(id),
   // Every other Shape 3D, Extrude and lamp of this level that is in the picture, as far as its place is known here.
   spots: () => {
     if (S.mode !== 'graph' || !S.graph || !S.page?.library || !editor || editor.level.locked) return [];
     const g = editor.graph, moved = (id) => g.wires.some((w) => w.to[0] === id && ['pos', ...['x', 'y', 'z', 'height'].map((k) => PORT + k)].includes(w.to[1]));
-    return Object.entries(g.nodes).filter(([id, n]) => ['shape3d', 'extrude', 'lightsrc'].includes(n.type) && id !== editor.selected && !n.bypass && n.params?.kind !== 'sun' && !moved(id)).flatMap(([id, n]) => {
+    return Object.entries(g.nodes).filter(([id, n]) => ['shape3d', 'meshin', 'extrude', 'lightsrc'].includes(n.type) && id !== editor.selected && !n.bypass && n.params?.kind !== 'sun' && !moved(id)).flatMap(([id, n]) => {
       const view = viewOf(id), def = editor.def(id);
       return view.seen && !view.flat && !view.lost ? [{ id, title: n.name || def.title, def, cam: view.cam, node: atNow(id, n) }] : [];
     });
@@ -1614,14 +2175,21 @@ const gizmos = createGizmos($('gizmos'), {
   // one that is selected. Through a Camera Blend there is no single one: then the drag takes a Camera of the
   // Blend (the selected one, else the first) and looks through it (take), so what you move is what you see.
   camera: () => {
-    if (S.mode !== 'graph' || !S.graph || !editor || editor.level.locked) return null;
-    const { direct, blended } = seenThrough(), sel = editor.selected;
+    if (S.mode !== 'graph' || !S.graph || !editor) return null;
+    const { direct, blended } = editor.level.locked ? { direct: [], blended: [] } : seenThrough(), sel = editor.selected;
     const id = direct.includes(sel) || blended.includes(sel) ? sel : direct[0] || blended[0];
+    const far = !id && editor.level.path.length ? cameraAround() : null;
+    if (far) {
+      const { g, prefix } = far.at, node = g.nodes[far.id], def = S.page.library[node.type];
+      return { id: far.id, node: atNow(far.id, node, prefix, g), def, set: (k, v) => put(aim(far.id, k, prefix, g), def.params[k], v) };
+    }
     return id ? { id, node: atNow(id, editor.graph.nodes[id]), def: editor.def(id), take: direct.includes(id) ? null : () => editor.setCamera(id) } : null;
   },
   lookThrough: (id) => { if (editor.graph.nodes[id]?.type === 'cameraview' && !seenThrough().direct.includes(id)) editor.setCamera(id); },
   visible: () => S.mode === 'graph' && UI.graph && !UI.play,
-  set(id, k, v) {
+  set: gizmoSet, done: gizmoDone,
+});
+function gizmoSet(id, k, v) {
     const via = promotedGizmo(id);
     if (via) {
       // The handle moves a parameter of the inner node: write the one of the subnet.
@@ -1637,33 +2205,41 @@ const gizmos = createGizmos($('gizmos'), {
       drawExport(); refreshPanel(id);
       return;
     }
-    const p = editor.def(id).params[k], t = aim(id, k);
+    const t = aim(id, k);
+    if (!t || byHand(id, k, t, typeof v === 'number' ? Math.round(v * 100) / 100 : v)) return;
+    put(t, editor.def(id).params[k], v, editor.isIdle(id));
+}
+// A number from the canvas into its slider, on this level or on one around it.
+function put(t, p, v, idle = false) {
+    if (!t) return;
     const next = typeof v === 'number' ? Math.round(v * 100) / 100 : v;
-    if (!t || byHand(id, k, t, next)) return;
-    if (keys.write(t, next)) { refreshPanel(id); return; }
-    writeParam(t, next); if (!editor.isIdle(id)) wakeUp(t);
-    if (t.key in S.page.values || S.building || ((p.dom || p.asset) && !editor.isIdle(id))) say('set', { params: { [t.key]: next } });
+    if (lookByHand(t, next)) return;
+    if (keys.write(t, next)) { refreshPanel(); return; }
+    writeParam(t, next); if (!idle) wakeUp(t);
+    if (t.key in S.page.values || S.building || ((p.dom || p.asset) && !idle)) say('set', { params: { [t.key]: next } });
     // While a handle or the camera is dragged only the picture has to keep up. Writing the
     // project down (drawExport keeps a copy in the browser) waits until the drag pauses or ends.
     clearTimeout(exportLater); exportLater = setTimeout(drawExport, 250);
-    refreshPanel(id);
-  },
-  done(id) {
+    refreshPanel();
+}
+function gizmoDone(id) {
     if (hand) { for (const t of hand.lent.values()) keys.lend(t, false); hand = null; }
+    if (byEye?.hand) { byEye.hand = false; if (!S.clock.paused) letGo(); } // playing: back to its animation
     floatSide.went = false;
-    clearTimeout(exportLater); if (keys.finish()) { drawExport(); pushHistory(); } drawNodePanel(); },
-});
+    clearTimeout(exportLater); if (keys.finish()) { drawExport(); pushHistory(); } drawNodePanel();
+}
 UI.play = false;
 let panelAsked = false;
 function refreshPanel(id) {
   if (panelAsked) return;
   panelAsked = true; // the numbers in the panel follow a drag ten times a second: building it on every frame costs the picture its smoothness
-  setTimeout(() => { panelAsked = false; if (!panels.some((p) => $(p).contains(document.activeElement))) drawNodePanel(); }, 100);
+  setTimeout(() => { panelAsked = false; if (!panels.some((p) => $(p).contains($(p).ownerDocument.activeElement))) drawNodePanel(); }, 100);
 }
 new ResizeObserver(() => gizmos.draw()).observe(box);
 
 // Play: the mouse goes to the work instead of the graph.
 function setPlay(on) {
+  if (!on && T.recording) stopTake();
   UI.play = !!on && S.mode === 'graph';
   work.classList.toggle('playing', UI.play);
   $('b-play').classList.toggle('on', UI.play);
@@ -1672,6 +2248,65 @@ function setPlay(on) {
   gizmos.draw();
 }
 $('b-play').onclick = () => setPlay(!UI.play);
+
+// ------------------------------------------------------------------- takes
+// A take (runtime/src/core/take.js): the project starts again from 0, the mouse goes to the work, and what comes from
+// outside is kept per step. Stopping puts it in the graph (graph.take), where it plays instead of the outside, exact in
+// a render too. The knobs that were turned on the way (the camera too) become keys, a live Audio In reads the sound
+// that was heard as a file, and a project shorter than the take gets as long as it.
+function drawTake() {
+  const take = S.mode === 'graph' && S.graph?.take, on = take && take.on !== false, b = $('t-take');
+  b.hidden = S.mode !== 'graph' || !S.graph;
+  b.textContent = T.recording ? '■ Stop take' : take ? '● Again' : '● Take';
+  b.classList.toggle('rec', T.recording);
+  $('t-takeuse').hidden = !take || T.recording;
+  if (!take) return;
+  const [use, off] = $('t-takeuse').querySelectorAll('button');
+  use.textContent = `Take ${(take.steps / 60).toFixed(1)} s`; use.classList.toggle('on', !!on); off.classList.toggle('on', !on);
+}
+function startTake() {
+  if (T.recording || S.mode !== 'graph' || !S.graph) return;
+  T.recording = true; setRange(null);
+  setPlay(true); say('takerec', { on: true }); drawTake();
+}
+function stopTake() { if (!T.recording) return; T.recording = false; say('takerec', { on: false }); drawTake(); }
+// The numbers that were set while the take ran, as keys on their sliders: each holds until the next, as it did.
+function knobsToKeys(knobs) {
+  const lib = S.page.library, found = new Map();
+  const walk = (g, prefix) => { for (const [id, n] of Object.entries(g?.nodes || {})) for (const k of Object.keys(lib[n.type]?.params || {})) { const t = target(prefix, g, id, k, lib); if (t && t.track === t.key && !found.has(t.key)) found.set(t.key, t); } };
+  walk(S.graph, ''); if (editor && editor.graph !== S.graph) walk(editor.graph, editor.level.prefix);
+  let n = 0;
+  for (const [key, list] of Object.entries(knobs || {})) {
+    const t = found.get(key);
+    if (!t || t.node.keys?.[t.param]?.length || !list.length) continue; // (a slider with keys of its own keeps them)
+    const keysOf = [];
+    for (const [f, v] of list) if (!keysOf.length || JSON.stringify(keysOf[keysOf.length - 1].v) !== JSON.stringify(v)) keysOf.push({ f, v, to: 'constant' });
+    if (keysOf.length < 2) continue;
+    (t.node.keys ||= {})[t.param] = keysOf; n++;
+  }
+  return n;
+}
+function tookTakeRec(m) {
+  if (m.on) { if (!m.ok) { T.recording = false; drawTake(); showNote('<p><b>The take could not start.</b></p><p>Only a graph can record a take.</p>', true); } return; }
+  T.recording = false;
+  if (!m.take) { drawTake(); return; }
+  S.graph.take = m.take;
+  const keyed = knobsToKeys(m.knobs);
+  if (m.sound) (function walk(g) { for (const n of Object.values(g?.nodes || {})) { if (n.graph) walk(n.graph); if (['mic', 'page'].includes(n.params?.from)) { n.params.from = 'file'; n.params.src = m.sound; } } })(S.graph);
+  const long = Math.ceil(m.take.steps / 60);
+  if (long > seconds()) line().duration = Math.min(600, long);
+  pushHistory(); sendGraph(); drawExport(); drawNodePanel(); drawLine(); editor?.draw();
+  say('timeline', { duration: seconds(), loop: !!line().loop, range: playRange(S.graph) });
+  seek(0);
+  if (keyed) keys.draw?.();
+}
+$('t-take').onclick = () => (T.recording ? stopTake() : startTake());
+$('t-takeuse').onclick = (e) => {
+  const what = e.target.closest('button')?.dataset.take, take = S.graph?.take;
+  if (!what || !take) return;
+  if (what === 'drop') delete S.graph.take; else if (what === 'on') delete take.on; else take.on = false;
+  pushHistory(); sendGraph(); drawExport(); drawTake(); seek(0);
+};
 $('playing').onclick = () => setPlay(false);
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && UI.play) setPlay(false);
@@ -1701,6 +2336,7 @@ frame.addEventListener('load', () => {
 });
 
 function graphChanged({ rebuild }) {
+  dressHere(S.graph, project().style); // (what was pasted takes the style of this project)
   followTempo();
   pushHistory();
   if (rebuild) sendGraph();
@@ -1709,6 +2345,13 @@ function graphChanged({ rebuild }) {
   drawPath(editor.level.titles);
   layout(); renders.draw(); // another Output may be shown now, with a format of its own
 }
+
+// Files from this computer, as many as you choose, as texts for in the graph.
+const pickFiles = (accept) => new Promise((done, no) => {
+  const input = el('input', { type: 'file', accept, multiple: true });
+  input.onchange = () => Promise.all([...input.files].map((f) => embed(f, accept))).then(done, no); input.oncancel = () => done([]);
+  input.click();
+});
 
 // A picture file as text for inside the preset, at most 1600 pixels wide or high.
 async function embed(file, accept) {
@@ -1721,7 +2364,7 @@ async function embed(file, accept) {
     const data = await new Promise((done, no) => { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
     return 'data:application/zip' + data.slice(data.indexOf(';'));
   }
-  if (/video|audio/.test(accept)) return keepFile(file); // too large for a project file: it stays in this browser
+  if (/video|audio|gltf/.test(accept)) return keepFile(file); // too large for a project file: it stays in this browser
   if (/woff/.test(accept)) {
     if (file.size > 4e6) throw new Error('a font of more than 4 MB is too large to travel in a project: give its address, or make a WOFF2 of it');
     const data = await new Promise((done, no) => { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
@@ -1853,6 +2496,9 @@ function drawNodePanel() {
   // A pinned node that is gone lets go of the pin: a new node can get the same id.
   if (S.pin && S.graph && S.page?.library && !levelAt(S.graph, S.pin.path ? S.pin.path.split(PATH) : [], S.page.library)?.g.nodes[S.pin.id]) S.pin = null;
   const pin = pinHere(), id = editor?.selected;
+  // A Blend Space of a graph from before gets places that are numbers once you look into it: without them the plane
+  // does not know where the stick is, and cannot hold it. The picture stays the same.
+  for (const n of [pin, id].map((k) => k && editor?.graph?.nodes[k])) if (n?.type === 'blendspace' && !editor.level.locked && n.params?.places !== 'live') { (n.params ||= {}).places = 'live'; sendGraph(); }
   keys.fresh(); keys.draw();
   drawPanel(pin, $('pinpanel'), $('pinfloat'));
   drawPanel(id === pin ? null : id, $('nodepanel'), $('nodefloat'));
@@ -1878,7 +2524,7 @@ function channelRows(id, node, locked) {
   const step = (text, name, n, title) => el('button', { type: 'button', className: 'endmove', textContent: text, title, onclick: () => editor.conductor.move(id, name, n) });
   const rows = list.map((c) => {
     const name = el('input', { type: 'text', value: c.name, spellcheck: false, title: 'The name of this channel, its slider and its output', onchange: () => editor.conductor.set(id, c.name, { name: name.value }) });
-    const nums = ['min', 'max'].map((f) => { const n = el('input', { type: 'number', step: 'any', value: c[f], title: f === 'min' ? 'the lowest it can be' : 'the highest it can be', onchange: () => { const x = parseFloat(n.value); if (Number.isFinite(x)) editor.conductor.set(id, c.name, { [f]: x, soft: undefined }); else n.value = c[f]; } }); return n; });
+    const nums = ['min', 'max'].map((f) => { const n = el('input', { type: 'number', step: 'any', value: c[f], title: f === 'min' ? 'the lowest it can be' : 'the highest it can be', onchange: () => { const x = parseFloat(n.value); if (Number.isFinite(x)) editor.conductor.set(id, c.name, { [f]: x, soft: undefined }); else n.value = c[f]; } }); return pulls(n, () => 10 ** Math.floor(Math.log10((Math.abs(c.max - c.min) || 1) / 200))); });
     const row = el('div', { className: 'endrow channel' }, el('span', { className: 'endtools' }, step('↑', c.name, -1, 'Up'), step('↓', c.name, 1, 'Down')), name, ...nums,
       el('button', { type: 'button', className: 'undo', textContent: '×', title: 'Take this channel away, with its wires', onclick: () => editor.conductor.set(id, c.name, null) }));
     row.dataset.channel = c.name;
@@ -1924,21 +2570,27 @@ function drawPanel(id, host, float) {
   if (node.type === 'subnet' && !level.locked) head.append(chip('Save', '', false, 'Keep this subnet under "My nodes" in the Tab search, in this browser', (e) => { const t = editor.saveMine(id); if (t) { e.target.textContent = 'Saved'; setTimeout(() => { if (e.target.isConnected) e.target.textContent = 'Save'; }, 1500); } }));
   const states = !end && !level.locked && canState(d).length ? statesOf(id, node, d) : null;
   if (states?.button) head.append(states.button);
+  if (!end && !level.locked && !d.sink && genesFor(id, node, d)) head.append(chip('Variants', '', evolve.id === id, 'Twelve variants of the sliders of this node on a contact sheet: pick, breed, use', () => { evolve.open(id, editor.level.path.join(PATH)); drawNodePanel(); }));
   if (!d.sink && !end && !level.locked) head.append(keys.headControl(id));
   if (!d.sink && !end) head.append(chip('Bypass', 'byp', !!node.bypass, 'Pass the first input on unchanged (Q)', () => editor.toggleBypass([id])));
   head.append(chip('Display', 'show', editor.shown === id, 'Show this node on the canvas (R)', () => editor.setView(id)),
-    UI.float && id !== pinHere() ? chip('At node', '', false, 'Hang the parameters next to the node again', () => { UI.float = null; keepUI(); drawNodePanel(); }) : '');
+    UI.float && id !== pinHere() && !floats?.isOut('params') ? chip('At node', '', false, 'Hang the parameters next to the node again', () => { UI.float = null; keepUI(); drawNodePanel(); }) : '');
   const pinned = id === pinHere();
   head.append(el('button', { type: 'button', className: 'pinbtn' + (pinned ? ' on' : ''), innerHTML: '<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"/></svg>', onclick: () => togglePin(id),
     title: pinned ? 'Pinned: these parameters stay here. Click to let go (Shift+P)' : 'Pin: keep these parameters here while you look for or add another node, to wire it into a slider (Shift+P)' }));
+  if (float.id === 'nodefloat') {
+    const out = floats?.isOut('params'), said = out ? 'Put the parameters back next to the node' : 'Open the parameters in a window of their own, for a second screen';
+    head.append(el('button', { type: 'button', className: 'floatbtn', innerHTML: `<svg viewBox="0 0 24 24"><path d="${out ? 'M4 5h16v14H4zM10 5v14' : 'M13 5h6v6M19 5l-8 8M17 14v5H5V7h5'}"/></svg>`, title: said, ariaLabel: said, onclick: () => floats.toggle('params') }));
+  }
   head.title = pinned ? 'Drag to put the parameters somewhere else, click to go to the node' : 'Drag to put the parameters somewhere else';
   const block = el('section', { className: 'block' }, head, el('div', { className: 'nodewrong', hidden: true }), info.text, el('div', { className: 'nodelower', hidden: true }));
   if (editor.isIdle(id)) block.append(el('p', { className: 'nodehelp', innerHTML: '<span class="warn">Not on the way to the displayed node, so it does nothing.</span>' }));
   // Where the look of a surface is set: on the node that makes it, and the light on the Shade. Each panel says so.
   const go = (to) => el('button', { type: 'button', className: 'make', textContent: 'Go to ' + nodeName(editor.level.prefix + to), onclick: () => editor.focus(to) });
+  const looked = node.type === 'shade' ? editor.looksOf(id) : null; // whose material it lights
   if (node.type === 'shade' || node.type === 'surface' || node.type === 'fluidsurface') {
-    const at = editor.graph, own = node.type === 'shade' ? [...new Set(at.wires.filter((w) => w.to[0] === id && /^surface\d?$/.test(w.to[1]) && ['fluidsurface', 'surface'].includes(at.nodes[w.from[0]]?.type)).map((w) => w.from[0]))] : [];
-    for (const from of own) block.append(el('p', { className: 'nodehelp looks' }, `The look of ${nodeName(editor.level.prefix + from)} is set on that node: ${at.nodes[from].type === 'surface' ? 'gloss, rough' : 'gloss'}, fresnel, clear, refraction, reach and haze here do not change it. `, go(from)));
+    const at = editor.graph;
+    if (looked?.own.length) block.append(el('p', { className: 'nodehelp looks' }, looked.plain ? 'A surface with a material of its own is set on its own node, and "Default material" here is for the others. ' : 'Everything in this light has a material of its own. This node is the light. ', ...looked.own.map(go)));
     const by = node.type !== 'shade' && at.wires.find((w) => w.from[0] === id && w.from[1] === 'surface' && at.nodes[w.to[0]]?.type === 'shade')?.to[0];
     if (by) block.append(el('p', { className: 'nodehelp looks' }, 'Its look is set here. The lamps and what is behind it are those of the Shade. ', go(by)));
   }
@@ -1957,7 +2609,17 @@ function drawPanel(id, host, float) {
   let blocksWere = blockNow();
   const columnsNow = () => (node.type === 'table' ? readTable(node.params?.rows ?? d.params.rows.v).columns.map((c) => c.kind + c.name).join() : '');
   let columnsWere = columnsNow();
+  const spaceSig = () => JSON.stringify([outsOf(node.params), restOf(spacePoints(node))]);
+  let spaceWas = node.type === 'blendspace' ? spaceSig() : '', walks = +node.params?.wander > 0;
   const live = (k, p, v) => { const key = tgt(k)?.key || `${id}_${k}`;
+    // A Blend Space of a graph from before gets places that are numbers with the first slider that needs them; other
+    // points or names, and points that begin to wander, need new kernels.
+    if (node.type === 'blendspace') {
+      const old = node.params.places !== 'live' && !['x', 'y'].includes(k), sig = spaceSig(), begins = k === 'wander' && v > 0 && !walks;
+      if (old) node.params.places = 'live';
+      if (begins) walks = true;
+      if (old || begins || sig !== spaceWas) { spaceWas = sig; sendGraph(); return; }
+    }
     if (node.type === 'layout') { // the blocks on the canvas go along
       gizmos.draw(); sketches?.refresh();
       // Another block has numbers of its own in the kernels: they are built again, with it.
@@ -2006,6 +2668,12 @@ function drawPanel(id, host, float) {
       if (knob) for (const f of ['min', 'max', 'v']) {
         const n = el('input', { type: 'number', step: 'any', value: it[f] ?? '', title: f === 'v' ? 'default' : f, placeholder: f === 'v' ? 'default' : f });
         n.onchange = () => { const x = parseFloat(n.value); editor.endPort(id, it.name, { [f]: Number.isFinite(x) ? x : undefined }); };
+        // A default is seen while it is pulled, as long as the subnet has no value of its own for it.
+        if (!level.locked) pulls(n, () => 10 ** Math.floor(Math.log10((Math.abs(it.max - it.min) || 1) / 200)), (x) => {
+          if (f !== 'v' || level.owner?.params?.[it.name] !== undefined) return;
+          const up = levelOf(S.graph, level.path.slice(0, -1), lib), t = up && aim(level.path[level.path.length - 1], it.name, up.prefix, up.g);
+          if (t && t.key in S.page.values) say('set', { params: { [t.key]: x } });
+        });
         bits.push(n);
       }
       bits.push(el('button', { type: 'button', className: 'undo', textContent: '×', title: 'Take it away, with its wires', onclick: () => editor.endPort(id, it.name, null) }));
@@ -2057,10 +2725,16 @@ function drawPanel(id, host, float) {
     // "free": only while nothing is wired into that input (the default light of a Light Cast)
     (!p.free || !editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === p.free)) &&
     // "needs": only while something is wired into that input, or into one of them (what a scene of a Scenes does when it comes back)
+    (!p.without || !editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === p.without)) &&
     (!p.needs || editor.graph.wires.some((w) => w.to[0] === id && [].concat(p.needs).includes(w.to[1])) || [].concat(p.needs).some((k) => typeof d.params[k]?.v === 'string' && String(node.params?.[k] ?? '').trim())) &&
+    !(d.panel === 'plane' && k === 'method') && // (its words are above the plane)
+    // "look": only while it changes something (the material of a Shade, for what has none of its own)
+    editor.looks(id, k, p) &&
     // "show" only tidies the panel (a parameter that is a port, or has a wire, stays)
-    (!p.show || node.ports?.includes(k) || Object.entries(p.show).every(([c, vals]) => vals.includes(String(val(c, d.params[c]))))))
+    !p.inlist && (!p.show || node.ports?.includes(k) || Object.entries(p.show).every(([c, vals]) => vals.includes(String(val(c, d.params[c]))))))
     .sort(([, a], [, b]) => !!a.tab - !!b.tab); // the main parameters on top, whatever the order in the node
+  const copies = !end && !level.locked && d.params.in?.blocks ? copyRows(id, node, d, shownParams, { val, tgt }) : null;
+  if (copies) block.append(copies);
   const sections = new Map();
   const section = (name) => {
     if (!sections.has(name)) {
@@ -2099,10 +2773,15 @@ function drawPanel(id, host, float) {
     done: () => { if (keys.finish()) pushHistory(); drawNodePanel(); },
     resized: placeFloat, hold: holdValue,
   }) : null;
+  const plane = d.panel === 'plane' ? planeOf(id, node, d, { put, live: (k, p, v) => live(k, p, v) }) : null;
+  if (plane) { block.append(plane); planes.add(plane); }
   if (ramp) { block.append(ramp); if (node.keys) keys.also(() => ramp.refresh()); }
   // The files of the model a node works with: whether they are here, and a button to fetch them.
   const model = d.panel === 'model' ? createModel({ kind: d.model, which: () => (d.params.weights ? val('weights', d.params.weights) : 'full'), status: () => S.lastStats?.models?.find((m) => editor.flatOf(id).includes(m.node)), resized: placeFloat }) : null;
   if (model) block.append(model.box);
+  const track = d.panel === 'track' ? createTrack({ kind: d.model, status: () => trackerNow(id), ask: (what) => askTracker(id, what), forget: () => keepTrack(node, ''), resized: placeFloat, count: () => readPlaces(node.params?.places).length,
+    hand: d.model === 'point' && val('choose', d.params.choose) === 'by hand' ? { on: () => placing === id, set: (on) => setPlacing(on ? id : null) } : null }) : null;
+  if (track) block.append(track.box);
   // What belongs together goes on one row: x, y (z) and width, height (depth), when they follow each other.
   const isNum = (p) => !p.file && !p.text && !p.choice && !p.code && !isColour(p.v);
   const SETS = [['x', 'y', 'z'], ['width', 'height', 'depth']], groupOf = new Map();
@@ -2116,10 +2795,11 @@ function drawPanel(id, host, float) {
   // A node that says the order of its sections (tabs): what has none first, then section by section.
   if (d.tabs) { const at = ([, p]) => (p.tab ? Object.keys(d.tabs).indexOf(p.tab) : -1); shownParams.sort((x, y) => at(x) - at(y)); }
   const sketches = node.type === 'layout' ? layoutSketches(id) : null;
-  if (sketches) block.append(sketches);
+  if (sketches) block.append(sketches, ...(level.locked ? [] : [masks.panel(id)]));
   let lastGroup = null, line = null; // line: the row of parameters that stand on one line (p.row)
   for (const [k, p] of shownParams) {
-    let into = p.tab ? section(p.tab) : block;
+    // (the material of a Shade that only the rays see)
+    let into = p.tab ? section(p.look === 'world' && looked?.own.length && !looked.plain ? 'World in mirror and glass' : p.tab) : block;
     if (p.row) {
       // Above the first line, what its columns are; it answers to the filter like the parameters do.
       if (!line) {
@@ -2140,20 +2820,33 @@ function drawPanel(id, host, float) {
       const putFile = (v) => { put(k, v); box.value = show(v); live(k, p, v); pushHistory(); drawExport(); gizmos.draw(); };
       box.onchange = () => { if (box.value !== show(now())) putFile(box.value.trim()); };
       const pick = el('button', { type: 'button', textContent: 'Choose a file…', onclick: () => {
-        const input = el('input', { type: 'file', accept: p.file });
+        const input = Object.assign(host.ownerDocument.createElement('input'), { type: 'file', accept: p.file }); // (made where the click is, or the browser opens no dialog)
         input.onchange = async () => {
           if (!input.files[0]) return;
           try { putFile(await embed(input.files[0], p.file)); } catch (e) { box.value = `this file could not be used: ${e.message || e}`; }
         };
         input.click();
       } });
-      into.append(el('div', { className: 'param line' }, el('label', { textContent: k, title: p.help || k }), box), el('div', { className: 'buttons filepick' }, pick));
+      into.append(el('div', { className: 'param line' }, el('label', { textContent: p.label || k, title: p.help || k }), box), el('div', { className: 'buttons filepick' }, pick));
     } else if (p.blocks) {
       // The block of a Layout it stands in. One that is not there (any more) stays in the list, so nothing is lost.
-      const now = val(k, p), names = node.type === 'layout' ? blockList(node.params?.rows ?? d.params.rows.v, node.params?.tall ?? '') : blockNames(), known = names.find((x) => x.toLowerCase() === String(now).toLowerCase());
-      const pick = el('select', {}, el('option', { value: '', textContent: typeof p.blocks === 'string' ? p.blocks : names.length || now ? 'canvas' : 'canvas (add a Layout for blocks)' }), ...names.map((x) => el('option', { value: x, textContent: x })), ...(now && !known ? [el('option', { value: now, textContent: `${now} (not there)` })] : []));
+      const now = val(k, p), names = node.type === 'layout' ? blockList(node.params?.rows ?? d.params.rows.v, node.params?.tall ?? '') : placesNow(), known = names.find((x) => x.toLowerCase() === String(now).toLowerCase());
+      const pick = el('select', {}, el('option', { value: '', textContent: typeof p.blocks === 'string' ? p.blocks : names.length || now ? 'canvas' : 'canvas (add a Layout for masks)' }), ...names.map((x) => el('option', { value: x, textContent: node.type === 'layout' ? x : placeName(x) })), ...(now && !known ? [el('option', { value: now, textContent: `${now} (not there)` })] : []));
       pick.value = known || now;
       pick.onchange = () => { put(k, pick.value); pushHistory(); sendGraph(); drawExport(); editor.draw(); drawNodePanel(); };
+      into.append(el('div', { className: 'param choice' }, el('label', { textContent: p.label || k, title: `${p.label || k}: ${p.help}`, style: 'cursor:help' }), pick));
+    } else if (p.menu) {
+      // The choices of a Menu, as blocks.
+      const g = editor.graph, scenes = () => Object.keys(g.nodes).filter((n) => g.nodes[n].type === 'scenes' && !g.wires.some((w) => w.to[0] === n && w.to[1] === PORT + 'pick')), sent = () => { sendGraph(); drawExport(); editor.draw(); };
+      into.append(menuList({ id, get: () => val(k, p), start: () => val('start', d.params.start), scenes: () => scenesFor(g, id),
+        put: (text, start, done) => { put(k, text); if (start !== val('start', d.params.start)) put('start', start); if (done) { pushHistory(); sent(); } },
+        free: () => { const s = scenes()[0]; return s ? g.nodes[s].name || S.library?.[g.nodes[s].type]?.title || 'Scenes' : null; },
+        connect: () => { const s = scenes()[0]; g.nodes[s].ports = [...new Set([...(g.nodes[s].ports || []), 'pick'])]; g.wires.push({ from: [id, 'scene'], to: [s, PORT + 'pick'] }); pushHistory(); sent(); drawNodePanel(); } }));
+    } else if (p.modes) {
+      // A mode of the style of the project (style.js).
+      const list = Object.keys(S.project?.style?.modes || {}), now = val(k, p), pick = el('select', {}, el('option', { value: '', textContent: list.length ? 'choose…' : 'none yet: make one in Style' }), ...[...new Set([...list, ...(now ? [now] : [])])].map((c) => el('option', { value: c, textContent: list.includes(c) ? c : `${c} (not in the style)` })));
+      pick.value = now;
+      pick.onchange = () => { put(k, pick.value); pushHistory(); sendGraph(); drawExport(); editor.draw(); };
       into.append(el('div', { className: 'param choice' }, el('label', { textContent: k, title: `${k}: ${p.help}`, style: 'cursor:help' }), pick));
     } else if (p.text) {
       const box = el(p.lines ? 'textarea' : 'input', { value: val(k, p), spellcheck: false });
@@ -2200,7 +2893,7 @@ function drawPanel(id, host, float) {
         done: () => {
           pushHistory();
           if (!own) return;
-          const here = row.contains(document.activeElement);
+          const here = row.contains(row.ownerDocument.activeElement);
           drawNodePanel(); // a line for every stop
           if (here) host.querySelector('[data-k="stops"] .field')?.focus({ preventScroll: true });
         },
@@ -2209,15 +2902,21 @@ function drawPanel(id, host, float) {
     } else if (p.choice) {
       // per: what there is to choose from depends on another choice (the shapes of a Modulate on its source)
       const list = p.per?.lists[val(p.per.param, d.params[p.per.param])] || p.choice;
-      const pick = el('select', {}, ...list.map((c) => el('option', { value: c, textContent: c })));
+      // A choice past the "live" bound is render only: a clock after it, and the row in amber while it is chosen (graph/live.js).
+      const pick = el('select', {}, ...list.map((c) => el('option', { value: c, textContent: renderOnly(p, c) ? `${c}  \u25F7 render only` : c })));
       pick.value = val(k, p);
+      const row = el('div', { className: 'param choice' }, el('label', { textContent: p.label || k, title: p.help ? `${p.label || k}: ${p.help}` : (p.label || k), style: p.help ? 'cursor:help' : '' }), pick);
+      let was = null;
+      const mark = () => { const on = beyondLive(p, pick.value); row.classList.toggle('beyond', on); pick.title = on ? `Render only: live shows ${p.live}` : ''; if (was !== null && was !== on) editor?.draw(); was = on; }; // (the node shows it too)
+      mark();
       pick.onchange = () => {
+        mark();
         if (keys.awake(tgt(k))) { choose(k, pick.value); return; }
         put(k, pick.value);
         for (const [q, o] of Object.entries(d.params)) if (o.per?.param === k && !o.per.lists[pick.value].includes(val(q, o))) put(q, o.per.lists[pick.value][0]);
         pushHistory(); sendGraph(); drawExport();
       };
-      into.append(withKeys(el('div', { className: 'param choice' }, el('label', { textContent: p.label || k, title: p.help ? `${p.label || k}: ${p.help}` : (p.label || k), style: p.help ? 'cursor:help' : '' }), pick), k, p, (v) => { pick.value = v; }));
+      into.append(withKeys(row, k, p, (v) => { pick.value = v; mark(); }));
     } else if (p.code && p.line) {
       // One line of kernel text (an expression): applied when you leave it, with what is wrong said under it
       const box = el('input', { type: 'text', value: val(k, p), spellcheck: false, placeholder: k === 'expr' ? 'a + b * c' : 'a name' });
@@ -2244,11 +2943,14 @@ function drawPanel(id, host, float) {
       const numRow = valueRow({
         // the range of the field: the one this node grew to, else the soft range of the parameter, else all of it
         name: p.label || k, help: p.help, value, base, range: isColour(base) ? null : node.ranges?.[k] || p.soft || [p.min, p.max], step: p.step,
+        live: !isColour(base) && p.live !== undefined ? +p.live : null,
         grown: (lo, hi) => { if (!level.locked) { (node.ranges ||= {})[k] = [tidy(lo), tidy(hi)]; drawExport(); } },
         reset: () => { if (node.ranges?.[k]) { delete node.ranges[k]; if (!Object.keys(node.ranges).length) delete node.ranges; drawExport(); drawNodePanel(); } },
         angle: !isColour(base) && /^(turn|tilt|roll|direction|angle|pan|yaw|pitch)$/.test(k) && p.max - p.min >= 90 ? [p.min, p.max] : null,
         put: (v) => {
-          put(k, isColour(v) ? v.map((x) => +x.toFixed(4)) : tidy(v));
+          const over = p.live !== undefined && beyondLive(p, val(k, p));
+          put(k, isColour(v) ? v.map((x) => +x.toFixed(4)) : tidy(v)); numRow.restyle?.();
+          if (p.live !== undefined && over !== beyondLive(p, val(k, p))) editor?.draw(); // the amber corner on the node (graph/live.js)
           live(k, p, v); // without a rebuild
           drives.paint();
           if (p.row) ramp?.refresh();
@@ -2286,8 +2988,12 @@ function drawPanel(id, host, float) {
       if (p.states && keys.keyable(p) && editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k && !w.add)) keys.watch(id, k, p, numRow);
       if (states?.mark && stateable(p, k)) states.mark(numRow, k);
     }
+    if (['text', 'menu'].includes(node.type) && k === 'font' && !level.locked) { const row = styles.typeRow(node); if (row) into.children[had].before(row); }
+    if (styles.boxField(node) === k && !level.locked) { const row = styles.typeRow(node, 'box'); if (row) into.children[had].before(row); }
     const made = made1 ? [made1] : [...into.children].slice(had);
+    if (varyOf(node, k) && copies) for (const row of made) { row.classList.add('varied'); row.title = 'Every copy has its own: see Copies above'; }
     for (const row of made) { row.dataset.k = (p.label && p.label !== k ? `${k} ${p.label}` : k).toLowerCase(); if (p.row) row.classList.add('at-' + k.replace(/(\d+|High)$/, '').replace(/^(low|high)$/, 'colour')); }
+    if (made[0] && !p.row && !level.locked && !end) { const t = tgt(k); if (t?.node && made[0].classList.contains('param')) styles.mark(made.find((r) => !r.querySelector('.pickstyle')) || made[0], t.node, t.param); }
     // Inside a subnet: the small arrow shows this parameter on the subnet itself.
     if (level.owner && !level.locked && !end && made[0] && !p.file) {
       const out = editor.promoted(id, k);
@@ -2297,7 +3003,7 @@ function drawPanel(id, host, float) {
     }
     // At the top of a comp, in a project with more comps: the arrow puts a parameter outside the comp, where every Comp node that shows it has its own value
     // (a number as a knob of its Input node, a colour, a text or a choice by its name).
-    else if (!level.owner && !level.locked && !end && made[0] && (portable(p) || !(p.file || p.out || p.hidden || p.code || p.wire === false)) && node.type !== 'comp' && project().comps.length > 1) {
+    else if (!level.owner && !level.locked && !end && made[0] && (portable(p) || !((p.file && !/^(image|video)/.test(p.file)) || p.out || p.hidden || p.code || p.wire === false)) && node.type !== 'comp' && project().comps.length > 1) {
       const out = editor.promoted(id, k), name = compOf(project(), S.comp)?.name || 'this comp';
       made[0].classList.add('canout'); made[0].classList.toggle('isout', out);
       made[0].append(el('button', { type: 'button', className: 'toout', textContent: '↗', onclick: () => editor.promote(id, k),
@@ -2335,6 +3041,7 @@ function drawPanel(id, host, float) {
     // What has no ↺ of its own: the choices, and what is out of sight because of a choice.
     const others = () => Object.entries(d.params).filter(([k, p]) => {
       if (p.hidden || p.states || p.file || p.text || p.code || p.out || k === STATE) return false;
+      if (followed(tgt(k)?.node, k) && !followed(tgt(k).node, k).own) return false; // (it follows the style)
       const base = startOf(d, k), v = val(k, p);
       return !same(isColour(base) && typeof v === 'string' ? fromHex(v) : v, base);
     });
@@ -2361,8 +3068,9 @@ function drawPanel(id, host, float) {
           item('Reset values', 'Every changed value and choice of this node back to what a new node starts with (one step in Undo)', reset, level.locked || !(changed().length || others().length)),
           ...(sections.size ? [item('Close all sections', 'Fold every section', () => { for (const [n, sect] of sections) { sect.open = false; openGroups.set(node.type + '/' + n, false); } placeFloat(); }), item('Open all sections', 'Unfold every section', () => { for (const [n, sect] of sections) { sect.open = true; openGroups.set(node.type + '/' + n, true); } placeFloat(); })] : []),
           item('Reset width', 'The usual width of the panel again', () => { delete UI.floatWidth; keepUI(); placeFloat(); }, !wide));
-        const away = (m) => { if (menu.contains(m.target) || m.target === more) return; menu.hidden = true; removeEventListener('pointerdown', away, true); };
-        addEventListener('pointerdown', away, true);
+        const win = more.ownerDocument.defaultView;
+        const away = (m) => { if (menu.contains(m.target) || m.target === more) return; menu.hidden = true; win.removeEventListener('pointerdown', away, true); };
+        win.addEventListener('pointerdown', away, true);
       }
     } });
     head.querySelector('.pinbtn')?.after(more);
@@ -2372,24 +3080,50 @@ function drawPanel(id, host, float) {
   if (node.keys || glides(node)) keys.also(() => gizmos.draw()); // the handles go along with the time
 }
 
-// The examples that read the roles of a page are only listed when there is such a page.
+// The examples that read the roles of a page are only listed when there is such a page. The newest is first, and what came
+// in the last day says so (a help while testing; one without a date in added.js is newer than all). Empty stays on top.
 function drawExamples() {
   $('g-example').replaceChildren(el('option', { value: '', textContent: 'Start from…' }),
-    ...Object.entries(EXAMPLES).filter(([, e]) => !e.page || S.roles?.length).map(([k, e]) => el('option', { value: k, textContent: e.title })));
+    ...Object.entries(SHOWN).filter(([, e]) => !e.page || S.roles?.length).map(([k, e]) => ({ k, e, at: k === 'empty' ? Infinity : ADDED[k] ? Date.parse(ADDED[k]) : Date.now() }))
+      .sort((a, b) => (a.at === b.at ? 0 : b.at - a.at)).map(({ k, e, at }) => el('option', { value: k, title: e.title, textContent: shortOf(k) + (k !== 'empty' && Date.now() - at < 864e5 ? '  ·  new' : '') })));
 }
 drawExamples();
+$('g-example').onpointerdown = drawExamples; // (what is new changes while the studio is open)
 $('g-example').onchange = () => {
   const pick = EXAMPLES[$('g-example').value];
+  if (pick) window.bbCount?.('example/' + $('g-example').value);
+  const key = $('g-example').value;
   $('g-example').value = '';
+  openStart(pick, key);
+};
+// Something to begin from on the canvas, as a project of its own: an example ({ title, graph, comps, style }), or a recipe
+// or the small graph around a node made into one (openingOf).
+function openStart(pick, key = '') {
   if (!pick || !editor) return;
+  setExample(key);
   S.project = null; // an example is a project of its own
   S.graph = fineByDefault(structuredClone(pick.graph));
   // … with the comps it brings, that its Comp nodes show.
   if (pick.comps) { S.project = readProject({ main: 'main', comps: [{ id: 'main', name: 'Main', graph: S.graph }, ...structuredClone(pick.comps)] }); S.comp = S.project.main; pasts.clear(); }
+  if (pick.style) { S.project = setStyle(project(), structuredClone(pick.style)); for (const c of S.project.comps) dressHere(c.graph, pick.style); }
+  if (isStage() && fits()) steady('x1080');
+  S.wasFit = false;
   S.pin = null; context.clear(); motion?.clear(); editor.set(S.graph);
   setScene(pick.title);
   pushHistory(); sendGraph(); drawExport();
-};
+}
+// What the address asks to open (?open=…, from a page of the Library on the web): 'example/<key>', 'recipe/<title>', or
+// a node by its type, which comes with the small graph of its library picture around it. null when there is no such thing.
+function openingOf(id, library) {
+  if (id.startsWith('example/')) return EXAMPLES[id.slice(8)] || null;
+  // (a recipe and a small graph have no places of their own; a recipe is made for the light ground of a new project)
+  const placed = (title, graph, ground = null) => { placeAll(graph, false, library); if (ground && !graph.ground) graph.ground = ground; return { title, graph }; };
+  if (id.startsWith('recipe/')) { const r = startsHere().find((e) => e.id === id); return r ? placed(r.title, { format: 2, nodes: structuredClone(r.chain.nodes), wires: structuredClone(r.chain.wires) }, EXAMPLES.empty?.graph.ground) : null; }
+  const d = library?.[id];
+  if (!d || d.hidden) return null;
+  const around = graphAround(id, d, library);
+  return placed(d.title, around ? { format: 2, ...structuredClone(around) } : { format: 2, nodes: { n: { type: id, params: { ...(d.fresh || {}) } }, out: { type: 'output' } }, wires: d.out?.length ? [{ from: ['n', d.out[0]], to: ['out', 'source'] }] : [] });
+}
 $('g-add').onclick = () => { const r = $('graph').getBoundingClientRect(); editor?.openMenu(r.left + 60, r.top + 40); };
 $('g-note').onclick = () => editor?.addNote('note');
 $('g-frame').onclick = () => editor?.addNote('frame');
@@ -2431,8 +3165,8 @@ addEventListener('keydown', (e) => {
 // A project holds comps: graphs with a name, a format and a timeline of their own (runtime/src/graph/project.js).
 // S.graph is always the graph of the comp that is open; the others wait in S.project. Every edit of the list is a
 // function of project.js, so an agent makes the same edits.
-const PROJECT = 'bbops-live-studio:project';
 const pasts = new Map(); // undo, for every comp its own
+let steady = () => {}; // Fit of the one or the other kind, for what is open now (set there too)
 let showSize = () => {}; // the format of a comp in the bar at the top (set where the formats are)
 function project() { const p = projectNow(); showComps(p.comps); return p; } // (what a Comp node shows follows the comps there are)
 function projectNow() {
@@ -2444,19 +3178,43 @@ function projectNow() {
 // The project that was kept in this browser, around the graph that was open.
 function keptProject(graph) {
   try {
-    const k = JSON.parse(localStorage.getItem(PROJECT));
+    const k = keptNow?.project;
     if (!k || !Array.isArray(k.comps)) return null;
-    const p = readProject({ main: k.main, comps: k.comps.map((c) => (c.id === k.comp ? { ...c, graph } : c)) });
+    const p = readProject({ main: k.main, style: k.style, seed: k.seed, fresh: k.fresh, comps: k.comps.map((c) => (c.id === k.comp ? { ...c, graph } : c)) });
     return compOf(p, k.comp) ? { p, comp: k.comp } : null;
   } catch { return null; }
 }
-function keepProject() {
-  try {
-    const p = project();
-    if (isPlain(p)) localStorage.removeItem(PROJECT);
-    else localStorage.setItem(PROJECT, JSON.stringify({ main: p.main, comp: S.comp, comps: p.comps.map((c) => (c.id === S.comp ? { ...c, graph: 0 } : c)) }));
-  } catch { try { localStorage.removeItem(PROJECT); } catch { /* no storage */ } }
+// The open graph and the project around it, as one version (keep.js). When that fails nothing is taken away: the
+// studio says so, and what was kept before stays.
+function keepCanvas() {
+  const p = project();
+  keep.put(S.graph, isPlain(p) && !p.style && !p.seed && !p.fresh ? null
+    : { main: p.main, comp: S.comp, style: p.style, seed: p.seed, fresh: p.fresh, comps: p.comps.map((c) => (c.id === S.comp ? { ...c, graph: 0 } : c)) });
 }
+// The style of the project (style.js, runtime/src/graph/style.js). What follows a name is written in every comp; the
+// picture takes it as it takes a slider, also in the comps that are shown in this one.
+function restyle(style, done) {
+  if (style !== project().style) S.project = setStyle(project(), style);
+  for (const c of S.project.comps) {
+    const here = c.id === S.comp, params = {};
+    for (const t of dressHere(c.graph, S.project.style)) {
+      if (t.node.keys?.[t.param]) continue; // (its keys say what it is)
+      if (!here) params[`comp:${c.id}:${t.key}`] = t.value;
+      else { wakeUp(t); if (t.key in S.page.values || S.building || S.page.library[t.node.type]?.params[t.param]?.dom) params[t.key] = t.value; else if (t.node.type === 'layout') params[t.key] = t.value; }
+    }
+    if (Object.keys(params).length) say('set', { params });
+  }
+  clearTimeout(exportLater);
+  if (done) { pushHistory(); drawExport(); drawNodePanel(); if (S.mode === 'graph' && JSON.stringify(S.project.comps.map((c) => c.graph)).includes('"type":"stylemode"')) sendGraph(); } else { exportLater = setTimeout(drawExport, 250); gizmos.draw(); }
+}
+const seedBox = createSeed($('seedmenu'), { get: () => S.project || {}, put(seed, fresh) { S.project = setSeed(project(), seed, fresh); pushHistory(); drawExport(); if (S.mode === 'graph') sendGraph(); } });
+function drawSeed() { $('d-seed').hidden = S.mode !== 'graph'; $('t-seed').textContent = S.project?.seed ? `Seed ${S.project.seed}` : 'Seed'; seedBox.draw(); }
+$('seedmenu').addEventListener('seed', () => { $('t-seed').textContent = S.project?.seed ? `Seed ${S.project.seed}` : 'Seed'; });
+const styles = createStyle($('stylepanel'), {
+  get: () => S.project?.style || null, graphs: () => project().comps.map((c) => c.graph), put: restyle,
+  applied: (done) => { restyle(S.project?.style, done); styles.draw(); },
+  held: () => held > 0, valueRow, rgb: fromHex, hex: toHex, embed,
+});
 // Another comp on the canvas. It starts at time 0, with its own undo, its own format and its own timeline.
 function openComp(id) {
   const p = project();
@@ -2468,6 +3226,7 @@ function openComp(id) {
   S.pin = null; context.clear(); motion?.clear(); editor.set(S.graph); pushHistory();
   S.stuck = ''; S.stuckNodes = [];
   showSize(compOf(p, id).format);
+  byEye = null; drawByEye(); // (another comp: the hand held a camera of the one before)
   S.building = true; say('mount', { floor: UI.floor, graph: S.graph, quality: S.page.qualityAsked });
   drawExport(); drawLine(); showViewing();
 }
@@ -2490,7 +3249,7 @@ function drawComps(renaming = false) {
       return field;
     }
     return el('button', { type: 'button', className: 'comp' + (c.id === S.comp ? ' on' : ''), title: c.id === S.comp ? 'You are here' : 'Open ' + c.name, onclick: () => { close(); openComp(c.id); } },
-      el('span', { textContent: c.name }), el('i', { textContent: [c.id === p.main && p.comps.length > 1 ? 'main' : '', c.format && c.format !== 'fit' ? c.format.replace('x', ' × ') : ''].filter(Boolean).join(' · ') }));
+      el('span', { textContent: c.name }), el('i', { textContent: [c.id === p.main && p.comps.length > 1 ? 'main' : '', /^\d/.test(c.format || '') ? c.format.replace('x', ' × ') : ''].filter(Boolean).join(' · ') }));
   });
   const act = (text, title, onclick, off = false) => el('button', { type: 'button', textContent: text, title, onclick, disabled: off });
   menu.replaceChildren(...rows, el('hr'),
@@ -2512,9 +3271,15 @@ $('d-comp').addEventListener('pointerleave', () => { if ($('comp-menu').dataset.
 const SCENE = 'bbops-live-studio:scene';
 try { S.scene = localStorage.getItem(SCENE) || ''; } catch { S.scene = ''; }
 function setScene(title) { S.scene = title || ''; try { localStorage.setItem(SCENE, S.scene); } catch { /* no storage */ } }
+// The built-in example this canvas started from ('' when none), for "Make this the example".
+const EXAMPLE = 'bbops-live-studio:example';
+try { S.exampleId = localStorage.getItem(EXAMPLE) || ''; } catch { S.exampleId = ''; }
+function setExample(key) { S.exampleId = key || ''; try { localStorage.setItem(EXAMPLE, S.exampleId); } catch { /* no storage */ } }
 const sceneName = () => S.scene || (S.fileName || '').replace(/(\.live)?\.json$/i, '') || 'Untitled';
+let drawnName = '';
 function drawScene() {
   const name = S.mode !== 'graph' ? '' : sceneName();
+  if (name && name !== drawnName) { drawnName = name; floats?.sync(); } // (its panels stand where this project had them)
   for (const e of [$('scene'), $('scene2')]) { e.textContent = name; if (name) e.title = e === $('scene') ? name + ' (click to rename)' : name; }
   if (editor) drawPath(editor.level.titles);
 }
@@ -2526,7 +3291,7 @@ $('scene').onclick = () => {
   const finish = (keep) => {
     if (done) return; done = true;
     const name = field.value.trim();
-    if (keep && name !== was) { setScene(name); }
+    if (keep && name !== was) { setScene(name); floats.renamed(was, sceneName()); }
     drawScene(); drawExport();
   };
   field.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); };
@@ -2539,8 +3304,11 @@ function drawExport() {
   const p = preset(), name = S.fileName || `${p.feature}.live.json`;
   // A graph does not fit in an attribute: it is always a file.
   for (const n of document.querySelectorAll('.nofile')) n.hidden = S.mode === 'graph';
-  // (A graph with large pictures in it may not fit; then it is simply not kept.)
-  if (isStage() && S.mode === 'graph' && S.graph) { try { localStorage.setItem(CANVAS, JSON.stringify(S.graph)); } catch { /* too large */ } keepProject(); }
+  if (isStage() && S.mode === 'graph' && S.graph) keepCanvas();
+  $('g-kept').hidden = !isStage();
+  // Only in the studio on this computer, served by serve.py: there the example can be written into the code.
+  $('g-asexample').hidden = !(isStage() && S.mode === 'graph' && onThisComputer(location.hostname) && EXAMPLES[S.exampleId]);
+  if (!$('g-asexample').hidden) $('g-asexample').title = `Make this the example "${shortOf(S.exampleId)}": the built-in example becomes what is on the canvas now, for everyone after the next update of the site`;
   drawComps();
   const dirty = presetText() !== S.baseline;
   $('dirty').hidden = $('dirty2').hidden = !dirty;
@@ -2554,7 +3322,8 @@ function drawExport() {
   const js = [`feature: '${p.feature}'`];
   if (p.quality !== 'auto') js.push(`quality: '${p.quality}'`);
   if (pairs.length) js.push(`params: { ${pairs.map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v}'` : v}`).join(', ')} }`);
-  $('s-src').textContent = (isStage() ? `On its own, without the studio (the file next to stage.html):\n\n${new URL(STAGE, location.href).href}?src=${name}\n\nor on a page of your own:\n\n` : '') + `<html data-live-src="${name}">\n\nor, where the page calls mount() itself:\n\nconst live = await mount({ src: '${name}' });`;
+  const amber = S.mode === 'graph' ? editor?.beyondCount() || 0 : 0; // (past realtime: a page plays the live version, graph/live.js)
+  $('s-src').textContent = (amber ? `${amber} node${amber > 1 ? 's go' : ' goes'} past realtime (amber). A page plays the live version, with ${amber > 1 ? 'them' : 'it'} at the live bound; for the full look, render a film (Renders) and put that on the page.\n\n` : '') + (isStage() ? `On its own, without the studio (the file next to stage.html):\n\n${new URL(STAGE, location.href).href}?src=${name}\n\nor on a page of your own:\n\n` : '') + `<html data-live-src="${name}">\n\nor, where the page calls mount() itself:\n\nconst live = await mount({ src: '${name}' });`;
   $('s-html').textContent = `<html ${attr.join('\n      ')}>`;
   $('s-js').textContent = `const live = await mount({\n  ${js.join(',\n  ')},\n});`;
   $('s-json').textContent = presetText();
@@ -2564,6 +3333,13 @@ function drawExport() {
 // you used last, so you do not have to find the way again.
 const fileTypes = [{ description: 'bbops live preset', accept: { 'application/json': ['.json'] } }];
 const picker = { id: 'bbops-live-preset', types: fileTypes };
+// When someone saves for the first time, ask the browser to keep what the studio holds for good: it then does not clear the
+// canvas and its versions when the disk runs full. Not before: a question on arrival only scares. Chrome answers by
+// itself, Firefox asks once in a small panel of its own.
+function keepForGood() {
+  try { if (localStorage.getItem('bbops-live-studio:persist')) return; localStorage.setItem('bbops-live-studio:persist', '1'); } catch { return; }
+  navigator.storage?.persist?.().catch(() => {});
+}
 async function save(as) {
   if (!S.page) return;
   const text = presetText();
@@ -2571,7 +3347,8 @@ async function save(as) {
     if (window.showSaveFilePicker) {
       if (!S.handle || as) {
         S.handle = await showSaveFilePicker({ ...picker, suggestedName: S.fileName || (S.scene ? S.scene.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() + '.live.json' : `${S.page.feature}.live.json`) });
-        S.fileName = S.handle.name; setScene('');
+        const was = sceneName();
+        S.fileName = S.handle.name; setScene(''); floats.renamed(was, sceneName());
       }
       const w = await S.handle.createWritable();
       await w.write(text); await w.close();
@@ -2582,6 +3359,7 @@ async function save(as) {
       const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: S.fileName });
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
+    keepForGood();
     S.baseline = text;
   } catch (e) {
     if (e.name !== 'AbortError') showNote(`<p><b>Could not save.</b> ${escapeHtml(e.message)}</p>`, true);
@@ -2592,6 +3370,7 @@ async function save(as) {
 // With a page loaded, the preset goes onto that page. On an empty studio the
 // preset brings its own page along (the "page" note in the file).
 function applyPreset(p, name) {
+  setExample(''); // (a file is no built-in example)
   if (!p || typeof p !== 'object' || !p.feature) throw new Error('this is not a bbops live preset');
   if (!S.page) {
     if (!p.page) throw new Error('this preset does not say which page it belongs to; load the page first, then drop the file again');
@@ -2608,8 +3387,8 @@ function applyPreset(p, name) {
     // A project opens on its main comp.
     S.project = readProject(p); S.comp = S.project.main; pasts.clear();
     const first = mainOf(S.project);
-    for (const c of S.project.comps) placeAll(c.graph); // written by hand it may have no places
-    S.graph = null; S.asked = first.graph; showSize(first.format);
+    for (const c of S.project.comps) { placeAll(c.graph, false, S.page.library); dressHere(c.graph, S.project.style); } // written by hand it may have no places
+    S.graph = null; S.asked = first.graph; S.wasFit = false; showSize(first.format || bare());
     say('mount', { floor: UI.floor, graph: first.graph, quality: p.quality || 'auto' });
   }
   else remount(p.feature, p.quality || 'auto', p.params || {});
@@ -2620,14 +3399,16 @@ function takeFile(p) {
   if (!p || typeof p !== 'object' || p.feature !== 'graph' || !(p.graph?.nodes || isProject(p))) throw new Error('there is no graph in it');
   if (p.quality && p.quality !== S.page.qualityAsked) { applyPreset(p, S.fileName); return; }
   const next = readProject(p), here = compOf(next, S.comp) || mainOf(next);
-  for (const c of next.comps) { migrate(c.graph, S.page.library); placeAll(c.graph); }
+  for (const c of next.comps) { migrate(c.graph, S.page.library); placeAll(c.graph, false, S.page.library); dressHere(c.graph, next.style); }
   pushHistory();
   if (here.id !== S.comp) { pasts.set(S.comp, { list: past.list, at: past.at }); const was = pasts.get(here.id); past.list = was?.list || []; past.at = was?.at ?? -1; }
   S.project = next; S.comp = here.id; S.graph = here.graph;
   editor.set(S.graph, true); pushHistory();
-  showSize(here.format); sendGraph(); drawLine(); showViewing(); drawNodePanel();
+  showSize(here.format || (here === mainOf(next) && bare())); sendGraph(); drawLine(); showViewing(); drawNodePanel();
   S.baseline = presetText(); drawExport();
 }
+// A file that says nothing about its size, opened after new work in Fit: it was made in pixels of the screen, and stays so.
+const bare = () => (S.size === 'x1080' ? 'fit' : '');
 const follow = createFollow({
   host: $('filebar'), handle: () => S.handle, take: takeFile,
   ready: () => !!S.page && S.mode === 'graph' && !!S.graph && !!editor && !S.fresh && !S.pending, dirty: () => presetText() !== S.baseline,
@@ -2648,7 +3429,70 @@ async function open() {
 }
 $('b-save').onclick = () => save(false);
 $('b-saveas').onclick = () => save(true);
+$('g-saveas').onclick = () => save(true);
+// The canvas as the built-in example it started from (serve.py writes it into studio/examples/saved.js).
+$('g-asexample').onclick = async () => {
+  const key = S.exampleId, was = EXAMPLES[key];
+  if (!was || !confirm(`Make this the example "${shortOf(key)}"?\n\nThe built-in example becomes what is on the canvas now. Everyone gets it with the next update of the site.`)) return;
+  const p = project(), main = mainOf(p);
+  const body = { id: key, graph: JSON.parse(JSON.stringify(main.graph)) };
+  if (p.comps.length > 1) body.comps = p.comps.filter((c) => c !== main).map((c) => JSON.parse(JSON.stringify(c)));
+  if (p.style) body.style = JSON.parse(JSON.stringify(p.style));
+  try {
+    const r = await fetch('/example', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const said = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(said.error || `the server said ${r.status} (is serve.py from before this button? start it again)`);
+    Object.assign(was, { graph: body.graph, ...(body.comps ? { comps: body.comps } : {}), ...(body.style ? { style: body.style } : {}) });
+    showNote(`<p><b>"${escapeHtml(shortOf(key))}" is now this.</b> ${said.committed ? 'It is in the code, and goes along with the next update of the site.' : 'It is written into the code (studio/examples/saved.js), but not yet committed: ' + escapeHtml(said.why || '') + '.'}</p>`, true);
+  } catch (e) { showNote(`<p><b>Could not make this the example.</b> ${escapeHtml(e.message)}</p>`, true); }
+};
 $('b-open').onclick = open;
+
+// ---------------------------------------------------------- kept versions
+// The bar that says when this browser could not keep the canvas (keep.js), and the versions it kept, to go back to one.
+// A version opens as the studio opens: the page is loaded again on it, and what was open stays one of the versions.
+function keepSaid(why) { S.keepTrouble = why; if (why || !$('keepbar').hidden) drawKept(!!S.keptOpen); }
+const whenKept = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const sizeKept = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' kB');
+async function drawKept(list, why = '') {
+  const bar = $('keepbar'), out = [];
+  S.keptOpen = list;
+  if (S.keepTrouble) out.push(el('span', { textContent: S.keepTrouble }), el('button', { type: 'button', className: 'go', textContent: 'Save the file', title: 'Save the project as a file on your computer (Ctrl+S)', onclick: () => save(false) }));
+  if (list) {
+    const versions = await keep.versions();
+    out.push(el('span', { textContent: why || (versions.length ? 'Versions kept in this browser:' : 'This browser has kept no version yet.') }));
+    for (const v of versions) {
+      out.push(el('button', {
+        type: 'button', className: v.open ? 'on' : '', disabled: v.open, textContent: `${whenKept(v.at)} · ${v.comps} comp${v.comps === 1 ? '' : 's'} · ${sizeKept(v.size)}`,
+        title: v.open ? 'This is what is open now' : 'Open this version. What is open now stays one of the versions',
+        onclick: async () => { try { await keep.restore(v.id); location.reload(); } catch (e) { keepSaid('Could not open that version: ' + e.message); } },
+      }));
+    }
+  }
+  if (!out.length) { bar.hidden = true; return; }
+  out.push(el('button', { type: 'button', textContent: '✕', title: 'Close', onclick: () => { S.keptOpen = false; bar.hidden = true; } }));
+  bar.classList.toggle('wrong', !!S.keepTrouble);
+  bar.replaceChildren(...out); bar.hidden = false;
+}
+// The files of the project (assets.js): Package, and Missing files to link again.
+const assets = createAssets({
+  bar: $('assetbar'), get: () => preset(), base: () => new URL(S.url || STAGE, location.href).href,
+  put: (p) => { takeFile(p); },
+  open: (p, name) => { S.handle = null; applyPreset({ ...p, page: p.page || new URL(STAGE, location.href).href }, name); },
+  embed, name: () => (S.scene || (S.fileName || '').replace(/(\.live)?\.json$/i, '') || 'project').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'project',
+  saveAs: async (blob, suggestedName) => {
+    if (window.showSaveFilePicker) { const h = await showSaveFilePicker({ id: 'bbops-live-package', suggestedName, types: [{ description: 'bbops live package', accept: { 'application/zip': ['.zip'] } }] }); const w = await h.createWritable(); await w.write(blob); await w.close(); return; }
+    const a = el('a', { href: URL.createObjectURL(blob), download: suggestedName }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  },
+});
+$('g-assets').onclick = () => { if (!$('assetbar').hidden) $('assetbar').hidden = true; else assets.check(); };
+$('g-kept').onclick = () => { if (!$('keepbar').hidden && S.keptOpen) { S.keptOpen = false; drawKept(false); } else drawKept(true); };
+// On open: a word when the last time could not keep everything, or when an earlier version has more comps than this one.
+async function offerKept() {
+  const versions = await keep.versions(), now = versions.find((v) => v.open);
+  if (keep.trouble && keep.trouble !== 'now') drawKept(true, 'Last time this browser could not keep everything. Versions kept:');
+  else if (now && versions.some((v) => v.comps > now.comps)) drawKept(true, 'An earlier version has more comps than the one that opened:');
+}
 addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(e.shiftKey); } });
 for (const b of document.querySelectorAll('[data-copy]')) {
   b.onclick = async () => {
@@ -2670,19 +3514,34 @@ function shield(on) {
 }
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
 addEventListener('dragenter', (e) => { if (hasFiles(e)) { e.preventDefault(); shield(true); } });
-addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; shield(true); } });
+addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; shield(true); const on = S.mode === 'graph' && keys.rowAt(e.clientX, e.clientY), text = on ? 'Drop a film here: a new clip at the nearest cut' : 'Drop the preset file here'; drop.classList.toggle('onrow', on); if (drop.firstElementChild.textContent !== text) drop.firstElementChild.textContent = text; } });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) shield(false); });
 addEventListener('drop', async (e) => {
   if (!hasFiles(e)) return;
   e.preventDefault();
   shield(false);
   const item = [...e.dataTransfer.items].find((i) => i.kind === 'file');
-  const file = item?.getAsFile();
+  const media = item?.getAsFile();
+  // A 3D model becomes a Mesh In where it was dropped; it stays in this browser, as a film does.
+  if (media && /\.(glb|gltf)$/i.test(media.name) && S.mode === 'graph' && editor) {
+    if (/\.gltf$/i.test(media.name)) { showNote(`<p><b>${escapeHtml(media.name)}</b>: a .gltf usually needs the files beside it. Export a .glb (one file), or give the address of the .gltf in a Mesh In.</p>`, true); return; }
+    editor.add('meshin', { src: await keepFile(media) }, { x: e.clientX, y: e.clientY });
+    return;
+  }
+  // A splat capture becomes a Splat In.
+  if (media && /\.(ply|splat|spz)$/i.test(media.name) && S.mode === 'graph' && editor) { editor.add('splatin', { src: await keepFile(media) }, { x: e.clientX, y: e.clientY }); return; }
+  // A film or a picture over the row of scenes becomes a clip there.
+  if (media && /^(video|image)\//.test(media.type) && S.mode === 'graph' && keys.rowAt(e.clientX, e.clientY)) { keys.dropOnRow(media, e.clientX); return; }
   // The handle lets Save write back to the very file that was dropped.
-  const handle = item?.getAsFileSystemHandle ? item.getAsFileSystemHandle() : null;
+  openFile(media, item?.getAsFileSystemHandle ? item.getAsFileSystemHandle() : null);
+});
+
+// "Open…" in the menu: the same as a drop, from a file picker.
+async function openFile(file, handle) {
   try {
     if (!file) return;
     if (/\.html?$/i.test(file.name)) throw new Error('that is a page, not a preset. A page has to be served: type its address (for example localhost:8000/…) in the bar above.');
+    if (/\.zip$/i.test(file.name)) { await assets.openPackage(file); return; } // a package: the project with its files
     const p = JSON.parse(await file.text());
     const h = await handle?.catch(() => null);
     S.handle = h?.kind === 'file' ? h : null; if (S.handle) follow.opened(file);
@@ -2691,7 +3550,16 @@ addEventListener('drop', async (e) => {
     const text = `<p><b>Could not open ${escapeHtml(file?.name || 'that')}.</b> ${escapeHtml(err.message)}</p>`;
     if (S.page) showNote(text, true); else showNote('<h1>Start</h1>' + text + choices());
   }
+}
+$('g-open').addEventListener('click', async () => {
+  if (window.showOpenFilePicker) {
+    try {
+      const [h] = await showOpenFilePicker({ types: [{ description: 'Preset or package', accept: { 'application/json': ['.json'], 'application/zip': ['.zip'] } }] });
+      openFile(await h.getFile(), Promise.resolve(h));
+    } catch { /* cancelled */ }
+  } else $('g-open-file').click();
 });
+$('g-open-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f, null); });
 
 // ----------------------------------------------------------------- renders
 // Every Output of the graph is a render: its node holds the format, the frames
@@ -2699,8 +3567,14 @@ addEventListener('drop', async (e) => {
 const outputIds = () => (S.mode === 'graph' && S.graph && S.page?.library ? Object.keys(S.graph.nodes).filter((k) => S.page.library[S.graph.nodes[k].type]?.sink) : []);
 const shownOutput = () => (S.graph && S.page?.library ? sinkOf(S.graph, S.page.library) : undefined);
 // The format in the top bar: what an Output with format "canvas" gets.
-const canvasSize = () => (S.size === 'fit' ? [stage.clientWidth, stage.clientHeight] : S.size.split('x').map(Number));
+const fits = () => S.size === 'fit' || S.size === 'x1080';
+const canvasSize = () => { if (!fits()) return S.size.split('x').map(Number); const v = canvasOf(S.size, stage.clientWidth, stage.clientHeight); return [Math.round(v.w), Math.round(v.h)]; };
 const settingsFor = (id) => settingsOf(S.graph.nodes[id], S.page.library[S.graph.nodes[id].type], canvasSize());
+// The canvas the graph is made on, for the page: in full screen it shows that canvas larger, not another one.
+const madeFor = () => ownFormat()?.join('x') || S.size;
+// That canvas in the frame as it is now: its size in its own pixels, and how many pixels of the frame one of those takes.
+const canvasView = () => canvasOf(madeFor(), box.offsetWidth, box.offsetHeight);
+const viewNow = () => { const v = canvasView(); return [v.w, v.h]; };
 const ownFormat = () => { const id = S.mode === 'graph' ? shownOutput() : null, s = id && settingsFor(id); return s?.own ? [s.w, s.h] : null; };
 const frameAt = () => Math.max(0, Math.floor(frameNow()));
 const projectName = () => (S.fileName || 'canvas').replace(/(\.live)?\.json$/i, '');
@@ -2710,15 +3584,71 @@ function outputLabel(id) {
 }
 // The recipes and examples that can be placed in a graph, for Tab and the library. (One with comps is a project of its own.)
 let begins = null;
-function startsHere() { return S.page?.library ? (begins ||= starts(S.page.library, EXAMPLES).filter((e) => !e.comps)) : []; }
+function startsHere() { return S.page?.library ? (begins ||= starts(S.page.library, SHOWN).filter((e) => !e.comps)) : []; }
 // The library panel, and its small pictures: made once per entry, off screen, and never while a render runs.
 const thumbs = createThumbs({ library: () => S.page?.library, backend: () => (!S.page || S.page.backend === 'none' ? 'auto' : S.page.backend), busy: () => renders.running, ready: () => shelves.pictures() });
-const ask = createAsk({ editor: () => editor, library: () => S.page?.library || {}, thumbs, examples: () => EXAMPLES, undo: () => travel(-1), redraw: () => shelves.fill() });
+// The contact sheet (evolve.js): twelve variants of a node, rendered small, off screen.
+const genesFor = (id, node, d) => genesIn(d, node, editor.graph, id, S.page.library).length > 0;
+// The sliders a variant moves are found again on the node it is written to (some are in a node inside a Subnet).
+const genesOn = (g, id, node) => genesIn(defOf(node, S.page.library), node, g, id, S.page.library);
+const reachesOutput = (id) => { // does the node (or the subnet it is in) lead to an Output?
+  const g = S.graph, lib = S.page.library, seen = new Set(), todo = [editor.level.path[0] || id];
+  while (todo.length) { const x = todo.pop(); if (seen.has(x)) continue; seen.add(x); if (lib[g.nodes[x]?.type]?.sink) return true; for (const w of g.wires) if (w.from[0] === x) todo.push(w.to[0]); }
+  return false;
+};
+const evolve = createEvolve({ host: $('evolve'), thumbs, io: {
+  subject: (id) => { const node = S.mode === 'graph' && editor?.graph.nodes[id], d = node && editor.def(id); return d ? { node, def: d, graph: editor.graph, title: d.title } : null; },
+  job(id, values) {
+    const lib = S.page.library, g = structuredClone(S.graph), at = levelAt(g, editor.level.path, lib), node = at?.g.nodes[id];
+    if (!node) return null;
+    const list = genesOn(at.g, id, node);
+    for (const [k, v] of Object.entries(values)) {
+      const gene = list.find((q) => q.k === k), inside = gene?.host && hostOf(gene, node);
+      if (inside) { (inside.params ||= {})[gene.param] = structuredClone(v); continue; }
+      const t = target(at.prefix, at.g, id, k, lib); if (t) (t.node.params ||= {})[t.param] = structuredClone(v);
+    }
+    if (!reachesOutput(id)) { // it leads nowhere: the node alone, on a test picture
+      const alone = graphAround(node.type, lib[node.type], lib, { ...(node.params || {}) });
+      return alone ? { graph: alone } : null;
+    }
+    const comps = JSON.stringify(g).includes('"type":"comp"') ? structuredClone(project().comps.filter((c) => c.id !== S.comp)) : undefined;
+    return { graph: g, comps, look: structuredClone(S.project?.style || undefined), seed: S.project?.seed };
+  },
+  size() { const [w, h] = canvasSize(); return [260, Math.max(90, Math.min(260, Math.round(260 * h / w)))]; },
+  frames: () => Math.min(90, Math.max(24, frameAt())),
+  key: () => String(JSON.stringify(S.graph).length) + ':' + S.comp,
+  seed: () => S.project?.seed || 0,
+  library: () => S.page.library,
+  use(id, change) {
+    const node = editor.graph.nodes[id], list = genesOn(editor.graph, id, node);
+    for (const [k, v] of Object.entries(change)) {
+      const gene = list.find((q) => q.k === k), inside = gene?.host && hostOf(gene, node);
+      if (inside) { writeParam({ node: inside, param: gene.param }, v); continue; }
+      const t = aim(id, k) || { node, param: k }; writeParam(t, v);
+    }
+    pushHistory(); sendGraph(); drawExport(); editor.draw(); drawNodePanel();
+  },
+  canKeep: (id) => { const node = editor.graph.nodes[id], d = node && editor.def(id); return !!d && !editor.level.locked && canState(d).length > 0; },
+  keep(id, change, name) {
+    const node = editor.graph.nodes[id], d = editor.def(id), at = { g: editor.graph, library: S.page.library, locked: editor.level.locked };
+    if (node.states?.length >= MOST_STATES) return false;
+    if (!node.states && saveState(at, id, { name: 'Start' }) == null) return false;
+    const can = canState(d), now = {};
+    for (const [k, v] of Object.entries(change)) if (can.includes(k)) { const t = aim(id, k) || { node, param: k }; writeParam(t, v); now[k] = v; }
+    if (!Object.keys(now).length) return false;
+    const i = saveState(at, id, { name, now });
+    if (i == null) return false;
+    pushHistory(); sendGraph(); drawExport(); editor.draw(); drawNodePanel();
+    return true;
+  },
+} });
+const ask = createAsk({ editor: () => editor, library: () => S.page?.library || {}, thumbs, examples: () => SHOWN, undo: () => travel(-1), redraw: () => shelves.fill(), ground: () => S.graph?.ground || null });
 const shelves = createLibrary({
   host: $('library'), thumbs, ask, starts: startsHere, editor: () => editor, back: () => $('graph').focus({ preventScroll: true }),
-  onOpen(on) { context.pick(on ? 'browse' : null); },
+  onOpen(on) { context.pick(on ? 'browse' : null); }, said: () => context.now.next,
+  openDemo: (id) => openStart(EXAMPLES[id.replace(/^example\//, '')], id.replace(/^example\//, '')),
 });
-$('b-library').onclick = () => shelves.toggle();
+$('b-library').onclick = $('g-library').onclick = () => shelves.toggle();
 const renders = createRenders({
   host: $('renders'), play: $('playback'),
   outputs: () => outputIds().map((id) => ({ id, label: outputLabel(id), settings: settingsFor(id), frame: frameAt(), shown: id === shownOutput() })),
@@ -2727,8 +3657,11 @@ const renders = createRenders({
     if (!S.page || !S.graph?.nodes[id]) return null;
     const s = settingsFor(id), frame = frameAt();
     const name = s.name || projectName() + (outputIds().length > 1 ? '_' + outputLabel(id).replace(/\s+/g, '') : '');
-    return { ...s, graph: structuredClone(S.graph), output: id, frame, backend: S.page.backend === 'none' ? 'auto' : S.page.backend, target: S.page.quality,
-      name: name + (isStill(s.file) ? '_f' + String(frame).padStart(4, '0') : '') };
+    const comps = JSON.stringify(S.graph).includes('"type":"comp"') ? structuredClone(project().comps.filter((c) => c.id !== S.comp)) : undefined; // (what its Comp nodes show)
+    const graph = structuredClone(S.graph);
+    // (a film for social media: one job, or four of the same graph, each of its own format: jobsOf in render.js)
+    return jobsOf(s, name + (isStill(s.file) ? '_f' + String(frame).padStart(4, '0') : '')).map((j) => ({ ...j, graph, comps, look: structuredClone(S.project?.style || undefined), seed: S.project?.seed, output: id, frame,
+      backend: S.page.backend === 'none' ? 'auto' : S.page.backend, target: S.page.quality }));
   },
   // The picture on the canvas right now, with its text. Only the studio's own canvas can be read (a page of another address cannot).
   snapshot() {
@@ -2740,7 +3673,7 @@ const renders = createRenders({
         const x = c.getContext('2d', { willReadFrequently: true });
         x.fillStyle = win.getComputedStyle(win.document.documentElement).backgroundColor; x.fillRect(0, 0, c.width, c.height);
         x.drawImage(canvas, 0, 0);
-        l.drawText(x, canvas.width / win.innerWidth);
+        l.drawText(x, canvas.width / (S.lastStats?.view?.[0] || win.innerWidth));
       });
       return c ? { canvas: c, name: `${projectName()}_snapshot_f${String(frameAt()).padStart(4, '0')}` } : null;
     } catch { return null; }
@@ -2759,14 +3692,18 @@ $('b-renders').onclick = () => renders.open(!renders.isOpen);
 // size, scaled down when it does not fit, so the layout is the real one.
 function layout() {
   const sw = stage.clientWidth, sh = stage.clientHeight;
+  if (S.page && S.madeFor !== madeFor()) say('format', { format: S.madeFor = madeFor() });
   // The Output that is shown may have a format of its own: the canvas then is that format.
   const own = ownFormat();
+  if (S.size === 'fit') S.wasFit = true;
+  $('sizes').querySelector('[data-size="fit"]').hidden = !S.wasFit;
   $('size-own').hidden = !own;
   if (own) $('size-own').textContent = `Output: ${own[0]} × ${own[1]}`;
   const mine = own ? 'own' : UI.sizeOwn ? 'custom' : S.size;
   for (const o of $('sizes').querySelectorAll('[data-size]')) o.classList.toggle('on', o.dataset.size === mine);
-  if ((S.size === 'fit' && !own) || document.fullscreenElement === stage) {
+  if ((fits() && !own) || document.fullscreenElement === stage) {
     Object.assign(box.style, { width: sw + 'px', height: sh + 'px', transform: 'none' });
+    screen.k = canvasView().k; // (the limits in a block and "narrow" are pixels of the page)
     gizmos.draw();
     return;
   }
@@ -2774,6 +3711,7 @@ function layout() {
   const k = Math.min(1, (sw - 24) / w, (sh - 24) / h);
   Object.assign(box.style, { width: w + 'px', height: h + 'px',
     transform: `translate(${Math.round((sw - w * k) / 2)}px, ${Math.round((sh - h * k) / 2)}px) scale(${k})` });
+  screen.k = canvasView().k;
   gizmos.draw();
 }
 new ResizeObserver(layout).observe(stage);
@@ -2785,23 +3723,24 @@ new ResizeObserver(layout).observe(stage);
     S.size = UI.size = size; UI.sizeOwn = own; keepUI();
     show(); layout(); showViewing(); renders.draw();
     // The format belongs to the comp that is open.
-    if (S.mode === 'graph' && S.graph && S.page) { S.project = setFormat(project(), S.comp, size); drawExport(); }
+    if (S.mode === 'graph' && S.graph && S.page) { S.project = setFormat(project(), S.comp, size); past.list = past.list.map((h) => h.replace(/\n[^\n]*$/, '\n' + (size === 'fit' ? 'fit' : ''))); drawExport(); }
   };
   // The format a comp was made in, when it has one: shown as if it was picked, without writing it again.
   showSize = (size) => {
-    if (!size || (size !== 'fit' && !fixed(size)) || size === S.size) return;
+    if (!size || (size !== 'fit' && size !== 'x1080' && !fixed(size)) || size === S.size) return;
     const own = !$('sizes').querySelector(`[data-size="${size}"]`);
     if (own) UI.custom = size.split('x').map(Number);
     S.size = UI.size = size; UI.sizeOwn = own; keepUI();
     show(); layout(); showViewing(); renders.draw();
   };
+  steady = (size) => { showSize(size); if (S.graph) S.project = setFormat(project(), S.comp, size === 'fit' ? undefined : size); };
   const typed = () => {
     const n = (f, old) => (f.value.trim() && Number.isFinite(+f.value) ? Math.min(7680, Math.max(16, Math.round(+f.value))) : old);
     UI.custom = [n(W, UI.custom[0]), n(H, UI.custom[1])];
     pick(UI.custom.join('x'), true);
   };
   if (!Array.isArray(UI.custom) || UI.custom.length !== 2 || !UI.custom.every((v) => v >= 16 && v <= 7680)) UI.custom = [1200, 800];
-  if (fixed(UI.size)) S.size = UI.size; else UI.sizeOwn = false;
+  if (fixed(UI.size) || UI.size === 'x1080') S.size = UI.size; else UI.sizeOwn = false;
   for (const b of $('sizes').querySelectorAll('[data-size]')) b.onclick = () => {
     if (b.dataset.size === 'own') return; // that one only says what the Output asks for
     if (b.dataset.size === 'custom') typed(); else pick(b.dataset.size);
@@ -2817,8 +3756,23 @@ new ResizeObserver(layout).observe(stage);
 }
 
 // For tests and for the curious: the studio's own state.
-// The graph's bar keeps clear of the bar at the top right, however wide that one gets.
-new ResizeObserver(() => document.documentElement.style.setProperty('--topbar', $('topbar').offsetWidth + 'px')).observe($('topbar'));
+// The graph's bar and the bar at the top right keep clear of each other, however little room there is. Step by step, until
+// they fit: without "early preview", the graph's bar on two lines, without the name, the graph's bar under the other one.
+const fitBars = () => {
+  const top = $('topbar'), bar = document.querySelector('.gbar'), pane = bar.offsetParent?.getBoundingClientRect(), root = document.documentElement;
+  const kids = [...bar.children].filter((x) => x.offsetWidth), line = kids.reduce((n, x) => n + x.offsetWidth + 8, 0), stack = Math.max(0, ...kids.map((x) => x.offsetWidth)) + 8;
+  const beside = pane && pane.top < 60; // (split, with the picture above: they never meet)
+  root.style.setProperty('--room', $('work').offsetWidth - 20 + 'px');
+  for (let step = 0; step < 5; step++) {
+    root.dataset.bars = step;
+    const room = !beside ? pane?.width ?? $('work').offsetWidth : top.getBoundingClientRect().left - pane.left - 10;
+    root.style.setProperty('--gbar', Math.max(stack, step === 4 ? pane.width - 28 - $('gorg').offsetWidth : room - 8) + 'px');
+    if (room >= (!beside ? 0 : step < 2 ? line : stack)) break;
+  }
+  // (the path: just under the top edge of the graph, unless the bar of the graph lies over it)
+  { const g = $('graphpane').getBoundingClientRect(), b = bar.getBoundingClientRect(); root.style.setProperty('--path', (bar.offsetHeight && b.bottom > g.top ? Math.max(10, b.bottom - g.top + 8) : 10) + 'px'); } root.style.setProperty('--under', top.offsetHeight + 18 + 'px'); root.style.setProperty('--low', top.offsetHeight + 28 + bar.offsetHeight + 'px');
+};
+{ const see = new ResizeObserver(fitBars); for (const x of [$('topbar'), $('work'), $('graphpane'), ...document.querySelectorAll('.gbar > *')]) see.observe(x); }
 
 // The edge of the context panel: drag it to see more of a table; a double click puts it back.
 {
@@ -2828,7 +3782,21 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--topbar', 
   edge.onpointerup = edge.onpointercancel = () => { edge.onpointermove = null; keepUI(); };
   edge.ondblclick = () => { UI.contextWidth = 0; wide(0); keepUI(); };
 }
-window.studio = { S, preset, load, say, sendGraph, applyPreset, renders, thumbs, keys, gizmos, sounds, motion, drives, get editor() { return editor; } };
+// The panels that can float, or go to a second screen (float.js). The fields of the project and style panels are
+// wired to this window, so those stay here.
+floats = createFloats({
+  panels: [
+    { id: 'context', title: 'Library', el: $('context'), window: true, docked: () => { $('context').style.width = UI.contextWidth ? UI.contextWidth + 'px' : ''; } },
+    { id: 'renders', title: 'Renders', el: $('renders'), window: true },
+    { id: 'project', title: 'Project', el: $('panel') },
+    { id: 'style', title: 'Style', el: $('stylepanel') },
+    { id: 'params', title: 'Parameters', el: $('nodefloat'), window: true, only: 'window', stays: true, empty: 'Select a node in the studio to see its parameters here.' },
+  ],
+  project: () => sceneName(), store: () => (UI.floats ||= {}), keep: keepUI,
+  changed: () => drawNodePanel(), // its button, and its place
+});
+floats.sync();
+window.studio = { S, preset, load, say, seek, context, sendGraph, applyPreset, renders, thumbs, keys, gizmos, sounds, motion, drives, keep, assets, get editor() { return editor; } };
 
 // ------------------------------------------------------------------- start
 $('address').onsubmit = (e) => { e.preventDefault(); load($('url').value); };
@@ -2837,6 +3805,7 @@ $('home').onclick = startScreen;
 // An empty canvas, unless the address asks for a page (?page=…).
 {
   const page = new URLSearchParams(location.search).get('page');
+  S.opening = new URLSearchParams(location.search).get('open'); // a recipe, an example or a node to begin with (openingOf)
   if (page && !ownPage(page) && !recent().includes(page)) { startScreen(); $('url').value = page; } // filled in; you decide
   else load(page || STAGE);
 }

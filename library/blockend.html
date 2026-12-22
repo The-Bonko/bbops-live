@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Block End, a simulate node · bbops live library</title>
+<meta name="description" content="The end of a block. It keeps what comes in, and its Block Begin gives that back on the next step.">
+<link rel="canonical" href="https://bbops.live/library/blockend.html">
+<link rel="alternate" type="text/markdown" href="blockend.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Block End, a simulate node">
+<meta property="og:description" content="The end of a block. It keeps what comes in, and its Block Begin gives that back on the next step.">
+<meta property="og:url" content="https://bbops.live/library/blockend.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-feedback.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Simulate node</p>
+<h1>Block End</h1>
+<p class="lead">The end of a block. It keeps what comes in, and its Block Begin gives that back on the next step. Its output is what the block holds now. <code>iterations</code> runs everything between Begin and End that many times per step. With <code>type</code> on volume the block keeps a volume in a box of cells: a shape that grows, wears away or leaves a trail, with a Math or a Remap on its distance, a Noise in space and a Volume Combine between Begin and End.</p>
+<p><a class="button" href="/studio/?open=blockend">Open in the studio</a></p>
+<p class="note">This is the End of a pair: it works together with its Begin, which names it.</p>
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>source</b> <small>any</small><span>what the block holds after this step</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-any" title="any wire"></i><b>out</b> <small>any</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-type"><td><code>type</code></td><td><code>color</code></td><td><code>color</code> <code>mono</code> <code>vector</code> <code>volume</code></td><td>what the block holds; what comes in is converted to it. <code>volume</code>: a shape or smoke in space, kept in a box of cells (wire a volume into <code>init</code> of its Block Begin)</td></tr>
+<tr id="p-resolution"><td><code>resolution</code></td><td><code>64</code></td><td><code>32</code> <code>48</code> <code>64</code> <code>96</code> <code>128</code> <code>192</code></td><td>how sharp the volume in the block is: how many cells its box has each way. This is the number to raise when it looks coarse or blocky. Twice the number is eight times the work; a smaller box (tab Box) is sharper for free</td></tr>
+<tr id="p-keep"><td><code>keep</code></td><td><code>distance</code></td><td><code>distance</code> <code>density</code></td><td>what the block remembers of the volume: the distance to its surface (a solid: for a Volume Surface, rays and points that collide), or its density (smoke: for a Volume Render). Every other row goes through the block without being kept</td></tr>
+<tr id="p-straighten"><td><code>straighten</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>for <code>distance</code>: pulls what it holds back towards a true distance every step, and keeps it near the surface. A sum on a distance (a Math that subtracts a noise) leaves steps and cliffs without it. <code>off</code> keeps exactly what comes in</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td>0.3</td><td>0 to 1</td><td>for <code>straighten</code>: how much the surface is evened out every step: round and soft at a high number, finer and rougher at a low one</td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>full</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine it remembers: <code>fine</code> is twice as fine as the grid of the canvas (four times the work), <code>half</code> is coarser and cheaper</td></tr>
+<tr id="p-iterations"><td><code>iterations</code></td><td>1</td><td>1 to 32</td><td>how often the block runs in one step of 1/60 s</td></tr>
+</tbody></table>
+<h3>Box</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>5 to 400</td><td>how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>100</td><td>5 to 400</td><td>how high the box is, in % of the canvas height</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height: half in front of the canvas and half behind it</td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-precision"><td><code>precision</code></td><td><code>full</code></td><td><code>full</code> <code>half</code></td><td>how exactly it remembers: <code>full</code> is 32 bits per number (distances, counts, anything that adds up), <code>half</code> is 16 bits: half the memory and faster on a phone, fine for pictures between 0 and 1, as Trail uses</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/feedback"><a href="example-feedback.html" title="Feedback in a block: a square that repeats itself into a tunnel"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-feedback.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Feedback</b><small>A square that repeats itself into a tunnel</small></a></li><li class="tile" style="--c:#08090B" data-id="example/coralblocks"><a href="example-coralblocks.html" title="Coral from blocks: the same growth, built open"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-coralblocks.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Coral from blocks</b><small>The same growth, built open</small></a></li><li class="tile" style="--c:#08090B" data-id="example/drift"><a href="example-drift.html" title="Drift: a letter that is carried off on a flow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-drift.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Drift</b><small>A letter that is carried off on a flow</small></a></li><li class="tile" style="--c:#08090B" data-id="example/reaction"><a href="example-reaction.html" title="Reaction: two substances that grow shells inside shells"><span class="pic"><i></i><img src="pics/example-reaction.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Reaction</b><small>Two substances that grow shells inside shells</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sponge"><a href="example-sponge.html" title="Sponge: the same reaction from many specks"><span class="pic"><i></i><img src="pics/example-sponge.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sponge</b><small>The same reaction from many specks</small></a></li></ul>
+
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2798">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="blockend.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

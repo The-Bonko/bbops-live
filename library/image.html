@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image, a generate node · bbops live library</title>
+<meta name="description" content="A picture as input: a file you choose, or an address. It keeps its own sharpness, whatever the quality.">
+<link rel="canonical" href="https://bbops.live/library/image.html">
+<link rel="alternate" type="text/markdown" href="image.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Image, a generate node">
+<meta property="og:description" content="A picture as input: a file you choose, or an address. It keeps its own sharpness, whatever the quality.">
+<meta property="og:url" content="https://bbops.live/library/image.html">
+<meta property="og:image" content="https://bbops.live/library/pics/image.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Generate node · <a href="topic-layout.html">Layout</a>, <a href="topic-film-and-camera.html">Film and camera</a></p>
+<h1>Image</h1>
+<p class="lead">A picture as input: a file you choose, or an address. It keeps its own sharpness, whatever the quality. <code>cover</code> fills the canvas, <code>contain</code> shows all of it, <code>stretch</code> ignores its proportions. <code>mask</code> is where the picture is. A graph can hold one Image node for now.</p>
+<figure class="live" data-graph="graphs/image.json">
+  <img src="pics/image.webp" alt="A picture as letters: a recipe with Image" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20picture%20as%20letters">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-picture-as-letters.html">A picture as letters</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-src"><td><code>src</code></td><td><code></code></td><td></td><td>the address of a picture, or choose a file</td></tr>
+<tr id="p-fit"><td><code>fit</code></td><td><code>cover</code></td><td><code>cover</code> <code>contain</code> <code>stretch</code></td><td><code>cover</code> fills the canvas, <code>contain</code> shows all of the picture, <code>stretch</code> ignores its proportions</td></tr>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>0 to 100</td><td>centre, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>0 to 100</td><td>centre, in % of the canvas height</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>1</td><td>0.05 to 5</td><td>2 is twice as large</td></tr>
+<tr id="p-in"><td><code>in</code></td><td><code></code></td><td></td><td>the mask of a Layout node it stands in. Every place and size of this node is then a part of that mask instead of the canvas. <code>canvas</code> is no mask</td></tr>
+<tr id="p-pin"><td><code>pin</code></td><td><code>off</code></td><td><code>off</code> <code>left top</code> <code>top</code> <code>right top</code> <code>left</code> <code>middle</code> <code>right</code> <code>left bottom</code> <code>bottom</code> <code>right bottom</code></td><td>to which side or corner of its mask it holds, whatever its size. x and y move it from there, counted from 50. <code>off</code>: x and y alone say where its middle is</td></tr>
+<tr id="p-min"><td><code>min</code></td><td>0</td><td>0 to 4000</td><td>the lowest it gets, in pixels, whatever the mask; its proportions stay</td></tr>
+<tr id="p-max"><td><code>max</code></td><td>0</td><td>0 to 4000</td><td>the highest it gets, in pixels, whatever the mask; its proportions stay. 0 is no limit</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture in dots"><a href="recipe-a-picture-in-dots.html" title="A picture in dots"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/recipe-a-picture-in-dots.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A picture in dots</b><small>Ink dots lie where the photo is light, and the Contrast leaves its grey ground out.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture as letters"><a href="recipe-a-picture-as-letters.html" title="A picture as letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/recipe-a-picture-as-letters.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A picture as letters</b><small>Every cell of the picture becomes a letter: dense where it is bright.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A newspaper print"><a href="recipe-a-newspaper-print.html" title="A newspaper print"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/recipe-a-newspaper-print.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A newspaper print</b><small>The darker a place, the larger the dot.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture in two colours"><a href="recipe-a-picture-in-two-colours.html" title="A picture in two colours"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/recipe-a-picture-in-two-colours.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A picture in two colours</b><small>Two or a few levels per colour, and a pattern that hides the steps.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/letgo"><a href="example-letgo.html" title="Points with memory: a picture that lets go"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-letgo.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Let go</b><small>A picture that lets go</small></a></li><li class="tile" style="--c:#08090B" data-id="example/rainwindow"><a href="example-rainwindow.html" title="Rain on a window: drops run, the glass mists over"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-rainwindow.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Rain</b><small>Drops run, the glass mists over</small></a></li><li class="tile" style="--c:#08090B" data-id="example/engraved"><a href="example-engraved.html" title="A photo engraved in lines"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-engraved.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Engraved</b><small>A photo engraved in lines</small></a></li><li class="tile" style="--c:#08090B" data-id="example/shards"><a href="example-shards.html" title="A photo that cracks and falls in a heap of shards"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-shards.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shards</b><small>A photo that cracks and falls in a heap of shards</small></a></li></ul>
+<h2>More for Layout</h2><p class="near"><a href="shape.html">Shape</a> <a href="box.html">Box</a> <a href="text.html">Text</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="position.html">Position</a> <a href="crop.html">Crop</a> <a href="pointmeasure.html">Point Measure</a> <a href="menu.html">Menu</a> <a href="stylemode.html">Style Mode</a> <a href="scenes.html">Scenes</a> <a href="layout.html">Layout</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1371">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="image.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corner Pin, a filter node · bbops live library</title>
+<meta name="description" content="Puts a picture in perspective, with its corners on four points: a poster on a wall, a screen in a film.">
+<link rel="canonical" href="https://bbops.live/library/cornerpin.html">
+<link rel="alternate" type="text/markdown" href="cornerpin.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Corner Pin, a filter node">
+<meta property="og:description" content="Puts a picture in perspective, with its corners on four points: a poster on a wall, a screen in a film.">
+<meta property="og:url" content="https://bbops.live/library/cornerpin.html">
+<meta property="og:image" content="https://bbops.live/library/pics/cornerpin.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Filter node · <a href="topic-film-and-camera.html">Film and camera</a></p>
+<h1>Corner Pin</h1>
+<p class="lead">Puts a picture in perspective, with its corners on four points: a poster on a wall, a screen in a film. Drag the corners, or wire in the points of a Point Tracker with four points, clicked from the top left with the clock. The picture then fades when a point is lost. <code>flatten</code> does the opposite: what lies between the four points fills the canvas, seen from straight ahead.</p>
+<figure class="live" data-graph="graphs/cornerpin.json">
+  <img src="pics/cornerpin.webp" alt="What Corner Pin makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=cornerpin">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>source</b> <small>any</small><span>the picture that goes on the four points</span></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the first four points are the corners: top left, top right, bottom right, bottom left. Without it the corners below</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-any" title="any wire"></i><b>out</b> <small>any</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-way"><td><code>way</code></td><td><code>onto the points</code></td><td><code>onto the points</code> <code>flatten</code></td><td><code>onto the points</code> puts the picture on them, <code>flatten</code> makes what lies between them fill the canvas</td></tr>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>1 to 100</td><td>how much of the canvas goes on the points, around its middle, in % of its width. Lower for a picture that does not fill the canvas</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>100</td><td>1 to 100</td><td>the same for its height</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td><code>on</code> looks at four places for every pixel, so a picture that becomes small stays calm. <code>off</code> is faster</td></tr>
+</tbody></table>
+<h3>Corners</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x1"><td><code>x1</code></td><td>25</td><td>-100 to 200</td><td>the top left corner, in % of the canvas width</td></tr>
+<tr id="p-y1"><td><code>y1</code></td><td>25</td><td>-100 to 200</td><td>the top left corner, in % of the canvas height</td></tr>
+<tr id="p-x2"><td><code>x2</code></td><td>75</td><td>-100 to 200</td><td>the top right corner, in % of the canvas width</td></tr>
+<tr id="p-y2"><td><code>y2</code></td><td>25</td><td>-100 to 200</td><td>the top right corner, in % of the canvas height</td></tr>
+<tr id="p-x3"><td><code>x3</code></td><td>75</td><td>-100 to 200</td><td>the bottom right corner, in % of the canvas width</td></tr>
+<tr id="p-y3"><td><code>y3</code></td><td>75</td><td>-100 to 200</td><td>the bottom right corner, in % of the canvas height</td></tr>
+<tr id="p-x4"><td><code>x4</code></td><td>25</td><td>-100 to 200</td><td>the bottom left corner, in % of the canvas width</td></tr>
+<tr id="p-y4"><td><code>y4</code></td><td>75</td><td>-100 to 200</td><td>the bottom left corner, in % of the canvas height</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/trackpin"><a href="example-trackpin.html" title="Point Tracker and Corner Pin: a poster that sticks to a wall that moves"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg></i><img src="pics/example-trackpin.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Corner pin</b><small>A poster that sticks to a wall that moves</small></a></li></ul>
+<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a> <a href="vectorblur.html">Vector Blur</a> <a href="depthtopoints.html">Depth to Points</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="cornerpin.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

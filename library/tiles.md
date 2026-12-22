@@ -1,0 +1,45 @@
+# tiles: Tile Pattern
+Shelf: Generate
+
+Tiles in nine layouts: 1 inside a tile and 0 in the gaps. "split" cuts tiles in two again and again. Every layout has the same outputs, so another one keeps the wires behind it: "distance" is how far a place is from the edge of its tile, in pixels, negative inside, "id" a random number from 0 to 1 for every tile, "centre" where the middle of the tile is on the canvas (0 to 1, as the "pos" of a Pointer), "size" how wide and high it is in pixels, and "place" where you are inside the tile (0 to 1). "cells" is all of that on one wire, for a Cell Stagger or a Cell Transform.
+
+## In
+- density (mono): for the layout "split": where this is 1 tiles are cut as "chance" says, where it is 0 only the first two cuts are made. It is read in the middle of a tile
+- every slider with a number, as "p:<name>"
+
+## Out
+- out (mono) "mask"
+- distance (mono)
+- id (mono)
+- cells (cells)
+- centre (vector)
+- size (vector)
+- place (vector)
+
+## Sliders (name = start value, range)
+- layout = "brick" (one of brick | grid | herringbone | basket | windmill | hopscotch | hexagon | triangle | split): how the tiles lie: "brick" and "grid" by width and height, "herringbone" and "basket" are planks, "windmill" is planks around a small square, "hopscotch" large and small squares, then hexagons, triangles, and "split": every tile cut in two again and again
+- width = 120 (8 to 800): the width of a tile (the length of a plank, the side of a triangle, the first tile that is split)
+- height = 60 (8 to 800): the height of a tile
+- gap = 6 (0 to 60): the space between tiles
+- shift = 0.5 (0 to 1): how far every other row moves, in tiles
+- turn = 0 (-180 to 180): degrees
+- round = 0 (0 to 1): how round the corners are
+- planks = 3 (2 to 8) [only when layout is herringbone or basket]: how many times as long as wide a plank is
+- levels = 6 (0 to 10) [only when layout is split]: how often a tile may be cut in two. Between two whole numbers the last cut opens, so with keys the tiles grow out of each other
+- chance = 0.8 (0 to 1) [only when layout is split]: how likely a tile is to be cut again after the first two cuts: low leaves large tiles among the small ones
+- uneven = 0.7 (0 to 1) [only when layout is split]: 0 cuts through the middle, 1 anywhere
+- smallest = 12 (2 to 400) [only when layout is split]: a side that would become shorter than this is not cut
+- swing = 0.5 (0 to 1) [only when layout is split]: how far the cuts go to and fro, each in its own time
+- speed = 0 (-3 to 3) [only when layout is split]: how fast the cuts swing, in rounds per second: 0.25 is back where it began after 4 seconds, without a jump
+- phase = 0 (-100 to 100) [only when layout is split]: where in their round the cuts are: 1 is all the way round. For keys or a wire
+- seed = 0 (0 to 99): another seed gives every tile another "id", and with "split" other tiles
+
+## Used in
+- recipe "Recursive grid"
+- recipe "Tiles that turn over"
+- recipe "Blocks in the light"
+- recipe "A floor that falls where you click"
+- recipe "Worn edges"
+- example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"
+- example "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile"
+- example "Tiles: a wall that turns over into another picture"

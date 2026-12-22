@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hold Together, a points node · bbops live library</title>
+<meta name="description" content="Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair or a cord.">
+<link rel="canonical" href="https://bbops.live/library/holdtogether.html">
+<link rel="alternate" type="text/markdown" href="holdtogether.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Hold Together, a points node">
+<meta property="og:description" content="Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair or a cord.">
+<meta property="og:url" content="https://bbops.live/library/holdtogether.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-motion.html">Motion</a>, <a href="topic-particles.html">Particles</a>, <a href="topic-dynamics.html">Dynamics</a>, <a href="topic-cloth.html">Cloth</a>, <a href="topic-hair-and-lines.html">Hair and lines</a></p>
+<h1>Hold Together</h1>
+<p class="lead">Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair or a cord. Put it last in the block, behind the Point Forces that pull at it. The points come from a Strands (or a Curves to Points), with <code>number</code> of the Points Begin on <code>as source</code> and <code>life</code> on 0. <code>stiff</code> brings a strand back to the shape it was made in: 0 is a loose cord, 1 is a wire. Wire the same Strands into <code>shape</code> as well when it moves: the roots then stay on it. Wire a volume into <code>volume</code> and the strands lie over it. With <code>as</code> on <code>sheet</code> the points hold together both ways, as cloth: use the points of a Point Pattern on <code>grid</code>, say in <code>pins</code> where it hangs, and draw it with a Render Sheet. With <code>sides</code> on <code>two</code> it is a balloon: use the points of a Shape to Sheet. <code>pieces</code> on <code>collide</code> then keeps loose pieces, such as letters, out of each other. With <code>as</code> on <code>links</code> any two points that a Links node pairs keep their length: wire the Links into <code>links</code>. <code>ties</code> makes them rods or ropes, <code>stretch</code> makes them springs, and a large point weighs more than a small one.</p>
+<p><a class="button" href="/studio/?open=holdtogether">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points of the strands, after everything that pulls at them</span></li><li><i class="w w-points" title="points wire"></i><b>shape</b> <small>points</small><span>optional: the strands at rest as they are now, point 1 to point 1. Without it that is where the points were born</span></li><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>a shape the strands stay out of: a Shape 3D, an Extrude</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>for a sheet with <code>pins</code> on <code>mask</code>: where it is held, read at the place where each point was born</span></li><li><i class="w w-points" title="points wire"></i><b>links</b> <small>points</small><span>for <code>links</code>: the pairs that hold together, from a Links node</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li><li><i class="w w-value" title="value wire"></i><b>hangs</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-as"><td><code>as</code></td><td><code>strands</code></td><td><code>strands</code> <code>sheet</code> <code>links</code></td><td><code>strands</code>: every point holds on to the one before it, as hair or a cord. <code>sheet</code>: the points are a grid and hold on to all of their neighbours, as cloth. <code>links</code>: the pairs of a Links node, wired into <code>links</code>, as the threads of a graph or a mobile</td></tr>
+<tr id="p-ties"><td><code>ties</code></td><td><code>rods</code></td><td><code>rods</code> <code>ropes</code></td><td>for <code>links</code>: <code>rods</code> keep their length both ways, <code>ropes</code> only keep them from going further apart</td></tr>
+<tr id="p-anchor"><td><code>anchor</code></td><td><code>none</code></td><td><code>none</code> <code>first</code> <code>last</code></td><td>for <code>links</code>: a point that stays where it was born, as the hook of a mobile</td></tr>
+<tr id="p-sides"><td><code>sides</code></td><td><code>one</code></td><td><code>one</code> <code>two</code></td><td>for a sheet: <code>two</code> is a closed skin: the first half of the points is the front and the second half the back, and where both start in the same place they are sewn together. A Shape to Sheet makes such points</td></tr>
+<tr id="p-pressure"><td><code>pressure</code></td><td>1</td><td>-5 to 20</td><td>for a sheet with two sides: how hard it is blown up: 0 is empty, 1 a soft balloon, 4 a tight one. A high pressure also stretches the skin; more <code>rounds</code> stretches it less <small>(only when {&quot;as&quot;:[&quot;sheet&quot;],&quot;sides&quot;:[&quot;two&quot;]})</small></td></tr>
+<tr id="p-pins"><td><code>pins</code></td><td><code>top</code></td><td><code>top</code> <code>top corners</code> <code>corners</code> <code>left</code> <code>mask</code> <code>none</code></td><td>for a sheet: where it is held. <code>top</code> is a curtain, <code>corners</code> a poster, <code>left</code> a flag, <code>none</code> lets it fall. Points wired into <code>shape</code> say where the pins are now</td></tr>
+<tr id="p-breaks"><td><code>breaks</code></td><td>0</td><td>0 to 4</td><td>for a sheet: a pin lets go when a hand (a Point Grab), the wind or the weight stretches the cloth by more than this part of its length: 0.05 lets go easily, 0.3 holds on; 0 never lets go. <code>hangs</code> says which part of the pins still holds, and is not below a half while a Point Grab has hold of the sheet</td></tr>
+<tr id="p-stiff"><td><code>stiff</code></td><td>0.2</td><td>0 to 1</td><td>how strongly a strand goes back to the shape it was made in: 0 not at all, as a cord; 1 at once, as a wire. Of a sheet it is how well it resists folds: 0 is silk, 1 is cardboard</td></tr>
+<tr id="p-stretch"><td><code>stretch</code></td><td>0</td><td>0 to 1</td><td>for a sheet: how far it stretches: 0 is cloth, 1 is thin rubber. On a balloon: 0 is foil that folds, 0.5 rubber that blows up round. For links: 0 is a rod or a rope, more is a spring that gives <small>(only when {&quot;as&quot;:[&quot;sheet&quot;,&quot;links&quot;]})</small></td></tr>
+<tr id="p-grip"><td><code>grip</code></td><td>0.3</td><td>0 to 1</td><td>for a sheet on a <code>volume</code>: how well it holds on to it: 0 slides off, 1 sticks <small>(only when {&quot;as&quot;:[&quot;sheet&quot;]})</small></td></tr>
+<tr id="p-self"><td><code>self</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td>for a sheet: <code>on</code> keeps it from going through itself, for cloth that falls in a heap. It costs about three times as much</td></tr>
+<tr id="p-pieces"><td><code>pieces</code></td><td><code>pass</code></td><td><code>pass</code> <code>collide</code> <code>auto</code></td><td>for a sheet with two sides: <code>collide</code> keeps loose pieces of the skin, such as the letters of a word, out of each other. It costs about twice as much. <code>auto</code> collides on Desktop and in a Render, and passes on Web</td></tr>
+<tr id="p-rounds"><td><code>rounds</code></td><td><code>20</code></td><td><code>10</code> <code>20</code> <code>40</code></td><td>for a sheet: in how many small steps a step is worked out. More is tighter: 20 for about a hundred points across, 40 for two hundred</td></tr>
+<tr id="p-columns"><td><code>columns</code></td><td>0</td><td>0 to 4096</td><td>for a sheet: how many points are beside each other. 0 finds it by itself: the columns of a Point Pattern, the points of a strand <small>(only when {&quot;as&quot;:[&quot;sheet&quot;]})</small></td></tr>
+<tr id="p-root"><td><code>root</code></td><td><code>fixed</code></td><td><code>fixed</code> <code>free</code></td><td><code>fixed</code> keeps the first point of every strand in its place, <code>free</code> lets it go with the forces: the rest drags behind it</td></tr>
+<tr id="p-margin"><td><code>margin</code></td><td>3</td><td>-50 to 200</td><td>for <code>volume</code>: how far they stay from it, in pixels</td></tr>
+<tr id="p-longest"><td><code>longest</code></td><td><code>64</code></td><td><code>8</code> <code>16</code> <code>32</code> <code>64</code> <code>128</code></td><td>how many points the longest strand has; more costs a little more. Behind the last one points are loose</td></tr>
+</tbody></table>
+
+
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="holdtogether.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

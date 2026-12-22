@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depth of Field, a filter node · bbops live library</title>
+<meta name="description" content="Blurs what is out of focus, as a camera lens does: &quot;focus&quot; says which distance is sharp.">
+<link rel="canonical" href="https://bbops.live/library/depthoffield.html">
+<link rel="alternate" type="text/markdown" href="depthoffield.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Depth of Field, a filter node">
+<meta property="og:description" content="Blurs what is out of focus, as a camera lens does: &quot;focus&quot; says which distance is sharp.">
+<meta property="og:url" content="https://bbops.live/library/depthoffield.html">
+<meta property="og:image" content="https://bbops.live/library/pics/depthoffield.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Filter node · <a href="topic-film-and-camera.html">Film and camera</a></p>
+<h1>Depth of Field</h1>
+<p class="lead">Blurs what is out of focus, as a camera lens does: <code>focus</code> says which distance is sharp. What is blurry in front runs over what is sharp behind it, and what is blurry behind stays behind. Wire a Live Depth into <code>depth</code> for a photo or a film, or the depth of a Render Points for points.</p>
+<figure class="live" data-graph="graphs/depthoffield.json">
+  <img src="pics/depthoffield.webp" alt="What Depth of Field makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=depthoffield">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture to blur</span></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small><span>a nearness (a Live Depth) or a depth in pixels (a Render Points); see <code>reads</code></span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-focus"><td><code>focus</code></td><td>0.8</td><td>0 to 1</td><td>what is sharp: 1 is the nearest place, 0 the furthest</td></tr>
+<tr id="p-blur"><td><code>blur</code></td><td>60</td><td>0 to 300</td><td>how wide the blur is, in pixels, at a place as far out of focus as near and far are apart</td></tr>
+<tr id="p-sharp"><td><code>sharp</code></td><td>0.05</td><td>0 to 1</td><td>how deep the part is that stays sharp around the focus</td></tr>
+<tr id="p-highlights"><td><code>highlights</code></td><td>0</td><td>0 to 2</td><td>lets bright spots grow into discs of light</td></tr>
+<tr id="p-reads"><td><code>reads</code></td><td><code>auto</code></td><td><code>auto</code> <code>nearness</code> <code>depth</code></td><td>what comes in: a nearness (0 is far, 1 is near: a Live Depth, or any picture as a height) or a depth in pixels (a Render Points, a Fluid Surface). <code>auto</code> goes by what the wire says it is</td></tr>
+<tr id="p-near"><td><code>near</code></td><td>0.7</td><td>0.05 to 4</td><td>only for a depth in pixels: the distance that counts as nearness 1. 1 is in the canvas</td></tr>
+<tr id="p-far"><td><code>far</code></td><td>1.6</td><td>0.1 to 20</td><td>only for a depth in pixels: the distance that counts as nearness 0. 1 is in the canvas</td></tr>
+<tr id="p-samples"><td><code>samples</code></td><td><code>48</code></td><td><code>24</code> <code>48</code> <code>96</code></td><td>how many places it looks at for every pixel. The gaps between them are filled in afterwards; more gives rounder discs with a sharper rim, and costs more</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/focus"><a href="example-focus.html" title="Depth of Field: a focus that travels down a row"><span class="pic"><i></i><img src="pics/example-focus.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Focus</b><small>A focus that travels down a row</small></a></li></ul>
+<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="opticalflow.html">Optical Flow</a> <a href="cornerpin.html">Corner Pin</a> <a href="vectorblur.html">Vector Blur</a> <a href="depthtopoints.html">Depth to Points</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="depthoffield.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

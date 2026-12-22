@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backgrounds · bbops.live</title>
+<meta name="description" content="The backgrounds of the bbops.live home, one at a time: wet paint, pastel waves, patterns, pastel blocks, ink in water and slosh. Move the pointer to paint; one button steps to the next.">
+<meta name="theme-color" content="#ECE2EB">
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:"Anybody";src:url("../studio/fonts/Anybody-Variable.ttf") format("truetype");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+#stage{position:fixed;inset:0;touch-action:none}
+#paint,#bg{position:absolute;inset:0;width:100%;height:100%}
+#bg{z-index:1;pointer-events:none}
+.panel{position:fixed;left:18px;bottom:18px;z-index:5;max-width:min(420px,calc(100vw - 36px));background:#FBF8FAee;border:1px solid #08090B40;border-radius:14px;padding:14px 16px 12px;backdrop-filter:blur(8px)}
+.panel h1{font:700 26px/1.05 Anybody,sans-serif;letter-spacing:-.03em;margin:0 0 4px;display:flex;gap:10px;align-items:baseline}
+.panel h1 small{font:500 13px Inter,sans-serif;opacity:.6}
+.panel p{margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;border:1px solid #08090B;background:#FBF8FA;color:#08090B;border-radius:99px;padding:6px 12px;min-height:36px;cursor:pointer}
+button[aria-pressed=true]{background:#DDFF75}
+button.next{background:#08090B;color:#FBF8FA;font-weight:600}
+button:focus-visible{outline:2px solid #FF5C33;outline-offset:2px}
+.top{position:fixed;left:18px;top:14px;z-index:5;font:700 22px/1 Anybody,sans-serif;letter-spacing:-.04em}
+.top a{color:inherit;text-decoration:none}
+.top span{font:500 13px Inter,sans-serif;margin-left:10px;opacity:.7;letter-spacing:0}
+</style>
+</head>
+<body>
+<div class="top"><a href="./">bbops.live</a><span>Backgrounds</span></div>
+<main id="stage" aria-label="A background to paint with the pointer">
+ <canvas id="paint"></canvas>
+ <canvas id="bg"></canvas>
+</main>
+<section class="panel" aria-live="polite">
+ <h1><span id="name"></span><small id="count"></small></h1>
+ <p id="what"></p>
+ <div class="row" id="pick" role="group" aria-label="Backgrounds"></div>
+</section>
+<script src="paint.js"></script>
+<script src="bgkit.js"></script>
+<script src="gradient.js"></script>
+<script src="ink.js"></script>
+<script src="patterns.js"></script>
+<script src="blocks.js"></script>
+<script src="feedback.js"></script>
+<script src="backgrounds.js"></script>
+<script>
+{
+// what each one is comes from backgrounds.json, which the library reads too; the order is that of the Colour button
+const WHAT = {};
+fetch('backgrounds.json').then((r) => r.json()).then((l) => { l.forEach((b) => { WHAT[b.key] = b.what; }); window.Backdrop && $('what') && ($('what').textContent = WHAT[Backdrop.list[Backdrop.now].key] || ''); }).catch(() => {});
+// inside a page of the library it is one figure: no name of its own in the corner
+if (window.top !== window) document.querySelector('.top').hidden = true;
+const B = window.Backdrop, stage = document.getElementById('stage'), $ = (id) => document.getElementById(id);
+const PAPER = [0.925, 0.886, 0.922], INK = [[0.71, 0.88, 0.29], [1, 0.48, 0.33], [0.44, 0.5, 0.94], [0.69, 0.49, 0.84], [0.31, 0.72, 0.94]];
+if (!B) { $('name').textContent = 'This browser cannot draw these'; }
+else {
+  $('pick').innerHTML = B.list.map((b, i) => `<button data-i="${i}" aria-pressed="false">${b.label}</button>`).join('') + '<button class="next" id="next">Next →</button>';
+  const sync = () => { $('name').textContent = B.label; $('count').textContent = `${B.now + 1} of ${B.list.length}`; $('what').textContent = WHAT[B.list[B.now].key] || ''; document.querySelectorAll('#pick [data-i]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.i === B.now)); try { history.replaceState(null, '', '#' + B.list[B.now].key); } catch {} };
+  const go = (i) => { B.show(true); B.set(i); sync(); };
+  $('pick').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'next') go(B.now + 1); else go(+b.dataset.i); };
+  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { go(B.now + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') go(B.now - 1); const n = +e.key; if (n >= 1 && n <= B.list.length) go(n - 1); });
+  const start = B.list.findIndex((b) => '#' + b.key === location.hash); go(Math.max(0, start));
+  // the pointer paints; with nobody there for a few seconds, a slow hand of its own does
+  let last = null, idle = -1e9;
+  const paint = (x, y) => { if (last) { const sp = Math.hypot(x - last[0], y - last[1]); if (sp > .5 && sp < 400) B.stroke(last[0], last[1], x, y, Math.max(18, Math.min(60, 16 + sp * .9)), INK[Math.floor(performance.now() / 2500) % INK.length]); } last = [x, y]; };
+  stage.addEventListener('pointermove', (e) => { idle = performance.now(); paint(e.clientX, e.clientY); });
+  stage.addEventListener('pointerleave', () => { last = null; });
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function loop(t) {
+    if (t - idle > 3000 && !reduced) { const u = t / 1000, x = innerWidth * (.5 + .32 * Math.sin(u * .7) + .06 * Math.sin(u * 2.1)), y = innerHeight * (.45 + .28 * Math.sin(u * 1.1 + 1)); if (t - idle < 3100) last = null; paint(x, y); }
+    B.frame(PAPER); requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>

@@ -35,8 +35,11 @@ export function gpu() {
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) throw new Error('no WebGPU adapter');
     const requiredFeatures = ['shader-f16', 'subgroups', 'timestamp-query'].filter((f) => adapter.features.has(f));
+    // Without asking, a buffer holds 256 MB and a kernel sees 128 MB of it, whatever the card can do. The sums of points
+    // that are scattered into a volume ask more than that from about 170 cells a side.
+    const requiredLimits = Object.fromEntries(['maxBufferSize', 'maxStorageBufferBindingSize'].map((k) => [k, adapter.limits[k]]));
     // An adapter gives one device, so a second try needs a new adapter.
-    const device = await adapter.requestDevice({ requiredFeatures }).catch(async () => (await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })).requestDevice());
+    const device = await adapter.requestDevice({ requiredFeatures, requiredLimits }).catch(async () => (await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })).requestDevice());
     device.lost.then((e) => { shared = null; for (const tell of [...running]) tell(e); });
     return { adapter, device };
   })().catch((e) => { shared = null; throw e; }));
@@ -125,8 +128,11 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
     let decl = `@group(0) @binding(0) var<uniform> P: array<vec4f, ${P_COUNT}>;\n`;
     let b = 1;
     for (const r of p.reads) {
+      // A row of points: a number that went from the texture into a Point untouched, and on through a few nodes, came out as
+      // something else now and then (Chrome on Windows, NVIDIA; the texture itself was right). With any sum on it on the way
+      // that does not happen, so here is one that changes nothing. How it was found is in plan/cloth-21-dec-2026.md.
       decl += `@group(0) @binding(${b}) var r_${r}: texture_2d<f32>;\n` +
-              `fn ${r}Raw(c: vec2i) -> vec4f { return textureLoad(r_${r}, c, 0); }\n`;
+              `fn ${r}Raw(c: vec2i) -> vec4f { return ${prog.grids[r]?.points ? `min(textureLoad(r_${r}, c, 0), vec4f(1.0e30))` : `textureLoad(r_${r}, c, 0)`}; }\n`;
       entries.push({ binding: b++, visibility: vis, texture: { sampleType: 'unfilterable-float' } });
     }
     const body = prog.common + p.code;
@@ -213,15 +219,19 @@ fn sum(i: u32) -> f32 {
     } else if (p.kind === 'splat' && p.free) {
       // Points without a pool: the kernel works each one out from its row number.
       code = decl + (p.more ? withMore(body, p.more) : body) + /* wgsl */ `
-struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) col: vec4f, @location(2) fw: f32${p.more ? `, @location(3) more: vec${p.more === 4 ? 4 : 2}f` : ''} };
+${p.cols ? `fn patchCorner(vi: u32) -> vec2f { // rows of squares in one strip: the first and the last corner of a row twice, so the way to the next row shows nothing
+  let k = clamp(i32(vi % ${p.cols[0] * 2 + 4}u) - 1, 0, ${p.cols[0] * 2 + 1});
+  return vec2f(f32(k >> 1u) / ${p.cols[0]}.0, (f32(vi / ${p.cols[0] * 2 + 4}u) + f32(k & 1)) / ${p.cols[1]}.0);
+}
+` : ''}struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) col: vec4f, @location(2) fw: f32${p.more ? `, @location(3) more: vec${p.more === 4 ? 4 : 2}f` : ''} };
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VO {
   var o: VO;
-  let corner = vec2f(f32(vi & 1u), f32(vi >> 1u)) * 2.0 - 1.0;
+  let corner = ${p.cols ? 'patchCorner(vi)' : 'vec2f(f32(vi & 1u), f32(vi >> 1u))'} * 2.0 - 1.0;
   let s = ${p.fn}(ii, corner);${p.more ? '\n  o.more = s.more;' : ''}
   o.uv = corner;
   o.fw = s.fw;
   o.col = s.col;
-  o.pos = vec4f(s.pos.x * 2.0 - 1.0, 1.0 - s.pos.y * 2.0, ${p.blend === 'depth' ? 'clamp(s.pos.w, 0.0, 1.0)' : '0.0'}, 1.0);
+  o.pos = vec4f(s.pos.x * 2.0 - 1.0, 1.0 - s.pos.y * 2.0, ${p.blend === 'depth' || (p.blend === 'nearest' && !p.z) ? 'clamp(s.pos.w, 0.0, 1.0)' : '0.0'}, 1.0);
   if (s.pos.z < 0.5) { o.pos = vec4f(2.0, 2.0, 0.0, 1.0); }
   return o;
 }
@@ -305,6 +315,7 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
   const picture = (w, h) => texture({ size: [w, h], format: 'rgba8unorm',
     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
   let imageTex = picture(1, 1); // the picture of an Image node
+  const photos = new Map(), inPlace = new Map(); let noPhoto = null; // (keepPicture)
   let maskTex = null, textTex = null, fineTex = null, sum = null, sumW = 0, sumH = 0;
   // The letters at one texel per CSS pixel: only when a pass reads them.
   const wantsFine = Object.values(prog.passes).some((p) => p.reads.includes('fine'));
@@ -344,7 +355,9 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
     for (const [name, g] of Object.entries(prog.grids)) {
       // A grid of a size of its own (points, a cell per button) does not depend on the page: it keeps what it holds when the page grows.
       if (missing ? grids[name] : g.size && grids[name] && !all) continue;
-      grids[name]?.tex.forEach(drop); drop(grids[name]?.depth); drop(grids[name]?.was); drop(grids[name]?.mid);
+      const old = !all && !g.full && !g.size ? grids[name] : null; // what it holds stays, from the left top corner
+      if (!old) grids[name]?.tex.forEach(drop);
+      drop(grids[name]?.depth); drop(grids[name]?.was); drop(grids[name]?.mid);
       const [gw, gh] = sizeOf(g, w, h);
       const tex = [];
       for (let k = 0; k < (g.twin ? 2 : 1); k++) {
@@ -358,7 +371,12 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
         }
         tex.push(t);
       }
-      grids[name] = { tex, view: tex.map((t) => t.createView()), cur: 0, w: gw, h: gh };
+      if (old) {
+        const e = device.createCommandEncoder(), size = [Math.min(old.w, gw), Math.min(old.h, gh)];
+        old.tex.forEach((t, k) => e.copyTextureToTexture({ texture: t }, { texture: tex[k] }, size));
+        device.queue.submit([e.finish()]); old.tex.forEach(drop);
+      }
+      grids[name] = { tex, view: tex.map((t) => t.createView()), cur: old?.cur || 0, w: gw, h: gh };
     }
     groups.clear();
   }
@@ -457,11 +475,19 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
         back.mapAsync(GPUMapMode.READ, 0, names.length * 16).then(() => {
           const t = new BigUint64Array(back.getMappedRange(0, names.length * 16).slice(0));
           back.unmap(); clocks.free.push(back);
-          times.add(names.map((n, k) => [n, Number(t[k * 2 + 1] - t[k * 2]) / 1e6]));
+          const list = names.map((n, k) => [n, Number(t[k * 2 + 1] - t[k * 2]) / 1e6]);
+          times.add(list);
+          if (api.exact) for (const [n, ms] of list) if (ms >= 0) heavy.set(n, ms); // (an offline render: what the last picture took, see CHUNK)
         }, () => {});
       },
     };
   }
+
+  // A render that is not seen (api.exact) is safe from a video card that stops answering: Windows takes the driver down when
+  // one list of work runs longer than about 2 s (a dense room in path tracing did, 21 Dec 2026). So there every pass goes to
+  // the card on its own, and the picture, when it took longer than CHUNK the last time, is drawn in bands that go one by one.
+  // The same pixels, in more pieces: nothing in the picture changes. Each pass is timed on the card for that.
+  const CHUNK = 400, heavy = new Map(); // ms; pass -> ms the last time
 
   Object.assign(api, {
     // A grid big enough for the whole screen: resizing then allocates nothing.
@@ -469,15 +495,102 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       if (gridW > api.allocW || gridH > api.allocH) {
         // (exact: an offline render has one size and needs no room to grow)
         if (api.exact) alloc(Math.max(gridW, api.allocW), Math.max(gridH, api.allocH));
+        // (snug: a canvas with a format is larger or smaller than the screen: some room, and more when it needs it)
+        else if (api.snug) alloc(Math.max(Math.ceil(gridW * (gridW > api.allocW ? 1.2 : 1)), api.allocW), Math.max(Math.ceil(gridH * (gridH > api.allocH ? 1.2 : 1)), api.allocH));
         else alloc(Math.max(gridW, api.allocW, Math.ceil(screen.width * 1.1 / opt.cell) + 2),
               Math.max(gridH, api.allocH, Math.ceil(screen.height * 1.1 / opt.cell) + 2));
       }
     },
     // Every grid as it was before the first step.
     reset() { if (api.allocW) alloc(api.allocW, api.allocH, true); },
-    uploadMask(maskCanvas, gridW, gridH, which = 'mask') {
-      if (which === 'fine') { if (wantsFine) device.queue.copyExternalImageToTexture({ source: maskCanvas }, { texture: fineTex }, [maskCanvas.width, maskCanvas.height]); return; }
-      device.queue.copyExternalImageToTexture({ source: maskCanvas }, { texture: which === 'text' ? textTex : maskTex }, [gridW, gridH]);
+    // The state of a simulation, for the sim cache (index.js): a copy of these grids (its memory) on the card, both halves and the
+    // step before (was), card to card. restore puts one back into grids of the same size and says whether it could.
+    keep(names = Object.keys(grids)) {
+      if (N) return null; // (the particles of a page with roles are not grids)
+      const e = device.createCommandEncoder(), out = {};
+      let bytes = 0;
+      for (const name of names) {
+        const g = grids[name];
+        if (!g) continue;
+        const format = texFormat(name);
+        const copy = (t) => { const c = texture({ size: [g.w, g.h], format, usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST }); e.copyTextureToTexture({ texture: t }, { texture: c }, [g.w, g.h]); bytes += g.w * g.h * texel(format); return c; };
+        out[name] = { tex: g.tex.map(copy), was: g.was ? copy(g.was) : null, cur: g.cur, w: g.w, h: g.h };
+      }
+      device.queue.submit([e.finish()]);
+      return { grids: out, bytes };
+    },
+    restore(k) {
+      if (!k) return false;
+      for (const [name, c] of Object.entries(k.grids)) { const g = grids[name]; if (!g || g.w !== c.w || g.h !== c.h || g.tex.length !== c.tex.length) return false; }
+      const e = device.createCommandEncoder();
+      for (const [name, c] of Object.entries(k.grids)) {
+        const g = grids[name];
+        c.tex.forEach((t, i) => e.copyTextureToTexture({ texture: t }, { texture: g.tex[i] }, [g.w, g.h]));
+        if (c.was) { g.was ||= texture({ size: [g.w, g.h], format: texFormat(name), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT }); e.copyTextureToTexture({ texture: c.was }, { texture: g.was }, [g.w, g.h]); }
+        else if (g.was) { drop(g.was); g.was = null; }
+        g.cur = c.cur; g.seen = null;
+      }
+      device.queue.submit([e.finish()]);
+      groups.clear();
+      return true;
+    },
+    forget(k) { for (const c of Object.values(k?.grids || {})) { c.tex.forEach(drop); drop(c.was); } },
+    // The sim cache on disk (core/simcache.js): what these grids hold now, read back to the CPU, and put back later. The copy is
+    // asked for now, in the order of the work, so the steps after it do not change it. In bands of at most 64 MB.
+    // readOut gives { size, grids: { name: { cur, w, h, parts: [Uint8Array of each texture: the halves, then was] } } }.
+    sizeOf(names) { let n = 0; for (const name of names) { const g = grids[name]; if (g) n += g.w * g.h * texel(texFormat(name)) * (g.tex.length + (g.was ? 1 : 0)); } return n; },
+    readOut(names) {
+      const e = device.createCommandEncoder(), jobs = [], out = { size: 0, grids: {} };
+      for (const name of names) {
+        const g = grids[name];
+        if (!g) continue;
+        const row = g.w * texel(texFormat(name)), pitch = Math.ceil(row / 256) * 256, rows = Math.max(1, Math.floor((64 << 20) / pitch));
+        const entry = out.grids[name] = { cur: g.cur, w: g.w, h: g.h, row, parts: [] };
+        for (const t of [...g.tex, ...(g.was ? [g.was] : [])]) {
+          const bands = [];
+          for (let y = 0; y < g.h; y += rows) {
+            const n = Math.min(rows, g.h - y), buf = device.createBuffer({ size: pitch * n, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+            e.copyTextureToBuffer({ texture: t, origin: { x: 0, y } }, { buffer: buf, bytesPerRow: pitch }, [g.w, n]);
+            bands.push({ buf, n, pitch });
+          }
+          jobs.push([entry, bands, row]);
+          out.size += row * g.h;
+        }
+        entry.was = !!g.was;
+      }
+      device.queue.submit([e.finish()]);
+      return (async () => {
+        for (const [entry, bands, row] of jobs) {
+          const all = new Uint8Array(row * entry.h);
+          let at = 0;
+          for (const { buf, n, pitch } of bands) {
+            await buf.mapAsync(GPUMapMode.READ);
+            const got = new Uint8Array(buf.getMappedRange());
+            for (let r = 0; r < n; r++) all.set(got.subarray(r * pitch, r * pitch + row), (at + r) * row);
+            buf.unmap(); buf.destroy(); at += n;
+          }
+          entry.parts.push(all);
+        }
+        return out;
+      })();
+    },
+    // Puts back what readOut gave, into grids of the same size. Says whether it could.
+    writeIn(k) {
+      for (const [name, c] of Object.entries(k.grids)) { const g = grids[name]; if (!g || g.w !== c.w || g.h !== c.h || g.tex.length + (c.was ? 1 : 0) !== c.parts.length) return false; }
+      for (const [name, c] of Object.entries(k.grids)) {
+        const g = grids[name];
+        if (c.was) g.was ||= texture({ size: [g.w, g.h], format: texFormat(name), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+        else if (g.was) { drop(g.was); g.was = null; }
+        const rows = Math.max(1, Math.floor((64 << 20) / c.row));
+        [...g.tex, ...(c.was ? [g.was] : [])].forEach((t, i) => { for (let y = 0; y < g.h; y += rows) { const n = Math.min(rows, g.h - y); device.queue.writeTexture({ texture: t, origin: { x: 0, y } }, c.parts[i].subarray(y * c.row, (y + n) * c.row), { bytesPerRow: c.row }, [g.w, n]); } });
+        g.cur = c.cur; g.seen = null;
+      }
+      groups.clear();
+      return true;
+    },
+    uploadMask(maskCanvas, gridW, gridH, which = 'mask', part = null) { // part: [w, h], only that corner of it
+      if (which === 'fine') { if (wantsFine) device.queue.copyExternalImageToTexture({ source: maskCanvas }, { texture: fineTex }, part || [maskCanvas.width, maskCanvas.height]); return; }
+      device.queue.copyExternalImageToTexture({ source: maskCanvas }, { texture: which === 'text' ? textTex : maskTex }, part || [gridW, gridH]);
     },
     // A picture of any size, kept as colour times coverage.
     uploadImage(source, w, h) {
@@ -486,6 +599,19 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       device.queue.copyExternalImageToTexture({ source }, { texture: imageTex, premultipliedAlpha: true }, [w, h]);
       groups.clear();
     },
+    // The photos of comps that are shown more than once (graph/photos.js): kept by a name, and one of them is in place
+    // for the kernels that read "image". null: none. Every instance keeps its bind groups, so those only go when its photo is another.
+    keepPicture(name, source, w, h) {
+      if (api.lost || photos.has(name)) return;
+      const t = picture(w, h);
+      device.queue.copyExternalImageToTexture({ source }, { texture: t, premultipliedAlpha: true }, [w, h]);
+      photos.set(name, t);
+    },
+    usePicture(name) {
+      noPhoto ||= imageTex; imageTex = photos.get(name) || noPhoto;
+      if (inPlace.get(here) !== imageTex) { inPlace.set(here, imageTex); groups.clear(); }
+    },
+    dropPicture(name) { const t = photos.get(name); if (!t) return; if (imageTex === t) { imageTex = noPhoto; groups.clear(); } drop(t); photos.delete(name); },
     // A picture as large as the image, drawn again now and then (the curves of a Rasterize).
     // box: only this part of it is another than before.
     uploadSheet(name, source, w, h, box = null) {
@@ -493,10 +619,10 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       const [x, y, bw, bh] = box || [0, 0, w, h];
       if (bw && bh) device.queue.copyExternalImageToTexture({ source, origin: [x, y] }, { texture: sheets[name], origin: [x, y], premultipliedAlpha: true }, [bw, bh]);
     },
-    // The first rows of a 32-bit grid of a fixed size.
+    // The first rows of a grid of a fixed size: 32-bit numbers, or the bits of half floats (a Uint16Array) for a grid of f16.
     writeRows(gridName, rows, data) {
       const g = grids[gridName];
-      for (const t of g.tex) device.queue.writeTexture({ texture: t }, data, { bytesPerRow: g.w * 16 }, [g.w, rows]);
+      for (const t of g.tex) device.queue.writeTexture({ texture: t }, data, { bytesPerRow: g.w * (data instanceof Uint16Array ? 8 : 16) }, [g.w, rows]);
     },
     // w cells of one row, from cell (x, y); from: where they start in data, in numbers.
     writeSpan(gridName, x, y, w, data, from) {
@@ -520,6 +646,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
 
       // An extra pass goes to the GPU apart from the rest: a list of commands with a mistake in it is thrown away
       // as a whole, and the steps of the simulation must not go with it.
+      if (api.exact && times && !times.on) times.start(true); // (the times of the passes, for the bands below)
       const main = device.createCommandEncoder(), lists = [main], clock = clockOf();
       let enc = main;
       const n = f.activeN;
@@ -527,7 +654,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       for (const it of f.run) {
         const extra = passes[it.pass]?.extra;
         if (extra && api.broken.has(it.pass)) continue;
-        if (extra) lists.push(enc = device.createCommandEncoder()); else enc = main;
+        if (extra) lists.push(enc = device.createCommandEncoder()); else if (api.exact) lists.push(enc = device.createCommandEncoder()); else enc = main;
         if (it.clear) {
           const g = grids[it.clear], first = prog.grids[it.clear].prec !== 'f16' && prog.grids[it.clear].init;
           for (const view of [...g.view, ...(g.was ? [g.was.createView()] : [])]) enc.beginRenderPass({ colorAttachments: [{ view, ...clear, ...(first ? { clearValue: [...first] } : null) }] }).end();
@@ -579,13 +706,30 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
           if (!toImage && prog.grids[p.to].size) rp.setViewport(0, 0, grids[p.to].w, grids[p.to].h, 0, 1); // a grid of a size of its own (the slices of a volume)
           else if (!toImage && !prog.grids[p.to].full) rp.setViewport(0, 0, Math.ceil(f.gridW / sc), Math.ceil(f.gridH / sc), 0, 1);
           const many = p.free ? Math.max(0, Math.round(it.count || 0)) : n;
-          rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); if (many) rp.draw(4, many); rp.end();
+          rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); if (many) rp.draw(p.cols ? p.cols[1] * (p.cols[0] * 2 + 4) : 4, many); rp.end();
         } else {
-          const rp = enc.beginRenderPass({ ...timed, colorAttachments: [{ view: (wait || ctx.getCurrentTexture()).createView(), ...clear }] });
-          rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); rp.draw(3); rp.end();
+          const target = (wait || ctx.getCurrentTexture()), bands = api.exact ? Math.min(64, Math.ceil((heavy.get(it.pass) || 0) / (api.chunk || CHUNK))) : 1;
+          if (bands <= 1) {
+            const rp = enc.beginRenderPass({ ...timed, colorAttachments: [{ view: target.createView(), ...clear }] });
+            rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); rp.draw(3); rp.end();
+          } else {
+            // In bands, each its own list of work: the first clears, the others keep what is there. Timed from the start of the
+            // first to the end of the last.
+            const tw = timed.timestampWrites, h = target.height, step = Math.ceil(h / bands);
+            api.banded = (api.banded || 0) + 1; // (how many pictures went in bands: the render says so)
+            for (let b = 0; b * step < h; b++) {
+              if (b) lists.push(enc = device.createCommandEncoder());
+              const last = (b + 1) * step >= h;
+              const t2 = tw && (b === 0 || last) ? { timestampWrites: { querySet: tw.querySet, ...(b === 0 ? { beginningOfPassWriteIndex: tw.beginningOfPassWriteIndex } : null), ...(last ? { endOfPassWriteIndex: tw.endOfPassWriteIndex } : null) } } : {};
+              const rp = enc.beginRenderPass({ ...t2, colorAttachments: [{ view: target.createView(), ...(b ? { loadOp: 'load', storeOp: 'store' } : clear) }] });
+              rp.setScissorRect(0, b * step, target.width, Math.min(step, h - b * step));
+              rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); rp.draw(3); rp.end();
+            }
+          }
         }
       }
-      clock?.close(main);
+      if (api.exact) lists.push(enc = device.createCommandEncoder()); // (the times are read after the last pass)
+      clock?.close(api.exact ? enc : main);
       for (const l of lists) device.queue.submit([l.finish()]);
       clock?.read();
     },
@@ -610,7 +754,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       const enc = device.createCommandEncoder();
       for (const { grid } of list) {
         const g = grids[grid];
-        g.was ||= texture({ size: [g.w, g.h], format: texFormat(grid), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+        g.was ||= texture({ size: [g.w, g.h], format: texFormat(grid), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
         enc.copyTextureToTexture({ texture: g.tex[g.cur] }, { texture: g.was }, [g.w, g.h]);
       }
       device.queue.submit([enc.finish()]);
@@ -712,7 +856,10 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
         groups.clear();
         let s = spaces.get(key); spaces.delete(key); here = key;
         Object.assign(sheets, s?.sheets || blank()); // (drawn curves are of the instance as well)
-        if (s && (s.w !== api.allocW || s.h !== api.allocH)) { Object.values(s.grids).forEach(dropGrid); drop(s.text); drop(s.fine); s = null; } // the page grew in between
+        if (s && (s.w !== api.allocW || s.h !== api.allocH)) { // the page grew in between: larger grids, with what they held
+          Object.assign(grids, s.grids); drop(s.text); drop(s.fine); s = null;
+          alloc(api.allocW, api.allocH, false, false);
+        }
         if (s) { Object.assign(grids, s.grids); for (const [k, g] of s.groups) groups.set(k, g); }
         // ownText (instances.js sets it): the letters of Text nodes are of the instance as well, so every one can say its own words.
         if (api.ownText) { textTex = s?.text || (api.allocW ? small(api.allocW, api.allocH) : null); fineTex = s?.fine || (api.allocW ? fineOf(api.allocW, api.allocH) : null); }

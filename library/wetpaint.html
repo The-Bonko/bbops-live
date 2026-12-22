@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wet Paint, a simulate node · bbops live library</title>
+<meta name="description" content="Paper that remembers paint: what comes into &quot;paint&quot; is wet, creeps until the paper stops it, mixes as pigment (blue and yellow give green), and dries with a…">
+<link rel="canonical" href="https://bbops.live/library/wetpaint.html">
+<link rel="alternate" type="text/markdown" href="wetpaint.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Wet Paint, a simulate node">
+<meta property="og:description" content="Paper that remembers paint: what comes into &quot;paint&quot; is wet, creeps until the paper stops it, mixes as pigment (blue and yellow give green), and dries with a…">
+<meta property="og:url" content="https://bbops.live/library/wetpaint.html">
+<meta property="og:image" content="https://bbops.live/library/pics/wetpaint.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Simulate node · <a href="topic-water-and-smoke.html">Water and smoke</a></p>
+<h1>Wet Paint</h1>
+<p class="lead">Paper that remembers paint: what comes into <code>paint</code> is wet, creeps until the paper stops it, mixes as pigment (blue and yellow give green), and dries with a dark edge. Dry paint stays where it is. <code>push</code> is what a brush drags along, <code>flow</code> a stream that moves the wet paint: a Noise, a swarm, music. <code>height</code> and <code>wet</code> are for a Light Cast (its <code>height</code> and <code>gloss</code>): wet paint shines, dry paint is mat. <code>layer</code> is the paint without its paper: lay it over anything. <code>loop</code> is only what is still wet: send it through a Transform or a Warp back into <code>paint</code> for a loop of your own.</p>
+<figure class="live" data-graph="graphs/wetpaint.json">
+  <img src="pics/wetpaint.webp" alt="Paint with the mouse: a recipe with Wet Paint" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FPaint%20with%20the%20mouse">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-paint-with-the-mouse.html">Paint with the mouse</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>paint</b> <small>color</small><span>the paint that is laid down at this moment: a Brush, a Text, any picture with coverage</span></li><li><i class="w w-vector" title="vector wire"></i><b>flow</b> <small>vector</small><span>what drags the wet paint along, in pixels per second: <code>push</code> of a Brush</span></li><li><i class="w w-vector" title="vector wire"></i><b>flow</b> <small>vector</small><span>a stream that moves the wet paint, in pixels per second: the <code>flow</code> of a Noise or a Smoke</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>height</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li><li><i class="w w-color" title="color wire"></i><b>layer</b> <small>color</small></li><li><i class="w w-color" title="color wire"></i><b>loop</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-wet"><td><code>wet</code></td><td>0.6</td><td>0 to 1</td><td>how much water is in the paint</td></tr>
+<tr id="p-spread"><td><code>spread</code></td><td>0.4</td><td>0 to 1</td><td>how far wet paint creeps: 0 stays where it was laid</td></tr>
+<tr id="p-edge"><td><code>edge</code></td><td>0.5</td><td>0 to 1</td><td>how dark the edge gets where it dries</td></tr>
+<tr id="p-dry"><td><code>dry</code></td><td>6</td><td>0.1 to 600</td><td>seconds before it is dry</td></tr>
+<tr id="p-fade"><td><code>fade</code></td><td>0</td><td>0 to 600</td><td>seconds before dry paint has gone again; 0 is never</td></tr>
+<tr id="p-thick"><td><code>thick</code></td><td>0.1</td><td>0 to 1</td><td>how much body it has: 0 is watercolour, which lets all below it through, 1 is oil paint, which covers and stands up from the canvas</td></tr>
+</tbody></table>
+<h3>Drying</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-fades"><td><code>fades</code></td><td><code>evenly</code></td><td><code>evenly</code> <code>at the end</code></td><td>how dry paint goes: <code>evenly</code> pales from the moment it was laid, <code>at the end</code> stays as strong as it was for most of <code>fade</code> and goes in its last quarter</td></tr>
+</tbody></table>
+<h3>Flow</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-mix"><td><code>mix</code></td><td><code>pigment</code></td><td><code>pigment</code> <code>as colours</code></td><td><code>pigment</code> mixes as paint does: blue and yellow give green. <code>as colours</code> mixes as the colours of a screen: they give grey</td></tr>
+<tr id="p-drag"><td><code>drag</code></td><td>1</td><td>0 to 3</td><td>how strongly <code>push</code> and <code>flow</code> take the wet paint along</td></tr>
+<tr id="p-clear"><td><code>clear</code></td><td>0</td><td>0 to 1</td><td>a clean sheet while it is above 0.5: wire the <code>held</code> of a Key into it</td></tr>
+</tbody></table>
+<h3>Paper</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-paper"><td><code>paper</code></td><td><span class="swatch" style="background:rgb(244,241,233)"></span></td><td></td><td>the colour of the paper. Paint only takes light away, so it shows best on a light one</td></tr>
+<tr id="p-rough"><td><code>rough</code></td><td>0.5</td><td>0 to 1</td><td>how rough the paper is: you see its grain in the paint, and the water stops on it in a ragged line</td></tr>
+<tr id="p-grains"><td><code>grains</code></td><td>6</td><td>1 to 100</td><td>how large the grain is, in pixels</td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>fine</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine it remembers: <code>fine</code> is twice as fine as the grid of the canvas, <code>half</code> is cheap</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="watercolour">Watercolour</h3><p>creeps, dries with a dark edge</p><p class="small"><code>wet</code> 0.7 · <code>spread</code> 0.45 · <code>edge</code> 0.5 · <code>dry</code> 6 · <code>thick</code> 0.05 · also found as Watercolour</p>
+<h3 id="ink-on-wet-paper">Ink on wet paper</h3><p>runs far in all directions</p><p class="small"><code>wet</code> 1 · <code>spread</code> 0.85 · <code>edge</code> 0.25 · <code>dry</code> 10 · <code>thick</code> 0 · <code>rough</code> 0.7 · also found as Ink on wet paper</p>
+<h3 id="gouache">Gouache</h3><p>covers, with a mat edge</p><p class="small"><code>wet</code> 0.4 · <code>spread</code> 0.12 · <code>edge</code> 0.3 · <code>dry</code> 4 · <code>thick</code> 0.6 · also found as Gouache</p>
+<h3 id="oil">Oil</h3><p>stays where the brush left it, for a Light Cast</p><p class="small"><code>wet</code> 0.4 · <code>spread</code> 0 · <code>edge</code> 0 · <code>dry</code> 20 · <code>thick</code> 0.95 · <code>rough</code> 0.3 · also found as Oil</p>
+<h3 id="pale-stain">Pale stain</h3><p>dries and slowly goes</p><p class="small"><code>wet</code> 0.9 · <code>spread</code> 0.6 · <code>edge</code> 0.6 · <code>dry</code> 3 · <code>fade</code> 12 · <code>thick</code> 0 · also found as Pale stain</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Paint with the mouse"><a href="recipe-paint-with-the-mouse.html" title="Paint with the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c-3 1-8 6-10 10l1 1c4-2 9-8 9-11z"/><path d="M10 14c-3 0-3 2-4 4-.5 1-1.500 1.500-3 1.500 3 2 7.500 1 8-4.500"/></svg></i><img src="pics/recipe-paint-with-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Paint with the mouse</b><small>A Brush with nothing wired in follows the mouse or a finger.</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a> <a href="smoke.html">Smoke 2D</a> <a href="wave.html">Wave 2D</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="wetpaint.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

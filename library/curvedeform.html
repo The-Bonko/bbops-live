@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curve Deform, a curves node · bbops live library</title>
+<meta name="description" content="Pushes the lines out of shape: &quot;noise&quot; wobbles them, &quot;wave&quot; runs a wave through them, &quot;twist&quot; turns them more the further they are from the middle of the…">
+<link rel="canonical" href="https://bbops.live/library/curvedeform.html">
+<link rel="alternate" type="text/markdown" href="curvedeform.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Curve Deform, a curves node">
+<meta property="og:description" content="Pushes the lines out of shape: &quot;noise&quot; wobbles them, &quot;wave&quot; runs a wave through them, &quot;twist&quot; turns them more the further they are from the middle of the…">
+<meta property="og:url" content="https://bbops.live/library/curvedeform.html">
+<meta property="og:image" content="https://bbops.live/library/pics/curvedeform.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Curves node · <a href="topic-noise.html">Noise</a></p>
+<h1>Curve Deform</h1>
+<p class="lead">Pushes the lines out of shape: <code>noise</code> wobbles them, <code>wave</code> runs a wave through them, <code>twist</code> turns them more the further they are from the middle of the canvas, <code>bulge</code> pushes them away from that middle.</p>
+<figure class="live" data-graph="graphs/curvedeform.json">
+  <img src="pics/curvedeform.webp" alt="What Curve Deform makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=curvedeform">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>curves</b> <small>curves</small><span>the curves to work on</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>out</b> <small>curves</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-type"><td><code>type</code></td><td><code>noise</code></td><td><code>noise</code> <code>wave</code> <code>twist</code> <code>bulge</code></td><td>the way the lines are pushed</td></tr>
+<tr id="p-amount"><td><code>amount</code></td><td>20</td><td>-1000 to 1000</td><td>how far, in pixels</td></tr>
+<tr id="p-degrees"><td><code>degrees</code></td><td>90</td><td>-3600 to 3600</td><td>how far it is turned at the distance <code>scale</code></td></tr>
+<tr id="p-strength"><td><code>strength</code></td><td>0.5</td><td>-1 to 5</td><td>above 0 pushes out, below 0 pulls in</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>150</td><td>1 to 4000</td><td>the size of the noise or the wave, or how far a twist or a bulge reaches, in pixels</td></tr>
+<tr id="p-angle"><td><code>angle</code></td><td>0</td><td>-360 to 360</td><td>the way the wave runs, in degrees</td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>0.3</td><td>-20 to 20</td><td>how fast it changes</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 99</td><td>another seed, another wobble</td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-detail"><td><code>detail</code></td><td>12</td><td>1 to 200</td><td>the longest stretch, in pixels, that is moved as one</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="wave">wave</h3><p>the way the lines are pushed</p><p class="small"><code>type</code> <code>wave</code> · also found as wave</p>
+<h3 id="twist">twist</h3><p>the way the lines are pushed</p><p class="small"><code>type</code> <code>twist</code> · also found as twist</p>
+<h3 id="bulge">bulge</h3><p>the way the lines are pushed</p><p class="small"><code>type</code> <code>bulge</code> · also found as bulge</p>
+
+<h2>More for Noise</h2><p class="near"><a href="noise.html">Noise</a> <a href="wander.html">Wander</a> <a href="cellular.html">Cellular Noise</a> <a href="warp.html">Warp</a> <a href="pointnoise.html">Point Noise</a> <a href="cloud.html">Cloud</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/curves/nodes.js#L381">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="curvedeform.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

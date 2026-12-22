@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kernel, a utility node · bbops live library</title>
+<meta name="description" content="Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, vec4f), p (the place in cells), px (the place in CSS pixels), t (seconds), k1…">
+<link rel="canonical" href="https://bbops.live/library/kernel.html">
+<link rel="alternate" type="text/markdown" href="kernel.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Kernel, a utility node">
+<meta property="og:description" content="Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, vec4f), p (the place in cells), px (the place in CSS pixels), t (seconds), k1…">
+<meta property="og:url" content="https://bbops.live/library/kernel.html">
+<meta property="og:image" content="https://bbops.live/library/pics/kernel.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Utility node</p>
+<h1>Kernel</h1>
+<p class="lead">Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, vec4f), p (the place in cells), px (the place in CSS pixels), t (seconds), k1 and k2 (the sliders), and A(q) … D(q) to ask an input at another place. End with return vec4f(…). Write every number with a point (2.0) and give every let and var a type: let x: f32 = …</p>
+<figure class="live" data-graph="graphs/kernel.json">
+  <img src="pics/kernel.webp" alt="What Kernel makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=kernel">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>a</b> <small>any</small><span>a in your code, and A(q) at another place</span></li><li><i class="w w-any" title="any wire"></i><b>b</b> <small>any</small><span>b in your code, and B(q) at another place</span></li><li><i class="w w-any" title="any wire"></i><b>c</b> <small>any</small><span>c in your code, and C(q) at another place</span></li><li><i class="w w-any" title="any wire"></i><b>d</b> <small>any</small><span>d in your code, and D(q) at another place</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-any" title="any wire"></i><b>out</b> <small>any</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-code"><td><code>code</code></td><td><code>return a;</code></td><td></td><td>the lines of WGSL; the last one returns a vec4f</td></tr>
+<tr id="p-gives"><td><code>gives</code></td><td><code>color</code></td><td><code>color</code> <code>mono</code> <code>vector</code></td><td>what your code returns: a picture, one number (in all four), or a direction (x, y)</td></tr>
+<tr id="p-k1"><td><code>k1</code></td><td>0.5</td><td>0 to 1</td><td>a number for your code</td></tr>
+<tr id="p-k2"><td><code>k2</code></td><td>0.5</td><td>0 to 1</td><td>a second number</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/arrangements"><a href="example-arrangements.html" title="Kinetic type: three arrangements of one word, without keys"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-arrangements.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Arrangements</b><small>Three arrangements of one word, without keys</small></a></li><li class="tile" style="--c:#08090B" data-id="example/louder"><a href="example-louder.html" title="LOUDER: rows of type that swell with the music"><span class="pic"><i></i><img src="pics/example-louder.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Louder</b><small>Rows of type that swell with the music</small></a></li><li class="tile" style="--c:#08090B" data-id="example/goop"><a href="example-goop.html" title="Goop: balls that melt into each other"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-goop.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Goop</b><small>Balls that melt into each other</small></a></li><li class="tile" style="--c:#08090B" data-id="example/meltgrid"><a href="example-meltgrid.html" title="Melting grid: one ball, repeated"><span class="pic"><i></i><img src="pics/example-meltgrid.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Melt grid</b><small>One ball, repeated</small></a></li></ul>
+
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2359">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="kernel.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

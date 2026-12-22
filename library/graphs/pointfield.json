@@ -1,0 +1,1 @@
+{"title":"Points to Field","open":"pointfield","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"pointfield","params":{}},"out":{"type":"output"},"pp":{"type":"pattern","params":{"pattern":"ball","count":900,"width":60,"height":60,"size":6}}},"wires":[{"from":["pp","out"],"to":["n","points"]},{"from":["n","density"],"to":["out","source"]}]}}

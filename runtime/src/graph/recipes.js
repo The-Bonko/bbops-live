@@ -9,18 +9,21 @@
 
 import { PORT } from './types.js';
 import { fluidInside } from './fluid.js';
+import { keep, knobs, sketch } from './made.js';
+import { BALLOON, balloon } from './balloon.js';
+import { CLOTH, cloth } from './cloth.js';
+import { BALLMAZE, FALLINGBOXES, SWATCHGRAPH, ballMaze, fallingBoxes, swatchGraph } from './dynamics.js';
+import { HAIR, HANGINGLETTERS, hair, hangingLetters } from './hair.js';
+import { WEATHERING, weathering } from './weathering.js';
+import { STUDIOLOOK, studioLook } from './studiolook.js';
+import { GOOP, goopLook } from './gooprecipe.js';
+import { VOLUMETRAIL, volumeTrail } from './volumetrail.js';
+import { GROW, growInside } from './growrecipe.js';
+import { SHAPECLONER, shapeCloner } from './cloner.js';
+import { LIVINGPAINT, livingPaint } from './livingpaint.js';
+import { LITPOINTS, SANDPLATE, litPoints, sandPlate } from './sand.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
-const made = new Map();
-// recipe: (params) => graph, kept for every set of words.
-const keep = (type, words, make) => { const key = type + words.join('|'); if (!made.has(key)) made.set(key, make()); return made.get(key); };
-const knobs = (def) => Object.entries(def.params).filter(([, p]) => typeof p.v === 'number').map(([name, p]) => ({ name, v: p.v, min: p.min, max: p.max, help: p.help }));
-// A small graph: put a node in a column and a row, wire it.
-const sketch = () => {
-  const nodes = {}, wires = [];
-  return { nodes, wires, put: (id, col, row, type, more = {}) => { nodes[id] = { type, x: 40 + col * 260, y: 60 + row * 180, ...more }; }, wire: (from, id, input) => wires.push({ from: typeof from === 'string' ? [from, 'out'] : from, to: [id, input] }),
-    knob: (name, id, param = name) => { (nodes[id].ports ||= []).push(param); wires.push({ from: ['in', name], to: [id, PORT + param] }); } };
-};
 
 const LETTERWALK = {
   moves: true,
@@ -140,9 +143,9 @@ const chart = (own, { width = 100, height = 60, paint = 'one colour', labels = [
   ink: { tab: 'Letters', v: [1.0, 1.0, 1.0], port: false, help: 'the colour of the letters' },
   x: { tab: 'Place', v: 50, min: 0, max: 100, help: 'centre, in % of the width' },
   y: { tab: 'Place', v: 50, min: 0, max: 100, help: 'centre, in % of the height' },
-  width: { tab: 'Place', v: width, min: 1, max: 300, soft: [10, 180], help: 'in % of the canvas height, or of the width of its block' },
+  width: { tab: 'Place', v: width, min: 1, max: 300, soft: [10, 180], help: 'in % of the canvas height, or of the width of its mask' },
   ...(height ? { height: { tab: 'Place', v: height, min: 1, max: 300, soft: [10, 100], help: 'in % of the height' } } : {}),
-  in: { v: '', text: true, fixed: true, wire: false, blocks: true, tab: 'Place', help: 'the block of a Layout node it stands in. Every place and size is then a part of that block. "canvas" is no block' },
+  in: { v: '', text: true, fixed: true, wire: false, blocks: true, tab: 'Place', help: 'the mask of a Layout node it stands in. Every place and size is then a part of that mask. "canvas" is no mask' },
 });
 const CHART = { group: 'Recipes', in: [], types: { out: 'color', points: 'points' }, out: { out: out.out, points: out.out }, inside: 'made', moves: true };
 const BARCHART = { ...CHART,
@@ -226,6 +229,46 @@ const ringChart = (params) => chartOf('ringchart', RINGCHART, params, () => ({ a
   return { picture: 'draw', labels: 'around' };
 });
 
-export const RECIPE_NODES = { letterwalk: LETTERWALK, audiohub: AUDIOHUB, barchart: BARCHART, linechart: LINECHART, ringchart: RINGCHART };
+const TRACKEDLABELS = {
+  moves: true, group: 'Recipes', title: 'Tracked Labels', also: ['Labels', 'Boxes', 'Bounding box', 'Blob Tracker', 'Surveillance', 'Callout', 'Tag', 'Annotation', 'Data overlay'],
+  help: 'Puts a box with words around everything a tracker found. Wire "points" of a Blob Tracker into it, and lay it over the film with a Blend. The words can hold what is known of each one: {id}, {x:0}, {y:0}, {width:0}, {height:0}, {area:0.0} (% of the picture), {speed:0} (pixels a second), {age:0.0} (seconds). ' +
+    'Inside are a Shape copied by a Curve Duplicate and a Text: press I to see them, and "Make editable" to use a shape of your own.',
+  uses: ['boxes with numbers around whoever walks by', 'blocks with words in them that go along with things in a film'],
+  in: [{ name: 'points', type: 'points', help: 'the points of a Blob Tracker. Those of a Point Tracker have no size: they get words and no box' }],
+  types: { out: 'color' }, out: { out: out.out }, inside: 'made',
+  params: {
+    say: { v: '{id}\n{speed:0} px/s', text: true, lines: true, help: 'the words. What stands between { } is filled in for every one' },
+    boxes: { v: 'line', choice: ['line', 'filled', 'off'], fixed: true, help: 'a line around it, a filled block over it, or only the words' },
+    side: { v: 'above its box', label: 'words', choice: ['on the point', 'above its box', 'below its box', 'in its corner'], fixed: true, help: 'where the words stand' },
+    line: { show: { boxes: ['line'] }, v: 2, min: 0.5, max: 60, soft: [1, 12], help: 'how thick the line is, in pixels' },
+    round: { v: 0, min: 0, max: 1, help: 'how round the corners of the box are' },
+    colour: { tab: 'Look', v: [0.87, 1.0, 0.46], port: false, help: 'the colour of the boxes' },
+    ink: { tab: 'Look', v: [1.0, 1.0, 1.0], port: false, help: 'the colour of the words' },
+    letters: { tab: 'Look', v: 2.6, min: 0.5, max: 30, soft: [1, 10], port: false, help: 'the size of the words, in % of the canvas height' },
+    font: { tab: 'Look', v: 'ui-monospace, Consolas, monospace', text: true, help: 'a font family as in CSS' },
+  },
+};
+const trackedLabels = (params) => {
+  const d = TRACKEDLABELS.params, word = (k) => params?.[k] ?? d[k].v, live = ['line', 'round'];
+  return keep('trackedlabels', Object.keys(d).filter((k) => !live.includes(k)).map((k) => JSON.stringify(word(k))), () => {
+    const g = sketch(), boxes = word('boxes');
+    g.put('in', 0, 1, 'subin', { ports: [{ name: 'points' }], knobs: knobs({ params: Object.fromEntries(live.map((k) => [k, d[k]])) }) });
+    g.put('letters', 3, 1.8, 'text', { params: { text: word('say'), font: word('font'), size: +word('letters') || 2.6, weight: 500, leading: 1.2, colour: word('ink'), side: word('side'), align: 'center', shiftY: { 'above its box': -0.35, 'below its box': 0.35, 'in its corner': 0.35 }[word('side')] || 0, shiftX: word('side') === 'in its corner' ? 0.4 : 0 } });
+    g.wire(['in', 'points'], 'letters', 'data');
+    g.put('ink', 3, 0.4, 'colour', { params: { colour: word('ink') } });
+    g.put('over', 5, 0.8, 'blend');
+    if (boxes !== 'off') {
+      g.put('shape', 0, 2.6, 'shape', { params: { shape: 'box', width: 20, height: 20 } }); g.knob('round', 'shape');
+      g.put('style', 1, 2.6, 'curvestyle', { params: boxes === 'line' ? { fill: 'off', line: 'colour', linecolour: word('colour') } : { fill: 'colour', fillcolour: word('colour'), line: 'off' } }); g.wire(['shape', 'curves'], 'style', 'curves'); if (boxes === 'line') g.knob('line', 'style', 'width');
+      g.put('boxes', 2, 0.6, 'curveduplicate', { params: { pattern: 'points', way: 'their size', change: 'per copy' } }); g.wire('style', 'boxes', 'curves'); g.wire(['in', 'points'], 'boxes', 'points');
+      g.put('draw', 3, -0.8, 'rasterize'); g.wire('boxes', 'draw', 'curves'); g.wire('draw', 'over', 'a');
+    }
+    g.wire('ink', 'over', 'b'); g.wire('letters', 'over', 'mask');
+    g.put('out', 6, 0.8, 'subout', { ports: [{ name: 'out' }] }); g.wire('over', 'out', 'out');
+    return { nodes: g.nodes, wires: g.wires };
+  });
+};
+
+export const RECIPE_NODES = { weathering: WEATHERING, studiolook: STUDIOLOOK, goop: GOOP, volumetrail: VOLUMETRAIL, grow: GROW, letterwalk: LETTERWALK, audiohub: AUDIOHUB, barchart: BARCHART, linechart: LINECHART, ringchart: RINGCHART, litpoints: LITPOINTS, sandplate: SANDPLATE, hair: HAIR, hangingletters: HANGINGLETTERS, cloth: CLOTH, balloon: BALLOON, trackedlabels: TRACKEDLABELS, shapecloner: SHAPECLONER, livingpaint: LIVINGPAINT, swatchgraph: SWATCHGRAPH, ballmaze: BALLMAZE, fallingboxes: FALLINGBOXES };
 // type -> (params) => the graph inside (insideOf in subnet.js)
-export const MADE = { letterwalk: letterWalk, audiohub: audioHub, barchart: barChart, linechart: lineChart, ringchart: ringChart, fluidsurface: fluidInside };
+export const MADE = { weathering, studiolook: studioLook, goop: goopLook, volumetrail: volumeTrail, grow: growInside, letterwalk: letterWalk, audiohub: audioHub, barchart: barChart, linechart: lineChart, ringchart: ringChart, fluidsurface: fluidInside, litpoints: litPoints, sandplate: sandPlate, hair, hangingletters: hangingLetters, cloth, balloon, trackedlabels: trackedLabels, shapecloner: shapeCloner, livingpaint: livingPaint, swatchgraph: swatchGraph, ballmaze: ballMaze, fallingboxes: fallingBoxes };

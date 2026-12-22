@@ -12,7 +12,7 @@
 // started to listen, by the seconds in "cuts" ("auto" finds none live). What was heard can be kept as a take
 // (input.js): a take is a file, and a file is exact again.
 
-import { BANDS, FPS, LOW, HIGH, bandAt, look, beat } from './audiotable.js';
+import { BANDS, FPS, LOW, HIGH, bandAt, look, beat, DRUMS, drumRise, drumLeast, loudOf } from './audiotable.js';
 
 export const LIVE = 65536; // steps in the table, as many as a column of the grid "audio" holds (graph/audio.js)
 const NEVER = 1e6;
@@ -57,6 +57,20 @@ export function liveBlock(type, n) {
   }
   // The rise between two frequencies, as flux() in audiotable.js says it, at step k.
   const rise = (t, k, w) => { let v = 0; for (const [b] of w) { const L = (s) => Math.log1p(1000 * Math.sqrt(t.bands[row(t, s) + b])); const d = L(k) - (k >= 2 ? L(k - 2) : 0); if (d > 0) v += d; } return v; };
+  if (type === 'onset' && DRUMS.includes(n.drum)) { // the same sums as drums() in audiotable.js, one step late
+    const apart = Math.max(1, Math.round(n.gap * FPS)), e = [0, 0, 0, 0], ticks = []; let most = 1e-9, loud = 1e-9, last = -1e9, count = 0, since = NEVER;
+    return {
+      marks: () => ({ onsets: ticks.slice() }),
+      next(t, k) {
+        const v = drumRise(n.drum, t.bands, row(t, k), k >= 2 ? row(t, k - 2) : -1);
+        most = Math.max(most * FADE, v); loud = Math.max(loud * FADE, loudOf(t.bands, row(t, k))); e.push(v); e.shift();
+        if (since < NEVER) since += 1 / FPS;
+        const p = e[2];
+        if (p > 0 && p >= e[1] && p >= e[0] && p > e[3] && p >= drumLeast(n.sensitivity, most, loud) && k - 1 - last >= apart) { last = k - 1; count++; since = 1 / FPS; ticks.push(k - 1); if (ticks.length > 400) ticks.shift(); }
+        return { hit: since, count };
+      },
+    };
+  }
   if (type === 'onset') {
     const w = bandsOf(n.low, n.high), s = Math.min(1, Math.max(0, n.sensitivity)), f = 1.15 + (1 - s) * 1.6, floor = 0.02 + (1 - s) * 0.2, apart = Math.max(1, Math.round(n.gap * FPS));
     const e = [], ticks = []; let most = 1e-9, last = -1e9, count = 0, since = NEVER;

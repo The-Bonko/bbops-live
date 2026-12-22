@@ -11,6 +11,7 @@
 // Pure functions, for the studio (Ask in the library), a script or an agent. readAnswer() makes a chain of the plain
 // lists a language model gives, and libraryText() is what such a model has to know.
 
+import { arrangeAll } from './tidy.js';
 import { pasteNodes, connect, showPort, validate } from './edit.js';
 import { defOf } from './subnet.js';
 import { PORT } from './types.js';
@@ -19,7 +20,7 @@ export const SEL = 'sel';
 const isOutput = (n) => n?.type === 'output';
 const copy = (v) => JSON.parse(JSON.stringify(v));
 // Not in an answer: code of its own, what belongs to a page, and what the studio makes itself.
-const NOT = ['kernel', 'pointcode', 'modulate', 'conductor', 'subnet', 'pagerole', 'pagein'], CODE = ['code', 'expr', 'src', 'file'];
+const NOT = ['kernel', 'pointcode', 'modulate', 'conductor', 'subnet', 'pagerole', 'pagein', 'midiin', 'mididevice'], CODE = ['code', 'expr', 'src', 'file'];
 export const usable = (type, d) => !!d && !d.hidden && !NOT.includes(type);
 
 // The nodes as they are when you add them by hand: with what a new node starts with, and its version.
@@ -78,12 +79,13 @@ export function layout(chain, { wide = 240, tall = 190 } = {}) {
 }
 
 // A graph written by hand: the nodes in columns from left to right, also inside subnets. Only a level where a node has
-// no place yet, or (all) every level.
-export function placeAll(g, all = false) {
+// no place yet, or (all) every level. With the library the columns are those of the Lay out button (tidy.js).
+export function placeAll(g, all = false, library = null) {
   if (!g?.nodes) return;
   const list = Object.entries(g.nodes);
-  for (const [, n] of list) if (n.graph) placeAll(n.graph, all);
+  for (const [, n] of list) if (n.graph) placeAll(n.graph, all, library);
   if (!all && list.every(([, n]) => Number.isFinite(n.x) && Number.isFinite(n.y))) return;
+  if (library) { arrangeAll(g, library, false); return; } // as the Lay out button of the studio does it (tidy.js)
   const at = layout({ nodes: Object.fromEntries(list.map(([id, { x, y, ...n }]) => [id, n])), wires: g.wires || [] });
   for (const [id, n] of list) if (at[id]) [n.x, n.y] = [40 + at[id][0], 40 + at[id][1]];
   const right = Math.max(-200, ...Object.keys(at).map((id) => g.nodes[id].x));
@@ -103,7 +105,7 @@ export function placeChain(at, chain, x, y, sel = null) {
   }
   const last = end && id(end.from[0]), out = Object.keys(at.g.nodes).filter((k) => isOutput(at.g.nodes[k])), free = out.length === 1 && !at.g.wires.some((w) => w.to[0] === out[0]);
   const shown = !!(end && free && connect(at, [last, end.from[1]], [out[0], end.to[1]]));
-  return { ids: [last, ...made.filter((k) => k !== last)].filter(Boolean), shown };
+  return { ids: [last, ...made.filter((k) => k !== last)].filter(Boolean), shown, end: last ? [last, end.from[1]] : null };
 }
 
 // ---------------------------------------------------------------- for a language model
@@ -132,18 +134,41 @@ export function readAnswer(a, library) {
   const wires = (a.wires || []).map((w) => ({ from: [w.from, w.out], to: [w.to, w.in] }));
   return { chain: freshen({ title: a.title, why: a.why, nodes, wires }, library), errors };
 }
-// Every node in a line or two: what goes in and out, its sliders with their start and range, its presets. The same
-// library gives the same text, letter for letter, so a model can keep it.
+// Two layers, so the list stays short. libraryText: every node on one line, with its ports and the names of its sliders (and
+// the values of a choice, which have to be spelled right). The same library gives the same text, letter for letter, so a model
+// can keep it. nodeDetails: the full entry of some nodes, with start values, ranges, help and presets, to send along with a
+// question for the nodes that most likely matter (relevantTypes).
+const CODE_FREE = (d) => Object.entries(d.params || {}).filter(([k, p]) => !p.hidden && !CODE.includes(k));
 export function libraryText(library) {
-  const typeOf = (t) => (typeof t === 'string' ? t : 'as its input'), out = [];
+  const out = [];
   for (const type of Object.keys(library).sort()) {
     const d = library[type];
     if (!usable(type, d)) continue;
-    const params = Object.entries(d.params || {}).filter(([k, p]) => !p.hidden && !CODE.includes(k)).map(([k, p]) => `${k}=${JSON.stringify(p.v)}` + (p.choice ? ` (${p.choice.join('|')})` : typeof p.v === 'number' ? ` (${p.min ?? ''}..${p.max ?? ''})` : ''));
+    const short = String(d.help || '').split(/(?<=[.!?])\s/)[0].slice(0, 110);
+    const sliders = CODE_FREE(d).map(([k, p]) => (p.choice ? `${k}(${p.choice.join('|')})` : k));
+    out.push(`${type}: ${d.title}. ${short}\n  in: ${(d.in || []).map((i) => `${i.name} ${i.type || 'any'}`).join(', ') || 'none'}; out: ${(d.out || []).join(', ') || 'none'}${sliders.length ? `; sliders: ${sliders.join(', ')}` : ''}${d.presets?.length ? `; presets: ${d.presets.map((q) => q.name).join(', ')}` : ''}`);
+  }
+  return out.join('\n');
+}
+export function nodeDetails(library, types) {
+  const typeOf = (t) => (typeof t === 'string' ? t : 'as its input'), out = [];
+  for (const type of [...new Set(types)].sort()) {
+    const d = library[type];
+    if (!d || !usable(type, d)) continue;
+    const params = CODE_FREE(d).map(([k, p]) => `${k}=${JSON.stringify(p.v)}` + (p.choice ? ` (${p.choice.join('|')})` : typeof p.v === 'number' ? ` (${p.min ?? ''}..${p.max ?? ''})` : ''));
     out.push(`## ${type}: ${d.title}\n${d.help || ''}\nin: ${(d.in || []).map((i) => `${i.name} ${i.type || 'any'}`).join(', ') || 'none'}\nout: ${(d.out || []).map((o) => `${o} ${typeOf(d.outs?.[o]?.type)}`).join(', ') || 'none'}` +
-      (params.length ? `\nsliders: ${params.join(', ')}` : '') + (d.presets?.length ? `\npresets: ${d.presets.map((p) => p.name).join(', ')}` : ''));
+      (params.length ? `\nsliders: ${params.join(', ')}` : '') + (d.presets?.length ? `\npresets: ${d.presets.map((q) => q.name).join(', ')}` : ''));
   }
   return out.join('\n\n');
+}
+// The nodes whose words come up in the question (their name, their other names, their help), the best few.
+export function relevantTypes(library, question, most = 10) {
+  const words = [...new Set(String(question).toLowerCase().match(/[a-zà-ÿ]{3,}/g) || [])];
+  const scored = Object.entries(library).filter(([t, d]) => usable(t, d)).map(([t, d]) => {
+    const names = `${t} ${d.title} ${(d.also || []).join(' ')}`.toLowerCase(), help = String(d.help || '').toLowerCase();
+    return [t, words.reduce((n, w) => n + (names.includes(w) ? 3 : 0) + (help.includes(w) ? 1 : 0), 0)];
+  }).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  return scored.slice(0, most).map(([t]) => t);
 }
 // What an answer may see of the graph: the selected node with its sliders, and what hangs on it, without theirs.
 export function seen(at, id, library) {

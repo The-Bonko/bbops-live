@@ -18,27 +18,32 @@
 // The crumbs under the search say where you are, "Start › Noise › blur", and each one jumps back to that step. The
 // place opens the list of topics, to go sideways; at the right is the way to what fits after the selected node.
 //
-// A click adds behind the selected node (what "fits after" it comes wired to it), a drag adds where you drop it (on a
-// wire: in between).
+// A click only looks: the line at the bottom keeps that entry, with its picture. A double click, Enter or "Add" puts it
+// behind the selected node, wired to it when it fits; a drag puts it where you drop it (on a wire: in between).
 
 import { catalogue, search, TOPICS } from '../runtime/src/graph/catalogue.js';
 import { iconOf } from './icons.js';
+import { shortOf } from './examples.js';
 
-const KEY = 'bbops-live-studio:library', ALL = 'Everything', ROW = 4, FEW = 6; // ROW: pictures beside each other under a node; FEW: whole graphs under a search
+const KEY = 'bbops-live-studio:library', ALL = 'Everything', DEMOS = 'Demos', ROW = 4, FEW = 6; // ROW: pictures beside each other under a node; FEW: whole graphs under a search
 // The node whose icon stands for a place.
-const FACE = { Text: 'text', Noise: 'noise', Patterns: 'tiles', Motion: 'lfo', Particles: 'scatter', 'Water and smoke': 'smoke', '3D': 'pattern3d', Light: 'light', 'Film and camera': 'camerain', Interaction: 'pointer', Recipes: 'subnet' };
+const FACE = { Text: 'text', Noise: 'noise', Patterns: 'tiles', Motion: 'lfo', Particles: 'scatter', 'Water and smoke': 'smoke', '3D': 'pattern3d', Light: 'light', 'Film and camera': 'camerain', Interaction: 'pointer', Recipes: 'subnet',
+  Layout: 'layout', Dynamics: 'pointforce', Cloth: 'cloth', 'Hair and lines': 'hair', Stylize: 'halftone', 'Charts and icons': 'barchart', [DEMOS]: 'scenes' };
+const EVERY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>';
+// The places to begin from come first: whole demos to open, and recipes.
+const FIRST = [DEMOS, 'Recipes'];
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const tone = (group) => 'g-' + group.toLowerCase().replace(/\s+/g, '-');
 
-export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts = () => [] }) {
+export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts = () => [], said = () => [], openDemo = null }) { // said: what the summary above it offers already (now.js)
   let place = ''; // '': the start, a topic, or ALL; kept in this browser
-  try { const kept = JSON.parse(localStorage.getItem(KEY))?.place; if (kept === ALL || Object.hasOwn(TOPICS, kept)) place = kept; } catch { /* none kept */ }
+  try { const kept = JSON.parse(localStorage.getItem(KEY))?.place; if (kept === ALL || kept === DEMOS || Object.hasOwn(TOPICS, kept)) place = kept; } catch { /* none kept */ }
   const tops = {}; // how far each place was scrolled, to come back to
   let asked = ''; // the search before this letter
   let asking = false; // Ctrl+Enter: answers, also when the search has something
   let topics = false; // the list of topics is open under the crumbs
   const opened = new Set(); // the nodes of which all pictures are shown
-  let all = [], pool = {}, byId = new Map(), rows = [], pick = -1, ghost = null, fits = '';
+  let all = [], pool = {}, byId = new Map(), rows = [], pick = -1, ghost = null, fits = '', held = null; // held: { e, next }, what a click chose
 
   const field = el('input', { type: 'text', spellcheck: false, ariaLabel: 'Search the library' });
   const crumbs = el('nav', { className: 'lcrumbs', ariaLabel: 'Where you are in the library' });
@@ -49,26 +54,29 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
     pool = Object.fromEntries(editor()?.stock() || []);
     all = catalogue(pool, [], Object.keys(pool).length ? starts() : []); byId = new Map(all.map((e) => [e.id, e]));
   }
-  const inPlace = (e) => !place || place === ALL || e.topics.includes(place);
+  const inPlace = (e) => !place || place === ALL || (place === DEMOS ? e.kind === 'example' : e.topics.includes(place));
   const nodes = (ids) => ids.map((id) => byId.get(id)).filter(Boolean);
 
   // ---- the parts: a row, a small picture, a tile of a place
   const picOf = (e) => { const p = el('b', { className: 'lpic', innerHTML: iconOf(e.chain ? e.types[0] : e.type) || '<i></i>' }); p.dataset.pic = e.id; return p; };
   function rowOf(e, { why = '', next = false } = {}) {
     const fav = editor().isFav(e.type), d = pool[e.type];
-    const main = el('button', { type: 'button', className: 'lmain', title: e.help }, picOf(e),
-      el('span', {}, el('b', { textContent: e.title }), el('small', { textContent: why || (e.kind === 'choice' ? Object.keys(e.params).map((k) => d.params[k].label || k).join() : e.help) })));
+    // Under the name only why it was found. What it does is said once, at the bottom (tell).
+    const small = why || (e.kind === 'choice' ? Object.keys(e.params).map((k) => d.params[k].label || k).join() : '');
+    const main = el('button', { type: 'button', className: 'lmain' }, picOf(e), el('span', {}, el('b', { textContent: e.title }), ...(small ? [el('small', { textContent: small })] : [])));
     const row = el('div', { className: `lrow ${tone(e.group)}${why ? ' deep' : ''}${next ? ' next' : ''}` }, main);
     if (e.kind === 'node') row.append(el('button', { type: 'button', className: 'lstar' + (fav ? ' on' : ''), textContent: fav ? '★' : '☆', title: fav ? 'Take out of the favourites' : 'Keep in the favourites', onclick: () => { editor().toggleFav(e.type); fill(); } }));
     row.dataset.id = e.id;
     row.onpointerenter = () => { if (!ghost) tell(e); };
+    row.onpointerleave = rest;
     grip(main, e, next);
     return row;
   }
   function tileOf(e, name = e.name) {
-    const t = el('button', { type: 'button', className: `ltile ${tone(e.group)}`, title: e.title + (e.help ? ': ' + e.help : '') }, picOf(e), el('span', { textContent: name }));
+    const t = el('button', { type: 'button', className: `ltile ${tone(e.group)}` }, picOf(e), el('span', { textContent: name }));
     t.dataset.id = e.id;
     t.onpointerenter = () => { if (!ghost) tell(e); };
+    t.onpointerleave = rest;
     grip(t, e);
     return t;
   }
@@ -77,21 +85,46 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
 
   // ---- the three things the list can be
   function start() {
-    const out = [], next = editor().follows?.(), after = next ? nodes(next.ids) : [];
-    if (after.length) out.push(head('Fits after ' + next.title), ...after.map((e) => rowOf(e, { next: true })));
+    const out = [], next = editor().follows?.(), above = said(), after = next ? nodes(next.ids.filter((id) => !above.includes(id))) : [];
+    if (after.length) out.push(head((above.length ? 'More after ' : 'Fits after ') + next.title), ...after.map((e) => rowOf(e, { next: true })));
     const favs = nodes(editor().favourites()), recent = nodes(editor().recent()).filter((e) => !favs.includes(e)).slice(0, ROW);
     if (favs.length) out.push(head('Favourites'), strip(...favs.map((e) => tileOf(e))));
     if (recent.length) out.push(head('Recent'), strip(...recent.map((e) => tileOf(e))));
     out.push(head('Browse'), topicList());
+    if (editor().exportMine) out.push(head('My nodes'), mineRow());
     return out;
+  }
+  // My nodes live in this browser: as a file they go to another one (graph.js, exportMine and importMine).
+  let mineSaid = '';
+  function mineRow() {
+    const n = editor().mineCount(), b = (textContent, title, onclick, disabled = false) => el('button', { type: 'button', className: 'lminebtn', textContent, title, onclick, disabled });
+    const exp = () => {
+      const a = el('a', { href: URL.createObjectURL(new Blob([editor().exportMine()], { type: 'application/json' })), download: 'my-nodes.json' });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      mineSaid = `${n} node${n === 1 ? '' : 's'} written to my-nodes.json`; fill();
+    };
+    const imp = () => {
+      const i = Object.assign(host.ownerDocument.createElement('input'), { type: 'file', accept: '.json,application/json' });
+      i.onchange = async () => {
+        try { const { added, same } = editor().importMine(await i.files[0].text()); mineSaid = `${added} added` + (same ? `, ${same} were here already` : ''); }
+        catch (e) { mineSaid = 'Could not import: ' + e.message; }
+        read(); fill();
+      };
+      i.click();
+    };
+    return el('div', { className: 'lmine' }, el('span', { textContent: mineSaid || (n ? `${n} saved in this browser` : 'None saved yet: Save on a subnet keeps one') }),
+      b('Export', 'Write My nodes to a file, to take them to another browser or computer', exp, !n), b('Import', 'Add My nodes from a file', imp));
   }
   function topicList() {
     const word = (name, icon, count) => {
       const t = el('button', { type: 'button', className: 'lplace' + (name === place ? ' on' : ''), title: `${count} nodes`, onclick: () => goTo(name) }, el('i', { innerHTML: icon || '' }), name);
       t.dataset.place = name; return t;
     };
-    const count = (f) => all.filter((e) => e.kind === 'node' && f(e)).length;
-    return el('div', { className: 'lplaces' }, ...Object.keys(TOPICS).filter((t) => all.some((e) => e.topics.includes(t))).map((t) => word(t, iconOf(FACE[t]), count((e) => e.topics.includes(t)))), word(ALL, '', count(() => true)));
+    const count = (f) => all.filter((e) => e.kind === 'node' && f(e)).length, demos = all.filter((e) => e.kind === 'example').length;
+    const names = Object.keys(TOPICS).filter((t) => all.some((e) => e.topics.includes(t))).sort((a, b) => (FIRST.includes(b) - FIRST.includes(a)));
+    const words = names.map((t) => word(t, iconOf(FACE[t]), count((e) => e.topics.includes(t))));
+    if (demos) { const d = word(DEMOS, iconOf(FACE[DEMOS]), demos); d.title = `${demos} demos to open`; words.unshift(d); }
+    return el('div', { className: 'lplaces' }, ...words, word(ALL, EVERY, count(() => true)));
   }
   function drawCrumbs(q) {
     const next = editor()?.follows?.(), out = [], step = (textContent, title, onclick, more = '') => out.push(el('button', { type: 'button', className: 'lcrumb' + more, title, onclick }, textContent));
@@ -103,6 +136,8 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
   }
   function inside() {
     const out = [];
+    // Demos as pictures with a short name, as the presets of a node: the long title is said on hover.
+    if (place === DEMOS) return [strip(...all.filter((e) => e.kind === 'example').map((e) => { const t = tileOf(e, shortOf(e.id.replace(/^example\//, ''))); t.title = e.title; return t; }))];
     for (const [group, entries] of Map.groupBy(all.filter((e) => e.kind === 'node' && inPlace(e)), (e) => (place === ALL ? e.group : ''))) {
       if (group) out.push(head(group));
       for (const e of entries) {
@@ -116,7 +151,7 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
         out.push(strip(...tiles));
       }
     }
-    const whole = place === ALL ? [] : all.filter((e) => e.kind === 'recipe' && inPlace(e));
+    const whole = place === ALL ? [] : all.filter((e) => e.kind === 'recipe' && (place === 'Recipes' || inPlace(e)));
     if (whole.length) out.push(head('Recipes'), ...whole.map((e) => rowOf(e)));
     return out;
   }
@@ -133,10 +168,24 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
   }
 
   // The line at the bottom: what the entry under the cursor is, in full.
+  const rest = () => { if (!ghost) tell(held?.e || byId.get(rows[pick]?.dataset.id)); };
   function tell(e) {
-    if (e?.chain) { about.replaceChildren(el('b', { textContent: e.title }), el('p', { textContent: e.help }), el('small', { textContent: e.types.filter((t) => t !== 'output').map((t) => pool[t]?.title || t).join(', ') })); return; }
-    const d = e && pool[e.type];
-    if (!d) { about.replaceChildren(el('p', { textContent: list.querySelector('.ask') ? 'Enter shows where the first answer goes, and Enter again puts it there.' : 'Click to add, or drag to a place in the graph.' })); return; }
+    const d = e && pool[e.type], src = d?.params && !d.saved && !e.chain ? thumbs.of(e) : '';
+    const add = e && held?.e.id === e.id ? el('button', { type: 'button', className: 'ladd', textContent: 'Add', title: 'Add it (Enter, or a double click on it)', onclick: () => put(held.e, null, held.next) }) : '';
+    words(e, d);
+    about.prepend(...[src && el('img', { src, alt: '' }), add].filter(Boolean));
+  }
+  // Choose one to look at. It stays marked until you choose another one or go somewhere else.
+  function hold(e, next) {
+    held = e && { e, next };
+    for (const x of list.querySelectorAll('.held')) x.classList.remove('held');
+    if (!e) return;
+    for (const x of list.querySelectorAll('[data-id]')) x.classList.toggle('held', x.dataset.id === e.id);
+    tell(e);
+  }
+  function words(e, d) {
+    if (e?.chain) { about.replaceChildren(el('b', { textContent: e.title }), el('p', { textContent: (e.help + (e.kind === 'example' && openDemo ? ' Double click or Enter opens it as a project.' : '')).trim() }), el('small', { textContent: e.types.filter((t) => t !== 'output').map((t) => pool[t]?.title || t).join(', ') })); return; }
+    if (!d) { about.replaceChildren(el('p', { textContent: list.querySelector('.ask') ? 'Enter shows where the first answer goes, and Enter again puts it there.' : 'Click to look. Double click, Enter or a drag into the graph adds it.' })); return; }
     const ports = [d.in?.length ? 'in: ' + d.in.map((i) => i.label || i.name).join(', ') : '', d.out?.length ? 'out: ' + d.out.map((o) => { const t = d.outs?.[o]?.type; return o + (typeof t === 'string' ? ` (${t})` : ''); }).join(', ') : ''].filter(Boolean).join(' · ');
     about.replaceChildren(el('b', { textContent: e.title }), el('p', { textContent: e.kind !== 'choice' ? e.help : `${Object.entries(e.params).map(([k, v]) => `${d.params[k].label || k}: ${v}`).join(', ')}. ${e.help}` }), el('small', { textContent: ports }));
   }
@@ -153,14 +202,18 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
     thumbs.only(new Set([...inView].map((p) => p.dataset.pic)));
     for (const pic of inView) {
       const e = byId.get(pic.dataset.pic);
+      if (e?.kind === 'example' && !pic.querySelector('img')) { // made with the studio (tools/demopics.py), or its icon stays
+        const img = el('img', { src: `./demos/${e.id.replace(/^example\//, '')}.webp`, alt: '' }), was = [...pic.childNodes];
+        img.onerror = () => pic.replaceChildren(...was); pic.replaceChildren(img); continue;
+      }
       if (!e || pic.querySelector('img') || pool[e.type]?.saved || !pool[e.type]?.params) continue;
       const src = thumbs.of(e);
       if (src) pic.replaceChildren(el('img', { src, alt: '' }));
     }
   }
 
-  function mark() { rows.forEach((r, i) => { r.classList.toggle('on', i === pick); if (i === pick) r.scrollIntoView({ block: 'nearest' }); }); tell(byId.get(rows[pick]?.dataset.id)); }
-  const nextKey = () => { const n = editor()?.follows?.(); return n ? n.title + n.ids : ''; };
+  function mark() { rows.forEach((r, i) => { r.classList.toggle('on', i === pick); if (i === pick) r.scrollIntoView({ block: 'nearest' }); }); rest(); }
+  const nextKey = () => { const n = editor()?.follows?.(); return n ? n.title + n.ids + '|' + said() : ''; };
   function fill(top = false) {
     if (host.hidden) return;
     const q = field.value.trim(), at = list.scrollTop;
@@ -178,6 +231,7 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
     rows = q ? [...list.querySelectorAll('.lrow')] : []; // what the arrow keys walk through
     pick = rows.length ? Math.min(Math.max(pick, 0), rows.length - 1) : -1;
     list.scrollTop = top ? 0 : at;
+    if (held && !list.querySelector(`[data-id="${CSS.escape(held.e.id)}"]`)) held = null; else if (held) hold(held.e, held.next);
     for (const p of list.querySelectorAll('[data-pic]')) eye.observe(p);
     mark();
   }
@@ -189,7 +243,7 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
   field.oninput = () => { const q = field.value.trim(); if (q && !asked) tops[place] = list.scrollTop; asked = q; pick = 0; topics = asking = false; fill(true); };
   field.onkeydown = (e) => {
     e.stopPropagation();
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { pick = Math.min(rows.length - 1, Math.max(0, pick + (e.key === 'ArrowDown' ? 1 : -1))); mark(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { pick = Math.min(rows.length - 1, Math.max(0, pick + (e.key === 'ArrowDown' ? 1 : -1))); hold(null); mark(); }
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !asking) question();
     else if (e.key === 'Enter') { if (rows[pick]) put(byId.get(rows[pick].dataset.id)); else if (list.querySelector('.ask')) ask.first(); }
     else if (e.key === 'Escape') { if (field.value) clear(); else if (topics) { topics = false; fill(); } else if (place) goTo(''); else back(); }
@@ -197,20 +251,27 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
     e.preventDefault();
   };
 
-  // ---- adding: a click, or a drag to a place in the graph
-  const put = (e, at = null, next = false) => (e.chain ? editor()?.addChain(e.chain) : editor()?.add(e.type, e.params, at, next));
+  // ---- adding: a double click, Enter, the button at the bottom, or a drag to a place in the graph
+  // A demo opens as a project of its own; a recipe or a node goes into the graph.
+  const put = (e, at = null, next = false) => (e.kind === 'example' && openDemo ? openDemo(e.id) : e.chain ? editor()?.addChain(e.chain) : editor()?.add(e.type, e.params, at, next, !next && !at));
   function grip(main, e, next = false) {
     let from = null, dragged = false;
     const drop = () => { from = null; ghost?.remove(); ghost = null; };
     main.onpointerdown = (p) => { if (p.button) return; from = [p.clientX, p.clientY]; dragged = false; main.setPointerCapture(p.pointerId); };
     main.onpointermove = (p) => {
       if (!from || !ghost && Math.hypot(p.clientX - from[0], p.clientY - from[1]) < 6) return;
-      if (!ghost) { dragged = true; ghost = el('div', { className: `lghost ${tone(e.group)}`, textContent: e.title }); document.body.append(ghost); }
+      if (!ghost) { dragged = true; ghost = el('div', { className: `lghost ${tone(e.group)}`, textContent: e.title }); main.ownerDocument.body.append(ghost); }
       ghost.style.transform = `translate(${p.clientX + 10}px, ${p.clientY + 6}px)`;
     };
-    main.onpointerup = (p) => { const was = ghost; drop(); if (was && document.elementFromPoint(p.clientX, p.clientY)?.closest('.graph')) put(e, { x: p.clientX, y: p.clientY }); };
+    main.onpointerup = (p) => { const was = ghost; drop(); if (was && main.ownerDocument.elementFromPoint(p.clientX, p.clientY)?.closest('.graph')) put(e, { x: p.clientX, y: p.clientY }); };
     main.onpointercancel = drop;
-    main.onclick = () => { if (!dragged) put(e, null, next); dragged = false; };
+    main.onclick = () => {
+      if (dragged) { dragged = false; return; }
+      hold(e, next);
+      const i = rows.findIndex((r) => r.contains(main)); if (i >= 0) { pick = i; mark(); }
+    };
+    main.ondblclick = () => put(e, null, next);
+    main.onkeydown = (k) => { if (k.key !== 'Enter') return; k.preventDefault(); k.stopPropagation(); put(e, null, next); };
   }
 
   // ---- open and closed

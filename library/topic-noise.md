@@ -1,0 +1,36 @@
+# Noise
+
+## Recipes (small graphs to begin from)
+- "Letters that drift apart": Every letter is a point, and a stream in space carries it away.
+- "Text that wobbles": The flow of a Noise pushes the picture of the text aside.
+- "Text made of dust": Points lie on the letters, and a noise makes them restless.
+- "Marble": A Noise is pushed aside by its own flow, so veins appear.
+- "Cracks that grow where you click": A click starts the Envelope, and that is the "progress" of the Cracks.
+- "Colours that flow": A slow Noise, mapped to the colours of a Ramp: night, lilac, lavender and lime.
+- "Kaleidoscope": A moving Noise, mirrored, cut into four flat colours by a Ramp.
+- "Recursive grid": A Tile Pattern that is cut in two again and again, more often where a slow Noise is bright.
+- "A mosaic": Every cell of a Cellular Noise takes the colour the picture has in its middle.
+- "Beads in the light": Every point is a ball in the light, with a shadow.
+- "A blind that turns to another picture": The stripes of a Line Pattern are cells: each slat tips over and shows the other picture on its back.
+- "A picture engraved in lines": The picture makes the waves of a Line Pattern thicker and thinner.
+- "Worn edges": A Noise eats away at the "distance" of the tiles.
+- "Stains and dust": A large Noise gives the stains and a fine one the specks.
+- "Scratches": Two Line Patterns of thin waves.
+- "Lines of a map": Lines where a noise has a round value, every fifth one thicker.
+
+## Nodes (inputs -> outputs)
+- noise: Noise (shift, time -> out mono, flow vector, volume volume). Soft noise between 0 and 1.
+- wander: Wander (time -> out value). A number that wanders between "min" and "max" without ever repeating: noise over time.
+- cellular: Cellular Noise (nothing -> out mono, edge mono, id mono, distance mono, centre vector, cells cells). Cells around random points: "out" is the distance to the nearest point (0 at the point, about 1 at the edge of the cell), or what "type" says.
+- warp: Warp (source, by, mask -> out as its input). Shows the input pushed aside: at every place it looks up the input a bit further on, in the direction "by" gives.
+- curvedeform: Curve Deform (curves -> out curves). Pushes the lines out of shape: "noise" wobbles them, "wave" runs a wave through them, "twist" turns them more the further they are from the middle …
+- pointnoise: Point Noise (points -> out points). A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another depth read something else.
+- cloud: Cloud (volume -> out volume). Fills a volume with smoke that stands still: thick inside, with a soft edge that a noise in space makes billow.
+
+## Examples (larger; the nodes in them)
+- "Living space: planes that make room for each other and for the mouse": layout, pointer, comp, noise, rampgen, mix, stripes, colour, blend
+- "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
+- "Melting grid: one ball, repeated": shape3d, noise, kernel, volumerepeat, cameraview, studiolook
+- "Coral from blocks: the same growth, built open": text, extrude, remap, rampgen, blockbegin, noise, function, math, volumecombine
+- "Drift: a letter that is carried off on a flow": text, extrude, noise, cache, blockbegin, volumeadvect, math, volumecombine, blockend
+- "Sponge: the same reaction from many specks": shape3d, blockbegin, volumeblur, math, remap, blockend, volumedistance, volumecombine, volumemeasure

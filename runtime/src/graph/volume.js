@@ -7,7 +7,10 @@
 // and it has rows with a name, each a function of its own:
 //
 //   sdf        x: the distance to the surface in cells, below 0 inside. A true distance, or less: a ray may
-//              always walk that far without passing a surface, so every kernel can march it
+//              always walk that far without passing a surface, so every kernel can march it.
+//              A Volume Displace and a Volume Deform also say in y how fast that distance times y can grow at most, and in
+//              z about how far it really is; only a node that knows one is there reads those (c.leans). A Volume Deform
+//              and a Volume Damage may have a longer x than that, and say the one that goes with y in w (c.longer)
 //   color      the colour of the shape that is nearest, and in w how much it has one of its own (0: none, so
 //              whoever reads it picks one)
 //   velocity   xyz, in CSS pixels per second
@@ -18,6 +21,8 @@
 //              w 0: that shape has no space of its own, so whoever reads it takes the world. A Map lays a texture in it
 //   ownb       the same for the other shape of a rounded join (Volume Combine "smooth"), with in w how much of its texture
 //              flows over there, 0 to 0.5. Only read when there is such a join
+//   frame      as own, but of the shape as it was before a Volume Deform bent it: a turn and a shift, straight all over. Only a
+//              Volume Deform reads it
 //
 // A row only exists when a node reads it. A node says which rows it makes ("volume" in its definition); a row
 // it does not make comes from the volume wired into its "through" input, or is the plain answer (density 1
@@ -36,10 +41,14 @@
 import { LENS, NOTHING, TONE, VIEW_PARTS, lightOf, linear, litLamps, onScreen, onScreenOver } from './shade.js';
 import { UNIT, boxOf } from './box.js';
 import { EDGE } from './smoothedge.js';
+import { mapAt } from './map.js';
+import { blurPass } from './nodes.js';
+import { LAMP_WALK } from './lampwalk.js';
+import { volumeDeform } from './volumedeform.js';
 import { FINER } from '../core/dialect.js';
 import { fluid3dNode, shareOf } from './mpm.js';
 
-export const VOLUME_ROWS = ['sdf', 'color', 'velocity', 'density', 'id', 'heat', 'own', 'ownb'];
+export const VOLUME_ROWS = ['sdf', 'color', 'velocity', 'density', 'id', 'heat', 'own', 'ownb', 'frame', 'layer', 'look']; // layer: the mask of the surface nodes (surfacespace.js); look: the material of a shape (MATERIAL)
 export const VOLUME_LIBS = {
   volnone: `fn volNone(p: vec3f) -> vec4f { return vec4f(${NOTHING}); }\n`, // the distance to nothing
   volzero: 'fn volZero(p: vec3f) -> vec4f { return vec4f(0.0); }\n',
@@ -71,22 +80,22 @@ ${box}  let v: vec3f = (p - lo) / size * ${n}.0 - 0.5;
 }
 `;
 const RES = { v: '64', choice: ['32', '48', '64', '96', '128', '192', '256'], help: 'how many cells the box has each way: more is sharper, and eight times the work for twice the number' };
-const BOX = {
+export const BOX = {
   width: { tab: 'Box', v: 100, min: 5, max: 400, wire: false, help: 'how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells' },
   height: { tab: 'Box', v: 100, min: 5, max: 400, wire: false, help: 'how high the box is, in % of the canvas height' },
   depth: { tab: 'Box', v: 100, min: 5, max: 400, wire: false, help: 'how deep the box is, in % of the canvas height: half in front of the canvas and half behind it' },
 };
 // The place of cell c of the atlas in space, and the distance from a place to the box.
-const cellPlace = (c, a) => `  let tile: vec2i = c / ${a.n};
+export const cellPlace = (c, a) => `  let tile: vec2i = c / ${a.n};
   let layer: i32 = tile.y * ${a.cols} + tile.x;
 ${boxOf(c)}  let at: vec3f = lo + (vec3f(vec2f(c - tile * ${a.n}), f32(layer)) + 0.5) / ${a.n}.0 * size;
 `;
-const inBox = (c) => `${boxOf(c)}  let b: vec3f = clamp(p, lo, lo + size);
+export const inBox = (c) => `${boxOf(c)}  let b: vec3f = clamp(p, lo, lo + size);
 `;
 
 // ------------------------------------------------------------------ shapes
 // p turned into the space of a shape: its middle at 0, its own axes.
-const turnedTo = (c, u = c.u) => `  var q: vec3f = p - vec3f(U.grid * vec2f(${u('x')}, ${u('y')}) * 0.01, ${u('z')} * ${UNIT});
+export const turnedTo = (c, u = c.u) => `  var q: vec3f = p - vec3f(U.grid * vec2f(${u('x')}, ${u('y')}) * 0.01, ${u('z')} * ${UNIT});
   let ay: f32 = radians(${u('turn')});
   let ax: f32 = radians(${u('tilt')});
   let az: f32 = radians(${u('roll')});
@@ -115,7 +124,7 @@ const SHAPES3D = {
   let i: vec2f = vec2f(side - h.x, q.y - h.y) + vec2f(wall);
   return vec4f(max(length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0), -(length(max(i, vec2f(0.0))) + min(max(i.x, i.y), 0.0))));`,
 };
-const PLACE = {
+export const PLACE = {
   x: { tab: 'Place', v: 50, min: -100, max: 200, soft: [0, 100], help: 'the middle, in % of the canvas width' },
   y: { tab: 'Place', v: 50, min: -100, max: 200, soft: [0, 100], help: 'the middle, in % of the canvas height' },
   z: { tab: 'Place', v: 0, min: -400, max: 400, soft: [-100, 100], help: 'the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas' },
@@ -124,6 +133,25 @@ const PLACE = {
 // The colour of a shape. It only exists once the graph speaks of it; until then the shape has none (c.tinted of compile.js).
 const COLOUR = { wakes: true, late: true, label: 'color', v: [0.8, 0.8, 0.8], help: 'the colour of this shape. A Volume Surface gives it in "surface" and "color", and it shows in mirrors, through glass and in bounced light' };
 const ownColour = (c) => (c.has('colour') ? `  return vec4f(${c.u('colour')}, 1.0);` : '  return vec4f(0.0);');
+
+// The material of a shape: the row "look" holds its gloss, rough, metal and clear, with rough 0 for a shape that has none
+// and takes the look of the Shade. A Volume Combine passes it on and mixes it in a rounded join; a Volume Surface gives it
+// to the Shade at the place that is seen (surfacerig.js wires it in once a shape in the volume has one).
+export const MATERIALS = { clay: [0.15, 0.9, 0, 0], 'soft plastic': [0.9, 0.3, 0, 0], chrome: [1.5, 0.12, 1, 0], glass: [1.4, 0.08, 0, 0.95] };
+const ITS = { tab: 'Material', when: { material: ['own'] }, late: true };
+export const MATERIAL = {
+  material: { tab: 'Material', v: 'none', choice: ['none', ...Object.keys(MATERIALS), 'own'], help: 'what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them' },
+  gloss: { ...ITS, v: 0.6, min: 0, max: 3, help: 'for "own": how strong its highlight is' },
+  rough: { ...ITS, v: 0.4, min: 0.05, max: 1, help: 'for "own": how wide its highlight is: low is polished, high is dull' },
+  metal: { ...ITS, v: 0, min: 0, max: 1, help: 'for "own": how much of a metal it is: it mirrors what is around it in its own colour' },
+  clear: { ...ITS, v: 0, min: 0, max: 1, help: 'for "own": how far you look through it, as through glass' },
+};
+const num = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+export const ownLook = (c) => {
+  const m = c.choice('material');
+  if (m === 'own') return `  return vec4f(${c.u('gloss')}, clamp(${c.u('rough')}, 0.05, 1.0), clamp(${c.u('metal')}, 0.0, 1.0), clamp(${c.u('clear')}, 0.0, 1.0));`;
+  return MATERIALS[m] ? `  return vec4f(${MATERIALS[m].map(num).join(', ')});` : '  return vec4f(0.0);';
+};
 
 const shape3d = {
   group: 'Volume', title: 'Shape 3D', gizmo: { kind: 'space' }, also: ['SDF', 'Sphere', 'Box', 'Capsule', 'Torus', 'Cylinder', 'Cup', 'Glass', 'Bowl', 'Primitive', 'Solid'],
@@ -142,10 +170,11 @@ const shape3d = {
     round: { show: { shape: ['box'] }, tab: 'Shape', v: 0, min: 0, max: 1, help: 'rounds the corners and edges of a box' },
     wall: { show: { shape: ['cup'] }, tab: 'Shape', late: true, wakes: true, v: 4, min: 0.1, max: 100, soft: [1, 20], help: 'for a cup: how thick its wall and bottom are, in % of the canvas height' },
     colour: { tab: 'Shape', ...COLOUR },
+    ...MATERIAL,
   },
   out: { out: () => '' },
-  volume: { sdf: (c) => { const s = SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (typeof s === 'function' ? s(c) : s); }, color: ownColour,
-    own: (c) => `${local(c)}  return vec4f(q, 1.0);` },
+  volume: { sdf: (c) => { const s = SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (typeof s === 'function' ? s(c) : s); }, color: ownColour, look: ownLook,
+    own: (c) => `${local(c)}  return vec4f(q, 1.0);`, frame: (c) => `${local(c)}  return vec4f(q, 1.0);` },
 };
 
 // An Extrude is put in space as a Shape 3D is, around the middle of the canvas its flat shape lies in. These numbers only
@@ -168,7 +197,7 @@ const stands = (c) => STANDING.some((k) => c.has(k));
 const standing = (c) => turnedTo(c, (k) => (k === 'z' || c.has(k) ? c.u(k) : REST[k].toFixed(1)));
 
 const extrude = {
-  group: 'Volume', title: 'Extrude', gizmo: { kind: 'space' }, together: STANDING, also: ['SDF', 'Text 3D', 'Letters 3D', 'Thickness', 'Solid', 'Prism'],
+  group: 'Volume', title: 'Extrude', gizmo: { kind: 'space' }, together: STANDING, also: ['SDF', 'Text 3D', 'Letters 3D', 'Thickness', 'Solid', 'Prism', 'Typography extrude', 'Extrude text', '3D text'],
   help: 'Gives a flat shape a thickness: it becomes a solid, as a volume. Wire in the "distance" of a Shape, a Distance or a Mono to SDF. A Text or any other mask works too: its distance is then worked out for you (a Mono to SDF in between). ' +
     'So letters become solid letters. Move, turn and scale the solid in the tab Place, or select it and drag the arrows in the picture; the flat shape stays as it is.',
   in: [{ name: 'distance', type: 'mono', label: 'distance', help: 'the flat shape: how far each place is from its edge, in pixels, negative inside. A mask (a Text, a picture) is turned into a distance first' }],
@@ -183,9 +212,10 @@ const extrude = {
     grid: { tab: 'Advanced', v: 'half', choice: ['fine', 'full', 'half', 'quarter'], help: 'for a mask: the resolution its distance is worked out at; "fine" is twice as fine as the grid of the canvas' },
     edge: EDGE,
     colour: COLOUR,
+    ...MATERIAL,
   },
   out: { out: () => '' },
-  volume: { color: ownColour, sdf: (c) => (stands(c) ? `${standing(c)}  let size: f32 = max(${c.has('scale') ? c.u('scale') : '1.0'}, 0.0001);
+  volume: { color: ownColour, look: ownLook, sdf: (c) => (stands(c) ? `${standing(c)}  let size: f32 = max(${c.has('scale') ? c.u('scale') : '1.0'}, 0.0001);
   q = q / size;
   let r: f32 = max(${c.u('round')}, 0.0);
   let e: vec2f = vec2f(${c.wired('distance') ? `${c.in('distance', 'q.xy + U.grid * 0.5')}.x / U.cell` : NOTHING}, abs(q.z) - ${c.u('depth')} * 0.5 * ${UNIT}) + vec2f(r);
@@ -193,7 +223,8 @@ const extrude = {
   let e: vec2f = vec2f(${c.wired('distance') ? `${c.in('distance', 'p.xy')}.x / U.cell` : NOTHING}, abs(p.z - ${c.u('z')} * ${UNIT}) - ${c.u('depth')} * 0.5 * ${UNIT}) + vec2f(r);
   return vec4f(length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0) - r);`),
     // (not scaled, as the width of a Shape 3D does not scale its texture)
-    own: (c) => (stands(c) ? `${standing(c)}  return vec4f(q, 1.0);` : '  return vec4f(0.0);') },
+    own: (c) => (stands(c) ? `${standing(c)}  return vec4f(q, 1.0);` : '  return vec4f(0.0);'),
+    frame: (c) => extrude.volume.own(c) },
 };
 // Before compiling: a mask into an Extrude gets a Mono to SDF in between.
 export function resolveExtrudes(graph, types) {
@@ -209,21 +240,69 @@ export function resolveExtrudes(graph, types) {
   return out;
 }
 
+// A Volume Combine takes up to twelve volumes. Before compiling, one with more than two becomes a chain of twos, each
+// with the same mode and the sliders of the node itself ("like"): a and b, that with c, that with d. So a union, a
+// rounded join and an intersection take them all, "subtract" takes all the others out of a, and every shape keeps its
+// colour and its material. ("morph" is between a and b: the others are left out.)
+const MORE_VOLUMES = ['c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
+export function resolveCombines(graph) {
+  const nodes = graph?.nodes || {}, ids = Object.keys(nodes).filter((id) => nodes[id].type === 'volumecombine' && (graph.wires || []).some((w) => w.to[0] === id && MORE_VOLUMES.includes(w.to[1])));
+  if (!ids.length) return graph;
+  const out = { ...graph, nodes: { ...nodes }, wires: [...graph.wires] };
+  for (const id of ids) {
+    const n = nodes[id], into = (k) => out.wires.find((w) => w.to[0] === id && w.to[1] === k)?.from;
+    const list = ['a', 'b', ...MORE_VOLUMES].map(into).filter(Boolean), driven = out.wires.filter((w) => w.to[0] === id && !['a', 'b', ...MORE_VOLUMES].includes(w.to[1]));
+    out.wires = out.wires.filter((w) => !(w.to[0] === id && ['a', 'b', ...MORE_VOLUMES].includes(w.to[1])));
+    if (n.bypass || (n.params?.mode === 'morph')) { list.slice(0, 2).forEach((from, i) => out.wires.push({ from, to: [id, 'ab'[i]] })); continue; }
+    let last = list[0];
+    list.slice(1).forEach((from, i, rest) => {
+      const at = i === rest.length - 1 ? id : `${id}_j${i}`;
+      if (at !== id) { out.nodes[at] = { type: 'volumecombine', x: n.x || 0, y: n.y || 0, like: id, params: { ...n.params } }; for (const w of driven) out.wires.push({ from: w.from, to: [at, w.to[1]], ...(w.range ? { range: w.range } : null) }); }
+      out.wires.push({ from: last, to: [at, 'a'] }, { from, to: [at, 'b'] });
+      last = [at, 'out'];
+    });
+  }
+  return out;
+}
+
+// The soft modes of a Volume Combine. hardMode: the plain mode that says which rows count where nothing is soft
+// ("morph" counts as a union there: both are in it).
+const hardMode = (m) => ({ 'smooth subtract': 'subtract', 'smooth intersect': 'intersect', morph: 'union' })[m] || m;
+// How much of a is at a place, against b: for the colours and the materials.
+const softShare = (c, mode) => {
+  if (mode === 'morph') return `(1.0 - clamp(${c.u('amount')}, 0.0, 1.0))`;
+  return `clamp(0.5 - 0.5 * (${c.vol('b')}(p).x - ${c.vol('a')}(p).x) / max(${c.u('smooth')}, 0.0001), 0.0, 1.0)`; // (smooth intersect: the one that is furthest counts)
+};
+// A mix of two distances never rises faster than they do, so each of these is a distance a ray can walk.
+const softJoin = (c, mode, a, b) => {
+  if (mode === 'morph') return `  return vec4f(mix(${a}, ${b}, clamp(${c.u('amount')}, 0.0, 1.0)));`;
+  return `  let a: f32 = ${a};
+  let b: f32 = ${mode === 'smooth subtract' ? `-(${b})` : b};
+  let k: f32 = max(${c.u('smooth')}, 0.0001);
+  let t: f32 = clamp(0.5 - 0.5 * (b - a) / k, 0.0, 1.0);
+  return vec4f(mix(b, a, t) + k * t * (1.0 - t));`;
+};
+
 const volumeCombine = {
   group: 'Volume', title: 'Volume Combine', also: ['SDF', 'Union', 'Subtract', 'Intersect', 'Boolean', 'Smooth union', 'Merge'],
-  help: 'Joins two volumes: both together, only where they overlap, the first without the second, or both with a rounded join. The density (smoke) follows, without the rounding. Each keeps its own colour, which flows over in a rounded join; the other rows come from "a".',
-  in: [{ name: 'a', type: 'volume', help: 'the first volume' }, { name: 'b', type: 'volume', help: 'the second volume' }],
+  help: 'Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the first without the second, or both with a rounded join. The density (smoke) follows, without the rounding. Each keeps its own colour, which flows over in a rounded join; the other rows come from "a".',
+  in: [{ name: 'a', type: 'volume', help: 'the first volume' }, { name: 'b', type: 'volume', help: 'the second volume' },
+    ...MORE_VOLUMES.map((name) => ({ name, type: 'volume', help: 'one more volume: it joins as "b" does, after the ones above it' }))],
+  grow: { names: ['a', 'b', ...MORE_VOLUMES], min: 2 },
   types: { out: 'volume' },
   params: {
-    mode: { v: 'union', choice: ['union', 'intersect', 'subtract', 'smooth'], help: 'both shapes, only where they overlap, a without b, or both with a rounded join' },
-    smooth: { show: { mode: ['smooth'] }, v: 30, min: 0, max: 400, soft: [0, 100], px: true, help: 'for "smooth": how wide the rounded join is, in pixels' },
+    mode: { v: 'union', choice: ['union', 'intersect', 'subtract', 'smooth', 'smooth subtract', 'smooth intersect', 'morph'], help: 'both shapes, only where they overlap, a without b, or both with a rounded join. "smooth subtract" and "smooth intersect" cut with a rounded edge. "morph" goes from a to b with "amount": one shape that becomes the other' },
+    amount: { when: { mode: ['morph'] }, port: true, late: true, v: 0.5, min: 0, max: 1, help: 'for "morph": 0 is a, 1 is b, in between a shape between the two. Colours and materials go along' },
+    smooth: { show: { mode: ['smooth', 'smooth subtract', 'smooth intersect'] }, v: 30, min: 0, max: 400, soft: [0, 100], px: true, help: 'for "smooth": how wide the rounded join is, in pixels' },
   },
   out: { out: () => '' },
   volume: {
     through: 'a',
     sdf: (c) => {
-      const a = `${c.vol('a')}(p).x`, b = `${c.vol('b')}(p).x`, mode = c.choice('mode');
+      const a = `${c.vol('a')}(p).x`, b = `${c.vol('b')}(p).x`, full = c.choice('mode'), mode = hardMode(full);
+      if (c.wired('a') && c.wired('b') && full !== mode) return softJoin(c, full, a, b);
       if (!c.wired('a') || !c.wired('b')) return `  return vec4f(${c.wired('b') && mode !== 'subtract' && mode !== 'intersect' ? b : mode === 'intersect' && !c.wired('b') ? NOTHING : a});`;
+      if (mode === 'union' && (c.leans('a') || c.leans('b'))) return ['a', 'b'].map((k) => `  let ${k}: vec4f = ${c.vol(k)}(p)${c.leans(k) ? '' : ' * vec4f(1.0, 0.0, 0.0, 0.0)'};\n`).join('') + '  if (b.x < a.x) { return b; }\n  return a;';
       if (mode === 'intersect') return `  return vec4f(max(${a}, ${b}));`;
       if (mode === 'subtract') return `  return vec4f(max(${a}, -(${b})));`;
       if (mode === 'smooth') return `  let a: f32 = ${a};
@@ -235,27 +314,45 @@ const volumeCombine = {
     },
     // The colour of the one whose surface this is; in a rounded join they flow into each other.
     color: (c) => {
-      const a = `${c.vol('a', 'color')}(p)`, b = `${c.vol('b', 'color')}(p)`, mode = c.choice('mode');
+      const a = `${c.vol('a', 'color')}(p)`, b = `${c.vol('b', 'color')}(p)`, full = c.choice('mode'), mode = hardMode(full);
       if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
       if (!c.wired('a')) return `  return ${b};`;
+      if (full !== mode) return `  return mix(${b}, ${a}, ${softShare(c, full)});`;
       const gap = `${c.vol('b')}(p).x - ${c.vol('a')}(p).x`;
       if (mode === 'smooth') return `  return mix(${b}, ${a}, clamp(0.5 + 0.5 * (${gap}) / max(${c.u('smooth')}, 0.0001), 0.0, 1.0));`;
       return `  if (${gap} ${mode === 'intersect' ? '<' : '>='} 0.0) { return ${a}; }\n  return ${b};`;
     },
-    // The space of the one whose surface this is. In a rounded join there is a seam where they meet: two places do not mix.
-    own: (c) => {
-      const a = `${c.vol('a', 'own')}(p)`, b = `${c.vol('b', 'own')}(p)`, mode = c.choice('mode');
+    // The material of the one whose surface this is; in a rounded join two materials flow into each other. A shape without
+    // one (rough 0) takes the look of the Shade, which nobody knows here: so there the join has a seam.
+    look: (c) => {
+      const a = `${c.vol('a', 'look')}(p)`, b = `${c.vol('b', 'look')}(p)`, full = c.choice('mode'), mode = hardMode(full);
       if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
       if (!c.wired('a')) return `  return ${b};`;
+      if (full !== mode) return `  let a: vec4f = ${a};\n  let b: vec4f = ${b};\n  let t: f32 = ${softShare(c, full)};\n  if (a.y <= 0.0 || b.y <= 0.0) { if (t >= 0.5) { return a; } return b; }\n  return mix(b, a, t);`;
+      const gap = `${c.vol('b')}(p).x - ${c.vol('a')}(p).x`;
+      if (mode !== 'smooth') return `  if (${gap} ${mode === 'intersect' ? '<' : '>='} 0.0) { return ${a}; }\n  return ${b};`;
+      return `  let a: vec4f = ${a};
+  let b: vec4f = ${b};
+  let t: f32 = clamp(0.5 + 0.5 * (${gap}) / max(${c.u('smooth')}, 0.0001), 0.0, 1.0);
+  if (a.y <= 0.0 || b.y <= 0.0) { if (t >= 0.5) { return a; } return b; }
+  return mix(b, a, t);`;
+    },
+    // The space of the one whose surface this is. In a rounded join there is a seam where they meet: two places do not mix.
+    own: (c) => {
+      const a = `${c.vol('a', 'own')}(p)`, b = `${c.vol('b', 'own')}(p)`, full = c.choice('mode'), mode = hardMode(full);
+      if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
+      if (!c.wired('a')) return `  return ${b};`;
+      if (full === 'morph') return `  if (${c.u('amount')} < 0.5) { return ${a}; }\n  return ${b};`;
       return `  if (${c.vol('b')}(p).x - ${c.vol('a')}(p).x ${mode === 'intersect' ? '<' : '>='} 0.0) { return ${a}; }\n  return ${b};`;
     },
     // In a rounded join: the space of the other one, with in w how much of its texture flows over (as its colour does).
     // Of a join further up the chain only the one that counts most is kept.
     ownb: (c) => {
-      const mode = c.choice('mode'), rows = (s) => [`${c.vol(s, 'own')}(p)`, `${c.vol(s, 'ownb')}(p)`];
+      const full = c.choice('mode'), mode = hardMode(full), rows = (s) => [`${c.vol(s, 'own')}(p)`, `${c.vol(s, 'ownb')}(p)`];
       const [a, ab] = rows('a'), [b, bb] = rows('b');
       if (!c.wired('b') || mode === 'subtract') return `  return ${ab};`;
       if (!c.wired('a')) return `  return ${bb};`;
+      if (full === 'morph') return `  if (${c.u('amount')} < 0.5) { return ${ab}; }\n  return ${bb};`;
       const gap = `${c.vol('b')}(p).x - ${c.vol('a')}(p).x`;
       if (mode !== 'smooth') return `  if (${gap} ${mode === 'intersect' ? '<' : '>='} 0.0) { return ${ab}; }\n  return ${bb};`;
       return `  let t: f32 = clamp(0.5 + 0.5 * (${gap}) / max(${c.u('smooth')}, 0.0001), 0.0, 1.0);
@@ -270,13 +367,211 @@ const volumeCombine = {
   if (inner.w > t * other.w) { return inner; }
   return vec4f(other.xyz, t * other.w);`;
     },
-    heat: (c) => (c.choice('mode') === 'union' || c.choice('mode') === 'smooth' ? `  return max(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p));` : `  return ${c.vol('a', 'heat')}(p);`),
+    heat: (c) => (c.choice('mode') === 'morph' && c.wired('a') && c.wired('b') ? `  return mix(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p), clamp(${c.u('amount')}, 0.0, 1.0));` : c.choice('mode') === 'union' || c.choice('mode') === 'smooth' ? `  return max(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p));` : `  return ${c.vol('a', 'heat')}(p);`),
     density: (c) => {
-      const a = `${c.vol('a', 'density')}(p).x`, b = `${c.vol('b', 'density')}(p).x`, mode = c.choice('mode');
+      const a = `${c.vol('a', 'density')}(p).x`, b = `${c.vol('b', 'density')}(p).x`, full = c.choice('mode'), mode = hardMode(full);
+      if (full === 'morph') return `  return vec4f(mix(${a}, ${b}, clamp(${c.u('amount')}, 0.0, 1.0)));`;
       return `  return vec4f(${mode === 'intersect' ? `min(${a}, ${b})` : mode === 'subtract' ? `${a} * clamp(1.0 - ${b}, 0.0, 1.0)` : `max(${a}, ${b})`});`;
     },
   },
 };
+
+// ------------------------------------------------------------------ a shape with dents
+// The surface itself moves, in and out, by a noise in space: so the outline, the shadows and what is seen in a mirror go
+// along. (Fine grain is a relief in the light, "reliefMap" of a Surface: that costs one look per pixel, this one per step of every ray.)
+//
+// Moved like this the distance is no true distance any more: where the noise rises steeply the surface is nearer than it
+// says. So it is made smaller by as much as the noise can rise at most (the rule of the row "sdf": a true distance, or
+// less), and a ray takes more steps. Further from the surface than the noise can reach nothing is worked out.
+//
+// A picture or a pattern can do the same ("height"). How steep that is nobody can say beforehand, so it is kept in a grid and
+// made soft first: a height between 0 and 1 behind a blur never rises faster than one over how wide that blur is.
+//
+// The row "sdf" then says more than x: in y by how much the distance was made smaller, so that dents on top of dents can count
+// with the real one, and in z about how far it really is, for how soft a shadow is. (0 in y: it was not made smaller.)
+const STEEP = '7.1'; // how much spone (nodes.js) rises at most over one step of its lattice
+const LAYERS = 3;
+const NOISE = { free: 'height' }, HEIGHT = { needs: 'height', wired: 'height' };
+const SOFTEN = { v: 8, min: 1, max: 300, soft: [1, 60], px: true, help: 'for "height": how soft its edges are, in pixels. A sharp step in a picture becomes a slope this wide. Little of it on a large "amount" is steep: that costs more steps' };
+// What every dent begins with: the distance as it really is, and the end of it where no dent can reach.
+const nearby = (c) => `  let base: vec4f = ${c.vol('volume')}(p);
+${c.leans('volume') ? `  let lean: f32 = max(base.y, 1.0);
+  let d: f32 = ${c.longer('volume') ? 'select(base.x * lean, base.w, base.w != 0.0)' : 'base.x * lean'};` : `  let lean: f32 = 1.0;
+  let d: f32 = base.x;`}
+  let push: f32 = abs(${c.u('amount')});
+  if (abs(d) > 2.0 * push) { return vec4f((d - push * sign(d)) / lean, lean, ${c.leans('volume') ? 'select(d, base.z, base.y > 0.5)' : 'd'}, 0.0); }
+`;
+// The space the dents lie in: that of the shape, or the world.
+const inOwn = (c) => c.choice('attach') === 'object' && c.single('volume');
+// (behind a Volume Deform that space is stretched along, and the dents rise as much steeper)
+const steeper = (c) => (inOwn(c) && c.warped('volume') ? ' * lean' : '');
+const volumeDisplace = {
+  group: 'Volume', title: 'Volume Displace', also: ['Displace', 'Displacement', 'Deform', 'Noise', 'Rock', 'Dents', 'Bump', 'Roughen', 'Melt', 'Wobble', 'Mountain', 'Height', 'Emboss', 'Engrave', 'Heightmap'],
+  help: 'Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and with a picture or a pattern wired into "height" that comes out of the surface. The outline and the shadows change with it. Put it between a Shape 3D, an Extrude or a Volume Combine and a Volume Surface, and wire the same volume into "world" of a Shade for shadows and mirrors. ' +
+    'For fine grain and scratches use "reliefMap" of a Surface: that is much cheaper. A Volume Surface behind it takes twice its "steps"; when you still see cracks along a rim, raise them. A Cache behind it makes it cheaper when it stands still or is seen through many rays.',
+  in: [{ name: 'volume', type: 'volume', help: 'the solid that gets dents' },
+    { name: 'height', type: 'mono', help: 'a picture or a pattern that pushes instead of the noise: black stays where it is, white goes out by "amount". It lies on the shape as a Map does. For both, put two of these nodes behind each other' }],
+  types: { out: 'volume' },
+  params: {
+    amount: { v: 30, min: -1000, max: 1000, soft: [-150, 150], px: true, help: 'how far the surface goes out and in at most, in pixels. With "height" it only goes out, and below 0 it only goes in. Much of it on a small "scale" is steep, and costs more steps' },
+    scale: { ...NOISE, v: 30, min: 1, max: 400, soft: [5, 100], help: 'how large the dents are, in % of the canvas height' },
+    layers: { ...NOISE, v: '1', choice: ['1', '2', '3'], help: 'how many noises on top of each other, each half as large and half as deep: more is rougher and costs more' },
+    speed: { ...NOISE, wakes: true, late: true, v: 0, min: 0, max: 10, soft: [0, 3], help: 'how fast the dents change where they are: 0 stands still' },
+    projection: { ...HEIGHT, v: 'triplanar', choice: ['triplanar', 'front', 'top', 'side'], help: 'from where the height is laid on it, as in a Map. "triplanar": from the front, the top and the side at once, each where the shape faces that way. "front", "top" and "side": straight through from one side, for a picture, a logo or letters; that is cheaper too' },
+    size: { ...HEIGHT, v: 1, min: 0.01, max: 100, soft: [0.1, 4], help: 'how large the height is: at 1 as large as in the canvas, at 2 twice as large. It ends at the edge of the canvas, so make it large enough for the shape to fit in it' },
+    soften: { ...HEIGHT, ...SOFTEN },
+    attach: { tab: 'Place', v: 'object', choice: ['object', 'world'], help: '"object": the dents move and turn with a Shape 3D or an Extrude. "world": they stay where they are, and the shape goes through them. Behind a Volume Combine it is always the world: give each shape a Volume Displace of its own to let them go along' },
+    seed: { ...NOISE, tab: 'Place', v: 0, min: 0, max: 1000, step: 1, help: 'another number is another shape' },
+  },
+  out: { out: () => '' },
+  volume: {
+    through: 'volume',
+    sdf: (c) => {
+      if (!c.wired('volume')) return `  return vec4f(${NOTHING});`;
+      if (c.wired('height')) {
+        const flat = c.choice('projection') !== 'triplanar', own = inOwn(c);
+        // The text of a Map, with its middle in the middle of the shape.
+        const lay = mapAt({ ...c, choice: (k) => (k === 'counts' ? 'middle' : c.choice(k)), u: (k) => (k === 'size' ? c.u('size') : k === 'blend' ? '4.0' : '0.0') }, 'height');
+        return `${nearby(c)}  var at: vec3f = p - vec3f(U.grid * 0.5, 0.0);
+  var facing: vec3f = vec3f(0.0, 0.0, 1.0);
+${flat ? '' : `  // Which way the shape faces here, looked at as wide as the dents are deep, so one side runs over into the next slowly enough.
+  let wide: f32 = max(push, 1.0);
+  let e: vec2f = vec2f(wide, -wide);
+  facing = e.xyy * ${c.vol('volume')}(p + e.xyy).x + e.yyx * ${c.vol('volume')}(p + e.yyx).x + e.yxy * ${c.vol('volume')}(p + e.yxy).x + e.xxx * ${c.vol('volume')}(p + e.xxx).x;
+  facing = facing / max(length(facing), 0.000001);
+`}${own ? `  let own: vec4f = ${c.vol('volume', 'own')}(p);
+  if (own.w > 0.5) {
+${flat ? '' : `    facing = ${c.vol('volume', 'own')}(p + facing).xyz - own.xyz;
+`}    at = own.xyz;
+  }
+` : ''}  let h: f32 = clamp(${lay}(p.xy, at, facing).x, 0.0, 1.0);
+  let more: f32 = lean + push * min(0.95 / max(${c.u('soften')}, 0.0001), 1.5) / max(${c.u('size')}, 0.001)${steeper(c)}${flat ? '' : ' + 2.0 * push / wide'};
+  let left: f32 = d - h * ${c.u('amount')};
+  return vec4f(left / more, more, left, 0.0);`;
+      }
+      c.lib('space'); c.lib('spaceone');
+      const layers = Math.min(+c.choice('layers') || 1, LAYERS), moves = c.has('speed'), total = 2 - 2 ** (1 - layers);
+      return `${nearby(c)}  let wide: f32 = max(${c.u('scale')}, 0.01) * ${UNIT};
+  var q: vec3f = p - vec3f(U.grid * 0.5, 0.0);
+${inOwn(c) ? `  let own: vec4f = ${c.vol('volume', 'own')}(p);
+  if (own.w > 0.5) { q = own.xyz; }
+` : ''}  q = q / wide + vec3f(300.0);
+  var sum: f32 = 0.0;
+  var w: f32 = ${(1 / total).toFixed(6)};
+  // (a number of rounds the compiler does not know, or the D3D compiler under WebGL2 writes the loop out)
+  let many: i32 = min(${layers}, i32(U.view.x) + ${layers});
+  for (var k: i32 = 0; k < many; k++) {
+    sum = sum + spone(q, ${moves ? `U.time * ${c.u('speed')} * (1.0 + 0.5 * f32(k))` : '0.0'}, sph(u32(max(${c.u('seed')}, 0.0)) * 8u + u32(k)), ${moves}) * w;
+    q = q * 2.0;
+    w = w * 0.5;
+  }
+  let more: f32 = lean + ${STEEP} * ${(layers / total).toFixed(6)} * push / wide${steeper(c)};
+  let left: f32 = d - sum * ${c.u('amount')};
+  return vec4f(left / more, more, left, 0.0);`;
+    },
+    density: (c) => plainRow('density', `${c.solid()}(p).x`),
+  },
+};
+// ------------------------------------------------------------------ a shape with bites out of its edges
+// The mean of the distance on six sides of a place is the distance itself along a flat side, and more than that near an edge
+// (Surface Masks finds its edges the same way). So the solid is cut by "the mean is below a threshold": that takes nothing
+// from a flat side, whatever the threshold is, and rounds an edge off the deeper the lower it is. A noise in space makes the
+// threshold go up and down, and so one piece of an edge is whole and the next one is broken.
+//
+// A cut only takes away, so further off than it reaches the distance of the whole shape still holds, and nothing is worked out.
+const BREAKS = 1.5; // how much of the threshold the noise is
+const layersOf = (c) => { const n = Math.min(+c.choice('layers') || 1, LAYERS); return { n, total: 2 - 2 ** (1 - n) }; };
+// The distance that goes with y of the row "sdf": what a cut or a dent may count on with.
+const evenly = (c, v) => (!c.leans('volume') ? `${v}.x` : c.longer('volume') ? `select(${v}.x * max(${v}.y, 1.0), ${v}.w, ${v}.w != 0.0)` : `${v}.x * max(${v}.y, 1.0)`);
+// x: how far a place is from the cut (above 0: it is taken away), y: how fast that grows at most.
+const bite = (c) => {
+  c.lib('space'); c.lib('spaceone');
+  const { n, total } = layersOf(c), own = inOwn(c), tap = c.fn('tap', 'f32', () => `  let v: vec4f = ${c.vol('volume')}(at);
+  return ${evenly(c, 'v')};`, ', at: vec3f');
+  return c.fn('bite', 'vec2f', () => `  let r: f32 = max(${c.u('reach')}, 0.05);
+  let mean: f32 = (${tap}(p, at + vec3f(r, 0.0, 0.0)) + ${tap}(p, at - vec3f(r, 0.0, 0.0)) + ${tap}(p, at + vec3f(0.0, r, 0.0))
+    + ${tap}(p, at - vec3f(0.0, r, 0.0)) + ${tap}(p, at + vec3f(0.0, 0.0, r)) + ${tap}(p, at - vec3f(0.0, 0.0, r))) / 6.0;
+  let wide: f32 = max(${c.u('scale')}, 0.01) * ${UNIT};
+  var q: vec3f = at - vec3f(U.grid * 0.5, 0.0);
+${own ? `  let own: vec4f = ${c.vol('volume', 'own')}(at);
+  if (own.w > 0.5) { q = own.xyz; }
+` : ''}  q = q / wide + vec3f(300.0);
+  var sum: f32 = 0.0;
+  var w: f32 = ${(1 / total).toFixed(6)};
+  // (a number of rounds the compiler does not know, or the D3D compiler under WebGL2 writes the loop out)
+  let many: i32 = min(${n}, i32(U.view.x) + ${n});
+  for (var k: i32 = 0; k < many; k++) {
+    // (folded over at 0: scoops with a sharp crest between them, as stone breaks)
+    sum = sum + (2.0 * abs(spone(q, 0.0, sph(u32(max(${c.u('seed')}, 0.0)) * 8u + u32(k)), false)) - 0.5) * w;
+    q = q * 2.0;
+    w = w * 0.5;
+  }
+  // 1 is an edge of a right angle; at "amount" 0 the highest noise leaves it whole. (never all the way to 0: there a flat side would go)
+  let deep: f32 = min(3.25 * ${c.u('amount')} - 2.25 + ${BREAKS.toFixed(1)} * sum, 0.95);
+  return vec2f(mean - r / 3.0 * (1.0 - deep), lean + r / 3.0 * ${(2 * BREAKS).toFixed(1)} * ${STEEP} * ${(n / total).toFixed(6)} / wide${steeper(c)});`, ', at: vec3f, lean: f32');
+};
+const volumeDamage = {
+  group: 'Volume', title: 'Volume Damage', also: ['Edge Damage', 'Damage', 'Chip', 'Chipped', 'Broken Edges', 'Bites', 'Crumble', 'Erode', 'Wear', 'Bevel', 'Stone', 'Concrete'],
+  help: 'Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn. Flat sides stay whole. The outline and the shadows change with it, and the broken faces can have a "colour" of their own. Put it between a Shape 3D, an Extrude or a Volume Combine and a Volume Surface, and wire the same volume into "world" of a Shade for shadows and mirrors. ' +
+    'For paint that is worn off without a dent use Surface Masks: that is much cheaper. A Volume Displace in front of it gives the whole surface dents too.',
+  in: [{ name: 'volume', type: 'volume', help: 'the solid whose edges break' }],
+  types: { out: 'volume' },
+  params: {
+    amount: { v: 0.6, min: 0, max: 1, help: 'how much of the edges is broken: at 0 nothing, at 1 nearly all of it' },
+    reach: { v: 40, min: 1, max: 1000, soft: [5, 150], px: true, help: 'how far from an edge a bite can reach at most, in pixels. Keep it below half of how thick the shape is' },
+    scale: { v: 16, min: 1, max: 400, soft: [3, 60], help: 'how long the bites are, in % of the canvas height' },
+    layers: { v: '3', choice: ['1', '2', '3'], help: 'how rough the broken faces are: more is rougher and costs more' },
+    colour: COLOUR,
+    attach: { tab: 'Place', v: 'object', choice: ['object', 'world'], help: '"object": the bites move and turn with a Shape 3D or an Extrude. "world": they stay where they are, and the shape goes through them. Behind a Volume Combine it is always the world: give each shape a Volume Damage of its own to let them go along' },
+    seed: { tab: 'Place', v: 0, min: 0, max: 1000, step: 1, help: 'another number breaks other pieces' },
+  },
+  out: { out: () => '' },
+  volume: {
+    through: 'volume',
+    sdf: (c) => (!c.wired('volume') ? `  return vec4f(${NOTHING});` : `  let base: vec4f = ${c.vol('volume')}(p);
+  let lean: f32 = ${c.leans('volume') ? 'max(base.y, 1.0)' : '1.0'};
+  let d: f32 = ${evenly(c, 'base')};
+  let real: f32 = ${c.leans('volume') ? 'select(base.x, base.z, base.y > 0.5)' : 'base.x'};
+  let r: f32 = max(${c.u('reach')}, 0.05) * lean;
+  // Outside it is no nearer than the whole shape, and deep inside no bite comes.
+  if (d > r) { return vec4f(base.x, lean, real, d); }
+  if (d < -2.0 * r) { return vec4f((d + r) / lean, lean, d + r, d + r); }
+  let cut: vec2f = ${bite(c)}(p.xy, p, lean);
+  // (as far as the whole shape is always free too: beside a side a ray may not go slower for a cut that is not there)
+  let far1: f32 = max(d / lean, cut.x / cut.y);
+  if (cut.x <= d) { return vec4f(far1, cut.y, real, d); }
+  return vec4f(far1, cut.y, cut.x, cut.x);`),
+    color: (c) => (!c.wired('volume') ? '  return vec4f(0.0);' : !c.has('colour') ? `  return ${c.vol('volume', 'color')}(p);` : `  let v: vec4f = ${c.vol('volume')}(p);
+  let cut: vec2f = ${bite(c)}(p.xy, p, ${c.leans('volume') ? 'max(v.y, 1.0)' : '1.0'});
+  // (a face is broken where the cut is nearer than the old side)
+  return mix(${c.vol('volume', 'color')}(p), vec4f(${c.u('colour')}, 1.0), clamp((cut.x - ${evenly(c, 'v')}) / 0.5, 0.0, 1.0));`),
+    density: (c) => plainRow('density', `${c.solid()}(p).x`),
+  },
+};
+// The height, kept and made soft. Never in a graph: it stands in front of a Volume Displace while building.
+const heightKept = {
+  hidden: true, group: 'Volume', title: 'Kept Height', help: 'The height of a Volume Displace, made soft.',
+  in: [{ name: 'source', type: 'mono' }], types: { out: 'mono' },
+  params: { soften: SOFTEN },
+  hold: { prec: 'f32', scale: () => 1, steps: [
+    { to: '', body: (c) => `  return vec4f(clamp(${c.in('source')}.x, 0.0, 1.0));` },
+    { to: 'b', body: (c) => blurPass(c, c.grid, 'vec2f(1.0, 0.0)', 'soften') },
+    { to: '', body: (c) => blurPass(c, c.gridB, 'vec2f(0.0, 1.0)', 'soften') },
+  ] },
+  out: { out: (c) => `  return ${c.grid}At(p);` },
+};
+export function resolveHeights(graph) {
+  const nodes = graph?.nodes || {}, list = (graph?.wires || []).filter((w) => w.to[1] === 'height' && nodes[w.to[0]]?.type === 'volumedisplace' && !nodes[w.to[0]].bypass);
+  if (!list.length) return graph;
+  const out = { ...graph, nodes: { ...nodes }, wires: graph.wires.filter((w) => !list.includes(w)) };
+  for (const w of list) {
+    const of = w.to[0], id = of + '_kept', { soften } = nodes[of].params || {};
+    // (its twin: "soften" is one number for both)
+    out.nodes[id] = { type: 'heightkept', twin: of, x: nodes[of].x, y: nodes[of].y, params: soften === undefined ? {} : { soften } };
+    out.wires.push({ from: w.from, to: [id, 'source'] }, { from: [id, 'out'], to: w.to }, ...graph.wires.filter((x) => x.to[0] === of && x.to[1] === 'p:soften').map((x) => ({ from: x.from, to: [id, x.to[1]] })));
+  }
+  return out;
+}
 
 // ------------------------------------------------------------------ a cloud: density in a shape
 const cloud = {
@@ -337,7 +632,7 @@ const volumeCache = {
     'It is as sharp as its cells: a low "resolution" rounds corners off. Outside the box the volume is what the side of the box holds.',
   in: [{ name: 'volume', type: 'volume', help: 'the volume to keep' }],
   types: { out: 'volume' },
-  params: { keep: { v: 'distance', choice: ['distance', 'density'], help: 'what is kept: the distance to the surface (for a Volume Surface, rays and points that collide), or the density (for a Volume Render). The other one is still worked out again and again' }, resolution: RES, ...BOX },
+  params: { keep: { v: 'distance', choice: ['distance', 'density'], help: 'what is kept: the distance to the surface (for a Volume Surface, rays and points that collide), or the density (for a Volume Render). The other one is still worked out again and again' }, resolution: { ...RES, choice: [...RES.choice, '384'], live: '256', help: RES.help + '. Past 256 it is render only: the studio plays 256 on target Render, a render keeps it in full (it is kept again every step, so the proxy is the same picture, only coarser)' }, ...BOX },
   hold: {
     prec: 'f16', scale: () => 1,
     steps: (c0) => { const a = atlasOf(+c0.choice('resolution')), dense = c0.choice('keep') === 'density'; return [{ to: '', size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }),
@@ -353,23 +648,82 @@ const volumeCache = {
   },
 };
 
-const SLICES = { show: { as: ['shape'] }, v: '8', choice: ['4', '8', '16', '32'], help: 'how many layers of the box one point is drawn into. A point reaches as far in depth as these layers do: raise it when large points look cut off at the front and the back (it costs as much more)' };
+const SLICES = { show: { as: ['shape', 'goop'] }, v: '8', choice: ['4', '8', '16', '32', '64'], help: 'how many layers of the box one point is drawn into. A point reaches as far in depth as these layers do: raise it when large points look cut off at the front and the back (it costs as much more)' };
+// "as: goop": the balls melt into each other. Every point adds exp(-d / k) to the cells around it (d: the distance to its
+// ball, k: "smooth"), and a last step turns the sum back into a distance, -k ln(sum): the smooth union of all balls
+// (the exponential smooth minimum), which never grows faster than a true distance, so every ray can march it. A ball
+// alone keeps its size. The sum is kept in 16 bits, so a point counts from exp(-GOOP_FAR) to exp(GOOP_DEEP): it reaches
+// GOOP_FAR times "smooth" around its ball. Further out than that a ray still has to know how far it may walk, up to
+// "band": the same sum with a wider k (band / GOOP_FAR) is never further than the real one, so it stands in there.
+// With "color: points" a second pass adds the colour of every point times the same weight: the colours flow into each
+// other as the balls do.
+const GOOP_FAR = 6, GOOP_DEEP = 4, GOOP_NEAR = 3; // (GOOP_NEAR: within that many times "smooth" the sum is the distance itself)
+const goopOf = (c) => c.choice('as') === 'goop';
+const goopK = (c) => `  let k: f32 = max(${c.u('smooth')}, 0.05);
+  let wide: f32 = max(${c.u('band')} / ${GOOP_FAR}.0, k);
+`;
 const pointsToVolume = {
-  group: 'Volume', title: 'Points to Volume', also: ['Points to Density', 'Density', 'Dust', 'Fog', 'Smoke', 'Rasterize points', 'SDF', 'Voxels', 'Metaballs', 'Particles to volume', 'Surface', 'Splat'],
-  help: 'Makes a volume out of points, kept in a box of cells. With "as: shape" every point is a ball of its own size and all together are one solid shape. With "as: density" it counts how many points are where: thick where many are close together, for a Volume Render, as dust or smoke (it also holds how fast they move there). It is worked out again every picture, so it follows points that move. ' +
+  group: 'Volume', title: 'Points to Volume', also: ['Points to Density', 'Density', 'Dust', 'Fog', 'Smoke', 'Rasterize points', 'SDF', 'Voxels', 'Metaballs', 'Particles to volume', 'Surface', 'Splat', 'Goop', 'Blobs', 'Melt', 'Liquid', 'Clay', 'Smooth union'],
+  help: 'Makes a volume out of points, kept in a box of cells. With "as: shape" every point is a ball of its own size and all together are one solid shape. With "as: goop" the balls melt into each other as soft clay, and the colours of the points flow along. With "as: density" it counts how many points are where: thick where many are close together, for a Volume Render, as dust or smoke (it also holds how fast they move there). It is worked out again every picture, so it follows points that move. ' +
     'Look at it with a Volume Surface and a Shade, or let other points collide with it. Points outside the box (the tab Box) are left out; a smaller box is sharper, and a point should be at least as large as a cell of the box.',
   in: [{ name: 'points', type: 'points', help: 'the points; z is their depth, so a Camera does not go in front of this node but into the Volume Surface behind it' }],
   types: { out: 'volume' },
+  tinted: (n) => n.params?.as === 'goop' && (n.params?.tint ?? 'points') === 'points',
   params: {
-    as: { v: 'shape', choice: ['shape', 'density'], fixed: true, help: '"shape": a solid skin around the points, for a Volume Surface. "density": dust, for a Volume Render' },
+    as: { v: 'shape', choice: ['shape', 'goop', 'density'], fixed: true, help: '"shape": a solid skin around the points, for a Volume Surface. "goop": the same, but the balls melt into each other. "density": dust, for a Volume Render' },
     amount: { when: { as: ['density'] }, port: true, v: 1, min: 0, max: 1000, soft: [0, 10], help: 'for "density": how much every point adds. At 1 it is as thick as full smoke where there is one point in every cube of 1% of the canvas height' },
-    scale: { show: { as: ['shape'] }, v: 1, min: 0, max: 20, help: 'makes every ball larger or smaller' },
-    band: { show: { as: ['shape'] }, v: 12, min: 1, max: 200, soft: [1, 50], px: true, help: 'how far around the balls the distance is known, in pixels. Further away it is this much: enough for a ray or a point that comes nearer' },
+    scale: { show: { as: ['shape', 'goop'] }, v: 1, min: 0, max: 20, help: 'makes every ball larger or smaller' },
+    smooth: { when: { as: ['goop'] }, late: true, v: 8, min: 0.1, max: 200, soft: [1, 40], px: true, help: 'for "goop": how far the balls melt into each other, in pixels. Balls that lie closer together than this become one soft shape, and where many overlap the shape swells a little' },
+    tint: { when: { as: ['goop'] }, label: 'color', v: 'points', choice: ['points', 'none'], help: 'for "goop": "points" gives the shape the colours of its points, flowing into each other where the balls melt. "none": it has no colour of its own, so a Surface or a Shade picks one' },
+    ...MATERIAL,
+    band: { show: { as: ['shape', 'goop'] }, v: 12, min: 1, max: 200, soft: [1, 50], px: true, help: 'how far around the balls the distance is known, in pixels. Further away it is this much: enough for a ray or a point that comes nearer' },
     resolution: RES, slices: SLICES, ...BOX,
   },
   hold: {
     prec: 'f16', scale: () => 1,
-    steps: (c0) => { const a = atlasOf(+c0.choice('resolution')), k = +c0.choice('slices'); return [{ to: '', size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }),
+    steps: (c0) => { const a = atlasOf(+c0.choice('resolution')), k = +c0.choice('slices'), goop = goopOf(c0);
+      // One square per point and layer: the layers around the point, each cut to its own tile.
+      const square = (c, band, col) => `  let q: Point = ${c.pts('points')}(i / ${k}u);
+${boxOf(c)}  let reach: f32 = q.size * ${c.u('scale')} + ${band};
+  let vz: f32 = (q.pos.z - lo.z) / size.z * ${a.n}.0;
+  let layer: i32 = i32(floor(vz - ${k / 2}.0 + 0.5)) + i32(i % ${k}u);
+  let dz: f32 = (f32(layer) + 0.5 - vz) * size.z / ${a.n}.0;
+  let ok: bool = layer >= 0 && layer < ${a.n} && abs(dz) < reach && q.size > 0.0;
+  let at: vec2f = clamp(q.pos.xy + corner * reach, lo.xy, lo.xy + size.xy);
+  var s: Splat;
+  s.pos = vec4f((vec2f(f32(layer % ${a.cols}), f32(layer / ${a.cols})) + (at - lo.xy) / size.xy) / vec2f(${a.cols}.0, ${Math.ceil(a.n / a.cols)}.0), select(0.0, 1.0, ok), 0.5);
+  s.col = ${col};
+  s.fw = 1.0 / max(reach, 0.0001);
+  s.more = at - q.pos.xy;
+  return s;`;
+      if (goop) {
+        const far = (c) => `max(${c.u('band')}, ${GOOP_FAR}.0 * max(${c.u('smooth')}, 0.05))`, tint = c0.choice('tint') === 'points';
+        // (1 / fw: the radius of the ball and how far it reaches)
+        const drawn = (to, frag) => ({ to, size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }), count: 'points', per: k, more: true, blend: () => 'add',
+          splat: (c) => square(c, far(c), 'vec4f(clamp(q.col.rgb, vec3f(0.0), vec3f(4.0)), dz)'),
+          // (a point is only drawn into "slices" layers: in the room between its ball and the last of them it counts
+          // for less and less, all around, so its reach ends softly and not at a layer)
+          frag: (c) => `${goopK(c)}${boxOf(c)}  let r: f32 = 1.0 / fw - ${far(c)};
+  let d: f32 = sqrt(dot(more, more) + col.w * col.w) - r;
+  let room: f32 = max(${(k - 1) / 2} * size.z / ${a.n}.0 - r, k);
+  let fade: f32 = 1.0 - smoothstep(0.5, 1.0, d / room);
+  let e: f32 = select(0.0, exp(clamp(-d / k, -${GOOP_FAR}.0, ${GOOP_DEEP}.0)), d < ${GOOP_FAR}.0 * k) * fade;
+${frag}` });
+        return [
+          // The weight of this point in this cell, and the same with the wider k.
+          drawn('g', `  return vec4f(e, select(0.0, exp(clamp(-d / wide, -${GOOP_FAR}.0, ${GOOP_DEEP}.0)), d < ${GOOP_FAR}.0 * wide) * fade, 0.0, 1.0);`),
+          ...(tint ? [drawn('h', '  return vec4f(col.rgb * e, e);')] : []),
+          { to: '', size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }),
+            // The sum as a distance again, kept as "shape" keeps it (how far inside the band), and the colour of the mix.
+            body: (c) => { c.read(c.grid + '_g'); if (tint) c.read(c.grid + '_h'); return `${goopK(c)}  let v: vec4f = min(${c.grid}_gRaw(c), vec4f(60000.0));
+  var d: f32 = ${c.u('band')};
+  if (v.y > 0.0) { d = max(-wide * log(v.y), min(${GOOP_NEAR}.0 * k, d)); }
+  if (v.x > exp(-${GOOP_NEAR}.0)) { d = -k * log(v.x); }
+  let far: f32 = clamp(${c.u('band')} - d, 0.0, 60000.0);
+${tint ? `  let h: vec4f = ${c.grid}_hRaw(c);
+  return vec4f(far, h.rgb / max(h.a, 0.000001));` : '  return vec4f(far);'}`; } }];
+      }
+      return [{ to: '', size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }),
       count: 'points', per: k, more: true, blend: () => 'max',
       // One square per point and layer: the layers around the point, each cut to its own tile.
       splat: (c) => `  let q: Point = ${c.pts('points')}(i / ${k}u);
@@ -390,7 +744,12 @@ ${boxOf(c)}  let reach: f32 = q.size * ${c.u('scale')} + ${c.u('band')};
     }]; },
   },
   out: { out: () => '' },
-  volume: { sdf: (c) => `${inBox(c)}  return vec4f(${c.u('band')} - ${c.grid}Vol(b).x + length(p - b));` },
+  volume: {
+    sdf: (c) => `${inBox(c)}  return vec4f(${c.u('band')} - ${c.grid}Vol(b).x + length(p - b));`,
+    // (goop: the colours of the points, mixed by how near each one is)
+    look: ownLook,
+    color: (c) => (goopOf(c) && c.choice('tint') === 'points' ? `${inBox(c)}  return vec4f(${c.grid}Vol(b).yzw, 1.0);` : '  return vec4f(0.0);'),
+  },
 };
 
 // ------------------------------------------------------------------ Volume Surface
@@ -398,8 +757,9 @@ ${boxOf(c)}  let reach: f32 = q.size * ${c.u('scale')} + ${c.u('band')};
 const rows = (c) => (c.wired('row0') ? VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('')
   : '  let row0: vec4f = vec4f(1.0, 0.0, 0.0, 0.0);\n  let row1: vec4f = vec4f(0.0, 1.0, 0.0, 0.0);\n  let row2: vec4f = vec4f(0.0, 0.0, 1.0, 0.0);\n');
 // fine: for grid "picture", where an outline may not lie a third of a pixel too far out: a ray goes on until it is nearer.
-const march = (c, fine = false) => {
-  const sdf = c.vol('volume'), n = +c.choice('steps');
+const march = (c, picture = false) => {
+  // (dents make the distance smaller than it is, so "near enough" would be cells away: there a ray goes on for longer, and gets twice the steps)
+  const dented = c.dented('volume'), fine = picture || dented, sdf = c.vol('volume'), n = +c.choice('steps') * (dented ? 2 : 1);
   return `  let lens: vec4f = ${LENS(c)};
 ${rows(c)}  // The ray in front of the camera: from the eye through this place of the canvas, or straight ahead without a vanishing point.
   let sp: vec2f = (p - U.grid * 0.5) / max(lens.y, 0.0001);
@@ -426,7 +786,9 @@ ${fine ? `  // Out of steps along a rim: near enough is a hit too.
   // A distance that is not exact (letters from a grid, a rounded join) lets a ray step a little into the shape: back to its skin.
   for (var k: i32 = 0; k < 3; k++) { t = t + ${sdf}(o + d * t).x; }
   let at: vec3f = o + d * t;
-  let e: vec2f = vec2f(0.35, -0.35);
+${c.choice('normals') === 'soft' ? `  // (a volume kept in cells has a fold at every cell: read wider than a cell, the folds are gone)
+  let wide: f32 = max(${c.u('soften')}, 0.35);
+  let e: vec2f = vec2f(wide, -wide);` : '  let e: vec2f = vec2f(0.35, -0.35);'}
   var n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(at + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(at + vec3f(e.y, e.y, e.x)).x
     + vec3f(e.y, e.x, e.y) * ${sdf}(at + vec3f(e.y, e.x, e.y)).x + vec3f(e.x, e.x, e.x) * ${sdf}(at + vec3f(e.x, e.x, e.x)).x;
   n = n / max(length(n), 0.000001);
@@ -480,15 +842,18 @@ const keptAt = (c) => (asPicture(c) ? c.fn('keptAt', 'vec4f', () => `  let last:
   let b: vec4f = mix(${c.grid}Raw(clamp(o + vec2i(0, 1), vec2i(0), last)), ${c.grid}Raw(clamp(o + vec2i(1, 1), vec2i(0), last)), t.x);
   return mix(a, b, t.y);`) : `${c.grid}At`);
 const volumeSurface = {
+  fresh: { grid: 'picture' }, // (with "edges" on smooth in a new Shade: no steps along the outline)
   group: 'Volume', title: 'Volume Surface', also: ['Raymarch', 'Sphere trace', 'Render volume', 'SDF render', '3D', 'Ray'],
   help: 'Shows the surface of a volume: one ray per cell walks to it. "out" is a plain grey look at it; Wire "surface" into a Shade to light it, with the colours of the shapes. "depth", "normal" and "mask" are its parts, and what a Depth Composite needs to put it between points. ' +
     'Wire a Camera in to look from another side; a Shade behind it uses the same camera.',
   in: [{ name: 'volume', type: 'volume', help: 'the volume to look at' },
     { name: 'camera', type: 'camera', help: 'a Camera (or a Camera Blend) to look through; without one you look straight from the front' }],
-  types: { out: 'color', depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, mask: { type: 'mono', label: 'mask' }, surface: 'surface', color: 'color' },
+  types: { out: 'color', depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, mask: { type: 'mono', label: 'mask' }, surface: 'surface', color: 'color', layer: { type: 'mono', label: 'mask' } },
   params: {
     steps: { v: '64', choice: ['32', '64', '128', '256'], help: 'how many steps a ray may take. Too few leaves holes along the rim of a shape and behind thin parts' },
     grid: { v: 'full', choice: ['picture', 'fine', 'full', 'half'], help: 'how fine the surface is worked out; "picture" goes with the pixels of the picture and looks closer along every edge, for a Shade with "edges" on smooth; "fine" is twice as fine as the grid of the canvas (four times the work)' },
+    normals: { v: 'sharp', choice: ['sharp', 'soft'], help: 'how the surface finds which way it faces. "sharp" looks right at the place: best for shapes that are exact. "soft" looks a little around it: for a volume kept in cells (a Points to Volume, a Volume Cache), which otherwise shows its cells in the light' },
+    soften: { when: { normals: ['soft'] }, late: true, v: 6, min: 0.5, max: 60, soft: [1, 20], px: true, help: 'for "soft": how far around the place it looks, in pixels: about the size of a cell of the kept volume. More is smoother and rounds small detail off' },
   },
   hold: {
     prec: 'f32',
@@ -528,14 +893,24 @@ ${rows(c)}  let away: f32 = ${c.fn('seen', 'f32', () => volumeSurface.out.depth(
   let at: vec3f = row0.xyz * (ov.x - row0.w) + row1.xyz * (ov.y - row1.w) + row2.xyz * (ov.z - row2.w) + vec3f(U.grid * 0.5, 0.0);
   let own: vec4f = ${c.vol('volume', 'color')}(at);
   return vec4f(mix(vec3f(0.8), own.rgb, own.w), 1.0) * cover;` : `  return vec4f(0.8, 0.8, 0.8, 1.0) * ${keptAt(c)}(p).w;`),
+    // The layer of the surface nodes (surfacespace.js) at the place that is seen.
+    layer: (c) => `${hitAt(c)}  return vec4f(clamp(${c.vol('volume', 'layer')}(at).x, 0.0, 1.0) * ${keptAt(c)}(p).w);`,
   },
   // For a Map (surfacerig.js wires them in): at the place that is seen, where that is in the space of its shape, and which
   // way the surface faces in that space. w 0: no surface there, or a shape without a space of its own.
   parts: {
     own: (c) => `${hitAt(c)}  return ${c.vol('volume', 'own')}(at);`,
     ownnormal: (c) => turned(c, 'own'),
+    // For Surface Masks: the place in the world that is seen (w 1: there is one), and which way the surface faces there.
+    hit: (c) => `${hitAt(c)}  return vec4f(at, 1.0);`,
+    facing: (c) => `${hitAt(c)}  let s: vec4f = ${keptAt(c)}(p);
+  let m: vec2f = s.xy / max(s.w, 0.0001);
+  let nv: vec3f = vec3f(m, sqrt(max(1.0 - dot(m, m), 0.0)));
+  return vec4f(normalize(row0.xyz * nv.x + row1.xyz * nv.y + row2.xyz * nv.z), 1.0);`,
     // The same for the other shape of a rounded join, with in w how much of it is seen here (Volume Combine, "ownb").
     ownb: (c) => `${hitAt(c)}  return ${c.vol('volume', 'ownb')}(at);`,
+    // The material of the shape that is seen (the row "look"): y 0 where it has none.
+    vlook: (c) => `${hitAt(c)}  return ${c.vol('volume', 'look')}(at);`,
     ownbnormal: (c) => turned(c, 'ownb'),
   },
 };
@@ -590,14 +965,12 @@ const solid = (c) => c.fn('solid', 'f32', () => `  if (lc.y < 0.5) { return 1.0;
   let wide: f32 = 0.02 + 0.5 * max(lc.x, 0.0);
   let many: i32 = max(i32(U.shadow), 16);
   let first: f32 = ${c.vol('world')}(at).x;
-  var t: f32 = select(1.0, -2.0 * first + 1.0, first < 0.0);
-  var open: f32 = 1.0;
+${LAMP_WALK.vars}  t = select(1.0, -2.0 * first + 1.0, first < 0.0);
   for (var k: i32 = 0; k < many; k++) {
     if (t >= far || open <= -1.0) { break; }
+    let walking: bool = looks == 0;
     let gap: f32 = ${c.vol('world')}(at + way * t).x;
-    open = min(open, gap / (wide * t + 0.5));
-    t = t + clamp(abs(gap), 0.5, 0.1 * far);
-  }
+${LAMP_WALK.stop('clamp(abs(gap), 0.5, 0.1 * far)')}  }
   open = max(open, -1.0);
   return 0.25 * (1.0 + open) * (1.0 + open) * (2.0 - open);`, ', at: vec3f, way: vec3f, la: vec4f, lc: vec4f');
 const lightBody = (c, lampsOf, n, first) => {
@@ -1130,6 +1503,7 @@ function pileWalls(c, a) {
   }
   return vec4f(last.x * 0.995, sum, clamp(${c.vol('source')}(at).x, -100000.0, 100000.0), here);`;
 }
+const WEB_ROUNDS = 64; // the rounds of the Desktop quality (compile.js)
 const smoke3d = {
   moves: true,
   group: 'Volume', title: 'Smoke 3D', also: ['3D Smoke', 'Pyro', 'Fluid', 'Smoke solver', 'Simulation', 'Steam', 'Fog', 'Volume Smoke', 'Simulate'],
@@ -1139,14 +1513,18 @@ const smoke3d = {
   in: [{ name: 'source', type: 'volume', help: 'where smoke comes from' },
     { name: 'world', type: 'volume', help: 'solid shapes the smoke flows around. One that moves pushes the smoke along. Make them at least two cells thick (see "resolution"), or smoke leaks through. Give the Volume Render the same in its "world" for the shadows' }],
   types: { out: 'volume' },
-  params: { ...FLOW, resolution: RES, ...BOX },
+  params: { ...FLOW, resolution: { ...RES, live: '192', help: RES.help + '. Past 192 it is render only: the studio plays 192 on target Render, a render works it out in full (another size is another smoke, so the proxy differs)' }, ...BOX },
   state: {
-    prec: 'f32',
+    // What is drawn (the smoke with its flow, its heat and its colour) may be mixed with one step ago, for a render with motion blur.
+    prec: 'f32', blends: ['', 't', 'u'],
     steps: (c0) => {
       const a = atlasOf(+c0.choice('resolution')), step = (to, name, more) => ({ to, size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }), body: (c) => FLOW_STEPS[name](c, a), ...more });
       const n = +c0.choice('resolution'), a2 = atlasOf(n / 2), coarse = (name, more) => ({ to: 'c', size: a2.size, atlas: (c) => ({ ...a2, box: boxOf(c) }), body: (c) => (name === 'gather' ? FLOW_STEPS.gather(c, a, a2) : FLOW_STEPS.press(c, a2, c.grid + '_c')), ...more });
       // "two sizes": most of the rounds on a grid twice as coarse, and a quarter of them on the grid itself.
-      const solve = c0.choice('pressure') === 'two sizes' ? [coarse('gather'), coarse('press', { repeat: true }), step('p', 'spread'), step('p', 'press', { repeat: 0.25 })] : [step('p', 'press', { repeat: true })];
+      // On the Web target as many rounds as on Desktop: with the 32 of its quality the pressure is not worked out far
+      // enough, and a flame that rises on Desktop is blown to one side on a phone.
+      const all = c0.level === 'low' ? { times: WEB_ROUNDS } : { repeat: true }, part = c0.level === 'low' ? { times: WEB_ROUNDS / 4 } : { repeat: 0.25 };
+      const solve = c0.choice('pressure') === 'two sizes' ? [coarse('gather'), coarse('press', all), step('p', 'spread'), step('p', 'press', part)] : [step('p', 'press', all)];
       return [...(hot(c0) ? [step('t', 'warm')] : []), ...(dyed(c0) ? [step('u', 'dye')] : []), ...(crisp(c0) ? [step('a', 'carry')] : []), step('', 'move'), step('p', 'pile'), ...solve, step('', 'even'), step('w', 'whirl')];
     },
   },
@@ -1303,9 +1681,8 @@ const pointsToDensity = {
 
 // ------------------------------------------------------------------ points that collide with a volume
 // For Point Collide with a wire into "volume". weighs: the text of nodes.js for the weight of a node.
-export const collideVolume = (c, weighs) => {
+export const collideVolume = (c, weighs, some) => {
   const sdf = c.vol('volume'), sign = c.choice('keep') === 'inside' ? '-' : '';
-  const some = c.wired('mask') || c.has('weight');
   return `  var q: Point = ${c.pts('points')}(i);
   let at: vec3f = q.pos;
   let gap: f32 = ${sign}${sdf}(at).x - ${c.u('margin')};
@@ -1324,4 +1701,4 @@ ${weighs(c)}  if (gap < 0.0 && q.age >= 0.0) {
   return q;`;
 };
 
-export const VOLUME_NODES = { shape3d, extrude, cloud, volumecombine: volumeCombine, volumeslice: volumeSlice, volumesurface: volumeSurface, volumecache: volumeCache, pointstovolume: pointsToVolume, pointstodensity: pointsToDensity, smoke3d, volumedetail: volumeDetail, fluid3d: fluid3dNode({ atlasOf, RES, BOX }) };
+export const VOLUME_NODES = { shape3d, extrude, cloud, volumecombine: volumeCombine, volumedisplace: volumeDisplace, volumedamage: volumeDamage, volumedeform: volumeDeform, heightkept: heightKept, volumeslice: volumeSlice, volumesurface: volumeSurface, volumecache: volumeCache, pointstovolume: pointsToVolume, pointstodensity: pointsToDensity, smoke3d, volumedetail: volumeDetail, fluid3d: fluid3dNode({ atlasOf, RES, BOX }) };

@@ -1,0 +1,1 @@
+{"title":"Depth to Normal","open":"depthtonormal","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"depthtonormal","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

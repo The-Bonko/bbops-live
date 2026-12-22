@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pointer, a input node · bbops live library</title>
+<meta name="description" content="The mouse or a finger as numbers. &quot;x&quot; and &quot;y&quot; run from 0 to 1 over the canvas (y downwards); &quot;pos&quot; is both as one vector (wire it into the &quot;pos&quot; of a Shape).">
+<link rel="canonical" href="https://bbops.live/library/pointer.html">
+<link rel="alternate" type="text/markdown" href="pointer.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Pointer, a input node">
+<meta property="og:description" content="The mouse or a finger as numbers. &quot;x&quot; and &quot;y&quot; run from 0 to 1 over the canvas (y downwards); &quot;pos&quot; is both as one vector (wire it into the &quot;pos&quot; of a Shape).">
+<meta property="og:url" content="https://bbops.live/library/pointer.html">
+<meta property="og:image" content="https://bbops.live/library/pics/recipe-delay-per-letter-on-the-mouse.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-interaction.html">Interaction</a></p>
+<h1>Pointer</h1>
+<p class="lead">The mouse or a finger as numbers. <code>x</code> and <code>y</code> run from 0 to 1 over the canvas (y downwards); <code>pos</code> is both as one vector (wire it into the <code>pos</code> of a Shape). <code>down</code> is 1 while it is pressed, <code>speed</code> is canvas heights per second, <code>inside</code> is 1 while it is over the canvas, <code>pressed at</code> is the place where it went down last, which stays there while the pointer moves on (the middle until the first press). <code>pressure</code> is how hard a pen or a finger presses, 0 to 1 (0.5 for a mouse), and <code>tilt</code> is how far a pen leans, from -1 to 1 as (x, y). <code>click</code> and <code>release</code> are the seconds since the last press and release: wire them into a Toggle or a Counter. <code>glow</code> is a soft dot under it, as a mask, and <code>motion</code> is that dot times its speed, as a direction (pixels per second). With <code>area</code> it feels only a frame you drag on the canvas, or a mask of a Layout, and runs from 0 to 1 in there: a joystick, and with two Pointers two of them. In the studio, switch on Play (M) so that the canvas gets the mouse.</p>
+<figure class="live" data-graph="graphs/pointer.json">
+  <img src="pics/pointer.webp" alt="Something that follows the mouse: a recipe with Pointer" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FSomething%20that%20follows%20the%20mouse">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-something-that-follows-the-mouse.html">Something that follows the mouse</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-vector" title="vector wire"></i><b>pos</b> <small>vector</small></li><li><i class="w w-value" title="value wire"></i><b>x</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>y</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>down</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>click</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>release</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>speed</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>inside</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>pressure</b> <small>value</small></li><li><i class="w w-vector" title="vector wire"></i><b>tilt</b> <small>vector</small></li><li><i class="w w-vector" title="vector wire"></i><b>pressed at</b> <small>vector</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li><li><i class="w w-vector" title="vector wire"></i><b>flow</b> <small>vector</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-radius"><td><code>radius</code></td><td>90</td><td>5 to 400</td><td>for <code>glow</code> and <code>motion</code>: the size of the dot</td></tr>
+</tbody></table>
+<h3>Area</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-area"><td><code>area</code></td><td><code>whole canvas</code></td><td><code>whole canvas</code> <code>frame</code> <code>block</code></td><td>where it feels the pointer. <code>frame</code> is a rectangle you drag on the canvas, <code>block</code> a mask of a Layout. Inside it <code>pos</code>, <code>x</code> and <code>y</code> run from 0 to 1</td></tr>
+<tr id="p-in"><td><code>in</code></td><td><code></code></td><td></td><td>the mask of a Layout node that feels the pointer</td></tr>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>0 to 100</td><td>the middle of the frame, in % of the canvas width <small>(only when {&quot;area&quot;:[&quot;frame&quot;]})</small></td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>0 to 100</td><td>the middle of the frame, in % of the canvas height <small>(only when {&quot;area&quot;:[&quot;frame&quot;]})</small></td></tr>
+<tr id="p-width"><td><code>width</code></td><td>40</td><td>1 to 100</td><td>in % of the canvas width <small>(only when {&quot;area&quot;:[&quot;frame&quot;]})</small></td></tr>
+<tr id="p-height"><td><code>height</code></td><td>60</td><td>1 to 100</td><td>in % of the canvas height <small>(only when {&quot;area&quot;:[&quot;frame&quot;]})</small></td></tr>
+<tr id="p-outside"><td><code>outside</code></td><td><code>stays</code></td><td><code>stays</code> <code>to rest</code></td><td>what <code>pos</code> does when the pointer is outside: stay where it was, or go back to the middle (a Follow behind it makes that a glide)</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Delay per letter on the mouse"><a href="recipe-delay-per-letter-on-the-mouse.html" title="Delay per letter on the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-delay-per-letter-on-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Delay per letter on the mouse</b><small>The Point Style moves all letters with the mouse; the Point Delay makes each next letter…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Ripple from the click"><a href="recipe-ripple-from-the-click.html" title="Ripple from the click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-ripple-from-the-click.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ripple from the click</b><small>A click starts the Stagger, and &quot;pressed at&quot; of the Pointer is the place it starts from:…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Cracks that grow where you click"><a href="recipe-cracks-that-grow-where-you-click.html" title="Cracks that grow where you click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-cracks-that-grow-where-you-click.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Cracks that grow where you click</b><small>A click starts the Envelope, and that is the &quot;progress&quot; of the Cracks.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Something that follows the mouse"><a href="recipe-something-that-follows-the-mouse.html" title="Something that follows the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10.5a1.5 1.5 0 0 1 3 0V12M15 11.5a1.5 1.5 0 0 1 3 0V16a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-4-2L5 15.5a1.4 1.4 0 0 1 2.2-1.7L9 15.5"/></svg></i><img src="pics/recipe-something-that-follows-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Something that follows the mouse</b><small>The place of the Pointer is the place of the Shape, and a Glow lies around it.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A trail behind the mouse"><a href="recipe-a-trail-behind-the-mouse.html" title="A trail behind the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10.5a1.5 1.5 0 0 1 3 0V12M15 11.5a1.5 1.5 0 0 1 3 0V16a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-4-2L5 15.5a1.4 1.4 0 0 1 2.2-1.7L9 15.5"/></svg></i><img src="pics/recipe-a-trail-behind-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A trail behind the mouse</b><small>A dot at the Pointer, and a Trail that remembers where it was.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A floor that falls where you click"><a href="recipe-a-floor-that-falls-where-you-click.html" title="A floor that falls where you click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-a-floor-that-falls-where-you-click.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A floor that falls where you click</b><small>Every tile is a point in a Points block.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Sand on a plate"><a href="recipe-sand-on-a-plate.html" title="Sand on a plate"><span class="pic"><i></i><img src="pics/recipe-sand-on-a-plate.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sand on a plate</b><small>Choose a sound file in the Audio In: every chord draws its own figure in the sand and…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Hair that swings"><a href="recipe-hair-that-swings.html" title="Hair that swings"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c2.5-8 4.5-8 7 0s4.5 8 7 0c1-3 2-4 4-4"/></svg></i><img src="pics/recipe-hair-that-swings.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hair that swings</b><small>Every point of the ball is a lock of hair.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Letters on cords"><a href="recipe-letters-on-cords.html" title="Letters on cords"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-letters-on-cords.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Letters on cords</b><small>Every letter hangs on a cord and swings in the wind.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Shapes that answer the mouse"><a href="recipe-shapes-that-answer-the-mouse.html" title="Shapes that answer the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-shapes-that-answer-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shapes that answer the mouse</b><small>A Falloff on the pointer drives a Point Style: the copies near it get small and turn.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Glass that breaks and falls"><a href="recipe-glass-that-breaks-and-falls.html" title="Glass that breaks and falls"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-glass-that-breaks-and-falls.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Glass that breaks and falls</b><small>A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Letters pushed by the mouse"><a href="recipe-letters-pushed-by-the-mouse.html" title="Letters pushed by the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-letters-pushed-by-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Letters pushed by the mouse</b><small>Every letter is a point, and the Effector moves it away from the Pointer.</small></a></li></ul>
+<h2>More for Interaction</h2><p class="near"><a href="envelope.html">Envelope</a> <a href="opticalflow.html">Optical Flow</a> <a href="curvehit.html">Curve Hit</a> <a href="screento3d.html">Screen to 3D</a> <a href="pointgrab.html">Point Grab</a> <a href="follow.html">Follow</a> <a href="toggle.html">Toggle</a> <a href="counter.html">Counter</a> <a href="hold.html">Hold</a> <a href="brush.html">Brush</a> <a href="elastic.html">Elastic</a> <a href="key.html">Key</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L914">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointer.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

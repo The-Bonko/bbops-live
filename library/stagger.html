@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stagger, a points node · bbops live library</title>
+<meta name="description" content="Gives every point its own moment: one after another they go from 0 to 1.">
+<link rel="canonical" href="https://bbops.live/library/stagger.html">
+<link rel="alternate" type="text/markdown" href="stagger.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Stagger, a points node">
+<meta property="og:description" content="Gives every point its own moment: one after another they go from 0 to 1.">
+<meta property="og:url" content="https://bbops.live/library/stagger.html">
+<meta property="og:image" content="https://bbops.live/library/pics/stagger.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-text.html">Text</a>, <a href="topic-motion.html">Motion</a></p>
+<h1>Stagger</h1>
+<p class="lead">Gives every point its own moment: one after another they go from 0 to 1. It only writes that number, under a name (<code>t</code>); a Point Style behind it (<code>by: name</code>) makes a size, a place, a turn or a colour of it. <code>length</code> is how long all of them take together, whatever their number, and <code>overlap</code> how much they run at the same time. It runs on the clock. Wire the <code>click</code> of a Pointer or a Button into <code>time</code> and it plays on every click; wire its <code>pressed at</code> into <code>place</code> as well, with <code>order: from a place</code>, and every click sends a wave out from where you clicked. With <code>gives: seconds</code> it writes the seconds since the turn of each point: wire the points into the time of a Keys, an Oscillator or an Envelope and that one runs for every point in its own time.</p>
+<figure class="live" data-graph="graphs/stagger.json">
+  <img src="pics/stagger.webp" alt="Letters one after another: a recipe with Stagger" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FLetters%20one%20after%20another">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-letters-one-after-another.html">Letters one after another</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points that take turns: the letters of a Text, a Point Pattern, the points of a block</span></li><li><i class="w w-value" title="value wire"></i><b>time</b> <small>value</small><span>the seconds it counts on: the clock when nothing is wired in, or the seconds since a click</span></li><li><i class="w w-mono" title="mono wire"></i><b>picture</b> <small>mono</small><span>for <code>order: from a picture</code>: where it is dark a point goes first, where it is 1 last</span></li><li><i class="w w-vector" title="vector wire"></i><b>place</b> <small>vector</small><span>for <code>order: from a place</code>: that place, 0 to 1 over the canvas, as the <code>pos</code> or the <code>pressed at</code> of a Pointer gives it. It takes the place of px and py</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-order"><td><code>order</code></td><td><code>forward</code></td><td><code>forward</code> <code>backward</code> <code>centre</code> <code>edges</code> <code>random</code> <code>from a place</code> <code>in a direction</code> <code>from a picture</code></td><td>who goes first: the first point (a Point Sort in front of this node says which one that is), the last, the middle one, the two ends, by chance (everyone gets a turn of its own), the points near a place, the points on one side, or the points where a picture is dark</td></tr>
+<tr id="p-together"><td><code>together</code></td><td><code>each point</code></td><td><code>each point</code> <code>word</code> <code>line</code> <code>name</code></td><td>which points take their turn together: none, the letters of a word or of a line of a Text, or the points with the same number under a name</td></tr>
+<tr id="p-group"><td><code>group</code></td><td><code>id</code></td><td></td><td>for <code>together: name</code>: the name of the number, which counts 0, 1, 2 and so on (a Point Attribute or a Math can write it)</td></tr>
+<tr id="p-groups"><td><code>groups</code></td><td>8</td><td>1 to 1000</td><td>for <code>together: name</code>: how many groups there are. The words and lines of a Text are counted by themselves</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed: another order for <code>random</code>, another character for every point with <code>vary</code></td></tr>
+<tr id="p-px"><td><code>px</code></td><td>50</td><td>0 to 100</td><td>for <code>from a place</code>: the place, in % of the canvas width</td></tr>
+<tr id="p-py"><td><code>py</code></td><td>50</td><td>0 to 100</td><td>for <code>from a place</code>: the place, in % of the canvas height</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>80</td><td>1 to 400</td><td>for <code>from a place</code>: how far away the last ones are, in % of the canvas height</td></tr>
+<tr id="p-direction"><td><code>direction</code></td><td>0</td><td>-180 to 180</td><td>for <code>in a direction</code>: which way it runs, in degrees: 0 from left to right, 90 from top to bottom <small>(only when {&quot;order&quot;:[&quot;in a direction&quot;]})</small></td></tr>
+<tr id="p-length"><td><code>length</code></td><td>2</td><td>0.01 to 600</td><td>how many seconds it takes until the last point is done</td></tr>
+<tr id="p-overlap"><td><code>overlap</code></td><td>0.7</td><td>0 to 1</td><td>0: a point starts when the one before it is done. 1: all at the same time</td></tr>
+<tr id="p-start"><td><code>start</code></td><td>0</td><td>-600 to 600</td><td>how many seconds it waits before the first one starts</td></tr>
+<tr id="p-then"><td><code>then</code></td><td><code>stay</code></td><td><code>stay</code> <code>back</code> <code>again</code> <code>back and again</code> <code>go on</code></td><td>what happens at the end: they stay, go back the way they came, start again, go back and start again, or go on: they go again and the number counts on, from 1 to 2, from 2 to 3 (for a node with states and <code>stateby: name</code>)</td></tr>
+<tr id="p-rest"><td><code>rest</code></td><td>1</td><td>0 to 600</td><td>how many seconds it rests before it goes back, starts again or goes on</td></tr>
+<tr id="p-ease"><td><code>ease</code></td><td><code>smooth</code></td><td><code>linear</code> <code>smooth</code> <code>ease out</code> <code>overshoot</code> <code>bounce</code></td><td>how a point goes from 0 to 1: at one speed, softly, fast at first, past 1 and back, or with a few bounces</td></tr>
+<tr id="p-vary"><td><code>vary</code></td><td>0</td><td>0 to 1</td><td>how much every point has a character of its own: its own tempo, its own start (and its own spring), the same every time for the same <code>seed</code></td></tr>
+<tr id="p-gives"><td><code>gives</code></td><td><code>0 to 1</code></td><td><code>0 to 1</code> <code>seconds</code></td><td>what it writes: how far the point is, or the seconds since its turn (0 until then), for a node with a time</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>t</code></td><td></td><td>the name of the number; a, b, c or d writes that number itself</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="typewriter">Typewriter</h3><p>one letter after another, each at once</p><p class="small"><code>length</code> 0.05 · <code>overlap</code> 0 · <code>ease</code> <code>linear</code> · also found as Typewriter</p>
+<h3 id="word-by-word">Word by word</h3><p>the words of a Text come one after another</p><p class="small"><code>together</code> <code>word</code> · <code>length</code> 0.8 · <code>overlap</code> 0.4 · <code>ease</code> <code>ease out</code> · also found as Word by word</p>
+<h3 id="from-the-middle">From the middle</h3><p>starts in the centre and runs to both ends</p><p class="small"><code>order</code> <code>centre</code> · <code>length</code> 1.2 · <code>overlap</code> 0.8 · also found as From the middle</p>
+<h3 id="in-and-out">In and out</h3><p>comes, waits, goes back and starts again</p><p class="small"><code>then</code> <code>back and again</code> · <code>length</code> 1.5 · <code>rest</code> 1 · also found as In and out</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Letters one after another"><a href="recipe-letters-one-after-another.html" title="Letters one after another"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-letters-one-after-another.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Letters one after another</b><small>The Stagger gives every letter its own moment; the Point Style says where it comes from.</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Spin, then grow"><a href="recipe-spin-then-grow.html" title="Spin, then grow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-spin-then-grow.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Spin, then grow</b><small>The Stagger gives every letter its own time, with a character of its own (&quot;vary&quot;).</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Ripple from the click"><a href="recipe-ripple-from-the-click.html" title="Ripple from the click"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-ripple-from-the-click.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ripple from the click</b><small>A click starts the Stagger, and &quot;pressed at&quot; of the Pointer is the place it starts from:…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A splat capture that turns into another"><a href="recipe-a-splat-capture-that-turns-into-another.html" title="A splat capture that turns into another"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="10" rx="5" ry="2.6" transform="rotate(-30 9 10)"/><ellipse cx="15.500" cy="14.500" rx="4" ry="2" transform="rotate(25 15.500 14.500)" opacity=".7"/><ellipse cx="10" cy="17" rx="2.600" ry="1.400" opacity=".5"/></svg></i><img src="pics/recipe-a-splat-capture-that-turns-into-another.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A splat capture that turns into another</b><small>Two Splat In: a wave of the Stagger takes every splat of the first to its row in the…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Shapes that open one after another"><a href="recipe-shapes-that-open-one-after-another.html" title="Shapes that open one after another"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-shapes-that-open-one-after-another.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shapes that open one after another</b><small>One Shape on every point.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/fit"><a href="example-fit.html" title="Any screen: a title that fills every format"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-fit.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Any screen</b><small>A title that fills every format</small></a></li><li class="tile" style="--c:#08090B" data-id="example/cloner"><a href="example-cloner.html" title="Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"><span class="pic"><i></i><img src="pics/example-cloner.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Cloner</b><small>A poster of shapes that opens on the beat, flies apart and stands tight again</small></a></li><li class="tile" style="--c:#08090B" data-id="example/arrangements"><a href="example-arrangements.html" title="Kinetic type: three arrangements of one word, without keys"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-arrangements.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Arrangements</b><small>Three arrangements of one word, without keys</small></a></li><li class="tile" style="--c:#08090B" data-id="example/weights"><a href="example-weights.html" title="Stretch and squeeze: a width for every letter"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-weights.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Stretch</b><small>A width for every letter</small></a></li><li class="tile" style="--c:#08090B" data-id="example/guest"><a href="example-guest.html" title="Type your name: letters that fill the screen"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-guest.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Your name</b><small>Letters that fill the screen</small></a></li><li class="tile" style="--c:#08090B" data-id="example/countdown"><a href="example-countdown.html" title="Countdown: digits that stretch on every tick"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-countdown.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Countdown</b><small>Digits that stretch on every tick</small></a></li><li class="tile" style="--c:#08090B" data-id="example/splatmorph"><a href="example-splatmorph.html" title="Splats: a capture that becomes a word"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="10" rx="5" ry="2.6" transform="rotate(-30 9 10)"/><ellipse cx="15.500" cy="14.500" rx="4" ry="2" transform="rotate(25 15.500 14.500)" opacity=".7"/><ellipse cx="10" cy="17" rx="2.600" ry="1.400" opacity=".5"/></svg></i><img src="pics/example-splatmorph.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Splats</b><small>A capture that becomes a word</small></a></li></ul>
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="pointdelay.html">Point Delay</a> <a href="phases.html">Phases</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="stagger.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"title":"Falloff","open":"falloff","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"falloff","params":{"ease":"smooth"}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

@@ -1,0 +1,82 @@
+# shade: Shade
+Shelf: Light
+
+Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface into it, and more of them into the inputs that appear: one light for all of them, and the nearest covers the rest. Use the same Camera for all. Or wire the out, depth and normal of a Render Points into source, depth and normal. Lamps stand in space: a Light has a place and a z. Without a Light it uses a light of its own, which stays with the viewer. Wire a volume into "world" for real shadows, reflections and refraction of it. Raise "clear" to look through a surface, bent as by glass, at the surfaces behind it and the picture in "behind". One layer is see-through: a see-through surface behind another one is drawn closed.
+
+## In
+- source (color): the colours of the surface. Nothing wired: light grey where there is a surface
+- surface (surface): a surface with all that belongs to it: the "surface" of a Render Points, a Fluid Surface or a Surface. One without a Surface node takes the "Default material" of this node
+- surface2 (surface): one more surface in the same light; the nearest covers the others
+- surface3 (surface): one more surface in the same light; the nearest covers the others
+- surface4 (surface): one more surface in the same light; the nearest covers the others
+- depth (mono): how far the surface is from the camera, in pixels: the depth of a Render Points. Nothing wired: the surface lies in the canvas
+- normal (color): where the surface faces: the normal of a Render Points. Nothing wired: it is worked out from the depth
+- behind (color): what lies behind the surface, for "clear" and "refraction"
+- around (color): a panorama of what is all around, to mirror: its width is once around, its middle row the horizon. It takes the place of the colour "environment" in the mirror at the rim ("fresnel") and in "reflections". Show the same panorama behind the surface with a Panorama node. A Studio Light is brighter than white: with "tone" off its highlights clip, so use film or true
+- world (volume): solid shapes for rays to hit: a Shape 3D, an Extrude, a Volume Combine. With a wire here they cast shadows on every surface, can be mirrored in it (see "reflections") and are seen bent through a clear one
+- smoke (volume): smoke between the lamps and the surface: a Smoke 3D, or a Cloud with a Cache behind it. It casts its shadow on every surface (see "smokeDensity")
+- thickness (mono): how much there is to look through, in pixels: the thickness of a Render Points. What is behind then takes on more of the colour, and bends more, where it is thicker (see "reach")
+- roughMap (mono): how rough it is at every place, from 0 to 1; it takes the place of "rough"
+- clearMap (mono): how see-through it is at every place, from 0 to 1; it takes the place of "clear"
+- reliefMap (mono): a height at every place, white is high: scratches, pores, the grain of stone. It bends the light on top of the shape of the surface; see "relief". Put a Map in front of it to keep it on the shape
+- camera (camera): the Camera the depth was made with. Nothing wired: the one the Render Points in front of this node looks through
+- light (light): a Light, or a row of Lights. Nothing wired: the default light of this node
+- mask (mono): where the node works: 1 is fully, 0 leaves the source as it was
+- every slider with a number, as "p:<name>"
+
+## Out
+- out (color)
+- depth (mono) "depth"
+
+## Sliders (name = start value, range)
+- diffuse = 1 (0 to 4): how much light of the lamps the surface scatters
+- gloss = 0.5 (0 to 5): how strong the shine of the lamps is
+- rough = 0.35 (0.05 to 1): low is a small sharp shine, high a wide dull one
+- metal = 0 (0 to 1): how much of a metal it is: 1 is gold, copper or steel, in the colour of the surface. A metal has no colour of its own but mirrors what is around it in that colour, so give it something to mirror: a picture in "around" of the Shade, or shapes in its "world"
+- film = 0 (0 to 1): a thin film on the surface, as on a soap bubble or a pearl: its colours turn through the rainbow with the angle you look at it. 0 is none. It shows best on something round with a little "gloss"
+- relief = 30 (-1000 to 1000): how high the white of "reliefMap" stands above the surface, in pixels; below 0 it goes in. Only the light changes: the outline and the shadows stay those of the shape
+- environment = [0.55,0.7,1] (a list of 3): the colour of what is all around
+- ambient = 0.2 (0 to 3): soft light from all around, so the dark side is not black
+- fresnel = 0.5 (0 to 3): how strongly the surface mirrors what is around it where it turns away from you, at its rim
+- clear = 0 (0 to 1): how much you see through the surface, in the colour of the surface, of the picture in "behind" and of the surfaces behind it; without a wire into "surface" it needs one into "behind"
+- refraction = 40 (-500 to 500): how far the surface bends what is behind it, in pixels
+- glass = "simple" (one of simple | real): how a clear surface lets light through. "real": what it mirrors is no longer seen through it, more so towards its rim, and a shape that is also in "world" gets deeper in colour where it is thicker (see "reach"). "simple" lays the mirror on top and gives every thickness the same colour, as older graphs do
+- reach = 80 (1 to 5000): with a thickness, or "glass" on real: how thick it is, in pixels, where what is behind it has the colour of the surface; thinner is clearer, thicker is darker
+- haze = 0 (0 to 200): how blurry what is behind a surface gets where it is thick, in pixels: frosted glass. 0 is clear. It blurs the other surfaces and the picture in "behind"
+- shadows = 1 (0 to 1): how dark the shadows are that the world casts. How soft they are is the "softness" of the Light, and a Light can be set to cast none
+- pointShadows = 0 (0 to 1): how dark the shadows are that points cast, on each other and on every other surface in this Shade: grains, dust, a flock. They come from the first Light, so wire one in; how soft they are is its "softness". The points come from every Render Points this Shade lights
+- shadowRoom = 100 (5 to 1000): for "point shadows": how far from the middle of the canvas points still cast a shadow, in % of its height. Smaller is sharper
+- glassShadow = "solid" (one of solid | clear) [only when glass is real]: the shadow of clear shapes of the world. "clear": light goes through them, as much as "clear" says, and takes on their colour, deeper where they are thicker (see "reach"). It goes straight on, so it draws no bright lines. "solid": they cast the shadow of something closed, as older graphs do. A surface that takes "clear" from a map stays solid
+- glassCaustics = 0 (0 to 4) [only when glassShadow is clear]: how much of the light that clear shapes of the world bend together is shown: the bright spots and lines in the shadow of glass, and next to it. 0 is none, 1 is as much as there is. The light of the first Light is followed from the lamp through the glass (see "index") to where it lands on the shapes of the world. It needs "glass shadow" on clear and a Light
+- smokeDensity = 3 (0 to 200): how dark the shadow of the smoke is: the same number as "density" of the Volume Render that shows it
+- caustics = 0 (0 to 50): how much what is wired into "smoke" bends the light, as water and glass do: bright lines and spots in its shadow, where the light is drawn together. Wire the points of a fluid through a Points to Density into "smoke"; with "smoke" at 0 it bends the light without a shadow
+- reflections = 0 (0 to 1): how much of a mirror the surface is: the world shows in it, and where there is none the colour of "environment"
+- matte = 0 (0 to 1): how matte the mirror and the glass are: 0 is sharp, 1 is as dull as "rough" says. Near things then show clearer than far ones, as in brushed metal or frosted glass. It needs "reflections" or "clear"
+- bounce = 0 (0 to 3): how much light the shapes of the world throw on each other. 0 is none, 1 is as in the real world. What hides in a corner then also gets less of "ambient"
+- occlusion = 0 (0 to 4): how much less of "ambient" reaches a place that is shut in by the shapes of the world: dark seams where shapes meet and in every fold. 0 is none, 1 is as it is, more is darker
+- occlusionReach = 40 (1 to 1000): for "occlusion": how far around a place it looks for something that stands in the way, in pixels: low darkens only the seams, high whole corners
+- denoise = 1 (0 to 1): takes the grain out of a matte mirror, matte glass and bounced light, by keeping light over the last pictures and smoothing what is left: 1 is on, 0 is off and shows the bare rays of one picture. It does nothing without "matte" or "bounce"
+- index = 1.33 (1 to 3): how strongly a clear surface bends the rays to the world: 1 is air, 1.33 water, 1.5 glass, 2.4 diamond
+- worldColour = [0.8,0.8,0.8] (a list of 3): the colour of the shapes in the world that have none of their own, in a mirror, through a clear surface and in the light it throws on other shapes ("bounce"). Give it the colour of the surface that shows the same shapes
+- edges = "plain" (one of plain | smooth): how the outline of a surface is drawn, and the place where one stands in front of another. "smooth" works every pixel on such an edge out four times, so it has no steps. It is at its best with a Volume Surface on grid "picture"; "plain" takes every pixel once, as older graphs do
+- tone = "off" (one of off | film | true | open): how the light becomes a picture. "film" adds the lamps up as real light and rolls off what is too bright, as film does; "true" does that too but leaves colours as you picked them up to near white; "open" lets what is brighter than white through, for a Glow with a Tone Map behind it (set "light" there to linear). "off" adds up the colours of the screen, as older graphs do: bright parts clip, also the highlights of a Studio Light in "around"
+- exposure = 0 (-8 to 8) [only when tone is film or true or open]: the whole picture brighter or darker, in stops: +1 is twice the light
+- angle = -135 (-180 to 180): where the light comes from, in degrees: 0 is from the right, -90 from above, -135 from the top left
+- elevation = 40 (1 to 90): how far the light stands in front of the canvas, in degrees: 90 shines from where you look
+- intensity = 1.2 (0 to 10): how bright
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"matte":1,"denoise":1,"tone":"film","glass":"real","glassShadow":"clear","edges":"smooth"}
+
+## Used in
+- recipe "Solid letters in 3D"
+- recipe "Blocks in the light"
+- recipe "Lines that flow"
+- recipe "A landscape of points"
+- example "Rays: a gold ring in a photo studio"
+- example "Displace: a ball becomes a rock, in three steps"
+- example "Mesh In: a model of your own in the light"
+- example "Damage: painted letters with broken edges"
+- example "Deform: a word that is wrung, slowly"
+- example "Masks: worn paint and dust on a gear"
+- example "Glass: a glass b in front of an ink b, on lime"
+- example "Caustics: the light that one glass ring bends together, on orange"

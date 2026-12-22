@@ -51,6 +51,8 @@ import { anyMerged, mergeFronts } from './fronts.js';
 // one number (of a field: the number at the middle of the canvas). The node
 // lists the parameters it shows as a port in node.ports, for the editor.
 export const PORT = 'p:';
+// Does an input take this type besides its own? ("takes": one type, or a list of them.)
+export const takesIt = (takes, t) => (Array.isArray(takes) ? takes.includes(t) : !!takes && takes === t);
 export const portable = (p) => !!p && typeof p.v === 'number' && !p.choice && !p.code && (!p.dom || p.says) && !p.text && !p.out && !p.hidden && !p.file && p.wire !== false && (!p.when || p.port === true) && p.port !== false;
 
 // The Output of a graph that is shown and rendered: the one graph.output names, else the first.
@@ -215,9 +217,12 @@ export function inferTypes(graph, library) {
     // (a bridge from curves to something else has nothing to pass on: it gives its own kind, empty)
     const bridge = d.in[0]?.type === 'curves' && d.outs?.[port]?.type !== 'curves';
     // An Adjust node with Points wired in gives Points. (Asking that may not count as a loop for what follows.)
-    const pts = d.in[0]?.takes === 'points' && of(d.in[0].name)?.type === 'points';
+    const pts = takesIt(d.in[0]?.takes, 'points') && of(d.in[0].name)?.type === 'points';
+    // … and with a volume wired in it gives a volume (pervolume.js): the ones that take both.
+    const vol = !pts && Array.isArray(d.in[0]?.takes) && takesIt(d.in[0].takes, 'volume') && of(d.in[0].name)?.type === 'volume';
     cut = false;
     if (pts) res = { type: 'points' };
+    else if (vol) res = n.bypass ? of(d.in[0].name) : { type: 'volume' };
     else if (n.bypass && !d.sink && !bridge && d.in[0]?.aside) res = { type: d.outs?.[port]?.type || 'mono' };
     else if (n.bypass && !d.sink && !bridge) res = d.in[0] ? of(d.in[0].name) || { type: 'mono' } : { type: 'mono' };
     else {
@@ -229,6 +234,7 @@ export function inferTypes(graph, library) {
         const e = nodes[n.block], s = e && library[e.type]?.end && !e.bypass ? out(n.block, 'out', path) : d.in[0] ? of(d.in[0].name) : null;
         res = { type: s?.type || 'color', label: spec.label };
       }
+      else if (t.pair) res = { type: (n.version || 1) > 1 && of(t.pair)?.type === 'vector' ? 'vector' : 'value', label: spec.label }; // (a Follow: of a Vector both numbers)
       else if (t.from) { const s = of(t.from); res = { type: s?.type || t.or || 'mono', label: spec.label ?? s?.label }; }
       else {
         let best = null;
@@ -254,7 +260,7 @@ export function inferTypes(graph, library) {
     wire(w) {
       cut = false;
       const from = out(w.from[0], w.from[1]) || { type: 'mono' }, to = this.wants(w.to[0], w.to[1]);
-      return { from, to, converts: from.type !== to.takes && converts(from.type, to.type), label: !!(to.label && from.label && to.label !== from.label) };
+      return { from, to, converts: !takesIt(to.takes, from.type) && converts(from.type, to.type), label: !!(to.label && from.label && to.label !== from.label) };
     },
   };
 }

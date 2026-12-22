@@ -1,0 +1,20 @@
+# warp: Warp
+Shelf: Filter
+
+Shows the input pushed aside: at every place it looks up the input a bit further on, in the direction "by" gives.
+
+## In
+- source (any): what to push aside
+- by (vector) "direction": a direction (x, y), for example from Slope
+- mask (mono): where the node works: 1 is fully, 0 leaves the source as it was
+- every slider with a number, as "p:<name>"
+
+## Out
+- out (as its input)
+
+## Sliders (name = start value, range)
+- amount = 40 (0 to 400): how far, in pixels, for a direction of length 1
+
+## Used in
+- recipe "Text that wobbles"
+- recipe "Marble"

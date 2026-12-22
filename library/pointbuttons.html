@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Buttons, a input node · bbops live library</title>
+<meta name="description" content="Makes a button of every point: one node for three buttons or thirty. Wire a Point Pattern into &quot;points&quot; and a Shape into &quot;area&quot;, and wire the same Shape…">
+<link rel="canonical" href="https://bbops.live/library/pointbuttons.html">
+<link rel="alternate" type="text/markdown" href="pointbuttons.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Buttons, a input node">
+<meta property="og:description" content="Makes a button of every point: one node for three buttons or thirty. Wire a Point Pattern into &quot;points&quot; and a Shape into &quot;area&quot;, and wire the same Shape…">
+<meta property="og:url" content="https://bbops.live/library/pointbuttons.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointbuttons.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-interaction.html">Interaction</a></p>
+<h1>Point Buttons</h1>
+<p class="lead">Makes a button of every point: one node for three buttons or thirty. Wire a Point Pattern into <code>points</code> and a Shape into <code>area</code>, and wire the same Shape into the <code>stamp</code> of a Render Points (shape <code>stamp</code>) behind this node: the Shape is then drawn at every point, and that is also where the pointer is felt. Every point gets numbers of its own, by name: <code>hover</code> (glides from 0 to 1), <code>on</code> (swings to 1 like a spring) and <code>press</code> (1 while the button is held down). The knobs under Look use them right here; a Point Style behind this node can do more with them. <code>chosen</code> is the number of the button that was clicked last (the first is 0, -1 is none), <code>click</code> is the seconds since the last click on any button. Without an <code>area</code> a button is a disc of the size of its point. At most 256 buttons.</p>
+<figure class="live" data-graph="graphs/pointbuttons.json">
+  <img src="pics/pointbuttons.webp" alt="What Point Buttons makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointbuttons">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>where the buttons are: a Point Pattern</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>the shape of one button: the square in the middle of this picture lies on every point, as the <code>stamp</code> of Render Points does</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li><li><i class="w w-value" title="value wire"></i><b>chosen</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>click</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-mode"><td><code>mode</code></td><td><code>one</code></td><td><code>one</code> <code>each</code></td><td><code>one</code> is a menu: the button you click is on and the others go off. <code>each</code> lets every button flip by itself</td></tr>
+<tr id="p-trigger"><td><code>trigger</code></td><td><code>click</code></td><td><code>click</code> <code>hover</code></td><td>what chooses a button: <code>click</code> needs a click, <code>hover</code> chooses the button under the pointer as soon as it is there (and keeps it when the pointer leaves). <code>chosen</code> and <code>click</code> follow it; <code>click</code> is then the seconds since the choice changed. Used by mode <code>one</code></td></tr>
+<tr id="p-start"><td><code>start</code></td><td>-1</td><td>-1 to 255</td><td>the button that is on at the start (the first is 0); -1 is none</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>1</td><td>0.1 to 4</td><td>how far around a point the pointer is felt: 1 is the size of the point (give it the <code>scale</code> of the Render Points)</td></tr>
+<tr id="p-threshold"><td><code>threshold</code></td><td>0.5</td><td>0.01 to 1</td><td>how much of <code>area</code> counts as inside</td></tr>
+<tr id="p-glide"><td><code>glide</code></td><td>0.25</td><td>0.05 to 5</td><td>seconds for <code>hover</code> to glide to 0 or 1</td></tr>
+<tr id="p-spring"><td><code>spring</code></td><td>0.35</td><td>0.05 to 5</td><td>about how many seconds <code>on</code> takes to swing to its new place</td></tr>
+<tr id="p-bounce"><td><code>bounce</code></td><td>0.6</td><td>0 to 1</td><td>0 arrives without swinging, 1 swings for a long time</td></tr>
+</tbody></table>
+<h3>Look</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-grow"><td><code>grow</code></td><td>0.15</td><td>-1 to 2</td><td>how much larger a point is under the pointer (0.15 is 15%)</td></tr>
+<tr id="p-dip"><td><code>dip</code></td><td>0.1</td><td>-1 to 1</td><td>how much smaller it is while it is pressed</td></tr>
+<tr id="p-swell"><td><code>swell</code></td><td>0</td><td>-1 to 2</td><td>how much larger it is while it is on</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,140,64)"></span></td><td></td><td>the colour of a point that is on</td></tr>
+<tr id="p-tint"><td><code>tint</code></td><td>1</td><td>0 to 1</td><td>how much of that colour a point that is on takes</td></tr>
+</tbody></table>
+
+
+<h2>More for Interaction</h2><p class="near"><a href="envelope.html">Envelope</a> <a href="opticalflow.html">Optical Flow</a> <a href="curvehit.html">Curve Hit</a> <a href="screento3d.html">Screen to 3D</a> <a href="pointgrab.html">Point Grab</a> <a href="follow.html">Follow</a> <a href="toggle.html">Toggle</a> <a href="counter.html">Counter</a> <a href="hold.html">Hold</a> <a href="brush.html">Brush</a> <a href="elastic.html">Elastic</a> <a href="pointer.html">Pointer</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L1028">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointbuttons.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

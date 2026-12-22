@@ -19,6 +19,7 @@
 import { layoutValue } from '../graph/layout.js';
 import { KEYS } from '../core/input.js';
 import { rnd } from '../core/random.js';
+import { midiName, deviceRead } from '../core/midiname.js';
 import { parseExpression } from '../graph/expr.js';
 import { mixAt } from '../graph/states.js';
 
@@ -49,13 +50,13 @@ const clock = (c) => c.value('time')?.[0] ?? c.env.time;
 const each = (c, f) => (c.value('source') || all(0)).map(f);
 const between = (c, a, b, w) => all(c.num(a) + (c.num(b) - c.num(a)) * w);
 const MATH = {
-  add: (a, b) => a + b, subtract: (a, b) => a - b, multiply: (a, b) => a * b, divide: (a, b) => a / Math.max(b, 0.0001),
+  add: (a, b) => a + b, subtract: (a, b) => a - b, multiply: (a, b) => a * b, divide: (a, b) => a / Math.max(b, 0.0001), mod: (a, b) => { const m = Math.max(Math.abs(b), 0.0001); return a - m * Math.floor(a / m); },
   min: (a, b) => Math.min(a, b), max: (a, b) => Math.max(a, b), difference: (a, b) => Math.abs(a - b), power: (a, b) => Math.max(a, 0) ** b,
   brighten: (a, b) => a * (1 + b), cut: (a, b) => a * (1 - clamp(b, 0, 1)),
 };
 
 // These have their numbers from the runtime: what is wired into them does not matter here.
-export const GIVEN = ['scenes', 'pagein', 'director'];
+export const GIVEN = ['scenes', 'pagein', 'midiin', 'mididevice', 'director'];
 const slots = (c) => Array.from({ length: +c.choice('n') }, (_, i) => i);
 export const VALUES = {
   value: (c) => all(c.num('value')),
@@ -65,6 +66,8 @@ export const VALUES = {
   scenes: (c, out) => { const s = c.env.scenes || {}; return all(out === 'now' ? s[c.id + '_now'] ?? 0 : c.env.time - (s[`${c.id}_in${out.slice(3)}`] ?? -1e6)); },
   director: (c, out) => { const [now, at] = c.env.director?.(c.id) || [0, 0]; return all(out === 'state' ? now : out === 'age' ? c.env.time - at : Math.abs(now - +out.slice(2)) < 0.5 ? 1 : 0); }, // (director.js works it out)
   pagein: (c, out) => { const got = c.env.page?.(String(c.choice('name')), c.env.time); return all(out === 'length' ? got?.length ?? 0 : out === 'age' ? c.env.time - (got?.at ?? -1e6) : got?.v ?? c.num('value')); },
+  midiin: (c, out) => { const got = c.env.page?.(midiName(c.choice('kind'), c.num('control'), c.num('channel')), c.env.time); const v = got?.v ?? c.num('value'); return all(out === 'age' ? c.env.time - (got?.at ?? -1e6) : out === 'gate' ? (v > 0.0001 ? 1 : 0) : v); },
+  mididevice: (c, out) => { const [name, how] = deviceRead(out, c.num('first'), c.num('channel')), got = c.env.page?.(name, c.env.time), v = got?.v ?? 0; return all(how === 'age' ? c.env.time - (got?.at ?? -1e6) : how === 'gate' ? (v > 0 ? 1 : 0) : v); },
   statelerp: (c) => all(mixAt(slots(c).map((i) => c.num('v' + i)), c.num('at'), { min: c.num('low'), max: c.num('high') })),
   statecolour: (c) => [...mixAt(slots(c).map((i) => c.colour('v' + i)), c.num('at')), 1],
   time(c, out) {
@@ -72,6 +75,7 @@ export const VALUES = {
     if (out === 'left') return all(Math.max(0, c.num('leftAt') - c.env.time));
     return all(c.env.time * c.num('speed'));
   },
+  position: (c, out) => all({ width: c.env.view[0], height: c.env.view[1], aspect: c.env.view[0] / Math.max(c.env.view[1], 1) }[out] ?? 0),
   keys(c) { const t = c.value('time'); return all(t ? c.numAt('value', t[0]) : c.num('value')); },
   lfo(c) {
     const x = clock(c) * c.num('speed') + c.num('phase'), ph = x - Math.floor(x), saw = 1 - Math.abs(ph * 2 - 1);
@@ -98,7 +102,9 @@ export const VALUES = {
   pointer(c, out) {
     const p = c.env.pointer, m = c.env.marks, [w, h] = c.env.view, on = p.on ? 1 : 0;
     if (out === 'pos') return [p.x / w, p.y / h, 0, 0];
-    return all({ x: p.x / w, y: p.y / h, down: p.down ? on : 0, inside: on, click: c.env.time - m.press, release: c.env.time - m.release, speed: Math.hypot(p.vx, p.vy) / h }[out]);
+    if (out === 'tilt') return [(p.tiltX || 0) / 90, (p.tiltY || 0) / 90, 0, 0];
+    if (out === 'pressed') return Number.isFinite(m.pressX) && m.press > -1e5 ? [m.pressX / w, m.pressY / h, 0, 0] : [0.5, 0.5, 0, 0];
+    return all({ x: p.x / w, y: p.y / h, down: p.down ? on : 0, inside: on, click: c.env.time - m.press, release: c.env.time - m.release, speed: Math.hypot(p.vx, p.vy) / h, pressure: p.pressure ?? 0.5 }[out] ?? 0);
   },
   key(c, out) { const k = KEYS.indexOf(c.choice('key')), m = c.env.marks; return all(out === 'held' ? (m.held >> k) & 1 : c.env.time - m.keys[k]); },
   scroll: (c, out) => all({ page: c.env.marks.page, wheel: c.env.marks.wheel, speed: c.env.scrollVel / c.env.view[1] }[out]),
