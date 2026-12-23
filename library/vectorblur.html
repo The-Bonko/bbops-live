@@ -11,18 +11,19 @@
 <meta property="og:title" content="Vector Blur, a filter node">
 <meta property="og:description" content="Smears a picture along a &quot;flow&quot;: every place is drawn out over the way it moves while the shutter is open.">
 <meta property="og:url" content="https://bbops.live/library/vectorblur.html">
-<meta property="og:image" content="https://bbops.live/library/pics/vectorblur.webp">
+<meta property="og:image" content="https://bbops.live/library/share/vectorblur.jpg">
 <meta property="og:image:width" content="640">
 <meta property="og:image:height" content="360">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
-<link rel="icon" href="data:,">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Vector Blur, a filter node","item":"https://bbops.live/library/vectorblur.html"}]}</script>
 <script src="/studio/count.js" async></script>
 </head>
 <body class="node">
 <header class="bar">
-  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
   <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
   <a class="go" href="/studio/">Open the studio</a>
 </header>
@@ -57,11 +58,11 @@
 <article>
 <p class="kicker">Filter node · <a href="topic-film-and-camera.html">Film and camera</a>, <a href="topic-stylize.html">Stylize</a></p>
 <h1>Vector Blur</h1>
-<p class="lead">Smears a picture along a <code>flow</code>: every place is drawn out over the way it moves while the shutter is open. The flow is the <code>motion</code> of a Render Points, the <code>flow</code> of an Optical Flow (a film or a camera) or of a Camera Motion (a 3D scene while the camera moves). What stands still stays as it is. How far it reaches is the <code>shutter</code> of the Output times the one here. Points can smear themselves: streaks <code>blur</code> on a Render Points is sharper.</p>
+<p class="lead">Smears a picture along a <code>flow</code>: every place is drawn out over the way it moves while the shutter is open. The flow is the <code>motion</code> of a Render Points, the <code>flow</code> of an Optical Flow (a film or a camera) or of a Camera Motion (a 3D scene while the camera moves). What stands still stays as it is. How far it reaches is the <code>shutter</code> of the Output times the one here. Points can smear themselves: streaks <code>blur</code> on a Render Points is sharper. With <code>path</code> on <code>stream</code> it is no motion blur but a brush: every place is smeared along the way the flow runs, round its bends, over <code>length</code>. Then only the direction of the flow counts: an Edge Flow of a photo gives strokes along its lines.</p>
 <figure class="live" data-graph="graphs/vectorblur.json">
-  <img src="pics/vectorblur.webp" alt="What Vector Blur makes" width="640" height="360" loading="lazy" onerror="this.remove()">
-  <a class="open" href="/studio/?open=vectorblur">Open in the studio</a>
-</figure>
+  <img src="pics/vectorblur.webp" alt="Brush strokes along a photo: a recipe with Vector Blur" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FBrush%20strokes%20along%20a%20photo">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-brush-strokes-along-a-photo.html">Brush strokes along a photo</a>, the smallest graph with this node in it.</p>
 
 <h2>In and out</h2>
 <div class="ports">
@@ -73,10 +74,12 @@
 <tr id="p-shutter"><td><code>shutter</code></td><td>1</td><td>0 to 16</td><td>times the shutter of the Output: 1 is what a camera would give, more draws it out further</td></tr>
 <tr id="p-most"><td><code>most</code></td><td>96</td><td>1 to 400</td><td>the longest smear, in pixels</td></tr>
 <tr id="p-samples"><td><code>samples</code></td><td><code>16</code></td><td><code>8</code> <code>16</code> <code>32</code></td><td>how many places along the way it reads: more is smoother on a long smear and asks more of the video card</td></tr>
+<tr id="p-path"><td><code>path</code></td><td><code>straight</code></td><td><code>straight</code> <code>stream</code></td><td><code>straight</code> smears every place along a straight line, as far as it moves while the shutter is open: motion blur. <code>stream</code> follows the flow round its bends, to both sides, over <code>length</code>, whatever its speed: brush strokes, and a way to see a flow</td></tr>
+<tr id="p-length"><td><code>length</code></td><td>60</td><td>1 to 600</td><td>for <code>stream</code>: how long a stroke is, in pixels <small>(only when {&quot;path&quot;:[&quot;stream&quot;]})</small></td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/sweep"><a href="example-sweep.html" title="Motion blur: a camera that sweeps past"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-sweep.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Motion blur</b><small>A camera that sweeps past</small></a></li></ul>
-<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a> <a href="cornerpin.html">Corner Pin</a> <a href="depthtopoints.html">Depth to Points</a></p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Brush strokes along a photo"><a href="recipe-brush-strokes-along-a-photo.html" title="Brush strokes along a photo"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/recipe-brush-strokes-along-a-photo.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Brush strokes along a photo</b><small>An Edge Flow reads which way the lines of the photo run, also between them.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sweep"><a href="example-sweep.html" title="Motion blur: a camera that sweeps past"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-sweep.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Motion blur</b><small>A camera that sweeps past</small></a></li></ul>
+<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="edgeflow.html">Edge Flow</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="filmfinish.html">Film Finish</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a></p>
 
 </article>
 </main>

@@ -30,3 +30,4 @@ Says which state a project is in, and when it goes to another: the states have n
 - states = "home, one, two" (text): the names of the states, with commas in between; the first is state 0. At most 8
 - cues = "home > one on a\none > home on b\ntwo > home after 5" (text): one cue a line: "from > to" and what makes it go: "on a", "when a > 0.5", "after 3" or "at end", then perhaps "if b = 1" and "with fade 0.6" (or cut, or wipe with seconds and an angle). "any" as from is every state. # starts a note
 - start = 0 (0 to 7): the state it is in at the start; the first is 0
+- ahead = "next" (one of next | asked): "next" builds the comps of the states one cue away before the first picture, so a cue never waits for them. "asked" builds only the state it starts in, and the others when a cue goes there (the first picture comes sooner; a cue to a heavy comp then waits for it). For a page with many heavy states

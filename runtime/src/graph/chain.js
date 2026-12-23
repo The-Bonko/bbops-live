@@ -138,6 +138,17 @@ export function readAnswer(a, library) {
 // the values of a choice, which have to be spelled right). The same library gives the same text, letter for letter, so a model
 // can keep it. nodeDetails: the full entry of some nodes, with start values, ranges, help and presets, to send along with a
 // question for the nodes that most likely matter (relevantTypes).
+// Sliders that only differ by their number are written once: colour1, colour2 ... colour22 becomes colour1..22, and
+// ease0(auto|linear) ... ease22(auto|linear) becomes ease0..22(auto|linear). A Ramp alone was 2,000 letters without this.
+function families(list) {
+  const out = [], at = new Map();
+  for (const [k, choice] of list) {
+    const m = /^(.*?)(\d+)$/.exec(k), key = m && m[1] + ' ' + choice, f = m && at.get(key);
+    if (f && +m[2] === f.last + 1) { f.last = +m[2]; out[f.i] = `${m[1]}${f.first}..${f.last}${choice}`; }
+    else { if (m) at.set(key, { i: out.length, first: +m[2], last: +m[2] }); out.push(k + choice); }
+  }
+  return out;
+}
 const CODE_FREE = (d) => Object.entries(d.params || {}).filter(([k, p]) => !p.hidden && !CODE.includes(k));
 export function libraryText(library) {
   const out = [];
@@ -145,7 +156,7 @@ export function libraryText(library) {
     const d = library[type];
     if (!usable(type, d)) continue;
     const short = String(d.help || '').split(/(?<=[.!?])\s/)[0].slice(0, 110);
-    const sliders = CODE_FREE(d).map(([k, p]) => (p.choice ? `${k}(${p.choice.join('|')})` : k));
+    const sliders = families(CODE_FREE(d).map(([k, p]) => [k, p.choice ? `(${p.choice.join('|')})` : '']));
     out.push(`${type}: ${d.title}. ${short}\n  in: ${(d.in || []).map((i) => `${i.name} ${i.type || 'any'}`).join(', ') || 'none'}; out: ${(d.out || []).join(', ') || 'none'}${sliders.length ? `; sliders: ${sliders.join(', ')}` : ''}${d.presets?.length ? `; presets: ${d.presets.map((q) => q.name).join(', ')}` : ''}`);
   }
   return out.join('\n');

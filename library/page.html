@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page, a page node · bbops live library</title>
+<meta name="description" content="What a graph that is a whole web page tells search engines and the apps a link is shared in: the title, a sentence about the page, a picture for a shared…">
+<link rel="canonical" href="https://bbops.live/library/page.html">
+<link rel="alternate" type="text/markdown" href="page.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Page, a page node">
+<meta property="og:description" content="What a graph that is a whole web page tells search engines and the apps a link is shared in: the title, a sentence about the page, a picture for a shared…">
+<meta property="og:url" content="https://bbops.live/library/page.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Page, a page node","item":"https://bbops.live/library/page.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Page node · <a href="topic-layout.html">Layout</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Page</h1>
+<p class="lead">What a graph that is a whole web page tells search engines and the apps a link is shared in: the title, a sentence about the page, a picture for a shared link and the one address of the page. It needs no wires: one Page anywhere in the graph is enough. When the graph is mounted as the page (mount with head: true) the runtime puts it in the head of the document; when publishing, tools/pagebake.mjs writes it into the HTML file, with the words and links of the graph as plain HTML beside the canvas, so a search engine reads them without running the page.</p>
+<p><a class="button" href="/studio/?open=page">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p></div>
+<div><h3>Out</h3><p>The picture.</p></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-title"><td><code>title</code></td><td><code></code></td><td></td><td>the title in the browser tab and in search results; empty takes the title of the project. Keep it under about 60 letters</td></tr>
+<tr id="p-description"><td><code>description</code></td><td><code></code></td><td></td><td>one or two sentences about the page, shown under the title in search results and under a shared link. About 150 letters</td></tr>
+<tr id="p-image"><td><code>image</code></td><td><code></code></td><td></td><td>the picture of a shared link: a path beside the page or a full address, best 1200 x 630. Empty: tools/pagebake.mjs makes a still of the canvas when publishing</td></tr>
+<tr id="p-url"><td><code>url</code></td><td><code></code></td><td></td><td>the address of this page on the web, as https://bbops.live/. Search engines take it as the one address of the page, also when it is reached by another</td></tr>
+<tr id="p-site"><td><code>site</code></td><td><code></code></td><td></td><td>the name of the site the page belongs to, shown above a shared link</td></tr>
+<tr id="p-kind"><td><code>kind</code></td><td><code>website</code></td><td><code>website</code> <code>app</code> <code>article</code></td><td>what the page is for search engines: a website, an app that runs in the browser (a tool, a game, a kiosk) or an article</td></tr>
+<tr id="p-index"><td><code>index</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>off asks search engines to leave the page out of their results (a kiosk, a test page)</td></tr>
+<tr id="p-prerender"><td><code>prerender</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>on: when publishing, the words and links of the graph go into the page as plain HTML, for search engines and for a browser without a GPU</td></tr>
+</tbody></table>
+
+
+<h2>More for Layout</h2><p class="near"><a href="shape.html">Shape</a> <a href="box.html">Box</a> <a href="text.html">Text</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="position.html">Position</a> <a href="canvas.html">Canvas</a> <a href="crop.html">Crop</a> <a href="pointmeasure.html">Point Measure</a> <a href="menu.html">Menu</a> <a href="stylemode.html">Style Mode</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="page.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

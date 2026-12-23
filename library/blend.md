@@ -17,6 +17,11 @@ Lays b on top of a. "over" covers, "add" adds light, "multiply" darkens, "screen
 - amount = 1 (0 to 1): how much of b
 
 ## Used in
+- recipe "Words around a blob"
+- recipe "Fireflies"
+- recipe "A thousand sparks light a wall"
+- recipe "Sparks that light a word"
+- recipe "Sparks in smoke"
 - recipe "Tiles that turn over"
 - recipe "Gears that turn"
 - example "Routes: the shortest ways over the hills"
@@ -24,8 +29,3 @@ Lays b on top of a. "over" covers, "add" adds light, "multiply" darkens, "screen
 - example "Style: a whole page goes from day to night"
 - example "Masks: worn paint and dust on a gear"
 - example "Volumes: a glowing ball inside a dark cloud"
-- example "Living space: planes that make room for each other and for the mouse"
-- example "Hand Tracker: a light that you hold between your fingers"
-- example "Face Tracker: lines of light on your face, brighter when you open your mouth"
-- example "Tracked Labels: a note on everything that moves"
-- example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"

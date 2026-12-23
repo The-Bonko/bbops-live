@@ -1,10 +1,11 @@
 # lightsrc: Light
 Shelf: Light
 
-A lamp. It makes no picture: wire "light" into the "light" input of a Light Cast, which lights a flat picture with it, or of a Shade, which lights what has depth. "point" is a lamp that hangs above the canvas: drag it on the canvas, or wire a Pointer or a Wander into "pos". "sun" shines from one direction everywhere. Lights in a row add up: wire one Light into the "lights" of the next (up to 8).
+A lamp. It makes no picture: wire "light" into the "light" input of a Light Cast, which lights a flat picture with it, or of a Shade, which lights what has depth. "point" is a lamp that hangs above the canvas: drag it on the canvas, or wire a Pointer or a Wander into "pos". "sun" shines from one direction everywhere. Lights in a row add up: wire one Light into the "lights" of the next (up to 8). With points in "points" it is a lamp at each of the first points: fireflies, sparks, the bars of a spectrum.
 
 ## In
 - lights (light): other lights: this one is added to them
+- points (points): a lamp at each of the first points ("lamps" says how many), instead of one at x and y: at its place and its z, in its colour times the colour of the Light. A point that is not there gives no light
 - pos (vector): where a point light hangs, as a part of the canvas (0 to 1, y downwards: the "pos" of a Pointer). It replaces x and y
 - gobo (color): a stencil in front of the lamp, for a Shade and a Fog: a Text, a Stripes, a Noise, a film. It lies in the canvas, and the light goes through where it is bright, in its colour, as from a projector. Hang the Light behind the canvas (its "z" below 0) for beams towards you in a Fog
 - every slider with a number, as "p:<name>"
@@ -24,9 +25,12 @@ A lamp. It makes no picture: wire "light" into the "light" input of a Light Cast
 - radius = 60 (1 to 400): falloff: at this distance from the lamp half of the light is left, in % of the canvas height
 - softness = 0.3 (0 to 1): the size of the lamp: larger gives softer shadows, and softer the further they fall from what casts them
 - shadows = "on" (one of off | on): does this lamp cast shadows?
+- lamps = "4" (one of 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8): with points wired in: how many of them are a lamp, the first ones. Every lamp costs as much as a Light, and a reader takes 8 in all
 
 ## Used in
 - recipe "Solid letters in 3D"
+- recipe "Fireflies"
+- recipe "One solid, two letters"
 - recipe "Blocks in the light"
 - recipe "Lines that flow"
 - recipe "A landscape of points"
@@ -36,5 +40,3 @@ A lamp. It makes no picture: wire "light" into the "light" input of a Light Cast
 - example "Displace: a ball becomes a rock, in three steps"
 - example "Mesh In: a model of your own in the light"
 - example "Damage: painted letters with broken edges"
-- example "Deform: a word that is wrung, slowly"
-- example "Masks: worn paint and dust on a gear"

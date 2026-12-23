@@ -12,10 +12,13 @@
 //
 // A Shade without a wire into "world" never comes here and keeps the kernel it had.
 
-import { VIEW_PARTS, aroundOf, lightOf, metallic, panesOf, straightOf } from './shade.js';
+import { VIEW_PARTS, ambientOf, aroundOf, lightOf, metallic, panesOf, straightOf } from './shade.js';
 import { boxOf } from './box.js';
 import { CAST_FIND, CAST_MAP, CAST_RAYS } from './caustics.js';
 import { AROUND, LAMP_WALK } from './lampwalk.js';
+
+// A Render: how far over the lamp a ray is sent (of how wide it is), and how wide an edge the one ray still finds itself.
+const LAMP_SPREAD = '0.85', LAMP_KEEP = '0.35';
 
 // With a Fog behind the Shade (fog.js wires its air into "fogAir"): what a ray shows after "far" cells of that air. Less of
 // it is left, and the colour of the air comes in its place. Without a Fog the text is the colour itself.
@@ -23,6 +26,15 @@ export const inAir = (c, colour, far) => (c.wired('fogAir') ? `${c.fn('inAir', '
   return mix(${lightOf(c, 'air.rgb')}, colour, exp(-air.w * max(far, 0.0)));`, ', colour: vec3f, far: f32')}(p, ${colour}, ${far})` : colour);
 
 const CENTRE = 'vec3f(U.grid * 0.5, 0.0)';
+// A place on a shape with a space of its own (the row "own" of a volume), as the memory of light keeps it: its x lies
+// this far to the right, so it is never taken for a place of the world. Past OWN_SIDE it is such a place.
+export const OWN_SHIFT = 65536, OWN_SIDE = 32768;
+// Two shapes are told apart by their number (the row "id" of a volume): the place of shape n lies OWN_BAND * (n mod 16)
+// further down, and a place in a space of its own stays well within half a band. ownKind: 0 for a place of the world,
+// else 1 + that band, as kernel text for a place v.
+export const OWN_BAND = 8192;
+export const ownShift = (c, at) => `vec3f(${OWN_SHIFT}.0, ${OWN_BAND}.0 * fract(${c.vol('world', 'id')}(${at}).x / 16.0) * 16.0, 0.0)`;
+export const ownKind = (v) => `(step(${OWN_SIDE}.0, ${v}.x) * (1.0 + floor(${v}.y / ${OWN_BAND}.0 + 0.5)))`;
 
 // lamps(rough): kernel text that lights n at "at" seen from "see" into lit and shine (lampText of shade.js).
 export function raysOf(c, lamps) {
@@ -46,8 +58,20 @@ export function raysOf(c, lamps) {
   const reach = '2.0 * (U.grid.x + U.grid.y)';
   // The colour of the world at a place: that of the shape there, or "world" where it has none.
   const tinted = c.tinted('world'), plain = lightOf(c, c.has('worldColour') ? c.u('worldColour') : 'vec3f(0.8)'), sky = () => lightOf(c, c.u('environment'));
+  // The soft light from all around on what faces n (in front of the camera): with "ambient from" on around that of the panorama.
+  const skyAt = (n) => ambientOf(c, n);
   const hue = (at) => (tinted ? `${c.fn('hue', 'vec3f', () => `  let own: vec4f = ${c.vol('world', 'color')}(at);
   return mix(${plain}, ${lightOf(c, 'own.rgb')}, own.w);`, ', at: vec3f')}(p, ${at})` : plain);
+  // What a ray meets may be a shape with a material of its own (the row "look" of a volume). A metal there has no colour
+  // of its own in the light: it mirrors what is all around, in its colour, and white at its rim. No second ray is sent
+  // for it, so a chrome ball in a chrome ball shows the studio and not the other shapes. colour: what it shows as the
+  // Shade lights it; end: the place in the world; n, see: in front of the camera. A world without a material keeps its text.
+  const looked = c.looked('world');
+  const worn = (colour, end, n, see) => (looked ? `${c.fn('worn', 'vec3f', () => `  let own: vec4f = ${c.vol('world', 'look')}(end);
+  if (own.y <= 0.0 || own.z <= 0.0) { return colour; }
+  let alb: vec3f = ${hue('end')};
+  let edge: f32 = pow(1.0 - clamp(dot(n, see), 0.0, 1.0), 5.0);
+  return mix(colour, ${aroundOf(c, 'reflect(-see, n)')} * (alb + (vec3f(1.0) - alb) * edge), clamp(own.z, 0.0, 1.0));`, ', colour: vec3f, end: vec3f, n: vec3f, see: vec3f')}(p, ${colour}, ${end}, ${n}, ${see})` : colour);
   // (four taps in a loop: so the distance of the world stands once in this function, not four times; see "rounds" below)
   const skin = () => c.fn('skin', 'vec3f', () => `  let e: vec2f = vec2f(0.5, -0.5);
   let taps: i32 = min(4, max(i32(U.shadow), 16));
@@ -65,6 +89,20 @@ export function raysOf(c, lamps) {
   // there. Below 0 the ray went through it; the lamp is only gone when it is that far in, so the edge of a shadow
   // lies where that of a lamp without a size would.
   // Where the ray went into a thing it looks around itself, or the lamp is never gone under a thin thing (AROUND in lampwalk.js).
+  const sampled = c.wired('lampEye');
+  const lampTurn = (k) => (sampled ? `    let turn${k}: f32 = ${c.in('lampEye', 'vec2f(4.5, 0.5)')}.w + ${k}.0 * 7.0;
+    var way${k}: vec3f = l${k}.xyz;
+    var wide${k}: f32 = 0.02 + 0.5 * max(lc${k}.x, 0.0);
+    if (turn${k} > ${k}.0 * 7.0 + 0.5) {
+      let side${k}: vec3f = normalize(cross(way${k}, vec3f(0.31, 0.92, 0.23)));
+      let round${k}: f32 = 6.2831853 * fract(turn${k} * 0.7548777);
+      let out${k}: f32 = sqrt(fract(turn${k} * 0.5698403)) * wide${k} * ${LAMP_SPREAD};
+      way${k} = normalize(way${k} + (side${k} * cos(round${k}) + cross(way${k}, side${k}) * sin(round${k})) * out${k});
+      wide${k} = wide${k} * ${LAMP_KEEP};
+    }
+` : '');
+  const lampWay = (k) => `${toWorld()}(p, vec4f(${sampled ? `way${k}` : `l${k}.xyz`}, 0.0))`;
+  const lampWide = (k) => (sampled ? `wide${k}` : `0.02 + 0.5 * max(lc${k}.x, 0.0)`);
   const shadow = () => c.fn('shadow', 'f32', () => `${MANY}${LAMP_WALK.vars}${AROUND.vars}  for (var k: i32 = 0; k < ${AROUND.rounds}; k++) {
 ${AROUND.begin}${gapAt('place')}${AROUND.look(leans ? 'real' : 'gap')}    let walking: bool = looks == 0;
 ${AROUND.keep(LAMP_WALK.stop('clamp(abs(gap), 0.5, 0.1 * far)', '', leans))}  }
@@ -219,7 +257,7 @@ ${FRAME}  let behind: f32 = max(at.z - ${c.in('castBox', 'vec2f(1.5, 0.5)')}.x, 
   var shine: vec3f = vec3f(0.0);
 ${lamps(c.u('rough'))}  let alb: vec3f = ${hue('place')};
   let rim: f32 = pow(1.0 - clamp(dot(n, see), 0.0, 1.0), 5.0) * ${c.u('fresnel')};
-  return vec4f(${inAir(c, `alb * (lit * ${c.u('diffuse')} + ${sky()} * ${c.u('ambient')}) + shine * ${c.u('gloss')} + ${sky()} * rim`, 't')}, max(lens.x - at.z, 0.0001));`,
+  return vec4f(${inAir(c, worn(`alb * (lit * ${c.u('diffuse')} + ${skyAt('n')} * ${c.u('ambient')}) + shine * ${c.u('gloss')} + ${sky()} * rim`, 'place', 'n', 'see'), 't')}, max(lens.x - at.z, 0.0001));`,
   ', o: vec3f, d: vec3f');
 
   // Rays left to chance: which way each goes comes from the place and the number of the ray. "h" is the way the
@@ -272,6 +310,50 @@ ${lamps(c.u('rough'))}  let alb: vec3f = ${hue('place')};
   let curve: f32 = ${smoke(true)}(p, o + a * h, d, far) + ${smoke(true)}(p, o - a * h, d, far) + ${smoke(true)}(p, o + b * h, d, far) + ${smoke(true)}(p, o - b * h, d, far) - 4.0 * deep;
   return dark * clamp(1.0 - much * curve, 0.0, 6.0);`, ', o: vec3f, d: vec3f, far: f32');
 
+  const keyed = (near) => `  let off: f32 = distance(${toWorld()}(p, vec4f(at, 1.0)), end);
+  let own: vec4f = ${c.vol('world', 'own')}(end);
+  if (${near} && own.w > 0.5) { return vec4f(own.xyz + ${ownShift(c, 'end')}, off); }
+  return vec4f(end, off);`;
+  // "lands" below for a world with a shape that has a space of its own. xyz: the place on that shape when the ray meets
+  // one or passes it closely, moved OWN_SHIFT to the right, so what is seen of a shape that moves is found back on the
+  // shape; else the place in the world. w: how far that is from the surface, in cells.
+  const landsOwn = (glass, behind) => c.fn(glass ? 'landsInOwn' : 'landsOwn', 'vec4f', () => `${glass ? `  let index: f32 = ${index()};
+  let into: vec3f = ${toWorld()}(p, vec4f(at - n * 1.5, 1.0));
+  var d: vec3f = ${toWorld()}(p, vec4f(refract(-see, n, 1.0 / index), 0.0));
+  var o: vec3f = into;
+  if (${sdf('into')} < 0.0) {
+${MANY.replace('let many', 'let far')}    var t: f32 = 0.0;
+    for (var j: i32 = 0; j < far; j++) {
+      let gap: f32 = -${sdf('o + d * t')};
+      if (gap < 0.05) { break; }
+      t = t + max(gap, 0.25);
+    }
+    let end: vec3f = o + d * t;
+    let out2: vec3f = ${skin()}(p, end);
+    let e: vec3f = refract(d, -out2, index);
+    if (dot(e, e) > 0.01) { d = e; }
+    o = end + out2 * 1.5;
+  }
+` : `  let o: vec3f = ${toWorld()}(p, vec4f(at + n * 1.5, 1.0));
+  let d: vec3f = ${toWorld()}(p, vec4f(reflect(-see, n), 0.0));
+`}${behind ? `  let way: f32 = ${meets()}(p, o, d);
+  if (way < 0.0) { return vec4f(${behind}, 10000000.0, 10000000.0); }
+  let end: vec3f = o + d * way;
+${keyed('true')}` : `  // A ray that meets nothing is as long as to where it passes a shape the closest, seen from here: the rays around it
+  // do meet that shape, and it is the only thing there that moves.
+${MANY}  var t: f32 = 0.0;
+  var way: f32 = ${reach};
+  var close: f32 = 0.6;
+  var by: bool = false;
+  for (var k: i32 = 0; k < many; k++) {
+    let gap: f32 = ${sdf('o + d * t')};
+    if (gap < 0.05 + 0.0005 * t) { way = t; by = true; break; }
+    if (gap < close * t) { close = 0.95 * gap / t; way = t; by = true; }
+    t = t + gap;
+    if (t > ${reach}) { break; }
+  }
+  let end: vec3f = o + d * way;
+${keyed('by')}`}`, `, at: vec3f, n: vec3f, see: vec3f${glass ? ', bend: f32' : ''}`);
   return {
     // For pathtrace.js (the Render target follows whole paths): the parts above.
     kit: { sdf, toWorld, toView, skin, hue, sky, reach, index, MANY },
@@ -401,13 +483,17 @@ ${panes.map(({ look, vol }) => `  if (${still(look)}.w > 0.0 && ${c.vol(vol)}(pl
   }
 `,
     // The light of a lamp that arrives: l is the way to it and lamp its place, both in front of the camera.
+    // For a Render (resolveLampSum in lightmemory.js): every time the picture is drawn again the ray goes to another place
+    // on the lamp, the same for all of the picture, and the edge it finds itself is narrower. The mean over the times is
+    // the shadow of a lamp with a size: soft by how far the thing is from the floor, without the kinks of one ray. The
+    // first time is the plain shadow, so one pass is the picture it was. (an additive recurrence over the disc of the lamp)
     shadow: (k) => `  var dark${k}: ${panes.length ? 'vec3f = vec3f(1.0)' : 'f32 = 1.0'};
   if (lc${k}.y > 0.5 && dot(n, l${k}.xyz) > 0.0) {
     var far${k}: f32 = ${reach};
     if (la${k}.w < 0.5) { far${k} = distance(hang${k}, at); }
-${casts && k === 0 ? `    // With "glass caustics" the first lamp throws the shadow of something closed, and the light of the map comes on top.
+${lampTurn(k)}${casts && k === 0 ? `    // With "glass caustics" the first lamp throws the shadow of something closed, and the light of the map comes on top.
     let amount${k}: f32 = ${c.has('shadows') ? `clamp(${c.u('shadows')}, 0.0, 1.0)` : '1.0'};
-    dark${k} = vec3f(mix(1.0, ${shadow()}(p, ${toWorld()}(p, vec4f(at + n, 1.0)), ${toWorld()}(p, vec4f(l${k}.xyz, 0.0)), far${k}, 0.02 + 0.5 * max(lc${k}.x, 0.0)), amount${k}))
+    dark${k} = vec3f(mix(1.0, ${shadow()}(p, ${toWorld()}(p, vec4f(at + n, 1.0)), ${lampWay(k)}, far${k}, ${lampWide(k)}), amount${k}))
       + ${castLight()}(p, ${toWorld()}(p, vec4f(at, 1.0)), la${k}, lc${k}, 0.02 + 0.5 * max(lc${k}.x, 0.0)) * (amount${k} * max(${c.u('glassCaustics')}, 0.0));
 ` : `    dark${k} = mix(${panes.length ? 'vec3f(1.0)' : '1.0'}, ${panes.length ? glassy() : shadow()}(p, ${toWorld()}(p, vec4f(at + n, 1.0)), ${toWorld()}(p, vec4f(l${k}.xyz, 0.0)), far${k}, 0.02 + 0.5 * max(lc${k}.x, 0.0)), ${panes.length ? 'vec3f(' : ''}${c.has('shadows') ? `clamp(${c.u('shadows')}, 0.0, 1.0)` : '1.0'}${panes.length ? ')' : ''});
 `}  }
@@ -452,7 +538,7 @@ ${MANY.replace('let many', 'let far')}${CHANCE}    var v: vec3f = refract(-see, 
   return sum / f32(many);`, ', at: vec3f, n: vec3f, see: vec3f, rough: f32, many: i32, next: f32, bend: f32, first: f32'),
     // Where the one ray goes that the mirror (glass: false) or the middle of the glass sends out, in the space of the
     // volume. When it meets nothing: a place far away on that line, or with "behind" (kernel text) the place of that picture.
-    lands: (glass, behind) => c.fn(glass ? 'landsIn' : 'lands', 'vec3f', () => `${glass ? `  let index: f32 = ${index()};
+    lands: (glass, behind) => (c.asked('facingMet') ? landsOwn(glass, behind) : c.fn(glass ? 'landsIn' : 'lands', 'vec3f', () => `${glass ? `  let index: f32 = ${index()};
   let into: vec3f = ${toWorld()}(p, vec4f(at - n * 1.5, 1.0));
   var d: vec3f = ${toWorld()}(p, vec4f(refract(-see, n, 1.0 / index), 0.0));
   var o: vec3f = into;
@@ -485,7 +571,7 @@ ${MANY}  var t: f32 = 0.0;
     t = t + gap;
     if (t > ${reach}) { break; }
   }
-  return o + d * way;`}`, `, at: vec3f, n: vec3f, see: vec3f${glass ? ', bend: f32' : ''}`),
+  return o + d * way;`}`, `, at: vec3f, n: vec3f, see: vec3f${glass ? ', bend: f32' : ''}`)),
     // The light that other shapes throw on this surface: rays all around, more of them where the surface faces. Each takes
     // the colour the world has there in the light of the lamps. From there it goes on to the next
     // shape: not at all for Web, once for Desktop, three times in a Render. Where it stops the world gets the same soft
@@ -493,7 +579,7 @@ ${MANY}  var t: f32 = 0.0;
     // met something; the rest sees what is all around.
     spread: () => c.fn('spread', 'vec4f', () => `  let m: vec3f = ${toWorld()}(p, vec4f(n, 0.0));
   let begin: vec3f = ${toWorld()}(p, vec4f(at, 1.0)) + m * 1.5;
-${tinted ? '' : `  let alb: vec3f = ${plain};\n`}  let sky: vec3f = ${sky()} * ${c.u('ambient')};
+${tinted ? '' : `  let alb: vec3f = ${plain};\n`}  let sky: vec3f = ${skyAt('n')} * ${c.u('ambient')};
   let x: u32 = u32(max(p.x, 0.0));
   let y: u32 = u32(max(p.y, 0.0));
   var turns: i32 = 1;
@@ -608,7 +694,7 @@ ${lamps('rough')}  var both: Lit;
   both.shine = shine;
   return both;`, ', at: vec3f, n: vec3f, see: vec3f, rough: f32'); },
       // What a ray shows of the place it met: the colour of the world there in that light, and how far it is from the camera.
-      shown: (end, at, n, see, got) => `vec4f(${hue(end)} * (${got}.lit * ${c.u('diffuse')} + ${sky()} * ${c.u('ambient')}) + ${got}.shine * ${c.u('gloss')} + ${sky()} * (pow(1.0 - clamp(dot(${n}, ${see}), 0.0, 1.0), 5.0) * ${c.u('fresnel')}), max(${c.wired('lens') ? c.in('lens', 'U.grid * 0.5') : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'}.x - ${at}.z, 0.0001))`,
+      shown: (end, at, n, see, got) => `vec4f(${worn(`${hue(end)} * (${got}.lit * ${c.u('diffuse')} + ${skyAt(n)} * ${c.u('ambient')}) + ${got}.shine * ${c.u('gloss')} + ${sky()} * (pow(1.0 - clamp(dot(${n}, ${see}), 0.0, 1.0), 5.0) * ${c.u('fresnel')})`, end, n, see)}, max(${c.wired('lens') ? c.in('lens', 'U.grid * 0.5') : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'}.x - ${at}.z, 0.0001))`,
       rough: () => c.u('rough'),
     },
     // How far that ray goes through the shape, in cells; below 0 when the surface is no shape of the world.

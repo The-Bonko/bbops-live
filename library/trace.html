@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trace, a curves node · bbops live library</title>
+<meta name="description" content="The outlines in a picture, as curves: everything brighter than &quot;level&quot; gets a closed line around it, holes too.">
+<link rel="canonical" href="https://bbops.live/library/trace.html">
+<link rel="alternate" type="text/markdown" href="trace.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Trace, a curves node">
+<meta property="og:description" content="The outlines in a picture, as curves: everything brighter than &quot;level&quot; gets a closed line around it, holes too.">
+<meta property="og:url" content="https://bbops.live/library/trace.html">
+<meta property="og:image" content="https://bbops.live/library/share/trace.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Trace, a curves node","item":"https://bbops.live/library/trace.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Curves node · <a href="topic-text.html">Text</a></p>
+<h1>Trace</h1>
+<p class="lead">The outlines in a picture, as curves: everything brighter than <code>level</code> gets a closed line around it, holes too. So a Text on Curve writes along the edge of a blob or of a person cut out of a film, a Curve Trim draws a logo from a PNG, and an SVG of it can be saved. It looks at a small copy of the picture (<code>detail</code>), and the curves are those of the picture it has seen last: while it plays they can be a picture behind, in a render they are exact. A soft edge gives a smoother outline than a hard one.</p>
+<figure class="live" data-graph="graphs/trace.json">
+  <img src="pics/trace.webp" alt="Words around a blob: a recipe with Trace" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FWords%20around%20a%20blob">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-words-around-a-blob.html">Words around a blob</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>source</b> <small>mono</small><span>the picture: its first channel is looked at, as of a mask</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>out</b> <small>curves</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-level"><td><code>level</code></td><td>0.5</td><td>0.01 to 0.99</td><td>how bright a place has to be to lie inside</td></tr>
+<tr id="p-detail"><td><code>detail</code></td><td><code>normal</code></td><td><code>small</code> <code>normal</code> <code>large</code></td><td>how large the copy is that it looks at: 160, 320 or 640 pixels on its longest side. More follows small shapes, and costs more</td></tr>
+<tr id="p-smallest"><td><code>smallest</code></td><td>2</td><td>0 to 100</td><td>outlines narrower than this are left out, in % of the canvas height: the specks</td></tr>
+<tr id="p-most"><td><code>most</code></td><td>32</td><td>1 to 512</td><td>how many outlines at most, the largest first</td></tr>
+<tr id="p-simplify"><td><code>simplify</code></td><td>1</td><td>0 to 50</td><td>how far the line may lie from the edge it found, in pixels: more gives fewer corners</td></tr>
+<tr id="p-between"><td><code>between</code></td><td><code>smooth</code></td><td><code>smooth</code> <code>straight</code></td><td>the line from corner to corner</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>what the shapes are filled with (a Curve Style after this gives a line)</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Words around a blob"><a href="recipe-words-around-a-blob.html" title="Words around a blob"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-words-around-a-blob.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Words around a blob</b><small>The Trace draws a closed line around everything in the picture that is brighter than…</small></a></li></ul>
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="piecepoints.html">Piece Points</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/curves/nodes.js#L179">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="trace.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

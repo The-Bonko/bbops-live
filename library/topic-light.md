@@ -2,6 +2,10 @@
 
 ## Recipes (small graphs to begin from)
 - "Text that glows": The letters are lime on a deep blue (Mix, by the shape of the text), and only what is brighter than "threshold" of the Glow shines out: the letters, …
+- "Fireflies": Six points wander over the canvas (Point Noise, "along" on "flat" so they stay at their height), and the Light hangs a lamp at each of them: …
+- "Sparks that light a word": A hundred and sixty sparks drift around solid letters, and every one of them is a small lamp: a Light Gather adds their light up in a box of cells …
+- "Dry mud": The pieces between the cracks get a height: a Blur makes the cracks soft and a Remap turns them over, so a crack is low and a piece is high with a …
+- "Sparks in smoke": A cloud with no lamp at all: the sparks that drift through it are its light.
 - "Something that follows the mouse": The place of the Pointer is the place of the Shape, and a Glow lies around it.
 - "Moves to the music": The bass the microphone hears makes the Shape grow.
 - "Outlines": Only the edges of a shape or a text, with a little glow.
@@ -13,9 +17,10 @@
 ## Nodes (inputs -> outputs)
 - light: As Light (source, mask -> out color). Draws the input as light: every channel saturates softly by itself and adds to a dark page.
 - heighttonormal: Height to Normal (height -> out color). Turns a height into a normal: which way every place of a relief faces.
-- lightsrc: Light (lights, pos, gobo -> light light). A lamp.
-- lightcast: Light Cast (source, height, normal, light, gloss, mask -> out color, light color, shadow mono). Lights a flat picture as if it had relief: "height" says how high every place stands (white is high), and the node works out the slopes, the shadows …
-- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono). Lights what has depth.
+- lightsrc: Light (lights, points, pos, gobo -> light light). A lamp.
+- lightcast: Light Cast (source, height, normal, light, gloss, glow, mask -> out color, light color, shadow mono). Lights a flat picture as if it had relief: "height" says how high every place stands (white is high), and the node works out the slopes, the shadows …
+- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, glow, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono). Lights what has depth.
+- lightgather: Light Gather (points -> out volume). Makes every point a small lamp, for as many points as you like: sparks, embers, fireflies, the letters of a neon word.
 - panorama: Panorama (source, camera -> out color). Shows a panorama through a Camera: the surroundings as a backdrop.
 - studiolight: Studio Light (nothing -> out color). A light studio as a panorama, made without a picture: a soft box, two strips, a ring of light or a sky with a low sun.
 - surface: Surface (surface, source, depth, normal, thickness, roughMap, clearMap, reliefMap -> surface surface). Gives a surface a look of its own, for a Shade that lights several surfaces together.
@@ -23,10 +28,10 @@
 - surfacemasks: Surface Masks (surface -> edges mono, cavities mono, above mono). Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.
 - lightspread: Light Spread (source, emission, occluder, mask -> out color, light color). What glows is the light: everything on "emission" shines over the picture, fades with distance and is held back by what stands on "occluder", which …
 - glow: Glow (source, mask -> out color). The glow around bright parts, as a lamp or a screen has it: everything brighter than "threshold" shines out over "radius".
-- fog: Fog (source, depth, world, camera, light -> out color, air color). Air you can see, between the camera and what stands in the picture.
+- fog: Fog (source, depth, world, camera, glow, light -> out color, air color). Air you can see, between the camera and what stands in the picture.
 - surfacefilter: Surface Filter (volume, source -> out volume). Blurs, grows or shrinks a mask over the surface of a shape, in space: it follows the shape round its edges and never bleeds through a thin wall.
 - surfaceflow: Surface Flow (volume, source -> out volume). What "from" makes wet runs down over the surface of a shape, in streaks, and dries: rust streaks under edges, rain down a statue, paint that drips.
-- volumerender: Volume Render (volume, behind, depth, world, camera, light -> out color, smoke color, depth mono). Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.
+- volumerender: Volume Render (volume, behind, depth, glow, world, camera, light -> out color, smoke color, depth mono). Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.
 - litpoints: Lit Points (points, camera, surface, surface2, surface3, around -> out color, depth mono). Lights points as real grains: every point is a little ball with a lit side, that covers what is behind it and throws a shadow on the others.
 
 ## Examples (larger; the nodes in them)

@@ -51,7 +51,7 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
   for (const w of graph.wires || []) wired.set(w.to[0] + '.' + w.to[1], w);
 
   // Every node that has a part in some curve, with its numbers. Says at once what cannot work.
-  const values = {}, tracks = new Map(), picks = new Set(), files = new Map(), held = new Map(), named = new Map(), known = new Set();
+  const values = {}, tracks = new Map(), picks = new Set(), files = new Map(), held = new Map(), named = new Map(), known = new Set(), traced = new Map();
   function visit(id, isValue, path) {
     const n = nodes[id], def = n && NODES[n.type];
     if (!def) throw fail('a wire comes from a node that is gone');
@@ -74,6 +74,7 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
       if (n.listen?.rows) for (const k of [n.listen.rows, n.listen.rows.replace(/_[^_]+_rows_value$/, '_rows')]) by(k);
     }
     if (READ[n.type]) files.set(id, { src: String(n.params?.src || ''), read: null, version: 0, busy: null });
+    if (def.traces) { traced.set(id, { read: null, version: 0 }); known.add(id); return; } // (its picture comes from the video card: core/traces.js)
     if (n.type === 'hotspot') { // (its area is a picture: only what is made of curves is known here)
       const area = areaOf(id);
       if (area === false) throw fail(`${def.title} drives curves, and then its area has to be a Shape or a Rasterize: or use a Curve Hit`, id);
@@ -179,7 +180,7 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
     const n = nodes[id], def = NODES[n.type], first = def.in?.find((i) => i.type === 'curves')?.name, nums = new Map();
     const still = (name) => (def.in?.find((i) => i.name === name)?.still ? 0 : time), into = (name, at = time) => { const w = wired.get(id + '.' + name); return w ? curves(w.from[0], at) : EMPTY; };
     const c = {
-      view: env.view, env: { ...env, time }, key: () => key(), memory: memory.get(id)?.s, file: files.get(id)?.read, back: [],
+      view: env.view, env: { ...env, time }, key: () => key(), memory: memory.get(id)?.s, file: files.get(id)?.read ?? traced.get(id)?.read, back: [],
       num: (k) => { if (!nums.has(k)) nums.set(k, number(id, k, time)); return nums.get(k); },
       choice: (k) => word(id, k, time),
       colour: (k) => colour(id, k, time),
@@ -195,9 +196,9 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
     };
     // Everything the result depends on, as one line of text.
     const key = () => {
-      const k = [env.view, files.get(id)?.version || 0];
+      const k = [env.view, files.get(id)?.version || traced.get(id)?.version || 0];
       for (const [name, p] of Object.entries(def.params || {})) if (p.choice) { if (tracks.has(`${id}_${name}`)) k.push(c.choice(name)); } else if (typeof p.v !== 'string') k.push(Array.isArray(p.v) ? c.colour(name) : c.num(name));
-      for (const i of def.in || []) k.push(i.type === 'curves' ? into(i.name, still(i.name)).v : i.type === 'points' ? c.points(i.name).v : c.vec(i.name));
+      for (const i of def.traces ? [] : def.in || []) k.push(i.type === 'curves' ? into(i.name, still(i.name)).v : i.type === 'points' ? c.points(i.name).v : c.vec(i.name));
       if (def.clocked?.(c)) k.push(time);
       if (c.memory) k.push(c.memory.v);
       const back = (def.back?.(c) || []).map((s) => into(first, time - s));
@@ -262,6 +263,9 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
     get problems() { return [...problems, ...notes]; },
     // Who tells what is known of the points wired into a node: (id, input) => { v, list, size } (a Grid Route asks).
     known(f) { asks = f; },
+    // What a Trace has seen: { w, h, value, k } (k: CSS pixels for each of its pixels), from core/traces.js.
+    seen(id, read) { const t = traced.get(id); if (t) { t.read = read; t.version++; } },
+    traces: () => [...traced.keys()],
     has: (key) => key in values,
     // The keys of a slider (tracks.js), or null.
     follow(key, track) { if (!(key in values) && !picks.has(key)) return; if (track) tracks.set(key, track); else tracks.delete(key); },

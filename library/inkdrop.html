@@ -11,18 +11,19 @@
 <meta property="og:title" content="Ink Drop, a filter node">
 <meta property="og:description" content="A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin ring around the new one, as on a…">
 <meta property="og:url" content="https://bbops.live/library/inkdrop.html">
-<meta property="og:image" content="https://bbops.live/library/pics/inkdrop.webp">
+<meta property="og:image" content="https://bbops.live/library/share/inkdrop.jpg">
 <meta property="og:image:width" content="640">
 <meta property="og:image:height" content="360">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
-<link rel="icon" href="data:,">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Ink Drop, a filter node","item":"https://bbops.live/library/inkdrop.html"}]}</script>
 <script src="/studio/count.js" async></script>
 </head>
 <body class="node">
 <header class="bar">
-  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
   <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
   <a class="go" href="/studio/">Open the studio</a>
 </header>
@@ -57,7 +58,7 @@
 <article>
 <p class="kicker">Filter node · <a href="topic-water-and-smoke.html">Water and smoke</a>, <a href="topic-interaction.html">Interaction</a></p>
 <h1>Ink Drop</h1>
-<p class="lead">A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin ring around the new one, as on a marbling bath. It falls at every press of the pointer, by itself every <code>every</code> seconds while nobody presses, or both. Each drop takes the next of its colours. Put it between a Block Begin and a Block End (type color), so what it pushed stays pushed; a Color Regions on <code>memory</code> in the same block keeps the edges sharp.</p>
+<p class="lead">A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin ring around the new one, as on a marbling bath. It falls at every click of the pointer (a press that drags only combs), by itself every <code>every</code> seconds while nobody presses, or both. Each drop takes the next of its colours. Put it between a Block Begin and a Block End (type color), so what it pushed stays pushed; a Color Regions on <code>memory</code> in the same block keeps the edges sharp.</p>
 <figure class="live" data-graph="graphs/inkdrop.json">
   <img src="pics/inkdrop.webp" alt="What Ink Drop makes" width="640" height="360" loading="lazy" onerror="this.remove()">
   <a class="open" href="/studio/?open=inkdrop">Open in the studio</a>
@@ -70,7 +71,7 @@
 </div>
 <h2>Sliders</h2>
 <table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
-<tr id="p-falls"><td><code>falls</code></td><td><code>both</code></td><td><code>on a press</code> <code>by itself</code> <code>both</code></td><td>when a drop falls: where the pointer is pressed, by itself at a place by chance while nobody presses, or both</td></tr>
+<tr id="p-falls"><td><code>falls</code></td><td><code>both</code></td><td><code>on a click</code> <code>by itself</code> <code>both</code></td><td>when a drop falls: where the pointer is clicked (a press that drags combs, and drops nothing), by itself at a place by chance while nobody presses, or both</td></tr>
 <tr id="p-size"><td><code>size</code></td><td>9</td><td>0.5 to 60</td><td>how wide a drop grows: its radius in % of the shorter side of the canvas</td></tr>
 <tr id="p-spread"><td><code>spread</code></td><td>0.3</td><td>0 to 1</td><td>how much the size of one drop differs from the next, by chance</td></tr>
 <tr id="p-grow"><td><code>grow</code></td><td>0.7</td><td>0.05 to 10</td><td>how many seconds a drop takes to grow</td></tr>

@@ -7,7 +7,7 @@ The graph as JSON: https://bbops.live/library/graphs/example-meltdown.json
 
 ## Nodes
 - text: Text. Real text on the canvas: drawn by the browser, so sharp at every size.
-- extrude: Extrude. Gives a flat shape a thickness: it becomes a solid, as a volume.
+- extrude: Extrude. Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - shape3d: Shape 3D. A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.
 - volumegrow: Volume Grow. A solid that changes as time runs: coral or mushrooms grow out of it, it drips, it melts, or it is eaten away.
 - volumecombine: Volume Combine. Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the…

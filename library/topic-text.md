@@ -8,6 +8,12 @@
 - "Ripple from the click": A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first, the wave runs out from there …
 - "Every third line the other way": The Point Attribute gives every third line -1 and the others 1, under the name "dir".
 - "Solid letters in 3D": The Extrude gives the letters a thickness, a Camera looks at them from the side and a lamp lights them.
+- "A bottle from its outline": Two flat shapes joined make the outline of a bottle.
+- "Lines on their time": The Table holds the lines with the second each one starts at.
+- "Words around a blob": The Trace draws a closed line around everything in the picture that is brighter than "level": here a slow Noise, but a person cut out of a film or a …
+- "Lines from behind their edge": Every line comes up from below and is only seen inside its own line, as from behind an edge: "clip" of the Render Type is on "line".
+- "Letters that melt together": The letters come in from apart, one after another.
+- "Words that glitch apart": A Stagger in random order, with "together" on word, gives every word a moment of its own.
 - "Words along a shape that you pull": Every line of the Text goes round a shape of its own.
 - "Foil balloon letters": A word blown up as foil balloons, with folds along the seam.
 - "A splat capture that turns into another": Two Splat In: a wave of the Stagger takes every splat of the first to its row in the second, and the Render Points draws them sorted, back to front.
@@ -17,7 +23,8 @@
 - "A wall of words that sways": The rows slide to and fro, the lower ones further than the upper ones, as rows at different depths.
 
 ## Nodes (inputs -> outputs)
-- text: Text (data, a, b, c, d -> out mono, points points). Real text on the canvas: drawn by the browser, so sharp at every size.
+- text: Text (data, a, b, c, d -> out mono, ink color, points points). Real text on the canvas: drawn by the browser, so sharp at every size.
+- trace: Trace (source -> out curves). The outlines in a picture, as curves: everything brighter than "level" gets a closed line around it, holes too.
 - edgepoints: Points on Edge (source -> out points). Puts points on the edge of a picture: where it crosses "level" (the outline of a Shape, of letters, a contour line of a Noise).
 - pointstyle: Point Style (points, drive -> out points). Reads one number of every point and makes a look of it.
 - pointblend: Point Blend (points, target, mask -> out points). Goes from one set of points to another, point 1 to point 1: their place, and their size, colour and turn.
@@ -32,9 +39,10 @@
 - pointdelay: Point Delay (points, picture, place -> out points). Every point comes out as it was a moment before: the first as it is now, the next "step" milliseconds later, the one after that twice as late, and …
 - phases: Phases (points, time -> out points, p1 value, p2 value, p3 value, p4 value). One time becomes a few movements after each other.
 - pointmeasure: Point Measure (points -> middle vector, low vector, high vector, width value, height value, count value). Where a set of points is, as numbers: the box around them ("low" is its left top corner, "high" the right bottom one, "middle" its middle, all three …
+- cues: Cues (points, time -> row value, since value, progress value, on value). Says which of a set of points is "now", by a time in seconds that each of them carries: the lines of a song, the captions of a film, the steps of a …
 - pointarrange: Point Arrange (points -> out points). Puts the points in another arrangement: in steps from the first to the last, scattered by chance, larger, turned or in a colour.
 - letterswap: Letter Swap (points -> out points). Now and then a letter shows another letter for a moment.
-- extrude: Extrude (distance -> out volume). Gives a flat shape a thickness: it becomes a solid, as a volume.
+- extrude: Extrude (distance -> out volume). Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - letterwalk: Letter Walk (points, target, walls, time -> out points). Lets the letters of a Text walk to the places of another Text, over a grid, in straight lines and without ever touching.
 - hangingletters: Hanging Letters (points, push -> out color, points points). Hangs every letter of a Text on a cord.
 - balloon: Balloon (shape, picture, gust, volume, camera, pos, press -> out color, points points, depth mono). Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into "shape".

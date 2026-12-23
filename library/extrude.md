@@ -1,7 +1,7 @@
 # extrude: Extrude
 Shelf: Volume
 
-Gives a flat shape a thickness: it becomes a solid, as a volume. Wire in the "distance" of a Shape, a Distance or a Mono to SDF. A Text or any other mask works too: its distance is then worked out for you (a Mono to SDF in between). So letters become solid letters. Move, turn and scale the solid in the tab Place, or select it and drag the arrows in the picture; the flat shape stays as it is.
+Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume. Wire in the "distance" of a Shape, a Distance or a Mono to SDF. A Text or any other mask works too: its distance is then worked out for you (a Mono to SDF in between). So letters become solid letters. Move, turn and scale the solid in the tab Place, or select it and drag the arrows in the picture; the flat shape stays as it is.
 
 ## In
 - distance (mono): the flat shape: how far each place is from its edge, in pixels, negative inside. A mask (a Text, a picture) is turned into a distance first
@@ -12,6 +12,7 @@ Gives a flat shape a thickness: it becomes a solid, as a volume. Wire in the "di
 
 ## Sliders (name = start value, range)
 - depth = 20 (0 to 400): how thick, in % of the canvas height
+- as = "straight" (one of straight | around): "straight" gives the flat shape a thickness. "around" turns it around the upright line through the middle of its canvas, as on a lathe: the half of the shape to the right of that line is the profile, so half a bottle becomes a bottle and a dot beside the line a ring. "depth" and "round" do nothing then
 - x = 50 (-100 to 200): where the middle of the canvas of the flat shape goes, in % of the canvas width: 50 leaves it where it is
 - y = 50 (-100 to 200): the same, in % of the canvas height: 50 leaves it where it is
 - z = 0 (-400 to 400): where its middle lies, in % of the canvas height: above 0 is towards you
@@ -33,6 +34,9 @@ Always write these in a new graph, as the studio does (the start values above ar
 
 ## Used in
 - recipe "Solid letters in 3D"
+- recipe "A bottle from its outline"
+- recipe "Sparks that light a word"
+- recipe "One solid, two letters"
 - example "Weathering: iron letters that rust while you look"
 - example "Damage: painted letters with broken edges"
 - example "Deform: a word that is wrung, slowly"
@@ -41,6 +45,3 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Fog: beams of light between letters"
 - example "Motion blur: a camera that sweeps past"
 - example "Lava lamp: a word in goop"
-- example "Word morph: one word becomes another"
-- example "Coral: it grows out of a letter"
-- example "Coral from blocks: the same growth, built open"

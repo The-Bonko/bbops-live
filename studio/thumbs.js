@@ -20,7 +20,7 @@ const STORE = 'bbops-live-thumbs', VERSION = 8;       // a higher number makes e
 const W = 224, H = 160, KEEP = 2, FRAME = 40;         // rendered at this size, kept at a half: sharp on a tile
 export const FRAMES = 12;
 const EVERY = 8, FW = 160, FH = 100;                  // a film: so many frames, 8 steps of 1/60 s apart
-const DEVICE = ['camerain', 'sound', 'filmin', 'handtracker', 'facetracker', 'livedepth', 'pointer', 'pointtracker', 'blobtracker', 'opticalflow', 'trackedlabels'];
+const DEVICE = ['camerain', 'sound', 'filmin', 'handtracker', 'facetracker', 'bodytracker', 'livedepth', 'pointer', 'pointtracker', 'blobtracker', 'opticalflow', 'trackedlabels'];
 const SLOW = ['smoke', 'smoke3d', 'fluid3d', 'pointsbegin', 'blockbegin', 'trail', 'accumulate']; // grows, so its film starts later // would ask for your camera, or shows nothing without you
 const LATE = { letterwalk: 75 };                      // so many frames in, there is something to see
 const w = (from, to, input) => ({ from: [from, 'out'], to: [to, input] });
@@ -33,7 +33,7 @@ const LETTERS = ['rendertype', 'letterwalk', 'letterswap', 'pointarrange', 'text
 const BODY = ['fluidsurface', 'pointstovolume', 'pointfield'];
 // These show nothing by themselves: a file of your own (an SVG, a Lottie, a model, a picture), a place in a Points block,
 // rows of data, links that only Link Lines draws, or sound.
-const ALONE_NOT = ['holdtogether', 'holdshape', 'links', 'table', 'audioin', 'lottiein', 'svgin', 'meshin', 'splatin', 'image'];
+const ALONE_NOT = ['holdtogether', 'holdshape', 'links', 'table', 'audioin', 'lottiein', 'svgin', 'meshin', 'splatin', 'cachein', 'image'];
 // The tiny graph around a node, or null when the node makes nothing to look at by itself.
 // params: what differs from a new node (a choice or a preset).
 export function graphAround(type, d, lib = {}, params = null) {

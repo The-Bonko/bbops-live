@@ -1,11 +1,13 @@
 # Charts and icons
 
 ## Recipes (small graphs to begin from)
+- "Lines on their time": The Table holds the lines with the second each one starts at.
+- "Words around a blob": The Trace draws a closed line around everything in the picture that is brighter than "level": here a slow Noise, but a person cut out of a film or a …
 - "Words along a shape that you pull": Every line of the Text goes round a shape of its own.
 - "The next text at every click": The Counter counts the clicks, and the Text says that row of the Table.
 
 ## Nodes (inputs -> outputs)
-- text: Text (data, a, b, c, d -> out mono, points points). Real text on the canvas: drawn by the browser, so sharp at every size.
+- text: Text (data, a, b, c, d -> out mono, ink color, points points). Real text on the canvas: drawn by the browser, so sharp at every size.
 - svgin: SVG In (nothing -> out curves). An SVG file as curves, with its own fills and lines: a logo, an icon, a drawing.
 - lottiein: Lottie In (time -> out curves). A Lottie animation as curves: what After Effects, Figma and LottieFiles write, as .json or .lottie.
 - curvestyle: Curve Style (curves -> out curves). How curves are painted: a fill, a line along them, or both.

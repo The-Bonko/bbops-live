@@ -41,7 +41,7 @@ function build([d, pics]) {
   for (const x of d.exs.filter((x) => x.pic)) {
     const hero = HERO.includes(x.k), sub = x.l.includes(':') ? x.l.slice(x.l.indexOf(':') + 1).trim() : '';
     add({ k: 'ex:' + x.k, ex: x, demo: true, deg: x.u.length, tier: hero ? 'a' : 'b', fam: 'demo', bw: hero ? 340 : 150, r: hero ? 210 : 100 },
-      `<div class="img"><img alt="" src="${exPic(x.k)}" onerror="this.onerror=null;this.src='${exSmall(x.k)}'"></div><div class="h" style="--c:${GROUP[x.g] || K}"><span class="t">${esc(x.t)}</span><a class="go" href="${openHref('example/' + x.k)}">Open demo ↗</a></div><div class="s">${esc(sub || x.l)}</div>`, (hero ? 'a' : 'b') + ' d');
+      `<div class="img"><img alt="" src="${exSmall(x.k)}" onerror="this.onerror=null;this.src='${exPic(x.k)}'"></div><div class="h" style="--c:${GROUP[x.g] || K}"><span class="t">${esc(x.t)}</span><a class="go" href="${openHref('example/' + x.k)}">Open demo ↗</a></div><div class="s">${esc(sub || x.l)}</div>`, (hero ? 'a' : 'b') + ' d');
     x.u.forEach((u) => byKey[u] && edges.push([byKey['ex:' + x.k], byKey[u]]));
   }
   items.forEach((it) => { it.nb = new Set([it]); });
@@ -106,7 +106,8 @@ function targets() {
     // each pattern keeps where a window belongs in it (pm), and moves() turns that into a place at every moment
     if (p === 0) { let acc = 0; s.forEach((it) => { acc += it.tier === 'a' ? 3 : it.tier === 'b' ? 1 : .45; it.pm = { a: acc * 2.39996, r: Math.sqrt(acc + 1) * 96, f: acc / 160 }; }); }
     if (p === 1) { const by = {}; s.forEach((it) => (by[ord(it)] ??= []).push(it)); const rings = Object.values(by); rings.forEach((grp, k) => grp.forEach((it, i) => { it.pm = { a: i / grp.length * Math.PI * 2 + k * .4, r: 200 + k * 115, k, n: rings.length, f: i / grp.length }; })); }
-    if (p === 2) { let x = 0, y = 0; const maxW = 3600; s.forEach((it) => { const w = it.tier === 'a' ? 380 : it.tier === 'b' ? 170 : 70; if (x + w > maxW) { x = 0; y += 140; } it.pm = { x: x - maxW / 2 + w / 2, y: y - 700 }; x += w; }); }
+    // the wall takes the shape of the screen: as wide as it must be so its rows fill a box of the screen's proportions
+    if (p === 2) { let x = 0, y = 0; const sum = s.reduce((a, it) => a + (it.tier === 'a' ? 380 : it.tier === 'b' ? 170 : 70), 0), maxW = Math.max(900, Math.sqrt(sum * 140 * W / H)); s.forEach((it) => { const w = it.tier === 'a' ? 380 : it.tier === 'b' ? 170 : 70; if (x + w > maxW) { x = 0; y += 140; } it.pm = { x: x - maxW / 2 + w / 2, y: y - 700 }; x += w; }); }
     // they come in one after another, in the order of the pattern
     const now = performance.now(); s.forEach((it, i) => { it.late = now + i * 5; });
     moves(now);
@@ -203,9 +204,9 @@ const inkNow = () => PAINT[Math.floor(performance.now() / 2500) % PAINT.length];
 // ---- rain: balls fall on the windows, and the windows give a little. A ball that has come to rest shrinks away and
 // falls again from the top, so the rain never stops and never piles up ----
 let balls = [], rainCols = [L, K, '#9b8f99', L, OR, LAV];
-const ball = (b = {}) => Object.assign(b, { x: Math.random() * W, y: -10 - Math.random() * 60, vx: (Math.random() - .5) * .6, vy: Math.random() * 2, r: 2.5 + Math.random() * 3.5, rest: 0, gone: 1, c: rainCols[Math.floor(Math.random() * rainCols.length)] });
+const ball = (b = {}) => Object.assign(b, { x: Math.random() * W, y: -10 - Math.random() * 60, vx: (Math.random() - .5) * .6, vy: Math.random() * 2, r: (2.5 + Math.random() * 3.5) * (W < 700 ? .6 : 1), rest: 0, gone: 1, c: rainCols[Math.floor(Math.random() * rainCols.length)] });
 function rain() {
-  const most = W * H > 1.4e6 ? 420 : 260;
+  const most = W * H > 1.4e6 ? 420 : W < 700 ? 110 : 260;   // (a phone gets a lighter rain)
   if (balls.length < most) for (let i = 0; i < 3; i++) balls.push(ball());
   const s = view.s, rects = items.filter((i) => !i.el.classList.contains('dim') && (i.tier !== 'c' || i.el.classList.contains('on'))).map((i) => { const w = i.bw * i.z * s, h = i.el.offsetHeight * i.z * s, cx = i.X * s + view.x, cy = i.Y * s + view.y; return { i, l: cx - w / 2, r: cx + w / 2, t: cy - h / 2 }; });
   for (const b of balls) {
@@ -264,6 +265,9 @@ function draw(t) {
     it.X = X; it.Y = Y;
     it.el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%) scale(${(it.z * sx).toFixed(3)},${(it.z * sy).toFixed(3)})`;
     // a node seen large gets the sharp picture of its page in the library (the small one stays if there is none)
+    // an example starts with its small picture (224 wide, a few KB) and gets the large one only once it is seen larger than
+    // that: the large ones of all examples at once were 3.7 MB, most of the weight of the home on a phone
+    if (!it.hi && it.demo && it.bw * it.z * s * (devicePixelRatio || 1) > 240) { it.hi = true; const im = it.el.querySelector('.img img'); if (im) { const big = new Image(); big.onload = () => { im.src = big.src; }; big.src = exPic(it.ex.k); } }
     if (!it.hi && it.pic && it.bw * it.z * s > 170) { it.hi = true; const im = it.el.querySelector('.v'); if (im) { const big = new Image(); big.onload = () => { im.src = big.src; }; big.src = `${LIBRARY}pics/${encodeURIComponent(it.k)}.webp`; } }
   });
   ghosts.forEach((gh) => { gh.X = gh.x; gh.Y = gh.y; gh.el.style.transform = `translate(${gh.x.toFixed(1)}px,${gh.y.toFixed(1)}px) translate(-50%,-50%) scale(${gh.z.toFixed(3)})`; });
@@ -562,7 +566,7 @@ let downs = new Map(), moved = 0;
 const toWorld = (cx, cy) => { const r = stage.getBoundingClientRect(); return [cx - r.left, cy - r.top, (cx - r.left - view.x) / view.s, (cy - r.top - view.y) / view.s]; };
 stage.addEventListener('pointermove', (e) => {
   const [x, y, wx, wy] = toWorld(e.clientX, e.clientY); ptr.vx = x - ptr.x; ptr.vy = y - ptr.y;
-  if (tools.paint && ptr.on && window.Backdrop && !e.target.closest('.ui')) { const sp = Math.hypot(ptr.vx, ptr.vy); if (sp > .5 && sp < 400) Backdrop.stroke(ptr.x, ptr.y, x, y, clamp(16 + sp * .9, 18, 60), inkNow()); }
+  if (tools.paint && ptr.on && window.Backdrop && !e.target.closest('.ui')) { const sp = Math.hypot(ptr.vx, ptr.vy); if (sp > .5 && sp < 400) Backdrop.stroke(ptr.x, ptr.y, x, y, clamp(16 + sp * .9, 18, 60) * clamp(W / 1000, .4, 1), inkNow()); }   // (a finger on a phone paints a thinner line)
   Object.assign(ptr, { x, y, wx, wy, on: true });
 });
 stage.addEventListener('pointerleave', () => { ptr.on = false; });

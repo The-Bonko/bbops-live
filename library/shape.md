@@ -33,6 +33,7 @@ A circle, box, ring, line, polygon, star, cross or gear on the canvas. "out" is 
 - edge = 1 (0.5 to 200): softness of the edge, in pixels: 1 is as sharp as the screen, also after a Transform that makes it larger
 
 ## Used in
+- recipe "A bottle from its outline"
 - recipe "Something that follows the mouse"
 - recipe "A trail behind the mouse"
 - recipe "Moves to the music"
@@ -44,4 +45,3 @@ A circle, box, ring, line, polygon, star, cross or gear on the canvas. "out" is 
 - recipe "Shapes that answer the mouse"
 - recipe "Gears that turn"
 - recipe "A button that reacts"
-- recipe "Smoke from the mouse"

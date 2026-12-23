@@ -9,7 +9,7 @@
 
 import { NOTHING } from './shade.js';
 import { UNIT } from './box.js';
-import { MATERIAL, ownLook, PLACE, turnedTo } from './volume.js';
+import { MATERIAL, ownLook, PLACE, shapeId, turnedTo } from './volume.js';
 
 // How many cells each way, by the target the graph is made for: Web, Desktop, Render.
 const BY_TARGET = { low: 128, high: 256, ultra: 384 };
@@ -51,6 +51,7 @@ export const meshIn = {
   return vec4f(${g}Vol(b).yzw, 1.0);`; },
     look: ownLook,
     own: (c) => `${turnedTo(c)}  return vec4f(q, 1.0);`,
+    id: shapeId,
     frame: (c) => `${turnedTo(c)}  return vec4f(q, 1.0);`,
   },
 };

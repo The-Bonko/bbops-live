@@ -41,38 +41,40 @@ The way to work:
    not copies of its nodes. What goes on by itself is a speed or a Drive; keys are for a moment that you choose.
 4. Check it, look at it with the mouse playing, and read a wire when the picture is not what you meant.
 5. The one thing a piece is about may be code of your own, when no node makes it as meant: a Kernel (a picture),
-   a Point Code (points) or a Volume Code (a shape). One thing per node; give the node a "title" that says what it makes, and
-   write every number to tune as {name 40}: it becomes a slider with that name. What is around it stays
-   nodes: text, light, the pointer, sound, time. Small things are a node already, so look first:
+   a Point Code (points) or a Volume Code (a shape). One thing per node; give it a "title" that says what it makes, and
+   write every number to tune as {name 40}, a slider with that name; "names": "ink, flow" names the inputs. The rest stays
+   nodes: text, light, the pointer, sound, time. Small things are a node, so look first:
    a colour per point from a list is a Ramp on the points ("on": a number, "interpolation": "constant"); every 2nd line or
    word is a Point Attribute ("from": "every", "per": "line"); the colour of a photo at the home of a point is a Point
    Effector ("readat": "home"); Math, Remap and Ramp work on one number of every point ("on", "to"); Transform moves, turns
    and tilts points in % of the canvas, and a Math on points with "on": "y" moves them in pixels; the edges of the canvas
    are walls with Point Collide "edges"; Point Release holds points until a time or a touch; Piece Points keeps one point
-   per piece or strand.
-6. Before you call it done: how does it come in, what does it do while nobody touches it, and does it fill the picture with
+   per piece or strand; the size of the canvas as a number is a Canvas; a finger that is stretched out is "stretched" of
+   a Hand Tracker on "fingertips" ("bent": "lifts" lifts the brush of a bent finger); a hand that plays by itself while
+   nobody touches the canvas is an Idle Pointer ("points" into a Brush, "pos" into a Shape, "idle" for a hint).
+6. Before you call it done: how does it come in, what does it do while nobody touches it (an Idle Pointer), and does it fill the picture with
    large next to small? A piece that only answers the mouse looks dead until then.
 7. Fold the work in one node, with the 3 to 6 sliders that matter on the outside.
 
 ## Topics
-- Text: 21 nodes, 14 recipes, 19 examples
-- Layout: 14 nodes, 0 recipes, 4 examples
-- Noise: 7 nodes, 16 recipes, 7 examples
-- Patterns: 17 nodes, 14 recipes, 8 examples
-- Motion: 35 nodes, 19 recipes, 25 examples
-- Particles: 36 nodes, 18 recipes, 22 examples
-- Water and smoke: 17 nodes, 4 recipes, 8 examples
-- Dynamics: 22 nodes, 5 recipes, 15 examples
+- Text: 23 nodes, 20 recipes, 19 examples
+- Layout: 16 nodes, 0 recipes, 4 examples
+- Noise: 7 nodes, 21 recipes, 8 examples
+- Patterns: 18 nodes, 18 recipes, 9 examples
+- Motion: 35 nodes, 25 recipes, 27 examples
+- Particles: 39 nodes, 22 recipes, 25 examples
+- Water and smoke: 18 nodes, 4 recipes, 9 examples
+- Dynamics: 24 nodes, 8 recipes, 15 examples
 - Cloth: 9 nodes, 0 recipes, 0 examples
 - Hair and lines: 12 nodes, 0 recipes, 1 examples
-- 3D: 50 nodes, 9 recipes, 44 examples
-- Light: 17 nodes, 8 recipes, 12 examples
-- Film and camera: 18 nodes, 6 recipes, 10 examples
-- Charts and icons: 17 nodes, 2 recipes, 4 examples
-- Stylize: 15 nodes, 9 recipes, 6 examples
+- 3D: 51 nodes, 16 recipes, 46 examples
+- Light: 18 nodes, 12 recipes, 12 examples
+- Film and camera: 21 nodes, 11 recipes, 10 examples
+- Charts and icons: 17 nodes, 4 recipes, 4 examples
+- Stylize: 18 nodes, 12 recipes, 6 examples
 - Recipes: 24 nodes, 0 recipes, 0 examples
-- Interaction: 39 nodes, 21 recipes, 29 examples
-- Everything: 263 nodes by shelf
+- Interaction: 43 nodes, 23 recipes, 29 examples
+- Everything: 279 nodes by shelf
 
 ## Pages
 - [The library](https://bbops.live/library/index.md): every node by shelf

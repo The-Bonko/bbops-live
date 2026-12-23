@@ -15,12 +15,12 @@ Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seam
 
 ## Sliders (name = start value, range)
 - floor = 80 (-100 to 200): how low the floor lies, in % of the canvas height
-- strength = 2.3 (0 to 10): how bright the lamp is
+- strength = 1.9 (0 to 10): how bright the lamp is
 - softness = 0.3 (0 to 1): how soft the shadows are
 - fill = 0.4 (0 to 3): how much soft light comes from all around: more is flatter and brighter, less is darker in the shadows
 - occlusion = 1 (0 to 4): how dark the seams are where shapes meet, and every fold
 - ground = [0.9255,0.8863,0.9216] (a list of 3): the colour of the floor
-- studio = "soft box" (one of soft box | two strips | ring light | sky and horizon): what a glossy shape mirrors: one large soft box, two strips, a ring of light, or a sky
+- studio = "white room" (one of white room | soft box | two strips | ring light | sky and horizon): the room around the shapes: what a glossy shape mirrors, and where the soft light from all around comes from. A white room with a soft box overhead, one soft box in a dark room, two strips, a ring of light, or a sky
 - mirror = 1 (0 to 5): how bright that studio is in what mirrors it
 - bounce = 0.6 (0 to 3): how much light the shapes and the floor throw on each other
 - detail = "full" (one of full | fine): how fine the picture is worked out: "fine" is twice as fine each way again, for the cleanest edges, and costs about four times as much. (The studio already works a project out twice as fine)
@@ -34,6 +34,10 @@ Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seam
 - Product: {"studio":"two strips","mirror":2,"strength":1.8,"fill":0.5}
 
 ## Used in
+- recipe "A bottle from its outline"
+- recipe "Dents on one side only"
+- recipe "A stone that is broken at one end"
+- recipe "A morph that wipes through"
 - example "Lava lamp: a word in goop"
 - example "Melting grid: one ball, repeated"
 - example "Word morph: one word becomes another"
@@ -42,6 +46,3 @@ Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seam
 - example "Coral from blocks: the same growth, built open"
 - example "Trail: a ball that draws a knot in the air"
 - example "Drift: a letter that is carried off on a flow"
-- example "Reaction: two substances that grow shells inside shells"
-- example "Sponge: the same reaction from many specks"
-- example "Meltdown: a word runs out into a puddle"

@@ -29,6 +29,7 @@ Cracks that grow, and the pieces between them. "craquelure" is old paint or drie
 - reach = 120 (1 to 400): how far from that place they have come at the end, in % of the canvas height
 
 ## Used in
+- recipe "Dry mud"
 - recipe "Cracks"
 - recipe "Cracks that grow where you click"
 - recipe "Glass that breaks and falls"

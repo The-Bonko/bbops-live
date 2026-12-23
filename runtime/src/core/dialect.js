@@ -361,7 +361,9 @@ export function mistake(code, line, message) {
 //              A cells pass may say keep: true (write the other half of a
 //              twin grid but do not swap yet) and flips: [grids] (swap these
 //              after this pass): so several passes can read one state and
-//              write the next one together.
+//              write the next one together. With also: [grids] it writes
+//              those as well, at most three more: fn sets more1, more2,
+//              more3 (vec4f) for them beside what it returns for `to`.
 //   scatter    point(i) -> Point                   every point adds to the cells around it, in a grid of a
 //              fn(q: Point, k: u32) -> Splat       size of its own: addition k (of `per`) of point q puts
 //                                                  s.col into the cell s.pos.xy, when s.pos.z is 1. The run
@@ -378,7 +380,7 @@ export function compile(feature, opt) {
   for (const [name, p] of Object.entries(feature.passes)) {
     const reads = p.reads || [];
     passes[name] = { ...p, reads, code: resolve(p.code, lay.names) };
-    if (p.kind === 'cells' && reads.includes(p.to)) twin.add(p.to);
+    if (p.kind === 'cells') for (const g of [p.to, ...(p.also || [])]) if (reads.includes(g)) twin.add(g);
     if (p.kind === 'splat' && p.to === 'image') hasSum = true;
   }
   const grids = {};
@@ -387,7 +389,7 @@ export function compile(feature, opt) {
     // scale 2: a grid at half the resolution (one cell of it covers 2 × 2 cells of the page)
     // full: as large as the image, one cell for a pixel; with twice two cells along each side of a pixel (see finer)
     // size [w, h]: a grid of a fixed size, whatever the canvas (the rows of a pool of points)
-    grids[name] = { prec: spec.prec, twin: twin.has(name), init: spec.init ? spec.init(opt) : null, scale: spec.scale || 1, size: spec.size || null, ...(spec.full ? { full: true } : null), ...(spec.twice ? { twice: true } : null), ...(spec.points ? { points: true } : null) };
+    grids[name] = { prec: spec.prec, twin: twin.has(name), init: spec.init ? spec.init(opt) : null, scale: spec.scale || 1, size: spec.size || null, ...(spec.full ? { full: true } : null), ...(spec.twice ? { twice: true } : null), ...(spec.half ? { half: true } : null), ...(spec.points ? { points: true } : null) };
   }
   return {
     N: feature.particles ? Math.round(opt.particles) : 0,

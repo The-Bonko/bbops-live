@@ -16,7 +16,9 @@ Your own lines of WGSL for every point, like a wrangle. Change q, the point: q.p
 - code = "q.pos.y = q.pos.y + sin(row * 6.2831853 + t) * 60.0 * k1 / U.cell;" (text): the lines of WGSL that run for every point; q goes on to the next node by itself
 - k1 = 0.5 (-10 to 10): a number for your code
 - k2 = 0.5 (-10 to 10): a second number
+- names = "" (text): names for the two pictures, with commas: "ink, flow" names a ink and b flow. In the code ink is then what a is, and ink_at(place) what A(place) is; the name stands on the port
 
 ## Used in
 - example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
-- example "Hand Tracker: paint in the air with your fingers, or with the mouse"
+- example "Veins: points that follow their own trail into veins"
+- example "Attractor: forty thousand points on one tangled orbit"

@@ -26,8 +26,10 @@ It is one of a pair: its Block Begin says which End it belongs to, with "block":
 - precision = "full" (one of full | half): how exactly it remembers: "full" is 32 bits per number (distances, counts, anything that adds up), "half" is 16 bits: half the memory and faster on a phone, fine for pictures between 0 and 1, as Trail uses
 
 ## Used in
+- recipe "Datamosh"
 - example "Feedback in a block: a square that repeats itself into a tunnel"
 - example "Marbling: drops of ink that push each other into rings, combed by hand"
+- example "Life: cells that are born and die by their neighbours"
 - example "Coral from blocks: the same growth, built open"
 - example "Drift: a letter that is carried off on a flow"
 - example "Reaction: two substances that grow shells inside shells"

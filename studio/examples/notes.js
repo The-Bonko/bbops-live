@@ -289,10 +289,26 @@ export const NOTES = {
     { at: 'cam', text: 'Allow the camera and paint in the air with your fingertips. Without a camera, paint with the mouse.' },
     { at: 'lp', text: 'Wet is how long the paint runs, dry how soon it sets, fade how long a stroke stays.' },
     { at: 'area', text: 'The round button changes the palette: click it, or move it with x and y.' },
+    { at: 'ip', text: 'While nobody is there, this hand paints by itself: after is how many seconds it waits.' },
   ],
   ballpit: [
     { at: 't', text: 'Type your own word: the balls fill its letters.' },
     { at: 's', text: 'Count is the number of balls; distance on Point Relax is how big each one is.' },
+  ],
+  life: [
+    { at: 'k', text: 'Hold the mouse down on the picture to bring cells to life. Cell is how large they are.' },
+    { at: 'n', text: 'The first generation: another seed gives another history.' },
+  ],
+  veins: [
+    { at: 'c', text: 'Look is how far a point looks ahead, turn how sharply it steers, wander how restless it is.' },
+    { at: 't', text: 'Fade is how long a trail stays: longer keeps more veins.' },
+  ],
+  attractor: [
+    { at: 'c', text: 'Damp changes how tangled the orbit is. The code names another formula to try.' },
+  ],
+  neighbours: [
+    { at: 't', text: 'Type your own word: every letter gets a piece of the canvas.' },
+    { at: 'v', text: 'Reach makes the cells round, as bubbles; gap on the Cell Transform is the line between them.' },
   ],
   circlepack: [
     { at: 't', text: 'Type your own word: it is packed with circles.' },
@@ -403,6 +419,10 @@ export const NOTES = {
   slime: [
     { at: 'n2', text: 'Cohesion is how much the slime holds together; viscosity how thick it is.' },
     { at: 'g1', text: 'Set material to chrome or glass for another slime.' },
+  ],
+  galaxies: [
+    { at: 'ci', text: 'Set end to loop or hold, or speed to 0.3: the file is played another way, and it still scrubs.' },
+    { at: 'rp', text: 'Set shape to glow: every star gets a halo.' },
   ],
   splatmorph: [
     { at: 'st', text: 'Set order to random or from a place: the capture turns into the word another way.' },

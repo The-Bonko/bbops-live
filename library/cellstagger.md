@@ -35,6 +35,7 @@ Gives every cell of a pattern its own moment: one after another they go from 0 t
 - Mosaic: {"gives":"the picture"}
 
 ## Used in
+- recipe "Rings of tiles"
 - recipe "Tiles that turn over"
 - recipe "Blocks in the light"
 - recipe "A floor that falls where you click"

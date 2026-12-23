@@ -4,7 +4,7 @@
 export const NAMES = { handpaint: 'Paint in the air' };
 export const CAMERA_DEMOS = ['facelines', 'handpaint', 'airmouse'];
 // These are compositions made for a wide screen, which a phone held upright would cut off: they play in a 16:9 frame.
-export const WIDE = new Set(['rings', 'waterletters', 'kinetic', 'louder', 'countdown', 'engraved', 'menubar', 'charts', 'tilewall', 'ballpit', 'lavalamp', 'maze', 'shatter']);
+export const WIDE = new Set(['rings', 'waterletters', 'kinetic', 'louder', 'countdown', 'engraved', 'menubar', 'charts', 'tilewall', 'ballpit', 'lavalamp', 'maze', 'shatter', 'letters', 'circlepack', 'logo', 'foilcard', 'hologram', 'wordmorph']);
 // Some of those have a version of their own for a screen that is held upright: the same graph with a few numbers changed
 // (the canvas stays 1080 high and is then about 500 wide). They fill the screen, and make a clip that fills it too.
 const set = (graph, id, params) => Object.assign((graph.nodes[id].params ||= {}), params);
@@ -19,4 +19,6 @@ export const UPRIGHT = {
   countdown() {}, // (its text already fits the width)
   lavalamp(g) { set(g, 't1', { size: 13 }); },
 };
-export const TOUCH_DEMOS = ['hair', 'rings', 'goop', 'waterletters', 'livingpaint', 'gold', 'kinetic', 'louder', 'countdown', 'flowlines', 'engraved', 'menubar', 'charts', 'tilewall', 'ballpit', 'lavalamp', 'maze', 'shatter'];
+export const TOUCH_DEMOS = ['hair', 'rings', 'goop', 'waterletters', 'livingpaint', 'gold', 'kinetic', 'louder', 'countdown', 'flowlines', 'engraved', 'menubar', 'charts', 'tilewall', 'ballpit', 'lavalamp', 'maze', 'shatter',
+  // (more, of all kinds: letters that fall apart, a word packed with circles, the logo, foil, a hologram, a word that morphs, shards, lines and routes)
+  'letters', 'circlepack', 'logo', 'foilcard', 'hologram', 'wordmorph', 'shards', 'trails', 'routes'];

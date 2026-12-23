@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Sort, a filter node · bbops live library</title>
+<meta name="description" content="Puts the pixels along a line in order of brightness, in every stretch that lies between &quot;from&quot; and &quot;to&quot;: the bright parts of a picture melt into streaks…">
+<link rel="canonical" href="https://bbops.live/library/pixelsort.html">
+<link rel="alternate" type="text/markdown" href="pixelsort.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Pixel Sort, a filter node">
+<meta property="og:description" content="Puts the pixels along a line in order of brightness, in every stretch that lies between &quot;from&quot; and &quot;to&quot;: the bright parts of a picture melt into streaks…">
+<meta property="og:url" content="https://bbops.live/library/pixelsort.html">
+<meta property="og:image" content="https://bbops.live/library/share/pixelsort.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Pixel Sort, a filter node","item":"https://bbops.live/library/pixelsort.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Filter node · <a href="topic-stylize.html">Stylize</a></p>
+<h1>Pixel Sort</h1>
+<p class="lead">Puts the pixels along a line in order of brightness, in every stretch that lies between <code>from</code> and <code>to</code>: the bright parts of a picture melt into streaks while the rest stays. Turn <code>angle</code> to choose the direction. A <code>mask</code> keeps it to a part of the picture. With a <code>direction</code> wired (an Edge Flow of the same picture, a Slope, a flow) every patch of the picture sorts its own way: streaks that follow the picture.</p>
+<figure class="live" data-graph="graphs/pixelsort.json">
+  <img src="pics/pixelsort.webp" alt="Pixel sort along the picture: a recipe with Pixel Sort" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FPixel%20sort%20along%20the%20picture">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-pixel-sort-along-the-picture.html">Pixel sort along the picture</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture to sort</span></li><li><i class="w w-vector" title="vector wire"></i><b>direction</b> <small>vector</small><span>which way the lines run, per place: an Edge Flow, a Slope, an Optical Flow. Only its direction counts, and <code>angle</code> turns it further. Nothing wired: <code>angle</code> everywhere</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-angle"><td><code>angle</code></td><td>90</td><td>-180 to 180</td><td>the direction of the lines, in degrees: 0 is to the right, 90 down</td></tr>
+<tr id="p-length"><td><code>length</code></td><td>300</td><td>8 to 2000</td><td>the longest stretch that is sorted as one, in pixels</td></tr>
+<tr id="p-from"><td><code>from</code></td><td>0.25</td><td>0 to 1</td><td>pixels darker than this stay where they are</td></tr>
+<tr id="p-to"><td><code>to</code></td><td>1</td><td>0 to 1</td><td>pixels brighter than this stay where they are</td></tr>
+<tr id="p-order"><td><code>order</code></td><td><code>light last</code></td><td><code>light last</code> <code>dark last</code></td><td>which end of a stretch gets the light pixels</td></tr>
+<tr id="p-directions"><td><code>directions</code></td><td>12</td><td>2 to 64</td><td>for <code>direction</code>: how many directions there are, all around. Places with the same one sort together as a patch: fewer gives larger patches with harder seams, more follows the picture closer and frays</td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-samples"><td><code>samples</code></td><td><code>128</code></td><td><code>64</code> <code>128</code> <code>256</code></td><td>how many places along a stretch are looked at; more is finer and costs more</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="falling">Falling</h3><p>bright parts run down</p><p class="small"> · also found as Falling</p>
+<h3 id="sideways">Sideways</h3><p>long rows to the right</p><p class="small"><code>angle</code> 0 · <code>length</code> 600 · <code>from</code> 0.3 · also found as Sideways</p>
+<h3 id="short">Short</h3><p>small broken pieces</p><p class="small"><code>length</code> 60 · <code>from</code> 0.2 · <code>to</code> 0.85 · also found as Short</p>
+<h3 id="shadows">Shadows</h3><p>the dark parts, upward</p><p class="small"><code>angle</code> -90 · <code>from</code> 0 · <code>to</code> 0.45 · <code>order</code> <code>dark last</code> · also found as Shadows</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Pixel sort along the picture"><a href="recipe-pixel-sort-along-the-picture.html" title="Pixel sort along the picture"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/recipe-pixel-sort-along-the-picture.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Pixel sort along the picture</b><small>An Edge Flow says which way the lines of the photo run, and the Pixel Sort takes that as…</small></a></li></ul>
+<h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="dither.html">Dither</a> <a href="blur.html">Blur</a> <a href="sharpedge.html">Sharp Edge</a> <a href="ascii.html">ASCII</a> <a href="halftone.html">Halftone</a> <a href="filmfinish.html">Film Finish</a> <a href="pixelstretch.html">Pixel Stretch</a> <a href="wetglass.html">Wet Glass</a> <a href="holo.html">Holo</a> <a href="timefield.html">Time Field</a> <a href="contourlines.html">Contour Lines</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pixelsort.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bbops live: both homes on this device</title>
+<link rel="icon" href="data:,">
+<style>
+  html { background: #08090b; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
+  body { margin: 0; padding: 16px; max-width: 560px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { color: #aab; margin: 6px 0; }
+  button { font: inherit; font-weight: 600; padding: 16px 20px; border: 0; border-radius: 12px; background: #c8f03c; color: #08090b; width: 100%; margin: 12px 0; }
+  button:disabled { opacity: .5; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; margin: 8px 0; }
+  th, td { text-align: right; padding: 6px 4px; border-bottom: 1px solid #23262d; }
+  th:first-child, td:first-child { text-align: left; color: #aab; font-weight: 400; }
+  th { color: #c8f03c; }
+  #status { color: #c8f03c; min-height: 1.4em; }
+  #device { font-size: 12px; color: #778; word-break: break-word; }
+  iframe { position: fixed; left: 0; top: 0; border: 0; opacity: 0.02; pointer-events: none; }
+</style>
+</head>
+<body>
+<h1>Both homes on this device</h1>
+<p>Opens the home in code (/home/) and the home as a graph (/home/graph/), each twice: a first visit and a second one.
+It takes about a minute. Keep the screen on and do not touch it until it says "Done", then take a screenshot.</p>
+<button id="go">Start the measurement</button>
+<div id="status"></div>
+<div id="table"></div>
+<div id="device"></div>
+<script type="module">
+  // Each home is opened in a frame as large as the screen, as somebody would see it. Measured from the moment the frame
+  // gets its address: the first picture (the graph home: the first frame of its runtime; the code home: its cards are on
+  // the page, as it draws them itself), all cards there, then 8 seconds of frames without a touch: frames a second, the
+  // slowest frame and how many frames took longer than 50 ms (hitches), and the JavaScript memory after that (a rough
+  // number: what the browser says for this page as a whole). The second visit has the files and shaders in the caches.
+  const HOMES = [
+    { key: 'code', name: 'Code home', url: '../../home/', first: (w) => w.document.querySelectorAll('.w').length > 200, cards: (w) => w.document.querySelectorAll('.w').length > 200 },
+    { key: 'graph', name: 'Graph home', url: '../../home/graph/', first: (w) => (w.bbopsHome?.st?.frame || 0) > 0, cards: (w) => w.document.querySelectorAll('.bbops-live-type .bbops-live-card').length > 200 },
+  ];
+  const ORDER = [['graph', 1], ['code', 1], ['graph', 2], ['code', 2]];
+  const SECONDS = 8;
+  const go = document.getElementById('go'), status = document.getElementById('status'), table = document.getElementById('table');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const results = {};
+  const fmt = (v, unit, d = 0) => (v == null || !Number.isFinite(v) ? '–' : v.toFixed(d) + unit);
+  const ROWS = [
+    ['First picture', (r) => fmt(r.first / 1000, ' s', 2)],
+    ['All cards there', (r) => fmt(r.cards / 1000, ' s', 2)],
+    ['Frames a second', (r) => fmt(r.fps, '', 0)],
+    ['Slowest frame', (r) => fmt(r.slowest, ' ms', 0)],
+    ['Hitches (> 50 ms)', (r) => (r.hitches == null ? '–' : String(r.hitches))],
+    ['JS memory', (r) => fmt(r.heap, ' MB', 0)],
+    ['Backend', (r) => r.backend || '–'],
+  ];
+  function draw() {
+    const cols = ORDER.map(([k, v]) => ({ k, v, r: results[k + v] }));
+    table.innerHTML = `<table><tr><th></th>${cols.map((c) => `<th>${c.k === 'code' ? 'Code' : 'Graph'}<br>${c.v === 1 ? '1st' : '2nd'}</th>`).join('')}</tr>` +
+      ROWS.map(([label, f]) => `<tr><td>${label}</td>${cols.map((c) => `<td>${c.r ? (c.r.error ? (label === 'First picture' ? 'failed' : '') : f(c.r)) : ''}</td>`).join('')}</tr>`).join('') + '</table>' +
+      cols.filter((c) => c.r?.error).map((c) => `<p>${c.k} ${c.v}: ${c.r.error}</p>`).join('');
+  }
+  async function measure(home) {
+    const frame = document.createElement('iframe');
+    frame.style.width = innerWidth + 'px'; frame.style.height = innerHeight + 'px';
+    const t0 = performance.now();
+    frame.src = home.url + '?x=' + Date.now(); // (a new address each time: the page itself comes again, its files from the cache)
+    document.body.append(frame);
+    const r = {};
+    try {
+      const until = async (test, what) => {
+        while (true) {
+          let w = null; try { w = frame.contentWindow; if (w && test(w)) return performance.now() - t0; } catch {}
+          if (performance.now() - t0 > 120000) throw new Error('no ' + what + ' after 2 minutes');
+          await sleep(16);
+        }
+      };
+      r.first = await until(home.first, 'picture');
+      r.cards = await until(home.cards, 'cards');
+      const w = frame.contentWindow;
+      status.textContent = `${home.name}: running for ${SECONDS} s ...`;
+      const times = await new Promise((done) => {
+        const ts = []; const end = performance.now() + SECONDS * 1000;
+        const tick = (t) => { ts.push(t); if (t < end) w.requestAnimationFrame(tick); else done(ts); };
+        w.requestAnimationFrame(tick);
+      });
+      const gaps = times.slice(1).map((t, i) => t - times[i]);
+      r.fps = gaps.length / ((times[times.length - 1] - times[0]) / 1000);
+      r.slowest = Math.max(...gaps);
+      r.hitches = gaps.filter((g) => g > 50).length;
+      const m = w.performance.memory || performance.memory;
+      r.heap = m ? m.usedJSHeapSize / 1048576 : null;
+      r.backend = home.key === 'graph' ? w.bbopsHome?.st?.backend : 'canvas';
+    } catch (e) { r.error = e.message; }
+    frame.remove();
+    return r;
+  }
+  go.onclick = async () => {
+    go.disabled = true; for (const k of Object.keys(results)) delete results[k]; draw();
+    let keepAwake = null; try { keepAwake = await navigator.wakeLock?.request('screen'); } catch {}
+    const gl = document.createElement('canvas').getContext('webgl2'), dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    document.getElementById('device').textContent = `${dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown GPU'} · ${innerWidth} × ${innerHeight} at ${devicePixelRatio}x · WebGPU ${navigator.gpu ? 'yes' : 'no'} · ${navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 110)}`;
+    for (const [k, v] of ORDER) {
+      const home = HOMES.find((h) => h.key === k);
+      status.textContent = `${home.name}, ${v === 1 ? 'first' : 'second'} visit: loading ...`;
+      results[k + v] = await measure(home); draw();
+      await sleep(1500); // (a moment between: the frame that went away is cleared)
+    }
+    status.textContent = 'Done. Take a screenshot of this page.';
+    go.disabled = false; go.textContent = 'Measure again';
+    try { await keepAwake?.release(); } catch {}
+  };
+</script>
+</body>
+</html>

@@ -7,6 +7,9 @@
 // read from the same lists, the other way round. A name the library does not
 // know (an older runtime) is simply skipped, so a new node only needs a line
 // here when it deserves a place.
+//
+// Before these lists comes what the examples and recipes do (learn(), at the end): counted, not guessed, and shown
+// with the share of the graphs it is in. The lists here fill up what the counting does not know.
 
 const AFTER = {
   shape: ['math', 'blur', 'distance', 'lightspread', 'rampgen', 'transform', 'sdfblend'],
@@ -14,7 +17,7 @@ const AFTER = {
   image: ['hsv', 'contrast', 'livedepth', 'blur', 'blend', 'edge', 'transform'],
   filmin: ['pointtracker', 'blobtracker', 'opticalflow', 'hsv', 'contrast', 'livedepth', 'edge', 'edgepoints', 'trail', 'blend'], camerain: ['handtracker', 'facetracker', 'blobtracker', 'opticalflow', 'pointtracker', 'hsv', 'contrast', 'livedepth', 'edge', 'edgepoints', 'trail', 'blend'],
   pointtracker: ['renderpoints', 'cornerpin', 'transform', 'shape', 'curveduplicate', 'rendertype'], blobtracker: ['trackedlabels', 'text', 'curveduplicate', 'renderpoints', 'pointfield'], opticalflow: ['trail', 'smoke', 'pointflow', 'timefilter', 'vectorblur', 'blend'], cameramotion: ['vectorblur', 'smoke', 'pointflow'], vectorblur: ['output', 'glow', 'blend'],
-  handtracker: ['renderlines', 'renderpoints', 'shape', 'toggle', 'pointsbegin'], facetracker: ['renderlines', 'renderpoints', 'shape', 'follow', 'pointsbegin'],
+  handtracker: ['renderlines', 'renderpoints', 'shape', 'toggle', 'pointsbegin'], facetracker: ['renderlines', 'renderpoints', 'shape', 'follow', 'pointsbegin'], bodytracker: ['renderlines', 'mix', 'smoke', 'trace', 'renderpoints'],
   map: ['surface', 'shade', 'rampgen', 'contrast', 'remap'], panorama: ['shade', 'blend', 'blur'], screento3d: ['lightsrc', 'shape3d', 'pointforce', 'pointtarget', 'map'], studiolight: ['shade', 'panorama', 'fluidsurface', 'transform'], livedepth: ['depthtonormal', 'depthtopoints', 'depthoffield', 'rampgen', 'math'], depthtonormal: ['shade', 'surface'], heighttonormal: ['shade', 'surface', 'lightcast'], depthtopoints: ['renderpoints', 'effector', 'pointsbegin', 'pointstyle'], depthoffield: ['output', 'glow', 'hsv'],
   ascii: ['blend', 'blur', 'levels', 'glow'], wetglass: ['glow', 'levels', 'blend'], holo: ['glow', 'blend', 'output'], timevolume: ['volumesurface', 'volumerender', 'volumeslice'], halftone: ['blend', 'levels', 'blur', 'transform'], dither: ['blend', 'quantize', 'blur', 'transform'],
   timefield: ['blend', 'blur', 'levels', 'glow'],
@@ -23,17 +26,21 @@ const AFTER = {
   surfacefilter: ['volumesurface', 'surfaceflow', 'cache'], surfaceflow: ['volumesurface', 'surfacefilter', 'cache'], surfacewalk: ['pointsend', 'pointstyle', 'pointstovolume'],
   noise: ['rampgen', 'slope', 'contrast', 'math', 'warp', 'edgepoints', 'map', 'heighttonormal'],
   cellular: ['rampgen', 'contrast', 'math', 'edge'],
+  pointcells: ['celltransform', 'cellstagger', 'rampgen', 'rendercells'],
   checkerboard: ['transform', 'warp', 'blend', 'rampgen'], stripes: ['rampgen', 'celltransform', 'transform', 'warp', 'blend'], tiles: ['celltransform', 'cellstagger', 'cellpoints', 'transform', 'warp', 'blend', 'rampgen', 'map'], cellstagger: ['celltransform', 'rampgen', 'math'], celltransform: ['output', 'shade', 'blend', 'glow'],
   rampgen: ['blend', 'light', 'math', 'hsv'],
   colour: ['math', 'hsv', 'blend', 'lightcast'],
   time: ['noise', 'math', 'remap'], lfo: ['follow', 'remap', 'math'], wander: ['shape', 'math'], modulate: ['math', 'remap', 'follow'], keys: ['math', 'remap', 'follow'], accumulate: ['math', 'remap', 'envelope'],
   distance: ['wave', 'route', 'falloff', 'rampgen', 'sdfadjust'], monosdf: ['sdfadjust', 'falloff', 'sdfblend', 'rampgen'],
   sdfadjust: ['falloff', 'sdfblend', 'rampgen', 'math'], sdfblend: ['sdfadjust', 'falloff', 'rampgen'],
+  trace: ['textoncurve', 'curvestyle', 'curvetrim', 'curveresample', 'rasterize'],
+  cues: ['text', 'stagger', 'pointstyle', 'scenes'],
+  edgeflow: ['vectorblur', 'pointflow', 'warp', 'trail'],
   wave: ['math', 'rampgen'], slope: ['trail', 'warp', 'pointflow', 'pointforce'],
   blur: ['math', 'contrast', 'lightcast', 'blend', 'rampgen'], edge: ['blur', 'glow', 'edgepoints', 'math'],
   blend: ['output', 'glow', 'lightspread', 'hsv'], mix: ['output', 'glow', 'hsv'],
   light: ['output', 'blend', 'glow'], lightspread: ['output', 'blend', 'glow'], glow: ['output', 'blend', 'hsv'], lightcast: ['output', 'glow', 'hsv'],
-  lightsrc: ['lightcast', 'shade', 'lightsrc'],
+  lightsrc: ['lightcast', 'shade', 'lightsrc'], lightgather: ['shade', 'volumerender', 'fog'],
   blockbegin: ['transform', 'blur', 'warp', 'math'], blockend: ['output', 'rampgen', 'light'], trail: ['math', 'rampgen', 'blend'], smoke: ['math', 'rampgen', 'lightspread', 'glow'],
   button: ['follow', 'toggle', 'counter', 'envelope'], toggle: ['follow'], follow: ['math', 'remap'],
   counter: ['eventout', 'follow', 'scenes'], pagein: ['scenes', 'follow', 'math'], midiin: ['math', 'follow', 'remap'], mididevice: ['math', 'follow', 'remap'], scenes: ['output', 'blend', 'glow'], pointer: ['shape', 'math', 'lightsrc', 'screento3d'], sound: ['follow', 'math', 'remap'], audiohub: ['math', 'remap', 'shape'],
@@ -46,7 +53,7 @@ const AFTER = {
   effector: ['renderpoints', 'pointstyle'], pointstyle: ['renderpoints', 'rendertype'], stagger: ['pointarrange', 'pointstyle', 'pointblend', 'keys', 'lfo', 'envelope', 'effector'], rendertype: ['output', 'glow', 'blend', 'blur', 'trail'],
   pointnoise: ['renderpoints', 'pointstyle', 'effector'],
   pointsmooth: ['renderpoints', 'effector'], pointnormal: ['effector', 'pointnoise'], pointattribute: ['pointstyle', 'renderpoints'], pointvalue: ['shape', 'switch', 'keys', 'math'], brush: ['wetpaint', 'blend', 'output'], wetpaint: ['lightcast', 'output', 'transform'], growth: ['blend', 'lightcast', 'rampgen'], livingpaint: ['output', 'blend'], shapecloner: ['output', 'glow', 'blend', 'trail'],
-  pointsbegin: ['pointforce', 'pointtarget', 'pointflow', 'pointcollide'], pointforce: ['pointcollide', 'pointrelax', 'holdtogether', 'pointgrab', 'pointtarget', 'pointrelease', 'pointkill', 'pointflow', 'pointsend'], pointflow: ['pointforce', 'pointcollide', 'pointkill', 'pointsend'], pointcollide: ['pointkill', 'pointsend'],
+  pointsbegin: ['pointforce', 'pointtarget', 'pointflow', 'pointcollide'], pointneighbours: ['pointsend', 'pointforce', 'pointcollide'], pointforce: ['pointcollide', 'pointrelax', 'pointneighbours', 'holdtogether', 'pointgrab', 'pointtarget', 'pointrelease', 'pointkill', 'pointflow', 'pointsend'], pointflow: ['pointforce', 'pointcollide', 'pointkill', 'pointsend'], pointcollide: ['pointkill', 'pointsend'],
   pointarrange: ['rendertype', 'renderpoints', 'pointstyle'],
   letterwalk: ['letterswap', 'rendertype', 'pointstyle'], letterswap: ['rendertype'],
   gridroute: ['followcurve', 'rasterize', 'curvetrim', 'curvestyle'],
@@ -88,9 +95,55 @@ const KIND = {
 const uniq = (list) => [...new Set(list)];
 
 // The types that usually follow a node of this type whose output carries this kind.
-export const after = (type, kind) => uniq([...(AFTER[type] || []), ...(KIND[kind] || [])]);
-// The types that usually feed a node of this type.
-export function before(type) {
+// What the examples and recipes do (usedAfter, below) comes first, then the lists above.
+export const after = (type, kind, port = null) => uniq([...usedAfter(type, port).map((u) => u.type), ...(AFTER[type] || []), ...(KIND[kind] || [])]);
+// The types that usually feed a node of this type (port: the input the wire goes into).
+export function before(type, port = null) {
   const at = (k) => AFTER[k].indexOf(type);
-  return Object.keys(AFTER).filter((k) => at(k) >= 0 && k !== type).sort((a, b) => at(a) - at(b));
+  return uniq([...usedBefore(type, port).map((u) => u.type), ...Object.keys(AFTER).filter((k) => at(k) >= 0 && k !== type).sort((a, b) => at(a) - at(b))]);
 }
+
+// What the examples and recipes do, counted (learn()). For every node type, and for every output of it, the types its
+// wires go into, as the number of graphs in which that happens; the same the other way round for every input. A pair
+// counts once per graph, so one graph with twelve Maths in a row does not outweigh the rest. Plain counting: the same
+// graphs give the same lists, every time. Types the palette may not show are filtered out where the lists are used.
+// A count of its own for your own work (learnMine): the same counting over the projects you saved and My nodes, shown as a
+// row of its own above these. The count of the library stays as it is, so what an agent is offered does not depend on you.
+const SKIP = new Set(['subin', 'subout']);
+const LEAST = 2; // a pair seen in one graph only is a habit of that graph, not of the library
+const bump = (map, key, t) => { let m = map.get(key); if (!m) map.set(key, m = new Map()); m.set(t, (m.get(t) || 0) + 1); };
+function createCount() {
+  const NEXT = new Map(), PREV = new Map(), SEEN = new Map(); // key 'type' or 'type.port' -> Map(type -> graphs); SEEN: graphs per key
+  // graphs: { nodes: { id: { type, graph? } }, wires: [{ from: [id, port], to: [id, port] }] }, the graphs of subnets in them too.
+  function learn(graphs) {
+    NEXT.clear(); PREV.clear(); SEEN.clear();
+    const one = (g) => {
+      if (!g?.nodes) return;
+      const pairs = new Set();
+      for (const wire of g.wires || []) {
+        const a = g.nodes[wire.from?.[0]]?.type, b = g.nodes[wire.to?.[0]]?.type;
+        if (!a || !b || SKIP.has(a) || SKIP.has(b)) continue;
+        for (const p of [`>${a}|${b}`, `>${a}.${wire.from[1]}|${b}`, `<${b}|${a}`, `<${b}.${wire.to[1]}|${a}`]) pairs.add(p);
+      }
+      const keys = new Set();
+      for (const p of pairs) { const [key, t] = p.slice(1).split('|'), side = p[0]; bump(side === '>' ? NEXT : PREV, key, t); keys.add(p[0] + key); }
+      for (const k of keys) SEEN.set(k, (SEEN.get(k) || 0) + 1);
+      for (const n of Object.values(g.nodes)) if (n?.graph) one(n.graph);
+    };
+    graphs.forEach(one);
+  }
+  // The types that follow (side '>') or feed (side '<') this type, most graphs first; by the port when it says enough.
+  function counted(map, side, type, port) {
+    const at = port != null && (SEEN.get(side + type + '.' + port) || 0) >= LEAST ? type + '.' + port : type;
+    const m = map.get(at), all = SEEN.get(side + at) || 0;
+    if (!m || !all) return [];
+    return [...m].filter(([, n]) => n >= LEAST).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).map(([t, n]) => ({ type: t, share: n / all, graphs: n, of: all }));
+  }
+  return { learn, after: (type, port) => counted(NEXT, '>', type, port), before: (type, port) => counted(PREV, '<', type, port) };
+}
+const library = createCount(), mine = createCount();
+export const learn = library.learn, learnMine = mine.learn;
+// What usually comes after an output of this type (port: the name of that output), as counted; with the share of the graphs.
+export const usedAfter = library.after, usedBefore = library.before;
+// The same in your own saved work.
+export const mineAfter = mine.after, mineBefore = mine.before;

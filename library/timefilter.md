@@ -1,7 +1,7 @@
 # timefilter: Time Filter
 Shelf: Simulate
 
-Smooths a picture or a number over time: every place follows what comes in with a delay. "rise" is the seconds it takes to follow upwards, "fall" downwards (a short rise and a long fall holds peaks). Where "hold" is above 0.5 the place stands still. 0 follows at once.
+Smooths a picture or a number over time: every place follows what comes in with a delay. "rise" is the seconds it takes to follow upwards, "fall" downwards (a short rise and a long fall holds peaks). Where "hold" is above 0.5 the place stands still. 0 follows at once. With "as" on "spring" every place goes to what comes in as on a spring: it shoots past and swings back. On "change" it gives what differs from a moment ago: only what moves shows.
 
 ## In
 - source (any): what to follow
@@ -17,3 +17,5 @@ Smooths a picture or a number over time: every place follows what comes in with 
 - rise = 0.3 (0 to 10): seconds to follow a rise
 - fall = 0.3 (0 to 10): seconds to follow a fall
 - between = "straight" (one of straight | smooth): how it is read between its cells: "straight" (each cell to the next, the cells can show as diamonds when it is made larger) or "smooth", round and a little softer; with a Sharp Edge after it a soft mask becomes sharp again
+- as = "follow" (one of follow | spring | change): "follow" goes after what comes in, smoothly. "spring" goes after it as on a spring, in the time of "rise": it shoots past and swings back ("bounce"). "change" gives how much a place differs from what it was a moment ago ("rise" and "fall" are how long that moment is): what stands still is black
+- bounce = 0.5 (0 to 1) [only when as is spring]: for "spring": how far it shoots past. 0 arrives without swinging, 1 keeps swinging for a long time

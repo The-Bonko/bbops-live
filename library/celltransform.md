@@ -41,8 +41,11 @@ Lays a picture on the cells of a pattern and moves every cell by itself: it shif
 - Motif: {"picture":"in every cell","flip":0,"turn":360,"fit":0}
 
 ## Used in
+- recipe "Rings of tiles"
 - recipe "Tiles that turn over"
 - recipe "Blocks in the light"
 - recipe "A mosaic"
+- recipe "Glass that follows its points"
 - recipe "A blind that turns to another picture"
+- example "Neighbours: every letter has its own piece of ground"
 - example "Tiles: a wall that turns over into another picture"

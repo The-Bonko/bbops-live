@@ -23,6 +23,8 @@ A picture as input: a file you choose, or an address. It keeps its own sharpness
 - max = 0 (0 to 4000): the highest it gets, in pixels, whatever the mask; its proportions stay. 0 is no limit
 
 ## Used in
+- recipe "Brush strokes along a photo"
+- recipe "Pixel sort along the picture"
 - recipe "A picture in dots"
 - recipe "A picture as letters"
 - recipe "A newspaper print"

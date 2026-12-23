@@ -55,16 +55,18 @@ const WAY = `The way to work:
    not copies of its nodes. What goes on by itself is a speed or a Drive; keys are for a moment that you choose.
 4. Check it, look at it with the mouse playing, and read a wire when the picture is not what you meant.
 5. The one thing a piece is about may be code of your own, when no node makes it as meant: a Kernel (a picture),
-   a Point Code (points) or a Volume Code (a shape). One thing per node; give the node a "title" that says what it makes, and
-   write every number to tune as {name 40}: it becomes a slider with that name. What is around it stays
-   nodes: text, light, the pointer, sound, time. Small things are a node already, so look first:
+   a Point Code (points) or a Volume Code (a shape). One thing per node; give it a "title" that says what it makes, and
+   write every number to tune as {name 40}, a slider with that name; "names": "ink, flow" names the inputs. The rest stays
+   nodes: text, light, the pointer, sound, time. Small things are a node, so look first:
    a colour per point from a list is a Ramp on the points ("on": a number, "interpolation": "constant"); every 2nd line or
    word is a Point Attribute ("from": "every", "per": "line"); the colour of a photo at the home of a point is a Point
    Effector ("readat": "home"); Math, Remap and Ramp work on one number of every point ("on", "to"); Transform moves, turns
    and tilts points in % of the canvas, and a Math on points with "on": "y" moves them in pixels; the edges of the canvas
    are walls with Point Collide "edges"; Point Release holds points until a time or a touch; Piece Points keeps one point
-   per piece or strand.
-6. Before you call it done: how does it come in, what does it do while nobody touches it, and does it fill the picture with
+   per piece or strand; the size of the canvas as a number is a Canvas; a finger that is stretched out is "stretched" of
+   a Hand Tracker on "fingertips" ("bent": "lifts" lifts the brush of a bent finger); a hand that plays by itself while
+   nobody touches the canvas is an Idle Pointer ("points" into a Brush, "pos" into a Shape, "idle" for a hint).
+6. Before you call it done: how does it come in, what does it do while nobody touches it (an Idle Pointer), and does it fill the picture with
    large next to small? A piece that only answers the mouse looks dead until then.
 7. Fold the work in one node, with the 3 to 6 sliders that matter on the outside.`;
 

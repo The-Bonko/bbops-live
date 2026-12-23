@@ -2,6 +2,9 @@
 
 ## Recipes (small graphs to begin from)
 - "Text that glows": The letters are lime on a deep blue (Mix, by the shape of the text), and only what is brighter than "threshold" of the Glow shines out: the letters, …
+- "Brush strokes along a photo": An Edge Flow reads which way the lines of the photo run, also between them.
+- "Pixel sort along the picture": An Edge Flow says which way the lines of the photo run, and the Pixel Sort takes that as its "direction": every patch sorts its own way, so the …
+- "Letters that melt together": The letters come in from apart, one after another.
 - "Something that follows the mouse": The place of the Pointer is the place of the Shape, and a Glow lies around it.
 - "Moves to the music": The bass the microphone hears makes the Shape grow.
 - "Outlines": Only the edges of a shape or a text, with a little glow.
@@ -18,6 +21,9 @@
 - sharpedge: Sharp Edge (source, mask -> out mono). Cuts a soft mask at a level, with an edge one pixel of the screen wide: where it is above "level" it is 1, below it 0.
 - ascii: ASCII (source, mask -> out color). Draws a picture as letters, one for every cell: a dense one where it is bright, an empty one where it is dark.
 - halftone: Halftone (source, mask -> out color). Prints a picture with dots, as a newspaper does: the darker a place, the larger the dot.
+- filmfinish: Film Finish (source, mask -> out color). Finishes a picture as film, a tape or an old screen would show it: grain, dust, a split of the colours, the wobble and colour bleed of a tape, …
+- pixelsort: Pixel Sort (source, direction, mask -> out color). Puts the pixels along a line in order of brightness, in every stretch that lies between "from" and "to": the bright parts of a picture melt into …
+- pixelstretch: Pixel Stretch (source, mask -> out color). Pulls pixels out into stripes.
 - wetglass: Wet Glass (source, wipe, water, mask -> out color, height mono, wet mono). Rain on a window in front of the picture: drops land and stay, and where enough water comes together a drop starts to run, each at a speed of its own.
 - holo: Holo (source, height, mask -> out color). Makes a picture a hologram.
 - timefield: Time Field (source, field, mask -> out color). Every place shows the picture from its own moment: the field says how far back, from now (0) to "depth" seconds ago (1).

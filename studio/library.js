@@ -24,6 +24,7 @@
 import { catalogue, search, TOPICS } from '../runtime/src/graph/catalogue.js';
 import { iconOf } from './icons.js';
 import { shortOf } from './examples.js';
+import { DEMOS as PICTURED } from './demos/list.js';
 
 const KEY = 'bbops-live-studio:library', ALL = 'Everything', DEMOS = 'Demos', ROW = 4, FEW = 6; // ROW: pictures beside each other under a node; FEW: whole graphs under a search
 // The node whose icon stands for a place.
@@ -202,7 +203,7 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
     thumbs.only(new Set([...inView].map((p) => p.dataset.pic)));
     for (const pic of inView) {
       const e = byId.get(pic.dataset.pic);
-      if (e?.kind === 'example' && !pic.querySelector('img')) { // made with the studio (tools/demopics.py), or its icon stays
+      if (e?.kind === 'example' && !pic.querySelector('img') && PICTURED.has(e.id.replace(/^example\//, ''))) { // made with the studio (tools/demopics.py), or its icon stays
         const img = el('img', { src: `./demos/${e.id.replace(/^example\//, '')}.webp`, alt: '' }), was = [...pic.childNodes];
         img.onerror = () => pic.replaceChildren(...was); pic.replaceChildren(img); continue;
       }

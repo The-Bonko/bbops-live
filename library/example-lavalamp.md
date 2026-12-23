@@ -7,7 +7,7 @@ The graph as JSON: https://bbops.live/library/graphs/example-lavalamp.json
 
 ## Nodes
 - text: Text. Real text on the canvas: drawn by the browser, so sharp at every size.
-- extrude: Extrude. Gives a flat shape a thickness: it becomes a solid, as a volume.
+- extrude: Extrude. Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - pattern: Point Pattern. Makes points in a pattern.
 - pointnoise: Point Noise. A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another depth read something else.
 - pointstovolume: Points to Volume. Makes a volume out of points, kept in a box of cells.

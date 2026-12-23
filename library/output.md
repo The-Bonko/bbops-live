@@ -41,5 +41,5 @@ What reaches the canvas: the picture as it comes in, colour with its coverage. I
 - recipe "Text that glows"
 - recipe "Text made of dust"
 - recipe "Solid letters in 3D"
-- recipe "Marble"
-- recipe "Cracks"
+- recipe "A bottle from its outline"
+- recipe "Dents on one side only"

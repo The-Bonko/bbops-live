@@ -31,6 +31,9 @@ It is one of a pair: give it "block": "<id of its Points End>" beside its "type"
 - seed = 1 (0 to 99): another seed, other chances
 
 ## Used in
+- recipe "Flock"
+- recipe "It spreads from point to point"
+- recipe "Particle life"
 - recipe "A floor that falls where you click"
 - recipe "Letters that break where you click"
 - recipe "Trails of light"
@@ -40,6 +43,3 @@ It is one of a pair: give it "block": "<id of its Points End>" beside its "type"
 - example "Points with memory: a crowd that makes room"
 - example "Kinetic type: letters that let go and come back"
 - example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"
-- example "Points that draw the way they have come, in ink"
-- example "Letters full of balls: they bump into each other"
-- example "Cracks: break through a palette of glass"

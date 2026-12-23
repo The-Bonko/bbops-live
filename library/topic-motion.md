@@ -6,6 +6,12 @@
 - "Spin, then grow": The Stagger gives every letter its own time, with a character of its own ("vary").
 - "Ripple from the click": A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first, the wave runs out from there …
 - "Every third line the other way": The Point Attribute gives every third line -1 and the others 1, under the name "dir".
+- "A morph that wipes through": A Volume Combine on "morph" goes from a bar to a ring, but only inside its "mask": a hidden ball that an Oscillator moves from left to right and back.
+- "Rings of tiles": A Tile Pattern on "polar": rings around the middle, each cut in wedges.
+- "Lines from behind their edge": Every line comes up from below and is only seen inside its own line, as from behind an edge: "clip" of the Render Type is on "line".
+- "Words that glitch apart": A Stagger in random order, with "together" on word, gives every word a moment of its own.
+- "One solid, two letters": One block that is an A from the front and a B from the side.
+- "A skeleton of light": The Body Tracker gives your joints as points in the order of the lines of a body, and a Render Lines draws them.
 - "A trail behind the mouse": A dot at the Pointer, and a Trail that remembers where it was.
 - "Something that breathes": An Oscillator drives the size of a Shape.
 - "Tiles that turn over": A picture lies on the tiles of a Tile Pattern.
@@ -77,6 +83,7 @@
 - "Countdown: digits that stretch on every tick": time, math, text, stagger, rendertype
 - "Letters as foil balloons: pull at them": text, lfo, balloon
 - "Hair that swings, and the mouse combs it": lfo, pointer, pattern, shape3d, hair, kernel, lens
+- "Veins: points that follow their own trail into veins": pattern, pointsbegin, pointcode, pointsend, pointfield, trail, rampgen
 - "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
 - "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
@@ -84,3 +91,4 @@
 - "Mushrooms: a shape written as code": volumecode, volumerepeat, lfo, cameraview, studiolook
 - "Trail: a ball that draws a knot in the air": lfo, shape3d, volumetrail, remap, rampgen, cameraview, studiolook
 - "Squeeze: balloon letters that swell and press each other out of shape": text, lfo, balloon
+- "Cache: two galaxies, worked out once": cachein, time, cameraview, renderpoints, colour, math

@@ -47,6 +47,7 @@ export const rippleNode = ({ params, ports, help }) => ({
 function step(c) {
   const g = c.grid, open = c.choice('edges') === 'open';
   const age = c.wired('age') ? `${c.in('age')}.x` : `U.time - floor(U.time / max(${c.u('period')}, 0.05)) * max(${c.u('period')}, 0.05)`;
+  const seed = c.wired('seed') ? `${c.in('seed')}.x > 0.5` : c.wired('distance') ? `${c.in('distance')}.x < 0.5` : 'false';
   return `  let last: vec2i = vec2i(ceil(U.grid / ${c.scaleOfState})) - vec2i(1);
   let s: vec4f = ${g}Raw(c);
   let dt: f32 = U.dt / max(${c.u('n')}, 1.0);
@@ -71,11 +72,16 @@ function step(c) {
   // A wave starts: the seed goes up and then as far down, so no water is added and it is still again behind the wave.
   let age: f32 = ${age};
   let span: f32 = max(4.0 * ${c.u('front')}, 0.15);
-  if (age >= 0.0 && age < span && ${c.wired('seed') ? `${c.in('seed')}.x > 0.5` : c.wired('distance') ? `${c.in('distance')}.x < 0.5` : 'false'}) {
+  if (age >= 0.0 && age < span && ${seed}) {
     high = sin(6.2831853 * age / span) * sin(3.14159265 * age / span) * 1.3;
     fast = 0.0;
   }
-  let glow: f32 = max(s.z * exp(-dt / max(${c.u('trail')}, 0.001)), 1.0 - exp(-abs(high) * ${c.u('gain')}));
+${c.wired('age') ? '' : `  // "period" at 0: the seed never stops going up and down, as a finger that is kept in the water.
+  if (${c.u('period')} <= 0.0 && ${seed}) {
+    high = sin(6.2831853 * U.time / span) * 1.3;
+    fast = 0.0;
+  }
+`}  let glow: f32 = max(s.z * exp(-dt / max(${c.u('trail')}, 0.001)), 1.0 - exp(-abs(high) * ${c.u('gain')}));
   return vec4f(high, fast, glow, 0.0);`;
 }
 

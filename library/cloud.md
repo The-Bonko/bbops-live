@@ -19,4 +19,5 @@ Fills a volume with smoke that stands still: thick inside, with a soft edge that
 - seed = 0 (0 to 1000): another number is another cloud
 
 ## Used in
+- recipe "Sparks in smoke"
 - example "Volumes: a glowing ball inside a dark cloud"

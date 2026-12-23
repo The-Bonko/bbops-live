@@ -2,7 +2,7 @@
 Shelf: Generate
 Write "version": 2 beside its "type"
 
-Real text on the canvas: drawn by the browser, so sharp at every size. "out" is the shape of its letters, to build effects on. The real letters lie on top of the picture as long as their shape reaches it in place. When every way to the picture goes through a node that moves or smears it (a Blur, a Warp, a Trail), the letters are left to the picture, so the effect is what you see. "letters" overrules that. A graph can hold three Text nodes for now, and more that only give points. "points" gives one point in the middle of every letter (or word, or line: see "per"), in reading order, with half the font size as its size and the colour of the text. Every node for points works on them. Beside each point stand "word" and "line" (which one it is in, the first is 0), "place" (0 for the first letter of its line, 1 for the last, counted in letters) and "advance" (its width in pixels): a Point Style or an Adjust node reads them by name. In a block, set "number" of the Points Begin to "as source". A text can have holes: with a number wired into "a", {a} is that number, {a:0.0} has one digit behind the point, {a:mm:ss} is a time and {a: home | smoke | water} picks a word by it. {name} is what the page gives under that name, {name=guest} says guest until then. With the points of a Table (or others that are known before the picture is made) in "data", the text is written once for every one of them, on its place, and the words between { } are filled in: {label}, {value}, or any column by its name. {value:1} has one digit behind the point. When something reads "points", those texts are the lines of this Text instead, one for each row: with "per" on line a Render Type puts them wherever you like.
+Real text on the canvas: drawn by the browser, so sharp at every size. "out" is the shape of its letters, to build effects on; "ink" is the same letters in the colour of the text, clear around them. The real letters lie on top of the picture as long as their shape reaches it in place. When every way to the picture goes through a node that moves or smears it (a Blur, a Warp, a Trail), the letters are left to the picture, so the effect is what you see. "letters" overrules that. A graph can hold three Text nodes for now, and more that only give points. "points" gives one point in the middle of every letter (or word, or line: see "per"), in reading order, with half the font size as its size and the colour of the text. Every node for points works on them. Beside each point stand "word" and "line" (which one it is in, the first is 0), "place" (0 for the first letter of its line, 1 for the last, counted in letters) and "advance" (its width in pixels): a Point Style or an Adjust node reads them by name. In a block, set "number" of the Points Begin to "as source". A text can have holes: with a number wired into "a", {a} is that number, {a:0.0} has one digit behind the point, {a:mm:ss} is a time and {a: home | smoke | water} picks a word by it. {name} is what the page gives under that name, {name=guest} says guest until then. With the points of a Table (or others that are known before the picture is made) in "data", the text is written once for every one of them, on its place, and the words between { } are filled in: {label}, {value}, or any column by its name. {value:1} has one digit behind the point. When something reads "points", those texts are the lines of this Text instead, one for each row: with "per" on line a Render Type puts them wherever you like.
 
 ## In
 - data (points): writes the text once for each of these points, with what they hold filled in: those of a Table, a Layout, a Point Pattern or a Curves to Points
@@ -14,6 +14,7 @@ Real text on the canvas: drawn by the browser, so sharp at every size. "out" is 
 
 ## Out
 - out (mono) "mask"
+- ink (color)
 - points (points)
 
 ## Sliders (name = start value, range)
@@ -68,5 +69,5 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Text that glows"
 - recipe "Text made of dust"
 - recipe "Solid letters in 3D"
-- recipe "Outlines"
-- recipe "Words along a shape that you pull"
+- recipe "Lines on their time"
+- recipe "Words around a blob"

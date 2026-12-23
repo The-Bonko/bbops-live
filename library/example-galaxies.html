@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cache: two galaxies, worked out once · bbops live library</title>
+<meta name="description" content="Cache: two galaxies, worked out once: an example made in bbops live, with Cache In, Time, Camera, Render Points.">
+<link rel="canonical" href="https://bbops.live/library/example-galaxies.html">
+<link rel="alternate" type="text/markdown" href="example-galaxies.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Cache: two galaxies, worked out once">
+<meta property="og:description" content="Cache: two galaxies, worked out once: an example made in bbops live, with Cache In, Time, Camera, Render Points.">
+<meta property="og:url" content="https://bbops.live/library/example-galaxies.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-galaxies.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Cache: two galaxies, worked out once","item":"https://bbops.live/library/example-galaxies.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-motion.html">Motion</a></p>
+<h1>Cache: two galaxies, worked out once</h1>
+<p class="lead">Two galaxies, worked out once. A demo of 6 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-galaxies.json">
+  <img src="pics/example-galaxies.webp" alt="Cache: two galaxies, worked out once" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fgalaxies">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Cache In</b> Set end to loop or hold, or speed to 0.3: the file is played another way, and it still scrubs.</li><li><b>Render Points</b> Set shape to glow: every star gets a halo.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -38 1266 518" style="width:max(100%, 785px)" role="img" aria-label="The graph: 7 nodes"><g class="wires"><path data-a="ci" data-b="rp" d="M212 100C386 100 386 100 560 100" stroke="#F0D24F"/><path data-a="t1" data-b="cv" d="M212 440C256 440 256 400 300 400" stroke="#8FE08A"/><path data-a="cv" data-b="rp" d="M472 400C516 400 516 100 560 100" stroke="#B9A3FF"/><path data-a="rp" data-b="m1" d="M732 100C776 100 776 100 820 100" stroke="#F08AD2"/><path data-a="c1" data-b="m1" d="M732 400C776 400 776 100 820 100" stroke="#F08AD2"/><path data-a="m1" data-b="out" d="M992 100C1036 100 1036 100 1080 100" stroke="#9a929c"/></g><a href="cachein.html"><g class="gn" data-id="ci" transform="translate(40 80)"><title>Cache In: A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Cache In</text></g></a><a href="time.html"><g class="gn" data-id="t1" transform="translate(40 420)"><title>Time: Seconds since the start.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Time</text></g></a><a href="cameraview.html"><g class="gn" data-id="cv" transform="translate(300 380)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="renderpoints.html"><g class="gn" data-id="rp" transform="translate(560 80)"><title>Render Points: Draws points as a picture: every point a dot of its own size and colour.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Points</text></g></a><a href="colour.html"><g class="gn" data-id="c1" transform="translate(560 380)"><title>Colour: One colour, the same everywhere.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Colour</text></g></a><a href="math.html"><g class="gn" data-id="m1" transform="translate(820 80)"><title>Math: Combines two fields.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Math</text></g></a><g class="gn" data-id="out" transform="translate(1080 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 -18)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Set end to loop or hold, or</text><text x="10" y="39">speed to 0.3: the file is</text><text x="10" y="56">played another way, and it</text><text x="10" y="73">still scrubs.</text></g><g class="note" transform="translate(546 16)"><path class="stem" d="M28 50 L28 64"/><rect width="200" height="50" rx="3"/><text x="10" y="22">Set shape to glow: every star</text><text x="10" y="39">gets a halo.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="cachein.html">Cache In</a><span>A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.</span></li><li><a href="time.html">Time</a><span>Seconds since the start.</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="renderpoints.html">Render Points</a><span>Draws points as a picture: every point a dot of its own size and colour.</span></li><li><a href="colour.html">Colour</a><span>One colour, the same everywhere.</span></li><li><a href="math.html">Math</a><span>Combines two fields.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-galaxies.json">graphs/example-galaxies.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-galaxies.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

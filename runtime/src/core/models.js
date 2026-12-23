@@ -6,7 +6,7 @@
 // reads the same file names from that folder first, and then nothing has to be downloaded from anywhere else.
 //
 // What runs a model is fetched the same way. For a depth that is ONNX Runtime Web, which works on the video card, on
-// the same device as the kernels (see gpu() in webgpu.js), so a picture never leaves the card. For hands and faces it
+// the same device as the kernels (see gpu() in webgpu.js), so a picture never leaves the card. For hands, faces and bodies it
 // is MediaPipe, which works on the processor in a worker (see trackers.js), so it also does without WebGPU.
 
 const MB = 1 << 20;
@@ -39,6 +39,11 @@ export const MODELS = {
     title: 'MediaPipe Face Landmarker', version: 'float16/1', licence: 'Apache 2.0', engine: TRACKER, per: 'look',
     from: MEDIAPIPE + 'face_landmarker/face_landmarker/float16/1/',
     files: { full: { name: 'face_landmarker.task', bytes: 3758596, sha256: '64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff' } },
+  },
+  body: {
+    title: 'MediaPipe Pose Landmarker', version: 'float16/1', licence: 'Apache 2.0', engine: TRACKER, per: 'look',
+    from: MEDIAPIPE + 'pose_landmarker/pose_landmarker_full/float16/1/',
+    files: { full: { name: 'pose_landmarker_full.task', bytes: 9398198, sha256: '5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1' } },
   },
   depth: {
     title: 'Depth Anything V2 Small', version: '4472b7362082ad9968fee890ca0f1e5aca36b93d', licence: 'Apache 2.0', engine: ENGINE, per: 'depth',

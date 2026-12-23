@@ -1,6 +1,9 @@
 # Dynamics
 
 ## Recipes (small graphs to begin from)
+- "Flock": Every point looks at the points near it (Point Neighbours): it goes to their middle, turns the way they go and keeps some room.
+- "It spreads from point to point": A Point Attribute gives one point in every few hundred a 1 under the name "hot".
+- "Particle life": Four kinds of points, and every kind follows or flees every other by a rule dealt by chance ("kinds" of the Point Neighbours).
 - "A floor that falls where you click": Every tile is a point in a Points block.
 - "Letters that break where you click": The letters themselves cut into pieces: Cells to Points keeps every cell of the Cellular Noise that has any part in a letter, and Render Cells draws …
 - "Trails of light": Every point of a Points block draws the way it has come.
@@ -15,10 +18,12 @@
 - pointtarget: Point Target (points, target, mask -> out points). Brings every point to a place of its own, between Points Begin and Points End.
 - rendertype: Render Type (points, type, move -> out color, mask mono). Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.
 - renderpoints: Render Points (points, stamp, camera -> out color, surface surface, depth mono, normal color, thickness mono, motion vector, id mono). Draws points as a picture: every point a dot of its own size and colour.
+- cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
 - cellpoints: Cells to Points (cells, colour, mask -> out points). Gives every cell of a pattern a point in its middle, as large as the cell.
 - rendercells: Render Cells (points, cells, source, back -> out color). Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its cell, wherever it goes, with its …
 - holdtogether: Hold Together (points, shape, volume, mask, links -> out points, hangs value). Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair …
 - pointgrab: Point Grab (points, pos, press, camera -> out points). Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.
+- pointneighbours: Point Neighbours (points -> out points). Lets every point take something from the points within "reach" of it.
 - pointrelax: Point Relax (points, distance, volume -> out points). Keeps points apart: every point moves away from the points that are closer to it than "distance".
 - links: Links (points -> out points). Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its nearest neighbours.
 - linklines: Link Lines (points, links -> out points). Draws the links of a Links node between points as they are now: for every link a row of points along a curve from one point to the other, which a …

@@ -21,5 +21,7 @@ Softens the input. It keeps its result in a grid of its own, so it asks the inpu
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"grid":"auto"}
 
 ## Used in
+- recipe "Letters that melt together"
+- recipe "Dry mud"
 - example "Light: cut shapes under a lamp that follows the pointer"
 - example "The music as a landscape of lines"

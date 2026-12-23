@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water Surface, a simulate node · bbops live library</title>
+<meta name="description" content="A thin film of water over the canvas: waves that run, bounce off the edges and fade.">
+<link rel="canonical" href="https://bbops.live/library/watersurface.html">
+<link rel="alternate" type="text/markdown" href="watersurface.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Water Surface, a simulate node">
+<meta property="og:description" content="A thin film of water over the canvas: waves that run, bounce off the edges and fade.">
+<meta property="og:url" content="https://bbops.live/library/watersurface.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-ripples.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Water Surface, a simulate node","item":"https://bbops.live/library/watersurface.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Simulate node · <a href="topic-water-and-smoke.html">Water and smoke</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Water Surface</h1>
+<p class="lead">A thin film of water over the canvas: waves that run, bounce off the edges and fade. The pointer pushes the water where it moves, a press drops a stone (one clear ring), and a slow rain keeps it alive by itself. <code>out</code> shows what is wired into <code>under</code> (letters, a photo) seen through the water: bent by its slope and lit a little where it tilts. <code>height</code>, <code>slope</code> and <code>light</code> are the water on its own: a slope into a Warp, a light into a Math. Anything wired into <code>push</code> makes waves too, where it is bright.</p>
+<figure class="live" data-graph="graphs/watersurface.json">
+  <img src="pics/watersurface.webp" alt="What Water Surface makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=watersurface">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>under</b> <small>color</small><span>what lies under the water, seen through it in <code>out</code></span></li><li><i class="w w-mono" title="mono wire"></i><b>push</b> <small>mono</small><span>where something else pushes the water down, while it is bright (a mask that moves, a sound)</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>height</b> <small>mono</small></li><li><i class="w w-vector" title="vector wire"></i><b>direction</b> <small>vector</small></li><li><i class="w w-mono" title="mono wire"></i><b>light</b> <small>mono</small></li><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-speed"><td><code>speed</code></td><td>30</td><td>1 to 200</td><td>how fast a wave runs: % of the shorter side of the canvas a second</td></tr>
+<tr id="p-fade"><td><code>fade</code></td><td>2.5</td><td>0.1 to 60</td><td>about how many seconds a wave takes to die away</td></tr>
+<tr id="p-edges"><td><code>edges</code></td><td><code>bounce</code></td><td><code>bounce</code> <code>open</code></td><td>what a wave does at the edge of the canvas: it comes back, or it runs out</td></tr>
+<tr id="p-drag"><td><code>drag</code></td><td>1</td><td>0 to 10</td><td>how hard the pointer pushes the water where it moves; 0 not at all</td></tr>
+<tr id="p-when"><td><code>when</code></td><td><code>always</code></td><td><code>always</code> <code>pressed</code></td><td>the pointer pushes whenever it moves over the water, or only while it is pressed (a finger always is)</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>3</td><td>0.2 to 30</td><td>how wide the push of the pointer is, in % of the shorter side</td></tr>
+<tr id="p-stone"><td><code>stone</code></td><td>1</td><td>0 to 10</td><td>how deep the stone of a press goes; 0 drops none</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>3</td><td>0.2 to 30</td><td>how wide the stone is, in % of the shorter side</td></tr>
+<tr id="p-rain"><td><code>rain</code></td><td>2</td><td>0 to 60</td><td>how many drops fall by themselves a second; 0 none</td></tr>
+<tr id="p-drop"><td><code>drop</code></td><td>0.25</td><td>0 to 5</td><td>how deep a drop of the rain goes</td></tr>
+<tr id="p-dropsize"><td><code>dropSize</code></td><td>1.2</td><td>0.2 to 20</td><td>how wide a drop of the rain is, in % of the shorter side</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 99</td><td>another seed, the rain falls elsewhere</td></tr>
+<tr id="p-pushes"><td><code>pushes</code></td><td>1</td><td>0 to 20</td><td>how hard what comes into <code>push</code> pushes</td></tr>
+</tbody></table>
+<h3>Look</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-bend"><td><code>bend</code></td><td>12</td><td>0 to 100</td><td>for <code>out</code>: how far what lies under the water is bent by its slope, in pixels</td></tr>
+<tr id="p-most"><td><code>most</code></td><td>20</td><td>0 to 200</td><td>for <code>out</code>: how far at most, in pixels, so a steep crest does not tear what is under it</td></tr>
+<tr id="p-shine"><td><code>shine</code></td><td>0.25</td><td>0 to 2</td><td>for <code>out</code>: how much lighter the water is where it tilts towards the light, and darker where it tilts away</td></tr>
+<tr id="p-angle"><td><code>angle</code></td><td>135</td><td>-180 to 180</td><td>for <code>out</code> and <code>light</code>: where the light comes from, in degrees (135: the top left)</td></tr>
+</tbody></table>
+<h3>Solver</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-grid"><td><code>grid</code></td><td><code>full</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine the water is worked out: <code>half</code> is a quarter of the work and softer, <code>fine</code> finer waves for four times the work</td></tr>
+<tr id="p-substeps"><td><code>substeps</code></td><td>3</td><td>1 to 8</td><td>how many small steps a frame of 1/60 s takes: more lets fast waves run on a fine grid</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ripples"><a href="example-ripples.html" title="Ripples: a word under a thin film of water, the finger drags waves through it and a tap drops a stone"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-ripples.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ripples</b><small>A word under a thin film of water, the finger drags waves through it and a tap drops a stone</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="inkdrop.html">Ink Drop</a> <a href="inkcomb.html">Ink Comb</a> <a href="colorregions.html">Color Regions</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="watersurface.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life: cells that are born and die by their neighbours · bbops live library</title>
+<meta name="description" content="Life: cells that are born and die by their neighbours: an example made in bbops live, with Noise, Block Begin, Kernel, Block End.">
+<link rel="canonical" href="https://bbops.live/library/example-life.html">
+<link rel="alternate" type="text/markdown" href="example-life.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Life: cells that are born and die by their neighbours">
+<meta property="og:description" content="Life: cells that are born and die by their neighbours: an example made in bbops live, with Noise, Block Begin, Kernel, Block End.">
+<meta property="og:url" content="https://bbops.live/library/example-life.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-life.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Life: cells that are born and die by their neighbours","item":"https://bbops.live/library/example-life.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-noise.html">Noise</a></p>
+<h1>Life: cells that are born and die by their neighbours</h1>
+<p class="lead">Cells that are born and die by their neighbours. A demo of 5 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-life.json">
+  <img src="pics/example-life.webp" alt="Life: cells that are born and die by their neighbours" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Flife">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Kernel</b> Hold the mouse down on the picture to bring cells to life. Cell is how large they are.</li><li><b>Noise</b> The first generation: another seed gives another history.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -78 1436 211" style="width:max(100%, 890px)" role="img" aria-label="The graph: 6 nodes"><g class="wires"><path data-a="n" data-b="bb" d="M212 60C252 60 242 60 282 60" stroke="#B8BEC9"/><path data-a="bb" data-b="k" d="M454 60C494 60 484 60 524 60" stroke="#9a929c"/><path data-a="k" data-b="be" d="M696 60C736 60 726 60 766 60" stroke="#9a929c"/><path data-a="be" data-b="r" d="M938 60C978 60 968 60 1008 60" stroke="#9a929c"/><path data-a="r" data-b="o" d="M1180 60C1220 60 1210 93 1250 93" stroke="#9a929c"/></g><a href="noise.html"><g class="gn" data-id="n" transform="translate(40 40)"><title>Noise: Soft noise between 0 and 1.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Noise</text></g></a><a href="blockbegin.html"><g class="gn" data-id="bb" transform="translate(282 40)"><title>Block Begin: The start of a block.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#72B8BF"/><text x="14" y="25">Block Begin</text></g></a><a href="kernel.html"><g class="gn" data-id="k" transform="translate(524 40)"><title>Kernel: Your own lines of WGSL, like a wrangle.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Life</text></g></a><a href="blockend.html"><g class="gn" data-id="be" transform="translate(766 40)"><title>Block End: The end of a block.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#72B8BF"/><text x="14" y="25">Block End</text></g></a><a href="rampgen.html"><g class="gn" data-id="r" transform="translate(1008 40)"><title>Ramp: One ramp, as a picture or as a map.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Ramp</text></g></a><g class="gn" data-id="o" transform="translate(1250 73)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(510 -58)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Hold the mouse down on the</text><text x="10" y="39">picture to bring cells to</text><text x="10" y="56">life. Cell is how large they</text><text x="10" y="73">are.</text></g><g class="note" transform="translate(26 -24)"><path class="stem" d="M28 50 L28 64"/><rect width="200" height="50" rx="3"/><text x="10" y="22">The first generation: another</text><text x="10" y="39">seed gives another history.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="noise.html">Noise</a><span>Soft noise between 0 and 1.</span></li><li><a href="blockbegin.html">Block Begin</a><span>The start of a block.</span></li><li><a href="kernel.html">Kernel</a><span>Your own lines of WGSL, like a wrangle.</span></li><li><a href="blockend.html">Block End</a><span>The end of a block.</span></li><li><a href="rampgen.html">Ramp</a><span>One ramp, as a picture or as a map.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-life.json">graphs/example-life.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-life.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

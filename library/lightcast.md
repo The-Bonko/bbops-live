@@ -9,6 +9,7 @@ Lights a flat picture as if it had relief: "height" says how high every place st
 - normal (vector): optional: the slope yourself, as a direction (x, y) between -1 and 1. Without it the slope comes from the height
 - light (light): a Light, or a row of Lights. Nothing wired: the default light of this node
 - gloss (mono) "mask": where it shines: 1 is all of "specular", 0 is mat. "wet" of a Wet Paint, for example
+- glow (color): light that is a picture, beside the lamps: every place is lit as bright and in the colour this picture has there, from the side where it gets brighter. So a thousand sparks drawn as soft dots (a Render Points on "glow"), a neon word with a Blur or a film light the relief around them. It casts no shadows
 - mask (mono): where the node works: 1 is fully, 0 leaves the source as it was
 - every slider with a number, as "p:<name>"
 
@@ -26,6 +27,7 @@ Lights a flat picture as if it had relief: "height" says how high every place st
 - intensity = 1.3 (0 to 10): how bright
 - softness = 0.3 (0 to 1): the size of the light: larger gives softer shadows
 - shadow = 0.85 (0 to 1): how dark the cast shadows are: 0 is none
+- lean = 1 (0 to 8): for the light of "glow": how low it comes in away from its bright places. 0 is from straight above everywhere, more shows the relief
 - specular = 0.3 (0 to 3): how strong the gloss is: the reflection of the lamps
 - rough = 0.4 (0.05 to 1): low is a small sharp gloss, high a wide dull one
 - sky = 0.25 (0 to 3): soft light from everywhere, so shadows are not black
@@ -38,6 +40,9 @@ Lights a flat picture as if it had relief: "height" says how high every place st
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"tone":"film","sky":0.07,"intensity":1.6}
 
 ## Used in
+- recipe "Fireflies"
+- recipe "A thousand sparks light a wall"
+- recipe "Dry mud"
 - recipe "Paint with the mouse"
 - recipe "Ice that grows over a logo"
 - example "Light: cut shapes under a lamp that follows the pointer"

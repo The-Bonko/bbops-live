@@ -19,7 +19,8 @@ Finds hands in a picture and gives their joints as points. Wire "points" into Re
 - seen (value)
 
 ## Sliders (name = start value, range)
-- points = "bones" (one of bones | joints | fingertips): "bones" gives the joints in the order of the lines of a hand, for Render Lines (a joint where lines meet comes more than once); "joints" gives each of the 21 once; "fingertips" the five tips. Each point knows its "joint" (0 is the wrist, 4, 8, 12, 16 and 20 are the tips) and its "hand"
+- points = "bones" (one of bones | joints | fingertips): "bones" gives the joints in the order of the lines of a hand, for Render Lines (a joint where lines meet comes more than once); "joints" gives each of the 21 once; "fingertips" the five tips, each with "stretched": 0 for a finger bent into the palm, 1 for one stretched out. Each point knows its "joint" (0 is the wrist, 4, 8, 12, 16 and 20 are the tips) and its "hand"
+- bent = "paints" (one of paints | lifts) [only when points is fingertips]: for "fingertips": what a finger bent into the palm does. "lifts": a tip is only as large as its finger is stretched out, so a fist lifts every brush and one finger draws one line; "paints": every tip keeps its size
 - many = "2" (one of 1 | 2 | 3 | 4): how many hands it looks for
 - which = 1 (1 to 4): which hand the numbers are about (every output but "points")
 - pinch = 0.3 (0.05 to 1): how near thumb and index finger have to be for a pinch, as a part of the palm. They let go a little further apart, so it does not flutter

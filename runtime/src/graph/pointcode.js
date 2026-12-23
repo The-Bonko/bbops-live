@@ -9,13 +9,14 @@
 // A name that is written gets one of the four places of the point, the same way a Point Attribute gets it (namesOf in
 // compile.js). Only what the code asks for ends up in the kernel: the fields, the other points, the seconds per step.
 
-import { codeSliders } from './codesliders.js';
+import { codeSliders, inputNames, unnamed } from './codesliders.js';
 
 const SLOTS = ['a', 'b', 'c', 'd'];
 const plain = (code) => String(code ?? '').replace(/\/\*[\s\S]*?\*\//g, (s) => s.replace(/[^\n]/g, '')).replace(/\/\/[^\n]*/g, ''); // without remarks, on the same lines
 const asks = (code, word) => new RegExp(`(^|[^.@\\w])${word}(?!\\w)`).test(code);
 const all = (code, re) => [...new Set([...code.matchAll(re)].map((m) => m[1]))];
 const named = (code) => all(code, /@(\w+)/g);
+const lettered = (get) => plain(unnamed(get('code'), inputNames({ params: { names: get('names') } }, ['a', 'b']))); // (the code without remarks, with the names of its pictures as the letters a and b)
 const written = (code) => all(code, /@(\w+)\s*[-+*/]?=(?!=)/g);
 const places = (code) => all(code, /\bq\s*\.\s*([abcd])\s*[-+*/]?=(?!=)/g); // q.a = …: a number without a name
 
@@ -36,15 +37,16 @@ export const pointCodeNode = {
     code: { v: 'q.pos.y = q.pos.y + sin(row * 6.2831853 + t) * 60.0 * k1 / U.cell;', code: true, help: 'the lines of WGSL that run for every point; q goes on to the next node by itself' },
     k1: { v: 0.5, min: -10, max: 10, soft: [0, 1], help: 'a number for your code' },
     k2: { v: 0.5, min: -10, max: 10, soft: [0, 1], help: 'a second number' },
+    names: { v: '', code: true, help: 'names for the two pictures, with commas: "ink, flow" names a ink and b flow. In the code ink is then what a is, and ink_at(place) what A(place) is; the name stands on the port' },
     n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
   },
-  names: (get) => { const code = plain(get('code')); return [...places(code).map((s) => ({ name: s, slot: s, keep: true })), ...written(code).map((n) => (SLOTS.includes(n) ? { name: n, slot: n, keep: true } : n))]; },
+  names: (get) => { const code = lettered(get); return [...places(code).map((s) => ({ name: s, slot: s, keep: true })), ...written(code).map((n) => (SLOTS.includes(n) ? { name: n, slot: n, keep: true } : n))]; },
   reads: (get) => {
-    const code = plain(get('code'));
+    const code = lettered(get);
     return [...(/\.\s*nrm\b/.test(code) ? ['nrm'] : []), ...(/\.\s*home\b/.test(code) ? ['home'] : []), ...all(code, /\.\s*([cd])\b/g), ...named(code)];
   },
   out: { out: (c) => {
-    let code = codeSliders(plain(c.choice('code')), (k) => c.u(k), 'n').text; // ({name 40}: a slider with a name, codesliders.js)
+    let code = codeSliders(lettered(c.choice), (k) => c.u(k), 'n').text; // ({name 40}: a slider with a name, codesliders.js)
     const makes = written(code);
     const need = (word) => asks(code, word);
     let pre = `  var q: Point = ${c.pts('points')}(i);\n`;

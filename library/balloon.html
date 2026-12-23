@@ -11,18 +11,19 @@
 <meta property="og:title" content="Balloon, a recipe node">
 <meta property="og:description" content="Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into &quot;shape&quot;.">
 <meta property="og:url" content="https://bbops.live/library/balloon.html">
-<meta property="og:image" content="https://bbops.live/library/pics/balloon.webp">
+<meta property="og:image" content="https://bbops.live/library/share/balloon.jpg">
 <meta property="og:image:width" content="640">
 <meta property="og:image:height" content="360">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
-<link rel="icon" href="data:,">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Balloon, a recipe node","item":"https://bbops.live/library/balloon.html"}]}</script>
 <script src="/studio/count.js" async></script>
 </head>
 <body class="node">
 <header class="bar">
-  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
   <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
   <a class="go" href="/studio/">Open the studio</a>
 </header>
@@ -88,10 +89,8 @@
 <tr id="p-room"><td><code>room</code></td><td><code>open</code></td><td><code>open</code> <code>closed</code></td><td><code>closed</code>: the canvas is a box, with a floor, sides, a ceiling, and a pane of glass close behind and in front that you do not see, so a letter can turn and tumble but not lie down. With <code>stay</code> at 0 the balloons fall (or rise, with <code>weight</code> below 0), lie against each other and press each other out of shape. For a heap of letters you can read, also set <code>facing</code> to <code>front</code></td></tr>
 </tbody></table>
 <h3>Light</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
-<tr id="p-wall"><td><code>wall</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>a wall behind it, that it throws its shadow on</td></tr>
 <tr id="p-wallcolour"><td><code>wallcolour</code></td><td><span class="swatch" style="background:rgb(41,43,87)"></span></td><td></td><td>the colour of the wall</td></tr>
 <tr id="p-reflect"><td><code>reflect</code></td><td>1</td><td>0 to 1</td><td>how much of the colour of the wall shows in the skin, as foil mirrors the room it hangs in: 0 is none</td></tr>
-<tr id="p-light"><td><code>light</code></td><td>-120</td><td>-180 to 180</td><td>where the light comes from, in degrees: 0 is from the right, -90 from above</td></tr>
 </tbody></table>
 <h2>Kinds and presets</h2>
 <h3 id="foil">Foil</h3><p>letters as you hang them up at a party, with folds along the seam</p><p class="small"> · also found as Foil</p>
@@ -100,7 +99,7 @@
 <h3 id="ball">Ball</h3><p>for a round Shape of half the canvas high</p><p class="small"><code>finish</code> <code>rubber</code> · <code>round</code> 1 · <code>thick</code> 25 · <code>pressure</code> 5 · <code>stretch</code> 0.3 · <code>stiff</code> 0.2 · <code>pieces</code> <code>pass</code> · also found as Ball</p>
 <h3 id="letting-go">Letting go</h3><p>light, and hardly held: it floats about</p><p class="small"><code>stay</code> 3 · <code>wind</code> 2.6 · <code>calm</code> 1.5 · also found as Letting go</p>
 <h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Foil balloon letters"><a href="recipe-foil-balloon-letters.html" title="Foil balloon letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-foil-balloon-letters.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Foil balloon letters</b><small>A word blown up as foil balloons, with folds along the seam.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/balloons"><a href="example-balloons.html" title="Letters as foil balloons: pull at them"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-balloons.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Balloons</b><small>Pull at them</small></a></li><li class="tile" style="--c:#08090B" data-id="example/roundballoon"><a href="example-roundballoon.html" title="A round balloon that the wind plays with"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-roundballoon.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Balloon</b><small>A round balloon that the wind plays with</small></a></li><li class="tile" style="--c:#08090B" data-id="example/squeeze"><a href="example-squeeze.html" title="Squeeze: balloon letters that swell and press each other out of shape"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-squeeze.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Squeeze</b><small>Balloon letters that swell and press each other out of shape</small></a></li><li class="tile" style="--c:#08090B" data-id="example/heap"><a href="example-heap.html" title="Heap: balloon letters that fall and lie on each other"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-heap.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Heap</b><small>Balloon letters that fall and lie on each other</small></a></li></ul>
-<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="piecepoints.html">Piece Points</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a> <a href="stagger.html">Stagger</a></p>
+<h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="trace.html">Trace</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="piecepoints.html">Piece Points</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a></p>
 
 </article>
 </main>

@@ -11,7 +11,7 @@ A light studio as a panorama, made without a picture: a soft box, two strips, a 
 - out (color)
 
 ## Sliders (name = start value, range)
-- kind = "soft box" (one of soft box | two strips | ring light | sky and horizon): which light studio: one large soft box, two strips (warm and cool), a ring of light, or a sky with a low sun
+- kind = "soft box" (one of soft box | white room | two strips | ring light | sky and horizon): which light studio: one large soft box in a dark room, a white room with a soft box overhead, two strips (warm and cool), a ring of light, or a sky with a low sun
 - turn = 0 (-180 to 180): turns the studio around you, in degrees
 - intensity = 1 (0 to 5): how bright it is: 1 is as made, a higher number gives brighter highlights and shows more in the metal
 - softness = 0.3 (0 to 1): how soft the edges of the lights are: 0 is sharp, 1 is a glow

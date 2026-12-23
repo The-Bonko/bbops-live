@@ -14,6 +14,6 @@ The graph as JSON: https://bbops.live/library/graphs/example-tilewall.json
 - time: Time. Seconds since the start.
 - math: Math. Combines two fields.
 - hold (× 2): Hold. Keeps a number until it is time for a new one.
-- tiles: Tile Pattern. Tiles in nine layouts: 1 inside a tile and 0 in the gaps.
+- tiles: Tile Pattern. Tiles in ten layouts: 1 inside a tile and 0 in the gaps.
 - cellstagger: Cell Stagger. Gives every cell of a pattern its own moment: one after another they go from 0 to 1.
 - celltransform: Cell Transform. Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over like a card with a…

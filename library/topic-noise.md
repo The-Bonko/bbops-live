@@ -4,12 +4,17 @@
 - "Letters that drift apart": Every letter is a point, and a stream in space carries it away.
 - "Text that wobbles": The flow of a Noise pushes the picture of the text aside.
 - "Text made of dust": Points lie on the letters, and a noise makes them restless.
+- "Datamosh": The picture is kept in a block and never drawn anew: every step it is only pushed along the way the camera picture moves (an Optical Flow into a …
+- "Fireflies": Six points wander over the canvas (Point Noise, "along" on "flat" so they stay at their height), and the Light hangs a lamp at each of them: …
+- "A thousand sparks light a wall": More lamps than a Light can be: the sparks are drawn twice.
+- "Engraved in lines": A Line Pattern with a picture wired in: the lines get thin where the picture is dark and go away at black, so the picture is engraved in lines.
 - "Marble": A Noise is pushed aside by its own flow, so veins appear.
 - "Cracks that grow where you click": A click starts the Envelope, and that is the "progress" of the Cracks.
 - "Colours that flow": A slow Noise, mapped to the colours of a Ramp: night, lilac, lavender and lime.
 - "Kaleidoscope": A moving Noise, mirrored, cut into four flat colours by a Ramp.
 - "Recursive grid": A Tile Pattern that is cut in two again and again, more often where a slow Noise is bright.
 - "A mosaic": Every cell of a Cellular Noise takes the colour the picture has in its middle.
+- "Glass that follows its points": Points that wander, and a Point Cells that gives each of them the part of the canvas nearest to it.
 - "Beads in the light": Every point is a ball in the light, with a shadow.
 - "A blind that turns to another picture": The stripes of a Line Pattern are cells: each slat tips over and shows the other picture on its back.
 - "A picture engraved in lines": The picture makes the waves of a Line Pattern thicker and thinner.
@@ -30,6 +35,7 @@
 ## Examples (larger; the nodes in them)
 - "Marbling: drops of ink that push each other into rings, combed by hand": colour, blockbegin, noise, warp, inkcomb, inkdrop, colorregions, blockend
 - "Living space: planes that make room for each other and for the mouse": layout, pointer, comp, noise, rampgen, mix, stripes, colour, blend
+- "Life: cells that are born and die by their neighbours": noise, blockbegin, kernel, blockend, rampgen
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
 - "Melting grid: one ball, repeated": shape3d, noise, function, remap, volumerepeat, cameraview, studiolook
 - "Coral from blocks: the same growth, built open": text, extrude, remap, rampgen, blockbegin, noise, function, math, volumecombine

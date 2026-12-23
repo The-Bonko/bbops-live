@@ -27,6 +27,8 @@ Always write these in a new graph, as the studio does (the start values above ar
 
 ## Used in
 - recipe "Solid letters in 3D"
+- recipe "Sparks that light a word"
+- recipe "One solid, two letters"
 - example "Rays: a gold ring in a photo studio"
 - example "Displace: a ball becomes a rock, in three steps"
 - example "Mesh In: a model of your own in the light"
@@ -36,5 +38,3 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Glass: a glass b in front of an ink b, on lime"
 - example "Caustics: the light that one glass ring bends together, on orange"
 - example "Water: clear water that splashes into a blue dish, with the light it bends"
-- example "Volumes: a glowing ball inside a dark cloud"
-- example "Fog: beams of light between letters"

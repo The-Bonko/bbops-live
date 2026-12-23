@@ -229,7 +229,7 @@ export function laterOf(feature, opt) {
   if (!feature.directors?.length || !feature.comps?.length || !feature.scenes) return null;
   const steered = new Set(), now = new Set();
   for (const d of feature.directors) {
-    const near = new Set([d.start, ...d.cues.filter((c) => c.from < 0 || c.from === d.start).map((c) => c.to)]);
+    const near = new Set([d.start, ...(d.ahead ? d.cues.filter((c) => c.from < 0 || c.from === d.start).map((c) => c.to) : [])]);
     for (let s = 0; s < d.count; s++) for (const id of reachOf(feature, d.id, s, opt)) (near.has(s) ? now : steered).add(id);
   }
   const later = new Set([...steered].filter((id) => !now.has(id) && feature.comps.find((c) => c.id === id)?.memory !== 'continue'));

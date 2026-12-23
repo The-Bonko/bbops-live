@@ -131,6 +131,19 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
 out vec4 o0;
 void main() { o0 = ${p.fn}(ivec2(gl_FragCoord.xy)); }`, name, p.reads) };
       continue;
+    } else if (p.kind === 'cells' && p.also) {
+      // A pass that writes more grids (also) draws each of them with a program of its own: the same text, of which one
+      // output is kept. ANGLE builds one program with several outputs much more slowly than these, which build side by
+      // side, and their numbers are the ones of a pass per grid to the last bit.
+      p.split = [p.to, ...p.also].map((g, k) => {
+        const part = `${name}/${k}`;
+        passes[part] = { ...p, name: part, to: g, also: undefined, split: undefined, pr: null, begun: begun(VS_FULL, decl + p.also.map((_, j) => `vec4 more${j + 1};\n`).join('') + common + body + `
+out vec4 o0;
+void main() { ${k ? `${p.fn}(ivec2(gl_FragCoord.xy)); o0 = more${k};` : `o0 = ${p.fn}(ivec2(gl_FragCoord.xy));`} }`, part, p.reads) };
+        return part;
+      });
+      passes[name] = { ...p, name, pr: null };
+      continue;
     } else if (p.kind === 'cells') {
       pr = begun(VS_FULL, decl + common + body + `
 out vec4 o0;
@@ -275,7 +288,7 @@ void main() {
   let here = '';
   const dropGrid = (g) => { g.tex.forEach((t) => gl.deleteTexture(t)); g.fbo.forEach((f) => gl.deleteFramebuffer(f)); for (const x of [g.was, g.mid]) if (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); } if (g.depth) gl.deleteRenderbuffer(g.depth); };
   let fullW = 1, fullH = 1; // the size of the grids that are as large as the image
-  const fullOf = (g, w, h) => { const k = g.twice ? finer(w, h) : 1; return [w * k, h * k]; };
+  const fullOf = (g, w, h) => { if (g.half) return [Math.ceil(w / 2), Math.ceil(h / 2)]; const k = g.twice ? finer(w, h) : 1; return [w * k, h * k]; }; // (half: one cell for two pixels each way)
   const anyFull = Object.values(prog.grids).some((g) => g.full);
   function fit(rw, rh) {
     fullW = rw; fullH = rh;
@@ -481,6 +494,13 @@ void main() {
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       for (const t of g.tex) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, g.w, rows, gl.RGBA, data instanceof Uint16Array ? gl.HALF_FLOAT : gl.FLOAT, data); }
     },
+    // Whole rows of a 32-bit grid, from row y on.
+    writeRowsAt(gridName, y, rows, data) {
+      const g = grids[gridName];
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      for (const t of g.tex) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, g.w, rows, gl.RGBA, gl.FLOAT, data); }
+    },
     // w cells of one row, from cell (x, y); from: where they start in data, in numbers.
     writeSpan(gridName, x, y, w, data, from) {
       const g = grids[gridName];
@@ -518,15 +538,19 @@ void main() {
           const t = grids[to], flip = t.tex.length > 1 && p.reads.includes(to), sc = prog.grids[to].scale;
           if (prog.grids[to].size || prog.grids[to].full) gl.viewport(0, 0, t.w, t.h); else gl.viewport(0, 0, Math.ceil(f.gridW / sc), Math.ceil(f.gridH / sc));
           const whole = !!(prog.grids[to].size || prog.grids[to].full) || (Math.ceil(f.gridW / sc) === t.w && Math.ceil(f.gridH / sc) === t.h), every = [gl.COLOR_ATTACHMENT0];
+          const parts = p.split ? p.split.map((n) => passes[n]) : [p]; // (a pass that writes more grids: a program for each)
           for (let k = 0; k < (it.repeat || 1); k++) {
-            // Unbind first: a texture that was read a moment ago may be the target now.
-            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-            use(p, U);
-            gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo[flip ? 1 - t.cur : t.cur]);
-            // Every cell is drawn over, so a phone need not first bring back what stood there. (not when the grid is smaller than its texture: around it stands what it began with)
-            if (whole) gl.invalidateFramebuffer(gl.FRAMEBUFFER, every);
-            gl.drawArrays(gl.TRIANGLES, 0, 3);
-            if (flip && !p.keep) t.cur = 1 - t.cur;
+            for (const q of parts) {
+              const tq = q === p ? t : grids[q.to], fq = q === p ? flip : tq.tex.length > 1 && p.reads.includes(q.to);
+              // Unbind first: a texture that was read a moment ago may be the target now.
+              gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+              use(q, U);
+              gl.bindFramebuffer(gl.FRAMEBUFFER, tq.fbo[fq ? 1 - tq.cur : tq.cur]);
+              // Every cell is drawn over, so a phone need not first bring back what stood there. (not when the grid is smaller than its texture: around it stands what it began with)
+              if (whole) gl.invalidateFramebuffer(gl.FRAMEBUFFER, every);
+              gl.drawArrays(gl.TRIANGLES, 0, 3);
+            }
+            if (!p.keep) for (const q of parts) { const tq = grids[q.to]; if (tq.tex.length > 1 && p.reads.includes(q.to)) tq.cur = 1 - tq.cur; }
             for (const g of p.flips || []) if (grids[g].tex.length > 1) grids[g].cur = 1 - grids[g].cur;
           }
         } else if (p.kind === 'particles') {

@@ -16,5 +16,6 @@ Draws curves as a picture, at the full sharpness of the canvas or of the render:
 - grid = "half" (one of full | half | quarter): for "distance" only: how fine it is worked out
 
 ## Used in
+- recipe "Words around a blob"
 - example "Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece"
 - example "Curve Hit: a bell on a sign that feels the pointer, and rings"

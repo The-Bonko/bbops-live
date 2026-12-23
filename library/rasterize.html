@@ -11,18 +11,19 @@
 <meta property="og:title" content="Rasterize, a curves node">
 <meta property="og:description" content="Draws curves as a picture, at the full sharpness of the canvas or of the render: from here on every other node works on them.">
 <meta property="og:url" content="https://bbops.live/library/rasterize.html">
-<meta property="og:image" content="https://bbops.live/library/pics/rasterize.webp">
+<meta property="og:image" content="https://bbops.live/library/share/rasterize.jpg">
 <meta property="og:image:width" content="640">
 <meta property="og:image:height" content="360">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
-<link rel="icon" href="data:,">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Rasterize, a curves node","item":"https://bbops.live/library/rasterize.html"}]}</script>
 <script src="/studio/count.js" async></script>
 </head>
 <body class="node">
 <header class="bar">
-  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
   <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
   <a class="go" href="/studio/">Open the studio</a>
 </header>
@@ -59,9 +60,9 @@
 <h1>Rasterize</h1>
 <p class="lead">Draws curves as a picture, at the full sharpness of the canvas or of the render: from here on every other node works on them. <code>out</code> is the picture with its colours, <code>mask</code> is where it is, <code>distance</code> is how far every place is from the edge, in pixels, negative inside. Do moving and scaling before this node: curves stay sharp, a picture does not.</p>
 <figure class="live" data-graph="graphs/rasterize.json">
-  <img src="pics/rasterize.webp" alt="What Rasterize makes" width="640" height="360" loading="lazy" onerror="this.remove()">
-  <a class="open" href="/studio/?open=rasterize">Open in the studio</a>
-</figure>
+  <img src="pics/rasterize.webp" alt="Words around a blob: a recipe with Rasterize" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FWords%20around%20a%20blob">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-words-around-a-blob.html">Words around a blob</a>, the smallest graph with this node in it.</p>
 
 <h2>In and out</h2>
 <div class="ports">
@@ -73,9 +74,9 @@
 <tr id="p-grid"><td><code>grid</code></td><td><code>half</code></td><td><code>full</code> <code>half</code> <code>quarter</code></td><td>for <code>distance</code> only: how fine it is worked out</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/logo"><a href="example-logo.html" title="Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4" opacity=".6"/><path d="M9 17c0-5 6-1 6-6"/></svg></i><img src="pics/example-logo.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>SVG logo</b><small>A word of circles and bars from an SVG file, that answers the pointer piece by piece</small></a></li><li class="tile" style="--c:#08090B" data-id="example/bell"><a href="example-bell.html" title="Curve Hit: a bell on a sign that feels the pointer, and rings"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4" opacity=".6"/><path d="M9 17c0-5 6-1 6-6"/></svg></i><img src="pics/example-bell.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Bell</b><small>A bell on a sign that feels the pointer, and rings</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Words around a blob"><a href="recipe-words-around-a-blob.html" title="Words around a blob"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/recipe-words-around-a-blob.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Words around a blob</b><small>The Trace draws a closed line around everything in the picture that is brighter than…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/logo"><a href="example-logo.html" title="Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4" opacity=".6"/><path d="M9 17c0-5 6-1 6-6"/></svg></i><img src="pics/example-logo.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>SVG logo</b><small>A word of circles and bars from an SVG file, that answers the pointer piece by piece</small></a></li><li class="tile" style="--c:#08090B" data-id="example/bell"><a href="example-bell.html" title="Curve Hit: a bell on a sign that feels the pointer, and rings"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4" opacity=".6"/><path d="M9 17c0-5 6-1 6-6"/></svg></i><img src="pics/example-bell.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Bell</b><small>A bell on a sign that feels the pointer, and rings</small></a></li></ul>
 <h2>More for Charts and icons</h2><p class="near"><a href="text.html">Text</a> <a href="svgin.html">SVG In</a> <a href="lottiein.html">Lottie In</a> <a href="curvestyle.html">Curve Style</a> <a href="curvetransform.html">Curve Transform</a> <a href="curveduplicate.html">Curve Duplicate</a> <a href="curvehit.html">Curve Hit</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointstocurves.html">Points to Curves</a> <a href="table.html">Table</a> <a href="director.html">Director</a></p>
-<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/curves/nodes.js#L410">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/curves/nodes.js#L439">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>
 </main>
 </div>

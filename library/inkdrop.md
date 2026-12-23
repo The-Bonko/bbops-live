@@ -1,7 +1,7 @@
 # inkdrop: Ink Drop
 Shelf: Filter
 
-A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin ring around the new one, as on a marbling bath. It falls at every press of the pointer, by itself every "every" seconds while nobody presses, or both. Each drop takes the next of its colours. Put it between a Block Begin and a Block End (type color), so what it pushed stays pushed; a Color Regions on "memory" in the same block keeps the edges sharp.
+A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin ring around the new one, as on a marbling bath. It falls at every click of the pointer (a press that drags only combs), by itself every "every" seconds while nobody presses, or both. Each drop takes the next of its colours. Put it between a Block Begin and a Block End (type color), so what it pushed stays pushed; a Color Regions on "memory" in the same block keeps the edges sharp.
 
 ## In
 - source (color): the colour of the step before: the Block Begin
@@ -12,7 +12,7 @@ A drop of colour falls and grows, and pushes what is around it outward, keeping 
 - out (color)
 
 ## Sliders (name = start value, range)
-- falls = "both" (one of on a press | by itself | both): when a drop falls: where the pointer is pressed, by itself at a place by chance while nobody presses, or both
+- falls = "both" (one of on a click | by itself | both): when a drop falls: where the pointer is clicked (a press that drags combs, and drops nothing), by itself at a place by chance while nobody presses, or both
 - size = 9 (0.5 to 60): how wide a drop grows: its radius in % of the shorter side of the canvas
 - spread = 0.3 (0 to 1): how much the size of one drop differs from the next, by chance
 - grow = 0.7 (0.05 to 10): how many seconds a drop takes to grow

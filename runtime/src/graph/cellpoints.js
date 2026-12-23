@@ -11,7 +11,7 @@
 // What a piece looks like is read from the pattern at the home of its point, not at the point. So the pattern has to stand
 // still while the pieces fly.
 
-import { CELLS, TURN, halfOf, middle, outside, part, slab } from './cells.js';
+import { CELLS, TURN, edge, halfOf, middle, outside, part, slab } from './cells.js';
 import { sized, unitPct } from './box.js';
 
 // In how many places a row looks for its cell.
@@ -105,6 +105,12 @@ ${!c.wired('mask') ? '' : c.choice('keep') === 'any part' ? `  // any part of th
   } },
 };
 
+// Whether the pieces at home read the pattern from the grid of the first step (a pattern with cells of its own), and how:
+// the pixel the place lies in, read as the function outside() of cells.js would work it out with no gap.
+const atHome = (c) => c.wired('cell_distance');
+const homeAt = (c, at, own) => `${c.fn('homed', 'f32', () => { c.read(c.gridB); return `  let e: vec4f = ${c.gridB}Raw(clamp(vec2i(floor(p * U.cell * U.render / U.view)), vec2i(0), vec2i(U.render) - vec2i(1)));
+  if (abs(e.y - own) > 0.00001) { return abs(e.x) + 1.0; }
+  return e.x;`; }, ', own: f32')}(${at}, ${own})`;
 // How much nearer than the circle around a card its eye can bring an edge: the eye is "eye" times that circle away.
 const EYE = (c) => `exp2(mix(6.0, 1.3, clamp(${c.u('perspective')}, 0.0, 1.0)))`;
 export const renderCells = {
@@ -131,7 +137,11 @@ export const renderCells = {
   },
   hold: {
     prec: 'f16', scale: () => 1,
-    steps: [{
+    // First the pattern at every pixel, once: how far its edge is and the number of its cell. A piece at home reads that
+    // instead of working out the pattern again, and the pieces around a pixel overlap many times over (their squares hold
+    // the circle around a long shard). The same numbers as the pattern gives there, to the last bit but where a pixel
+    // lies within a millionth of an edge.
+    steps: (c) => [...(atHome(c) ? [{ to: 'b', full: 'one', prec: 'f32', body: (c) => `  return vec4f(${edge(c)}, ${part(c, 'id', 'vec4f(0.0)')}.x, 0.0, 0.0);` }] : []), {
       to: '', full: 'one', count: 'points', blend: () => 'over', more: 4,
       // more: the home of the piece, how far it has tipped, and in one number how much larger it is than its cell (in
       // sixteenths) and, behind the point, the number of the cell. So no pixel has to work that number out at the home again.
@@ -180,7 +190,7 @@ ${slab(c, out, 'reach')}`, ', fw: f32, more: vec4f');
         return `  var hit: vec4f = vec4f(0.0);
   // At home every pixel belongs to one piece, wholly (one that lies right on the edge to both): two soft edges next to each other would show as a line.
   if (more.z == 0.0 && ${sized(c, 'gap')} <= 0.0) {
-    let d: f32 = ${out}(more.xy + uv * fw, fract(more.w) / 0.999, 0.0); // (from 1 on it is in another cell)
+    let d: f32 = ${atHome(c) ? homeAt(c, 'more.xy + uv * fw', 'fract(more.w) / 0.999') : `${out}(more.xy + uv * fw, fract(more.w) / 0.999, 0.0)`}; // (from 1 on it is in another cell)
     hit = vec4f(uv * fw, 1.0, select(0.0, 1.0, d < 0.02 || (d >= 1.0 && d < 1.02)));
   } else { hit = ${card}(uv * fw, fw, more); }
   if (hit.w <= 0.0) { return vec4f(0.0); }

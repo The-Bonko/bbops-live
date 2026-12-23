@@ -1,5 +1,28 @@
 # Changelog
 
+## 23 December 2026, evening
+
+**New nodes**
+- Cache In: a simulation made elsewhere, as a .bbcache file, played back as points on the fixed step; example galaxies, with a converter from .ply and .npy.
+- Body Tracker: joints as points and a person as a mask, with recipes for a skeleton of light and standing in front of the words.
+- Water Surface (example ripples), Edge Flow, Trace (outlines of a picture as curves), Cues (lyrics and captions from LRC, SRT or WebVTT in a Table), Light Gather (the glow of many points), Point Neighbours (flocks, particle life, something that spreads), Point Cells, Merge Points, Canvas and Idle Pointer.
+- Film Finish, Pixel Sort and Pixel Stretch for film, tape and screen looks.
+- Page: what a graph that is a web page tells search engines and shared links.
+
+**Light and shapes**
+- Around light: the panorama of a Shade as a lamp, also in Render; points in a Light are lamps of their own; Light Cast glows.
+- A shape that moves takes its light with it; metal mirrors its surroundings.
+- Extrude turns a shape on a lathe; Volume Displace, Volume Damage and morph take a mask; polar tiles.
+- Many new recipes: Fireflies, Sparks in smoke, Flock, Particle life, Dry mud, Datamosh, Words that glitch apart and more.
+
+**Studio and site**
+- The palette suggests the next node, counted over the examples, with a row of your own nodes.
+- Kernel and Point Code inputs can have names.
+- A governor that also helps laptops, fewer kernels, and lighter light on the Web level.
+- Marbling: a drag only combs, a drop falls at a click.
+- The home on a phone: lighter rain, light colours only, a way back from the demos and nine more demos.
+- Share pictures and better tags for search engines, a favicon and a 404 page; the home as a graph as a test page at bbops.live/home/graph/.
+
 ## 23 December 2026
 
 **Sharper and faster**

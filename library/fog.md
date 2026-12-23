@@ -8,6 +8,7 @@ Air you can see, between the camera and what stands in the picture. Wire the pic
 - depth (mono): how far what is in the picture is from the camera, in pixels: the "depth" of a Shade, a Render Points or a Volume Surface. Nothing wired: the picture lies in the canvas
 - world (volume): for "lit air": solid shapes that keep the light out of the air behind them, so beams stand between them. The same volume as in "world" of the Shade
 - camera (camera): the Camera the depth was made with. Nothing wired: the one the picture in front of this node was made with
+- glow (volume): for "lit air": the light of many points, gathered in space (a Light Gather): every spark gets a halo in the air
 - light (light): for "lit air": a Light, or a row of Lights. Nothing wired: the default light of this node
 - every slider with a number, as "p:<name>"
 

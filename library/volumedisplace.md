@@ -6,6 +6,7 @@ Pushes the surface of a solid in and out: with a noise in space a ball becomes a
 ## In
 - volume (volume): the solid that gets dents
 - height (mono): a picture or a pattern that pushes instead of the noise: black stays where it is, white goes out by "amount". It lies on the shape as a Map does. For both, put two of these nodes behind each other
+- mask (volume): where it works: a second solid. Inside of it the dents are whole, outside they fade over "feather", and far from it the shape is as it was. Without it they are everywhere
 - every slider with a number, as "p:<name>"
 
 ## Out
@@ -21,6 +22,8 @@ Pushes the surface of a solid in and out: with a noise in space a ball becomes a
 - soften = 8 (1 to 300): for "height": how soft its edges are, in pixels. A sharp step in a picture becomes a slope this wide. Little of it on a large "amount" is steep: that costs more steps
 - attach = "object" (one of object | world): "object": the dents move and turn with a Shape 3D or an Extrude. "world": they stay where they are, and the shape goes through them. Behind a Volume Combine it is always the world: give each shape a Volume Displace of its own to let them go along
 - seed = 0 (0 to 1000): another number is another shape
+- feather = 40 (1 to 1000): for "mask": over how far outside the mask it fades, in pixels. Little of it is a steep rim, and costs more steps
 
 ## Used in
+- recipe "Dents on one side only"
 - example "Displace: a ball becomes a rock, in three steps"

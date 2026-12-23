@@ -20,6 +20,10 @@
 //                 around it say now, so a moving reflection leaves no trail
 //   lightmet      for a mirror and for glass: where the ray of a place lands in the world, and where in the picture that
 //                 was seen one step ago. What is seen in a surface does not move along with the surface
+//                 A second one ("<shade>_own") is there when the world has a shape with a space of its own (the row
+//                 "own" of a volume): it finds the place on the shape itself back, by where it is in the space of
+//                 that shape, so a shape that moves takes its light along. The mirror and the glass look the same way
+//                 for what they show of such a shape. A shape that stands still keeps the path of the camera, to the bit
 //   lightgrain    for those too: how much grain the kept light still has, measured over the last pictures and around the
 //                 place, and over how many pictures it is kept
 //   lightsoft     smooths along the surface, not across an edge, as wide as that grain asks for, and not across a
@@ -41,6 +45,7 @@
 // Chance comes from the place, the number of the step and the number of the ray, so two runs give the same picture.
 
 import { LENS } from './shade.js';
+import { ownKind } from './rays.js';
 
 const PARTS = ['lens', 'row0', 'row1', 'row2'];
 const KEPT = 32; // pictures it remembers at most while something changes
@@ -106,6 +111,22 @@ export const lightSum = {
   },
   out: { out: (c) => `  return ${c.grid}At(p);` },
 };
+// For a Render: the mean of all of the picture of a Shade over the times it was drawn, so that what differs from time
+// to time adds up: the place on a lamp that a shadow ray goes to (rays.js). Later times count for more, as what the
+// light memory gives is itself a mean that gets better.
+export const lightWhole = {
+  ...lightSum, title: 'Light Whole', help: 'The mean of the pictures of a Render.',
+  hold: {
+    prec: 'f32', scale: () => 1,
+    steps: [
+      { to: 'b', full: 'one', body: (c) => { c.read(c.grid); return `  let now: vec4f = ${c.in('source')};
+  let times: f32 = ${drawn(c)};
+  if (times < 0.5) { return now; }
+  return mix(${c.grid}Raw(c), now, 2.0 / (times + 2.0));`; } },
+      { to: '', full: 'one', body: (c) => { c.read(c.gridB); return `  return ${c.gridB}Raw(c);`; } },
+    ],
+  },
+};
 export const lightFace = hold('Light Face', 'Where the surface of a Shade faces, and how far it is.', 'f32');
 export const lightRays = hold('Light Rays', 'What the rays of a Shade met.', 'f16');
 
@@ -142,6 +163,8 @@ export const lightMoved = {
   out: { out: (c) => raw(c, c.grid) },
 };
 
+const FINE = 32, HALF = 2048;
+const moveOf = (w) => `(vec2f(${w} - floor(${w} / 4096.0) * 4096.0, floor(${w} / 4096.0)) - ${HALF}.0) / ${FINE}.0`;
 const eyeAt = (c) => (x, y) => c.in('eye', `vec2f(${x}.5, ${y}.5)`);
 // Where a place v in front of the camera was one step ago, as "v" again (var v has to be there).
 const turnBack = (c) => { const eye = eyeAt(c); return c.wired('row0') ? `  let a0: vec4f = ${eye(1, 0)};
@@ -161,14 +184,30 @@ const four = (each) => `  for (var k: i32 = 0; k < 4; k++) {
     let g: f32 = mix(1.0 - t.x, t.x, o.x) * mix(1.0 - t.y, t.y, o.y);
 ${each}  }
 `;
+// A surface of a shape that itself moved ("own": a lightMet on the part "facingMet" of the Shade, which found where this
+// place of the shape was seen one step ago). Where that is another place than the camera alone tells ("q"), it is
+// "there" and "then" runs. A shape that stands still keeps the way of the camera, to the last bit.
+const RIDE_NEAR = '4.0'; // cells a shape may come nearer or go further in one step
+const rode = (c, then) => `  let ride: f32 = ${c.in('own')}.w;
+  if (ride >= 0.0) {
+    let there: vec2f = p + ${moveOf('ride')} - 0.5;
+    if (distance(there, q) > 0.5) { ${then} }
+  }
+`;
 // Where a place of the surface was one step ago ("v", "then" far, seen at "q"), and the cells around it whose depth matches.
-const before = (c, far, n, each) => `  var v: vec3f = ${spot(c)}(p, ${far});
+const before = (c, far, n, each) => (c.wired('own') ? `  var v: vec3f = ${spot(c)}(p, ${far});
+${turnBack(c)}  let lens: vec4f = ${eyeAt(c)(0, 1)};
+  var then: f32 = lens.x - v.z;
+  var q: vec2f = ${seenAt('v', 'then')};
+  var near: f32 = 1.0 + 0.003 * then + 2.0 * length(${n}.xy) / max(${n}.z, 0.05);
+${rode(c, `q = there; then = ${far}; near = near + ${RIDE_NEAR};`)}  let t: vec2f = fract(q);
+${four(each)}` : `  var v: vec3f = ${spot(c)}(p, ${far});
 ${turnBack(c)}  let lens: vec4f = ${eyeAt(c)(0, 1)};
   let then: f32 = lens.x - v.z;
   let q: vec2f = ${seenAt('v', 'then')};
   let t: vec2f = fract(q);
   let near: f32 = 1.0 + 0.003 * then + 2.0 * length(${n}.xy) / max(${n}.z, 0.05);
-${four(each)}`;
+${four(each)}`);
 const fresh = (c) => `${ALONE} || ${c.in('eye', 'vec2f(4.5, 0.5)')}.z < 0.5`;
 
 export const lightFront = {
@@ -204,10 +243,11 @@ ${before(c, 'face.w', 'n', `    let was: vec4f = ${c.grid}Raw(vec2i(cell));
 // this looks up at which place of the picture one step ago the same ray landed where the ray of this place lands now.
 // xyz: where it lands; w: how far that place is from here, in steps of 1/32 cell (x + 4096 y, 2048 is no distance),
 // -1 when it was not found, -2 without such rays.
-const FINE = 32, HALF = 2048;
-const moveOf = (w) => `(vec2f(${w} - floor(${w} / 4096.0) * 4096.0, floor(${w} / 4096.0)) - ${HALF}.0) / ${FINE}.0`;
 export const lightMet = {
   ...hidden, title: 'Light Met', help: 'Where what a mirror or glass shows was one step ago.', in: [], types: { out: 'value' },
+  // key "own": the source may hold a place on a shape with a space of its own (x past OWN_SIDE, see landsOwn of rays.js),
+  // and has in w how far the ray went. So what is seen of a shape that moves is found back on that shape.
+  params: { key: { v: 'world', choice: ['world', 'own'] } },
   state: {
     prec: 'f32', light: true,
     step: (c) => {
@@ -220,13 +260,31 @@ export const lightMet = {
   if (a.w < -1.5) { return select(db, vec3f(0.0), b.w < -1.5); }
   return select(db, da, b.w < -1.5 || dot(da, da) < dot(db, db));`, ', c: vec2i, mid: vec3f'); };
       // From a first guess to the place where the rays landed on "aim" (in xy), by steps along those changes. z: 1 when found.
+      const keyed = c.choice('key') === 'own';
       const seek = () => c.fn('seek', 'vec3f', () => `  var q: vec2f = guess;
-  for (var k: i32 = 0; k < 5; k++) {
+${keyed ? `  let kind: f32 = ${ownKind('aim')};
+  let last: vec2i = vec2i(U.cells) - vec2i(1);
+` : ''}  for (var k: i32 = 0; k < 5; k++) {
     if (q.x < 0.0 || q.y < 0.0 || q.x >= U.cells.x || q.y >= U.cells.y) { break; }
-    let cell: vec2i = vec2i(floor(q));
+${keyed ? `    var cell: vec2i = vec2i(floor(q));
+    var old: vec4f = ${c.grid}Raw(cell);
+    if (old.w < -1.5 || abs(${ownKind('old')} - kind) > 0.5) {
+      // Something of another kind was seen there (the world beside a shape that moves, or the other way round): the
+      // nearest of 24 cells around it that held a place of this kind.
+      var got: bool = false;
+      for (var j: i32 = 0; j < 24; j++) {
+        let turn: f32 = f32(j % 8) * 0.7853982;
+        let out2: f32 = select(select(10.0, 5.0, j < 16), 2.0, j < 8);
+        let c2: vec2i = clamp(cell + vec2i(floor(vec2f(cos(turn), sin(turn)) * out2 + 0.5)), vec2i(0), last);
+        let o2: vec4f = ${c.grid}Raw(c2);
+        if (o2.w > -1.5 && abs(${ownKind('o2')} - kind) < 0.5) { cell = c2; old = o2; got = true; break; }
+      }
+      if (!got) { break; }
+    }
+` : `    let cell: vec2i = vec2i(floor(q));
     let old: vec4f = ${c.grid}Raw(cell);
     if (old.w < -1.5) { break; }
-    let e: vec3f = aim - old.xyz;
+`}    let e: vec3f = aim - old.xyz;
     if (dot(e, e) == 0.0) { return vec3f(vec2f(cell) + 0.5, 1.0); }
     let x: vec3f = ${slope(1, 0)}(p, cell, old.xyz);
     let y: vec3f = ${slope(0, 1)}(p, cell, old.xyz);
@@ -255,7 +313,9 @@ export const lightMet = {
   for (var k: i32 = 0; k < 2; k++) {
     var v: vec3f = at;
     if (k == 0) {
-      if (now.z > 9000000.0) { continue; }
+${keyed ? `      if (now.w > 9000000.0) { continue; }
+      v = at - see * now.w;
+` : `      if (now.z > 9000000.0) { continue; }
       var home: vec3f = at;
 ${c.wired('row0') ? `      let b0: vec4f = ${eyeAt(c)(1, 0)};
       let b1: vec4f = ${eyeAt(c)(2, 0)};
@@ -263,7 +323,7 @@ ${c.wired('row0') ? `      let b0: vec4f = ${eyeAt(c)(1, 0)};
       let m: vec3f = at - vec3f(b0.w, b1.w, b2.w);
       home = b0.xyz * m.x + b1.xyz * m.y + b2.xyz * m.z;
 ` : ''}      v = at - see * distance(home + vec3f(U.grid * 0.5, 0.0), now.xyz);
-    }
+`}    }
 ${turnBack(c)}    let then: f32 = lens.x - v.z;
     found = ${seek()}(p, ${seenAt('v', 'then')} + 0.5, now.xyz);
     if (found.z > 0.5) { break; }
@@ -304,12 +364,23 @@ ${c.wired('row0') ? `    let m: vec3f = a0.xyz * n.x + a1.xyz * n.y + a2.xyz * n
 `)}    along = all >= 0.05;
     if (!along) { q = own; t = fract(q); sum = vec4f(0.0); all = 0.0; }
   }
+` : ''}${c.wired('own') ? `  // The shape this surface is of moved: where this place of it was seen one step ago.
   if (all == 0.0) {
-` : ''}${four(`    let far: f32 = ${c.in('front', 'cell')}.y;
+${rode(c, `
+      let back: vec2f = q;
+      q = there;
+      t = fract(q);
+${four(`    let far: f32 = ${c.in('front', 'cell')}.y;
+    if (far < 0.0 || abs(far - face.w) > near + ${RIDE_NEAR}) { continue; }
+    sum = sum + ${c.grid}Raw(vec2i(cell)) * g;
+    all = all + g;
+`)}      if (all < 0.05) { q = back; t = fract(q); sum = vec4f(0.0); all = 0.0; }
+    `)}  }
+` : ''}${c.wired('met') || c.wired('own') ? '  if (all == 0.0) {\n' : ''}${four(`    let far: f32 = ${c.in('front', 'cell')}.y;
     if (far < 0.0 || abs(far - then) > near) { continue; }
     sum = sum + ${c.grid}Raw(vec2i(cell)) * g;
     all = all + g;
-`)}${c.wired('met') ? '  }\n' : ''}`;
+`)}${c.wired('met') || c.wired('own') ? '  }\n' : ''}`;
 
 // How much grain the kept light of a place still has. x, y: the mean of how bright its rays were and of the square of
 // that, over the last pictures; z: over how many pictures its light is kept; w: the grain of it, as a spread.
@@ -499,9 +570,20 @@ export const lightWide = softer('120.0'); // for light from all around, which ha
 
 // Every Shade with a world that says something about "bounce", or about "matte" and mirrors it or is seen through. After the cameras.
 // level: the target; for a Render ('ultra') the eye is a lightPass.
-export function resolveLightMemory(graph, level = 'high') {
+// defs: the library (compile.js hands it over). With it a Shade whose world holds a shape with a space of its own (the
+// row "own": a Shape 3D, an Extrude) finds that shape back by the place on the shape, so its light, and what a mirror or
+// glass shows of it, moves along when the shape does.
+export function resolveLightMemory(graph, level = 'high', defs = null) {
   const nodes = graph?.nodes || {}, wires = graph?.wires || [];
   const into = (id, input) => wires.find((w) => w.to[0] === id && w.to[1] === input);
+  const spaced = (id, input, seen = new Set()) => {
+    const at = into(id, input)?.from[0], n = nodes[at], def = n && defs?.[n.type];
+    if (!def || seen.has(at)) return false;
+    seen.add(at);
+    const ins = (n.type === 'null' ? [{ name: 'source' }] : (def.in || []).filter((i) => i.type === 'volume')).filter((i) => into(at, i.name));
+    if (!n.bypass && def.volume?.own && !ins.length) return true;
+    return ins.some((i) => spaced(at, i.name, seen));
+  };
   const speaks = (id, k) => nodes[id]?.params?.[k] !== undefined || !!nodes[id]?.keys?.[k]?.length || !!into(id, 'p:' + k);
   const clear = (id) => speaks(id, 'clear') || !!into(id, 'clearMap');
   // Seen through: by its own slider, or by that of a surface with a look of its own.
@@ -525,6 +607,13 @@ export function resolveLightMemory(graph, level = 'high') {
     camera(eye, PARTS); camera(front, PARTS);
     join(eye, 'out', id, 'eye'); join(eye, 'out', front, 'eye');
     join(id, 'facing', face, 'source'); join(face, 'out', front, 'face'); join(face, 'out', id, 'face');
+    // (a Render keeps nothing, so there is nothing to find back)
+    const own = level !== 'ultra' && spaced(id, 'world') ? add('own', 'lightmet') : null;
+    if (own) {
+      out.nodes[own].params = { key: 'own' };
+      camera(own, PARTS); join(eye, 'out', own, 'eye'); join(face, 'out', own, 'face');
+      join(id, 'facingMet', own, 'source'); join(own, 'out', front, 'own');
+    }
     for (const [part, input, G] of ways) {
       const rays = add('rays' + G, 'lightrays'), kept = add('kept' + G, 'lightmemory'), soft = add('soft' + G, G === 'B' ? 'lightwide' : 'lightsoft');
       const probe = add('probe' + G, 'lightprobe');
@@ -536,7 +625,9 @@ export function resolveLightMemory(graph, level = 'high') {
         join(rays, 'out', grain, 'rays'); join(front, 'out', grain, 'front');
         for (const to of [grain, kept]) join(met, 'out', to, 'met');
         for (const to of [kept, soft]) join(grain, 'out', to, 'grain');
+        if (own) { out.nodes[met].params = { key: 'own' }; join(own, 'out', grain, 'own'); }
       }
+      if (own) join(own, 'out', kept, 'own');
       join(id, part + 'Probe', probe, 'source'); join(probe, 'out', moved, 'probe' + G);
       camera(kept, PARTS); camera(soft, ['lens']);
       join(id, part, rays, 'source'); join(rays, 'out', kept, 'rays'); join(eye, 'out', kept, 'eye');
@@ -551,6 +642,27 @@ export function resolveLightMemory(graph, level = 'high') {
       const sum = add('sum' + G, 'lightsum');
       join(id, part, sum, 'source'); join(eye, 'out', sum, 'eye'); join(sum, 'out', id, input);
     }
+  }
+  return any ? out : graph;
+}
+
+// For a Render: every Shade with a world gets the number of the pass for its shadow rays ("lampEye"), and what it gives
+// goes on as the mean over the passes (lightWhole). After resolveLightMemory, which may have made the eye already.
+export function resolveLampSum(graph, level = 'high') {
+  if (level !== 'ultra') return graph;
+  const nodes = graph?.nodes || {}, wires = graph?.wires || [];
+  const into = (id, input) => wires.find((w) => w.to[0] === id && w.to[1] === input);
+  const out = { ...graph, nodes: { ...nodes }, wires: [...wires] };
+  let any = false;
+  for (const id of Object.keys(nodes)) {
+    if (nodes[id].type !== 'shade' || nodes[id].bypass || !into(id, 'world') || !wires.some((w) => w.from[0] === id && w.from[1] === 'out')) continue;
+    any = true;
+    const add = (name, type) => { const key = `${id}_${name}`; out.nodes[key] = { type, x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id }; return key; };
+    let eye = into(id, 'eye')?.from[0];
+    if (!eye) { eye = add('eye', 'lightpass'); for (const k of PARTS) { const w = into(id, k); if (w) out.wires.push({ from: [...w.from], to: [eye, k] }); } }
+    const whole = add('whole', 'lightwhole');
+    out.wires = out.wires.map((w) => (w.from[0] === id && w.from[1] === 'out' ? { ...w, from: [whole, 'out'] } : w));
+    out.wires.push({ from: [id, 'out'], to: [whole, 'source'] }, { from: [eye, 'out'], to: [whole, 'eye'] }, { from: [eye, 'out'], to: [id, 'lampEye'] });
   }
   return any ? out : graph;
 }

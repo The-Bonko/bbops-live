@@ -16,6 +16,7 @@ Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, ve
 ## Sliders (name = start value, range)
 - code = "return a;" (text): the lines of WGSL; the last one returns a vec4f
 - gives = "color" (one of color | mono | vector): what your code returns: a picture, one number (in all four), or a direction (x, y)
+- names = "" (text): names for the inputs, with commas: "ink, flow" names a ink and b flow. In the code ink is then what a is, and ink_at(q) what A(q) is; the name stands on the port
 - k1 = 0.5 (0 to 1): a number for your code
 - k2 = 0.5 (0 to 1): a second number
 
@@ -27,5 +28,6 @@ Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, ve
 - example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
 - example "Kinetic type: three arrangements of one word, without keys"
 - example "Hair that swings, and the mouse combs it"
+- example "Life: cells that are born and die by their neighbours"
 - example "LOUDER: rows of type that swell with the music"
 - example "Goop: balls that melt into each other"

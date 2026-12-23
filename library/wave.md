@@ -16,7 +16,7 @@ A wave that travels over a distance field, worked out ("calculate") or as a surf
 ## Sliders (name = start value, range)
 - mode = "calculate" (one of calculate | simulate): "calculate" works every moment out from the distance and the clock: exact, also when you jump through the time. "simulate" is a surface like water that goes on from the frame before: waves run through each other and bounce off slow ground and edges. It takes the seed and the cost from the Distance in front of it
 - speed = 190 (20 to 800): pixels per second
-- period = 4.5 (0.5 to 15): seconds between waves (without "age")
+- period = 4.5 (0 to 15): seconds between waves (without "age"); at 0 it never stops: wave after wave, for as long as it runs
 - reach = 1100 (100 to 4000): distance over which a wave fades
 - front = 0.16 (0.02 to 2): seconds the bright edge lasts
 - trail = 1.6 (0.1 to 8): seconds the glow behind it lasts

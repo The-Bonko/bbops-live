@@ -7,7 +7,7 @@ The graph as JSON: https://bbops.live/library/graphs/example-beams.json
 
 ## Nodes
 - text: Text. Real text on the canvas: drawn by the browser, so sharp at every size.
-- extrude: Extrude. Gives a flat shape a thickness: it becomes a solid, as a volume.
+- extrude: Extrude. Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - cameraview: Camera. A camera to look through, apart from the points: wire it into the "camera" input of a Render Points.
 - volumesurface: Volume Surface. Shows the surface of a volume: one ray per cell walks to it.
 - lightsrc (× 2): Light. A lamp.

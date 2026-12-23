@@ -21,12 +21,12 @@ export const STUDIOLOOK = {
   types: { out: 'color', surface: 'surface' },
   params: {
     floor: { v: 80, min: -100, max: 200, soft: [40, 100], help: 'how low the floor lies, in % of the canvas height' },
-    strength: { v: 2.3, min: 0, max: 10, soft: [0, 5], help: 'how bright the lamp is' },
+    strength: { v: 1.9, min: 0, max: 10, soft: [0, 5], help: 'how bright the lamp is' },
     softness: { v: 0.3, min: 0, max: 1, help: 'how soft the shadows are' },
     fill: { v: 0.4, min: 0, max: 3, soft: [0, 1.5], help: 'how much soft light comes from all around: more is flatter and brighter, less is darker in the shadows' },
     occlusion: { v: 1, min: 0, max: 4, soft: [0, 2], help: 'how dark the seams are where shapes meet, and every fold' },
     ground: { tab: 'Studio', v: GROUND, port: false, fixed: true, help: 'the colour of the floor' },
-    studio: { tab: 'Studio', v: 'soft box', choice: ['soft box', 'two strips', 'ring light', 'sky and horizon'], fixed: true, help: 'what a glossy shape mirrors: one large soft box, two strips, a ring of light, or a sky' },
+    studio: { tab: 'Studio', v: 'white room', choice: ['white room', 'soft box', 'two strips', 'ring light', 'sky and horizon'], fixed: true, help: 'the room around the shapes: what a glossy shape mirrors, and where the soft light from all around comes from. A white room with a soft box overhead, one soft box in a dark room, two strips, a ring of light, or a sky' },
     mirror: { tab: 'Studio', v: 1, min: 0, max: 5, soft: [0, 3], help: 'how bright that studio is in what mirrors it' },
     bounce: { tab: 'Studio', v: 0.6, min: 0, max: 3, soft: [0, 1], help: 'how much light the shapes and the floor throw on each other' },
     detail: { tab: 'Studio', v: 'full', choice: ['full', 'fine'], fixed: true, help: 'how fine the picture is worked out: "fine" is twice as fine each way again, for the cleanest edges, and costs about four times as much. (The studio already works a project out twice as fine)' },
@@ -52,8 +52,8 @@ export function studioLook(params) {
     if (w('cache') !== 'none') { g.put('kept', 1, 0.2, 'volumecache', { params: { resolution: w('cache') } }); g.wire(['in', 'volume'], 'kept', 'volume'); g.wire('kept', 'all', 'a'); } else g.wire(['in', 'volume'], 'all', 'a'); g.wire('floor', 'all', 'b');
     g.put('look', 3, 1, 'volumesurface', { params: { steps: '256', grid: w('detail') === 'fine' ? 'fine' : 'picture', ...(w('smooth') === 'soft' ? { normals: 'soft' } : null) } }); g.wire('all', 'look', 'volume'); g.wire(['in', 'camera'], 'look', 'camera');
     g.put('box', 3, 2.4, 'studiolight', { params: { kind: w('studio') } }); g.knob('mirror', 'box', 'intensity');
-    g.put('lamp', 3, 3.6, 'lightsrc', { params: { x: 30, y: -20, height: 110, radius: 240, colour: [1.0, 0.97, 0.92] } }); g.wire(['in', 'light'], 'lamp', 'lights'); g.knob('strength', 'lamp', 'intensity'); g.knob('softness', 'lamp');
-    g.put('shade', 4, 1, 'shade', { params: { edges: 'smooth', tone: 'film', gloss: 0.4, rough: 0.45, environment: [0.95, 0.93, 0.96], occlusionReach: 40, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } });
+    g.put('lamp', 3, 3.6, 'lightsrc', { params: { x: -5, y: -60, height: 15, radius: 320, colour: [1.0, 0.97, 0.92] } }); g.wire(['in', 'light'], 'lamp', 'lights'); g.knob('strength', 'lamp', 'intensity'); g.knob('softness', 'lamp');
+    g.put('shade', 4, 1, 'shade', { params: { edges: 'smooth', tone: 'film', gloss: 0.4, rough: 0.45, environment: [0.95, 0.93, 0.96], occlusionReach: 40, ambientFrom: 'around', denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } });
     g.wire(['look', 'surface'], 'shade', 'surface'); g.wire('all', 'shade', 'world'); g.wire('box', 'shade', 'around'); g.wire(['lamp', 'light'], 'shade', 'light');
     g.knob('fill', 'shade', 'ambient'); g.knob('occlusion', 'shade'); g.knob('bounce', 'shade');
     g.put('cove', 5, 1, 'kernel', { params: { code: coveCode(w('ground')) } }); g.wire('shade', 'cove', 'a'); g.wire(['look', 'depth'], 'cove', 'b');

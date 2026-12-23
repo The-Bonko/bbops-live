@@ -11,7 +11,8 @@
 
 export const TRACK_W = 256, TRACK_ROWS = 16, TRACK_GRID = [TRACK_W, TRACK_ROWS + 1];
 export const TRACK_SIDE = { small: 320, normal: 640, large: 960 }; // the longest side of the picture the model sees
-export const JOINTS = { hand: 21, face: 478 };
+export const JOINTS = { hand: 21, face: 478, body: 33 };
+export const TRACK_MASK = 256; // the mask of a Body Tracker: this many cells each way, over the whole picture
 
 // The lines of a hand: wrist to thumb, wrist to index finger, the three others, the side of the palm, the knuckles.
 const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20], [5, 9, 13, 17]];
@@ -31,6 +32,9 @@ const CONTOURS = [
 ];
 const KEYS = [1, 152, 10, 33, 133, 362, 263, 61, 291, 13, 14, 234, 454, 70, 300, 468, 473]; // nose, chin, forehead, corners of the eyes and the mouth, lips, sides, brows, irises
 const TIPS = [4, 8, 12, 16, 20];
+// The lines of a body (the 33 places of MediaPipe Pose): hand to hand over the shoulders, each side from shoulder to toe, the hips, and ear to ear over the nose.
+const LIMBS = [[19, 15, 13, 11, 12, 14, 16, 20], [11, 23, 25, 27, 31], [12, 24, 26, 28, 32], [23, 24], [7, 2, 0, 5, 8]];
+const ENDS = [0, 15, 16, 27, 28]; // nose, wrists, ankles
 
 // What a node gives for one hand or face: [{ joint, path, along }], a row each.
 const single = (list) => list.map((joint, k) => ({ joint, path: k, along: 0 }));
@@ -39,9 +43,10 @@ const upTo = (n) => Array.from({ length: n }, (_, i) => i);
 export const ROWS = {
   hand: { bones: inLines(BONES), joints: single(upTo(21)), fingertips: single(TIPS) },
   face: { contours: inLines(CONTOURS), all: single(upTo(478)), 'key points': single(KEYS) },
+  body: { bones: inLines(LIMBS), joints: single(upTo(33)), ends: single(ENDS) },
 };
 // So every line of every hand or face has a number of its own.
-export const PATHS = { hand: BONES.length, face: CONTOURS.length };
+export const PATHS = { hand: BONES.length, face: CONTOURS.length, body: LIMBS.length };
 
 export const EXPRESSIONS = ['browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight', 'cheekPuff', 'cheekSquintLeft', 'cheekSquintRight', 'eyeBlinkLeft', 'eyeBlinkRight',
   'eyeLookDownLeft', 'eyeLookDownRight', 'eyeLookInLeft', 'eyeLookInRight', 'eyeLookOutLeft', 'eyeLookOutRight', 'eyeLookUpLeft', 'eyeLookUpRight', 'eyeSquintLeft', 'eyeSquintRight', 'eyeWideLeft', 'eyeWideRight',
@@ -53,6 +58,8 @@ export const EXPRESSIONS = ['browDownLeft', 'browDownRight', 'browInnerUp', 'bro
 export const HAND_NUMBERS = { x: [0, 0], y: [0, 1], down: [0, 2], open: [0, 3], click: [1, 0], release: [1, 1], seen: [1, 2], fingers: [1, 3], tipx: [2, 0], tipy: [2, 1], size: [2, 2] };
 export const FACE_NUMBERS = { x: [0, 0], y: [0, 1], seen: [0, 2], size: [0, 3], turn: [1, 0], tilt: [1, 1], roll: [1, 2], expression: [1, 3], mouth: [2, 0], smile: [2, 1], blink: [2, 2], brows: [2, 3] };
 
+export const BODY_NUMBERS = { x: [0, 0], y: [0, 1], seen: [0, 2], size: [0, 3], headx: [1, 0], heady: [1, 1], leftx: [2, 0], lefty: [2, 1], rightx: [3, 0], righty: [3, 1], arms: [4, 0], lean: [4, 1] };
+
 const texel = (c, k) => `${c.track()}Raw(vec2i(i32(clamp(${c.u('which')}, 1.0, 4.0) - 0.5) * 8 + ${k}, ${TRACK_ROWS}))`;
 const num = (list, name) => (c) => `  return vec4f(${texel(c, list[name][0])}.${'xyzw'[list[name][1]]});`;
 const spot = (list, x) => (c) => `  let q: vec4f = ${texel(c, list[x][0])};\n  return vec4f(q.${'xyzw'[list[x][1]]}, q.${'xyzw'[list[x][1] + 1]}, 0.0, 0.0);`;
@@ -63,10 +70,13 @@ const points = (c) => c.lib('nopoint') && `  let at: vec2i = vec2i(i32(i % ${TRA
   let q: vec4f = ${c.track()}Raw(at);
   let own: vec4f = ${c.track()}Raw(at + vec2i(0, 1));
   let full: vec2f = U.view / U.cell;
-  var r: Point = mkPoint(vec3f(q.xy * full, q.z * full.x * ${c.u('depth')}), 0.0, vec3f(0.0), 0.0, vec4f(${c.u('colour')}, 1.0), select(0.0, ${c.u('size')}, q.w > 0.5), 0.0, own.x, own.y);
+  var r: Point = mkPoint(vec3f(q.xy * full, q.z * full.x * ${c.u('depth')}), 0.0, vec3f(0.0), 0.0, vec4f(${c.u('colour')}, 1.0), select(0.0, ${c.u('size')}, q.w > 0.5)${lifts(c) ? ' * own.y' : ''}, 0.0, own.x, own.y);
   r.c = own.z;
   r.d = own.w;
   return r;`;
+
+// Hand Tracker on "fingertips" with "bent: lifts": a tip is only as large as its finger is stretched out (size 0 is a lifted brush).
+const lifts = (c) => c.choice('points') === 'fingertips' && c.choice('bent') === 'lifts'; // (only the Hand Tracker has fingertips)
 
 const IN = [{ name: 'source', type: 'color', help: 'the picture to look at: a Camera In, a Film In, an Image or anything else' }];
 const LOOK = {
@@ -89,7 +99,7 @@ const order = (one, more) => ({ tab: 'Tracking', v: one, fixed: true, choice: [o
 const tracker = (kind, def) => ({
   ...def, group: 'Input', mask: false, model: kind, tracks: kind, panel: 'model', in: IN,
   count: (get) => +get('many') * ROWS[kind][get('points')].length,
-  names: (get) => [...(get('points') === Object.keys(ROWS[kind])[0] ? [{ name: 'path', slot: 'a' }, { name: 'along', slot: 'b' }] : []), { name: 'joint', slot: 'c' }, { name: kind, slot: 'd' }],
+  names: (get) => [...(get('points') === Object.keys(ROWS[kind])[0] ? [{ name: 'path', slot: 'a' }, { name: 'along', slot: 'b' }] : kind === 'hand' && get('points') === 'fingertips' ? [{ name: 'stretched', slot: 'b' }] : []), { name: 'joint', slot: 'c' }, { name: kind, slot: 'd' }],
 });
 
 const handTracker = tracker('hand', {
@@ -98,7 +108,8 @@ const handTracker = tracker('hand', {
     'A pinch of thumb and index finger works as a mouse button in the air: "pos" is where it is, "down" is 1 while they touch, and "click" and "release" go into a Toggle or a Counter. ' + ABOUT,
   types: { points: 'points', pos: 'vector', tip: 'vector', down: 'value', click: 'value', release: 'value', open: 'value', fingers: 'value', seen: 'value' },
   params: {
-    points: { v: 'bones', fixed: true, choice: Object.keys(ROWS.hand), help: '"bones" gives the joints in the order of the lines of a hand, for Render Lines (a joint where lines meet comes more than once); "joints" gives each of the 21 once; "fingertips" the five tips. Each point knows its "joint" (0 is the wrist, 4, 8, 12, 16 and 20 are the tips) and its "hand"' },
+    points: { v: 'bones', fixed: true, choice: Object.keys(ROWS.hand), help: '"bones" gives the joints in the order of the lines of a hand, for Render Lines (a joint where lines meet comes more than once); "joints" gives each of the 21 once; "fingertips" the five tips, each with "stretched": 0 for a finger bent into the palm, 1 for one stretched out. Each point knows its "joint" (0 is the wrist, 4, 8, 12, 16 and 20 are the tips) and its "hand"' },
+    bent: { tab: 'Point', v: 'paints', fixed: true, choice: ['paints', 'lifts'], when: { points: ['fingertips'] }, help: 'for "fingertips": what a finger bent into the palm does. "lifts": a tip is only as large as its finger is stretched out, so a fist lifts every brush and one finger draws one line; "paints": every tip keeps its size' },
     many: { v: '2', fixed: true, choice: MANY, help: 'how many hands it looks for' },
     which: which('hand'),
     pinch: { tab: 'Numbers', v: 0.3, min: 0.05, max: 1, soft: [0.1, 0.6], wire: false, port: false, help: 'how near thumb and index finger have to be for a pinch, as a part of the palm. They let go a little further apart, so it does not flutter' },
@@ -129,4 +140,30 @@ const faceTracker = tracker('face', {
   },
 });
 
-export const TRACKER_NODES = { handtracker: handTracker, facetracker: faceTracker };
+// The mask: mixed between its cells, over the whole canvas.
+const maskOut = (c) => { const g = c.trackMask(); return `  let q: vec2f = p / U.grid * ${TRACK_MASK}.0 - 0.5;
+  let a: vec2i = vec2i(floor(q));
+  let f: vec2f = fract(q);
+  let last: vec2i = vec2i(${TRACK_MASK - 1});
+  let v: f32 = mix(mix(${g}Raw(clamp(a, vec2i(0), last)).x, ${g}Raw(clamp(a + vec2i(1, 0), vec2i(0), last)).x, f.x), mix(${g}Raw(clamp(a + vec2i(0, 1), vec2i(0), last)).x, ${g}Raw(clamp(a + vec2i(1, 1), vec2i(0), last)).x, f.x), f.y);
+  return vec4f(smoothstep(0.5 - ${c.u('edge')} * 0.5, 0.5 + ${c.u('edge')} * 0.5, v));`; };
+
+const bodyTracker = tracker('body', {
+  title: 'Body Tracker', also: ['Body', 'Pose', 'Person', 'Skeleton', 'People', 'Segmentation', 'Cut out a person', 'Silhouette', 'Matte', 'Dancer', 'MediaPipe', 'Body Track', 'Landmarks', 'Webcam', 'Kinect', 'AI', 'Model'],
+  help: 'Finds people in a picture: their joints as points, and "mask" is 1 where somebody stands, so a person can be cut out, pushed into smoke or put in front of type. Wire "points" into Render Lines for the skeleton. ' +
+    '"pos" is the middle of the body, "head", "left" and "right" are the nose and the two wrists (left and right as you see them in the picture), "arms" is 1 with both hands above the head and "lean" says in degrees how far the body leans to the right. ' + ABOUT,
+  types: { points: 'points', mask: { type: 'mono', label: 'mask' }, pos: 'vector', head: 'vector', left: 'vector', right: 'vector', arms: 'value', lean: 'value', size: 'value', seen: 'value' },
+  params: {
+    points: { v: 'bones', fixed: true, choice: Object.keys(ROWS.body), help: '"bones" gives the joints in the order of the lines of a body, for Render Lines (a joint where lines meet comes more than once); "joints" gives each of the 33 once; "ends" the nose, the wrists and the ankles. Each point knows its "joint" (0 is the nose, 11 and 12 the shoulders, 15 and 16 the wrists, 23 and 24 the hips, 27 and 28 the ankles) and its "body"' },
+    many: { v: '1', fixed: true, choice: MANY, help: 'how many people it looks for; more than one takes longer. The first is the one furthest to the left. The mask is of all of them together' },
+    which: which('body'),
+    edge: { tab: 'Numbers', late: true, v: 0.4, min: 0.01, max: 1, help: 'how soft the edge of the mask is: low is a hard outline' },
+    ...LOOK, ...POINT,
+  },
+  out: {
+    points, mask: maskOut, pos: spot(BODY_NUMBERS, 'x'), head: spot(BODY_NUMBERS, 'headx'), left: spot(BODY_NUMBERS, 'leftx'), right: spot(BODY_NUMBERS, 'rightx'),
+    ...Object.fromEntries(['arms', 'lean', 'size', 'seen'].map((k) => [k, num(BODY_NUMBERS, k)])),
+  },
+});
+
+export const TRACKER_NODES = { handtracker: handTracker, facetracker: faceTracker, bodytracker: bodyTracker };

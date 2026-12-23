@@ -11,18 +11,19 @@
 <meta property="og:title" content="Volume Render, a volume node">
 <meta property="og:description" content="Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.">
 <meta property="og:url" content="https://bbops.live/library/volumerender.html">
-<meta property="og:image" content="https://bbops.live/library/pics/volumerender.webp">
+<meta property="og:image" content="https://bbops.live/library/share/volumerender.jpg">
 <meta property="og:image:width" content="640">
 <meta property="og:image:height" content="360">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
-<link rel="icon" href="data:,">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Volume Render, a volume node","item":"https://bbops.live/library/volumerender.html"}]}</script>
 <script src="/studio/count.js" async></script>
 </head>
 <body class="node">
 <header class="bar">
-  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
   <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
   <a class="go" href="/studio/">Open the studio</a>
 </header>
@@ -59,13 +60,13 @@
 <h1>Volume Render</h1>
 <p class="lead">Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side. Wire a Cloud (or a Cache behind it) into <code>volume</code>, and a Light. A solid volume looks like thick smoke in its shape. Only what lies in the box (the tab Box) is seen. Wire the depth of a Volume Surface or a Render Points into <code>depth</code> and its picture into <code>behind</code>, and things stand in the smoke.</p>
 <figure class="live" data-graph="graphs/volumerender.json">
-  <img src="pics/volumerender.webp" alt="What Volume Render makes" width="640" height="360" loading="lazy" onerror="this.remove()">
-  <a class="open" href="/studio/?open=volumerender">Open in the studio</a>
-</figure>
+  <img src="pics/volumerender.webp" alt="Sparks in smoke: a recipe with Volume Render" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FSparks%20in%20smoke">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-sparks-in-smoke.html">Sparks in smoke</a>, the smallest graph with this node in it.</p>
 
 <h2>In and out</h2>
 <div class="ports">
-<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the volume whose density is shown</span></li><li><i class="w w-color" title="color wire"></i><b>behind</b> <small>color</small><span>the picture behind the smoke, and of what stands in it (see <code>depth</code>)</span></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small><span>how far what stands in the smoke is from the camera, in pixels: smoke behind it is not seen. Made with the same camera</span></li><li><i class="w w-volume" title="volume wire"></i><b>world</b> <small>volume</small><span>solid shapes that keep the light from the smoke behind them: the volume of what stands in it. Give a Shade the same in its <code>world</code>, and this smoke in its <code>smoke</code></span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera (or a Camera Blend) to look through; without one you look straight from the front</span></li><li><i class="w w-light" title="light wire"></i><b>light</b> <small>light</small><span>a Light, or a row of Lights. Nothing wired: the default light of this node</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the volume whose density is shown</span></li><li><i class="w w-color" title="color wire"></i><b>behind</b> <small>color</small><span>the picture behind the smoke, and of what stands in it (see <code>depth</code>)</span></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small><span>how far what stands in the smoke is from the camera, in pixels: smoke behind it is not seen. Made with the same camera</span></li><li><i class="w w-volume" title="volume wire"></i><b>glow</b> <small>volume</small><span>the light of many points, gathered in space: a Light Gather. Sparks then light the smoke they fly through, without shadows</span></li><li><i class="w w-volume" title="volume wire"></i><b>world</b> <small>volume</small><span>solid shapes that keep the light from the smoke behind them: the volume of what stands in it. Give a Shade the same in its <code>world</code>, and this smoke in its <code>smoke</code></span></li><li><i class="w w-camera" title="camera wire"></i><b>camera</b> <small>camera</small><span>a Camera (or a Camera Blend) to look through; without one you look straight from the front</span></li><li><i class="w w-light" title="light wire"></i><b>light</b> <small>light</small><span>a Light, or a row of Lights. Nothing wired: the default light of this node</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
 <div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-color" title="color wire"></i><b>smoke</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>depth</b> <small>mono</small></li></ul></div>
 </div>
 <h2>Sliders</h2>
@@ -110,7 +111,7 @@
 <tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height: half in front of the canvas and half behind it</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ember"><a href="example-ember.html" title="Volumes: a glowing ball inside a dark cloud"><span class="pic"><i></i><img src="pics/example-ember.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ember</b><small>A glowing ball inside a dark cloud</small></a></li><li class="tile" style="--c:#08090B" data-id="example/flame"><a href="example-flame.html" title="Volumes: a fire, and the smoke it leaves"><span class="pic"><i></i><img src="pics/example-flame.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Fire</b><small>A fire, and the smoke it leaves</small></a></li><li class="tile" style="--c:#08090B" data-id="example/housefire"><a href="example-housefire.html" title="Volumes: the fire in house colours"><span class="pic"><i></i><img src="pics/example-housefire.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>House fire</b><small>The fire in house colours</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Sparks in smoke"><a href="recipe-sparks-in-smoke.html" title="Sparks in smoke"><span class="pic"><i></i><img src="pics/recipe-sparks-in-smoke.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sparks in smoke</b><small>A cloud with no lamp at all: the sparks that drift through it are its light.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/ember"><a href="example-ember.html" title="Volumes: a glowing ball inside a dark cloud"><span class="pic"><i></i><img src="pics/example-ember.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ember</b><small>A glowing ball inside a dark cloud</small></a></li><li class="tile" style="--c:#08090B" data-id="example/flame"><a href="example-flame.html" title="Volumes: a fire, and the smoke it leaves"><span class="pic"><i></i><img src="pics/example-flame.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Fire</b><small>A fire, and the smoke it leaves</small></a></li><li class="tile" style="--c:#08090B" data-id="example/housefire"><a href="example-housefire.html" title="Volumes: the fire in house colours"><span class="pic"><i></i><img src="pics/example-housefire.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>House fire</b><small>The fire in house colours</small></a></li></ul>
 <h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="inkdrop.html">Ink Drop</a> <a href="inkcomb.html">Ink Comb</a> <a href="colorregions.html">Color Regions</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="pressure.html">Pressure 2D</a></p>
 
 </article>

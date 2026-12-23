@@ -27,5 +27,7 @@ Writes a number of its own on every point, under a name you choose. A point carr
 
 ## Used in
 - recipe "Every third line the other way"
+- recipe "It spreads from point to point"
+- recipe "Particle life"
 - example "Stretch and squeeze: a width for every letter"
 - example "LOUDER: rows of type that swell with the music"

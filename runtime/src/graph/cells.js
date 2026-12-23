@@ -42,7 +42,7 @@ const LOOPS = ['back', 'again', 'back and again'];
 export const CELLS = { name: 'cells', type: 'cells', help: 'the "cells" of a Tile Pattern, a Cellular Noise, a Cracks or a Line Pattern. Nothing wired: the whole canvas is one cell' };
 export const part = (c, name, none, at = 'p') => (c.wired('cell_' + name) ? c.in('cell_' + name, at) : none);
 export const middle = (c, at = 'p') => `${part(c, 'centre', 'vec4f(0.5)', at)}.xy * U.grid`; // in grid cells
-const edge = (c, at = 'p') => (c.wired('cell_distance') ? `${c.in('cell_distance', at)}.x / U.cell`
+export const edge = (c, at = 'p') => (c.wired('cell_distance') ? `${c.in('cell_distance', at)}.x / U.cell`
   : `max(abs(${at}.x - U.grid.x * 0.5) - U.grid.x * 0.5, abs(${at}.y - U.grid.y * 0.5) - U.grid.y * 0.5)`);
 
 export const cellStagger = {
@@ -135,7 +135,10 @@ export const slab = (c, out, round = c.wired('cell_size') || !c.wired('cell_dist
   let face: f32 = select(1.0, -1.0, wz > 0.0);
   let near: vec2f = a.xy + w.xy * ((face * h - a.z) / wz);
   let d: f32 = ${out}(m + ${TURN('near', 'axis', true)}, id, gap);
-  let cover: f32 = 1.0 - smoothstep(-0.5, 0.5, d * size);
+  // (a place in another cell is a whole cell outside, however small the card is drawn: without this a card that
+  // shrinks showed the edges of the cells around it)
+  let other: f32 = 1.0 + gap;
+  let cover: f32 = 1.0 - smoothstep(-0.5, 0.5, select(d * size, max(d * size, d), d >= other));
   if (cover > 0.99 || h <= 0.0) { return vec4f(${TURN('near', 'axis', true)}, face, cover * smoothstep(0.0, 0.02, abs(wz) / eye)); }
   let far: vec2f = a.xy + w.xy * ((-face * h - a.z) / wz);
   let whole: f32 = length(far - near);
@@ -152,7 +155,7 @@ export const slab = (c, out, round = c.wired('cell_size') || !c.wired('cell_dist
   for (var i: i32 = 0; i < 28; i++) {
     let to: vec2f = near + way * min(s, end); // (the last look is where the line leaves the slab: the rim of the far face)
     let e: f32 = ${out}(m + ${TURN('to', 'axis', true)}, id, gap);
-    if (e < least && e < d) { least = e; at = to; }
+    if (e < least && e < d && e < other) { least = e; at = to; }
     if (e < 0.1 || s >= end) { break; }
     s = s + max(e, min(half1, whole) * 0.045);
   }

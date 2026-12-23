@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Film Finish, a filter node · bbops live library</title>
+<meta name="description" content="Finishes a picture as film, a tape or an old screen would show it: grain, dust, a split of the colours, the wobble and colour bleed of a tape, scanlines, a…">
+<link rel="canonical" href="https://bbops.live/library/filmfinish.html">
+<link rel="alternate" type="text/markdown" href="filmfinish.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Film Finish, a filter node">
+<meta property="og:description" content="Finishes a picture as film, a tape or an old screen would show it: grain, dust, a split of the colours, the wobble and colour bleed of a tape, scanlines, a…">
+<meta property="og:url" content="https://bbops.live/library/filmfinish.html">
+<meta property="og:image" content="https://bbops.live/library/share/filmfinish.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Film Finish, a filter node","item":"https://bbops.live/library/filmfinish.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Filter node · <a href="topic-film-and-camera.html">Film and camera</a>, <a href="topic-stylize.html">Stylize</a></p>
+<h1>Film Finish</h1>
+<p class="lead">Finishes a picture as film, a tape or an old screen would show it: grain, dust, a split of the colours, the wobble and colour bleed of a tape, scanlines, a curved glass and the three stripes of a screen. Every part is off at 0, so one node is a light grain or a whole broken television. Put it last, before the Output.</p>
+<figure class="live" data-graph="graphs/filmfinish.json">
+  <img src="pics/filmfinish.webp" alt="What Film Finish makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=filmfinish">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture to finish</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-grain"><td><code>grain</code></td><td>0.18</td><td>0 to 1</td><td>how strong the grain is</td></tr>
+<tr id="p-split"><td><code>split</code></td><td>1.5</td><td>0 to 40</td><td>how far red and blue come apart, in pixels, more towards the edges</td></tr>
+<tr id="p-scanlines"><td><code>scanlines</code></td><td>0</td><td>0 to 1</td><td>how dark the lines of an old screen are</td></tr>
+<tr id="p-vignette"><td><code>vignette</code></td><td>0.25</td><td>0 to 1</td><td>how much the corners darken</td></tr>
+</tbody></table>
+<h3>Film</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-grainsize"><td><code>grainSize</code><br><small>grain size</small></td><td>1.5</td><td>1 to 12</td><td>the size of one grain, in pixels</td></tr>
+<tr id="p-dust"><td><code>dust</code></td><td>0</td><td>0 to 1</td><td>specks and scratches that come and go</td></tr>
+<tr id="p-flicker"><td><code>flicker</code></td><td>0</td><td>0 to 1</td><td>how much the brightness jumps from step to step</td></tr>
+</tbody></table>
+<h3>Tape</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-bleed"><td><code>bleed</code></td><td>0</td><td>0 to 60</td><td>how far the colour smears to the right, as on a video tape</td></tr>
+<tr id="p-wobble"><td><code>wobble</code></td><td>0</td><td>0 to 60</td><td>how far lines shake sideways</td></tr>
+<tr id="p-tracking"><td><code>tracking</code></td><td>0</td><td>0 to 1</td><td>a band of noise that rolls down the picture</td></tr>
+</tbody></table>
+<h3>Screen</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-linesize"><td><code>lineSize</code><br><small>line size</small></td><td>4</td><td>2 to 24</td><td>the distance between two scanlines, in pixels</td></tr>
+<tr id="p-curve"><td><code>curve</code></td><td>0</td><td>0 to 1</td><td>how round the glass is: the picture bends in at the corners</td></tr>
+<tr id="p-subpixels"><td><code>subpixels</code></td><td>0</td><td>0 to 1</td><td>how clearly the red, green and blue stripes of a screen show</td></tr>
+<tr id="p-subsize"><td><code>subSize</code><br><small>stripe size</small></td><td>6</td><td>3 to 90</td><td>the width of one pixel of the screen (three stripes), in pixels</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="film">Film</h3><p>a light grain and dark corners</p><p class="small"> · also found as Film</p>
+<h3 id="old-film">Old film</h3><p>heavy grain, dust, scratches and a flicker</p><p class="small"><code>grain</code> 0.4 · <code>grainSize</code> 2 · <code>dust</code> 0.6 · <code>flicker</code> 0.5 · <code>vignette</code> 0.6 · <code>split</code> 0.5 · also found as Old film</p>
+<h3 id="vhs">VHS</h3><p>smeared colour, shaking lines and a rolling band</p><p class="small"><code>grain</code> 0.25 · <code>split</code> 3 · <code>bleed</code> 14 · <code>wobble</code> 4 · <code>tracking</code> 0.6 · <code>scanlines</code> 0.2 · <code>vignette</code> 0.3 · also found as VHS</p>
+<h3 id="crt">CRT</h3><p>a curved glass with scanlines and stripes</p><p class="small"><code>grain</code> 0.08 · <code>scanlines</code> 0.55 · <code>lineSize</code> 4 · <code>curve</code> 0.5 · <code>subpixels</code> 0.35 · <code>vignette</code> 0.45 · <code>split</code> 2 · also found as CRT</p>
+<h3 id="close-up">Close up</h3><p>the stripes of a screen seen from very near</p><p class="small"><code>grain</code> 0.05 · <code>subpixels</code> 1 · <code>subSize</code> 30 · <code>split</code> 0 · <code>vignette</code> 0.15 · also found as Close up</p>
+
+<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="edgeflow.html">Edge Flow</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a> <a href="cornerpin.html">Corner Pin</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="filmfinish.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

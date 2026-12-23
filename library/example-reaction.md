@@ -8,7 +8,7 @@ The graph as JSON: https://bbops.live/library/graphs/example-reaction.json
 ## Nodes
 - shape3d (× 2): Shape 3D. A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.
 - text: Text. Real text on the canvas: drawn by the browser, so sharp at every size.
-- extrude: Extrude. Gives a flat shape a thickness: it becomes a solid, as a volume.
+- extrude: Extrude. Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - blockbegin (× 2): Block Begin. The start of a block.
 - volumeblur (× 2): Volume Blur. One row of a volume becomes the mean of what lies around each place.
 - math (× 9): Math. Combines two fields.

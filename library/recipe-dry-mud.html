@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dry mud · bbops live library</title>
+<meta name="description" content="The pieces between the cracks get a height: a Blur makes the cracks soft and a Remap turns them over, so a crack is low and a piece is high with a rounded…">
+<link rel="canonical" href="https://bbops.live/library/recipe-dry-mud.html">
+<link rel="alternate" type="text/markdown" href="recipe-dry-mud.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Dry mud">
+<meta property="og:description" content="The pieces between the cracks get a height: a Blur makes the cracks soft and a Remap turns them over, so a crack is low and a piece is high with a rounded…">
+<meta property="og:url" content="https://bbops.live/library/recipe-dry-mud.html">
+<meta property="og:image" content="https://bbops.live/library/share/recipe-dry-mud.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Dry mud","item":"https://bbops.live/library/recipe-dry-mud.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="recipe">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe · <a href="topic-patterns.html">Patterns</a>, <a href="topic-light.html">Light</a></p>
+<h1>Dry mud</h1>
+<p class="lead">The pieces between the cracks get a height: a Blur makes the cracks soft and a Remap turns them over, so a crack is low and a piece is high with a rounded edge. A Light Cast lights that relief, so every piece casts a shadow into the cracks. The Ramp gives every piece its own tint by its <code>id</code>.</p>
+<figure class="live" data-graph="graphs/recipe-dry-mud.json">
+  <img src="pics/recipe-dry-mud.webp" alt="Dry mud" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FDry%20mud">Open in the studio</a>
+</figure>
+
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 20 1180 233" style="width:max(100%, 732px)" role="img" aria-label="The graph: 6 nodes"><g class="wires"><path data-a="c" data-b="b" d="M212 60C252 60 242 68 282 68" stroke="#B8BEC9"/><path data-a="b" data-b="m" d="M454 68C494 68 484 68 524 68" stroke="#9a929c"/><path data-a="m" data-b="l" d="M696 68C736 68 726 113 766 113" stroke="#9a929c"/><path data-a="c" data-b="r" d="M212 60C252 60 242 213 282 213" stroke="#B8BEC9"/><path data-a="r" data-b="l" d="M454 213C610 213 610 113 766 113" stroke="#9a929c"/><path data-a="l" data-b="o" d="M938 113C978 113 968 173 1008 173" stroke="#F08AD2"/></g><a href="cracks.html"><g class="gn" data-id="c" transform="translate(40 40)"><title>Cracks: Cracks that grow, and the pieces between them.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Cracks</text></g></a><a href="blur.html"><g class="gn" data-id="b" transform="translate(282 48)"><title>Blur: Softens the input.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Blur</text></g></a><a href="remap.html"><g class="gn" data-id="m" transform="translate(524 48)"><title>Remap: Moves a range of values to another: &quot;from low&quot; becomes &quot;to low&quot; and &quot;from high&quot; becomes &quot;to high&quot;, with everything…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Remap</text></g></a><a href="rampgen.html"><g class="gn" data-id="r" transform="translate(282 193)"><title>Ramp: One ramp, as a picture or as a map.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Ramp</text></g></a><a href="lightcast.html"><g class="gn" data-id="l" transform="translate(766 93)"><title>Light Cast: Lights a flat picture as if it had relief: &quot;height&quot; says how high every place stands (white is high), and the node…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light Cast</text></g></a><g class="gn" data-id="o" transform="translate(1008 153)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="cracks.html">Cracks</a><span>Cracks that grow, and the pieces between them.</span></li><li><a href="blur.html">Blur</a><span>Softens the input.</span></li><li><a href="remap.html">Remap</a><span>Moves a range of values to another: &quot;from low&quot; becomes &quot;to low&quot; and &quot;from high&quot; becomes &quot;to high&quot;, with everything between in proportion.</span></li><li><a href="rampgen.html">Ramp</a><span>One ramp, as a picture or as a map.</span></li><li><a href="lightcast.html">Light Cast</a><span>Lights a flat picture as if it had relief: &quot;height&quot; says how high every place stands (white is high), and the node works out the slopes,…</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/recipe-dry-mud.json">graphs/recipe-dry-mud.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="recipe-dry-mud.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -12,7 +12,7 @@ Rows of numbers as points: one row is one point, and its columns are numbers wit
 - axis (points)
 
 ## Sliders (name = start value, range)
-- rows = "label, value\nRed, 12\nGreen, 30\nBlue, 21\nWhite, 8" (text): one row a line, with commas, semicolons or tabs between the cells. The first line holds the names of the columns
+- rows = "label, value\nRed, 12\nGreen, 30\nBlue, 21\nWhite, 8" (text): one row a line, with commas, semicolons or tabs between the cells. The first line holds the names of the columns. The lines of a song with their times (LRC) or the captions of a film (SRT, WebVTT) can be pasted as they are: they become rows with "time" in seconds and "label", for a Cues
 - address = "" (text): an address the rows come from, instead of the ones above: a CSV file, or JSON such as a weather or stock service gives. The rows above stand there until it answers, and stay when it does not. The other site has to let pages read it. Never put a secret key in it: everybody who opens the page can see it
 - part = "" (text): which part of the JSON holds the rows, such as hourly or data.stations. Empty: the only list there is, or the whole as one row
 - every = 0 (0 to 86400): the seconds after which it asks again. 0 is once. A render asks once, before it starts
@@ -39,4 +39,5 @@ Rows of numbers as points: one row is one point, and its columns are numbers wit
 - find = "" (text): words to look for. Every row then gets the number "match" (the first of its four): 1 where all of these words stand in its text, 0 elsewhere. {name} takes what people type in a Text with "field" on that name, while they type. A Point Style that reads "match" makes the rows that fit larger, or the others pale
 
 ## Used in
+- recipe "Lines on their time"
 - recipe "The next text at every click"

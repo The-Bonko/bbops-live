@@ -11,18 +11,19 @@
 <meta property="og:title" content="Time Filter, a simulate node">
 <meta property="og:description" content="Smooths a picture or a number over time: every place follows what comes in with a delay.">
 <meta property="og:url" content="https://bbops.live/library/timefilter.html">
-<meta property="og:image" content="https://bbops.live/library/pics/timefilter.webp">
+<meta property="og:image" content="https://bbops.live/library/share/timefilter.jpg">
 <meta property="og:image:width" content="640">
 <meta property="og:image:height" content="360">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
-<link rel="icon" href="data:,">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Time Filter, a simulate node","item":"https://bbops.live/library/timefilter.html"}]}</script>
 <script src="/studio/count.js" async></script>
 </head>
 <body class="node">
 <header class="bar">
-  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
   <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
   <a class="go" href="/studio/">Open the studio</a>
 </header>
@@ -57,7 +58,7 @@
 <article>
 <p class="kicker">Simulate node · <a href="topic-motion.html">Motion</a></p>
 <h1>Time Filter</h1>
-<p class="lead">Smooths a picture or a number over time: every place follows what comes in with a delay. <code>rise</code> is the seconds it takes to follow upwards, <code>fall</code> downwards (a short rise and a long fall holds peaks). Where <code>hold</code> is above 0.5 the place stands still. 0 follows at once.</p>
+<p class="lead">Smooths a picture or a number over time: every place follows what comes in with a delay. <code>rise</code> is the seconds it takes to follow upwards, <code>fall</code> downwards (a short rise and a long fall holds peaks). Where <code>hold</code> is above 0.5 the place stands still. 0 follows at once. With <code>as</code> on <code>spring</code> every place goes to what comes in as on a spring: it shoots past and swings back. On <code>change</code> it gives what differs from a moment ago: only what moves shows.</p>
 <figure class="live" data-graph="graphs/timefilter.json">
   <img src="pics/timefilter.webp" alt="What Time Filter makes" width="640" height="360" loading="lazy" onerror="this.remove()">
   <a class="open" href="/studio/?open=timefilter">Open in the studio</a>
@@ -73,6 +74,8 @@
 <tr id="p-grid"><td><code>grid</code></td><td><code>full</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine it remembers: <code>half</code> is coarser and cheaper</td></tr>
 <tr id="p-rise"><td><code>rise</code></td><td>0.3</td><td>0 to 10</td><td>seconds to follow a rise</td></tr>
 <tr id="p-fall"><td><code>fall</code></td><td>0.3</td><td>0 to 10</td><td>seconds to follow a fall</td></tr>
+<tr id="p-as"><td><code>as</code></td><td><code>follow</code></td><td><code>follow</code> <code>spring</code> <code>change</code></td><td><code>follow</code> goes after what comes in, smoothly. <code>spring</code> goes after it as on a spring, in the time of <code>rise</code>: it shoots past and swings back (<code>bounce</code>). <code>change</code> gives how much a place differs from what it was a moment ago (<code>rise</code> and <code>fall</code> are how long that moment is): what stands still is black</td></tr>
+<tr id="p-bounce"><td><code>bounce</code></td><td>0.5</td><td>0 to 1</td><td>for <code>spring</code>: how far it shoots past. 0 arrives without swinging, 1 keeps swinging for a long time <small>(only when {&quot;as&quot;:[&quot;spring&quot;]})</small></td></tr>
 </tbody></table>
 <h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-between"><td><code>between</code></td><td><code>straight</code></td><td><code>straight</code> <code>smooth</code></td><td>how it is read between its cells: <code>straight</code> (each cell to the next, the cells can show as diamonds when it is made larger) or <code>smooth</code>, round and a little softer; with a Sharp Edge after it a soft mask becomes sharp again</td></tr>
@@ -80,7 +83,7 @@
 
 
 <h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a></p>
-<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L3086">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L3116">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>
 </main>
 </div>

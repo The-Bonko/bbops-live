@@ -36,12 +36,41 @@ function cells(line, by) {
 // 1200, -3.5, 1.200,50 no: a point is the decimal sign, or a comma when the cells are parted by something else. 40% is 40.
 const numberOf = (s, comma) => { const t = s.replace(/\s|%$/g, '').replace(comma ? /,/ : /$^/, '.'); return t !== '' && Number.isFinite(+t) ? +t : null; };
 
+// The lines of a song (LRC: [01:12.50] words) or the captions of a film (SRT, WebVTT: 00:01:12,500 --> 00:01:15,000 and
+// the words below it), pasted as they are, as rows with "time" in seconds and "label": what a Cues node asks for. Captions
+// get a row without words where one ends before the next begins, so they go away. null: it is neither.
+const clock = (h, m, s) => (+h || 0) * 3600 + +m * 60 + +String(s).replace(',', '.');
+const tidy = (s) => s.replace(/<[^>]*>|\{[^}]*\}/g, '').replace(/\s+/g, ' ').trim();
+export function cueRows(text) {
+  const lines = String(text ?? '').split(/\r?\n/), rows = [];
+  if (lines.some((l) => /^\s*\[\d+:\d+(?:[.:]\d+)?\]/.test(l))) {
+    for (const l of lines) {
+      const stamps = [], words = l.replace(/\[(\d+):(\d+(?:\.\d+)?)(?::(\d+))?\]/g, (_, m, s, f) => { stamps.push(clock(0, m, f ? `${s}.${f}` : s)); return ''; });
+      for (const t of stamps) rows.push([t, tidy(words.replace(/^\s*\[[a-z]+:[^\]]*\]/i, ''))]);
+    }
+  } else if (lines.some((l) => /\d+:\d+[.,]\d+\s*-->/.test(l))) {
+    const stamp = /(?:(\d+):)?(\d+):(\d+[.,]\d+)\s*-->\s*(?:(\d+):)?(\d+):(\d+[.,]\d+)/, cues = [];
+    for (let i = 0; i < lines.length; i++) {
+      const m = stamp.exec(lines[i]);
+      if (!m) continue;
+      const words = [];
+      for (i++; i < lines.length && lines[i].trim() && !stamp.test(lines[i]); i++) words.push(lines[i]);
+      if (i < lines.length && stamp.test(lines[i])) { i--; if (/^\d+$/.test(words[words.length - 1]?.trim() || '')) words.pop(); }
+      cues.push([clock(m[1], m[2], m[3]), clock(m[4], m[5], m[6]), tidy(words.join(' '))]);
+    }
+    cues.sort((a, b) => a[0] - b[0]);
+    cues.forEach(([from, till, words], k) => { rows.push([from, words]); if (!cues[k + 1] || cues[k + 1][0] > till + 0.05) rows.push([till, '']); });
+  } else return null;
+  rows.sort((a, b) => a[0] - b[0]);
+  return 'time\tlabel\n' + rows.map(([t, words]) => `${+t.toFixed(3)}\t${words.replace(/\t/g, ' ').replace(/^"/, '\u201c')}`).join('\n');
+}
+
 // { columns: [{ name, kind: 'number' | 'text' | 'colour', digits }], rows: [{ name: value }] }
 const read = new Map();
 export function readTable(text) {
   const key = String(text ?? '');
   if (read.has(key)) return read.get(key);
-  const lines = key.split(/\r?\n/).filter((l) => l.trim()), by = ['\t', ';', ','].find((s) => lines[0]?.includes(s)) || ',', all = lines.map((l) => cells(l, by)), comma = by !== ',';
+  const lines = (cueRows(key) ?? key).split(/\r?\n/).filter((l) => l.trim()), by = ['\t', ';', ','].find((s) => lines[0]?.includes(s)) || ',', all = lines.map((l) => cells(l, by)), comma = by !== ',';
   const head = all[0] || [], titled = head.length > 0 && head.every((h) => h !== '' && numberOf(h, comma) === null && !HEX.test(h)), body = (titled ? all.slice(1) : all).slice(0, TABLE_ROWS);
   const wide = Math.max(head.length, ...body.map((r) => r.length), 0), columns = [], taken = new Set();
   for (let i = 0; i < wide; i++) {
@@ -84,7 +113,7 @@ export const tableNode = {
   uses: ['the numbers of a chart', 'pins on a map, or the steps of a timeline, each with its label'],
   types: { points: 'points', axis: 'points' },
   params: {
-    rows: { v: 'label, value\nRed, 12\nGreen, 30\nBlue, 21\nWhite, 8', text: true, lines: true, asset: true, table: true, help: 'one row a line, with commas, semicolons or tabs between the cells. The first line holds the names of the columns' },
+    rows: { v: 'label, value\nRed, 12\nGreen, 30\nBlue, 21\nWhite, 8', text: true, lines: true, asset: true, table: true, help: 'one row a line, with commas, semicolons or tabs between the cells. The first line holds the names of the columns. The lines of a song with their times (LRC) or the captions of a film (SRT, WebVTT) can be pasted as they are: they become rows with "time" in seconds and "label", for a Cues' },
     address: { v: '', text: true, asset: true, help: 'an address the rows come from, instead of the ones above: a CSV file, or JSON such as a weather or stock service gives. The rows above stand there until it answers, and stay when it does not. The other site has to let pages read it. Never put a secret key in it: everybody who opens the page can see it' },
     part: { needs: 'address', v: '', code: true, line: true, help: 'which part of the JSON holds the rows, such as hourly or data.stations. Empty: the only list there is, or the whole as one row' },
     every: { needs: 'address', plain: true, v: 0, min: 0, max: 86400, soft: [0, 600], help: 'the seconds after which it asks again. 0 is once. A render asks once, before it starts' },

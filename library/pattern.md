@@ -30,15 +30,15 @@ Makes points in a pattern. Flat, in the plane of the canvas: a grid, a hex grid,
 - seed = 1 (0 to 99): for "random" and "ball": another seed, other places
 
 ## Used in
+- recipe "Flock"
+- recipe "It spreads from point to point"
+- recipe "Fireflies"
+- recipe "A thousand sparks light a wall"
+- recipe "Sparks that light a word"
+- recipe "Sparks in smoke"
+- recipe "Particle life"
 - recipe "A flock of points"
+- recipe "Glass that follows its points"
 - recipe "Hair that swings"
 - recipe "Lines that flow"
 - recipe "A landscape of points"
-- recipe "Shapes that open one after another"
-- recipe "Shapes that answer the mouse"
-- recipe "Trails of light"
-- recipe "Beads in the light"
-- recipe "A drop of liquid"
-- recipe "A grid that makes way for the mouse"
-- example "Points with memory: a picture that lets go"
-- example "Points with memory: a crowd that makes room"

@@ -1,6 +1,6 @@
 # Showcase
 
-102 whole demos made in bbops live. Open one in the studio to take it apart.
+108 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -33,6 +33,7 @@
 - [Planes: 24 tiles that vary, push and flow](https://bbops.live/library/example-planes.md): An example: 1 nodes.
 - [Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches](https://bbops.live/library/example-livingpaint.md): An example: 14 nodes.
 - [Marbling: drops of ink that push each other into rings, combed by hand](https://bbops.live/library/example-marbling.md): An example: 9 nodes.
+- [Ripples: a word under a thin film of water, the finger drags waves through it and a tap drops a stone](https://bbops.live/library/example-ripples.md): An example: 4 nodes.
 - [Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again](https://bbops.live/library/example-cloner.md): An example: 14 nodes.
 - [Posters: a photo and a title of its own on every poster, and new ones keep coming in](https://bbops.live/library/example-posters.md): An example: 3 nodes.
 - [Cards: one designed card, and every copy has its own title, number, colours and drawing](https://bbops.live/library/example-cards.md): An example: 2 nodes.
@@ -63,9 +64,13 @@
 - [Threads that flow through a noise](https://bbops.live/library/example-flowlines.md): An example: 5 nodes.
 - [Letters on cords, heavy and swinging](https://bbops.live/library/example-hanging.md): An example: 3 nodes.
 - [Points that draw the way they have come, in ink](https://bbops.live/library/example-trails.md): An example: 6 nodes.
-- [Hand Tracker: paint in the air with your fingers, or with the mouse](https://bbops.live/library/example-handpaint.md): An example: 20 nodes.
+- [Hand Tracker: paint in the air with your fingers, or with the mouse](https://bbops.live/library/example-handpaint.md): An example: 26 nodes.
 - [Letters full of balls: they bump into each other](https://bbops.live/library/example-ballpit.md): An example: 9 nodes.
 - [Letters packed with circles that just touch](https://bbops.live/library/example-circlepack.md): An example: 5 nodes.
+- [Neighbours: every letter has its own piece of ground](https://bbops.live/library/example-neighbours.md): An example: 7 nodes.
+- [Life: cells that are born and die by their neighbours](https://bbops.live/library/example-life.md): An example: 5 nodes.
+- [Veins: points that follow their own trail into veins](https://bbops.live/library/example-veins.md): An example: 7 nodes.
+- [Attractor: forty thousand points on one tangled orbit](https://bbops.live/library/example-attractor.md): An example: 7 nodes.
 - [Rain on a window: drops run, the glass mists over](https://bbops.live/library/example-rainwindow.md): An example: 3 nodes.
 - [A word in the air as a hologram](https://bbops.live/library/example-hologram.md): An example: 4 nodes.
 - [Foil letters that shine as the pointer moves over them](https://bbops.live/library/example-foilcard.md): An example: 4 nodes.
@@ -104,3 +109,4 @@
 - [Squeeze: balloon letters that swell and press each other out of shape](https://bbops.live/library/example-squeeze.md): An example: 3 nodes.
 - [Heap: balloon letters that fall and lie on each other](https://bbops.live/library/example-heap.md): An example: 2 nodes.
 - [Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer](https://bbops.live/library/example-pudding.md): An example: 13 nodes.
+- [Cache: two galaxies, worked out once](https://bbops.live/library/example-galaxies.md): An example: 6 nodes.

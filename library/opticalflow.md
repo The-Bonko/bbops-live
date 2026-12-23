@@ -16,3 +16,6 @@ Says for every place of a film or a camera which way the picture moves there and
 - calm = 0.25 (0 to 1): how far around a place counts along: low is precise and restless, high is smooth. A Time Filter behind it smooths over time
 - threshold = 60 (0 to 2000): for "mask": how many pixels a second something has to move
 - quality = "normal" (one of fast | normal | fine): how large the picture is that it compares: 256, 384 or 640 places on its longest side. "fine" sees smaller things and asks more of the video card
+
+## Used in
+- recipe "Datamosh"

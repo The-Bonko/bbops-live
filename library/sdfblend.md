@@ -14,3 +14,6 @@ Joins two distance fields (a Shape's "distance", or Mono to SDF): "union" is bot
 ## Sliders (name = start value, range)
 - mode = "union" (one of union | intersect | subtract | smooth): both shapes, only where they overlap, a without b, or both with a rounded join
 - radius = 30 (0.5 to 400): smooth: how far from the join it rounds, in pixels
+
+## Used in
+- recipe "A bottle from its outline"

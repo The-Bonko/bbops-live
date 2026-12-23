@@ -10,7 +10,7 @@ The graph as JSON: https://bbops.live/library/graphs/recipe-a-floor-that-falls-w
 - rampgen: Ramp. One ramp, as a picture or as a map.
 - pointer: Pointer. The mouse or a finger as numbers.
 - hold (× 2): Hold. Keeps a number until it is time for a new one.
-- tiles: Tile Pattern. Tiles in nine layouts: 1 inside a tile and 0 in the gaps.
+- tiles: Tile Pattern. Tiles in ten layouts: 1 inside a tile and 0 in the gaps.
 - cellpoints: Cells to Points. Gives every cell of a pattern a point in its middle, as large as the cell.
 - cellstagger: Cell Stagger. Gives every cell of a pattern its own moment: one after another they go from 0 to 1.
 - invert: Invert. One minus the input: what was 1 becomes 0.

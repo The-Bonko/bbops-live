@@ -54,7 +54,7 @@ void main() { vec2 p = uv, a = seg.xy, b = seg.zw; p.x *= aspect; a.x *= aspect;
     stroke(x0, y0, x1, y1) {
       segs.push([x0, y0, x1, y1]); const L = Math.hypot(x1 - x0, y1 - y0); acc += L; hue += L / 700;
       // a soft round stroke along the way, in the colour of where the silk is in its loop, its width a slow swell
-      const k = Math.floor(hue) % INKS.length; squares.push([x0, y0, x1, y1, 28 + 22 * Math.sin(acc / 300), INKS[k]]);
+      const k = Math.floor(hue) % INKS.length; squares.push([x0, y0, x1, y1, (28 + 22 * Math.sin(acc / 300)) * Math.min(1, Math.max(0.4, BgKit.sizeOf(cv)[0] / 1000)), INKS[k]]);   // (narrower on a phone)
     },
     seed(img) { from = K.image(img); },   // start from the picture the last background left: it melts into the silk
     clear() { if (C) K.free(C, V); C = V = null; w = 0; segs = []; squares = []; },

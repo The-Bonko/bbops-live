@@ -149,14 +149,19 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
     if (p.kind === 'cells') {
       decl += `@group(0) @binding(${b}) var dstT: texture_storage_2d<${texFormat(p.to)}, write>;\n`;
       entries.push({ binding: b, visibility: COMPUTE, storageTexture: { access: 'write-only', format: texFormat(p.to) } });
+      // More grids written by the same pass (also): their function sets more1, more2, … beside what it returns.
+      (p.also || []).forEach((g, k) => {
+        decl += `@group(0) @binding(${b + k + 1}) var dst${k + 1}: texture_storage_2d<${texFormat(g)}, write>;\nvar<private> more${k + 1}: vec4f;\n`;
+        entries.push({ binding: b + k + 1, visibility: COMPUTE, storageTexture: { access: 'write-only', format: texFormat(g) } });
+      });
       code = decl + body + /* wgsl */ `
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let c = vec2i(id.xy);
-  let size = ${prog.grids[p.to].twice ? 'vec2i(textureDimensions(dstT))' : prog.grids[p.to].full ? 'vec2i(P[2].zw)' : prog.grids[p.to].size ? `vec2i(${prog.grids[p.to].size.join(', ')})` : `vec2i(ceil(P[0].xy / ${prog.grids[p.to].scale.toFixed(4)}))`}; // the grid may be coarser than the page's, or finer, or of a size of its own
+  let size = ${prog.grids[p.to].twice || prog.grids[p.to].half ? 'vec2i(textureDimensions(dstT))' : prog.grids[p.to].full ? 'vec2i(P[2].zw)' : prog.grids[p.to].size ? `vec2i(${prog.grids[p.to].size.join(', ')})` : `vec2i(ceil(P[0].xy / ${prog.grids[p.to].scale.toFixed(4)}))`}; // the grid may be coarser than the page's, or finer, or of a size of its own
   if (c.x >= size.x || c.y >= size.y) { return; }
   textureStore(dstT, c, ${p.fn}(c));
-}`;
+${(p.also || []).map((_, k) => `  textureStore(dst${k + 1}, c, more${k + 1});\n`).join('')}}`;
       make = (now) => pipelineOf(device, 'compute', code, entries, null, module, [], now);
     } else if (p.kind === 'particles') {
       decl += `@group(0) @binding(${b}) var<storage, read_write> parts: array<Particle>;\n`;
@@ -328,7 +333,7 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
   const groups = new Map();
 
   let fullW = 1, fullH = 1; // the size of the grids that are as large as the image
-  const fullOf = (g, w, h) => { const k = g.twice ? finer(w, h) : 1; return [w * k, h * k]; };
+  const fullOf = (g, w, h) => { if (g.half) return [Math.ceil(w / 2), Math.ceil(h / 2)]; const k = g.twice ? finer(w, h) : 1; return [w * k, h * k]; }; // (half: one cell for two pixels each way)
   const sizeOf = (g, w, h) => (g.full ? fullOf(g, fullW, fullH) : g.size ? g.size : [Math.ceil(w / g.scale), Math.ceil(h / g.scale)]);
   function fit(rw, rh) {
     fullW = rw; fullH = rh;
@@ -407,12 +412,12 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
   function group(p, to = p.to) {
     let key = p.name;
     for (const r of p.reads) if (grids[r]) key += grids[r].seen ? 'm' : grids[r].cur;
-    if (p.kind === 'cells') key += '>' + (to !== p.to ? to : '') + grids[to].cur;
+    if (p.kind === 'cells') key += '>' + (to !== p.to ? to : '') + grids[to].cur + (p.also || []).map((g) => grids[g].cur).join('');
     let g = groups.get(key);
     if (g) return g;
     const res = [{ buffer: ubuf, size: UBYTES }];
     for (const r of p.reads) res.push(grids[r] ? grids[r].seen || grids[r].view[grids[r].cur] : special(r).createView());
-    if (p.kind === 'cells') { const t = grids[to]; res.push(t.view[t.tex.length > 1 && p.reads.includes(to) ? 1 - t.cur : t.cur]); }
+    if (p.kind === 'cells') for (const g of [to, ...(p.also || [])]) { const t = grids[g]; res.push(t.view[t.tex.length > 1 && p.reads.includes(g) ? 1 - t.cur : t.cur]); }
     else if (p.kind === 'scatter') res.push({ buffer: p.sums });
     else if (p.kind === 'splat' && p.free) { /* nothing more to bind */ }
     else if (p.kind === 'particles' || p.kind === 'splat') res.push({ buffer: parts });
@@ -625,6 +630,11 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       const g = grids[gridName];
       for (const t of g.tex) device.queue.writeTexture({ texture: t }, data, { bytesPerRow: g.w * (data instanceof Uint16Array ? 8 : 16) }, [g.w, rows]);
     },
+    // Whole rows of a 32-bit grid, from row y on.
+    writeRowsAt(gridName, y, rows, data) {
+      const g = grids[gridName];
+      for (const t of g.tex) device.queue.writeTexture({ texture: t, origin: { x: 0, y } }, data, { bytesPerRow: g.w * 16 }, [g.w, rows]);
+    },
     // w cells of one row, from cell (x, y); from: where they start in data, in numbers.
     writeSpan(gridName, x, y, w, data, from) {
       const g = grids[gridName];
@@ -675,6 +685,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
             cp.setBindGroup(0, group(p, to), off);
             cp.dispatchWorkgroups(wx, wy);
             if (flip && !p.keep) t.cur = 1 - t.cur;
+            if (!p.keep) for (const g of p.also || []) if (grids[g].tex.length > 1 && p.reads.includes(g)) grids[g].cur = 1 - grids[g].cur;
             for (const g of p.flips || []) if (grids[g].tex.length > 1) grids[g].cur = 1 - grids[g].cur;
           }
           cp.end();

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass that follows its points · bbops live library</title>
+<meta name="description" content="Points that wander, and a Point Cells that gives each of them the part of the canvas nearest to it.">
+<link rel="canonical" href="https://bbops.live/library/recipe-glass-that-follows-its-points.html">
+<link rel="alternate" type="text/markdown" href="recipe-glass-that-follows-its-points.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Glass that follows its points">
+<meta property="og:description" content="Points that wander, and a Point Cells that gives each of them the part of the canvas nearest to it.">
+<meta property="og:url" content="https://bbops.live/library/recipe-glass-that-follows-its-points.html">
+<meta property="og:image" content="https://bbops.live/library/share/recipe-glass-that-follows-its-points.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Glass that follows its points","item":"https://bbops.live/library/recipe-glass-that-follows-its-points.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="recipe">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe · <a href="topic-noise.html">Noise</a>, <a href="topic-patterns.html">Patterns</a></p>
+<h1>Glass that follows its points</h1>
+<p class="lead">Points that wander, and a Point Cells that gives each of them the part of the canvas nearest to it. Every pane takes the colour the picture has in its middle. Put a tracker, a Text or a Pointer in the place of the Point Pattern.</p>
+<figure class="live" data-graph="graphs/recipe-glass-that-follows-its-points.json">
+  <img src="pics/recipe-glass-that-follows-its-points.webp" alt="Glass that follows its points" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FGlass%20that%20follows%20its%20points">Open in the studio</a>
+</figure>
+
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 20 1180 225" style="width:max(100%, 732px)" role="img" aria-label="The graph: 7 nodes"><g class="wires"><path data-a="n" data-b="r" d="M212 60C252 60 242 60 282 60" stroke="#B8BEC9"/><path data-a="r" data-b="c" d="M454 60C610 60 610 125 766 125" stroke="#9a929c"/><path data-a="p" data-b="m" d="M212 205C252 205 242 205 282 205" stroke="#F0D24F"/><path data-a="m" data-b="v" d="M454 205C494 205 484 188 524 188" stroke="#F0D24F"/><path data-a="v" data-b="c" d="M696 188C736 188 726 125 766 125" stroke="#C59476"/><path data-a="c" data-b="o" d="M938 125C978 125 968 165 1008 165" stroke="#F08AD2"/></g><a href="noise.html"><g class="gn" data-id="n" transform="translate(40 40)"><title>Noise: Soft noise between 0 and 1.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Noise</text></g></a><a href="rampgen.html"><g class="gn" data-id="r" transform="translate(282 40)"><title>Ramp: One ramp, as a picture or as a map.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Ramp</text></g></a><a href="pattern.html"><g class="gn" data-id="p" transform="translate(40 185)"><title>Point Pattern: Makes points in a pattern.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Pattern</text></g></a><a href="pointnoise.html"><g class="gn" data-id="m" transform="translate(282 185)"><title>Point Noise: A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Noise</text></g></a><a href="pointcells.html"><g class="gn" data-id="v" transform="translate(524 168)"><title>Point Cells: Cells from your own points: every place joins the point that is nearest, so each point gets a piece of the canvas, and…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Cells</text></g></a><a href="celltransform.html"><g class="gn" data-id="c" transform="translate(766 105)"><title>Cell Transform: Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Cell Transform</text></g></a><g class="gn" data-id="o" transform="translate(1008 145)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="noise.html">Noise</a><span>Soft noise between 0 and 1.</span></li><li><a href="rampgen.html">Ramp</a><span>One ramp, as a picture or as a map.</span></li><li><a href="pattern.html">Point Pattern</a><span>Makes points in a pattern.</span></li><li><a href="pointnoise.html">Point Noise</a><span>A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another depth read something else.</span></li><li><a href="pointcells.html">Point Cells</a><span>Cells from your own points: every place joins the point that is nearest, so each point gets a piece of the canvas, and the pieces move…</span></li><li><a href="celltransform.html">Cell Transform</a><span>Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over like a card with a…</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/recipe-glass-that-follows-its-points.json">graphs/recipe-glass-that-follows-its-points.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="recipe-glass-that-follows-its-points.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

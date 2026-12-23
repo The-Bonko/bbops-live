@@ -19,3 +19,4 @@ Turns points back into pictures that other nodes can read: "density" is how many
 
 ## Used in
 - example "Points with memory: a crowd that makes room"
+- example "Veins: points that follow their own trail into veins"

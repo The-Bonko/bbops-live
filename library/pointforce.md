@@ -41,6 +41,7 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 - maskname = "t" (text): for "its number": the name of the number, as a Stagger or a Point Attribute writes it
 
 ## Used in
+- recipe "Flock"
 - recipe "A floor that falls where you click"
 - recipe "Letters that break where you click"
 - recipe "Trails of light"
@@ -52,4 +53,3 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 - example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"
 - example "Points that draw the way they have come, in ink"
 - example "Letters full of balls: they bump into each other"
-- example "Cracks: break through a palette of glass"

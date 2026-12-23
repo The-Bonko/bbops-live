@@ -25,4 +25,5 @@ Stretches the values between low and high to 0…1, then bends them with gamma. 
 - gamma = 1 (0.1 to 5): above 1 keeps only the peaks
 
 ## Used in
+- recipe "Letters that melt together"
 - example "Masks: worn paint and dust on a gear"

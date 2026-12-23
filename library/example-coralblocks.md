@@ -7,7 +7,7 @@ The graph as JSON: https://bbops.live/library/graphs/example-coralblocks.json
 
 ## Nodes
 - text: Text. Real text on the canvas: drawn by the browser, so sharp at every size.
-- extrude: Extrude. Gives a flat shape a thickness: it becomes a solid, as a volume.
+- extrude: Extrude. Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - remap (× 3): Remap. Moves a range of values to another: "from low" becomes "to low" and "from high" becomes "to high", with everything between in proportion.
 - rampgen: Ramp. One ramp, as a picture or as a map.
 - blockbegin: Block Begin. The start of a block.

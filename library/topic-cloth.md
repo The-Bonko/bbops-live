@@ -1,7 +1,7 @@
 # Cloth
 
 ## Nodes (inputs -> outputs)
-- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono). Lights what has depth.
+- shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, glow, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono). Lights what has depth.
 - pattern: Point Pattern (nothing -> out points). Makes points in a pattern.
 - pointforce: Point Force (points, force, mask -> out points). Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), …
 - holdtogether: Hold Together (points, shape, volume, mask, links -> out points, hangs value). Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair …

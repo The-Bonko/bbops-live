@@ -1,6 +1,9 @@
 # Patterns
 
 ## Recipes (small graphs to begin from)
+- "Rings of tiles": A Tile Pattern on "polar": rings around the middle, each cut in wedges.
+- "Dry mud": The pieces between the cracks get a height: a Blur makes the cracks soft and a Remap turns them over, so a crack is low and a piece is high with a …
+- "Engraved in lines": A Line Pattern with a picture wired in: the lines get thin where the picture is dark and go away at black, so the picture is engraved in lines.
 - "Cracks": A Cracks: old paint, rock or broken glass.
 - "Cracks that grow where you click": A click starts the Envelope, and that is the "progress" of the Cracks.
 - "Kaleidoscope": A moving Noise, mirrored, cut into four flat colours by a Ramp.
@@ -8,6 +11,7 @@
 - "Tiles that turn over": A picture lies on the tiles of a Tile Pattern.
 - "Blocks in the light": Thick tiles that each tip their own way.
 - "A mosaic": Every cell of a Cellular Noise takes the colour the picture has in its middle.
+- "Glass that follows its points": Points that wander, and a Point Cells that gives each of them the part of the canvas nearest to it.
 - "Ice that grows over a logo": Growth starts in the letters and goes out from there.
 - "A blind that turns to another picture": The stripes of a Line Pattern are cells: each slat tips over and shows the other picture on its back.
 - "A picture engraved in lines": The picture makes the waves of a Line Pattern thicker and thinner.
@@ -19,7 +23,7 @@
 ## Nodes (inputs -> outputs)
 - checkerboard: Checkerboard (nothing -> out mono). A checkerboard of 0 and 1, turned around the middle of the canvas.
 - stripes: Line Pattern (picture -> out mono, distance mono, along mono, height mono, id mono, centre vector, size vector, cells cells). Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other, and Truchet and a maze, where …
-- tiles: Tile Pattern (density -> out mono, distance mono, id mono, cells cells, centre vector, size vector, place vector). Tiles in nine layouts: 1 inside a tile and 0 in the gaps.
+- tiles: Tile Pattern (density -> out mono, distance mono, id mono, cells cells, centre vector, size vector, place vector). Tiles in ten layouts: 1 inside a tile and 0 in the gaps.
 - cellular: Cellular Noise (nothing -> out mono, edge mono, id mono, distance mono, centre vector, cells cells). Cells around random points: "out" is the distance to the nearest point (0 at the point, about 1 at the edge of the cell), or what "type" says.
 - cellstagger: Cell Stagger (cells, time, place, picture -> out mono). Gives every cell of a pattern its own moment: one after another they go from 0 to 1.
 - cracks: Cracks (place -> out mono, distance mono, id mono, centre vector, cells cells). Cracks that grow, and the pieces between them.
@@ -31,6 +35,7 @@
 - pointvalue: Point Value (nothing -> out value). Gives a number of the point a picture is drawn at, so every copy can be another shape.
 - cellpoints: Cells to Points (cells, colour, mask -> out points). Gives every cell of a pattern a point in its middle, as large as the cell.
 - rendercells: Render Cells (points, cells, source, back -> out color). Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its cell, wherever it goes, with its …
+- pointcells: Point Cells (points -> out mono, id mono, distance mono, centre vector, colour color, cells cells). Cells from your own points: every place joins the point that is nearest, so each point gets a piece of the canvas, and the pieces move with the …
 - circlepack: Circle Packing (points, distance -> out points). Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with circles of many …
 - growth: Growth (source, where -> out mono, colour color, age mono). Grows out of what you put in: coral, moss, ice flowers or fine veins.
 - shapecloner: Shape Cloner (falloff, shape, time, camera -> out color, points points). Puts one shape on many points and lets a wave run through them: every copy opens, turns and takes a colour in its own time.
@@ -41,6 +46,7 @@
 - "Poster wall: pull a poster off, and the next one hangs there": counter, colour, text, stripes, mix, switch, cloth
 - "Cloth: a striped cloth that falls over a ball, on lilac": shape3d, volumecombine, cameraview, colour, stripes, mix, cloth
 - "Letters packed with circles that just touch": text, monosdf, scatter, circlepack, renderpoints
+- "Neighbours: every letter has its own piece of ground": text, pointnoise, pointcells, rampgen, celltransform, rendertype, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
 - "A photo engraved in lines": image, convert, invert, stripes, rampgen
 - "Music as the grooves of a record": audioin, spectrum, stripes, remap, polar, shape, math, rampgen

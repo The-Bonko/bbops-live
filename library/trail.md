@@ -22,5 +22,7 @@ Remembers what came in and lets it fade. With a flow wired in, what it holds dri
 - between = "straight" (one of straight | smooth): how it is read between its cells: "straight" (each cell to the next, the cells can show as diamonds when it is made larger) or "smooth", round and a little softer; with a Sharp Edge after it a soft mask becomes sharp again
 
 ## Used in
+- recipe "A skeleton of light"
 - recipe "A trail behind the mouse"
 - example "Kinetic type: three arrangements of one word, without keys"
+- example "Veins: points that follow their own trail into veins"

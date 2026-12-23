@@ -26,6 +26,7 @@ import { planRoutes, ROUTE_MOST } from '../graph/routeplan.js';
 import { hitNode } from './hit.js';
 import { inBlock, middleIn, within } from '../graph/layout.js';
 import { vnoise } from './values.js';
+import { fewer, outlines } from './trace.js';
 
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const CURVES = { name: 'curves', type: 'curves', help: 'the curves to work on' };
@@ -40,6 +41,7 @@ function inFrame(c, shapes, w, h) {
   const k = c.num('size') * 0.01 * c.view[1] / h;
   return transform(shapes, [k, 0, 0, k, c.num('x') * 0.01 * c.view[0] - k * w / 2, c.num('y') * 0.01 * c.view[1] - k * h / 2]);
 }
+export const TRACE_SIDE = { small: 160, normal: 320, large: 640 }; // the longest side of the picture a Trace looks at
 const none = { out: () => '  return vec4f(0.0);' }; // never asked for: curves do not reach a kernel
 // How the studio shows curves that lie on each other (the copies of a Curve Duplicate): every shape with a faint fill of its
 // own colour and its outline, so each one can be read. width: of the outline, in the units of the shapes.
@@ -171,6 +173,33 @@ export const CURVE_NODES = {
     curves: { out: (c) => {
       if (!c.file) return [];
       return inFrame(c, c.file.shapes, c.file.w, c.file.h);
+    } },
+    out: none,
+  },
+  trace: {
+    traces: true,
+    group: 'Curves', title: 'Trace', also: ['Outline', 'Contour', 'Vectorize', 'Image trace', 'Mask to curves', 'Picture to curves', 'Silhouette', 'Edge', 'Autotrace'],
+    help: 'The outlines in a picture, as curves: everything brighter than "level" gets a closed line around it, holes too. So a Text on Curve writes along the edge of a blob or of a person cut out of a film, a Curve Trim draws a logo from a PNG, and an SVG of it can be saved. ' +
+      'It looks at a small copy of the picture ("detail"), and the curves are those of the picture it has seen last: while it plays they can be a picture behind, in a render they are exact. A soft edge gives a smoother outline than a hard one.',
+    uses: ['words along the outline of a moving blob', 'a logo from a PNG as curves, to draw on or to morph'],
+    in: [{ name: 'source', type: 'mono', help: 'the picture: its first channel is looked at, as of a mask' }],
+    types: { out: 'curves' },
+    params: {
+      level: { v: 0.5, min: 0.01, max: 0.99, help: 'how bright a place has to be to lie inside' },
+      detail: { v: 'normal', choice: Object.keys(TRACE_SIDE), fixed: true, help: 'how large the copy is that it looks at: 160, 320 or 640 pixels on its longest side. More follows small shapes, and costs more' },
+      smallest: { v: 2, min: 0, max: 100, soft: [0, 20], help: 'outlines narrower than this are left out, in % of the canvas height: the specks' },
+      most: { v: 32, min: 1, max: 512, soft: [1, 64], step: 1, help: 'how many outlines at most, the largest first' },
+      simplify: { v: 1, min: 0, max: 50, soft: [0, 10], help: 'how far the line may lie from the edge it found, in pixels: more gives fewer corners' },
+      between: { v: 'smooth', choice: ['smooth', 'straight'], help: 'the line from corner to corner' },
+      colour: { v: [1.0, 1.0, 1.0], help: 'what the shapes are filled with (a Curve Style after this gives a line)' },
+    },
+    curves: { out: (c) => {
+      const f = c.file;
+      if (!f) return [];
+      const least = (c.num('smallest') / 100 * c.view[1] / f.k) ** 2, by = c.num('simplify') / f.k, line = c.choice('between') === 'smooth' ? smooth : polyline;
+      const paths = outlines(f.value, f.w, f.h, c.num('level')).filter((o) => o.area >= least).slice(0, Math.max(1, Math.round(c.num('most'))))
+        .map((o) => line(fewer(o.pts, by).map((q) => q * f.k), true));
+      return paths.length ? [{ paths, fill: [...c.colour('colour'), 1], line: null, rule: 'evenodd' }] : [];
     } },
     out: none,
   },

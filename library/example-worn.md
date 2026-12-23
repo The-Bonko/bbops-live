@@ -7,7 +7,7 @@ The graph as JSON: https://bbops.live/library/graphs/example-worn.json
 
 ## Nodes
 - shape: Shape. A circle, box, ring, line, polygon, star, cross or gear on the canvas.
-- extrude: Extrude. Gives a flat shape a thickness: it becomes a solid, as a volume.
+- extrude: Extrude. Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - cameraview: Camera. A camera to look through, apart from the points: wire it into the "camera" input of a Render Points.
 - volumesurface (× 2): Volume Surface. Shows the surface of a volume: one ray per cell walks to it.
 - noise: Noise. Soft noise between 0 and 1.

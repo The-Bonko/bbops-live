@@ -25,6 +25,8 @@ A number that goes up and down between "min" and "max", again and again. Wire it
 - width = 0.5 (0 to 1): for "square": the part of a round it is high
 
 ## Used in
+- recipe "A morph that wipes through"
+- recipe "One solid, two letters"
 - recipe "Something that breathes"
 - recipe "Hair that swings"
 - recipe "A wall of words that sways"
@@ -35,5 +37,3 @@ A number that goes up and down between "min" and "max", again and again. Wire it
 - example "Depth of Field: a focus that travels down a row"
 - example "Live Depth: the picture of your camera as points in space"
 - example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"
-- example "Curve Hit: a bell on a sign that feels the pointer, and rings"
-- example "Letters as foil balloons: pull at them"

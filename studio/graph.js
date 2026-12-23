@@ -86,7 +86,7 @@ import { alive } from './points.js';
 import { outName, outsOf } from '../runtime/src/graph/blendspace.js';
 import { outsOf as phaseOuts } from '../runtime/src/graph/phases.js';
 import { canMix, mixNode } from '../runtime/src/graph/spaceedit.js';
-import { after, before } from './follow.js';
+import { after, before, usedAfter, usedBefore, mineAfter, mineBefore } from './follow.js';
 import { layout, placeChain, seen, usesSel, SEL } from '../runtime/src/graph/chain.js';
 import { catalogue, find } from '../runtime/src/graph/catalogue.js';
 import { trackOf } from '../runtime/src/graph/tracks.js';
@@ -98,6 +98,7 @@ import { defOf, insideOf, ends, flatten, flatOut, flatIds, levelAt, PATH, SEP } 
 import { beyondOf } from '../runtime/src/graph/live.js';
 
 const { PLUS, isCam, isEnd, fits } = edit;
+const HOT_MS = 4; // ms on the video card that make a node red in the cost lens (Perf): a quarter of a frame at 60 per second
 const W = edit.NODE_WIDE, HEAD = 26, ROW = 20, PAD = 6, THUMB = 97, WAVE = 50;
 const FAR = 0.6, MID = 0.8; // below this zoom a node is a card with its name; below MID the smallest signs go
 // What a conversion on a wire does, in words.
@@ -474,7 +475,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (loadFlat) {
       const share = {};
       for (const id of Object.keys(graph.nodes)) share[id] = mine(id).reduce((a, f) => a + (loadFlat[f] || 0), 0);
-      load = { share, card: loadCard, max: Math.max(1e-9, ...Object.values(share)) };
+      // Measured, the colour says ms: red is HOT_MS or more, so a graph that is cheap stays cool everywhere. A guess only has
+      // shares, so there the heaviest node is the red one.
+      const most = Math.max(1e-9, ...Object.values(share));
+      load = { share, card: loadCard, max: loadCard ? Math.max(most, HOT_MS / loadCard) : most };
     } else load = null;
     root.classList.toggle('locked', locked);
     const on = shown(), aimed = (id, side, name) => { const a = drag?.wire?.aim; return a && a.id === id && a.side === side && a.name === name ? ' aim' : ''; };
@@ -1050,7 +1054,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const id = sel.size === 1 ? [...sel][0] : null;
     if (!id || locked || !def(id)?.out.length || isEnd(graph.nodes[id])) return null;
     const from = [id, shown() === id && whole.viewOut ? whole.viewOut : def(id).out[0]], kind = types?.out(...from)?.type || null;
-    const ids = after(graph.nodes[id].type, kind).filter((t) => { const d = library[t]; return d && addable(t) && !(d.sink && sinkId()) && inputFor(d, kind); }).slice(0, 6);
+    const ids = after(graph.nodes[id].type, kind, from[1]).filter((t) => { const d = library[t]; return d && addable(t) && !(d.sink && sinkId()) && inputFor(d, kind); }).slice(0, 6);
     return { ids, from, kind, title: def(id).title };
   }
   // The search palette. Opens at a place in the graph (Tab, double click in
@@ -1058,7 +1062,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // the palette then shows only what that wire can go into (or come out of),
   // and the new node is wired to it. With nothing typed it shows the nodes
   // used last and the favourites, and the shelves as filters.
-  const RECENT = 'bbops-live-studio:recent', FAVS = 'bbops-live-studio:favs';
+  const TAKEN = 'bbops-live-studio:suggested', RECENT = 'bbops-live-studio:recent', FAVS = 'bbops-live-studio:favs';
   const stored = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch { return []; } };
   const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: not kept */ } };
   // Does a node take a wire of this type in, or give a wire into an input of this type?
@@ -1120,7 +1124,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // The palette (Tab). With nothing typed it is a calm list: favourites and recent, then the shelves,
   // and a shelf opens its nodes beside it (as the Tab menu of Houdini). Typing gives one flat list.
   // It hangs on the page itself, above everything (the timeline too).
-  let menuAt = [0, 0], pending = null, menuNext = null, menuPick = 0, menuItems = [], menuShelf = '', subPick = -1, subItems = [], refill = null;
+  let menuAt = [0, 0], pending = null, menuNext = null, menuCounted = false, menuPick = 0, menuItems = [], menuShelf = '', subPick = -1, subItems = [], refill = null;
   function openMenu(cx, cy, wire = null, place = null) {
     if (locked) return;
     menuAt = place || toWorld(cx, cy); pending = wire; menuShelf = ''; subPick = -1;
@@ -1131,20 +1135,27 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const suits = (d) => !pending ? true : pending.fromOut ? (want ? takes(d, want) : d.net || d.in.length) : (want ? gives(d, want) : d.net || d.out.length);
     // What logically comes next: after the selected node (a pick comes wired to it), or after the wire in the hand.
     const ahead = wire ? null : follows(), one = !!ahead, src = ahead ? ahead.from : wire?.port, srcType = src && graph.nodes[src[0]].type;
-    const next = ahead ? ahead.ids : !src ? [] : (wire.fromOut ? after(srcType, src[1] !== PLUS ? types?.out(...src)?.type : null) : before(srcType)).filter((t) => { const d = library[t]; return d && addable(t) && !(d.sink && sinkId()) && suits(d); }).slice(0, 6);
+    const next = ahead ? ahead.ids : !src ? [] : (wire.fromOut ? after(srcType, src[1] !== PLUS ? types?.out(...src)?.type : null, src[1] !== PLUS ? src[1] : null) : before(srcType, src[1])).filter((t) => { const d = library[t]; return d && addable(t) && !(d.sink && sinkId()) && suits(d); }).slice(0, 6);
     menuNext = ahead;
+    // How often each of those comes there in the examples and recipes (follow.js): the share shows on its row.
+    const counts = !src ? new Map() : new Map((wire && !wire.fromOut ? usedBefore(srcType, src[1]) : usedAfter(srcType, src[1] !== PLUS ? src[1] : null)).map((u) => [u.type, u]));
+    // What you yourself put there, in the projects you saved and My nodes (follow.js): a short row of its own, above.
+    const mineFrom = !src ? [] : wire && !wire.fromOut ? mineBefore(srcType, src[1]) : mineAfter(srcType, src[1] !== PLUS ? src[1] : null);
+    const minesOk = (t) => { const d = library[t]; return d && addable(t) && !(d.sink && sinkId()) && (ahead ? inputFor(d, ahead.kind) : suits(d)); };
+    const yours = mineFrom.filter((u) => minesOk(u.type)).slice(0, 3), yoursOf = new Map(yours.map((u) => [u.type, u])), mineIds = yours.map((u) => u.type);
+    menuCounted = counts.size > 0 || yours.length > 0;
     const search = el('input', { type: 'text', placeholder: pending ? `Add a node for this wire${want ? ' (' + want + ')' : ''}` : 'Add a node: type to search', spellcheck: false });
     const list = el('div', { className: 'list' }), sub = el('div', { className: 'sub', hidden: true });
     const all = () => stock().filter(([, d]) => suits(d));
     const tone = (g) => 'g-' + g.toLowerCase().replace(/\s+/g, '-');
     // One node as a row: its picture (or the dot of its shelf), its name, a star.
-    const row = (type, d, on, hint = false, more = null) => { // more: a choice of it, from the catalogue
+    const row = (type, d, on, hint = false, more = null, used = null, yours = false) => { // more: a choice of it, from the catalogue; used: how often it comes here
       const favs = stored(FAVS), fav = favs.includes(type);
       const star = el('span', { className: 'star' + (fav ? ' on' : ''), textContent: fav ? '★' : '☆', title: fav ? 'Take out of the favourites' : 'Keep in the favourites', onclick: (e) => { e.stopPropagation(); toggleFav(type); fill(); search.focus(); } });
       const gone = d.saved && el('span', { className: 'star', textContent: '✕', title: 'Remove from my nodes', onclick: (e) => { e.stopPropagation(); keep(MINE, savedNodes().filter((x) => x.title !== d.saved.title)); fill(); } });
       const ic = iconOf(type); // a small line drawing in the colour of the shelf (the pictures of thumbs.js are in the library panel)
-      return el('button', { type: 'button', className: (on ? 'on ' : '') + tone(d.group), title: more?.help || d.help, onclick: () => choose(type, hint, more?.params) },
-        ic ? el('b', { className: 'ic', innerHTML: ic }) : el('i'), el('span', { textContent: more?.name || d.title }), more ? el('em', { textContent: d.title }) : gone || star); // the word you look for first: a long title is cut off
+      return el('button', { type: 'button', className: (on ? 'on ' : '') + tone(d.group), title: (used ? `Here in ${used.graphs} of the ${used.of} ${yours ? 'graphs of your saved projects and My nodes' : 'examples and recipes'} that wire this on. ` : '') + (more?.help || d.help), onclick: () => choose(type, hint, more?.params) },
+        ic ? el('b', { className: 'ic', innerHTML: ic }) : el('i'), el('span', { textContent: more?.name || d.title }), used ? el('em', { className: 'used', textContent: Math.round(used.share * 100) + '%' }) : '', more ? el('em', { textContent: d.title }) : gone || star); // the word you look for first: a long title is cut off
     };
     // A whole graph to begin from, as a row.
     const startRow = (e, on) => el('button', { type: 'button', className: 'start' + (on ? ' on' : ''), title: `${e.title}. ${e.help} Adds ${Object.keys(layout(e.chain)).length} nodes.`, onclick: () => begin(e) },
@@ -1161,9 +1172,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         if (!pending) find(starts(), q).slice(0, 5).forEach((e, i) => rows.push([i ? null : 'Recipes and examples', { start: e }]));
       } else {
         const byType = new Map(pool);
-        const top = (title, ids) => ids.filter((t) => byType.has(t)).forEach((t, i) => rows.push([i ? null : title, { type: t, d: byType.get(t), hint: ids === next }]));
-        top(src && !one && !wire.fromOut ? 'Before ' + def(src[0]).title : src ? 'After ' + def(src[0]).title : '', next);
-        const rest = (ids) => ids.filter((t) => !next.includes(t));
+        const top = (title, ids, used = null) => ids.filter((t) => byType.has(t)).forEach((t, i) => rows.push([i ? null : title, { type: t, d: byType.get(t), hint: !!used, used: used?.get(t) || null, yours: used === yoursOf }]));
+        top('Yours', mineIds, yoursOf);
+        top(src && !one && !wire.fromOut ? 'Before ' + def(src[0]).title : src ? 'After ' + def(src[0]).title : '', next.filter((t) => !mineIds.includes(t)), counts);
+        const rest = (ids) => ids.filter((t) => !next.includes(t) && !mineIds.includes(t));
         top('Favourites', rest(favs)); top('Recent', rest(recent.filter((t) => !favs.includes(t))).slice(0, 4));
         [...new Set(pool.map(([, d]) => d.group))].forEach((g, i) => rows.push([i || !rows.length ? null : 'Shelves', { shelf: g, count: pool.filter(([, d]) => d.group === g).length }]));
       }
@@ -1176,7 +1188,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
           ? el('button', { type: 'button', className: 'shelf ' + tone(it.shelf) + (on ? ' on' : '') + (it.shelf === menuShelf ? ' open' : ''), onpointerenter: () => { if (menuShelf !== it.shelf) { menuShelf = it.shelf; menuPick = i; subPick = -1; fill(); } }, onclick: () => { menuShelf = it.shelf; menuPick = i; subPick = 0; fill(); search.focus(); } },
             el('i'), el('span', { textContent: it.shelf }), el('em', { textContent: '▸' }))
           : it.start ? startRow(it.start, on)
-          : row(it.type, it.d, on, it.hint, it.more);
+          : row(it.type, it.d, on, it.hint, it.more, it.used, it.yours);
         if (!it.shelf) item.addEventListener('pointerenter', () => { if (menuShelf) { menuShelf = ''; subPick = -1; menuPick = i; fill(); } });
         return head ? [el('h4', { textContent: head }), item] : [item];
       }));
@@ -1338,6 +1350,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const wire = pending, next = hint ? menuNext : null, from = wire ? wire.fromOut && wire.port[0] : next ? next.from[0] : !on && sel.size === 1 && [...sel][0], behind = next && graph.nodes[next.from[0]];
     if (behind) menuAt = room(behind.x + W + 60, behind.y);
     keep(RECENT, [type, ...stored(RECENT).filter((t) => t !== type)].slice(0, 12));
+    // How often a node is taken from the rows on top when they were offered (the measure of the suggestions, kept in this browser).
+    if (menuCounted) { let u = {}; try { u = JSON.parse(localStorage.getItem(TAKEN)) || {}; } catch { /* not kept */ } keep(TAKEN, { offered: (u.offered || 0) + 1, taken: (u.taken || 0) + (hint ? 1 : 0) }); }
     const id = edit.addNode(here, type.startsWith(MY) ? 'subnet' : type, menuAt[0] - (wire && !wire.fromOut ? W : 0), menuAt[1] - HEAD - PAD - ROW / 2, params);
     if (type.startsWith(MY)) {
       const e = savedNodes().find((x) => MY + x.title === type);

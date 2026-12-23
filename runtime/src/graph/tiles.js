@@ -12,7 +12,20 @@
 // the tile as it is at rest, so a cut that swings never makes a tile jump. A cut that is not wholly there yet (a "levels" between two whole
 // numbers, a chance that rises) opens from the side: the one half keeps the number of the tile it came from, so nothing changes colour at once.
 
-export const LAYOUTS = ['brick', 'grid', 'herringbone', 'basket', 'windmill', 'hopscotch', 'hexagon', 'triangle', 'split'];
+export const LAYOUTS = ['brick', 'grid', 'herringbone', 'basket', 'windmill', 'hopscotch', 'hexagon', 'triangle', 'split', 'polar'];
+// "polar": rings around the middle, each cut in wedges. Its cell is another four numbers: the radius of the middle of the
+// ring, the angle of the middle of the wedge (0 to 2 pi, from the left, clockwise on the screen), half the width of the
+// ring and half the angle of a wedge. POLAR gives ring and wedge as whole numbers, and "da": how far around from the
+// middle of the wedge, with its sign.
+const TAU = '6.28318531';
+const POLAR = (c) => `  let w: f32 = max(${c.u('width')}, 1.0);
+  let n: f32 = max(floor(${c.u('wedges')} + 0.5), 1.0);
+  let ring: f32 = floor(length(q) / w);
+  let turned: f32 = ring * ${c.u('shift')};
+  let around: f32 = (atan2(q.y, q.x) + 3.14159265) / ${TAU} * n - turned;
+  let wedge: f32 = floor(around);
+  let da: f32 = (around - wedge - 0.5) * ${TAU} / n;
+`;
 const H = '0.8660254';
 
 // The turned place q, as every layout sees it.
@@ -34,6 +47,7 @@ const WHERE = {
   brick: (c) => `${sides(c)}  let row: f32 = floor(q.y / h);
   let col: f32 = floor(q.x / w + row * ${c.u('shift')});
   return vec4f((col + 0.5 - row * ${c.u('shift')}) * w, (row + 0.5) * h, w * 0.5, h * 0.5);`,
+  polar: (c) => `${POLAR(c)}  return vec4f((ring + 0.5) * w, (wedge + 0.5 + turned) * ${TAU} / n, w * 0.5, 3.14159265 / n);`,
   grid: (c) => `${sides(c)}  return vec4f((floor(q.x / w) + 0.5) * w, (floor(q.y / h) + 0.5) * h, w * 0.5, h * 0.5);`,
   herringbone: (c) => `${planks(c)}  let k: f32 = i.x - i.y;
   let m: f32 = k - 2.0 * n * floor(k / (2.0 * n) + 0.0001);
@@ -120,6 +134,7 @@ const cellAt = (c) => { const l = c.choice('layout'); return c.fn('cellof', 'vec
 const idAt = (c) => c.fn('cellid', 'f32', () => {
   const l = c.choice('layout');
   if (l === 'split') return place(c) + split(c, 'rnd(key, 5u, 5u)');
+  if (l === 'polar') return `${place(c)}${POLAR(c)}  return rnd(u32(i32(wedge - n * floor(wedge / n))), u32(i32(ring)), ${seedOf(c, 5)});`;
   if (l === 'brick') return `${place(c)}${sides(c)}  let row: f32 = floor(q.y / h);
   return rnd(u32(i32(floor(q.x / w + row * ${c.u('shift')}))), u32(i32(row)), ${seedOf(c, 5)});`;
   // The middle of a tile, counted in sixths of the pattern's own unit, is a whole number of its own for every tile.
@@ -141,6 +156,9 @@ const edgeAt = (c) => c.fn('celledge', 'f32', () => {
   let r: f32 = max(${round} * ${r}, 0.0001);
   let s: f32 = max(r - abs(a - b), 0.0) / r;
   return max(a, b) + s * s * r * 0.25` : `  return max(${a}, ${b})`);
+  // (a wedge: the two rings it lies between, and its two straight sides, each as far as the place is from that line)
+  if (l === 'polar') return `${head}${POLAR(c)}  let far: f32 = length(q);
+${meet('abs(far - t.x) - t.z', '-far * sin(clamp(t.w - abs(da), -1.5707963, 1.5707963))', 't.z * 0.7')} + gap;`;
   if (l === 'hexagon') return `${head}  let d: vec2f = abs(q - t.xy);
 ${meet('d.x', `d.x * 0.5 + d.y * ${H}`, 't.z * 0.7')} - t.z + gap;`;
   if (l === 'triangle') return `${head}  let d: vec2f = vec2f(abs(q.x - t.x), (q.y - t.y) * sign(t.w));
@@ -155,26 +173,34 @@ ${round ? `  let r: f32 = ${round} * max(min(half2.x, half2.y), 0.0);
 // A Tile Pattern that says nothing of the new sliders is the brick wall it always was, with the kernel it had.
 export const isOldWall = (c) => c.choice('layout') === 'brick' && !c.has('round') && !c.has('seed');
 
+const polar = (c) => c.choice('layout') === 'polar';
 export const TILE_OUT = {
   out: (c) => `  return vec4f(1.0 - smoothstep(-0.5, 0.5, ${edgeAt(c)}(p)));`,
   distance: (c) => `  return vec4f(${edgeAt(c)}(p) * U.cell);`,
   id: (c) => `  return vec4f(${idAt(c)}(p));`,
   cells: (c) => TILE_OUT.id(c), // all of it on one wire (cells.js); seen by itself it is the id
-  centre: (c) => `  let t: vec4f = ${cellAt(c)}(p);
-  let ang: f32 = ${c.u('turn')} * 0.01745329;
+  centre: (c) => `  let ${polar(c) ? 'k' : 't'}: vec4f = ${cellAt(c)}(p);
+${polar(c) ? '  let t: vec2f = -vec2f(cos(k.y), sin(k.y)) * k.x;\n' : ''}  let ang: f32 = ${c.u('turn')} * 0.01745329;
   let cs: vec2f = vec2f(cos(ang), sin(ang));
   return vec4f(vec2f(t.x * cs.x - t.y * cs.y, t.y * cs.x + t.x * cs.y) / U.grid + vec2f(0.5), 0.0, 0.0);`,
-  size: (c) => `  let t: vec4f = ${cellAt(c)}(p);
-  return vec4f(max(abs(t.zw) * 2.0 - vec2f(${c.u('gap')}), vec2f(0.0)) * U.cell, 0.0, 0.0);`,
-  place: (c) => `${place(c)}  let t: vec4f = ${cellAt(c)}(p);
-  let m: vec2f = ${c.choice('layout') === 'triangle' ? 't.xy + vec2f(0.0, t.w / 3.0)' : 't.xy'};
-  return vec4f((q - m) / max(abs(t.zw) * 2.0 - vec2f(${c.u('gap')}), vec2f(0.001)) + vec2f(0.5), 0.0, 0.0);`,
+  size: (c) => (polar(c) ? `  let t: vec4f = ${cellAt(c)}(p);
+  return vec4f(max(vec2f(2.0 * t.x * sin(min(t.w, 1.5707963)), t.z * 2.0) - vec2f(${c.u('gap')}), vec2f(0.0)) * U.cell, 0.0, 0.0);` : SIZE(c)),
+  // (the same promise as every layout: the place, seen from the middle and times the size, is where it is on the canvas)
+  place: (c) => (polar(c) ? `${place(c)}  let t: vec4f = ${cellAt(c)}(p);
+  let m: vec2f = -vec2f(cos(t.y), sin(t.y)) * t.x;
+  return vec4f((q - m) / max(vec2f(2.0 * t.x * sin(min(t.w, 1.5707963)), t.z * 2.0) - vec2f(${c.u('gap')}), vec2f(0.001)) + vec2f(0.5), 0.0, 0.0);` : PLACE(c)),
 };
+const SIZE = (c) => `  let t: vec4f = ${cellAt(c)}(p);
+  return vec4f(max(abs(t.zw) * 2.0 - vec2f(${c.u('gap')}), vec2f(0.0)) * U.cell, 0.0, 0.0);`;
+const PLACE = (c) => `${place(c)}  let t: vec4f = ${cellAt(c)}(p);
+  let m: vec2f = ${c.choice('layout') === 'triangle' ? 't.xy + vec2f(0.0, t.w / 3.0)' : 't.xy'};
+  return vec4f((q - m) / max(abs(t.zw) * 2.0 - vec2f(${c.u('gap')}), vec2f(0.001)) + vec2f(0.5), 0.0, 0.0);`;
 
 export const TILE_TYPES = { out: { type: 'mono', label: 'mask' }, distance: 'mono', id: 'mono', centre: 'vector', size: 'vector', place: 'vector', cells: 'cells' };
 const SPLIT = { when: { layout: ['split'] }, late: true };
 export const TILE_PARAMS = {
   round: { wakes: true, late: true, v: 0, min: 0, max: 1, help: 'how round the corners are' },
+  wedges: { when: { layout: ['polar'] }, late: true, port: true, v: 12, min: 1, max: 96, soft: [2, 36], step: 1, help: 'how many wedges a ring is cut in' },
   planks: { when: { layout: ['herringbone', 'basket'] }, late: true, v: 3, min: 2, max: 8, step: 1, help: 'how many times as long as wide a plank is' },
   levels: { ...SPLIT, tab: 'Split', v: 6, min: 0, max: 10, help: 'how often a tile may be cut in two. Between two whole numbers the last cut opens, so with keys the tiles grow out of each other' },
   chance: { ...SPLIT, tab: 'Split', v: 0.8, min: 0, max: 1, help: 'how likely a tile is to be cut again after the first two cuts: low leaves large tiles among the small ones' },

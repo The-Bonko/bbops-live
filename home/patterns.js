@@ -57,7 +57,9 @@ void main() {
     seed(img) { from = K.image(img); },   // start from the picture the last background left
     clear() { if (F) K.free(F); F = null; w = 0; motif = null; strokes.length = 0; },
     frame(paper = [0.925, 0.886, 0.922]) {
-      size(); t += 1 / 60; const g = K.g, [, H] = BgKit.sizeOf(cv);
+      size(); t += 1 / 60; const g = K.g, [W, H] = BgKit.sizeOf(cv);
+      // a narrow screen (a phone) gets a narrower band with finer cells, as the home thins its line there
+      const z = Math.min(1, Math.max(0.4, W / 1000));
       if (start) { K.pass(CLEAR, F[0], {}, (u) => g.uniform3f(u.paper, ...LAV)); start = false; }
       if (from) { K.fill(F[0], from); from = null; }
       K.pass(SOFT, F[1], { F: F[0] }, (u) => { g.uniform2f(u.px, 1 / w, 1 / h); g.uniform1f(u.t, t); g.uniform1f(u.rate, 0.2); }); F.swap();
@@ -65,8 +67,8 @@ void main() {
         const L = Math.hypot(s[2] - s[0], s[3] - s[1]);
         if (!motif || run > motif.len) { motif = newMotif(); run = 0; }
         const a = [s[0] * k, (H - s[1]) * k], b = [s[2] * k, (H - s[3]) * k], m = motif;
-        K.pass(STAMP, F[1], { F: F[0] }, (u) => { g.uniform4f(u.seg, ...a, ...b); g.uniform2f(u.len, run * k, (run + L) * k); g.uniform1f(u.rad, m.rad * k); g.uniform1f(u.mode, m.mode); g.uniform1f(u.seed, m.seed);
-          g.uniform1f(u.cellPx, m.cell * k * 2); g.uniform3f(u.inkA, ...m.a); g.uniform3f(u.inkB, ...m.b); }); F.swap();
+        K.pass(STAMP, F[1], { F: F[0] }, (u) => { g.uniform4f(u.seg, ...a, ...b); g.uniform2f(u.len, run * k, (run + L) * k); g.uniform1f(u.rad, m.rad * z * k); g.uniform1f(u.mode, m.mode); g.uniform1f(u.seed, m.seed);
+          g.uniform1f(u.cellPx, Math.max(3, m.cell * z) * k * 2); g.uniform3f(u.inkA, ...m.a); g.uniform3f(u.inkB, ...m.b); }); F.swap();
         run += L;
       }
       K.pass(SHOW, null, { F: F[0] });

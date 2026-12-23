@@ -34,5 +34,28 @@ export function resolveWeb(graph, level) {
     }
     if (params) ((out ||= { ...graph, nodes: { ...nodes } }).nodes[id] = { ...n, params });
   }
+  return halfLight(out || graph);
+}
+
+// The light of a Shade on one surface of a volume is worked out at half the size, where that surface is smooth
+// (NODES.halflight): a quarter of the rays to the lamps, which are most of what a lit volume costs on a weak
+// graphics card. Along every outline the Shade lights each pixel itself, so shapes stay as sharp as they were.
+function halfLight(graph) {
+  const nodes = graph?.nodes || {}, wires = graph?.wires || [];
+  const into = (id, port) => wires.find((w) => w.to[0] === id && w.to[1] === port);
+  let out = null;
+  for (const [id, n] of Object.entries(nodes)) {
+    if (n.type !== 'shade' || n.bypass || graph.view === id) continue;
+    const d = into(id, 's0depth');
+    if (!d || d.from[1] !== 'depth' || nodes[d.from[0]]?.type !== 'volumesurface') continue;
+    if (into(id, 's1depth') || ['source', 'depth', 'normal'].some((port) => into(id, port))) continue;
+    if (!wires.some((w) => w.from[0] === id && w.from[1] === 'out')) continue;
+    const half = `${id}_half`;
+    if (nodes[half]) continue;
+    out ||= { ...graph, nodes: { ...nodes }, wires: [...wires] };
+    out.wires = out.wires.map((w) => (w.from[0] === id && w.from[1] === 'out' ? { ...w, from: [half, 'out'] } : w));
+    out.wires.push({ from: [id, 'out'], to: [half, 'source'] }, { from: d.from, to: [half, 'depth'] });
+    out.nodes[half] = { type: 'halflight', x: n.x || 0, y: n.y || 0 };
+  }
   return out || graph;
 }

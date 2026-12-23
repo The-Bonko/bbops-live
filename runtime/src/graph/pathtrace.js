@@ -19,7 +19,7 @@
 //
 // Only the kernels of the Render target ("ultra") come here. Those of Web and Desktop are the ones they were.
 
-import { aroundOf, LENS } from './shade.js';
+import { ambientOf, aroundOf, LENS } from './shade.js';
 
 export const PATH_RAYS = 8; // paths of each kind per place, every time a picture is drawn (few, so that one pass never takes long: more passes make up for it)
 export const PATH_TURNS = 8; // shapes a path meets at most
@@ -40,6 +40,12 @@ export const SEEN_RAYS = 4; // paths per pixel, every time, for what a sharp mir
 // rays: raysOf(c, lamps) of rays.js. Gives the three kinds, called as the ones there; "first" is the number of the pass.
 export function pathsOf(c, rays) {
   const { sdf, toWorld, toView, skin, hue, sky, reach, index, MANY } = rays.kit;
+  // With "ambient from" on around (aroundlight.js) the panorama is the light from all around: a path that leaves the
+  // world takes what the panorama shows that way, and where a path stops the place gets the light of the half it faces.
+  // n, d: kernel text, in front of the camera. Without it both are the one colour "soft", as they were.
+  const lamp = c.wired('aroundLit');
+  const softAt = (n) => (lamp ? `(${ambientOf(c, n)} * ${c.u('ambient')})` : 'soft');
+  const softWay = (d) => (lamp ? `(${aroundOf(c, `${toView()}(p, vec4f(${d}, 0.0))`)} * ${c.u('ambient')})` : 'soft');
   // A way out of a surface that faces n, more often near n (so every way counts the same for the light it brings).
   const around = () => c.fn('pathWay', 'vec3f', () => `  let side: vec3f = normalize(cross(n, select(vec3f(0.0, 1.0, 0.0), vec3f(1.0, 0.0, 0.0), abs(n.y) > 0.7)));
   return (side * cos(6.2831853 * b) + cross(n, side) * sin(6.2831853 * b)) * sqrt(a) + n * sqrt(max(1.0 - a, 0.0));`, ', n: vec3f, a: f32, b: f32');
@@ -69,7 +75,7 @@ ${PLACE}  let soft: vec3f = ${sky()} * ${c.u('ambient')};
       if (t > ${reach}) { break; }
     }
     if (!hit) {
-      if (j > 0) { got = got + left * soft; }
+      if (j > 0) { got = got + left * ${softWay('d')}; }
       break;
     }
     let place: vec3f = o + d * t;
@@ -82,7 +88,7 @@ ${PLACE}  let soft: vec3f = ${sky()} * ${c.u('ambient')};
     let lamps: Lit = ${lit}(p, at, n, see, rough);
     let alb: vec3f = ${hue('place')};
     if (j > 0) {
-      got = got + left * soft * (1.0 - min(much, 1.0));
+      got = got + left * ${softAt('n')} * (1.0 - min(much, 1.0));
       left = left * much;
     }
     var here: vec3f = alb * lamps.lit * ${c.u('diffuse')};
@@ -94,7 +100,7 @@ ${PLACE}  let soft: vec3f = ${sky()} * ${c.u('ambient')};
     left = left * alb;
     // Where it stops, the place gets the soft light from all around: so no light is made or lost by stopping.
     if (much <= 0.0 || j == turns - 1 || max(left.x, max(left.y, left.z)) < 0.003) {
-      got = got + left * soft;
+      got = got + left * ${softAt('n')};
       break;
     }
     o = place + face * 1.5;
@@ -140,7 +146,7 @@ ${PLACE}  var sum: vec4f = vec4f(0.0);
     let a: f32 = ${seq(87, BY[0])};
     let b: f32 = ${seq(88, BY[1])};
     let met: vec4f = ${path()}(p, begin, ${around()}(p, face, a, b), false, turn, k);
-    if (met.w > 0.0) { sum = sum + min(met.rgb, vec3f(8.0)) * much - soft * min(much, 1.0); }
+    if (met.w > 0.0) { sum = sum + min(met.rgb, vec3f(8.0)) * much - ${softAt(`${toView()}(p, vec4f(face, 0.0))`)} * min(much, 1.0); }
   }
   return ${hue('place')} * sum / f32(paths);`, ', o: vec3f, d: vec3f, paths: i32, turn: f32');
 

@@ -356,6 +356,7 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .addmenu .list button span { flex: 1; }
 .addmenu .star { color: var(--dim); opacity: 0; padding: 0 2px; cursor: pointer; }
 .addmenu .star.on { opacity: 1; color: var(--accent); }
+.addmenu .list button > em.used, .addmenu .sub button > em.used { margin-left: auto; padding-left: 6px; font-variant-numeric: tabular-nums; color: var(--dim); font-style: normal; font-size: 10px; }
 .addmenu button:hover .star, .addmenu button.on .star { opacity: 1; }
 .addmenu .none { color: var(--dim); padding: 4px 6px; }
 .addmenu button.on, .addmenu button:hover { background: var(--on); color: #fff; }

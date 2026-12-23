@@ -25,6 +25,9 @@ What the camera of this computer or phone sees, live. The browser asks for permi
 - max = 0 (0 to 4000): the highest it gets, in pixels, whatever the mask; its proportions stay. 0 is no limit
 
 ## Used in
+- recipe "Datamosh"
+- recipe "You, in front of the words"
+- recipe "A skeleton of light"
 - recipe "Paint with your hand in front of the camera"
 - recipe "Time that smears"
 - example "Live Depth: a new lamp in the picture of your camera"

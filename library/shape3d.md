@@ -31,6 +31,10 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 - clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass
 
 ## Used in
+- recipe "Dents on one side only"
+- recipe "A stone that is broken at one end"
+- recipe "A morph that wipes through"
+- recipe "Sparks in smoke"
 - recipe "Hair that swings"
 - example "Rays: a gold ring in a photo studio"
 - example "Displace: a ball becomes a rock, in three steps"
@@ -39,7 +43,3 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 - example "Damage: painted letters with broken edges"
 - example "Deform: a word that is wrung, slowly"
 - example "Masks: worn paint and dust on a gear"
-- example "Glass: a glass b in front of an ink b, on lime"
-- example "Caustics: the light that one glass ring bends together, on orange"
-- example "Water: clear water that splashes into a blue dish, with the light it bends"
-- example "Volumes: a glowing ball inside a dark cloud"

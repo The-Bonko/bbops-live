@@ -115,7 +115,8 @@ ${world ? `      if (lc.y > 0.5) {
       }
 `).join('')}      light = light + gets * colour;
     }
-    sum = sum + light * (left * (1.0 - lets));
+${c.wired('glow') ? `    light = light + ${lightOf(c, `${c.vol('glow', 'color')}(at).rgb`)} * colour; // the light of many points, gathered in a box (a Light Gather)
+` : ''}    sum = sum + light * (left * (1.0 - lets));
 ` : '    sum = sum + colour * (left * (1.0 - lets));\n'}    left = left * lets;
   }
   return vec4f(sum, 1.0 - left);`;
@@ -153,6 +154,7 @@ export const fogNode = (lampsOf) => ({
     { name: 'depth', type: 'mono', label: 'depth', help: 'how far what is in the picture is from the camera, in pixels: the "depth" of a Shade, a Render Points or a Volume Surface. Nothing wired: the picture lies in the canvas' },
     { name: 'world', type: 'volume', help: 'for "lit air": solid shapes that keep the light out of the air behind them, so beams stand between them. The same volume as in "world" of the Shade' },
     { name: 'camera', type: 'camera', help: 'the Camera the depth was made with. Nothing wired: the one the picture in front of this node was made with' },
+    { name: 'glow', type: 'volume', help: 'for "lit air": the light of many points, gathered in space (a Light Gather): every spark gets a halo in the air' },
     { name: 'light', type: 'light', help: 'for "lit air": a Light, or a row of Lights. Nothing wired: the default light of this node' }],
   types: { out: 'color', air: 'color' },
   fresh: { tone: 'film' },

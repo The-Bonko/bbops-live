@@ -13,7 +13,8 @@
 //   lens         how far the canvas lies from the camera (cells), the zoom, 1 with a vanishing point
 //   row0 .. row2 the turn and the shift that bring a place (from the middle of the canvas) in front of the camera
 
-import { inAir, raysOf } from './rays.js';
+import { ownShift, inAir, raysOf } from './rays.js';
+import { aroundLitAt } from './aroundlight.js';
 import { PATH_RAYS, pathsOf } from './pathtrace.js';
 import { ALONE, SETTLED } from './lightmemory.js';
 import { STEP } from './step.js';
@@ -325,6 +326,11 @@ export const panoramaAt = (c, input, d) => c.in(input, `vec2f(atan2(${d}.x, -${d
 export const aroundOf = (c, d) => (c.wired('around') ? `${c.fn('aroundAt', 'vec3f', () => `${c.wired('row0') ? `${VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('')}  let w: vec3f = normalize(row0.xyz * d.x + row1.xyz * d.y + row2.xyz * d.z + vec3f(0.0, 0.0, 0.000001));` : '  let w: vec3f = normalize(d + vec3f(0.0, 0.0, 0.000001));'}
   return ${lightOf(c, `${panoramaAt(c, 'around', 'w')}.rgb`)};`, ', d: vec3f')}(p, ${d})` : lightOf(c, c.u('environment')));
 
+// The soft light from all around on a surface that faces n (in front of the camera): the colour "environment", or with
+// "ambient from" on around the light of the half of the panorama it faces (aroundlight.js), turned back out of the camera.
+export const ambientOf = (c, n) => (c.wired('aroundLit') ? `${c.fn('ambientAt', 'vec3f', () => `${c.wired('row0') ? `${VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('')}  let w: vec3f = normalize(row0.xyz * d.x + row1.xyz * d.y + row2.xyz * d.z + vec3f(0.0, 0.0, 0.000001));` : '  let w: vec3f = normalize(d + vec3f(0.0, 0.0, 0.000001));'}
+  return ${aroundLitAt(c, 'w')}.rgb;`, ', d: vec3f')}(p, ${n})` : lightOf(c, c.u('environment')));
+
 // ------------------------------------------------------------------ Shade
 export const SHADING = /* wgsl */ `
 fn inView(r0: vec4f, r1: vec4f, r2: vec4f, v: vec4f) -> vec3f { return vec3f(dot(r0, v), dot(r1, v), dot(r2, v)); }
@@ -446,6 +452,7 @@ export const shadeNode = (lampsOf) => ({
     { name: 'behind', type: 'color', help: 'what lies behind the surface, for "clear" and "refraction"' },
     { name: 'around', type: 'color', help: 'a panorama of what is all around, to mirror: its width is once around, its middle row the horizon. It takes the place of the colour "environment" in the mirror at the rim ("fresnel") and in "reflections". Show the same panorama behind the surface with a Panorama node. A Studio Light is brighter than white: with "tone" off its highlights clip, so use film or true' },
     { name: 'world', type: 'volume', help: 'solid shapes for rays to hit: a Shape 3D, an Extrude, a Volume Combine. With a wire here they cast shadows on every surface, can be mirrored in it (see "reflections") and are seen bent through a clear one' },
+    { name: 'glow', type: 'volume', help: 'the light of many points, gathered in space: a Light Gather. It lights every surface beside the lamps, without shadows' },
     { name: 'smoke', type: 'volume', help: 'smoke between the lamps and the surface: a Smoke 3D, or a Cloud with a Cache behind it. It casts its shadow on every surface (see "smokeDensity")' },
     { name: 'thickness', type: 'mono', label: 'thickness', help: 'how much there is to look through, in pixels: the thickness of a Render Points. What is behind then takes on more of the colour, and bends more, where it is thicker (see "reach")' },
     ...MAPS,
@@ -465,6 +472,7 @@ export const shadeNode = (lampsOf) => ({
     environment: { tab: 'Environment', v: [0.55, 0.7, 1.0], help: 'the colour of what is all around' },
     ambient: { tab: 'Environment', v: 0.2, min: 0, max: 3, help: 'soft light from all around, so the dark side is not black' },
     fresnel: { ...PLAIN, look: 'world', v: 0.5, min: 0, max: 3, help: 'how strongly the surface mirrors what is around it where it turns away from you, at its rim' },
+    ambientFrom: { label: 'ambient from', tab: 'Environment', v: 'colour', choice: ['colour', 'around'], help: 'where the soft light from all around comes from. "colour": the one colour "environment", the same on every side. "around": the panorama in "around" is a lamp too, so a surface gets the light of the half of it that it faces: bright under a soft box, in the colour of a strip beside it, darker towards a dark floor. "ambient" is still how much, and "occlusion" what the shapes keep out of it. It needs a picture in "around"' },
     clear: { ...PLAIN, v: 0, min: 0, max: 1, help: 'how much you see through the surface, in the colour of the surface, of the picture in "behind" and of the surfaces behind it; without a wire into "surface" it needs one into "behind"' },
     refraction: { ...PLAIN, v: 40, min: -500, max: 500, soft: [-100, 100], px: true, help: 'how far the surface bends what is behind it, in pixels' },
     glass: { tab: 'All surfaces', v: 'simple', choice: ['simple', 'real'], help: 'how a clear surface lets light through. "real": what it mirrors is no longer seen through it, more so towards its rim, and a shape that is also in "world" gets deeper in colour where it is thicker (see "reach"). "simple" lays the mirror on top and gives every thickness the same colour, as older graphs do' },
@@ -481,7 +489,7 @@ export const shadeNode = (lampsOf) => ({
     matte: { ...RAYS, v: 0, min: 0, max: 1, help: 'how matte the mirror and the glass are: 0 is sharp, 1 is as dull as "rough" says. Near things then show clearer than far ones, as in brushed metal or frosted glass. It needs "reflections" or "clear"' },
     bounce: { ...RAYS, v: 0, min: 0, max: 3, soft: [0, 1], help: 'how much light the shapes of the world throw on each other. 0 is none, 1 is as in the real world. What hides in a corner then also gets less of "ambient"' },
     occlusion: { ...RAYS, v: 0, min: 0, max: 4, soft: [0, 2], help: 'how much less of "ambient" reaches a place that is shut in by the shapes of the world: dark seams where shapes meet and in every fold. 0 is none, 1 is as it is, more is darker' },
-    occlusionReach: { label: 'occlusion reach', ...RAYS, v: 40, min: 1, max: 1000, soft: [5, 200], px: true, help: 'for "occlusion": how far around a place it looks for something that stands in the way, in pixels: low darkens only the seams, high whole corners' },
+    occlusionReach: { label: 'occlusion reach', ...RAYS, woken: 'occlusion', v: 40, min: 1, max: 1000, soft: [5, 200], px: true, help: 'for "occlusion": how far around a place it looks for something that stands in the way, in pixels: low darkens only the seams, high whole corners' },
     denoise: { ...RAYS, v: 1, min: 0, max: 1, help: 'takes the grain out of a matte mirror, matte glass and bounced light, by keeping light over the last pictures and smoothing what is left: 1 is on, 0 is off and shows the bare rays of one picture. It does nothing without "matte" or "bounce"' },
     index: { ...RAYS, v: 1.33, min: 1, max: 3, soft: [1, 2.5], help: 'how strongly a clear surface bends the rays to the world: 1 is air, 1.33 water, 1.5 glass, 2.4 diamond' },
     worldColour: { label: 'world', ...RAYS, v: [0.8, 0.8, 0.8], help: 'the colour of the shapes in the world that have none of their own, in a mirror, through a clear surface and in the light it throws on other shapes ("bounce").'
@@ -507,7 +515,7 @@ export const shadeNode = (lampsOf) => ({
     rest: (c) => together(c, lampsOf, wiredOf(c), 'rest'), wide: (c) => together(c, lampsOf, wiredOf(c), 'wide'),
     glint: shadeBody(lampsOf, 'glint'), glass: shadeBody(lampsOf, 'glass'), bounced: shadeBody(lampsOf, 'bounced'), facing: shadeBody(lampsOf, 'facing'), // for lightmemory.js
     glintProbe: shadeBody(lampsOf, 'glintProbe'), glassProbe: shadeBody(lampsOf, 'glassProbe'), bouncedProbe: shadeBody(lampsOf, 'bouncedProbe'),
-    glintMet: shadeBody(lampsOf, 'glintMet'), glassMet: shadeBody(lampsOf, 'glassMet'),
+    glintMet: shadeBody(lampsOf, 'glintMet'), glassMet: shadeBody(lampsOf, 'glassMet'), facingMet: shadeBody(lampsOf, 'facingMet'),
     sharp: shadeBody(lampsOf, 'sharp'), pane: shadeBody(lampsOf, 'pane'), // for the Render target, per pixel (pathtrace.js)
     // The rays of the first lamp through the glass, for caustics.js.
     castRays: (c) => { c.lib('lights'); const [a, , cc] = lampsOf(c, '0.3')[0]; return worldOf(c, lampsOf).cast(a, cc); },
@@ -541,6 +549,22 @@ ${cam && !own ? `  if (la${k}.w > 0.5) { l${k} = vec4f(inView(row0, row1, row2, 
   shine = shine + ${glow} * (glossOf(n, l${k}.xyz, see, ${rough()}) * l${k}.w${rays ? ` * dark${k}` : ''});
 `;
   });
+  // Light that was gathered in a box (a Light Gather in "glow"): read where the surface is, in the world.
+  if (c.wired('glow')) {
+    t += `  {
+    let lift: vec3f = at${cam && !own ? ' - vec3f(row0.w, row1.w, row2.w)' : ''};
+    let free: vec3f = ${cam && !own ? 'row0.xyz * lift.x + row1.xyz * lift.y + row2.xyz * lift.z' : 'lift'} + vec3f(U.grid * 0.5, 0.0);
+    let gl: vec3f = ${linear(c) ? `lampLit(vec4f(${c.vol('glow', 'color')}(free).rgb, 0.0)).rgb` : `${c.vol('glow', 'color')}(free).rgb`};
+    let gw: vec3f = ${c.vol('glow', 'velocity')}(free).xyz;
+    let gfrom: vec3f = ${cam && !own ? 'inView(row0, row1, row2, vec4f(gw, 0.0))' : 'gw'};
+    // how much of it comes from one side: all of it near one point, little between many
+    let gone: f32 = clamp(length(gw) / max(dot(${c.vol('glow', 'color')}(free).rgb, vec3f(0.299, 0.587, 0.114)), 0.000001), 0.0, 1.0);
+    let gdir: vec3f = normalize(gfrom + n * 0.000001);
+    lit = lit + gl * mix(0.5, max(dot(n, gdir), 0.0), gone);
+    shine = shine + gl * (glossOf(n, gdir, see, max(${rough()}, 0.3)) * gone);
+  }
+`;
+  }
   return t;
 }
 // The stencil of lamp k lies in the canvas: the line from the lamp through the place "at" meets it somewhere, and what the
@@ -654,6 +678,18 @@ const chanceText = (c, rays, whole, rough, far, { clear, bend, next, alone, meta
     return `  if (${matteOf(c, rough)} > 0.02 || ${whole === 'pane' ? clear : rays.amount(metal)} <= 0.0 || ${c.u('bounce')} <= 0.0) { return ${nothing}; }
   return vec4f(${whole === 'pane' ? paths.pane() : paths.sharp()}(p, at, n, see, ${turn}), ${far});`;
   }
+  // "facingMet": the place of the surface itself on the shape of the world it is of, when that shape has a space of its
+  // own (w 0; below 0 for any other surface). So the kept light of a shape that moves is found back on the shape (lightMet).
+  if (whole === 'facingMet') {
+    const nothing = 'vec4f(0.0, 0.0, 0.0, -1.0)', K = rays.kit;
+    if (c.level === 'ultra' || !c.asked('facingMet')) return `  return ${nothing};`;
+    return `  if (${ALONE}) { return ${nothing}; }
+  let place: vec3f = ${K.toWorld()}(p, vec4f(at, 1.0));
+  if (abs(${K.sdf('place')}) > 2.0) { return ${nothing}; }
+  let own: vec4f = ${c.vol('world', 'own')}(place);
+  if (own.w < 0.5) { return ${nothing}; }
+  return vec4f(own.xyz + ${ownShift(c, 'place')}, 0.0);`;
+  }
   const probe = whole.endsWith('Probe'), met = whole.endsWith('Met'), part = whole.replace(/(Probe|Met)$/, ''), none = probe ? 'vec4f(0.0, 0.0, 0.0, 1.0)' : 'vec4f(0.0, 0.0, 0.0, -1.0)';
   // The Render target follows whole paths of light (pathtrace.js), and keeps nothing from one step to the next: no probe asks.
   const paths = c.level === 'ultra', from = paths && !probe && !met && part !== 'facing' ? pathsOf(c, rays) : rays;
@@ -662,7 +698,7 @@ const chanceText = (c, rays, whole, rough, far, { clear, bend, next, alone, meta
       : `${from.scatter()}(p, at, n, see, dull, ${many}, ${first})`);
   if (paths && (probe || met)) return `  return ${none};`;
   if (met) return `  if (${matteOf(c, rough)} <= 0.02 || ${part === 'glass' ? clear : rays.amount(metal)} <= 0.0 || ${ALONE}) { return ${none}; }
-  return vec4f(${part === 'glass' ? `${rays.lands(true, alone && c.wired('behind') ? 'p - n.xy * bend' : '')}(p, at, n, see, ${bend})` : `${rays.lands(false)}(p, at, n, see)`}, 1.0);`;
+  return ${c.asked('facingMet') ? '' : 'vec4f('}${part === 'glass' ? `${rays.lands(true, alone && c.wired('behind') ? 'p - n.xy * bend' : '')}(p, at, n, see, ${bend})` : `${rays.lands(false)}(p, at, n, see)`}${c.asked('facingMet') ? '' : ', 1.0)'};`;
   return `  let dull: f32 = ${matteOf(c, rough)};
 ${c.has('bounce') ? '' : `  if (dull <= 0.02) { return ${none}; }\n`}${part === 'facing' ? `  return vec4f(n.xy, dull, ${far});` : `  if (${part === 'bounced' ? c.u('bounce') : part === 'glass' ? clear : rays.amount(metal)} <= 0.0) { return ${probe ? none : 'vec4f(0.0)'}; }
 ${paths ? `  // So many paths for every time this picture is drawn: the number of that time is in the eye (lightPass).
@@ -691,13 +727,13 @@ const glassText = (c, rough, alone) => `    var kept: vec4f = vec4f(0.0, 0.0, 0.
 const occluded = (c) => c.has('occlusion') && c.wired('world');
 const openText = (c) => (occluded(c) ? `  let unshut: f32 = 1.0 - clamp(${c.u('occlusion')} * ${raysOf(c, () => '').occlusion(c.u('occlusionReach'))}, 0.0, 1.0);
 ` : '');
-const skyText = (c) => openText(c) + (c.wired('softBounce') ? `  var sky: vec3f = ${lightOf(c, c.u('environment'))} * ${c.u('ambient')};
+const skyText = (c) => openText(c) + (c.wired('softBounce') ? `  var sky: vec3f = ${ambientOf(c, 'n')} * ${c.u('ambient')};
   if (${c.u('bounce')} > 0.0) {
     let near: vec4f = ${keptOf(c, 'softBounce')}(p, at, n);
     if (near.w >= 0.0) { sky = sky * (1.0 - min(${c.u('bounce')}, 1.0) * clamp(near.w, 0.0, 1.0)) + near.rgb * ${c.u('bounce')}; }
   }
 ` : '');
-const skyOf = (c) => (c.wired('softBounce') ? 'sky' : `${lightOf(c, c.u('environment'))} * ${c.u('ambient')}`) + (occluded(c) ? ' * unshut' : '');
+const skyOf = (c) => (c.wired('softBounce') ? 'sky' : `${ambientOf(c, 'n')} * ${c.u('ambient')}`) + (occluded(c) ? ' * unshut' : '');
 
 // The same "over" and "body" with a mirror in it: what the ray meets, or the colour of what is all around.
 // With "matte" the kept light of lightmemory.js, where that is of this very surface.
@@ -994,7 +1030,7 @@ ${list[k].has('thick') ? `    w = w * (1.0 - exp(-max(${list[k].get('thick')}.x 
   }
 `).join('')}  return vec4f(wide * U.cell / ${HAZE_MOST}.0);`;
   // The nearest surface, for the memory of light.
-  if (/^(facing|sharp|pane|(glint|glass|bounced)(Probe|Met)?)$/.test(part)) return `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
+  if (/^(facing|facingMet|sharp|pane|(glint|glass|bounced)(Probe|Met)?)$/.test(part)) return `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
   var away: f32 = ${GONE};
 ${ks.map((k) => `  if (e${k} * U.cell < ${FAR} && e${k} < away) { which = ${k}; away = e${k}; }\n`).join('')}  if (which < 0) { return vec4f(0.0, 0.0, 0.0, -1.0); }
   var s: Surf;
@@ -1307,6 +1343,12 @@ const STUDIO = {
   let box: f32 = smoothstep(0.1 + soft, 0.1 - soft, abs(dx - 0.2)) * smoothstep(0.13 + soft, 0.13 - soft, abs(up - 0.18));
   let wall: vec3f = mix(vec3f(0.07), vec3f(0.3), smoothstep(-0.2, 0.5, up));
   return vec4f((wall + vec3f(2.0, 1.9, 1.7) * box) * tint, 1.0);`,
+  'white room': `  // a room with light walls and a large soft box overhead, a little to the left: bright all around, as a photo cove
+  let box: f32 = smoothstep(0.16 + soft, 0.16 - soft, abs(dx - 0.14)) * smoothstep(0.1 + soft, 0.1 - soft, abs(up - 0.34));
+  let wall: vec3f = mix(vec3f(0.34, 0.33, 0.35), vec3f(0.8, 0.79, 0.82), smoothstep(-0.12, 0.42, up));
+  // (a darker band low behind you, so a mirror has something to set its highlights against)
+  let band: f32 = smoothstep(0.2, 0.05, abs(abs(dx) - 0.5) * 2.0) * smoothstep(0.16, 0.0, abs(up + 0.02));
+  return vec4f((wall * (1.0 - 0.55 * band) + vec3f(2.6, 2.5, 2.35) * box) * tint, 1.0);`,
   'two strips': `  // two tall strips, a warm one and a cool one, on either side
   let a: f32 = smoothstep(0.03 + soft * 0.5, 0.03 - soft * 0.5, abs(dx - 0.25)) * smoothstep(0.3 + soft, 0.3 - soft, abs(up - 0.1));
   let b: f32 = smoothstep(0.03 + soft * 0.5, 0.03 - soft * 0.5, abs(dx + 0.25)) * smoothstep(0.3 + soft, 0.3 - soft, abs(up - 0.1));
@@ -1329,7 +1371,7 @@ export const studioLightNode = {
     'Wire it into "around" of a Shade, or a Fluid Surface, so a metal or a mirror has something to show, and into a Panorama to see it behind. A panorama is one picture of all that is around: its width is once around, its middle row the horizon.',
   types: { out: 'color' },
   params: {
-    kind: { v: 'soft box', choice: Object.keys(STUDIO), help: 'which light studio: one large soft box, two strips (warm and cool), a ring of light, or a sky with a low sun' },
+    kind: { v: 'soft box', choice: Object.keys(STUDIO), help: 'which light studio: one large soft box in a dark room, a white room with a soft box overhead, two strips (warm and cool), a ring of light, or a sky with a low sun' },
     turn: { v: 0, min: -180, max: 180, help: 'turns the studio around you, in degrees' },
     intensity: { v: 1, min: 0, max: 5, soft: [0, 3], help: 'how bright it is: 1 is as made, a higher number gives brighter highlights and shows more in the metal' },
     softness: { v: 0.3, min: 0, max: 1, help: 'how soft the edges of the lights are: 0 is sharp, 1 is a glow' },

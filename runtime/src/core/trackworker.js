@@ -9,6 +9,7 @@ const wrong = console.error; console.error = (...a) => { if (!/^INFO:/.test(a[0]
 let files = null, tools = null;
 const ready = new Map(); // "2 VIDEO" -> the model, made for that many and that way of looking
 let clock = 0;
+const MASK = 256; // (TRACK_MASK in graph/trackers.js)
 
 async function start({ kind, api, glue, wasm, model }) {
   importScripts(api);
@@ -22,6 +23,7 @@ async function modelFor(many, live) {
   if (!ready.has(key)) {
     const base = { baseOptions: { modelAssetBuffer: files.model.slice(), delegate: 'CPU' }, runningMode: live ? 'VIDEO' : 'IMAGE' };
     ready.set(key, files.kind === 'hand' ? await tools.HandLandmarker.createFromOptions(files.wasm, { ...base, numHands: many })
+      : files.kind === 'body' ? await tools.PoseLandmarker.createFromOptions(files.wasm, { ...base, numPoses: many, outputSegmentationMasks: true })
       : await tools.FaceLandmarker.createFromOptions(files.wasm, { ...base, numFaces: many, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }));
   }
   return ready.get(key);
@@ -34,6 +36,16 @@ async function look({ data, side, w, h, many, live }) {
   clock = Math.max(clock + 1, Math.round(t0)); // (it wants every picture to be later than the last)
   const got = live ? model.detectForVideo(pic, clock) : model.detect(pic);
   const flat = (list) => { const out = new Float32Array(list.length * 3); list.forEach((p, i) => out.set([p.x, p.y, p.z], i * 3)); return out; };
+  if (files.kind === 'body') {
+    // Everybody it found as one mask, MASK cells each way over the whole picture: 1 on a person.
+    const mask = new Float32Array(MASK * MASK);
+    for (const m of got.segmentationMasks || []) {
+      const v = m.getAsFloat32Array(), mw = m.width, mh = m.height;
+      for (let y = 0, o = 0; y < MASK; y++) { const row = Math.min(mh - 1, Math.floor((y + 0.5) / MASK * mh)) * mw; for (let x = 0; x < MASK; x++, o++) mask[o] = Math.max(mask[o], v[row + Math.min(mw - 1, Math.floor((x + 0.5) / MASK * mw))]); }
+      m.close?.();
+    }
+    return { found: got.landmarks.map((l) => ({ places: flat(l) })), mask, ms: performance.now() - t0 };
+  }
   const found = files.kind === 'hand' ? got.landmarks.map((l, i) => ({ places: flat(l), side: got.handedness[i]?.[0]?.categoryName || '' }))
     : got.faceLandmarks.map((l, i) => ({ places: flat(l), parts: Object.fromEntries((got.faceBlendshapes[i]?.categories || []).map((c) => [c.categoryName, c.score])), matrix: [...(got.facialTransformationMatrixes[i]?.data || [])] }));
   return { found, ms: performance.now() - t0 };

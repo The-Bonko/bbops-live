@@ -35,6 +35,7 @@ Draws points as lines that run through them, from each point to the next. The po
 - clump = 0.6 (-1 to 1) [only when strands is 2 or 4 or 8 or 16 or 32]: for "strands": 1 brings them together at the end of the line, as a lock of wet hair; 0 keeps them apart all the way; below 0 they fan out
 
 ## Used in
+- recipe "A skeleton of light"
 - recipe "Lines that flow"
 - recipe "Trails of light"
 - example "Routes: the shortest ways over the hills"

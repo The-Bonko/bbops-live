@@ -1,3 +1,4 @@
+:root{color-scheme:light only}   /* a phone in dark mode must not turn the lime dark green or the colour card black */
 /* The home of bbops.live: a light version of the studio, on the lavender ground. */
 /* Anybody (OFL, studio/fonts/Anybody-OFL.txt), the face of the studio */
 @font-face{font-family:"Anybody";src:url("../studio/fonts/Anybody-Variable.ttf") format("truetype");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
@@ -79,7 +80,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 /* what floats over the world */
 .ui{position:absolute;z-index:20}
 #wm{left:18px;top:14px;display:flex;align-items:center;gap:14px}
-#wm b{font:700 24px/1 Anybody,sans-serif;letter-spacing:-.04em;display:flex;align-items:center;gap:.26em}
+#wm h1{margin:0;font:inherit}#wm b{font:700 24px/1 Anybody,sans-serif;letter-spacing:-.04em;display:flex;align-items:center;gap:.26em}
 #wm b::after{content:"";width:.27em;height:.27em;border-radius:50%;background:#DDFF75;box-shadow:0 0 0 1.5px #08090B}
 #wm a{font:500 12.5px Inter,sans-serif;color:#08090B;text-decoration:none;border-bottom:1px solid #08090B55}
 #wm a:hover{border-color:#08090B}
@@ -138,3 +139,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 @media(max-width:600px){#bar{gap:2px}#bar i{margin:0 3px}#bar button{width:32px;height:34px}#bar button svg{width:20px;height:20px}#bar.search input{width:120px}#hint{font-size:12px}#fams{left:8px;width:30px;height:34vh}#fams .strip{left:11px;width:7px}#fams .knob{width:30px;height:30px;top:-15px}#fams .knob i{inset:6px}#fams u{left:24px;width:6px}#famlab{bottom:58px}#famlab b{font-size:15px}#fams{display:none}#stage[data-lens=families] #fams,#stage.famon #fams{display:block}#frost{-webkit-backdrop-filter:none;backdrop-filter:none;background:#ECE2EBd9}}
 @media (prefers-reduced-motion:reduce){.w.a .img img,.w.open .img img{animation:none}}
 @media (hover:none){#bar button::after{display:none}}
+/* a phone: notes sit above the bar and not over the name, and the notepad of an open demo stays away (its picture and graph already fill the screen) */
+@media(max-width:600px){#note{top:auto;bottom:104px;max-width:86%;font-size:12.5px}#pad{display:none}}

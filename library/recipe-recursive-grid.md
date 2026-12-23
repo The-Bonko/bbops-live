@@ -7,6 +7,6 @@ The graph as JSON: https://bbops.live/library/graphs/recipe-recursive-grid.json
 
 ## Nodes
 - noise: Noise. Soft noise between 0 and 1.
-- tiles: Tile Pattern. Tiles in nine layouts: 1 inside a tile and 0 in the gaps.
+- tiles: Tile Pattern. Tiles in ten layouts: 1 inside a tile and 0 in the gaps.
 - rampgen: Ramp. One ramp, as a picture or as a map.
 - math: Math. Combines two fields.

@@ -14,6 +14,7 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 - behind (color): what lies behind the surface, for "clear" and "refraction"
 - around (color): a panorama of what is all around, to mirror: its width is once around, its middle row the horizon. It takes the place of the colour "environment" in the mirror at the rim ("fresnel") and in "reflections". Show the same panorama behind the surface with a Panorama node. A Studio Light is brighter than white: with "tone" off its highlights clip, so use film or true
 - world (volume): solid shapes for rays to hit: a Shape 3D, an Extrude, a Volume Combine. With a wire here they cast shadows on every surface, can be mirrored in it (see "reflections") and are seen bent through a clear one
+- glow (volume): the light of many points, gathered in space: a Light Gather. It lights every surface beside the lamps, without shadows
 - smoke (volume): smoke between the lamps and the surface: a Smoke 3D, or a Cloud with a Cache behind it. It casts its shadow on every surface (see "smokeDensity")
 - thickness (mono): how much there is to look through, in pixels: the thickness of a Render Points. What is behind then takes on more of the colour, and bends more, where it is thicker (see "reach")
 - roughMap (mono): how rough it is at every place, from 0 to 1; it takes the place of "rough"
@@ -38,6 +39,7 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 - environment = [0.55,0.7,1] (a list of 3): the colour of what is all around
 - ambient = 0.2 (0 to 3): soft light from all around, so the dark side is not black
 - fresnel = 0.5 (0 to 3): how strongly the surface mirrors what is around it where it turns away from you, at its rim
+- ambientFrom = "colour" (one of colour | around): where the soft light from all around comes from. "colour": the one colour "environment", the same on every side. "around": the panorama in "around" is a lamp too, so a surface gets the light of the half of it that it faces: bright under a soft box, in the colour of a strip beside it, darker towards a dark floor. "ambient" is still how much, and "occlusion" what the shapes keep out of it. It needs a picture in "around"
 - clear = 0 (0 to 1): how much you see through the surface, in the colour of the surface, of the picture in "behind" and of the surfaces behind it; without a wire into "surface" it needs one into "behind"
 - refraction = 40 (-500 to 500): how far the surface bends what is behind it, in pixels
 - glass = "simple" (one of simple | real): how a clear surface lets light through. "real": what it mirrors is no longer seen through it, more so towards its rim, and a shape that is also in "world" gets deeper in colour where it is thicker (see "reach"). "simple" lays the mirror on top and gives every thickness the same colour, as older graphs do
@@ -69,6 +71,8 @@ Always write these in a new graph, as the studio does (the start values above ar
 
 ## Used in
 - recipe "Solid letters in 3D"
+- recipe "Sparks that light a word"
+- recipe "One solid, two letters"
 - recipe "Blocks in the light"
 - recipe "Lines that flow"
 - recipe "A landscape of points"
@@ -78,5 +82,3 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Damage: painted letters with broken edges"
 - example "Deform: a word that is wrung, slowly"
 - example "Masks: worn paint and dust on a gear"
-- example "Glass: a glass b in front of an ink b, on lime"
-- example "Caustics: the light that one glass ring bends together, on orange"

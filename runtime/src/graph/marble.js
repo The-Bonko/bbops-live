@@ -40,12 +40,12 @@ const pick = (c, n, k) => {
 export const inkDropNode = {
   group: 'Filter', title: 'Ink Drop', also: ['Drop', 'Marbling', 'Marble', 'Ebru', 'Suminagashi', 'Ink', 'Paint drop', 'Ripple', 'Push out', 'Rings'],
   help: 'A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin ring around the new one, as on a marbling bath. ' +
-    'It falls at every press of the pointer, by itself every "every" seconds while nobody presses, or both. Each drop takes the next of its colours. ' +
+    'It falls at every click of the pointer (a press that drags only combs), by itself every "every" seconds while nobody presses, or both. Each drop takes the next of its colours. ' +
     'Put it between a Block Begin and a Block End (type color), so what it pushed stays pushed; a Color Regions on "memory" in the same block keeps the edges sharp.',
   in: [{ name: 'source', type: 'color', help: 'the colour of the step before: the Block Begin' }],
   types: { out: 'color' },
   params: {
-    falls: { v: 'both', choice: ['on a press', 'by itself', 'both'], help: 'when a drop falls: where the pointer is pressed, by itself at a place by chance while nobody presses, or both' },
+    falls: { v: 'both', choice: ['on a click', 'by itself', 'both'], help: 'when a drop falls: where the pointer is clicked (a press that drags combs, and drops nothing), by itself at a place by chance while nobody presses, or both' },
     size: { v: 9, min: 0.5, max: 60, help: 'how wide a drop grows: its radius in % of the shorter side of the canvas' },
     spread: { v: 0.3, min: 0, max: 1, help: 'how much the size of one drop differs from the next, by chance' },
     grow: { v: 0.7, min: 0.05, max: 10, soft: [0.1, 3], help: 'how many seconds a drop takes to grow' },
@@ -57,14 +57,24 @@ export const inkDropNode = {
     colours: { v: '5', choice: COUNTS.slice(0, 5), help: 'how many colours the drops take in turn' },
     ...palette([VERMILION, SAFFRON, COBALT, INK, GREEN], 1),
   },
-  // x: how many presses, y: the time of the last press seen, z: 1 once it has started
+  // Two cells. 0: how many clicks, when the last one let go, and where it was pressed (cells).
+  // 1: how far this press has moved (cells), the pointer one step ago, and 1 while it was down.
+  // A click is a press that let go within half a second and moved less than 1.2% of the height: a drag only combs.
   state: {
     prec: 'f32', scale: 32,
-    step: (c) => `  let s: vec4f = ${c.grid}Raw(vec2i(0));
-  if (s.z < 0.5) { return vec4f(0.0, U.pressAt, 1.0, 0.0); }
-  var n: f32 = s.x;
-  if (U.pressAt != s.y && U.pressAt > -100000.0) { n = n + 1.0; }
-  return vec4f(n, U.pressAt, 1.0, 0.0);`,
+    step: (c) => `  let m: vec4f = ${c.grid}Raw(vec2i(1, 0));
+  let down: bool = U.pointerDown * U.pointerOn > 0.5 && U.pressAt > -100000.0;
+  if (c.x >= 1) {
+    var moved: f32 = m.x;
+    if (down && m.w > 0.5) { moved = moved + length(U.pointer - m.yz); }
+    if (down && m.w < 0.5) { moved = 0.0; }
+    return vec4f(moved, U.pointer, select(0.0, 1.0, down));
+  }
+  let s: vec4f = ${c.grid}Raw(vec2i(0));
+  if (!down && m.w > 0.5 && m.x < 0.012 * U.grid.y && U.time - U.pressAt < 0.5) {
+    return vec4f(s.x + 1.0, U.time, U.pressX, U.pressY);
+  }
+  return s;`,
   },
   out: { out: (c) => {
     const falls = c.choice('falls'), n = +c.choice('colours');
@@ -91,14 +101,14 @@ export const inkDropNode = {
     }
   }
 `;
-    const pressed = falls !== 'by itself', alone = falls !== 'on a press';
+    const pressed = falls !== 'by itself', alone = falls !== 'on a click';
     const idle = falls === 'both' ? ` && U.time - max(U.pressAt, U.releaseAt) > ${c.u('quiet')}` : '';
     return `  var q: vec2f = p;
   var col: vec3f = vec3f(0.0);
   var hit: f32 = 0.0;
 ` + (pressed ? `  let st: vec4f = ${c.grid}Raw(vec2i(0));
-  if (st.z > 0.5 && st.x > 0.5 && U.pressAt > -100000.0) {
-${drop('st.x - 1.0', 'vec2f(U.pressX, U.pressY)', 'U.time - U.pressAt')}  }
+  if (st.x > 0.5) {
+${drop('st.x - 1.0', 'st.zw', 'U.time - st.y')}  }
 ` : '') + (alone ? `  let every: f32 = max(${c.u('every')}, 0.05);
   let t: f32 = floor(U.time / every);
   if (U.time > 0.0${idle}) {

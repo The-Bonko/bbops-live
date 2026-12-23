@@ -5,6 +5,7 @@ Breaks pieces out of the edges of a solid: a block becomes an old stone, letters
 
 ## In
 - volume (volume): the solid whose edges break
+- mask (volume): where it works: a second solid. Inside of it the bites are whole, outside they fade over "feather", and far from it the shape is as it was. Without it they are everywhere
 - every slider with a number, as "p:<name>"
 
 ## Out
@@ -18,6 +19,8 @@ Breaks pieces out of the edges of a solid: a block becomes an old stone, letters
 - colour = [0.8,0.8,0.8] (a list of 3): the colour of this shape. A Volume Surface gives it in "surface" and "color", and it shows in mirrors, through glass and in bounced light
 - attach = "object" (one of object | world): "object": the bites move and turn with a Shape 3D or an Extrude. "world": they stay where they are, and the shape goes through them. Behind a Volume Combine it is always the world: give each shape a Volume Damage of its own to let them go along
 - seed = 0 (0 to 1000): another number breaks other pieces
+- feather = 40 (1 to 1000): for "mask": over how far outside the mask it fades, in pixels. Little of it is a steep rim, and costs more steps
 
 ## Used in
+- recipe "A stone that is broken at one end"
 - example "Damage: painted letters with broken edges"

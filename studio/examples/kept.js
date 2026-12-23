@@ -265,6 +265,23 @@ export const EXAMPLES = {
         w('dr', 'out', 'kr', 'source'), w('kr', 'out', 've', 'source'), w('ve', 'out', 'rp', 'source'), w('rp', 'out', 'o', 'source')],
     },
   },
+  ripples: {
+    title: 'Ripples: a word under a thin film of water, the finger drags waves through it and a tap drops a stone',
+    ledger: { technique: 'water', ground: 'paper', composition: 'centred word', motion: 'waves', input: 'move and tap' },
+    // One Water Surface: the pointer pushes the water where it moves, a press drops a stone, a slow rain keeps it alive.
+    // What lies under it (a word on paper) is bent by the slope of the water and lit where it tilts.
+    graph: {
+      format: 2, detail: 'fine', ground: '#EFECE4',
+      nodes: {
+        bg: { type: 'colour', x: 40, y: 40, name: 'the paper', params: { colour: [0.937, 0.925, 0.894] } },
+        t: { type: 'text', x: 40, y: 220, params: { text: 'FLOW', fit: 'width', width: 80, weight: 900, colour: [0.086, 0.086, 0.102] } },
+        bl: { type: 'blend', x: 300, y: 40, name: 'the word on the paper' },
+        ws: { type: 'watersurface', x: 560, y: 40 },
+        o: { type: 'output', x: 820, y: 40 },
+      },
+      wires: [w('bg', 'out', 'bl', 'a'), w('t', 'ink', 'bl', 'b'), w('bl', 'out', 'ws', 'under'), w('ws', 'out', 'o', 'source')],
+    },
+  },
   livingpaint: {
     title: 'Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches',
     ledger: { technique: 'wet paint that grows', ground: 'paper', composition: 'full-bleed', motion: 'grow', input: 'drag' },
@@ -432,86 +449,51 @@ q.col = vec4f(1.0);` } },
     title: 'Hand Tracker: paint in the air with your fingers, or with the mouse',
     ledger: { technique: 'hand tracker paints a living paint', ground: 'paper', composition: 'full-bleed', motion: 'paint', input: 'camera' },
     // Hold a hand in front of the camera and stretch out a finger: it paints. A fist lifts the brushes, an open hand paints
-    // with four fingers, each in its own colour. The mouse paints as well, every stroke in the next colour. The round button
-    // at the bottom left goes to the next palette: the house colours, old masters, the sea, ink. The first time, allow the
-    // camera and press Download in the panel of the Hand Tracker: the model then stays in this browser.
+    // with five fingers, each in its own colour. The mouse paints as well, every stroke in the next colour, and while
+    // nobody is there an Idle Pointer paints by itself. The round button at the bottom left goes to the next palette: the
+    // house colours, old masters, the sea, ink. The first time, allow the camera and press Download in the panel of the
+    // Hand Tracker: the model then stays in this browser. No code of its own: the fingertips know how far they are
+    // stretched ("bent: lifts"), and Merge Points makes the hands and the mouse the brushes of one Living Paint.
     wall: { at: 9 },
     graph: {
       format: 2, detail: 'fine',
       nodes: {
         cam: { type: 'camerain', x: 40, y: 80 },
-        hands: { type: 'handtracker', x: 300, y: 80, params: { points: 'joints', many: '2', size: 2 } },
-        mouse: { type: 'pointer', x: 40, y: 360 },
-        strokes: { type: 'counter', x: 300, y: 360, name: 'strokes of the mouse', params: { end: 'wrap', min: 0, max: 4 } },
-        area: { type: 'shape', x: 40, y: 640, name: 'the round button', params: { shape: 'circle', x: 6, y: 90, width: 9, height: 9, edge: 1 } },
-        bt: { type: 'button', x: 300, y: 640, params: { mode: 'plain' } },
-        pal: { type: 'counter', x: 560, y: 640, name: 'the palette', params: { end: 'wrap', min: 0, max: 3 } },
-        free: { type: 'invert', x: 560, y: 820, name: 'all but the button' },
-        tips: { type: 'pointcode', x: 560, y: 80, name: 'the brushes', params: { code: `// The fingertips of each hand (rows 8, 12, 16 and 20; the thumb, 4, does not paint) paint while their finger is
-// stretched out: a fist lifts every brush, one finger draws one line, an open hand four. Row 0 is the mouse ("a" is
-// where it is, "b" whether it is pressed) and row 1 a brush that paints by itself at the start, until someone takes over.
-// k1 counts the strokes of the mouse, so each one has the next colour; k2 is the palette of the round button.
-let g: vec2f = U.grid;
-let hand: u32 = i / 21u;
-let j: u32 = i % 21u;
-let base: u32 = hand * 21u;
-let seen: bool = P(0u).size > 0.0 || P(21u).size > 0.0;
-var place: vec2f = vec2f(0.0);
-var wide: f32 = 0.0;
-var c: u32 = 0u;
-if (j > 4u && j % 4u == 0u) {
-  let tip: Point = P(i);
-  if (tip.size > 0.0) {
-    let wrist: vec2f = P(base).pos.xy;
-    let palm: f32 = length(P(base + 9u).pos.xy - wrist);
-    // stretched: the tip is further from the wrist than the middle joint of the same finger
-    let stretched: f32 = smoothstep(1.08, 1.22, length(tip.pos.xy - wrist) / max(length(P(i - 2u).pos.xy - wrist), 0.001));
-    place = tip.pos.xy;
-    wide = stretched * clamp(palm * 0.2, g.y * 0.012, g.y * 0.05);
-    c = (j / 4u - 2u + hand * 2u) % 5u;
-  }
-} else if (i == 0u) {
-  place = a.xy * g;
-  wide = b.x * g.y * 0.045;
-  c = u32(k1 + 0.5) % 5u;
-} else if (i == 1u && !seen && b.x < 0.5 && t < 14.0) {
-  let s: f32 = t * 0.6 + 0.8;
-  place = g * vec2f(0.5 + 0.34 * sin(s) + 0.07 * sin(s * 2.7 + 1.0), 0.48 + 0.26 * sin(s * 1.63 + 0.6) + 0.08 * cos(s * 3.1));
-  wide = smoothstep(-0.7, -0.4, sin(s * 1.9)) * g.y * 0.04;
-  c = u32(t / 2.6) % 5u;
-}
-c = c + 5u * (u32(k2 + 0.5) % 4u);
-@ink = (f32(c) + 0.5) / 20.0; // which colour of the palettes: a Ramp behind this node holds them
-q.pos = vec3f(place, 0.0);
-q.size = wide; // 0: the brush is lifted
-q.col = vec4f(1.0);` } },
-        inks: { type: 'rampgen', x: 820, y: -140, name: 'the palettes: house, old masters, sea, ink', params: { on: 'name', name: 'ink', to: 'colour', interpolation: 'constant', stops: '20', low: [0.23, 0.36, 1.0], colour1: [0.867, 1.0, 0.459], at1: 0.05, colour2: [1.0, 0.36, 0.2], at2: 0.1, colour3: [0.74, 0.57, 0.82], at3: 0.15, colour4: [0.09, 0.1, 0.2], at4: 0.2, colour5: [0.12, 0.16, 0.5], at5: 0.25, colour6: [0.86, 0.22, 0.12], at6: 0.3, colour7: [0.85, 0.62, 0.2], at7: 0.35, colour8: [0.1, 0.42, 0.34], at8: 0.4, colour9: [0.3, 0.18, 0.1], at9: 0.45, colour10: [0.05, 0.15, 0.35], at10: 0.5, colour11: [0.0, 0.5, 0.55], at11: 0.55, colour12: [0.45, 0.82, 0.8], at12: 0.6, colour13: [0.98, 0.45, 0.4], at13: 0.65, colour14: [0.93, 0.78, 0.5], at14: 0.7, colour15: [0.06, 0.06, 0.07], at15: 0.75, colour16: [0.78, 0.12, 0.1], at16: 0.8, colour17: [0.15, 0.18, 0.35], at17: 0.85, colour18: [0.45, 0.45, 0.47], at18: 0.9, high: [0.62, 0.58, 0.52], atHigh: 0.95 } },
-        lp: { type: 'livingpaint', x: 820, y: 80, params: { who: 'a swarm', size: 60, wet: 0.5, dry: 7, fade: 40, fades: 'at the end', thick: 0.7, hairs: 0.2, edge: 0.25 } },
-        rg: { type: 'pointcode', x: 560, y: 360, name: 'where the fingers are', params: { code: `// A thin ring where each fingertip that can paint is, so you see where your hand is before it paints.
-let j: u32 = i % 21u;
-q.size = select(0.0, U.grid.y * 0.03, j > 4u && j % 4u == 0u && q.size > 0.0);
-q.col = vec4f(0.09, 0.1, 0.2, 1.0) * 0.55;` } },
+        hands: { type: 'handtracker', x: 300, y: 80, name: 'the fingertips', params: { points: 'fingertips', bent: 'lifts', many: '2', size: 30, colour: [0.09, 0.1, 0.2] } },
+        ip: { type: 'idlepointer', x: 40, y: 360, name: 'the mouse, or a hand of its own while nobody is there', params: { drives: 'every node', after: 8, size: 44, strokes: 0.55 } },
+        mouse: { type: 'pointer', x: 40, y: 620 },
+        strokes: { type: 'counter', x: 300, y: 620, name: 'strokes of the mouse', params: { end: 'wrap', min: 0, max: 4 } },
+        area: { type: 'shape', x: 40, y: 900, name: 'the round button', params: { shape: 'circle', x: 6, y: 90, width: 9, height: 9, edge: 1 } },
+        bt: { type: 'button', x: 300, y: 900, params: { mode: 'plain' } },
+        pal: { type: 'counter', x: 560, y: 900, name: 'the palette', params: { end: 'wrap', min: 0, max: 3 } },
+        free: { type: 'invert', x: 560, y: 1080, name: 'all but the button' },
+        tipink: { type: 'math', x: 560, y: 80, name: 'a colour per finger', params: { on: 'name', name: 'joint', op: 'expression', expr: '(a / 4 - 1 + b * 5 + 0.5) / 20', to: 'name', toname: 'ink' } },
+        alone: { type: 'math', x: 300, y: 360, name: 'not while a hand is there', params: { on: 'row', op: 'expression', expr: '1 - b * c', to: 'size' } },
+        mouseink: { type: 'math', x: 560, y: 360, name: 'every stroke the next colour', params: { on: 'row', op: 'expression', expr: '(b + c * 5 + 0.5) / 20', to: 'name', toname: 'ink' } },
+        all: { type: 'pointmerge', x: 820, y: 80, name: 'the brushes' },
+        inks: { type: 'rampgen', x: 1080, y: 80, name: 'the palettes: house, old masters, sea, ink', params: { on: 'name', name: 'ink', to: 'colour', interpolation: 'constant', stops: '20', low: [0.23, 0.36, 1.0], colour1: [0.867, 1.0, 0.459], at1: 0.05, colour2: [1.0, 0.36, 0.2], at2: 0.1, colour3: [0.74, 0.57, 0.82], at3: 0.15, colour4: [0.09, 0.1, 0.2], at4: 0.2, colour5: [0.12, 0.16, 0.5], at5: 0.25, colour6: [0.86, 0.22, 0.12], at6: 0.3, colour7: [0.85, 0.62, 0.2], at7: 0.35, colour8: [0.1, 0.42, 0.34], at8: 0.4, colour9: [0.3, 0.18, 0.1], at9: 0.45, colour10: [0.05, 0.15, 0.35], at10: 0.5, colour11: [0.0, 0.5, 0.55], at11: 0.55, colour12: [0.45, 0.82, 0.8], at12: 0.6, colour13: [0.98, 0.45, 0.4], at13: 0.65, colour14: [0.93, 0.78, 0.5], at14: 0.7, colour15: [0.06, 0.06, 0.07], at15: 0.75, colour16: [0.78, 0.12, 0.1], at16: 0.8, colour17: [0.15, 0.18, 0.35], at17: 0.85, colour18: [0.45, 0.45, 0.47], at18: 0.9, high: [0.62, 0.58, 0.52], atHigh: 0.95 } },
+        lp: { type: 'livingpaint', x: 1340, y: 80, params: { who: 'a swarm', size: 60, wet: 0.5, dry: 7, fade: 40, fades: 'at the end', thick: 0.7, hairs: 0.2, edge: 0.25 } },
+        ringop: { type: 'math', x: 560, y: 220, name: 'where the fingers are, faint', params: { on: 'row', op: 'expression', expr: '0.55', to: 'opacity' } },
         ring: { type: 'shape', x: 820, y: 520, params: { shape: 'ring', width: 40, height: 40, line: 6, edge: 1 } },
-        rr: { type: 'renderpoints', x: 820, y: 360, params: { shape: 'stamp', blend: 'over' } },
-        dots: { type: 'pattern', x: 820, y: 820, params: { pattern: 'line', count: 5 } },
-        sw: { type: 'pointcode', x: 1080, y: 820, name: 'the palette in the button', params: { code: `// Five dots in a circle in the round button: the colours of the palette that is on. k1: the mouse is over it.
-let c: u32 = i + 5u * (u32(k2 + 0.5) % 4u);
-let turn: f32 = f32(i) * 1.2566371 - 1.5707963;
-q.pos = vec3f(U.grid.x * 0.06 + cos(turn) * U.grid.y * 0.03 * (1.0 + 0.15 * k1), U.grid.y * 0.9 + sin(turn) * U.grid.y * 0.03 * (1.0 + 0.15 * k1), 0.0);
-q.size = U.grid.y * 0.024 * (1.0 + 0.15 * k1);
-@ink = (f32(c) + 0.5) / 20.0; // which colour of the palettes: a Ramp behind this node holds them
-q.col = vec4f(1.0);` } },
-        dotinks: { type: 'rampgen', x: 1340, y: 1040, name: 'the palettes: house, old masters, sea, ink', params: { on: 'name', name: 'ink', to: 'colour', interpolation: 'constant', stops: '20', low: [0.23, 0.36, 1.0], colour1: [0.867, 1.0, 0.459], at1: 0.05, colour2: [1.0, 0.36, 0.2], at2: 0.1, colour3: [0.74, 0.57, 0.82], at3: 0.15, colour4: [0.09, 0.1, 0.2], at4: 0.2, colour5: [0.12, 0.16, 0.5], at5: 0.25, colour6: [0.86, 0.22, 0.12], at6: 0.3, colour7: [0.85, 0.62, 0.2], at7: 0.35, colour8: [0.1, 0.42, 0.34], at8: 0.4, colour9: [0.3, 0.18, 0.1], at9: 0.45, colour10: [0.05, 0.15, 0.35], at10: 0.5, colour11: [0.0, 0.5, 0.55], at11: 0.55, colour12: [0.45, 0.82, 0.8], at12: 0.6, colour13: [0.98, 0.45, 0.4], at13: 0.65, colour14: [0.93, 0.78, 0.5], at14: 0.7, colour15: [0.06, 0.06, 0.07], at15: 0.75, colour16: [0.78, 0.12, 0.1], at16: 0.8, colour17: [0.15, 0.18, 0.35], at17: 0.85, colour18: [0.45, 0.45, 0.47], at18: 0.9, high: [0.62, 0.58, 0.52], atHigh: 0.95 } },
-        rs: { type: 'renderpoints', x: 1340, y: 820, params: { blend: 'over', grid: 'fine' } },
-        b1: { type: 'blend', x: 1080, y: 80 },
-        b2: { type: 'blend', x: 1340, y: 80 },
-        o: { type: 'output', x: 1600, y: 80 },
+        rr: { type: 'renderpoints', x: 1080, y: 360, params: { shape: 'stamp', blend: 'over', scale: 1.4 } },
+        size: { type: 'canvas', x: 820, y: 1080 },
+        dotsize: { type: 'math', x: 1080, y: 1260, name: 'a dot is 2.4% of the height, more under the mouse', params: { op: 'expression', expr: 'a * 0.024 * (1 + 0.15 * b)' } },
+        dots: { type: 'pattern', x: 1080, y: 1080, name: 'the palette in the button', params: { pattern: 'circle', count: 5, x: 6, y: 90, width: 6, height: 6 } },
+        dotink: { type: 'math', x: 1340, y: 1080, name: 'the colours of the palette that is on', params: { on: 'row', op: 'expression', expr: '(a * 4 + b * 5 + 0.5) / 20', to: 'name', toname: 'ink' } },
+        dotinks: { type: 'rampgen', x: 1600, y: 1080, name: 'the palettes: house, old masters, sea, ink', params: { on: 'name', name: 'ink', to: 'colour', interpolation: 'constant', stops: '20', low: [0.23, 0.36, 1.0], colour1: [0.867, 1.0, 0.459], at1: 0.05, colour2: [1.0, 0.36, 0.2], at2: 0.1, colour3: [0.74, 0.57, 0.82], at3: 0.15, colour4: [0.09, 0.1, 0.2], at4: 0.2, colour5: [0.12, 0.16, 0.5], at5: 0.25, colour6: [0.86, 0.22, 0.12], at6: 0.3, colour7: [0.85, 0.62, 0.2], at7: 0.35, colour8: [0.1, 0.42, 0.34], at8: 0.4, colour9: [0.3, 0.18, 0.1], at9: 0.45, colour10: [0.05, 0.15, 0.35], at10: 0.5, colour11: [0.0, 0.5, 0.55], at11: 0.55, colour12: [0.45, 0.82, 0.8], at12: 0.6, colour13: [0.98, 0.45, 0.4], at13: 0.65, colour14: [0.93, 0.78, 0.5], at14: 0.7, colour15: [0.06, 0.06, 0.07], at15: 0.75, colour16: [0.78, 0.12, 0.1], at16: 0.8, colour17: [0.15, 0.18, 0.35], at17: 0.85, colour18: [0.45, 0.45, 0.47], at18: 0.9, high: [0.62, 0.58, 0.52], atHigh: 0.95 } },
+        rs: { type: 'renderpoints', x: 1860, y: 1080, params: { blend: 'over', grid: 'fine' } },
+        b1: { type: 'blend', x: 1600, y: 80 },
+        b2: { type: 'blend', x: 1860, y: 80 },
+        o: { type: 'output', x: 2120, y: 80 },
       },
-      wires: [w('cam', 'out', 'hands', 'source'), w('hands', 'points', 'tips', 'points'), w('mouse', 'pos', 'tips', 'a'), w('mouse', 'down', 'tips', 'b'),
-        w('mouse', 'click', 'strokes', 'event'), w('strokes', 'out', 'tips', 'p:k1'), w('area', 'out', 'bt', 'area'), w('bt', 'click', 'pal', 'event'),
-        w('pal', 'out', 'tips', 'p:k2'), w('pal', 'out', 'sw', 'p:k2'), w('bt', 'hover', 'sw', 'p:k1'), w('area', 'out', 'free', 'source'),
-        w('tips', 'out', 'inks', 'source'), w('inks', 'out', 'lp', 'points'), w('free', 'out', 'lp', 'stencil'), w('hands', 'points', 'rg', 'points'), w('rg', 'out', 'rr', 'points'), w('ring', 'out', 'rr', 'stamp'),
-        w('dots', 'out', 'sw', 'points'), w('sw', 'out', 'dotinks', 'source'), w('dotinks', 'out', 'rs', 'points'),
+      wires: [w('cam', 'out', 'hands', 'source'), w('hands', 'points', 'tipink', 'a'), w('pal', 'out', 'tipink', 'b'),
+        w('ip', 'points', 'alone', 'a'), w('hands', 'seen', 'alone', 'b'), w('ip', 'idle', 'alone', 'c'),
+        w('alone', 'out', 'mouseink', 'a'), w('strokes', 'out', 'mouseink', 'b'), w('pal', 'out', 'mouseink', 'c'),
+        w('mouse', 'click', 'strokes', 'event'), w('area', 'out', 'bt', 'area'), w('bt', 'click', 'pal', 'event'), w('area', 'out', 'free', 'source'),
+        w('tipink', 'out', 'all', 'points'), w('mouseink', 'out', 'all', 'more'), w('all', 'out', 'inks', 'source'), w('inks', 'out', 'lp', 'points'), w('free', 'out', 'lp', 'stencil'),
+        w('hands', 'points', 'ringop', 'a'), w('ringop', 'out', 'rr', 'points'), w('ring', 'out', 'rr', 'stamp'),
+        w('size', 'height', 'dotsize', 'a'), w('bt', 'hover', 'dotsize', 'b'), w('dotsize', 'out', 'dots', 'p:size'), { ...w('bt', 'hover', 'dots', 'p:width'), range: [6, 6.9] }, { ...w('bt', 'hover', 'dots', 'p:height'), range: [6, 6.9] },
+        w('dots', 'out', 'dotink', 'a'), w('pal', 'out', 'dotink', 'b'), w('dotink', 'out', 'dotinks', 'source'), w('dotinks', 'out', 'rs', 'points'),
         w('lp', 'out', 'b1', 'a'), w('rr', 'out', 'b1', 'b'), w('b1', 'out', 'b2', 'a'), w('rs', 'out', 'b2', 'b'), w('b2', 'out', 'o', 'source')],
     },
   },
@@ -612,6 +594,112 @@ q.col = vec4f(1.0);` } },
         r: { type: 'renderpoints', params: { shape: 'disc', blend: 'over', soft: 0.05, grid: 'picture' } }, o: { type: 'output' },
       },
       wires: [w('t', 'out', 'd', 'source'), w('t', 'out', 's', 'mask'), w('s', 'out', 'p', 'points'), w('d', 'out', 'p', 'distance'), w('p', 'out', 'r', 'points'), w('r', 'out', 'o', 'source')],
+    },
+  },
+  neighbours: {
+    title: 'Neighbours: every letter has its own piece of ground',
+    ledger: { technique: 'cells from points', ground: 'orange', composition: 'full', motion: 'drift', input: 'none' },
+    // Point Cells gives every point the part of the canvas that is nearest to it. Here the points are the letters of a
+    // Text, which a Point Noise lets wander: every letter keeps its own colour, and the borders move with the letters.
+    // "cells" goes into a Cell Transform as the cells of any pattern would. Try "gap", "reach" on the Point Cells
+    // (round cells, as bubbles), another word, or a Cell Stagger into "amount" with "flip" on 180.
+    graph: {
+      format: 2, detail: 'fine', ground: '#ff5c33',
+      nodes: {
+        t: { type: 'text', version: 2, params: { text: 'NEIGH\nBOURS', size: 19, weight: 900, font: 'Anybody, system-ui, sans-serif', leading: 1.7, tracking: 0.9, colour: [0.098, 0.11, 0.129] } },
+        n: { type: 'pointnoise', params: { type: 'curl', amount: 34, scale: 180, speed: 0.2, layers: '1' } },
+        v: { type: 'pointcells', params: { seed: 4 } },
+        r: { type: 'rampgen', params: { interpolation: 'constant', stops: '5', low: [0.867, 1, 0.459], colour1: [0.784, 0.725, 1], at1: 0.2, colour2: [0.937, 0.925, 0.894], at2: 0.4, colour3: [0.231, 0.357, 1], at3: 0.6, colour4: [0.784, 0.725, 1], at4: 0.8, high: [0.867, 1, 0.459] } },
+        c: { type: 'celltransform', params: { picture: 'cut up', amount: 0, gap: 6, flip: 0 } },
+        rt: { type: 'rendertype', params: {} }, b: { type: 'blend', params: { mode: 'over' } }, o: { type: 'output' },
+      },
+      wires: [w('t', 'points', 'n', 'points'), w('n', 'out', 'v', 'points'), w('v', 'id', 'r', 'source'), w('r', 'out', 'c', 'source'), w('v', 'cells', 'c', 'cells'),
+        w('n', 'out', 'rt', 'points'), w('c', 'out', 'b', 'a'), w('rt', 'out', 'b', 'b'), w('b', 'out', 'o', 'source')],
+    },
+  },
+  life: {
+    title: 'Life: cells that are born and die by their neighbours',
+    ledger: { technique: 'cellular automaton in a block', ground: 'lavender', composition: 'full', motion: 'generations', input: 'press' },
+    // A block keeps a picture of cells. The Kernel between its Begin and End counts the eight neighbours of every cell:
+    // three bring one to life, two or three keep it alive (Conway's Life). A Noise is the first generation. Hold the mouse
+    // down to bring cells to life; "cell" on the Kernel is how large they are. Asking the neighbours is what only code does here.
+    graph: {
+      format: 2, detail: 'fine', ground: '#ece2eb',
+      nodes: {
+        n: { type: 'noise', version: 2, params: { scale: 3, speed: 0 } }, bb: { type: 'blockbegin', block: 'be' },
+        k: { type: 'kernel', title: 'Life', params: { gives: 'mono', code: `let s: f32 = {cell 8 2 40} / U.cell;
+let q: vec2f = (floor(p / s) + 0.5) * s;
+var n: f32 = 0.0;
+for (var j: i32 = -1; j <= 1; j++) {
+  for (var i: i32 = -1; i <= 1; i++) {
+    if (i != 0 || j != 0) { n = n + step(0.5, A(q + vec2f(f32(i), f32(j)) * s).x); }
+  }
+}
+let alive: bool = A(q).x > 0.5;
+var next: f32 = select(step(2.5, n) * step(n, 3.5), step(1.5, n) * step(n, 3.5), alive);
+// the mouse, held down, brings cells to life
+if (U.pointerDown > 0.5 && distance(q, U.pointer) < 3.0 * s) { next = 1.0; }
+return vec4f(next);` } },
+        be: { type: 'blockend', params: { type: 'mono' } },
+        r: { type: 'rampgen', params: { low: [0.925, 0.886, 0.922], high: [0.231, 0.357, 1] } }, o: { type: 'output' },
+      },
+      wires: [w('n', 'out', 'bb', 'init'), w('bb', 'out', 'k', 'a'), w('k', 'out', 'be', 'source'), w('be', 'out', 'r', 'source'), w('r', 'out', 'o', 'source')],
+    },
+  },
+  veins: {
+    title: 'Veins: points that follow their own trail into veins',
+    ledger: { technique: 'agents on their own trail', ground: 'lavender', composition: 'network', motion: 'grow', input: 'none' },
+    // Thirty thousand points each look a little ahead, to the left and to the right, and turn to where the trail is thickest
+    // (the Point Code). Where they are becomes a picture (Points to Field) that a Trail lets fade, and that trail is what
+    // they follow. Try "look", "turn" and "wander" on the Point Code, and "fade" on the Trail.
+    graph: {
+      format: 2, detail: 'fine', ground: '#ece2eb',
+      nodes: {
+        p: { type: 'pattern', params: { pattern: 'random', count: 30000, width: 170, height: 100, size: 1.5 } },
+        b: { type: 'pointsbegin', block: 'e', params: { number: 'as source', life: 0, stagger: 0 } },
+        c: { type: 'pointcode', title: 'Follow the trail', params: { names: 'trail', code: `if (q.age <= dt) { @dir = rnd(i, 3u, 7u) * 6.2831853; }
+let look: f32 = {look 22 2 120} / U.cell;
+let wide: f32 = {wide 0.6 0.1 1.5};
+let ahead: f32 = A(q.pos.xy + vec2f(cos(@dir), sin(@dir)) * look).x;
+let left: f32 = A(q.pos.xy + vec2f(cos(@dir - wide), sin(@dir - wide)) * look).x;
+let right: f32 = A(q.pos.xy + vec2f(cos(@dir + wide), sin(@dir + wide)) * look).x;
+var to: f32 = @dir;
+if (left > ahead && left > right) { to = to - {turn 0.35 0 1.5}; }
+if (right > ahead && right > left) { to = to + {turn 0.35 0 1.5}; }
+@dir = to + (rnd(i, u32(t * 60.0), 5u) - 0.5) * {wander 0.7 0 2};
+q.vel = vec3f(cos(@dir), sin(@dir), 0.0) * {speed 140 0 600};
+// off one side, back in on the other
+q.pos.x = q.pos.x - floor(q.pos.x / U.grid.x) * U.grid.x;
+q.pos.y = q.pos.y - floor(q.pos.y / U.grid.y) * U.grid.y;` } },
+        e: { type: 'pointsend', params: { drag: 0, fade: 0 } },
+        f: { type: 'pointfield', params: { radius: 3, gain: 0.06 } }, t: { type: 'trail', params: { mode: 'brightest', fade: 1.2 } },
+        r: { type: 'rampgen', params: { stops: '3', low: [0.925, 0.886, 0.922], colour1: [0.784, 0.725, 1], at1: 0.3, high: [0.098, 0.11, 0.129] } }, o: { type: 'output' },
+      },
+      wires: [w('p', 'out', 'b', 'source'), w('b', 'out', 'c', 'points'), w('t', 'out', 'c', 'a'), w('c', 'out', 'e', 'points'), w('e', 'out', 'f', 'points'), w('f', 'density', 't', 'source'), w('t', 'out', 'r', 'source'), w('r', 'out', 'o', 'source')],
+    },
+  },
+  attractor: {
+    title: 'Attractor: forty thousand points on one tangled orbit',
+    ledger: { technique: 'points on a formula', ground: 'lavender', composition: 'object', motion: 'orbit', input: 'none' },
+    // Every point gets its speed from where it is, by three short formulas (the Point Code between Points Begin and Points
+    // End), and all of them end up on the same shape: the attractor of Thomas. A Camera turns around it. The code names
+    // Lorenz as another one to try; "damp" changes how tangled it is.
+    graph: {
+      format: 2, detail: 'fine', ground: '#ece2eb',
+      nodes: {
+        p: { type: 'pattern', params: { pattern: 'random 3d', count: 40000, width: 60, height: 60, depth: 60, size: 1.2, colour: [0.231, 0.357, 1] } },
+        b: { type: 'pointsbegin', block: 'e', params: { number: 'as source', life: 0, stagger: 0 } },
+        c: { type: 'pointcode', title: 'Thomas attractor', params: { code: `let s: f32 = {size 28 5 150} / U.cell;
+let c: vec3f = (q.pos - vec3f(U.grid * 0.5, 0.0)) / s;
+let ease: f32 = {damp 0.19 0.05 0.4};
+// Thomas: every axis swings on the next one. Try Lorenz: vec3f(10.0 * (c.y - c.x), c.x * (28.0 - c.z) - c.y, c.x * c.y - 2.667 * c.z) with size 12
+let v: vec3f = vec3f(sin(c.y) - ease * c.x, sin(c.z) - ease * c.y, sin(c.x) - ease * c.z);
+q.vel = v * {speed 2.5 0 8} * s * U.cell;` } },
+        e: { type: 'pointsend', params: { drag: 0, fade: 0 } },
+        l: { type: 'lfo', params: { shape: 'saw', speed: 0.03, min: -180, max: 180 } }, v: { type: 'cameraview', params: { tilt: 15, distance: 260 } },
+        r: { type: 'renderpoints', version: 2, params: { blend: 'over' } }, o: { type: 'output' },
+      },
+      wires: [w('p', 'out', 'b', 'source'), w('b', 'out', 'c', 'points'), w('c', 'out', 'e', 'points'), w('e', 'out', 'r', 'points'), w('l', 'out', 'v', 'p:turn'), w('v', 'out', 'r', 'camera'), w('r', 'out', 'o', 'source')],
     },
   },
   rainwindow: {

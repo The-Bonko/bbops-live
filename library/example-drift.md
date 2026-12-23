@@ -7,7 +7,7 @@ The graph as JSON: https://bbops.live/library/graphs/example-drift.json
 
 ## Nodes
 - text: Text. Real text on the canvas: drawn by the browser, so sharp at every size.
-- extrude: Extrude. Gives a flat shape a thickness: it becomes a solid, as a volume.
+- extrude: Extrude. Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - noise: Noise. Soft noise between 0 and 1.
 - cache: Cache. Keeps the result of everything before it in a grid, so the nodes after it do not work it out again and again.
 - blockbegin: Block Begin. The start of a block.

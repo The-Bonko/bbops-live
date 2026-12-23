@@ -110,6 +110,7 @@ const live = await mount({
   urlParams: false,     // true: let the page URL override (?q=low, ?backend=webgl2, ?still=1, ?speed=200)
   models: 'models/',    // a folder with your own copies of the model files (only for a graph with a Live Depth or a tracker)
   src: 'hero.live.json', // a preset file; its feature, quality and params win over the ones above
+  head: false,          // true: the graph is the whole page, and its Page node sets the title and the meta tags of the document
 });
 ```
 

@@ -34,9 +34,37 @@ import { barOf, channelsOf, conductorFor, MOST_CHANNELS, tempoAt, tempoWire } fr
 import { driveId, driveOf, everyOf, isMuted, setMute } from '../runtime/src/graph/modulate.js';
 import { keepFile, isLocal, localName } from '../runtime/src/core/files.js';
 import { EXAMPLES, SHOWN, shortOf } from './examples.js';
+// What usually comes after a node, for the palette: counted over the examples the studio lists (their comps too) and the recipes.
+learn([...Object.values(SHOWN).flatMap((e) => [e.graph, ...Object.values(e.comps || {}).map((c) => c.graph || c)]), ...recipeGraphs()]);
+// And what you do, as a row of its own ("Yours"): counted over the projects you saved and My nodes, when the studio opens,
+// never while you build. A project is kept by its file name, as types and wires only, so saving it again replaces it.
+const MYWORK = 'bbops-live-studio:mywork', MYWORK_MOST = 60;
+const bareGraphs = (x, out = []) => { // every graph in a project (its comps, subnets inside them), as types and wires
+  if (!x || typeof x !== 'object') return out;
+  if (x.nodes && Array.isArray(x.wires)) {
+    out.push({ nodes: Object.fromEntries(Object.entries(x.nodes).map(([id, n]) => [id, n?.graph ? { type: n.type, graph: bareGraphs(n.graph)[0] } : { type: n?.type }])), wires: x.wires.map((w) => ({ from: w.from, to: w.to })) });
+    return out;
+  }
+  for (const v of Object.values(x)) if (v && typeof v === 'object') bareGraphs(v, out);
+  return out;
+};
+function rememberWork(name, p) {
+  try {
+    const all = JSON.parse(localStorage.getItem(MYWORK) || '{}');
+    delete all[name]; all[name] = { at: Date.now(), graphs: bareGraphs(p) };
+    const names = Object.keys(all); for (const k of names.slice(0, Math.max(0, names.length - MYWORK_MOST))) delete all[k]; // the oldest go first
+    localStorage.setItem(MYWORK, JSON.stringify(all));
+  } catch { /* no room or no storage: the row just knows less */ }
+}
+try {
+  const work = Object.values(JSON.parse(localStorage.getItem(MYWORK) || '{}')).flatMap((w) => w.graphs || []);
+  const saved = (JSON.parse(localStorage.getItem('bbops-live-studio:mynodes') || '[]') || []).map((e) => e?.graph).filter(Boolean);
+  learnMine([...work, ...saved]);
+} catch { /* nothing of your own counted */ }
 import { arrangeExamples } from '../runtime/src/graph/tidy.js';
 import { ADDED } from './added.js';
-import { starts } from './recipes.js';
+import { starts, recipeGraphs } from './recipes.js';
+import { learn, learnMine } from './follow.js';
 import { LEAST_RANGE, playRange } from '../runtime/src/graph/tracks.js';
 import { compFor, knobsOf, refsOf, showComps, addComp, compOf, duplicateComp, fileOf, isPlain, isProject, mainOf, readProject, removeComp, renameComp, setFormat, setGraph, setMain, setSeed, setStyle } from '../runtime/src/graph/project.js';
 import { dressHere, followed, partOf } from '../runtime/src/graph/style.js';
@@ -74,6 +102,7 @@ import { createAssets } from './assets.js';
 import { viewOf as canvasOf } from '../runtime/src/core/pane.js';
 import { hugOf } from '../runtime/src/graph/design.js';
 import { AGAIN, baseOf, blockList, blocksFor, blocksOf, keyOf, readLayout, screen, solveLayout, tallOf, timesOf, wantedOf } from '../runtime/src/graph/layout.js';
+let studioTitle; // the title in the tab: that of studio/index.html, with ● while there are changes that are not saved
 
 let floats = null; // the panels that can float (float.js), made at the end
 const $ = (id) => document.getElementById(id) || floats?.find(id) || null; // (a panel can be in another window)
@@ -3331,7 +3360,8 @@ function drawExport() {
   drawComps();
   const dirty = presetText() !== S.baseline;
   $('dirty').hidden = $('dirty2').hidden = !dirty;
-  document.title = (dirty ? '● ' : '') + 'bbops live studio';
+  studioTitle ??= document.title.replace(/^● /, '') || 'bbops live studio'; // (the title of the page, which search engines read)
+  document.title = (dirty ? '● ' : '') + studioTitle;
   $('file').textContent = S.fileName ? `${S.fileName}${dirty ? ', with changes that are not saved' : ', saved'}`
     : dirty ? 'Changes that are not saved yet.' : 'As the page has it now.';
   const pairs = Object.entries(p.params || {});
@@ -3379,6 +3409,7 @@ async function save(as) {
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
     keepForGood();
+    if (S.mode === 'graph') rememberWork(S.fileName || 'canvas', JSON.parse(text)); // for the row "Yours" in the palette, from the next time the studio opens
     S.baseline = text;
   } catch (e) {
     if (e.name !== 'AbortError') showNote(`<p><b>Could not save.</b> ${escapeHtml(e.message)}</p>`, true);
@@ -3558,6 +3589,8 @@ addEventListener('drop', async (e) => {
   }
   // A splat capture becomes a Splat In.
   if (media && /\.(ply|splat|spz)$/i.test(media.name) && S.mode === 'graph' && editor) { editor.add('splatin', { src: await keepFile(media) }, { x: e.clientX, y: e.clientY }); return; }
+  // A simulation from elsewhere becomes a Cache In.
+  if (media && /\.bbcache(\.gz)?$/i.test(media.name) && S.mode === 'graph' && editor) { editor.add('cachein', { src: await keepFile(media) }, { x: e.clientX, y: e.clientY }); return; }
   // A film or a picture over the row of scenes becomes a clip there.
   if (media && /^(video|image)\//.test(media.type) && S.mode === 'graph' && keys.rowAt(e.clientX, e.clientY)) { keys.dropOnRow(media, e.clientX); return; }
   // The handle lets Save write back to the very file that was dropped.
@@ -3677,6 +3710,51 @@ const shelves = createLibrary({
   openDemo: (id) => openStart(EXAMPLES[id.replace(/^example\//, '')], id.replace(/^example\//, '')),
 });
 $('b-library').onclick = $('g-library').onclick = () => shelves.toggle();
+// An agent looks through this canvas (serve.py /see, tools/agent.mjs studio --shot): only in a studio that follows a file by
+// its address. Once a second it asks whether somebody wants to see it; then it hands in the picture as it stands here now
+// (at most 1280 wide) and what is selected, shown and playing. Nothing is sent when nobody asks.
+function canvasNow() {
+  try {
+    const win = frame.contentWindow, l = win.bbopsLive;
+    let c = null;
+    l.picture((canvas) => {
+      c = new OffscreenCanvas(canvas.width, canvas.height);
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.fillStyle = win.getComputedStyle(win.document.documentElement).backgroundColor; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(canvas, 0, 0);
+      l.drawText(x, canvas.width / (S.lastStats?.view?.[0] || win.innerWidth));
+    });
+    return c;
+  } catch { return null; }
+}
+let seeing = false;
+setInterval(async () => {
+  const path = S.handle?.address && decodeURIComponent(S.handle.address);
+  if (!path || seeing || !S.page || document.hidden && !S.lastStats) return;
+  seeing = true;
+  try {
+    const { want } = await (await fetch('/see?path=' + encodeURIComponent(path), { cache: 'no-store' })).json();
+    if (!want) return;
+    const c = canvasNow(), m = S.lastStats || {}, sel = S.mode === 'graph' && editor?.selected, node = sel && S.graph?.nodes?.[sel];
+    let png = null, size = null;
+    if (c) {
+      const k = Math.min(1, 1280 / c.width), small = new OffscreenCanvas(Math.max(1, Math.round(c.width * k)), Math.max(1, Math.round(c.height * k)));
+      small.getContext('2d').drawImage(c, 0, 0, small.width, small.height);
+      const bytes = new Uint8Array(await (await small.convertToBlob({ type: 'image/png' })).arrayBuffer());
+      let text = ''; for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      png = btoa(text); size = [small.width, small.height];
+    }
+    const state = {
+      file: S.fileName, comp: S.comp || null, frame: frameAt(), paused: !!S.paused, still: !!m.still, fps: m.fps ? Math.round(m.fps) : 0,
+      backend: m.backend || S.page.backend, quality: m.quality || S.page.quality, canvas: c ? [c.width, c.height] : null, picture: size,
+      selected: sel ? { id: sel, type: node?.type, title: node?.title || undefined, params: node?.params } : null,
+      wire: wireNow ? (Array.isArray(wireNow) ? wireNow.join('.') : wireNow) : null,
+      problems: (S.problems || []).map((p) => (p.node ? p.node + ': ' : '') + (p.message || p)).slice(0, 12),
+      unsaved: presetText() !== S.baseline, hidden: document.hidden,
+    };
+    await fetch('/seen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, id: want, state, png }) });
+  } catch { /* a server that is not serve.py of this checkout: nothing to see through */ } finally { seeing = false; }
+}, 1000);
 const renders = createRenders({
   host: $('renders'), play: $('playback'),
   outputs: () => outputIds().map((id) => ({ id, label: outputLabel(id), settings: settingsFor(id), frame: frameAt(), shown: id === shownOutput() })),
@@ -3693,18 +3771,8 @@ const renders = createRenders({
   },
   // The picture on the canvas right now, with its text. Only the studio's own canvas can be read (a page of another address cannot).
   snapshot() {
-    try {
-      const win = frame.contentWindow, l = win.bbopsLive;
-      let c = null;
-      l.picture((canvas) => {
-        c = new OffscreenCanvas(canvas.width, canvas.height);
-        const x = c.getContext('2d', { willReadFrequently: true });
-        x.fillStyle = win.getComputedStyle(win.document.documentElement).backgroundColor; x.fillRect(0, 0, c.width, c.height);
-        x.drawImage(canvas, 0, 0);
-        l.drawText(x, canvas.width / (S.lastStats?.view?.[0] || win.innerWidth));
-      });
-      return c ? { canvas: c, name: `${projectName()}_snapshot_f${String(frameAt()).padStart(4, '0')}` } : null;
-    } catch { return null; }
+    const c = canvasNow();
+    return c ? { canvas: c, name: `${projectName()}_snapshot_f${String(frameAt()).padStart(4, '0')}` } : null;
   },
   // While a render runs the canvas you work on stands still: the video card is for the render.
   busy(on) {
@@ -3824,7 +3892,7 @@ floats = createFloats({
   changed: () => drawNodePanel(), // its button, and its place
 });
 floats.sync();
-window.studio = { S, preset, load, say, seek, context, sendGraph, applyPreset, renders, thumbs, keys, gizmos, sounds, motion, drives, keep, assets, get editor() { return editor; } };
+window.studio = { S, preset, load, say, seek, context, sendGraph, applyPreset, renders, thumbs, keys, gizmos, sounds, motion, drives, keep, assets, rememberWork, get editor() { return editor; } };
 
 // ------------------------------------------------------------------- start
 $('address').onsubmit = (e) => { e.preventDefault(); load($('url').value); };

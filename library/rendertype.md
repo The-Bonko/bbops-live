@@ -17,6 +17,8 @@ Draws the letters of a Text on their points: every letter stands where its point
 - pivot = "centre" (one of centre | baseline): the place in a letter that it turns and grows around: its middle, or the middle of the line it stands on
 - scale = 1 (0 to 10): makes every letter larger or smaller
 - letters = "auto" (one of auto | always | never): the real letters on top: "auto" hides them when an effect changes their shape
+- clip = "off" (one of off | line): "line" shows a letter only inside the line it came from (where its point is at home): move the points down with a Point Style and a Stagger, and the line slides up from behind its own edge. Not together with a "fill" on the points
+- band = 2 (0.1 to 12) [only when clip is line]: how high the line is that a letter shows in, in times the size of its point: 2 is about the height of a line of text
 - above = [0.086,0.086,0.1] (a list of 3): for letters whose point has a number "fill": the colour of the part above the fill
 - grid = "picture" (one of picture | fine): how fine the letters are drawn: "picture" goes with the pixels you see, "fine" is twice as sharp (four times the memory), for a node behind it that makes them larger or pulls them out, such as an Elastic, a Warp or a Transform
 - pick = "" (text): the name of a number of the point that says which letter it shows, or which word or line (see "per" of the Text): 0 is the first, below 0 none. So a simulation can hand out texts. Empty: in their order
@@ -38,9 +40,9 @@ Draws the letters of a Text on their points: every letter stands where its point
 - recipe "Spin, then grow"
 - recipe "Ripple from the click"
 - recipe "Every third line the other way"
+- recipe "Words around a blob"
+- recipe "Lines from behind their edge"
+- recipe "Letters that melt together"
+- recipe "Words that glitch apart"
 - recipe "Words along a shape that you pull"
 - recipe "Letters that break where you click"
-- recipe "Letters pushed by the mouse"
-- recipe "A wall of words"
-- recipe "A wall of words that sways"
-- example "Rubber: rings of words that you pull open"

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cache In, a points node · bbops live library</title>
+<meta name="description" content="A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.">
+<link rel="canonical" href="https://bbops.live/library/cachein.html">
+<link rel="alternate" type="text/markdown" href="cachein.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Cache In, a points node">
+<meta property="og:description" content="A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.">
+<meta property="og:url" content="https://bbops.live/library/cachein.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-galaxies.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Cache In, a points node","item":"https://bbops.live/library/cachein.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a>, <a href="topic-dynamics.html">Dynamics</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Cache In</h1>
+<p class="lead">A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it. Write one from Houdini, NVIDIA Warp or code of your own with tools/makecache.mjs (from .ply or .npy files, one per picture) or tools/cache/bbcache.py. The points come out as plain points, so every node for points works on them: a Camera and a Render Points to see them, a Points block to let them go on from where the cache is, a Points to Volume for light and shadow. It follows the timeline and blends between two pictures of the file, so it scrubs and renders exactly, however heavy the simulation was. The cache stands in the middle, as large as <code>size</code>. A chosen file stays in this browser, as a film does.</p>
+<p><a class="button" href="/studio/?open=cachein">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-src"><td><code>src</code></td><td><code></code></td><td></td><td>the address of a .bbcache, or choose a file</td></tr>
+<tr id="p-start"><td><code>start</code></td><td>0</td><td>-3600 to 3600</td><td>the second of the timeline at which the cache begins. Before it the first picture stands still</td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>1</td><td>-8 to 8</td><td>1 is as it was written, 0.5 half as fast, 0 holds it still. Between two pictures of the file the points go in a straight line</td></tr>
+<tr id="p-end"><td><code>end</code></td><td><code>hold</code></td><td><code>hold</code> <code>loop</code> <code>swing</code></td><td>after the last picture: stay on it, start again, or run back and forth</td></tr>
+<tr id="p-dot"><td><code>dot</code></td><td>1</td><td>0 to 20</td><td>how large the points are, in times what the file says. A file without sizes has points of 1/250 of its box</td></tr>
+<tr id="p-points"><td><code>points</code></td><td><code>target</code></td><td><code>target</code> <code>4096</code> <code>16384</code> <code>65536</code> <code>262144</code> <code>1048576</code></td><td>how many points at most. A cache with more is thinned evenly, one with fewer leaves rows empty. <code>target</code> follows the target of the project: Web 65536, Desktop 262144, Render 1048576</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas height</td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>80</td><td>1 to 800</td><td>how large the cache is: the longest side of the box around all its pictures, in % of the canvas height</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-180 to 180</td><td>around the upright axis, in degrees</td></tr>
+<tr id="p-tilt"><td><code>tilt</code></td><td>0</td><td>-180 to 180</td><td>forwards or backwards, in degrees</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/galaxies"><a href="example-galaxies.html" title="Cache: two galaxies, worked out once"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="8" r="1.4"/><circle cx="10" cy="6" r="1.4"/><circle cx="8" cy="12" r="1.4"/><circle cx="13" cy="10" r="1.4"/><path d="M4 17h16M4 20h16M7 15.500v6M12 15.500v6M17 15.500v6"/></svg></i><img src="pics/example-galaxies.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Cache</b><small>Two galaxies, worked out once</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="cachein.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

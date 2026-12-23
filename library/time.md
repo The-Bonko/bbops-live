@@ -27,3 +27,4 @@ Seconds since the start. "day" is the time on the wall, in seconds since midnigh
 - example "Countdown: digits that stretch on every tick"
 - example "Sand, gold and glass on music"
 - example "Tiles: a wall that turns over into another picture"
+- example "Cache: two galaxies, worked out once"

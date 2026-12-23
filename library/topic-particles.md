@@ -2,6 +2,10 @@
 
 ## Recipes (small graphs to begin from)
 - "Text made of dust": Points lie on the letters, and a noise makes them restless.
+- "Flock": Every point looks at the points near it (Point Neighbours): it goes to their middle, turns the way they go and keeps some room.
+- "It spreads from point to point": A Point Attribute gives one point in every few hundred a 1 under the name "hot".
+- "A thousand sparks light a wall": More lamps than a Light can be: the sparks are drawn twice.
+- "Particle life": Four kinds of points, and every kind follows or flees every other by a rule dealt by chance ("kinds" of the Point Neighbours).
 - "A picture in dots": Ink dots lie where the photo is light, and the Contrast leaves its grey ground out.
 - "A flock of points": Points on a ball in space, carried along by a stream.
 - "A floor that falls where you click": Every tile is a point in a Points block.
@@ -37,6 +41,7 @@
 - pointtarget: Point Target (points, target, mask -> out points). Brings every point to a place of its own, between Points Begin and Points End.
 - pointkill: Point Kill (points, mask -> out points). Ends the life of points, between Points Begin and Points End.
 - renderpoints: Render Points (points, stamp, camera -> out color, surface surface, depth mono, normal color, thickness mono, motion vector, id mono). Draws points as a picture: every point a dot of its own size and colour.
+- cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
 - surfacewalk: Surface Walk (points, volume -> out points). Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run down, paint that creeps.
 - cellpoints: Cells to Points (cells, colour, mask -> out points). Gives every cell of a pattern a point in its middle, as large as the cell.
 - rendercells: Render Cells (points, cells, source, back -> out color). Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its cell, wherever it goes, with its …
@@ -44,10 +49,12 @@
 - holdtogether: Hold Together (points, shape, volume, mask, links -> out points, hangs value). Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair …
 - pointgrab: Point Grab (points, pos, press, camera -> out points). Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.
 - pointrelax: Point Relax (points, distance, volume -> out points). Keeps points apart: every point moves away from the points that are closer to it than "distance".
+- pointcells: Point Cells (points -> out mono, id mono, distance mono, centre vector, colour color, cells cells). Cells from your own points: every place joins the point that is nearest, so each point gets a piece of the canvas, and the pieces move with the …
 - circlepack: Circle Packing (points, distance -> out points). Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with circles of many …
 - pointtrail: Point Trail (points -> out points). Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as "seconds".
 - pointrelease: Point Release (points -> out points). Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: "time" after "after" seconds, one after …
 - piecepoints: Piece Points (points -> out points). One point for every piece: its first, middle or last row, so you can draw a letter on one point of a Letter Points, or hang something at the end of …
+- pointmerge: Merge Points (points, more -> out points). Two sets of points as one: first all of "points", then all of "more".
 - renderlines: Render Lines (points, camera -> out color, surface surface). Draws points as lines that run through them, from each point to the next.
 - rendersheet: Render Sheet (points, picture, camera -> out color, surface surface, depth mono, normal color). Draws a grid of points as one closed surface with a picture on it.
 - pointcode: Point Code (points, a, b -> out points). Your own lines of WGSL for every point, like a wrangle.
@@ -70,9 +77,12 @@
 - "The music as a landscape of lines": audioin, spectrum, blur, pattern, math, effector, renderlines
 - "Threads that flow through a noise": pattern, strands, cameraview, pointstyle, renderlines
 - "Points that draw the way they have come, in ink": pattern, pointsbegin, pointforce, pointsend, pointtrail, renderlines
-- "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, pointer, counter, shape, button, invert, pointcode, rampgen
+- "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Letters full of balls: they bump into each other": text, monosdf, pattern3d, pointsbegin, lfo, pointforce, pointrelax, pointsend, renderpoints
 - "Letters packed with circles that just touch": text, monosdf, scatter, circlepack, renderpoints
+- "Neighbours: every letter has its own piece of ground": text, pointnoise, pointcells, rampgen, celltransform, rendertype, blend
+- "Veins: points that follow their own trail into veins": pattern, pointsbegin, pointcode, pointsend, pointfield, trail, rampgen
+- "Attractor: forty thousand points on one tangled orbit": pattern, pointsbegin, pointcode, pointsend, lfo, cameraview, renderpoints
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointrelease, pointcollide
 - "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointrelease, pointcollide, pointrelax

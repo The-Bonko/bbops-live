@@ -30,6 +30,7 @@ Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of stran
 - speed = 0 (-10 to 10): how fast it moves by itself, in periods or quarter turns per second
 
 ## Used in
+- recipe "Engraved in lines"
 - recipe "A blind that turns to another picture"
 - recipe "A picture engraved in lines"
 - recipe "Loops that turn, with light running through"

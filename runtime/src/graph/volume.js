@@ -17,6 +17,8 @@
 //   density    x: how much there is, 1 inside
 //   id         x: which piece
 //   heat       x: how hot it is there: 0 is cold, 1 is the heat of a source. Hot smoke rises and glows
+//   id         x: the number of the shape that is nearest, from 1 (c.shapeSlot of compile.js); 0: it has none. The light
+//              memory tells two shapes apart by it (lightmemory.js)
 //   own        xyz: the place in the space of the shape that is nearest, its middle at 0 and along its own axes, in cells; w 1.
 //              w 0: that shape has no space of its own, so whoever reads it takes the world. A Map lays a texture in it
 //   ownb       the same for the other shape of a rounded join (Volume Combine "smooth"), with in w how much of its texture
@@ -138,6 +140,8 @@ const ownColour = (c) => (c.has('colour') ? `  return vec4f(${c.u('colour')}, 1.
 // and takes the look of the Shade. A Volume Combine passes it on and mixes it in a rounded join; a Volume Surface gives it
 // to the Shade at the place that is seen (surfacerig.js wires it in once a shape in the volume has one).
 export const MATERIALS = { clay: [0.15, 0.9, 0, 0], 'soft plastic': [0.9, 0.3, 0, 0], chrome: [1.5, 0.12, 1, 0], glass: [1.4, 0.08, 0, 0.95] };
+// The row "id" of a node that makes a shape: its number in the graph.
+export const shapeId = (c) => `  return vec4f(${c.shapeSlot()}.0);`;
 const ITS = { tab: 'Material', when: { material: ['own'] }, late: true };
 export const MATERIAL = {
   material: { tab: 'Material', v: 'none', choice: ['none', ...Object.keys(MATERIALS), 'own'], help: 'what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them' },
@@ -174,7 +178,7 @@ const shape3d = {
   },
   out: { out: () => '' },
   volume: { sdf: (c) => { const s = SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (typeof s === 'function' ? s(c) : s); }, color: ownColour, look: ownLook,
-    own: (c) => `${local(c)}  return vec4f(q, 1.0);`, frame: (c) => `${local(c)}  return vec4f(q, 1.0);` },
+    own: (c) => `${local(c)}  return vec4f(q, 1.0);`, frame: (c) => `${local(c)}  return vec4f(q, 1.0);`, id: shapeId },
 };
 
 // An Extrude is put in space as a Shape 3D is, around the middle of the canvas its flat shape lies in. These numbers only
@@ -197,14 +201,15 @@ const stands = (c) => STANDING.some((k) => c.has(k));
 const standing = (c) => turnedTo(c, (k) => (k === 'z' || c.has(k) ? c.u(k) : REST[k].toFixed(1)));
 
 const extrude = {
-  group: 'Volume', title: 'Extrude', gizmo: { kind: 'space' }, together: STANDING, also: ['SDF', 'Text 3D', 'Letters 3D', 'Thickness', 'Solid', 'Prism', 'Typography extrude', 'Extrude text', '3D text'],
-  help: 'Gives a flat shape a thickness: it becomes a solid, as a volume. Wire in the "distance" of a Shape, a Distance or a Mono to SDF. A Text or any other mask works too: its distance is then worked out for you (a Mono to SDF in between). ' +
+  group: 'Volume', title: 'Extrude', gizmo: { kind: 'space' }, together: STANDING, also: ['SDF', 'Text 3D', 'Letters 3D', 'Thickness', 'Solid', 'Prism', 'Revolve', 'Lathe', 'Bottle', 'Vase', 'Typography extrude', 'Extrude text', '3D text'],
+  help: 'Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume. Wire in the "distance" of a Shape, a Distance or a Mono to SDF. A Text or any other mask works too: its distance is then worked out for you (a Mono to SDF in between). ' +
     'So letters become solid letters. Move, turn and scale the solid in the tab Place, or select it and drag the arrows in the picture; the flat shape stays as it is.',
   in: [{ name: 'distance', type: 'mono', label: 'distance', help: 'the flat shape: how far each place is from its edge, in pixels, negative inside. A mask (a Text, a picture) is turned into a distance first' }],
   types: { out: 'volume' },
   fresh: { edge: 'smooth', ...REST },
   params: {
     depth: { v: 20, min: 0, max: 400, soft: [0, 100], help: 'how thick, in % of the canvas height' },
+    as: { v: 'straight', choice: ['straight', 'around'], help: '"straight" gives the flat shape a thickness. "around" turns it around the upright line through the middle of its canvas, as on a lathe: the half of the shape to the right of that line is the profile, so half a bottle becomes a bottle and a dot beside the line a ring. "depth" and "round" do nothing then' },
     ...MOVES,
     z: { tab: 'Place', v: 0, min: -400, max: 400, soft: [-100, 100], help: 'where its middle lies, in % of the canvas height: above 0 is towards you' },
     ...TURNS,
@@ -217,13 +222,14 @@ const extrude = {
   out: { out: () => '' },
   volume: { color: ownColour, look: ownLook, sdf: (c) => (stands(c) ? `${standing(c)}  let size: f32 = max(${c.has('scale') ? c.u('scale') : '1.0'}, 0.0001);
   q = q / size;
-  let r: f32 = max(${c.u('round')}, 0.0);
+${c.choice('as') === 'around' ? `  return vec4f(${c.wired('distance') ? `${c.in('distance', 'vec2f(length(q.xz), q.y) + U.grid * 0.5')}.x / U.cell` : NOTHING} * size);` : `  let r: f32 = max(${c.u('round')}, 0.0);
   let e: vec2f = vec2f(${c.wired('distance') ? `${c.in('distance', 'q.xy + U.grid * 0.5')}.x / U.cell` : NOTHING}, abs(q.z) - ${c.u('depth')} * 0.5 * ${UNIT}) + vec2f(r);
-  return vec4f((length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0) - r) * size);` : `  let r: f32 = max(${c.u('round')}, 0.0);
+  return vec4f((length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0) - r) * size);`}` : c.choice('as') === 'around' ? `  return vec4f(${c.wired('distance') ? `${c.in('distance', `vec2f(U.grid.x * 0.5 + length(vec2f(p.x - U.grid.x * 0.5, p.z - ${c.u('z')} * ${UNIT})), p.y)`)}.x / U.cell` : NOTHING});` : `  let r: f32 = max(${c.u('round')}, 0.0);
   let e: vec2f = vec2f(${c.wired('distance') ? `${c.in('distance', 'p.xy')}.x / U.cell` : NOTHING}, abs(p.z - ${c.u('z')} * ${UNIT}) - ${c.u('depth')} * 0.5 * ${UNIT}) + vec2f(r);
   return vec4f(length(max(e, vec2f(0.0))) + min(max(e.x, e.y), 0.0) - r);`),
     // (not scaled, as the width of a Shape 3D does not scale its texture)
     own: (c) => (stands(c) ? `${standing(c)}  return vec4f(q, 1.0);` : '  return vec4f(0.0);'),
+    id: shapeId,
     frame: (c) => extrude.volume.own(c) },
 };
 // Before compiling: a mask into an Extrude gets a Mono to SDF in between.
@@ -265,16 +271,29 @@ export function resolveCombines(graph) {
   return out;
 }
 
+// Where a filter works: all of it inside the shape wired into "mask", and less and less over "feather" outside of it.
+// Nothing of this is in the kernel while no mask is wired.
+const MASK_IN = (what) => ({ name: 'mask', type: 'volume', help: `where it works: a second solid. Inside of it ${what} are whole, outside they fade over "feather", and far from it the shape is as it was. Without it they are everywhere` });
+const FEATHER = { wired: 'mask', needs: 'mask', late: true, v: 40, min: 1, max: 1000, soft: [5, 200], px: true, help: 'for "mask": over how far outside the mask it fades, in pixels. Little of it is a steep rim, and costs more steps' };
+const maskPart = (c, at) => { const v = c.vol('mask'); return `(1.0 - smoothstep(0.0, max(${c.u('feather')}, 0.5), ${evenly(c, `${v}(${at})`, 'mask')}))`; };
+// (a smoothstep rises 1.5 times as fast as a straight line)
+const maskSteep = (c, push) => (c.wired('mask') ? ` + 1.5 * ${push} / max(${c.u('feather')}, 0.5)` : '');
 // The soft modes of a Volume Combine. hardMode: the plain mode that says which rows count where nothing is soft
 // ("morph" counts as a union there: both are in it).
 const hardMode = (m) => ({ 'smooth subtract': 'subtract', 'smooth intersect': 'intersect', morph: 'union' })[m] || m;
 // How much of a is at a place, against b: for the colours and the materials.
+// How far a morph is, at a place: "amount", and with a "mask" wired only inside that shape (a wipe through a word).
+const morphAt = (c) => `clamp(${c.u('amount')}, 0.0, 1.0)${c.wired('mask') ? ` * ${maskPart(c, 'p')}` : ''}`;
 const softShare = (c, mode) => {
-  if (mode === 'morph') return `(1.0 - clamp(${c.u('amount')}, 0.0, 1.0))`;
+  if (mode === 'morph') return `(1.0 - ${morphAt(c)})`;
   return `clamp(0.5 - 0.5 * (${c.vol('b')}(p).x - ${c.vol('a')}(p).x) / max(${c.u('smooth')}, 0.0001), 0.0, 1.0)`; // (smooth intersect: the one that is furthest counts)
 };
 // A mix of two distances never rises faster than they do, so each of these is a distance a ray can walk.
 const softJoin = (c, mode, a, b) => {
+  if (mode === 'morph' && c.wired('mask')) return `  let a: f32 = ${a};
+  let b: f32 = ${b};
+  // (along the rim of the mask the mix changes with the place, and rises faster by as much as the two differ there)
+  return vec4f(mix(a, b, ${morphAt(c)}) / (1.0 + abs(a - b) * 1.5 / max(${c.u('feather')}, 0.5)));`;
   if (mode === 'morph') return `  return vec4f(mix(${a}, ${b}, clamp(${c.u('amount')}, 0.0, 1.0)));`;
   return `  let a: f32 = ${a};
   let b: f32 = ${mode === 'smooth subtract' ? `-(${b})` : b};
@@ -287,13 +306,15 @@ const volumeCombine = {
   group: 'Volume', title: 'Volume Combine', also: ['SDF', 'Union', 'Subtract', 'Intersect', 'Boolean', 'Smooth union', 'Merge'],
   help: 'Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the first without the second, or both with a rounded join. The density (smoke) follows, without the rounding. Each keeps its own colour, which flows over in a rounded join; the other rows come from "a".',
   in: [{ name: 'a', type: 'volume', help: 'the first volume' }, { name: 'b', type: 'volume', help: 'the second volume' },
-    ...MORE_VOLUMES.map((name) => ({ name, type: 'volume', help: 'one more volume: it joins as "b" does, after the ones above it' }))],
+    ...MORE_VOLUMES.map((name) => ({ name, type: 'volume', help: 'one more volume: it joins as "b" does, after the ones above it' })),
+    { name: 'mask', type: 'volume', help: 'for "morph": where it is b already. Inside this shape the morph is as far as "amount" says, outside it fades back to a over "feather": move the mask through a word and it changes letter by letter. Nothing wired: everywhere' }],
   grow: { names: ['a', 'b', ...MORE_VOLUMES], min: 2 },
   types: { out: 'volume' },
   params: {
     mode: { v: 'union', choice: ['union', 'intersect', 'subtract', 'smooth', 'smooth subtract', 'smooth intersect', 'morph'], help: 'both shapes, only where they overlap, a without b, or both with a rounded join. "smooth subtract" and "smooth intersect" cut with a rounded edge. "morph" goes from a to b with "amount": one shape that becomes the other' },
     amount: { when: { mode: ['morph'] }, port: true, late: true, v: 0.5, min: 0, max: 1, help: 'for "morph": 0 is a, 1 is b, in between a shape between the two. Colours and materials go along' },
     smooth: { show: { mode: ['smooth', 'smooth subtract', 'smooth intersect'] }, v: 30, min: 0, max: 400, soft: [0, 100], px: true, help: 'for "smooth": how wide the rounded join is, in pixels' },
+    feather: FEATHER,
   },
   out: { out: () => '' },
   volume: {
@@ -337,12 +358,14 @@ const volumeCombine = {
   if (a.y <= 0.0 || b.y <= 0.0) { if (t >= 0.5) { return a; } return b; }
   return mix(b, a, t);`;
     },
+    // The number of the one whose surface this is, chosen as its space is below.
+    id: (c) => volumeCombine.volume.own(c, 'id'),
     // The space of the one whose surface this is. In a rounded join there is a seam where they meet: two places do not mix.
-    own: (c) => {
-      const a = `${c.vol('a', 'own')}(p)`, b = `${c.vol('b', 'own')}(p)`, full = c.choice('mode'), mode = hardMode(full);
+    own: (c, row = 'own') => {
+      const a = `${c.vol('a', row)}(p)`, b = `${c.vol('b', row)}(p)`, full = c.choice('mode'), mode = hardMode(full);
       if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
       if (!c.wired('a')) return `  return ${b};`;
-      if (full === 'morph') return `  if (${c.u('amount')} < 0.5) { return ${a}; }\n  return ${b};`;
+      if (full === 'morph') return `  if (${c.wired('mask') ? morphAt(c) : c.u('amount')} < 0.5) { return ${a}; }\n  return ${b};`;
       return `  if (${c.vol('b')}(p).x - ${c.vol('a')}(p).x ${mode === 'intersect' ? '<' : '>='} 0.0) { return ${a}; }\n  return ${b};`;
     },
     // In a rounded join: the space of the other one, with in w how much of its texture flows over (as its colour does).
@@ -352,7 +375,7 @@ const volumeCombine = {
       const [a, ab] = rows('a'), [b, bb] = rows('b');
       if (!c.wired('b') || mode === 'subtract') return `  return ${ab};`;
       if (!c.wired('a')) return `  return ${bb};`;
-      if (full === 'morph') return `  if (${c.u('amount')} < 0.5) { return ${ab}; }\n  return ${bb};`;
+      if (full === 'morph') return `  if (${c.wired('mask') ? morphAt(c) : c.u('amount')} < 0.5) { return ${ab}; }\n  return ${bb};`;
       const gap = `${c.vol('b')}(p).x - ${c.vol('a')}(p).x`;
       if (mode !== 'smooth') return `  if (${gap} ${mode === 'intersect' ? '<' : '>='} 0.0) { return ${ab}; }\n  return ${bb};`;
       return `  let t: f32 = clamp(0.5 + 0.5 * (${gap}) / max(${c.u('smooth')}, 0.0001), 0.0, 1.0);
@@ -367,10 +390,10 @@ const volumeCombine = {
   if (inner.w > t * other.w) { return inner; }
   return vec4f(other.xyz, t * other.w);`;
     },
-    heat: (c) => (c.choice('mode') === 'morph' && c.wired('a') && c.wired('b') ? `  return mix(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p), clamp(${c.u('amount')}, 0.0, 1.0));` : c.choice('mode') === 'union' || c.choice('mode') === 'smooth' ? `  return max(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p));` : `  return ${c.vol('a', 'heat')}(p);`),
+    heat: (c) => (c.choice('mode') === 'morph' && c.wired('a') && c.wired('b') ? `  return mix(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p), ${morphAt(c)});` : c.choice('mode') === 'union' || c.choice('mode') === 'smooth' ? `  return max(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p));` : `  return ${c.vol('a', 'heat')}(p);`),
     density: (c) => {
       const a = `${c.vol('a', 'density')}(p).x`, b = `${c.vol('b', 'density')}(p).x`, full = c.choice('mode'), mode = hardMode(full);
-      if (full === 'morph') return `  return vec4f(mix(${a}, ${b}, clamp(${c.u('amount')}, 0.0, 1.0)));`;
+      if (full === 'morph') return `  return vec4f(mix(${a}, ${b}, ${morphAt(c)}));`;
       return `  return vec4f(${mode === 'intersect' ? `min(${a}, ${b})` : mode === 'subtract' ? `${a} * clamp(1.0 - ${b}, 0.0, 1.0)` : `max(${a}, ${b})`});`;
     },
   },
@@ -410,7 +433,8 @@ const volumeDisplace = {
   help: 'Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and with a picture or a pattern wired into "height" that comes out of the surface. The outline and the shadows change with it. Put it between a Shape 3D, an Extrude or a Volume Combine and a Volume Surface, and wire the same volume into "world" of a Shade for shadows and mirrors. ' +
     'For fine grain and scratches use "reliefMap" of a Surface: that is much cheaper. A Volume Surface behind it takes twice its "steps"; when you still see cracks along a rim, raise them. A Cache behind it makes it cheaper when it stands still or is seen through many rays.',
   in: [{ name: 'volume', type: 'volume', help: 'the solid that gets dents' },
-    { name: 'height', type: 'mono', help: 'a picture or a pattern that pushes instead of the noise: black stays where it is, white goes out by "amount". It lies on the shape as a Map does. For both, put two of these nodes behind each other' }],
+    { name: 'height', type: 'mono', help: 'a picture or a pattern that pushes instead of the noise: black stays where it is, white goes out by "amount". It lies on the shape as a Map does. For both, put two of these nodes behind each other' },
+    MASK_IN('the dents')],
   types: { out: 'volume' },
   params: {
     amount: { v: 30, min: -1000, max: 1000, soft: [-150, 150], px: true, help: 'how far the surface goes out and in at most, in pixels. With "height" it only goes out, and below 0 it only goes in. Much of it on a small "scale" is steep, and costs more steps' },
@@ -422,6 +446,7 @@ const volumeDisplace = {
     soften: { ...HEIGHT, ...SOFTEN },
     attach: { tab: 'Place', v: 'object', choice: ['object', 'world'], help: '"object": the dents move and turn with a Shape 3D or an Extrude. "world": they stay where they are, and the shape goes through them. Behind a Volume Combine it is always the world: give each shape a Volume Displace of its own to let them go along' },
     seed: { ...NOISE, tab: 'Place', v: 0, min: 0, max: 1000, step: 1, help: 'another number is another shape' },
+    feather: FEATHER,
   },
   out: { out: () => '' },
   volume: {
@@ -445,8 +470,8 @@ ${flat ? '' : `    facing = ${c.vol('volume', 'own')}(p + facing).xyz - own.xyz;
 `}    at = own.xyz;
   }
 ` : ''}  let h: f32 = clamp(${lay}(p.xy, at, facing).x, 0.0, 1.0);
-  let more: f32 = lean + push * min(0.95 / max(${c.u('soften')}, 0.0001), 1.5) / max(${c.u('size')}, 0.001)${steeper(c)}${flat ? '' : ' + 2.0 * push / wide'};
-  let left: f32 = d - h * ${c.u('amount')};
+  let more: f32 = lean + push * min(0.95 / max(${c.u('soften')}, 0.0001), 1.5) / max(${c.u('size')}, 0.001)${steeper(c)}${flat ? '' : ' + 2.0 * push / wide'}${maskSteep(c, 'push')};
+  let left: f32 = d - h * ${c.u('amount')}${c.wired('mask') ? ` * ${maskPart(c, 'p')}` : ''};
   return vec4f(left / more, more, left, 0.0);`;
       }
       c.lib('space'); c.lib('spaceone');
@@ -465,8 +490,8 @@ ${inOwn(c) ? `  let own: vec4f = ${c.vol('volume', 'own')}(p);
     q = q * 2.0;
     w = w * 0.5;
   }
-  let more: f32 = lean + ${STEEP} * ${(layers / total).toFixed(6)} * push / wide${steeper(c)};
-  let left: f32 = d - sum * ${c.u('amount')};
+  let more: f32 = lean + ${STEEP} * ${(layers / total).toFixed(6)} * push / wide${steeper(c)}${maskSteep(c, 'push')};
+  let left: f32 = d - sum * ${c.u('amount')}${c.wired('mask') ? ` * ${maskPart(c, 'p')}` : ''};
   return vec4f(left / more, more, left, 0.0);`;
     },
     density: (c) => plainRow('density', `${c.solid()}(p).x`),
@@ -482,7 +507,7 @@ ${inOwn(c) ? `  let own: vec4f = ${c.vol('volume', 'own')}(p);
 const BREAKS = 1.5; // how much of the threshold the noise is
 const layersOf = (c) => { const n = Math.min(+c.choice('layers') || 1, LAYERS); return { n, total: 2 - 2 ** (1 - n) }; };
 // The distance that goes with y of the row "sdf": what a cut or a dent may count on with.
-const evenly = (c, v) => (!c.leans('volume') ? `${v}.x` : c.longer('volume') ? `select(${v}.x * max(${v}.y, 1.0), ${v}.w, ${v}.w != 0.0)` : `${v}.x * max(${v}.y, 1.0)`);
+function evenly(c, v, of = 'volume') { return !c.leans(of) ? `${v}.x` : c.longer(of) ? `select(${v}.x * max(${v}.y, 1.0), ${v}.w, ${v}.w != 0.0)` : `${v}.x * max(${v}.y, 1.0)`; }
 // x: how far a place is from the cut (above 0: it is taken away), y: how fast that grows at most.
 const bite = (c) => {
   c.lib('space'); c.lib('spaceone');
@@ -507,14 +532,14 @@ ${own ? `  let own: vec4f = ${c.vol('volume', 'own')}(at);
     w = w * 0.5;
   }
   // 1 is an edge of a right angle; at "amount" 0 the highest noise leaves it whole. (never all the way to 0: there a flat side would go)
-  let deep: f32 = min(3.25 * ${c.u('amount')} - 2.25 + ${BREAKS.toFixed(1)} * sum, 0.95);
-  return vec2f(mean - r / 3.0 * (1.0 - deep), lean + r / 3.0 * ${(2 * BREAKS).toFixed(1)} * ${STEEP} * ${(n / total).toFixed(6)} / wide${steeper(c)});`, ', at: vec3f, lean: f32');
+  let deep: f32 = min(3.25 * ${c.u('amount')}${c.wired('mask') ? ` * ${maskPart(c, 'at')}` : ''} - 2.25 + ${BREAKS.toFixed(1)} * sum, 0.95);
+  return vec2f(mean - r / 3.0 * (1.0 - deep), lean + r / 3.0 * ${(2 * BREAKS).toFixed(1)} * ${STEEP} * ${(n / total).toFixed(6)} / wide${steeper(c)}${maskSteep(c, `r / 3.0 * 3.25 * ${c.u('amount')}`)});`, ', at: vec3f, lean: f32');
 };
 const volumeDamage = {
   group: 'Volume', title: 'Volume Damage', also: ['Edge Damage', 'Damage', 'Chip', 'Chipped', 'Broken Edges', 'Bites', 'Crumble', 'Erode', 'Wear', 'Bevel', 'Stone', 'Concrete'],
   help: 'Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn. Flat sides stay whole. The outline and the shadows change with it, and the broken faces can have a "colour" of their own. Put it between a Shape 3D, an Extrude or a Volume Combine and a Volume Surface, and wire the same volume into "world" of a Shade for shadows and mirrors. ' +
     'For paint that is worn off without a dent use Surface Masks: that is much cheaper. A Volume Displace in front of it gives the whole surface dents too.',
-  in: [{ name: 'volume', type: 'volume', help: 'the solid whose edges break' }],
+  in: [{ name: 'volume', type: 'volume', help: 'the solid whose edges break' }, MASK_IN('the bites')],
   types: { out: 'volume' },
   params: {
     amount: { v: 0.6, min: 0, max: 1, help: 'how much of the edges is broken: at 0 nothing, at 1 nearly all of it' },
@@ -524,6 +549,7 @@ const volumeDamage = {
     colour: COLOUR,
     attach: { tab: 'Place', v: 'object', choice: ['object', 'world'], help: '"object": the bites move and turn with a Shape 3D or an Extrude. "world": they stay where they are, and the shape goes through them. Behind a Volume Combine it is always the world: give each shape a Volume Damage of its own to let them go along' },
     seed: { tab: 'Place', v: 0, min: 0, max: 1000, step: 1, help: 'another number breaks other pieces' },
+    feather: FEATHER,
   },
   out: { out: () => '' },
   volume: {
@@ -799,12 +825,16 @@ ${c.choice('normals') === 'soft' ? `  // (a volume kept in cells has a fold at e
 // place lie in one plane, and what is between them is known without a ray.
 const asPicture = (c) => c.choice('grid') === 'picture';
 const ray = (c) => c.fn('ray', 'vec4f', () => march(c, true));
+// On the Web target the first rays go through one pixel of every two by two (halfRays): where the four around a place
+// lie in one plane that is enough, and everywhere else, along every outline and fold, the rays of the finer step come
+// as they always do. A part thinner than two pixels between those first rays may be missed.
+const halfRays = (c) => c.level === 'low';
 const between = (c) => {
-  const a = c.grid + '_a'; c.read(a);
-  return `  let q: vec2f = p * U.cell / U.view * U.render - 0.5;
+  const a = c.grid + '_a', across = halfRays(c) ? '(U.render * 0.5)' : 'U.render'; c.read(a);
+  return `  let q: vec2f = p * U.cell / U.view * ${across} - 0.5;
   let o: vec2f = floor(q);
   let t: vec2f = fract(q);
-  let last: vec2i = vec2i(U.render) - vec2i(1);
+  let last: vec2i = vec2i(${halfRays(c) ? 'ceil(U.render * 0.5)' : 'U.render'}) - vec2i(1);
   let s0: vec4f = ${a}Raw(clamp(vec2i(o), vec2i(0), last));
   let s1: vec4f = ${a}Raw(clamp(vec2i(o) + vec2i(1, 0), vec2i(0), last));
   let s2: vec4f = ${a}Raw(clamp(vec2i(o) + vec2i(0, 1), vec2i(0), last));
@@ -813,7 +843,7 @@ const between = (c) => {
   if (all < 0.5) { return s0; }
   let lens: vec4f = ${LENS(c)};
   let n: vec3f = vec3f(s0.xy, sqrt(max(1.0 - dot(s0.xy, s0.xy), 0.0)));
-  let step2: vec2f = U.view / U.render / U.cell; // from pixel to pixel, in cells
+  let step2: vec2f = U.view / ${across} / U.cell; // from pixel to pixel, in cells
   let at: vec3f = ${place(c)}(p, s0.z / U.cell);
   let wide: f32 = length(${place(c)}(p + step2, s0.z / U.cell).xy - at.xy);
   var flat2: bool = all > 3.5;
@@ -914,7 +944,7 @@ const volumeSurface = {
   hold: {
     prec: 'f32',
     scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
-    steps: (c0) => (asPicture(c0) ? [{ to: 'a', full: 'one', body: (c) => `  return ${ray(c)}(p);` }, { to: '', full: 'one', twice: true, body: between },
+    steps: (c0) => (asPicture(c0) ? [{ to: 'a', full: 'one', ...(halfRays(c0) ? { half: true } : null), body: (c) => `  return ${ray(c)}(p);` }, { to: '', full: 'one', twice: true, body: between },
       ...(c0.asked('edge') ? [{ to: 'e', full: 'one', twice: true, body: passed }] : [])] : [{ to: '', body: march }]),
   },
   out: {
@@ -1190,6 +1220,7 @@ ${what === 'depth' ? `    if (left * lets < 0.5) { return vec4f((t0 + piece * lo
 ` : what === 'lit' ? `    let q: vec3f = at - vec3f(U.grid * 0.5, 0.0);
     var lit: vec3f = soft${sky ? ` * ${c.grid}_sVol(at).x` : ''};
 ${halo ? `    lit = lit + ${c.grid}_eVol(at).rgb * ${c.u('glowLight')}; // the light of what glows nearby
+` : ''}${c.wired('glow') ? `    lit = lit + ${lightOf(c, `${c.vol('glow', 'color')}(at).rgb`)}; // the light of many points, gathered in a box (a Light Gather)
 ` : ''}${list.map((l, k) => (k % LAMPS ? '' : `    let sun${k / LAMPS}: vec4f = ${c.grid}_l${k / LAMPS}Vol(at);
     // (light that bounces on from puff to puff gets further than light that goes straight)
     let on${k / LAMPS}: vec4f = ${spread ? `sun${k / LAMPS}` : `mix(sun${k / LAMPS}, sqrt(sqrt(max(sun${k / LAMPS}, vec4f(0.0)))), bounce)`};\n`) + lampLines(c, [l], k) + `    lit = lit + lb${k}.rgb * (l${k}.w * on${Math.floor(k / LAMPS)}.${'xyzw'[k % LAMPS]} * (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * dot(l${k}.xyz, d), 0.0001), 1.5));\n`).join('')}${spread ? `    lit = lit + ${c.grid}_mVol(at).rgb * ${c.u('spread')}; // the light that came by way of other smoke
@@ -1216,6 +1247,7 @@ export const volumeRenderNode = (lampsOf) => ({
   in: [{ name: 'volume', type: 'volume', help: 'the volume whose density is shown' },
     { name: 'behind', type: 'color', help: 'the picture behind the smoke, and of what stands in it (see "depth")' },
     { name: 'depth', type: 'mono', label: 'depth', help: 'how far what stands in the smoke is from the camera, in pixels: smoke behind it is not seen. Made with the same camera' },
+    { name: 'glow', type: 'volume', help: 'the light of many points, gathered in space: a Light Gather. Sparks then light the smoke they fly through, without shadows' },
     { name: 'world', type: 'volume', help: 'solid shapes that keep the light from the smoke behind them: the volume of what stands in it. Give a Shade the same in its "world", and this smoke in its "smoke"' },
     { name: 'camera', type: 'camera', help: 'a Camera (or a Camera Blend) to look through; without one you look straight from the front' },
     { name: 'light', type: 'light', help: 'a Light, or a row of Lights. Nothing wired: the default light of this node' }],

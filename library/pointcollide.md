@@ -24,6 +24,8 @@ Keeps points out of a shape, or inside it, between Points Begin and Points End. 
 - maskname = "t" (text): for "its number": the name of the number, as a Stagger or a Point Attribute writes it
 
 ## Used in
+- recipe "Flock"
+- recipe "Particle life"
 - recipe "Letters that break where you click"
 - example "Points with memory: a crowd that makes room"
 - example "A photo that cracks and falls in a heap of shards"

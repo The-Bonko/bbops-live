@@ -27,6 +27,7 @@ Moves a range of values to another: "from low" becomes "to low" and "from high" 
 - limit = "clamp" (one of clamp | none): clamp keeps the result between "to low" and "to high"
 
 ## Used in
+- recipe "Dry mud"
 - example "Routes: the shortest ways over the hills"
 - example "Music as the grooves of a record"
 - example "Melting grid: one ball, repeated"

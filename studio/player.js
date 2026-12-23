@@ -188,12 +188,12 @@ async function models() {
   try {
     if (P.work.type === 'application/zip') return true;
     const text = await P.work.text();
-    kinds = [['hand', 'handtracker'], ['face', 'facetracker']].filter(([, type]) => text.includes(`"${type}"`)).map(([kind]) => kind);
+    kinds = [['hand', 'handtracker'], ['face', 'facetracker'], ['body', 'bodytracker']].filter(([, type]) => text.includes(`"${type}"`)).map(([kind]) => kind);
   } catch { return true; }
   const missing = [];
   for (const kind of kinds) { const s = await modelState(kind, 'full').catch(() => null); if (s && !s.ready) missing.push({ kind, bytes: s.bytes }); }
   if (!missing.length) return true;
-  const size = inMB(missing.reduce((n, m) => n + m.bytes, 0)), what = missing.map((m) => (m.kind === 'hand' ? 'hands' : 'faces')).join(' and ');
+  const size = inMB(missing.reduce((n, m) => n + m.bytes, 0)), what = missing.map((m) => ({ hand: 'hands', face: 'faces', body: 'people' }[m.kind])).join(' and ');
   card('start', 'This uses your camera', `To see ${what} it needs a model (${size}), downloaded once and kept in this browser. The picture stays on your device.`);
   const actions = $('card').querySelector('.actions'), get = document.createElement('button');
   get.type = 'button'; get.id = 'c-model'; get.textContent = `Download ${size} and start`;
@@ -242,7 +242,7 @@ async function gallery() {
   const tile = (k) => `<button type="button" class="tile" data-k="${k}"><i class="pic"><img src="demos/${k}.webp" alt="" loading="lazy" onerror="this.remove()"></i><span>${esc(NAMES[k] || shortOf(k))}</span></button>`;
   const list = (title, keys) => `<h2>${title}</h2><div class="tiles">${keys.filter((k) => EXAMPLES[k]).map(tile).join('')}</div>`;
   const d = $('demos');
-  d.innerHTML = '<p class="brand">bbops<i>.live</i></p>' + list('With your camera', CAMERA_DEMOS) + list('Touch them', TOUCH_DEMOS) + '<p class="small">The studio with its nodes is made for a computer: open bbops.live there.</p>';
+  d.innerHTML = '<a class="brand" href="../">bbops<i>.live</i></a>' + list('With your camera', CAMERA_DEMOS) + list('Touch them', TOUCH_DEMOS) + '<p class="small">The studio with its nodes is made for a computer: open bbops.live there.</p>';
   d.hidden = false; $('cover').hidden = true; document.body.classList.remove('playing');
   document.title = 'bbops live demos';
   history.replaceState(null, '', location.pathname + (q.has('phone') ? '?phone' : ''));

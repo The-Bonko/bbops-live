@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rings of tiles · bbops live library</title>
+<meta name="description" content="A Tile Pattern on &quot;polar&quot;: rings around the middle, each cut in wedges.">
+<link rel="canonical" href="https://bbops.live/library/recipe-rings-of-tiles.html">
+<link rel="alternate" type="text/markdown" href="recipe-rings-of-tiles.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Rings of tiles">
+<meta property="og:description" content="A Tile Pattern on &quot;polar&quot;: rings around the middle, each cut in wedges.">
+<meta property="og:url" content="https://bbops.live/library/recipe-rings-of-tiles.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Rings of tiles","item":"https://bbops.live/library/recipe-rings-of-tiles.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="recipe">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe · <a href="topic-patterns.html">Patterns</a>, <a href="topic-motion.html">Motion</a></p>
+<h1>Rings of tiles</h1>
+<p class="lead">A Tile Pattern on <code>polar</code>: rings around the middle, each cut in wedges. Every wedge is a cell, so the Cell Stagger lets them go one after another from the middle outwards and the Cell Transform fades each one. The Ramp gives every wedge its own colour by its <code>id</code>. Try <code>wedges</code>, <code>width</code> and <code>shift</code> on the Tile Pattern.</p>
+<figure class="live" data-graph="graphs/recipe-rings-of-tiles.json">
+  <img src="pics/recipe-rings-of-tiles.webp" alt="Rings of tiles" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FRings%20of%20tiles">Open in the studio</a>
+</figure>
+
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 20 938 253" style="width:max(100%, 582px)" role="img" aria-label="The graph: 5 nodes"><g class="wires"><path data-a="t" data-b="r" d="M212 60C252 60 242 88 282 88" stroke="#B8BEC9"/><path data-a="t" data-b="s" d="M212 60C252 60 242 233 282 233" stroke="#C59476"/><path data-a="t" data-b="c" d="M212 60C368 60 368 129 524 129" stroke="#C59476"/><path data-a="r" data-b="c" d="M454 88C494 88 484 129 524 129" stroke="#9a929c"/><path data-a="s" data-b="c" d="M454 233C494 233 484 129 524 129" stroke="#B8BEC9"/><path data-a="c" data-b="o" d="M696 129C736 129 726 169 766 169" stroke="#F08AD2"/></g><a href="tiles.html"><g class="gn" data-id="t" transform="translate(40 40)"><title>Tile Pattern: Tiles in ten layouts: 1 inside a tile and 0 in the gaps.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Tile Pattern</text></g></a><a href="rampgen.html"><g class="gn" data-id="r" transform="translate(282 68)"><title>Ramp: One ramp, as a picture or as a map.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Ramp</text></g></a><a href="cellstagger.html"><g class="gn" data-id="s" transform="translate(282 213)"><title>Cell Stagger: Gives every cell of a pattern its own moment: one after another they go from 0 to 1.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Cell Stagger</text></g></a><a href="celltransform.html"><g class="gn" data-id="c" transform="translate(524 109)"><title>Cell Transform: Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Cell Transform</text></g></a><g class="gn" data-id="o" transform="translate(766 149)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="tiles.html">Tile Pattern</a><span>Tiles in ten layouts: 1 inside a tile and 0 in the gaps.</span></li><li><a href="rampgen.html">Ramp</a><span>One ramp, as a picture or as a map.</span></li><li><a href="cellstagger.html">Cell Stagger</a><span>Gives every cell of a pattern its own moment: one after another they go from 0 to 1.</span></li><li><a href="celltransform.html">Cell Transform</a><span>Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over like a card with a…</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/recipe-rings-of-tiles.json">graphs/recipe-rings-of-tiles.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="recipe-rings-of-tiles.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

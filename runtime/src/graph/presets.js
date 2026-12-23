@@ -17,6 +17,25 @@
 // mechanism, never more than 16 to be seen, and 3 to 5 presets. tools/edit.mjs checks it for every node here.
 
 export const PRESETS = {
+  filmfinish: [
+    { name: 'Film', help: 'a light grain and dark corners', params: {} },
+    { name: 'Old film', help: 'heavy grain, dust, scratches and a flicker', params: { grain: 0.4, grainSize: 2, dust: 0.6, flicker: 0.5, vignette: 0.6, split: 0.5 } },
+    { name: 'VHS', help: 'smeared colour, shaking lines and a rolling band', params: { grain: 0.25, split: 3, bleed: 14, wobble: 4, tracking: 0.6, scanlines: 0.2, vignette: 0.3 } },
+    { name: 'CRT', help: 'a curved glass with scanlines and stripes', params: { grain: 0.08, scanlines: 0.55, lineSize: 4, curve: 0.5, subpixels: 0.35, vignette: 0.45, split: 2 } },
+    { name: 'Close up', help: 'the stripes of a screen seen from very near', params: { grain: 0.05, subpixels: 1, subSize: 30, split: 0, vignette: 0.15 } },
+  ],
+  pixelsort: [
+    { name: 'Falling', help: 'bright parts run down', params: {} },
+    { name: 'Sideways', help: 'long rows to the right', params: { angle: 0, length: 600, from: 0.3 } },
+    { name: 'Short', help: 'small broken pieces', params: { length: 60, from: 0.2, to: 0.85 } },
+    { name: 'Shadows', help: 'the dark parts, upward', params: { angle: -90, from: 0, to: 0.45, order: 'dark last' } },
+  ],
+  pixelstretch: [
+    { name: 'Drips', help: 'bright parts run down', params: {} },
+    { name: 'Wind', help: 'pulled to the right and far', params: { angle: 0, length: 500, ragged: 0.6, fade: 0.6 } },
+    { name: 'Print', help: 'the lower half is one line pulled out', params: { mode: 'from a line', position: 60, fade: 0, ragged: 0 } },
+    { name: 'Melting', help: 'the lower part drips unevenly', params: { mode: 'from a line', position: 55, fade: 0.2, ragged: 0.5 } },
+  ],
   cellstagger: [
     { name: 'There and back', help: 'a wave from the middle, that comes back and starts again', params: { then: 'back and again', length: 2.5, rest: 0.5 } },
     { name: 'Left to right', help: 'a wave over the canvas', params: { order: 'in a direction', mixed: 0.15 } },

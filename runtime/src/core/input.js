@@ -117,6 +117,21 @@ export function createInput() {
   on(window, 'keyup', (e) => { const k = KEY_OF[keyOf(e)]; if (k !== undefined) marks.held &= ~(1 << k); });
   on(window, 'blur', () => { marks.held = 0; });
   on(window, 'wheel', (e) => { marks.wheel += e.deltaY / Math.max(innerHeight, 1) * (e.deltaMode === 1 ? 16 : 1); }, { passive: true });
+  // Two fingers that pinch are the wheel of a phone: spreading them is scrolling up (closer), as far as the fingers go
+  // apart (a Math with pow(1.35, -wheel) follows them: ln 1.35 is about 0.3).
+  const touches = new Map();
+  const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  let apart = 0;
+  on(window, 'pointerdown', (e) => { if (e.pointerType !== 'touch') return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); apart = touches.size === 2 ? spread() : 0; }, { passive: true });
+  on(window, 'pointermove', (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size !== 2 || apart < 1) return;
+    const now = spread(); if (now < 1) return;
+    marks.wheel -= Math.log(now / apart) / Math.log(1.35); apart = now;
+  }, { passive: true });
+  const lift = (e) => { touches.delete(e.pointerId); apart = touches.size === 2 ? spread() : 0; };
+  on(window, 'pointerup', lift, { passive: true }); on(window, 'pointercancel', lift, { passive: true });
   // What the page gives to a Page In, by name, with the sim time it came: a run that gets the same at the same steps
   // is the same run. The page calls bbopsLive.input(name, value) or sends the event below.
   const given = new Map(); // name -> [{ at, v }], the oldest first

@@ -3,14 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bbops.live</title>
-<meta name="description" content="Motion and VFX, live in the browser: a studio with nodes.">
+<title>bbops live studio: build motion and VFX with nodes in the browser</title>
+<meta name="description" content="A free node studio for motion and VFX that runs live in the browser: fluids, smoke, light, type and interaction, from a library of nodes and recipes, on WebGPU or WebGL2.">
+<link rel="canonical" href="https://bbops.live/studio/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="bbops live">
+<meta property="og:title" content="bbops live studio: motion and VFX with nodes, live in the browser">
+<meta property="og:description" content="A free node studio for motion and VFX that runs live in the browser.">
+<meta property="og:url" content="https://bbops.live/studio/">
+<meta property="og:image" content="https://bbops.live/studio/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icons/studio-192.png">
 <link rel="manifest" href="studio.webmanifest">
 <meta name="theme-color" content="#08090b">
-<!-- A phone gets a calm screen with a way to the Player and its demos (studio/phone.html), or the example of "Open in
+<!-- A phone (not a search engine's crawler, which reads the studio itself) gets a calm screen with a way to the Player and its demos (studio/phone.html), or the example of "Open in
      studio" straight in the Player; "?desktop" opens the studio anyway. -->
-<script>if (/Android.+Mobile|iPhone|iPod/.test(navigator.userAgent) && !/[?&]desktop\b/.test(location.search)) { const m = /[?&]open=example(?:\/|%2F)([\w-]+)/.exec(location.search); location.replace(m ? 'player.html?demo=' + m[1] : 'phone.html' + location.search); };</script>
+<script>if (/Android.+Mobile|iPhone|iPod/.test(navigator.userAgent) && !/bot|crawler|spider|Lighthouse/i.test(navigator.userAgent) && !/[?&]desktop\b/.test(location.search)) { const m = /[?&]open=example(?:\/|%2F)([\w-]+)/.exec(location.search); location.replace(m ? 'player.html?demo=' + m[1] : 'phone.html' + location.search); };</script>
 <script type="module" src="offline.js"></script>
 <script src="count.js" async></script>
 <link rel="stylesheet" href="studio.css">

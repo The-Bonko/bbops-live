@@ -11,18 +11,19 @@
 <meta property="og:title" content="Hand Tracker, a input node">
 <meta property="og:description" content="Finds hands in a picture and gives their joints as points. Wire &quot;points&quot; into Render Lines for the bones and into Render Points for the joints.">
 <meta property="og:url" content="https://bbops.live/library/handtracker.html">
-<meta property="og:image" content="https://bbops.live/library/pics/handtracker.webp">
+<meta property="og:image" content="https://bbops.live/library/share/handtracker.jpg">
 <meta property="og:image:width" content="640">
 <meta property="og:image:height" content="360">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
-<link rel="icon" href="data:,">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Hand Tracker, a input node","item":"https://bbops.live/library/handtracker.html"}]}</script>
 <script src="/studio/count.js" async></script>
 </head>
 <body class="node">
 <header class="bar">
-  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
   <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
   <a class="go" href="/studio/">Open the studio</a>
 </header>
@@ -70,8 +71,14 @@
 </div>
 <h2>Sliders</h2>
 <table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
-<tr id="p-points"><td><code>points</code></td><td><code>bones</code></td><td><code>bones</code> <code>joints</code> <code>fingertips</code></td><td><code>bones</code> gives the joints in the order of the lines of a hand, for Render Lines (a joint where lines meet comes more than once); <code>joints</code> gives each of the 21 once; <code>fingertips</code> the five tips. Each point knows its <code>joint</code> (0 is the wrist, 4, 8, 12, 16 and 20 are the tips) and its <code>hand</code></td></tr>
+<tr id="p-points"><td><code>points</code></td><td><code>bones</code></td><td><code>bones</code> <code>joints</code> <code>fingertips</code></td><td><code>bones</code> gives the joints in the order of the lines of a hand, for Render Lines (a joint where lines meet comes more than once); <code>joints</code> gives each of the 21 once; <code>fingertips</code> the five tips, each with <code>stretched</code>: 0 for a finger bent into the palm, 1 for one stretched out. Each point knows its <code>joint</code> (0 is the wrist, 4, 8, 12, 16 and 20 are the tips) and its <code>hand</code></td></tr>
 <tr id="p-many"><td><code>many</code></td><td><code>2</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code></td><td>how many hands it looks for</td></tr>
+</tbody></table>
+<h3>Point</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-bent"><td><code>bent</code></td><td><code>paints</code></td><td><code>paints</code> <code>lifts</code></td><td>for <code>fingertips</code>: what a finger bent into the palm does. <code>lifts</code>: a tip is only as large as its finger is stretched out, so a fist lifts every brush and one finger draws one line; <code>paints</code>: every tip keeps its size <small>(only when {&quot;points&quot;:[&quot;fingertips&quot;]})</small></td></tr>
+<tr id="p-size"><td><code>size</code></td><td>4</td><td>0 to 200</td><td>radius of a point, in pixels</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>the colour of the points, and of the lines a Render Lines draws through them</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>1</td><td>0 to 5</td><td>how deep the points lie, for a Camera: 1 is as the model sees it, 0 is flat</td></tr>
 </tbody></table>
 <h3>Numbers</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-which"><td><code>which</code></td><td>1</td><td>1 to 4</td><td>which hand the numbers are about (every output but <code>points</code>)</td></tr>
@@ -85,14 +92,9 @@
 <tr id="p-smooth"><td><code>smooth</code></td><td>0.3</td><td>0 to 1</td><td>takes the trembling out: what stands still comes to rest, and what moves fast hardly lags behind. 0 is what the model says</td></tr>
 <tr id="p-hold"><td><code>hold</code></td><td>0.1</td><td>0 to 2</td><td>how long something stays where it was when the model loses it, in seconds, so it does not flicker</td></tr>
 </tbody></table>
-<h3>Point</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
-<tr id="p-size"><td><code>size</code></td><td>4</td><td>0 to 200</td><td>radius of a point, in pixels</td></tr>
-<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>the colour of the points, and of the lines a Render Lines draws through them</td></tr>
-<tr id="p-depth"><td><code>depth</code></td><td>1</td><td>0 to 5</td><td>how deep the points lie, for a Camera: 1 is as the model sees it, 0 is flat</td></tr>
-</tbody></table>
 
 <h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Paint with your hand in front of the camera"><a href="recipe-paint-with-your-hand-in-front-of-the-camera.html" title="Paint with your hand in front of the camera"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/recipe-paint-with-your-hand-in-front-of-the-camera.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Paint with your hand in front of the camera</b><small>The fingertips of a Hand Tracker are the brushes of a Living Paint.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/airmouse"><a href="example-airmouse.html" title="Hand Tracker: a light that you hold between your fingers"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-airmouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hand light</b><small>A light that you hold between your fingers</small></a></li><li class="tile" style="--c:#08090B" data-id="example/handpaint"><a href="example-handpaint.html" title="Hand Tracker: paint in the air with your fingers, or with the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-handpaint.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hand Tracker</b><small>Paint in the air with your fingers, or with the mouse</small></a></li></ul>
-<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a> <a href="cornerpin.html">Corner Pin</a> <a href="vectorblur.html">Vector Blur</a></p>
+<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="edgeflow.html">Edge Flow</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="filmfinish.html">Film Finish</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a></p>
 
 </article>
 </main>

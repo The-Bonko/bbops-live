@@ -24,6 +24,22 @@ export function codeSliders(code, of = null, letter = 'k') {
   });
   return { list, text };
 }
+// The names a code node gives its inputs: "ink, flow" in its slider "names" names the first input ink and the second flow.
+// In the code "ink" is then what comes in there at this place and ink_at(q) what it is at another place, as a and A(q) are;
+// the letters stay good too. In the studio the name stands on the port. A name that is no word of its own (a letter of an
+// input, a word the code has already, a name twice) is left out: the letter stays.
+const TAKEN = ['a', 'b', 'c', 'd', 'p', 'q', 'px', 't', 'dt', 'i', 'n', 'row', 'k1', 'k2', 'U', 'P', 'A', 'B', 'C', 'D', 'let', 'var', 'if', 'else', 'for', 'while', 'loop', 'return', 'fn', 'true', 'false', 'from', 'move', 'in', 'out'];
+export function inputNames(node, letters) {
+  const out = {}, seen = new Set();
+  String(node?.params?.names ?? '').split(',').forEach((w, i) => { const name = w.trim(); if (letters[i] && /^[A-Za-z_]\w*$/.test(name) && !TAKEN.includes(name) && !/^(vec|mat|f32|i32|u32|bool)/.test(name) && !seen.has(name)) { out[letters[i]] = name; seen.add(name); } });
+  return out;
+}
+// The code with those names as the letters they stand for.
+export function unnamed(code, names) {
+  let text = String(code ?? '');
+  for (const [letter, name] of Object.entries(names)) text = text.replace(new RegExp(`(^|[^.@\\w])${name}_at\\s*\\(`, 'g'), `$1${letter.toUpperCase()}(`).replace(new RegExp(`(^|[^.@\\w])${name}(?!\\w)`, 'g'), `$1${letter}`);
+  return text;
+}
 // The parameters of one such node on top of those of its type: its sliders, with the names and numbers of its code.
 export function codeParams(node, base, letter = 'k') {
   const { list } = codeSliders(node?.params?.code ?? base?.code?.v ?? ''), out = {};

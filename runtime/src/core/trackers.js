@@ -9,7 +9,7 @@
 //   between()            of a film, and the step waits for it. So an answer does not depend on what was seen before
 
 import { pane } from './pane.js';
-import { EXPRESSIONS, FACE_NUMBERS, HAND_NUMBERS, JOINTS, PATHS, ROWS, TRACK_GRID, TRACK_ROWS, TRACK_W } from '../graph/trackers.js';
+import { BODY_NUMBERS, EXPRESSIONS, FACE_NUMBERS, HAND_NUMBERS, JOINTS, PATHS, ROWS, TRACK_GRID, TRACK_MASK, TRACK_ROWS, TRACK_W } from '../graph/trackers.js';
 import { MODELS, TRACKER, inMB, modelBytes, modelState, onModels } from './models.js';
 
 const DT = 1 / 60, NEVER = -1e6;
@@ -80,7 +80,7 @@ export function follow(was, list, { dt, time, smooth, hold, pinch, shape, tracks
     if (tracks === 'face') {
       s.parts = Object.fromEntries(EXPRESSIONS.map((k) => [k, glide(old.parts?.[k], f.parts[k] || 0)]));
       s.matrix = f.matrix.length === 16 ? f.matrix.map((v, k) => glide(old.matrix?.[k], v)) : old.matrix;
-    } else {
+    } else if (tracks === 'hand') {
       const near = handOf(s.places, shape).near, down = near < (old.down && old.seen ? pinch * 1.4 : pinch) ? 1 : 0;
       if (down && !(old.down && old.seen)) s.click = time;
       if (!down && old.down) s.release = time;
@@ -104,20 +104,42 @@ function headOf(m) {
   return { turn: Math.asin(clamp(at(0, 2), -1, 1)) * deg, tilt: Math.atan2(at(1, 2), at(2, 2)) * deg, roll: Math.atan2(at(0, 1), at(0, 0)) * deg };
 }
 
+// How far a finger is stretched out, 0 (bent into the palm) to 1, as BB Body Track tells a finger that is out: its tip
+// further from the wrist than its middle joint (the thumb: further from the little finger's knuckle than its own joint).
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function stretchedOf(p, shape, tip) {
+  const far = (a, b) => Math.hypot((p[a * 3] - p[b * 3]) * shape, p[a * 3 + 1] - p[b * 3 + 1]);
+  return tip === 4 ? smooth(1.05, 1.2, far(4, 17) / Math.max(far(3, 17), 1e-6)) : smooth(1.04, 1.18, far(tip, 0) / Math.max(far(tip - 2, 0), 1e-6));
+}
+
 // The table for the kernels (graph/trackers.js says how it is laid out).
 export function fillTable(data, state, { tracks, gives, expression, shape }) {
   data.fill(0);
-  const rows = ROWS[tracks][gives], row = TRACK_W * 4, paths = PATHS[tracks], list = tracks === 'hand' ? HAND_NUMBERS : FACE_NUMBERS;
+  const rows = ROWS[tracks][gives], row = TRACK_W * 4, paths = PATHS[tracks], list = { hand: HAND_NUMBERS, face: FACE_NUMBERS, body: BODY_NUMBERS }[tracks];
   state.forEach((s, i) => {
     rows.forEach(({ joint, path, along }, k) => {
       const n = i * rows.length + k, o = ((n % TRACK_W) + Math.floor(n / TRACK_W) * 2 * TRACK_W) * 4, p = s.places;
       if (p) data.set([p[joint * 3], p[joint * 3 + 1], -p[joint * 3 + 2], s.seen ? 1 : 0], o);
-      data.set([path + i * paths, along, joint, i], o + row);
+      // A fingertip has no place along a line: its second number is how far its finger is stretched out.
+      const second = gives === 'fingertips' ? (p && s.seen ? stretchedOf(p, shape, joint) : 0) : along;
+      data.set([path + i * paths, second, joint, i], o + row);
     });
     const p = s.places, put = (name, v) => { const [k, j] = list[name]; data[(TRACK_ROWS * TRACK_W + i * 8 + k) * 4 + j] = v; };
     put('seen', s.seen ? 1 : 0);
     if (tracks === 'hand') { put('click', s.click); put('release', s.release); }
-    if (!p) { put('x', 0.5); put('y', 0.5); if (tracks === 'hand') { put('tipx', 0.5); put('tipy', 0.5); } return; }
+    if (!p) { put('x', 0.5); put('y', 0.5); if (tracks === 'hand') { put('tipx', 0.5); put('tipy', 0.5); } if (tracks === 'body') for (const k of ['head', 'left', 'right']) { put(k + 'x', 0.5); put(k + 'y', 0.5); } return; }
+    if (tracks === 'body') {
+      // The middle between shoulders and hips; left and right as the picture shows them (the model names them as the person has them).
+      const at = (j) => [p[j * 3], p[j * 3 + 1]], mid = (a, b) => [(at(a)[0] + at(b)[0]) / 2, (at(a)[1] + at(b)[1]) / 2], top = mid(11, 12), hips = mid(23, 24);
+      const wrists = [at(15), at(16)].sort((a, b) => a[0] - b[0]), size = Math.hypot((top[0] - hips[0]) * shape, top[1] - hips[1]);
+      put('x', (top[0] + hips[0]) / 2); put('y', (top[1] + hips[1]) / 2); put('size', size);
+      put('headx', p[0]); put('heady', p[1]); put('leftx', wrists[0][0]); put('lefty', wrists[0][1]); put('rightx', wrists[1][0]); put('righty', wrists[1][1]);
+      // Both hands above the nose is 1, at the shoulders 0.
+      const up = (w) => clamp((top[1] - w[1]) / Math.max(top[1] - p[1], 1e-6), 0, 1);
+      put('arms', s.seen ? Math.min(up(wrists[0]), up(wrists[1])) : 0);
+      put('lean', Math.atan2((top[0] - hips[0]) * shape, hips[1] - top[1]) * 180 / Math.PI);
+      return;
+    }
     if (tracks === 'hand') {
       const h = handOf(p, shape);
       put('x', (p[12] + p[24]) / 2); put('y', (p[13] + p[25]) / 2); put('tipx', p[24]); put('tipy', p[25]);
@@ -144,11 +166,12 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
     const old = kept.get(l.id), same = old && old.tracks === l.tracks && old.state.length === l.many;
     if (old) clearTimeout(old.closing);
     return { ...l, state: 'loading', message: '', missing: 0, busy: false, sig: '', last: 0, runs: 0, ms: 0, perSecond: 0, size: null, fresh: true, en: null,
-      now: same && !offline ? old.state : nothing(l.many), before: null, step: NaN, told: -1, news: 0, table: new Float32Array(TRACK_GRID[0] * TRACK_GRID[1] * 4) };
+      now: same && !offline ? old.state : nothing(l.many), before: null, step: NaN, told: -1, news: 0, table: new Float32Array(TRACK_GRID[0] * TRACK_GRID[1] * 4),
+      matte: l.mask ? new Float32Array(TRACK_MASK * TRACK_MASK * 4) : null, matteTold: -1, matteNews: 0 };
   });
   const stop = onModels(() => items.forEach((x) => { if (x.state !== 'on') load(x); else check(x); }));
   const view = () => `${pane.w}x${pane.h}`, shape = () => pane.w / pane.h;
-  const what = (x) => (x.tracks === 'hand' ? 'hands' : 'faces');
+  const what = (x) => ({ hand: 'hands', face: 'faces', body: 'people' }[x.tracks]);
   const show = (x, state) => { fillTable(x.table, state, { ...x, shape: shape() }); x.news++; };
   items.forEach((x) => show(x, x.now));
 
@@ -181,8 +204,9 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
     const k = x.side / Math.max(pane.w, pane.h), w = Math.max(1, Math.round(pane.w * k)), h = Math.max(1, Math.round(pane.h * k));
     const { data } = await backend.readLater(x.feed, h);
     if (dead || backend.lost) return null;
-    const { found, ms } = await x.en.look({ data, side: x.side, w, h, many: x.many, live });
+    const { found, ms, mask } = await x.en.look({ data, side: x.side, w, h, many: x.many, live });
     if (dead || backend.lost) return null;
+    if (x.matte && mask) { for (let i = 0; i < mask.length; i++) x.matte[i * 4] = mask[i]; x.matteNews++; }
     x.size = [w, h]; if (x.runs++) x.ms = ms; // (the first one also makes the model)
     return inOrder(found.filter((f) => f.places.length === JOINTS[x.tracks] * 3), x);
   }
@@ -192,10 +216,13 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
   return {
     touch() { version++; },
     film() { pictures++; },
-    again() { for (const x of items) { x.fresh = true; x.sig = ''; x.step = NaN; x.now = nothing(x.many); show(x, x.now); } }, // back at the start
+    again() { for (const x of items) { x.fresh = true; x.sig = ''; x.step = NaN; x.now = nothing(x.many); show(x, x.now); if (x.matte) { x.matte.fill(0); x.matteNews++; } } }, // back at the start
     // Right before a frame: what is new goes to the video card.
     update() {
-      for (const x of items) if (x.told !== x.news) { x.told = x.news; backend.writeRows(x.grid, TRACK_GRID[1], x.table); }
+      for (const x of items) {
+        if (x.told !== x.news) { x.told = x.news; backend.writeRows(x.grid, TRACK_GRID[1], x.table); }
+        if (x.matte && x.matteTold !== x.matteNews) { x.matteTold = x.matteNews; backend.writeRows(x.mask, TRACK_MASK, x.matte); }
+      }
     },
     // After a frame, live (see depths.js for when it stands aside).
     live(step, inView = null, still = false) {

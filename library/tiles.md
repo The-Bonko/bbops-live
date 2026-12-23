@@ -1,7 +1,7 @@
 # tiles: Tile Pattern
 Shelf: Generate
 
-Tiles in nine layouts: 1 inside a tile and 0 in the gaps. "split" cuts tiles in two again and again. Every layout has the same outputs, so another one keeps the wires behind it: "distance" is how far a place is from the edge of its tile, in pixels, negative inside, "id" a random number from 0 to 1 for every tile, "centre" where the middle of the tile is on the canvas (0 to 1, as the "pos" of a Pointer), "size" how wide and high it is in pixels, and "place" where you are inside the tile (0 to 1). "cells" is all of that on one wire, for a Cell Stagger or a Cell Transform.
+Tiles in ten layouts: 1 inside a tile and 0 in the gaps. "split" cuts tiles in two again and again. Every layout has the same outputs, so another one keeps the wires behind it: "distance" is how far a place is from the edge of its tile, in pixels, negative inside, "id" a random number from 0 to 1 for every tile, "centre" where the middle of the tile is on the canvas (0 to 1, as the "pos" of a Pointer), "size" how wide and high it is in pixels, and "place" where you are inside the tile (0 to 1). "cells" is all of that on one wire, for a Cell Stagger or a Cell Transform.
 
 ## In
 - density (mono): for the layout "split": where this is 1 tiles are cut as "chance" says, where it is 0 only the first two cuts are made. It is read in the middle of a tile
@@ -17,13 +17,14 @@ Tiles in nine layouts: 1 inside a tile and 0 in the gaps. "split" cuts tiles in 
 - place (vector)
 
 ## Sliders (name = start value, range)
-- layout = "brick" (one of brick | grid | herringbone | basket | windmill | hopscotch | hexagon | triangle | split): how the tiles lie: "brick" and "grid" by width and height, "herringbone" and "basket" are planks, "windmill" is planks around a small square, "hopscotch" large and small squares, then hexagons, triangles, and "split": every tile cut in two again and again
-- width = 120 (8 to 800): the width of a tile (the length of a plank, the side of a triangle, the first tile that is split)
+- layout = "brick" (one of brick | grid | herringbone | basket | windmill | hopscotch | hexagon | triangle | split | polar): how the tiles lie: "polar" is rings around the middle, each cut in wedges; "brick" and "grid" by width and height, "herringbone" and "basket" are planks, "windmill" is planks around a small square, "hopscotch" large and small squares, then hexagons, triangles, and "split": every tile cut in two again and again
+- width = 120 (8 to 800): the width of a tile (the length of a plank, the side of a triangle, the first tile that is split, how wide a ring is)
 - height = 60 (8 to 800): the height of a tile
 - gap = 6 (0 to 60): the space between tiles
-- shift = 0.5 (0 to 1): how far every other row moves, in tiles
+- shift = 0.5 (0 to 1): how far every other row moves, in tiles ("polar": how far every next ring is turned, in wedges)
 - turn = 0 (-180 to 180): degrees
 - round = 0 (0 to 1): how round the corners are
+- wedges = 12 (1 to 96) [only when layout is polar]: how many wedges a ring is cut in
 - planks = 3 (2 to 8) [only when layout is herringbone or basket]: how many times as long as wide a plank is
 - levels = 6 (0 to 10) [only when layout is split]: how often a tile may be cut in two. Between two whole numbers the last cut opens, so with keys the tiles grow out of each other
 - chance = 0.8 (0 to 1) [only when layout is split]: how likely a tile is to be cut again after the first two cuts: low leaves large tiles among the small ones
@@ -35,6 +36,7 @@ Tiles in nine layouts: 1 inside a tile and 0 in the gaps. "split" cuts tiles in 
 - seed = 0 (0 to 99): another seed gives every tile another "id", and with "split" other tiles
 
 ## Used in
+- recipe "Rings of tiles"
 - recipe "Recursive grid"
 - recipe "Tiles that turn over"
 - recipe "Blocks in the light"

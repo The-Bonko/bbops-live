@@ -7,6 +7,7 @@ Shows smoke: the density of a volume, lit by lamps that shine into it and weaken
 - volume (volume): the volume whose density is shown
 - behind (color): the picture behind the smoke, and of what stands in it (see "depth")
 - depth (mono): how far what stands in the smoke is from the camera, in pixels: smoke behind it is not seen. Made with the same camera
+- glow (volume): the light of many points, gathered in space: a Light Gather. Sparks then light the smoke they fly through, without shadows
 - world (volume): solid shapes that keep the light from the smoke behind them: the volume of what stands in it. Give a Shade the same in its "world", and this smoke in its "smoke"
 - camera (camera): a Camera (or a Camera Blend) to look through; without one you look straight from the front
 - light (light): a Light, or a row of Lights. Nothing wired: the default light of this node
@@ -48,6 +49,7 @@ Shows smoke: the density of a volume, lit by lamps that shine into it and weaken
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"tone":"film"}
 
 ## Used in
+- recipe "Sparks in smoke"
 - example "Volumes: a glowing ball inside a dark cloud"
 - example "Volumes: a fire, and the smoke it leaves"
 - example "Volumes: the fire in house colours"

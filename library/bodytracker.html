@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Body Tracker, a input node · bbops live library</title>
+<meta name="description" content="Finds people in a picture: their joints as points, and &quot;mask&quot; is 1 where somebody stands, so a person can be cut out, pushed into smoke or put in front of…">
+<link rel="canonical" href="https://bbops.live/library/bodytracker.html">
+<link rel="alternate" type="text/markdown" href="bodytracker.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Body Tracker, a input node">
+<meta property="og:description" content="Finds people in a picture: their joints as points, and &quot;mask&quot; is 1 where somebody stands, so a person can be cut out, pushed into smoke or put in front of…">
+<meta property="og:url" content="https://bbops.live/library/bodytracker.html">
+<meta property="og:image" content="https://bbops.live/library/share/bodytracker.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Body Tracker, a input node","item":"https://bbops.live/library/bodytracker.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-film-and-camera.html">Film and camera</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Body Tracker</h1>
+<p class="lead">Finds people in a picture: their joints as points, and <code>mask</code> is 1 where somebody stands, so a person can be cut out, pushed into smoke or put in front of type. Wire <code>points</code> into Render Lines for the skeleton. <code>pos</code> is the middle of the body, <code>head</code>, <code>left</code> and <code>right</code> are the nose and the two wrists (left and right as you see them in the picture), <code>arms</code> is 1 with both hands above the head and <code>lean</code> says in degrees how far the body leans to the right. The model (MediaPipe, as in BB Body Track) runs on this computer: no picture leaves it. It is downloaded once, after you press the button below. It works on WebGPU and WebGL2. Live the points are of the newest picture it has looked at, so they come a moment later than the picture; a render waits for every picture.</p>
+<figure class="live" data-graph="graphs/bodytracker.json">
+  <img src="pics/bodytracker.webp" alt="You, in front of the words: a recipe with Body Tracker" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FYou%2C%20in%20front%20of%20the%20words">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-you-in-front-of-the-words.html">You, in front of the words</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture to look at: a Camera In, a Film In, an Image or anything else</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li><li><i class="w w-vector" title="vector wire"></i><b>pos</b> <small>vector</small></li><li><i class="w w-vector" title="vector wire"></i><b>head</b> <small>vector</small></li><li><i class="w w-vector" title="vector wire"></i><b>left</b> <small>vector</small></li><li><i class="w w-vector" title="vector wire"></i><b>right</b> <small>vector</small></li><li><i class="w w-value" title="value wire"></i><b>arms</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>lean</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>size</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>seen</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-points"><td><code>points</code></td><td><code>bones</code></td><td><code>bones</code> <code>joints</code> <code>ends</code></td><td><code>bones</code> gives the joints in the order of the lines of a body, for Render Lines (a joint where lines meet comes more than once); <code>joints</code> gives each of the 33 once; <code>ends</code> the nose, the wrists and the ankles. Each point knows its <code>joint</code> (0 is the nose, 11 and 12 the shoulders, 15 and 16 the wrists, 23 and 24 the hips, 27 and 28 the ankles) and its <code>body</code></td></tr>
+<tr id="p-many"><td><code>many</code></td><td><code>1</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code></td><td>how many people it looks for; more than one takes longer. The first is the one furthest to the left. The mask is of all of them together</td></tr>
+</tbody></table>
+<h3>Numbers</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-which"><td><code>which</code></td><td>1</td><td>1 to 4</td><td>which body the numbers are about (every output but <code>points</code>)</td></tr>
+<tr id="p-edge"><td><code>edge</code></td><td>0.4</td><td>0.01 to 1</td><td>how soft the edge of the mask is: low is a hard outline</td></tr>
+</tbody></table>
+<h3>Tracking</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-quality"><td><code>quality</code></td><td><code>normal</code></td><td><code>small</code> <code>normal</code> <code>large</code></td><td>how large the picture is that the model sees: 320, 640 or 960 pixels on its longest side. Larger finds what is further away and takes longer</td></tr>
+<tr id="p-rate"><td><code>rate</code></td><td>30</td><td>1 to 60</td><td>how many times per second it looks at most, live. A render looks at every picture</td></tr>
+<tr id="p-smooth"><td><code>smooth</code></td><td>0.3</td><td>0 to 1</td><td>takes the trembling out: what stands still comes to rest, and what moves fast hardly lags behind. 0 is what the model says</td></tr>
+<tr id="p-hold"><td><code>hold</code></td><td>0.1</td><td>0 to 2</td><td>how long something stays where it was when the model loses it, in seconds, so it does not flicker</td></tr>
+</tbody></table>
+<h3>Point</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-size"><td><code>size</code></td><td>4</td><td>0 to 200</td><td>radius of a point, in pixels</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>the colour of the points, and of the lines a Render Lines draws through them</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>1</td><td>0 to 5</td><td>how deep the points lie, for a Camera: 1 is as the model sees it, 0 is flat</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/You, in front of the words"><a href="recipe-you-in-front-of-the-words.html" title="You, in front of the words"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/recipe-you-in-front-of-the-words.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>You, in front of the words</b><small>The Body Tracker finds you in the picture of the camera and gives a &quot;mask&quot; that is 1…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A skeleton of light"><a href="recipe-a-skeleton-of-light.html" title="A skeleton of light"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/recipe-a-skeleton-of-light.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A skeleton of light</b><small>The Body Tracker gives your joints as points in the order of the lines of a body, and a…</small></a></li></ul>
+<h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="edgeflow.html">Edge Flow</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="filmfinish.html">Film Finish</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="bodytracker.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

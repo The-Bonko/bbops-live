@@ -37,7 +37,8 @@ function draw(c, b, k, alpha) {
 // one block at (x, y), at a share of the size the line has here
 function lay(x, y, share) {
   // the size along the line: a slow sine, with a little noise riding on it
-  const wave = 0.5 + 0.5 * Math.sin(run / 260), base = (20 + wave * 70 + (noise1(count * 0.7) - 0.5) * 26) * share, square = noise1(count * 0.23 + 40) < 0.6;
+  const wave = 0.5 + 0.5 * Math.sin(run / 260), base = (20 + wave * 70 + (noise1(count * 0.7) - 0.5) * 26) * share * Math.min(1, Math.max(0.4, W / 1000)),   // (smaller on a phone)
+    square = noise1(count * 0.23 + 40) < 0.6;
   const a = square ? 1 : 0.55 + noise1(count * 0.37 + 80) * 1.3;
   // which way it grows comes in runs along the line: some stretch wide, some tall; now and then one stretches far
   const wide = noise1(count * 0.12 + 60) < 0.5, far = hash(count * 3.1) < 0.12, most = far ? 3 + hash(count * 5.7) * 3 : 0.5 + noise1(count * 0.41 + 5) * 1.2, least = hash(count * 2.3) * 0.25;
