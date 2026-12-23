@@ -1,7 +1,7 @@
 # fluid3d: Fluid 3D
 Shelf: Points
 
-Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest. The points of "source" (a Point Pattern on "ball" or "random 3d") are the water as it starts. Wire a Fluid Surface behind it to see it as one liquid, or Render Points to see the points. It stays inside a box (the tab Box), and solid shapes go into "world". It wants about four points or more for every cell the water fills: with fewer points choose a lower "resolution".
+Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest. The points of "source" (a Point Pattern on "ball" or "random 3d") are the water as it starts. Wire a Fluid Surface behind it to see it as one liquid, or Render Points to see the points. With "body" on "jelly" it keeps the shape of its source and wobbles, as pudding. It stays inside a box (the tab Box), and solid shapes go into "world". It wants about four points or more for every cell the water fills: with fewer points choose a lower "resolution".
 
 ## In
 - source (points): the water as it starts, filled with points (at most 65536, or more with "points" on the tab Solver). Points that only lie on a surface make a thin sheet
@@ -17,6 +17,10 @@ Turns points into water that moves in space: it falls, splashes, flows around th
 - cohesion = 0.2 (0 to 1): how much it holds together where it is pulled apart: more makes strings and drops, 0 makes loose spray
 - room = 1 (0.2 to 4): how much room the water takes at rest: 1 is as much as its source had, 2 is twice as much
 - speed = 1 (0 to 2): how fast time goes for the water: 0 freezes it
+- body = "liquid" (one of liquid | jelly): "liquid" flows and forgets its shape. "jelly" remembers the shape of its source: it wobbles, gives where it is pushed and springs back, as pudding does
+- firm = 0.5 (0 to 1) [only when body is jelly]: how well the jelly keeps its shape: 0.2 is a pudding that sags and shakes for a long time, 1 is firm rubber. It is the same in coarse and in fine cells, as long as the cells can carry it: a firm jelly in fine cells or in a small box asks for more "substeps"
+- grip = 0 (0 to 1) [only when body is jelly]: how well the jelly holds on to what it touches, the sides of its box and the shapes in "world": 0 slides, 1 sticks. A pudding that sticks to its plate wobbles and stays where it is
+- melt = 0 (0 to 20) [only when body is jelly]: how fast the jelly forgets its shape: 0 never, 1 slowly, 10 within a second, and then it flows as a thick liquid. Wire a Button into it and it melts when you say so
 - substeps = 4 (1 to 16): how many small steps are taken per frame of 1/60 s: more makes the water less springy and costs as much more
 - calm = 5 (0 to 50): how quickly slow water comes to rest; fast water does not notice. 0 lets it slosh on for a long time
 - stiff = 1 (0.1 to 1): how hard it is to squeeze the water: lower makes it springy, like jelly
@@ -30,3 +34,4 @@ Turns points into water that moves in space: it falls, splashes, flows around th
 - example "Water: clear water that splashes into a blue dish, with the light it bends"
 - example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Slime: goop on the points of a fluid"
+- example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"

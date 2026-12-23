@@ -8,6 +8,9 @@
 <link rel="icon" href="icons/studio-192.png">
 <link rel="manifest" href="studio.webmanifest">
 <meta name="theme-color" content="#08090b">
+<!-- A phone gets a calm screen with a way to the Player and its demos (studio/phone.html), or the example of "Open in
+     studio" straight in the Player; "?desktop" opens the studio anyway. -->
+<script>if (/Android.+Mobile|iPhone|iPod/.test(navigator.userAgent) && !/[?&]desktop\b/.test(location.search)) { const m = /[?&]open=example(?:\/|%2F)([\w-]+)/.exec(location.search); location.replace(m ? 'player.html?demo=' + m[1] : 'phone.html' + location.search); };</script>
 <script type="module" src="offline.js"></script>
 <script src="count.js" async></script>
 <link rel="stylesheet" href="studio.css">
@@ -166,10 +169,6 @@
     <span class="scene alone" id="scene2" title="The project you are working in"></span>
     <button type="button" class="viewing playing" id="playing" hidden>Playing: the mouse goes to the work · back to the graph (Esc)</button>
     <button type="button" class="viewing" id="viewing" hidden title="Give the display flag back to the Output"></button>
-    <div class="viewing byhand" id="byhand-box" hidden><span>Camera by hand, only in this view</span>
-      <button type="button" class="keep" data-as="key" title="Keep this view as a key at this moment: the animation goes through it (a Drive swings around the keys)">Keep as key</button>
-      <button type="button" class="keep" data-as="value" title="Keep this view as the value of the sliders: their keys and Drive go to sleep (the ~ on the node wakes them)">Keep as value</button>
-      <button type="button" id="byhand" title="Give the camera back to its animation. Play, a step or the timeline do that as well">Back to its animation</button></div>
 
     <!-- A render that plays: over the whole work area, until it is closed. -->
     <div class="playback" id="playback" hidden></div>
@@ -263,6 +262,8 @@
     <button type="button" id="b-play" title="Give the mouse to the work instead of the graph (M, Esc to come back)">Play</button>
     <button type="button" id="t-take" hidden title="Record a take: the project starts again from 0, the mouse goes to the work, and everything from outside is kept per step (the pointer, the keys, the wheel, a Page In, MIDI, the sound, a live camera). Knobs you turn and the camera you move become keys. Esc or this button stops">● Take</button>
     <span class="seg take" id="t-takeuse" hidden title="The take plays instead of the mouse, the keys and the rest from outside: exact, also in a render"><button type="button" data-take="on"></button><button type="button" data-take="off" title="Play what really comes in again; the take stays">Live</button><button type="button" data-take="drop" title="Throw the take away">×</button></span>
+    <!-- The camera by hand (studio.js, byEye): quiet, here at the bottom, out of the picture. -->
+    <span class="seg byhand" id="byhand-box" hidden title="You turned an animated camera by hand. Only the view changed: the graph, a render and an export keep the animation. Play, a step or the timeline give it back"><span class="bhlabel">Camera by hand</span><button type="button" class="keep" data-as="key" title="Keep this view as a key at this moment: the animation goes through it (a Drive swings around the keys)">Key</button><button type="button" class="keep" data-as="value" title="Keep this view as the value of the sliders: their keys and Drive go to sleep (the ~ on the node wakes them)">Value</button><button type="button" id="byhand" title="Give the camera back to its animation. Play, a step or the timeline do that as well">↺</button></span>
     <span class="grow"></span>
     <button type="button" id="t-motionbtn" title="Motion: every number that moves, as channels over the timeline. Pin, mute, drag a channel onto a slider; under a Conductor its wires, to drag later or spread">Motion</button>
     <button type="button" id="t-keys" title="Show the keys of the sliders above the line">Keys</button>

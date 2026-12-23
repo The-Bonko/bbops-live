@@ -1,0 +1,1031 @@
+{
+ "title": "The home of bbops.live",
+ "graph": {
+  "nodes": {
+   "ta": {
+    "type": "table",
+    "x": 40,
+    "y": 40,
+    "params": {
+     "rows": "label; sentence; pic; href; band; l1; l2; l3\n\"Camera Motion\"; \"Says for every place of a picture how fast it moves over the canvas because the camera moves, in pixels a second.\"; \"\"; \"../../studio/?add=cameramotion\"; \"#939AA7\"; 0; ; \n\"Text\"; \"Real text on the canvas: drawn by the browser, so sharp at every size.\"; \"pics/text.webp\"; \"../../studio/?add=text\"; \"#85C4A8\"; 0; 0; 0\n\"Colour\"; \"One colour, the same everywhere.\"; \"pics/colour.webp\"; \"../../studio/?add=colour\"; \"#85C4A8\"; 0; 0; 0\n\"Shape\"; \"A circle, box, ring, line, polygon, star, cross or gear on the canvas.\"; \"pics/shape.webp\"; \"../../studio/?add=shape\"; \"#85C4A8\"; 0; 0; 0\n\"Ramp\"; \"One ramp, as a picture or as a map.\"; \"pics/rampgen.webp\"; \"../../studio/?add=rampgen\"; \"#85C4A8\"; 0; 0; 0\n\"Oscillator\"; \"A number that goes up and down between \"\"min\"\" and \"\"max\"\", again and again.\"; \"\"; \"../../studio/?add=lfo\"; \"#85C4A8\"; 0; 0; 0\n\"Noise\"; \"Soft noise between 0 and 1.\"; \"pics/noise.webp\"; \"../../studio/?add=noise\"; \"#85C4A8\"; 0; 0; 0\n\"Time\"; \"Seconds since the start.\"; \"\"; \"../../studio/?add=time\"; \"#85C4A8\"; 0; 0; 0\n\"Line Pattern\"; \"Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other, and Truchet and a maze, where every tile lies one wa\"; \"pics/stripes.webp\"; \"../../studio/?add=stripes\"; \"#85C4A8\"; 0; 0; 0\n\"Camera In\"; \"What the camera of this computer or phone sees, live.\"; \"\"; \"../../studio/?add=camerain\"; \"#85C4A8\"; 0; 0; 0\n\"Image\"; \"A picture as input: a file you choose, or an address.\"; \"\"; \"../../studio/?add=image\"; \"#85C4A8\"; 0; 0; 0\n\"Tile Pattern\"; \"Tiles in nine layouts: 1 inside a tile and 0 in the gaps.\"; \"pics/tiles.webp\"; \"../../studio/?add=tiles\"; \"#85C4A8\"; 0; 0; 0\n\"Box\"; \"A filled rectangle with a line around it and round corners: a panel, a card or a button behind a text.\"; \"pics/box.webp\"; \"../../studio/?add=box\"; \"#85C4A8\"; 0; 0; 0\n\"Cell Stagger\"; \"Gives every cell of a pattern its own moment: one after another they go from 0 to 1.\"; \"pics/cellstagger.webp\"; \"../../studio/?add=cellstagger\"; \"#85C4A8\"; 0; 0; 0\n\"Cracks\"; \"Cracks that grow, and the pieces between them.\"; \"pics/cracks.webp\"; \"../../studio/?add=cracks\"; \"#85C4A8\"; 0; 0; 0\n\"Envelope\"; \"Shapes the seconds since something happened into a pulse: it rises in \"\"attack\"\" seconds, stays for \"\"hold\"\", and dies away in \"\"release\"\".\"; \"\"; \"../../studio/?add=envelope\"; \"#85C4A8\"; 0; 0; 0\n\"Film In\"; \"A film as input: a file you choose, or an address.\"; \"\"; \"../../studio/?add=filmin\"; \"#85C4A8\"; 0; 0; 0\n\"Value\"; \"One number, the same everywhere.\"; \"\"; \"../../studio/?add=value\"; \"#85C4A8\"; 0; 0; 0\n\"Wander\"; \"A number that wanders between \"\"min\"\" and \"\"max\"\" without ever repeating: noise over time.\"; \"\"; \"../../studio/?add=wander\"; \"#85C4A8\"; 0; 0; 0\n\"Position\"; \"Where on the page: \"\"uv\"\" runs from 0 to 1 over the window, \"\"pixels\"\" is in CSS pixels.\"; \"pics/position.webp\"; \"../../studio/?add=position\"; \"#85C4A8\"; 0; 0; 0\n\"Checkerboard\"; \"A checkerboard of 0 and 1, turned around the middle of the canvas.\"; \"pics/checkerboard.webp\"; \"../../studio/?add=checkerboard\"; \"#85C4A8\"; 0; 0; 0\n\"Cellular Noise\"; \"Cells around random points: \"\"out\"\" is the distance to the nearest point (0 at the point, about 1 at the edge of the cell), or what \"\"type\"\" says.\"; \"pics/cellular.webp\"; \"../../studio/?add=cellular\"; \"#85C4A8\"; 0; 0; 0\n\"Keys\"; \"A number that follows keys, as a node: one animation for as many sliders as you like.\"; \"\"; \"../../studio/?add=keys\"; \"#85C4A8\"; 0; 0; 0\n\"Modulate\"; \"A number that moves by a rule, between \"\"from\"\" and \"\"to\"\": choose what it listens to (the clock, a click, the pointer, the sound, the wheel, any number) and what it makes of\"; \"\"; \"../../studio/?add=modulate\"; \"#85C4A8\"; 0; 0; 0\n\"Standing Wave\"; \"The figure of a plate that rings: \"\"petals\"\" around the middle and \"\"rings\"\" from the middle out.\"; \"pics/standingwave.webp\"; \"../../studio/?add=standingwave\"; \"#85C4A8\"; 0; 0; 0\n\"Conductor\"; \"One place for the movement and the main sliders of a piece.\"; \"\"; \"../../studio/?add=conductor\"; \"#85C4A8\"; 0; 0; 0\n\"Camera\"; \"A camera to look through, apart from the points: wire it into the \"\"camera\"\" input of a Render Points.\"; \"\"; \"../../studio/?add=cameraview\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Pattern\"; \"Makes points in a pattern.\"; \"pics/pattern.webp\"; \"../../studio/?add=pattern\"; \"#B2D3B4\"; 0; 0; 0\n\"Render Points\"; \"Draws points as a picture: every point a dot of its own size and colour.\"; \"pics/renderpoints.webp\"; \"../../studio/?add=renderpoints\"; \"#B2D3B4\"; 0; 0; 0\n\"Points Begin\"; \"The start of a block for points: points that remember where they are.\"; \"\"; \"../../studio/?add=pointsbegin\"; \"#B2D3B4\"; 0; 0; 0\n\"Points End\"; \"The end of a block for points.\"; \"\"; \"../../studio/?add=pointsend\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Force\"; \"Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point (\"\"force\"\"), and a pull towards a p\"; \"\"; \"../../studio/?add=pointforce\"; \"#B2D3B4\"; 0; 0; 0\n\"Render Type\"; \"Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.\"; \"pics/rendertype.webp\"; \"../../studio/?add=rendertype\"; \"#B2D3B4\"; 0; 0; 0\n\"Stagger\"; \"Gives every point its own moment: one after another they go from 0 to 1.\"; \"\"; \"../../studio/?add=stagger\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Style\"; \"Reads one number of every point and makes a look of it.\"; \"\"; \"../../studio/?add=pointstyle\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Target\"; \"Brings every point to a place of its own, between Points Begin and Points End.\"; \"\"; \"../../studio/?add=pointtarget\"; \"#B2D3B4\"; 0; 0; 0\n\"Render Lines\"; \"Draws points as lines that run through them, from each point to the next.\"; \"pics/renderlines.webp\"; \"../../studio/?add=renderlines\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Noise\"; \"A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another depth read something else.\"; \"pics/pointnoise.webp\"; \"../../studio/?add=pointnoise\"; \"#B2D3B4\"; 0; 0; 0\n\"Scatter\"; \"Spreads points at random where the mask is: many where it is 1, none where it is 0.\"; \"pics/scatter.webp\"; \"../../studio/?add=scatter\"; \"#B2D3B4\"; 0; 0; 0\n\"Fluid 3D\"; \"Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.\"; \"pics/fluid3d.webp\"; \"../../studio/?add=fluid3d\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Collide\"; \"Keeps points out of a shape, or inside it, between Points Begin and Points End.\"; \"pics/pointcollide.webp\"; \"../../studio/?add=pointcollide\"; \"#B2D3B4\"; 0; 0; 0\n\"Fluid Surface\"; \"Makes one liquid skin out of points: water, paint, goo.\"; \"pics/fluidsurface.webp\"; \"../../studio/?add=fluidsurface\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Relax\"; \"Keeps points apart: every point moves away from the points that are closer to it than \"\"distance\"\".\"; \"pics/pointrelax.webp\"; \"../../studio/?add=pointrelax\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Effector\"; \"Changes points with pictures: each point reads the inputs at its own place.\"; \"pics/effector.webp\"; \"../../studio/?add=effector\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Attribute\"; \"Writes a number of its own on every point, under a name you choose.\"; \"\"; \"../../studio/?add=pointattribute\"; \"#B2D3B4\"; 0; 0; 0\n\"Splat In\"; \"A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour and size, and also ho\"; \"\"; \"../../studio/?add=splatin\"; \"#B2D3B4\"; 0; 0; 0\n\"Cells to Points\"; \"Gives every cell of a pattern a point in its middle, as large as the cell.\"; \"pics/cellpoints.webp\"; \"../../studio/?add=cellpoints\"; \"#B2D3B4\"; 0; 0; 0\n\"Render Cells\"; \"Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its cell, wherever it goes, with its size and turn.\"; \"pics/rendercells.webp\"; \"../../studio/?add=rendercells\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Release\"; \"Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: \"\"time\"\" after \"\"after\"\" seconds, one after another over \"\"spread\"\" se\"; \"\"; \"../../studio/?add=pointrelease\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Code\"; \"Your own lines of WGSL for every point, like a wrangle.\"; \"pics/pointcode.webp\"; \"../../studio/?add=pointcode\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Value\"; \"Gives a number of the point a picture is drawn at, so every copy can be another shape.\"; \"\"; \"../../studio/?add=pointvalue\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Blend\"; \"Goes from one set of points to another, point 1 to point 1: their place, and their size, colour and turn.\"; \"\"; \"../../studio/?add=pointblend\"; \"#B2D3B4\"; 0; 0; 0\n\"Points to Field\"; \"Turns points back into pictures that other nodes can read: \"\"density\"\" is how many points are near each place, \"\"velocity\"\" is the speed they have there, and \"\"spread\"\" points \"; \"pics/pointfield.webp\"; \"../../studio/?add=pointfield\"; \"#B2D3B4\"; 0; 0; 0\n\"Screen to 3D\"; \"Where a place on the screen lies in space: a ray from the Camera through \"\"pos\"\", and where it lands.\"; \"\"; \"../../studio/?add=screento3d\"; \"#B2D3B4\"; 0; 0; 0\n\"Depth to Points\"; \"Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera.\"; \"pics/depthtopoints.webp\"; \"../../studio/?add=depthtopoints\"; \"#B2D3B4\"; 0; 0; 0\n\"Route\"; \"The shortest way from every start point to the goal, as a row of points.\"; \"pics/route.webp\"; \"../../studio/?add=route\"; \"#B2D3B4\"; 0; 0; 0\n\"Strands\"; \"Grows a strand out of every point: a row of points that starts along the way the point faces and bends with a noise in space, a direction you wire in, and gravity.\"; \"pics/strands.webp\"; \"../../studio/?add=strands\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Grab\"; \"Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.\"; \"\"; \"../../studio/?add=pointgrab\"; \"#B2D3B4\"; 0; 0; 0\n\"Circle Packing\"; \"Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with circles of many sizes that just touch.\"; \"pics/circlepack.webp\"; \"../../studio/?add=circlepack\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Trail\"; \"Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as \"\"seconds\"\".\"; \"pics/pointtrail.webp\"; \"../../studio/?add=pointtrail\"; \"#B2D3B4\"; 0; 0; 0\n\"Hold Shape\"; \"Keeps the points of a piece in the shape they were born in, between Points Begin and Points End, so a box, a brick or a letter made of points falls, tumbles and lies on o\"; \"\"; \"../../studio/?add=holdshape\"; \"#B2D3B4\"; 0; 0; 0\n\"Piece Points\"; \"One point for every piece: its first, middle or last row, so you can draw a letter on one point of a Letter Points, or hang something at the end of every strand of a Stra\"; \"\"; \"../../studio/?add=piecepoints\"; \"#B2D3B4\"; 0; 0; 0\n\"Letter Points\"; \"Fills every letter of a Text with points that carry the number of the letter (\"\"piece\"\"), for a Hold Shape that keeps each letter whole between Points Begin and Points End:\"; \"pics/letterpoints.webp\"; \"../../studio/?add=letterpoints\"; \"#B2D3B4\"; 0; 0; 0\n\"Text on Curve\"; \"Sets the lines of a Text along curves: the first line along the first path, the second along the second, turned with the curve.\"; \"pics/textoncurve.webp\"; \"../../studio/?add=textoncurve\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Arrange\"; \"Puts the points in another arrangement: in steps from the first to the last, scattered by chance, larger, turned or in a colour.\"; \"\"; \"../../studio/?add=pointarrange\"; \"#B2D3B4\"; 0; 0; 0\n\"Points on Edge\"; \"Puts points on the edge of a picture: where it crosses \"\"level\"\" (the outline of a Shape, of letters, a contour line of a Noise).\"; \"pics/edgepoints.webp\"; \"../../studio/?add=edgepoints\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Normal\"; \"Gives every point a normal: the way it faces \"\"outwards\"\".\"; \"\"; \"../../studio/?add=pointnormal\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Smooth\"; \"Evens points out over their neighbours, like a blur for points: the place, the size or the colour of a point becomes the average of the points before and after it.\"; \"pics/pointsmooth.webp\"; \"../../studio/?add=pointsmooth\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Flow\"; \"Lets points go along with a flow, between Points Begin and Points End: each point reads the direction at its own place and takes over that speed, sooner or later.\"; \"\"; \"../../studio/?add=pointflow\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Kill\"; \"Ends the life of points, between Points Begin and Points End.\"; \"\"; \"../../studio/?add=pointkill\"; \"#B2D3B4\"; 0; 0; 0\n\"Camera Blend\"; \"Moves between several cameras (up to 8): \"\"at\"\" 0 is the first, 1 is the last, and in between the picture glides from one camera to the next along the list.\"; \"\"; \"../../studio/?add=cameramix\"; \"#B2D3B4\"; 0; 0; 0\n\"Surface Walk\"; \"Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run down, paint that creeps.\"; \"pics/surfacewalk.webp\"; \"../../studio/?add=surfacewalk\"; \"#B2D3B4\"; 0; 0; 0\n\"Grid Route\"; \"Finds a way over a grid for every point, from its start to its target, in straight lines and without ever touching: a cell belongs to one point at a time, so a point wait\"; \"pics/gridroute.webp\"; \"../../studio/?add=gridroute\"; \"#B2D3B4\"; 0; 0; 0\n\"Table\"; \"Rows of numbers as points: one row is one point, and its columns are numbers with a name.\"; \"\"; \"../../studio/?add=table\"; \"#B2D3B4\"; 0; 0; 0\n\"Hold Together\"; \"Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair or a cord.\"; \"\"; \"../../studio/?add=holdtogether\"; \"#B2D3B4\"; 0; 0; 0\n\"Shape to Sheet\"; \"Makes a closed skin of points out of a flat shape: a front and a back that are sewn together along the edge.\"; \"\"; \"../../studio/?add=shapesheet\"; \"#B2D3B4\"; 0; 0; 0\n\"Links\"; \"Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its nearest neighbours.\"; \"\"; \"../../studio/?add=links\"; \"#B2D3B4\"; 0; 0; 0\n\"Link Lines\"; \"Draws the links of a Links node between points as they are now: for every link a row of points along a curve from one point to the other, which a Render Lines makes a lin\"; \"pics/linklines.webp\"; \"../../studio/?add=linklines\"; \"#B2D3B4\"; 0; 0; 0\n\"Render Sheet\"; \"Draws a grid of points as one closed surface with a picture on it.\"; \"pics/rendersheet.webp\"; \"../../studio/?add=rendersheet\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Sort\"; \"Puts the points in another order.\"; \"\"; \"../../studio/?add=pointsort\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Match\"; \"Says who goes where.\"; \"\"; \"../../studio/?add=pointmatch\"; \"#B2D3B4\"; 0; 0; 0\n\"Follow Curve\"; \"Takes every point along a curve: the first point along the first path, the second along the second.\"; \"\"; \"../../studio/?add=followcurve\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Delay\"; \"Every point comes out as it was a moment before: the first as it is now, the next \"\"step\"\" milliseconds later, the one after that twice as late, and so on.\"; \"\"; \"../../studio/?add=pointdelay\"; \"#B2D3B4\"; 0; 0; 0\n\"Phases\"; \"One time becomes a few movements after each other.\"; \"\"; \"../../studio/?add=phases\"; \"#B2D3B4\"; 0; 0; 0\n\"Point Measure\"; \"Where a set of points is, as numbers: the box around them (\"\"low\"\" is its left top corner, \"\"high\"\" the right bottom one, \"\"middle\"\" its middle, all three 0 to 1 over the canva\"; \"\"; \"../../studio/?add=pointmeasure\"; \"#B2D3B4\"; 0; 0; 0\n\"Letter Swap\"; \"Now and then a letter shows another letter for a moment.\"; \"\"; \"../../studio/?add=letterswap\"; \"#B2D3B4\"; 0; 0; 0\n\"Shape 3D\"; \"A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.\"; \"pics/shape3d.webp\"; \"../../studio/?add=shape3d\"; \"#67A69B\"; 0; 0; 0\n\"Volume Combine\"; \"Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the first without the second, or bot\"; \"pics/volumecombine.webp\"; \"../../studio/?add=volumecombine\"; \"#67A69B\"; 0; 0; 0\n\"Volume Surface\"; \"Shows the surface of a volume: one ray per cell walks to it.\"; \"pics/volumesurface.webp\"; \"../../studio/?add=volumesurface\"; \"#67A69B\"; 0; 0; 0\n\"Extrude\"; \"Gives a flat shape a thickness: it becomes a solid, as a volume.\"; \"pics/extrude.webp\"; \"../../studio/?add=extrude\"; \"#67A69B\"; 0; 0; 0\n\"Smoke 3D\"; \"Smoke that moves in space: it wells up in the volume wired into \"\"source\"\" (a Shape 3D, letters from an Extrude, Points to Volume), rises, curls and fades.\"; \"pics/smoke3d.webp\"; \"../../studio/?add=smoke3d\"; \"#67A69B\"; 0; 0; 0\n\"Volume Detail\"; \"Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about.\"; \"pics/volumedetail.webp\"; \"../../studio/?add=volumedetail\"; \"#67A69B\"; 0; 0; 0\n\"Volume Render\"; \"Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.\"; \"pics/volumerender.webp\"; \"../../studio/?add=volumerender\"; \"#67A69B\"; 0; 0; 0\n\"Volume Repeat\"; \"One solid, many times: in a grid, round a ring, or mirrored.\"; \"pics/volumerepeat.webp\"; \"../../studio/?add=volumerepeat\"; \"#67A69B\"; 0; 0; 0\n\"Volume Blur\"; \"One row of a volume becomes the mean of what lies around each place.\"; \"\"; \"../../studio/?add=volumeblur\"; \"#67A69B\"; 0; 0; 0\n\"Volume Measure\"; \"What a shape is like at each place, as a number from 0 to 1 in its row \"\"density\"\": whether it faces up (snow), is an edge or a fold, lies in a hollow (rust, dirt), how thi\"; \"\"; \"../../studio/?add=volumemeasure\"; \"#67A69B\"; 0; 0; 0\n\"Volume Distance\"; \"Makes a true distance out of any volume: how far every place is from its surface, in the whole box and not only near the shape.\"; \"pics/volumedistance.webp\"; \"../../studio/?add=volumedistance\"; \"#67A69B\"; 0; 0; 0\n\"Time Volume\"; \"Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.\"; \"pics/timevolume.webp\"; \"../../studio/?add=timevolume\"; \"#67A69B\"; 0; 0; 0\n\"Volume Deform\"; \"Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water (\"\"warp\"\").\"; \"pics/volumedeform.webp\"; \"../../studio/?add=volumedeform\"; \"#67A69B\"; 0; 0; 0\n\"Points to Volume\"; \"Makes a volume out of points, kept in a box of cells.\"; \"pics/pointstovolume.webp\"; \"../../studio/?add=pointstovolume\"; \"#67A69B\"; 0; 0; 0\n\"Mesh In\"; \"A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.\"; \"\"; \"../../studio/?add=meshin\"; \"#67A69B\"; 0; 0; 0\n\"Volume Code\"; \"Your own shape, written as a distance: a few lines of WGSL that say how far a place is from its surface.\"; \"pics/volumecode.webp\"; \"../../studio/?add=volumecode\"; \"#67A69B\"; 0; 0; 0\n\"Volume Advect\"; \"Moves a volume along a speed: a little at a time, 1/60 s of it.\"; \"\"; \"../../studio/?add=volumeadvect\"; \"#67A69B\"; 0; 0; 0\n\"Cloud\"; \"Fills a volume with smoke that stands still: thick inside, with a soft edge that a noise in space makes billow.\"; \"pics/cloud.webp\"; \"../../studio/?add=cloud\"; \"#67A69B\"; 0; 0; 0\n\"Volume Displace\"; \"Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and with a picture or a pattern wired into \"\"height\"\" that \"; \"pics/volumedisplace.webp\"; \"../../studio/?add=volumedisplace\"; \"#67A69B\"; 0; 0; 0\n\"Volume Damage\"; \"Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn.\"; \"pics/volumedamage.webp\"; \"../../studio/?add=volumedamage\"; \"#67A69B\"; 0; 0; 0\n\"Volume Lookup\"; \"Asks a volume at another place than where you are.\"; \"pics/volumelookup.webp\"; \"../../studio/?add=volumelookup\"; \"#67A69B\"; 0; 0; 0\n\"Surface Filter\"; \"Blurs, grows or shrinks a mask over the surface of a shape, in space: it follows the shape round its edges and never bleeds through a thin wall.\"; \"\"; \"../../studio/?add=surfacefilter\"; \"#67A69B\"; 0; 0; 0\n\"Surface Flow\"; \"What \"\"from\"\" makes wet runs down over the surface of a shape, in streaks, and dries: rust streaks under edges, rain down a statue, paint that drips.\"; \"\"; \"../../studio/?add=surfaceflow\"; \"#67A69B\"; 0; 0; 0\n\"Volume Slice\"; \"A flat cut through a volume, as a picture: \"\"out\"\" is 1 inside the volume, \"\"distance\"\" is how far every place of the cut is from the surface, in pixels, negative inside.\"; \"pics/volumeslice.webp\"; \"../../studio/?add=volumeslice\"; \"#67A69B\"; 0; 0; 0\n\"Follow\"; \"A number that follows the number coming in, with a delay.\"; \"\"; \"../../studio/?add=follow\"; \"#72B8BF\"; 0; 0; 0\n\"Block Begin\"; \"The start of a block.\"; \"\"; \"../../studio/?add=blockbegin\"; \"#72B8BF\"; 0; 0; 0\n\"Block End\"; \"The end of a block.\"; \"\"; \"../../studio/?add=blockend\"; \"#72B8BF\"; 0; 0; 0\n\"Counter\"; \"Counts events: \"\"add\"\" is added each time something happens in \"\"event\"\" (see Toggle).\"; \"\"; \"../../studio/?add=counter\"; \"#72B8BF\"; 0; 0; 0\n\"Toggle\"; \"Flips between 0 and 1 each time something happens.\"; \"\"; \"../../studio/?add=toggle\"; \"#72B8BF\"; 0; 0; 0\n\"Hold\"; \"Keeps a number until it is time for a new one.\"; \"\"; \"../../studio/?add=hold\"; \"#72B8BF\"; 0; 0; 0\n\"Wave 2D\"; \"A wave that travels over a distance field, worked out (\"\"calculate\"\") or as a surface that moves like water (\"\"simulate\"\").\"; \"\"; \"../../studio/?add=wave\"; \"#72B8BF\"; 0; 0; 0\n\"Trail\"; \"Remembers what came in and lets it fade.\"; \"\"; \"../../studio/?add=trail\"; \"#72B8BF\"; 0; 0; 0\n\"Smoke 2D\"; \"Smoke that wells up at \"\"source\"\", rises while it is warm, curls, and goes around \"\"walls\"\".\"; \"pics/smoke.webp\"; \"../../studio/?add=smoke\"; \"#72B8BF\"; 0; 0; 0\n\"Elastic\"; \"Makes a picture a sheet of rubber.\"; \"\"; \"../../studio/?add=elastic\"; \"#72B8BF\"; 0; 0; 0\n\"Pressure 2D\"; \"Makes a flow behave as a fluid: where it piles up it is pushed aside, so it curls, and it goes around walls.\"; \"\"; \"../../studio/?add=pressure\"; \"#72B8BF\"; 0; 0; 0\n\"Time Filter\"; \"Smooths a picture or a number over time: every place follows what comes in with a delay.\"; \"pics/timefilter.webp\"; \"../../studio/?add=timefilter\"; \"#72B8BF\"; 0; 0; 0\n\"Accumulate\"; \"Adds up the number at \"\"source\"\" over time: 90 at the source is 90 more after every second.\"; \"\"; \"../../studio/?add=accumulate\"; \"#72B8BF\"; 0; 0; 0\n\"Brush\"; \"Draws the way that points go, as strokes of a brush with hairs: thin where it is fast, and drier the further it goes.\"; \"\"; \"../../studio/?add=brush\"; \"#72B8BF\"; 0; 0; 0\n\"Wet Paint\"; \"Paper that remembers paint: what comes into \"\"paint\"\" is wet, creeps until the paper stops it, mixes as pigment (blue and yellow give green), and dries with a dark edge.\"; \"pics/wetpaint.webp\"; \"../../studio/?add=wetpaint\"; \"#72B8BF\"; 0; 0; 0\n\"Growth\"; \"Grows out of what you put in: coral, moss, ice flowers or fine veins.\"; \"\"; \"../../studio/?add=growth\"; \"#72B8BF\"; 0; 0; 0\n\"Distance\"; \"How far every place is from the seed, in pixels, going around what is expensive.\"; \"pics/distance.webp\"; \"../../studio/?add=distance\"; \"#BD91D2\"; 0; 0; 0\n\"Transform\"; \"Moves, turns and scales the input around the middle of the canvas.\"; \"\"; \"../../studio/?add=transform\"; \"#BD91D2\"; 0; 0; 0\n\"Blur\"; \"Softens the input.\"; \"pics/blur.webp\"; \"../../studio/?add=blur\"; \"#BD91D2\"; 0; 0; 0\n\"Mono to SDF\"; \"The distance to the edge of a shape, in pixels, negative inside: where a mono is above \"\"threshold\"\" is inside.\"; \"pics/monosdf.webp\"; \"../../studio/?add=monosdf\"; \"#BD91D2\"; 0; 0; 0\n\"Holo\"; \"Makes a picture a hologram.\"; \"pics/holo.webp\"; \"../../studio/?add=holo\"; \"#BD91D2\"; 0; 0; 0\n\"Live Depth\"; \"Sees depth in a flat picture: an Image, a Film In, a Camera In or anything else.\"; \"\"; \"../../studio/?add=livedepth\"; \"#BD91D2\"; 0; 0; 0\n\"Polar\"; \"\"\"unwrap\"\" lays a ring of the input out as a rectangle (the angle runs along the width, the distance from the middle up the height, so the bottom of the picture is the midd\"; \"pics/polar.webp\"; \"../../studio/?add=polar\"; \"#BD91D2\"; 0; 0; 0\n\"Wet Glass\"; \"Rain on a window in front of the picture: drops land and stay, and where enough water comes together a drop starts to run, each at a speed of its own.\"; \"pics/wetglass.webp\"; \"../../studio/?add=wetglass\"; \"#BD91D2\"; 0; 0; 0\n\"Contour Lines\"; \"Draws the lines of a map: where the field has a round value (every 0.1, say), a line with a width in pixels.\"; \"pics/contourlines.webp\"; \"../../studio/?add=contourlines\"; \"#BD91D2\"; 0; 0; 0\n\"Cell Transform\"; \"Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over like a card with a thickness and a back.\"; \"pics/celltransform.webp\"; \"../../studio/?add=celltransform\"; \"#BD91D2\"; 0; 0; 0\n\"Depth to Normal\"; \"Works out where a surface faces from how far away it is, so a Shade can light it.\"; \"\"; \"../../studio/?add=depthtonormal\"; \"#BD91D2\"; 0; 0; 0\n\"Depth of Field\"; \"Blurs what is out of focus, as a camera lens does: \"\"focus\"\" says which distance is sharp.\"; \"pics/depthoffield.webp\"; \"../../studio/?add=depthoffield\"; \"#BD91D2\"; 0; 0; 0\n\"Corner Pin\"; \"Puts a picture in perspective, with its corners on four points: a poster on a wall, a screen in a film.\"; \"pics/cornerpin.webp\"; \"../../studio/?add=cornerpin\"; \"#BD91D2\"; 0; 0; 0\n\"Vector Blur\"; \"Smears a picture along a \"\"flow\"\": every place is drawn out over the way it moves while the shutter is open.\"; \"\"; \"../../studio/?add=vectorblur\"; \"#BD91D2\"; 0; 0; 0\n\"Warp\"; \"Shows the input pushed aside: at every place it looks up the input a bit further on, in the direction \"\"by\"\" gives.\"; \"\"; \"../../studio/?add=warp\"; \"#BD91D2\"; 0; 0; 0\n\"Slope\"; \"The direction in which a field rises (x, y), per 100 pixels.\"; \"pics/slope.webp\"; \"../../studio/?add=slope\"; \"#BD91D2\"; 0; 0; 0\n\"Edge Detect\"; \"Finds edges: 0 where the input is flat, bright where it changes quickly.\"; \"pics/edge.webp\"; \"../../studio/?add=edge\"; \"#BD91D2\"; 0; 0; 0\n\"Sharpen\"; \"Makes edges crisper: adds what the input has more than its surroundings.\"; \"\"; \"../../studio/?add=sharpen\"; \"#BD91D2\"; 0; 0; 0\n\"Dilate Erode\"; \"Makes the bright parts wider (\"\"dilate\"\") or narrower (\"\"erode\"\").\"; \"pics/dilate.webp\"; \"../../studio/?add=dilate\"; \"#BD91D2\"; 0; 0; 0\n\"Mirror\"; \"Mirrors the input across a line, or repeats it side by side (\"\"tile\"\").\"; \"pics/mirror.webp\"; \"../../studio/?add=mirror\"; \"#BD91D2\"; 0; 0; 0\n\"Crop\"; \"Keeps a rectangle of the input and clears the rest.\"; \"pics/crop.webp\"; \"../../studio/?add=crop\"; \"#BD91D2\"; 0; 0; 0\n\"ASCII\"; \"Draws a picture as letters, one for every cell: a dense one where it is bright, an empty one where it is dark.\"; \"pics/ascii.webp\"; \"../../studio/?add=ascii\"; \"#BD91D2\"; 0; 0; 0\n\"Halftone\"; \"Prints a picture with dots, as a newspaper does: the darker a place, the larger the dot.\"; \"pics/halftone.webp\"; \"../../studio/?add=halftone\"; \"#BD91D2\"; 0; 0; 0\n\"Time Field\"; \"Every place shows the picture from its own moment: the field says how far back, from now (0) to \"\"depth\"\" seconds ago (1).\"; \"\"; \"../../studio/?add=timefield\"; \"#BD91D2\"; 0; 0; 0\n\"Surface Smooth\"; \"Melts the balls of a Render Points into one skin: it smooths a depth, and only joins what lies close together in depth, so a drop in front of the rest stays a drop.\"; \"\"; \"../../studio/?add=surfacesmooth\"; \"#BD91D2\"; 0; 0; 0\n\"Height to Normal\"; \"Turns a height into a normal: which way every place of a relief faces.\"; \"\"; \"../../studio/?add=heighttonormal\"; \"#BD91D2\"; 0; 0; 0\n\"Optical Flow\"; \"Says for every place of a film or a camera which way the picture moves there and how fast, in pixels a second.\"; \"\"; \"../../studio/?add=opticalflow\"; \"#BD91D2\"; 0; 0; 0\n\"Blend\"; \"Lays b on top of a.\"; \"pics/blend.webp\"; \"../../studio/?add=blend\"; \"#D3A5C0\"; 0; 0; 0\n\"Mix\"; \"Blends from a to b.\"; \"pics/mix.webp\"; \"../../studio/?add=mix\"; \"#D3A5C0\"; 0; 0; 0\n\"SDF Blend\"; \"Joins two distance fields (a Shape's \"\"distance\"\", or Mono to SDF): \"\"union\"\" is both shapes, \"\"intersect\"\" only where they overlap, \"\"subtract\"\" is a without b.\"; \"\"; \"../../studio/?add=sdfblend\"; \"#D3A5C0\"; 0; 0; 0\n\"Depth Composite\"; \"Puts two pictures with a depth together: at every place the nearest one covers the other.\"; \"\"; \"../../studio/?add=depthcomposite\"; \"#D3A5C0\"; 0; 0; 0\n\"Math\"; \"Combines two fields.\"; \"pics/math.webp\"; \"../../studio/?add=math\"; \"#B8A7B9\"; 0; 0; 0\n\"Remap\"; \"Moves a range of values to another: \"\"from low\"\" becomes \"\"to low\"\" and \"\"from high\"\" becomes \"\"to high\"\", with everything between in proportion.\"; \"\"; \"../../studio/?add=remap\"; \"#B8A7B9\"; 0; 0; 0\n\"Invert\"; \"One minus the input: what was 1 becomes 0.\"; \"pics/invert.webp\"; \"../../studio/?add=invert\"; \"#B8A7B9\"; 0; 0; 0\n\"Tone Map\"; \"Brings light that is brighter than white back into the picture, the way film does: bright parts roll off softly and keep their colour, where they would clip to flat white\"; \"pics/tonemap.webp\"; \"../../studio/?add=tonemap\"; \"#B8A7B9\"; 0; 0; 0\n\"Function\"; \"A simple function of every value.\"; \"\"; \"../../studio/?add=function\"; \"#B8A7B9\"; 0; 0; 0\n\"Levels\"; \"Stretches the values between low and high to 0…1, then bends them with gamma.\"; \"\"; \"../../studio/?add=levels\"; \"#B8A7B9\"; 0; 0; 0\n\"Contrast\"; \"Pushes values away from \"\"pivot\"\" (above 1) or towards it (below 1): the light gets lighter and the dark darker.\"; \"pics/contrast.webp\"; \"../../studio/?add=contrast\"; \"#B8A7B9\"; 0; 0; 0\n\"Compare\"; \"Gives 1 where a value is above (or below) \"\"value\"\" and 0 elsewhere: a threshold.\"; \"pics/compare.webp\"; \"../../studio/?add=compare\"; \"#B8A7B9\"; 0; 0; 0\n\"Quantize\"; \"Rounds values to a number of steps between 0 and 1: 2 levels is black and white, 4 gives four greys.\"; \"pics/quantize.webp\"; \"../../studio/?add=quantize\"; \"#B8A7B9\"; 0; 0; 0\n\"As Light\"; \"Draws the input as light: every channel saturates softly by itself and adds to a dark page.\"; \"pics/light.webp\"; \"../../studio/?add=light\"; \"#B8A7B9\"; 0; 0; 0\n\"Clamp\"; \"Keeps values between low and high: anything below becomes low, anything above becomes high.\"; \"\"; \"../../studio/?add=clamp\"; \"#B8A7B9\"; 0; 0; 0\n\"HSV Adjust\"; \"Changes a colour as hue, saturation and value: \"\"hue\"\" turns the colours round the wheel (in degrees), \"\"saturation\"\" 0 is grey and 2 twice as vivid, \"\"value\"\" is the brightnes\"; \"\"; \"../../studio/?add=hsv\"; \"#B8A7B9\"; 0; 0; 0\n\"Falloff\"; \"Says where something counts: 1 inside a shape, fading to 0 over \"\"reach\"\".\"; \"pics/falloff.webp\"; \"../../studio/?add=falloff\"; \"#B8A7B9\"; 0; 0; 0\n\"SDF Adjust\"; \"Changes a distance field: \"\"offset\"\" grows (above 0) or shrinks (below 0) the shape, \"\"shell\"\" keeps only an outline of \"\"thickness\"\", \"\"invert\"\" swaps inside and outside.\"; \"\"; \"../../studio/?add=sdfadjust\"; \"#B8A7B9\"; 0; 0; 0\n\"Dither\"; \"Gives a picture only a few values per channel and hides the steps with a pattern: from 2 levels (black and white, or the two colours of \"\"duotone\"\") to 32.\"; \"pics/dither.webp\"; \"../../studio/?add=dither\"; \"#B8A7B9\"; 0; 0; 0\n\"Light\"; \"A lamp.\"; \"\"; \"../../studio/?add=lightsrc\"; \"#E1BD91\"; 0; 0; 0\n\"Shade\"; \"Lights what has depth.\"; \"pics/shade.webp\"; \"../../studio/?add=shade\"; \"#E1BD91\"; 0; 0; 0\n\"Surface\"; \"Gives a surface a look of its own, for a Shade that lights several surfaces together.\"; \"\"; \"../../studio/?add=surface\"; \"#E1BD91\"; 0; 0; 0\n\"Glow\"; \"The glow around bright parts, as a lamp or a screen has it: everything brighter than \"\"threshold\"\" shines out over \"\"radius\"\".\"; \"pics/glow.webp\"; \"../../studio/?add=glow\"; \"#E1BD91\"; 0; 0; 0\n\"Studio Light\"; \"A light studio as a panorama, made without a picture: a soft box, two strips, a ring of light or a sky with a low sun.\"; \"pics/studiolight.webp\"; \"../../studio/?add=studiolight\"; \"#E1BD91\"; 0; 0; 0\n\"Map\"; \"Lays a texture on a surface, so it stays in place when the camera moves.\"; \"\"; \"../../studio/?add=map\"; \"#E1BD91\"; 0; 0; 0\n\"Light Cast\"; \"Lights a flat picture as if it had relief: \"\"height\"\" says how high every place stands (white is high), and the node works out the slopes, the shadows that high parts cast,\"; \"pics/lightcast.webp\"; \"../../studio/?add=lightcast\"; \"#E1BD91\"; 0; 0; 0\n\"Surface Masks\"; \"Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.\"; \"\"; \"../../studio/?add=surfacemasks\"; \"#E1BD91\"; 0; 0; 0\n\"Fog\"; \"Air you can see, between the camera and what stands in the picture.\"; \"pics/fog.webp\"; \"../../studio/?add=fog\"; \"#E1BD91\"; 0; 0; 0\n\"Panorama\"; \"Shows a panorama through a Camera: the surroundings as a backdrop.\"; \"\"; \"../../studio/?add=panorama\"; \"#E1BD91\"; 0; 0; 0\n\"Light Spread\"; \"What glows is the light: everything on \"\"emission\"\" shines over the picture, fades with distance and is held back by what stands on \"\"occluder\"\", which casts a shadow.\"; \"\"; \"../../studio/?add=lightspread\"; \"#E1BD91\"; 0; 0; 0\n\"SVG In\"; \"An SVG file as curves, with its own fills and lines: a logo, an icon, a drawing.\"; \"\"; \"../../studio/?add=svgin\"; \"#C59476\"; 0; 0; 0\n\"Curve Transform\"; \"Moves, turns and scales curves.\"; \"\"; \"../../studio/?add=curvetransform\"; \"#C59476\"; 0; 0; 0\n\"Curve Hit\"; \"Curves that feel the pointer: the bars of a chart, the icons of a menu, a line on a map.\"; \"\"; \"../../studio/?add=curvehit\"; \"#C59476\"; 0; 0; 0\n\"Rasterize\"; \"Draws curves as a picture, at the full sharpness of the canvas or of the render: from here on every other node works on them.\"; \"pics/rasterize.webp\"; \"../../studio/?add=rasterize\"; \"#C59476\"; 0; 0; 0\n\"Curve Style\"; \"How curves are painted: a fill, a line along them, or both.\"; \"pics/curvestyle.webp\"; \"../../studio/?add=curvestyle\"; \"#C59476\"; 0; 0; 0\n\"Curve Duplicate\"; \"Copies curves in a grid, a ring, a line, or along another curve.\"; \"pics/curveduplicate.webp\"; \"../../studio/?add=curveduplicate\"; \"#C59476\"; 0; 0; 0\n\"Lottie In\"; \"A Lottie animation as curves: what After Effects, Figma and LottieFiles write, as .json or .lottie.\"; \"\"; \"../../studio/?add=lottiein\"; \"#C59476\"; 0; 0; 0\n\"Curve Trim\"; \"Keeps a part of every path, measured along its length: wire an Oscillator into \"\"end\"\" and a line draws itself.\"; \"\"; \"../../studio/?add=curvetrim\"; \"#C59476\"; 0; 0; 0\n\"Curve Resample\"; \"Draws every path again through a number of points at equal distances.\"; \"pics/curveresample.webp\"; \"../../studio/?add=curveresample\"; \"#C59476\"; 0; 0; 0\n\"Curve Morph\"; \"Turns the curves of a into those of b, with their colours and lines.\"; \"pics/curvemorph.webp\"; \"../../studio/?add=curvemorph\"; \"#C59476\"; 0; 0; 0\n\"Curve Deform\"; \"Pushes the lines out of shape: \"\"noise\"\" wobbles them, \"\"wave\"\" runs a wave through them, \"\"twist\"\" turns them more the further they are from the middle of the canvas, \"\"bulge\"\" \"; \"pics/curvedeform.webp\"; \"../../studio/?add=curvedeform\"; \"#C59476\"; 0; 0; 0\n\"Points to Curves\"; \"Draws lines between points, as curves: a line through them in row order, a line for every path of a Curves to Points, pairs, or a web in which every point is joined to it\"; \"pics/pointstocurves.webp\"; \"../../studio/?add=pointstocurves\"; \"#C59476\"; 0; 0; 0\n\"Curves to Points\"; \"Puts points on curves at equal distances, in order: the first point is at the start of the first path, the last one at the end of the last.\"; \"pics/curvestopoints.webp\"; \"../../studio/?add=curvestopoints\"; \"#C59476\"; 0; 0; 0\n\"Pointer\"; \"The mouse or a finger as numbers.\"; \"\"; \"../../studio/?add=pointer\"; \"#8DAEE1\"; 0; 0; 0\n\"Audio In\"; \"A sound file as input.\"; \"\"; \"../../studio/?add=audioin\"; \"#8DAEE1\"; 0; 0; 0\n\"Button\"; \"An area that feels the pointer, as a button.\"; \"\"; \"../../studio/?add=button\"; \"#8DAEE1\"; 0; 0; 0\n\"Menu\"; \"A menu: a list of choices, some with choices folded in under them.\"; \"pics/menu.webp\"; \"../../studio/?add=menu\"; \"#8DAEE1\"; 0; 0; 0\n\"Hand Tracker\"; \"Finds hands in a picture and gives their joints as points.\"; \"\"; \"../../studio/?add=handtracker\"; \"#8DAEE1\"; 0; 0; 0\n\"Spectrum\"; \"The sound as a field: from left to right the frequencies (low to high, as the ear hears them), from top to bottom the last seconds, now at the top.\"; \"\"; \"../../studio/?add=spectrum\"; \"#8DAEE1\"; 0; 0; 0\n\"Key\"; \"One key of the keyboard.\"; \"\"; \"../../studio/?add=key\"; \"#8DAEE1\"; 0; 0; 0\n\"Face Tracker\"; \"Finds faces in a picture and gives their places as points.\"; \"\"; \"../../studio/?add=facetracker\"; \"#8DAEE1\"; 0; 0; 0\n\"Point Tracker\"; \"Puts points on details of a picture and keeps them there.\"; \"\"; \"../../studio/?add=pointtracker\"; \"#8DAEE1\"; 0; 0; 0\n\"Blob Tracker\"; \"Finds things in a picture and gives every one a point in its middle, with its own number and the size of its box: what is bright, dark, of a colour, or what moves.\"; \"\"; \"../../studio/?add=blobtracker\"; \"#8DAEE1\"; 0; 0; 0\n\"Beat\"; \"The beat of the music.\"; \"\"; \"../../studio/?add=beat\"; \"#8DAEE1\"; 0; 0; 0\n\"Scroll\"; \"\"\"page\"\" is how far a page that scrolls has been scrolled, 0 to 1.\"; \"\"; \"../../studio/?add=scroll\"; \"#8DAEE1\"; 0; 0; 0\n\"Point Buttons\"; \"Makes a button of every point: one node for three buttons or thirty.\"; \"\"; \"../../studio/?add=pointbuttons\"; \"#8DAEE1\"; 0; 0; 0\n\"MIDI In\"; \"One knob, fader, button or key of a MIDI device, from 0 to 1.\"; \"\"; \"../../studio/?add=midiin\"; \"#8DAEE1\"; 0; 0; 0\n\"MIDI Device\"; \"A whole MIDI controller in one node.\"; \"\"; \"../../studio/?add=mididevice\"; \"#8DAEE1\"; 0; 0; 0\n\"Band\"; \"How loud the sound is between two frequencies, from 0 to 1: a kick or a bass between 40 and 150 Hz, a voice between 300 and 3000, hi-hats above 6000.\"; \"\"; \"../../studio/?add=band\"; \"#8DAEE1\"; 0; 0; 0\n\"Onset\"; \"A tick when something starts: a drum hit, a note, a sudden rise.\"; \"\"; \"../../studio/?add=onset\"; \"#8DAEE1\"; 0; 0; 0\n\"Sections\"; \"The parts of a piece of music: intro, verse, chorus, a drop.\"; \"\"; \"../../studio/?add=sections\"; \"#8DAEE1\"; 0; 0; 0\n\"Notes\"; \"Which notes sound in the music, whatever their octave: \"\"c\"\", \"\"cs\"\" (C sharp) and so on to \"\"b\"\" are 0 to 1, the strongest of the moment is 1.\"; \"\"; \"../../studio/?add=notes\"; \"#8DAEE1\"; 0; 0; 0\n\"Page Role\"; \"The elements of a web page that have a role, as a mask: 1 inside, 0 outside.\"; \"\"; \"../../studio/?add=pagerole\"; \"#9F9FCC\"; 0; 0; 0\n\"Event Out\"; \"Tells the page when something happens: every time \"\"source\"\" fires (see Toggle), the document gets the event \"\"bbops-live:event\"\" with { name, count, value } in its detail, f\"; \"\"; \"../../studio/?add=eventout\"; \"#9F9FCC\"; 0; 0; 0\n\"Page In\"; \"A number that the page gives, the counterpart of Event Out: an HTML menu, the back button of the browser or the buttons of a kiosk.\"; \"\"; \"../../studio/?add=pagein\"; \"#9F9FCC\"; 0; 0; 0\n\"Output\"; \"What reaches the canvas: the picture as it comes in, colour with its coverage.\"; \"\"; \"../../studio/?add=output\"; \"#939AA7\"; 0; 0; 0\n\"Kernel\"; \"Your own lines of WGSL, like a wrangle.\"; \"\"; \"../../studio/?add=kernel\"; \"#939AA7\"; 0; 0; 0\n\"Layout\"; \"Divides the canvas into masks with a name: rows, columns or a grid, all dragged on the canvas itself.\"; \"pics/layout.webp\"; \"../../studio/?add=layout\"; \"#939AA7\"; 0; 0; 0\n\"Comp\"; \"Shows another comp of this project, as it is there: change that comp and every node that shows it changes along.\"; \"\"; \"../../studio/?add=comp\"; \"#939AA7\"; 0; 0; 0\n\"Blend Space\"; \"States as points on a plane, and where \"\"pos\"\" is, a weight for each: together always 1.\"; \"\"; \"../../studio/?add=blendspace\"; \"#939AA7\"; 0; 0; 0\n\"Convert\"; \"Turns one type into another.\"; \"pics/convert.webp\"; \"../../studio/?add=convert\"; \"#939AA7\"; 0; 0; 0\n\"Switch\"; \"Passes one of its inputs on: 0 is a, 1 is b, 2 is c, 3 is d.\"; \"\"; \"../../studio/?add=switch\"; \"#939AA7\"; 0; 0; 0\n\"Scenes\"; \"Shows one scene out of up to 8 and goes to another with a cut, a fade or a wipe: \"\"pick\"\" is the number of the scene.\"; \"\"; \"../../studio/?add=scenes\"; \"#939AA7\"; 0; 0; 0\n\"Cache\"; \"Keeps the result of everything before it in a grid, so the nodes after it do not work it out again and again.\"; \"\"; \"../../studio/?add=cache\"; \"#939AA7\"; 0; 0; 0\n\"Subnet\"; \"A graph inside a node.\"; \"\"; \"../../studio/?add=subnet\"; \"#939AA7\"; 0; 0; 0\n\"Style Mode\"; \"Takes everything that follows the style of the project to one of its modes, such as day or night: 0 is the style as it is, 1 is that mode, and in between it is on its way\"; \"\"; \"../../studio/?add=stylemode\"; \"#939AA7\"; 0; 0; 0\n\"Channel Split\"; \"The four channels of a picture as four numbers.\"; \"pics/split.webp\"; \"../../studio/?add=split\"; \"#939AA7\"; 0; 0; 0\n\"Channel Join\"; \"Four numbers as the four channels of a picture.\"; \"\"; \"../../studio/?add=join\"; \"#939AA7\"; 0; 0; 0\n\"Premultiply\"; \"A picture on a wire holds colour times coverage.\"; \"\"; \"../../studio/?add=premultiply\"; \"#939AA7\"; 0; 0; 0\n\"Null\"; \"Passes its input on unchanged.\"; \"\"; \"../../studio/?add=null\"; \"#939AA7\"; 0; 0; 0\n\"Director\"; \"Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as \"\"home > smoke on a if b = 0\"\": from \"; \"\"; \"../../studio/?add=director\"; \"#939AA7\"; 0; 0; 0\n\"Shatter\"; \"break through a palette of glass\"; \"../../studio/demos/shatter.webp\"; \"../../studio/?open=example/shatter\"; \"#3B5BFF\"; 16; 199; 115\n\"Goop\"; \"balls that melt into each other\"; \"../../studio/demos/goop.webp\"; \"../../studio/?open=example/goop\"; \"#08090B\"; 100; 38; 35\n\"Caustics\"; \"the light that one glass ring bends together, on orange\"; \"../../studio/demos/caustics.webp\"; \"../../studio/?open=example/caustics\"; \"#5CC8FF\"; 175; 111; 220\n\"Rubber rings\"; \"rings of words that you pull open\"; \"../../studio/demos/rings.webp\"; \"../../studio/?open=example/rings\"; \"#DDFF75\"; 189; 64; 120\n\"Gold ring\"; \"a gold ring in a photo studio\"; \"../../studio/demos/gold.webp\"; \"../../studio/?open=example/gold\"; \"#BD91D2\"; 177; 111; 89\n\"Living paint\"; \"the canvas that is never finished, a word is painted, dries, pales and grows branches\"; \"../../studio/demos/livingpaint.webp\"; \"../../studio/?open=example/livingpaint\"; \"#BD91D2\"; 225; 50; 8\n\"Tile wall\"; \"a wall that turns over into another picture\"; \"../../studio/demos/tilewall.webp\"; \"../../studio/?open=example/tilewall\"; \"#FF5C33\"; 136; 116; 14\n\"Rock\"; \"a ball becomes a rock, in three steps\"; \"../../studio/demos/rock.webp\"; \"../../studio/?open=example/rock\"; \"#3B5BFF\"; 105; 178; 175\n\"Splash\"; \"clear water that splashes into a blue dish, with the light it bends\"; \"../../studio/demos/waterfloor.webp\"; \"../../studio/?open=example/waterfloor\"; \"#5CC8FF\"; 42; 40; 89\n\"Pop\"; \"orange letters of liquid that fall into a glass, on lavender\"; \"../../studio/demos/waterletters.webp\"; \"../../studio/?open=example/waterletters\"; \"#5CC8FF\"; 228; 42; 39\n\"Ball pit\"; \"they bump into each other\"; \"../../studio/demos/ballpit.webp\"; \"../../studio/?open=example/ballpit\"; \"#BD91D2\"; 130; 43; 30\n\"Lava lamp\"; \"a word in goop\"; \"../../studio/demos/lavalamp.webp\"; \"../../studio/?open=example/lavalamp\"; \"#08090B\"; 100; 99; 38\n\"Fire\"; \"a fire, and the smoke it leaves\"; \"../../studio/demos/flame.webp\"; \"../../studio/?open=example/flame\"; \"#BD91D2\"; 91; 92; 93\n\"Kinetic type\"; \"letters that let go and come back\"; \"../../studio/demos/kinetic.webp\"; \"../../studio/?open=example/kinetic\"; \"#DDFF75\"; 36; 33; 30\n\"Menu bar\"; \"a bar that goes to three scenes\"; \"../../studio/demos/menubar.webp\"; \"../../studio/?open=example/menubar\"; \"#FF5C33\"; 200; 226; 13\n\"Smoke\"; \"light smoke that rises around two lime shapes, on deep green\"; \"../../studio/demos/smoke.webp\"; \"../../studio/?open=example/smoke\"; \"#5CC8FF\"; 119; 220; 155\n\"Soundscape\"; \"The music as a landscape of lines\"; \"../../studio/demos/soundscape.webp\"; \"../../studio/?open=example/soundscape\"; \"#ECE2EB\"; 202; 129; 44\n\"Hair\"; \"Hair that swings, and the mouse combs it\"; \"../../studio/demos/hair.webp\"; \"../../studio/?open=example/hair\"; \"#BD91D2\"; 220; 28; 6\n\"Time sculpture\"; \"A moving dot as a sculpture of its way through time\"; \"../../studio/demos/timesculpture.webp\"; \"../../studio/?open=example/timesculpture\"; \"#BD91D2\"; 98; 6; 89\n\"Meltdown\"; \"a word runs out into a puddle\"; \"../../studio/demos/meltdown.webp\"; \"../../studio/?open=example/meltdown\"; \"#08090B\"; 90; 88; 87\n\"Louder\"; \"rows of type that swell with the music\"; \"../../studio/demos/louder.webp\"; \"../../studio/?open=example/louder\"; \"#DDFF75\"; 45; 198; 220\n\"Charts\"; \"a poster with one big number, and the week in bars beside it\"; \"../../studio/demos/charts.webp\"; \"../../studio/?open=example/charts\"; \"#FF5C33\"; 8; 154; 158\n\"Countdown\"; \"digits that stretch on every tick\"; \"../../studio/demos/countdown.webp\"; \"../../studio/?open=example/countdown\"; \"#DDFF75\"; 8; 34; 33\n\"Flow lines\"; \"Threads that flow through a noise\"; \"../../studio/demos/flowlines.webp\"; \"../../studio/?open=example/flowlines\"; \"#ECE2EB\"; 57; 35; 37\n\"Engraved\"; \"A photo engraved in lines\"; \"../../studio/demos/engraved.webp\"; \"../../studio/?open=example/engraved\"; \"#ECE2EB\"; 224; 11; 160\n\"Coral\"; \"it grows out of a letter\"; \"../../studio/demos/coral.webp\"; \"../../studio/?open=example/coral\"; \"#08090B\"; 90; 2; 27\n\"Hologram\"; \"A word in the air as a hologram\"; \"../../studio/demos/hologram.webp\"; \"../../studio/?open=example/hologram\"; \"#BD91D2\"; 131; 176; 197\n\"Posters\"; \"a photo and a title of its own on every poster, and new ones keep coming in\"; \"../../studio/demos/posters.webp\"; \"../../studio/?open=example/posters\"; \"#BD91D2\"; 221; 222; 197\n\"Balloons\"; \"pull at them\"; \"../../studio/demos/balloons.webp\"; \"../../studio/?open=example/balloons\"; \"#BD91D2\"; 6; 2; 219\n\"Maze\"; \"Balls in a round maze that turns\"; \"../../studio/demos/maze.webp\"; \"../../studio/?open=example/maze\"; \"#08090B\"; 3; 154; 219",
+     "lay": "down",
+     "find": "{search}"
+    }
+   },
+   "tx": {
+    "type": "text",
+    "x": 40,
+    "y": 300,
+    "params": {
+     "text": "{label}\n{sentence}",
+     "size": 1.4,
+     "weight": 600,
+     "colour": [
+      0.03,
+      0.035,
+      0.045
+     ],
+     "card": "on",
+     "picture": "pic",
+     "link": "href",
+     "band": "band",
+     "fill": [
+      1,
+      1,
+      1
+     ],
+     "cardwidth": 9
+    }
+   },
+   "sc": {
+    "type": "pattern",
+    "x": 300,
+    "y": 40,
+    "params": {
+     "count": 264,
+     "size": 9,
+     "colour": [
+      0.03,
+      0.035,
+      0.045
+     ]
+    }
+   },
+   "pb": {
+    "type": "pointsbegin",
+    "block": "pe",
+    "x": 540,
+    "y": 40,
+    "params": {
+     "count": 264,
+     "life": 0,
+     "stagger": 0,
+     "speed": 0
+    }
+   },
+   "fl": {
+    "type": "pointforce",
+    "x": 780,
+    "y": 40,
+    "params": {
+     "x": 0,
+     "y": 0,
+     "noise": "curl",
+     "push": 60
+    }
+   },
+   "mi": {
+    "type": "pointforce",
+    "x": 780,
+    "y": 200,
+    "params": {
+     "x": 0,
+     "y": 0,
+     "pull": 30
+    }
+   },
+   "po": {
+    "type": "pointer",
+    "x": 540,
+    "y": 360,
+    "params": {
+     "radius": 14
+    }
+   },
+   "pu": {
+    "type": "pointforce",
+    "x": 1020,
+    "y": 200,
+    "params": {
+     "x": 0,
+     "y": 0,
+     "strength": 3,
+     "most": 3000
+    }
+   },
+   "me": {
+    "type": "menu",
+    "x": 300,
+    "y": 600,
+    "params": {
+     "items": "Swarm\nOrder\nRings\nFamilies\nRegister",
+     "x": 50,
+     "y": 95,
+     "size": 2.2,
+     "colour": [
+      0.03,
+      0.035,
+      0.045
+     ]
+    }
+   },
+   "gr": {
+    "type": "pattern",
+    "x": 300,
+    "y": 760,
+    "params": {
+     "pattern": "grid",
+     "columns": 24,
+     "rows": 11,
+     "width": 360,
+     "height": 200
+    }
+   },
+   "ri": {
+    "type": "pattern",
+    "x": 300,
+    "y": 900,
+    "params": {
+     "pattern": "rings",
+     "rings": 6,
+     "each": 44,
+     "width": 360,
+     "height": 220
+    }
+   },
+   "is": {
+    "type": "table",
+    "x": 300,
+    "y": 1180,
+    "params": {
+     "rows": "label; ix; iy\n\"Camera Motion\"; 0; 0\n\"Text\"; 520.23; -63\n\"Colour\"; 503.32; -71.69\n\"Shape\"; 514.26; -46.46\n\"Ramp\"; 524.76; -78.59\n\"Oscillator\"; 490.87; -59.12\n\"Noise\"; 533.58; -49.78\n\"Time\"; 505.86; -88.85\n\"Line Pattern\"; 499.55; -37.48\n\"Camera In\"; 541.56; -73.5\n\"Image\"; 482.89; -75.35\n\"Tile Pattern\"; 527.23; -32.18\n\"Box\"; 523.46; -96.97\n\"Cell Stagger\"; 480.69; -44.39\n\"Cracks\"; 550.49; -54.71\n\"Envelope\"; 489.81; -95.71\n\"Film In\"; 507.49; -22\n\"Value\"; 545.42; -90.48\n\"Wander\"; 468.92; -64.82\n\"Position\"; 544.82; -31.14\n\"Checkerboard\"; 510.67; -109.32\n\"Cellular Noise\"; 482.34; -26.5\n\"Keys\"; 561.06; -69.49\n\"Modulate\"; 471.92; -91.45\n\"Standing Wave\"; 523.97; -13.34\n\"Conductor\"; 538.65; -108.09\n\"Camera\"; 99.26; -91.83\n\"Point Pattern\"; 82.35; -100.52\n\"Render Points\"; 93.28; -75.29\n\"Points Begin\"; 103.78; -107.42\n\"Points End\"; 69.9; -87.95\n\"Point Force\"; 112.61; -78.62\n\"Render Type\"; 84.88; -117.68\n\"Stagger\"; 78.58; -66.31\n\"Point Style\"; 120.59; -102.33\n\"Point Target\"; 61.92; -104.18\n\"Render Lines\"; 106.25; -61.02\n\"Point Noise\"; 102.49; -125.81\n\"Scatter\"; 59.71; -73.22\n\"Fluid 3D\"; 129.51; -83.55\n\"Point Collide\"; 68.84; -124.54\n\"Fluid Surface\"; 86.52; -50.84\n\"Point Relax\"; 124.45; -119.32\n\"Point Effector\"; 47.95; -93.65\n\"Point Attribute\"; 123.84; -59.97\n\"Splat In\"; 89.69; -138.15\n\"Cells to Points\"; 61.37; -55.33\n\"Render Cells\"; 140.08; -98.32\n\"Point Release\"; 50.95; -120.28\n\"Point Code\"; 103; -42.17\n\"Point Value\"; 117.68; -136.92\n\"Point Blend\"; 41.32; -75.72\n\"Points to Field\"; 140.9; -69.16\n\"Screen to 3D\"; 70.58; -142.63\n\"Depth to Points\"; 72.86; -39.09\n\"Route\"; 142.32; -118.36\n\"Strands\"; 35.76; -106.62\n\"Point Grab\"; 123.7; -42.26\n\"Circle Packing\"; 101.98; -150.83\n\"Point Trail\"; 43.78; -54.63\n\"Hold Shape\"; 153.3; -86.73\n\"Piece Points\"; 49.35; -137.76\n\"Letter Points\"; 92.13; -28.4\n\"Text on Curve\"; 135.04; -139.45\n\"Point Arrange\"; 26.96; -85.83\n\"Points on Edge\"; 144.39; -51.93\n\"Point Normal\"; 79.88; -157.58\n\"Point Smooth\"; 55.8; -34.59\n\"Point Flow\"; 157.85; -109.92\n\"Point Kill\"; 30.22; -123.46\n\"Camera Blend\"; 116.17; -26.15\n\"Surface Walk\"; 118.55; -157.43\n\"Grid Route\"; 27.13; -61.18\n\"Table\"; 160.98; -70.5\n\"Hold Together\"; 54.87; -154.93\n\"Shape to Sheet\"; 76.31; -19.61\n\"Links\"; 152.67; -135.03\n\"Link Lines\"; 17.06; -101.16\n\"Render Sheet\"; 141.14; -33.89\n\"Point Sort\"; 94.64; -168.58\n\"Point Match\"; 37.41; -36.63\n\"Follow Curve\"; 169.95; -95.81\n\"Point Delay\"; 31; -142.12\n\"Phases\"; 102.82; -12.97\n\"Point Measure\"; 137.39; -157.97\n\"Letter Swap\"; 12.9; -73.69\n\"Shape 3D\"; 69.36; -245.6\n\"Volume Combine\"; 52.46; -254.29\n\"Volume Surface\"; 63.39; -229.07\n\"Extrude\"; 73.89; -261.19\n\"Smoke 3D\"; 40.01; -241.73\n\"Volume Detail\"; 82.72; -232.39\n\"Volume Render\"; 54.99; -271.46\n\"Volume Repeat\"; 48.69; -220.09\n\"Volume Blur\"; 90.69; -256.11\n\"Volume Measure\"; 32.02; -257.95\n\"Volume Distance\"; 76.36; -214.79\n\"Time Volume\"; 72.6; -279.58\n\"Volume Deform\"; 29.82; -226.99\n\"Points to Volume\"; 99.62; -237.32\n\"Mesh In\"; 38.95; -278.31\n\"Volume Code\"; 56.62; -204.61\n\"Volume Advect\"; 94.55; -273.09\n\"Cloud\"; 18.05; -247.42\n\"Volume Displace\"; 93.95; -213.75\n\"Volume Damage\"; 59.8; -291.92\n\"Volume Lookup\"; 31.48; -209.11\n\"Surface Filter\"; 110.19; -252.09\n\"Surface Flow\"; 21.06; -274.05\n\"Volume Slice\"; 73.11; -195.94\n\"Follow\"; 296.34; -236.17\n\"Block Begin\"; 279.43; -244.85\n\"Block End\"; 290.37; -219.63\n\"Counter\"; 300.87; -251.75\n\"Toggle\"; 266.98; -232.29\n\"Hold\"; 309.69; -222.95\n\"Wave 2D\"; 281.97; -262.02\n\"Trail\"; 275.66; -210.65\n\"Smoke 2D\"; 317.67; -246.67\n\"Elastic\"; 259; -248.51\n\"Pressure 2D\"; 303.34; -205.35\n\"Time Filter\"; 299.57; -270.14\n\"Accumulate\"; 256.8; -217.55\n\"Brush\"; 326.59; -227.88\n\"Wet Paint\"; 265.92; -268.87\n\"Growth\"; 283.6; -195.17\n\"Distance\"; 392.17; -65.06\n\"Transform\"; 375.26; -73.75\n\"Blur\"; 386.2; -48.52\n\"Mono to SDF\"; 396.7; -80.65\n\"Holo\"; 362.81; -61.18\n\"Live Depth\"; 405.52; -51.84\n\"Polar\"; 377.8; -90.91\n\"Wet Glass\"; 371.49; -39.54\n\"Contour Lines\"; 413.5; -75.56\n\"Cell Transform\"; 354.83; -77.41\n\"Depth to Normal\"; 399.17; -34.24\n\"Depth of Field\"; 395.4; -99.03\n\"Corner Pin\"; 352.63; -46.45\n\"Vector Blur\"; 422.43; -56.77\n\"Warp\"; 361.75; -97.77\n\"Slope\"; 379.43; -24.06\n\"Edge Detect\"; 417.36; -92.54\n\"Sharpen\"; 340.86; -66.88\n\"Dilate Erode\"; 416.76; -33.2\n\"Mirror\"; 382.61; -111.38\n\"Crop\"; 354.28; -28.56\n\"ASCII\"; 433; -71.55\n\"Halftone\"; 343.87; -93.51\n\"Time Field\"; 395.91; -15.4\n\"Surface Smooth\"; 410.59; -110.15\n\"Height to Normal\"; 334.23; -48.95\n\"Optical Flow\"; 433.81; -42.38\n\"Blend\"; 129.57; -339.04\n\"Mix\"; 112.67; -347.73\n\"SDF Blend\"; 123.6; -322.51\n\"Depth Composite\"; 134.1; -354.63\n\"Math\"; 505.01; -234.83\n\"Remap\"; 488.1; -243.52\n\"Invert\"; 499.03; -218.29\n\"Tone Map\"; 509.53; -250.42\n\"Function\"; 475.65; -230.95\n\"Levels\"; 518.36; -221.61\n\"Contrast\"; 490.63; -260.68\n\"Compare\"; 484.33; -209.31\n\"Quantize\"; 526.34; -245.33\n\"As Light\"; 467.67; -247.18\n\"Clamp\"; 512; -204.01\n\"HSV Adjust\"; 508.24; -268.81\n\"Falloff\"; 465.46; -216.22\n\"SDF Adjust\"; 535.26; -226.55\n\"Dither\"; 474.59; -267.54\n\"Light\"; 52.75; -352.87\n\"Shade\"; 35.84; -361.56\n\"Surface\"; 46.78; -336.33\n\"Glow\"; 57.28; -368.46\n\"Studio Light\"; 23.39; -348.99\n\"Map\"; 66.1; -339.65\n\"Light Cast\"; 38.38; -378.72\n\"Surface Masks\"; 32.07; -327.35\n\"Fog\"; 74.08; -363.37\n\"Panorama\"; 15.41; -365.22\n\"Light Spread\"; 59.74; -322.05\n\"SVG In\"; 604.53; -232.02\n\"Curve Transform\"; 587.62; -240.71\n\"Curve Hit\"; 598.56; -215.49\n\"Rasterize\"; 609.06; -247.61\n\"Curve Style\"; 575.17; -228.14\n\"Curve Duplicate\"; 617.88; -218.81\n\"Lottie In\"; 590.16; -257.88\n\"Curve Trim\"; 583.85; -206.5\n\"Curve Resample\"; 625.86; -242.52\n\"Curve Morph\"; 567.19; -244.37\n\"Curve Deform\"; 611.53; -201.21\n\"Points to Curves\"; 607.76; -266\n\"Curves to Points\"; 564.99; -213.41\n\"Pointer\"; 187.57; -239.93\n\"Audio In\"; 170.66; -248.62\n\"Button\"; 181.6; -223.4\n\"Menu\"; 192.1; -255.52\n\"Hand Tracker\"; 158.21; -236.05\n\"Spectrum\"; 200.92; -226.72\n\"Key\"; 173.2; -265.79\n\"Face Tracker\"; 166.89; -214.42\n\"Point Tracker\"; 208.9; -250.43\n\"Blob Tracker\"; 150.23; -252.28\n\"Beat\"; 194.57; -209.12\n\"Scroll\"; 190.8; -273.91\n\"Point Buttons\"; 148.03; -221.32\n\"MIDI In\"; 217.83; -231.65\n\"MIDI Device\"; 157.15; -272.64\n\"Band\"; 174.83; -198.94\n\"Onset\"; 212.76; -267.42\n\"Sections\"; 136.26; -241.75\n\"Notes\"; 212.16; -208.08\n\"Page Role\"; 189.76; -336.23\n\"Event Out\"; 172.85; -344.92\n\"Page In\"; 183.79; -319.69\n\"Output\"; 401.34; -236.17\n\"Kernel\"; 384.43; -244.85\n\"Layout\"; 395.37; -219.63\n\"Comp\"; 405.87; -251.75\n\"Blend Space\"; 371.98; -232.29\n\"Convert\"; 414.69; -222.95\n\"Switch\"; 386.97; -262.02\n\"Scenes\"; 380.66; -210.65\n\"Cache\"; 422.67; -246.67\n\"Subnet\"; 364; -248.51\n\"Style Mode\"; 408.34; -205.35\n\"Channel Split\"; 404.57; -270.14\n\"Channel Join\"; 361.8; -217.55\n\"Premultiply\"; 431.59; -227.88\n\"Null\"; 370.92; -268.87\n\"Director\"; 388.6; -195.17\n\"Shatter\"; 259.1; -68.01\n\"Goop\"; 242.19; -76.7\n\"Caustics\"; 253.13; -51.47\n\"Rubber rings\"; 263.63; -83.6\n\"Gold ring\"; 229.74; -64.13\n\"Living paint\"; 272.45; -54.79\n\"Tile wall\"; 244.73; -93.86\n\"Rock\"; 238.42; -42.49\n\"Splash\"; 280.43; -78.51\n\"Pop\"; 221.76; -80.36\n\"Ball pit\"; 266.1; -37.19\n\"Lava lamp\"; 262.33; -101.99\n\"Fire\"; 219.56; -49.4\n\"Kinetic type\"; 289.36; -59.73\n\"Menu bar\"; 228.68; -100.72\n\"Smoke\"; 246.36; -27.02\n\"Soundscape\"; 284.29; -95.5\n\"Hair\"; 207.79; -69.83\n\"Time sculpture\"; 283.69; -36.15\n\"Meltdown\"; 249.54; -114.33\n\"Louder\"; 221.21; -31.51\n\"Charts\"; 299.93; -74.5\n\"Countdown\"; 210.79; -96.46\n\"Flow lines\"; 262.84; -18.35\n\"Engraved\"; 277.52; -113.1\n\"Coral\"; 201.16; -51.9\n\"Hologram\"; 300.74; -45.34\n\"Posters\"; 230.42; -118.81\n\"Balloons\"; 232.7; -15.27\n\"Maze\"; 302.16; -94.54",
+     "lay": "across",
+     "across": "ix",
+     "up": "iy",
+     "from": 12.898673074019982,
+     "till": 625.8616277808931,
+     "low": -378.72061474908134,
+     "high": -12.974221271775605,
+     "width": 612.9629547068731,
+     "height": 365.74639347730573,
+     "glide": 0
+    }
+   },
+   "w1": {
+    "type": "math",
+    "x": 540,
+    "y": 760,
+    "params": {
+     "op": "expression",
+     "expr": "max(1.0 - abs(a - 1.0), 0.0)"
+    }
+   },
+   "w2": {
+    "type": "math",
+    "x": 540,
+    "y": 900,
+    "params": {
+     "op": "expression",
+     "expr": "max(1.0 - abs(a - 2.0), 0.0)"
+    }
+   },
+   "w4": {
+    "type": "math",
+    "x": 540,
+    "y": 1180,
+    "params": {
+     "op": "expression",
+     "expr": "max(1.0 - abs(a - 3.0), 0.0)"
+    }
+   },
+   "t1": {
+    "type": "pointtarget",
+    "x": 1020,
+    "y": 760,
+    "params": {
+     "to": "points",
+     "how": "spring",
+     "stiffness": 18,
+     "damping": 8
+    }
+   },
+   "t2": {
+    "type": "pointtarget",
+    "x": 1020,
+    "y": 900,
+    "params": {
+     "to": "points",
+     "how": "spring",
+     "stiffness": 18,
+     "damping": 8
+    }
+   },
+   "t4": {
+    "type": "pointtarget",
+    "x": 1020,
+    "y": 1180,
+    "params": {
+     "to": "points",
+     "how": "spring",
+     "stiffness": 18,
+     "damping": 8
+    }
+   },
+   "ln": {
+    "type": "links",
+    "x": 540,
+    "y": 1320,
+    "ports": [
+     "scale"
+    ],
+    "params": {
+     "join": "columns",
+     "columns": "l1, l2, l3",
+     "length": 170
+    }
+   },
+   "w5": {
+    "type": "math",
+    "x": 540,
+    "y": 1460,
+    "params": {
+     "op": "expression",
+     "expr": "1.0 + 40.0 * (1.0 - max(1.0 - abs(a - 4.0), 0.0))"
+    }
+   },
+   "ht": {
+    "type": "holdtogether",
+    "x": 1260,
+    "y": 1320,
+    "params": {
+     "as": "links",
+     "ties": "ropes",
+     "rounds": "10"
+    }
+   },
+   "ll": {
+    "type": "linklines",
+    "x": 1740,
+    "y": 600,
+    "params": {
+     "shape": "wire",
+     "width": 2,
+     "tint": 1
+    }
+   },
+   "rn": {
+    "type": "renderlines",
+    "x": 1980,
+    "y": 600,
+    "params": {
+     "width": 1,
+     "pattern": "pulse",
+     "dash": 40,
+     "gap": 260,
+     "rest": 0.35,
+     "speed": 120,
+     "vary": 1,
+     "soft": 0.3
+    }
+   },
+   "rl": {
+    "type": "pointrelax",
+    "x": 1260,
+    "y": 40,
+    "params": {
+     "distance": 135,
+     "strength": 0.4,
+     "bounce": 0
+    }
+   },
+   "pe": {
+    "type": "pointsend",
+    "x": 1500,
+    "y": 40
+   },
+   "rt": {
+    "type": "rendertype",
+    "x": 1740,
+    "y": 40,
+    "params": {
+     "scale": 1
+    }
+   },
+   "wh": {
+    "type": "scroll",
+    "x": 1500,
+    "y": 300
+   },
+   "zo": {
+    "type": "math",
+    "x": 1500,
+    "y": 420,
+    "params": {
+     "op": "expression",
+     "expr": "clamp(0.4 * pow(1.35, 0.0 - a), 0.1, 2.0) * (1.0 - 0.4 * max(1.0 - abs(b - 3.0), 0.0)) * clamp(aspect / 1.6, 0.45, 1.0)"
+    }
+   },
+   "vi": {
+    "type": "transform",
+    "x": 1500,
+    "y": 160,
+    "ports": [
+     "scale"
+    ]
+   },
+   "sf": {
+    "type": "text",
+    "x": 40,
+    "y": 600,
+    "params": {
+     "text": "search",
+     "field": "search",
+     "size": 1.6,
+     "weight": 500,
+     "align": "left",
+     "x": 88,
+     "y": 95,
+     "width": 16,
+     "colour": [
+      0.03,
+      0.035,
+      0.045
+     ]
+    }
+   },
+   "pa": {
+    "type": "pointattribute",
+    "x": 1740,
+    "y": 160,
+    "params": {
+     "name": "match",
+     "from": "points",
+     "take": "match"
+    }
+   },
+   "ps": {
+    "type": "pointstyle",
+    "x": 1740,
+    "y": 300,
+    "params": {
+     "by": "name",
+     "name": "match",
+     "low": 1,
+     "high": 0,
+     "beyond": "stop",
+     "size": 0.45,
+     "opacity": 0.25
+    }
+   },
+   "bg": {
+    "type": "colour",
+    "x": 1500,
+    "y": 1600,
+    "params": {
+     "colour": [
+      0.925,
+      0.886,
+      0.922
+     ]
+    }
+   },
+   "wn": {
+    "type": "noise",
+    "x": 1260,
+    "y": 1740,
+    "params": {
+     "scale": 60,
+     "unit": "%",
+     "speed": 0.05,
+     "detail": 0.3,
+     "layers": "2",
+     "warp": "on",
+     "warpby": 0.8
+    }
+   },
+   "wp": {
+    "type": "ramp",
+    "x": 1500,
+    "y": 1740,
+    "params": {
+     "stops": "3",
+     "low": [
+      0.86,
+      0.8,
+      0.98
+     ],
+     "colour1": [
+      0.93,
+      0.98,
+      0.78
+     ],
+     "at1": 0.5,
+     "high": [
+      1,
+      0.86,
+      0.8
+     ]
+    }
+   },
+   "gt": {
+    "type": "text",
+    "x": 1020,
+    "y": 1600,
+    "params": {
+     "text": "waves",
+     "size": 1.6,
+     "weight": 500,
+     "align": "left",
+     "x": 6,
+     "y": 95,
+     "width": 10,
+     "colour": [
+      0.03,
+      0.035,
+      0.045
+     ]
+    }
+   },
+   "gb": {
+    "type": "button",
+    "x": 1260,
+    "y": 1600
+   },
+   "gk": {
+    "type": "colour",
+    "x": 1980,
+    "y": 1460,
+    "params": {
+     "colour": [
+      0.03,
+      0.035,
+      0.045
+     ]
+    }
+   },
+   "gl": {
+    "type": "blend",
+    "x": 2220,
+    "y": 440,
+    "params": {
+     "mode": "over"
+    }
+   },
+   "gs": {
+    "type": "scenes",
+    "x": 1740,
+    "y": 1600,
+    "ports": [
+     "pick"
+    ],
+    "params": {
+     "transition": "fade",
+     "duration": 1.2,
+     "names": "paper, waves"
+    }
+   },
+   "ol": {
+    "type": "blend",
+    "x": 1980,
+    "y": 300,
+    "params": {
+     "mode": "over"
+    }
+   },
+   "sk": {
+    "type": "blend",
+    "x": 2220,
+    "y": 300,
+    "params": {
+     "mode": "over",
+     "amount": 0
+    }
+   },
+   "ov": {
+    "type": "blend",
+    "x": 1980,
+    "y": 160,
+    "params": {
+     "mode": "over"
+    }
+   },
+   "out": {
+    "type": "output",
+    "x": 2460,
+    "y": 160
+   }
+  },
+  "wires": [
+   {
+    "from": [
+     "ta",
+     "points"
+    ],
+    "to": [
+     "tx",
+     "data"
+    ]
+   },
+   {
+    "from": [
+     "sc",
+     "out"
+    ],
+    "to": [
+     "pb",
+     "source"
+    ]
+   },
+   {
+    "from": [
+     "pb",
+     "out"
+    ],
+    "to": [
+     "fl",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "fl",
+     "out"
+    ],
+    "to": [
+     "mi",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "mi",
+     "out"
+    ],
+    "to": [
+     "pu",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "pu",
+     "out"
+    ],
+    "to": [
+     "t1",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "t1",
+     "out"
+    ],
+    "to": [
+     "t2",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "t2",
+     "out"
+    ],
+    "to": [
+     "t4",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "t4",
+     "out"
+    ],
+    "to": [
+     "ht",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "ht",
+     "out"
+    ],
+    "to": [
+     "rl",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "rl",
+     "out"
+    ],
+    "to": [
+     "pe",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "po",
+     "motion"
+    ],
+    "to": [
+     "pu",
+     "force"
+    ]
+   },
+   {
+    "from": [
+     "me",
+     "chosen"
+    ],
+    "to": [
+     "w1",
+     "a"
+    ]
+   },
+   {
+    "from": [
+     "w1",
+     "out"
+    ],
+    "to": [
+     "t1",
+     "mask"
+    ]
+   },
+   {
+    "from": [
+     "gr",
+     "out"
+    ],
+    "to": [
+     "t1",
+     "target"
+    ]
+   },
+   {
+    "from": [
+     "me",
+     "chosen"
+    ],
+    "to": [
+     "w2",
+     "a"
+    ]
+   },
+   {
+    "from": [
+     "w2",
+     "out"
+    ],
+    "to": [
+     "t2",
+     "mask"
+    ]
+   },
+   {
+    "from": [
+     "ri",
+     "out"
+    ],
+    "to": [
+     "t2",
+     "target"
+    ]
+   },
+   {
+    "from": [
+     "me",
+     "chosen"
+    ],
+    "to": [
+     "w4",
+     "a"
+    ]
+   },
+   {
+    "from": [
+     "w4",
+     "out"
+    ],
+    "to": [
+     "t4",
+     "mask"
+    ]
+   },
+   {
+    "from": [
+     "is",
+     "points"
+    ],
+    "to": [
+     "t4",
+     "target"
+    ]
+   },
+   {
+    "from": [
+     "pe",
+     "out"
+    ],
+    "to": [
+     "vi",
+     "source"
+    ]
+   },
+   {
+    "from": [
+     "wh",
+     "wheel"
+    ],
+    "to": [
+     "zo",
+     "a"
+    ]
+   },
+   {
+    "from": [
+     "me",
+     "chosen"
+    ],
+    "to": [
+     "zo",
+     "b"
+    ]
+   },
+   {
+    "from": [
+     "zo",
+     "out"
+    ],
+    "to": [
+     "vi",
+     "p:scale"
+    ]
+   },
+   {
+    "from": [
+     "vi",
+     "out"
+    ],
+    "to": [
+     "pa",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "ta",
+     "points"
+    ],
+    "to": [
+     "pa",
+     "other"
+    ]
+   },
+   {
+    "from": [
+     "pa",
+     "out"
+    ],
+    "to": [
+     "ps",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "ps",
+     "out"
+    ],
+    "to": [
+     "rt",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "tx",
+     "points"
+    ],
+    "to": [
+     "rt",
+     "type"
+    ]
+   },
+   {
+    "from": [
+     "ta",
+     "points"
+    ],
+    "to": [
+     "ln",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "ln",
+     "out"
+    ],
+    "to": [
+     "ht",
+     "links"
+    ]
+   },
+   {
+    "from": [
+     "me",
+     "chosen"
+    ],
+    "to": [
+     "w5",
+     "a"
+    ]
+   },
+   {
+    "from": [
+     "w5",
+     "out"
+    ],
+    "to": [
+     "ln",
+     "p:scale"
+    ]
+   },
+   {
+    "from": [
+     "vi",
+     "out"
+    ],
+    "to": [
+     "ll",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "ln",
+     "out"
+    ],
+    "to": [
+     "ll",
+     "links"
+    ]
+   },
+   {
+    "from": [
+     "ll",
+     "out"
+    ],
+    "to": [
+     "rn",
+     "points"
+    ]
+   },
+   {
+    "from": [
+     "bg",
+     "out"
+    ],
+    "to": [
+     "gs",
+     "scene0"
+    ]
+   },
+   {
+    "from": [
+     "wn",
+     "out"
+    ],
+    "to": [
+     "wp",
+     "source"
+    ]
+   },
+   {
+    "from": [
+     "wp",
+     "out"
+    ],
+    "to": [
+     "gs",
+     "scene1"
+    ]
+   },
+   {
+    "from": [
+     "gt",
+     "out"
+    ],
+    "to": [
+     "gb",
+     "area"
+    ]
+   },
+   {
+    "from": [
+     "gb",
+     "on"
+    ],
+    "to": [
+     "gs",
+     "p:pick"
+    ]
+   },
+   {
+    "from": [
+     "gs",
+     "out"
+    ],
+    "to": [
+     "ol",
+     "a"
+    ]
+   },
+   {
+    "from": [
+     "rn",
+     "out"
+    ],
+    "to": [
+     "ol",
+     "b"
+    ]
+   },
+   {
+    "from": [
+     "ol",
+     "out"
+    ],
+    "to": [
+     "ov",
+     "a"
+    ]
+   },
+   {
+    "from": [
+     "rt",
+     "out"
+    ],
+    "to": [
+     "ov",
+     "b"
+    ]
+   },
+   {
+    "from": [
+     "ov",
+     "out"
+    ],
+    "to": [
+     "gl",
+     "a"
+    ]
+   },
+   {
+    "from": [
+     "gk",
+     "out"
+    ],
+    "to": [
+     "gl",
+     "b"
+    ]
+   },
+   {
+    "from": [
+     "gt",
+     "out"
+    ],
+    "to": [
+     "gl",
+     "mask"
+    ]
+   },
+   {
+    "from": [
+     "gl",
+     "out"
+    ],
+    "to": [
+     "sk",
+     "a"
+    ]
+   },
+   {
+    "from": [
+     "sf",
+     "out"
+    ],
+    "to": [
+     "sk",
+     "b"
+    ]
+   },
+   {
+    "from": [
+     "sk",
+     "out"
+    ],
+    "to": [
+     "out",
+     "source"
+    ]
+   }
+  ]
+ }
+}

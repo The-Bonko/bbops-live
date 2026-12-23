@@ -154,12 +154,12 @@ export const ownLook = (c) => {
 };
 
 const shape3d = {
-  group: 'Volume', title: 'Shape 3D', gizmo: { kind: 'space' }, also: ['SDF', 'Sphere', 'Box', 'Capsule', 'Torus', 'Cylinder', 'Cup', 'Glass', 'Bowl', 'Primitive', 'Solid'],
+  group: 'Volume', title: 'Shape 3D', gizmo: { kind: 'space' }, also: ['SDF', 'Sphere', 'Box', 'Capsule', 'Torus', 'Ring', 'Donut', 'Bagel', 'Cylinder', 'Cup', 'Glass', 'Bowl', 'Primitive', 'Solid'],
   help: 'A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup. It is a distance to its surface at every place, so nothing is stored and it is sharp at every size. ' +
     'Look at it with a Volume Surface and a Shade, cut it with a Volume Slice, join it with a Volume Combine, or let points collide with it (Point Collide). Select it and drag the arrows in the picture to move it, also while a simulation runs.',
   in: [], types: { out: 'volume' },
   params: {
-    shape: { tab: 'Shape', v: 'sphere', choice: Object.keys(SHAPES3D), help: 'which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus faces you, with "depth" as the thickness of its tube' },
+    shape: { tab: 'Shape', v: 'sphere', choice: Object.keys(SHAPES3D), help: 'which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth' },
     ...PLACE,
     width: { tab: 'Place', v: 40, min: 0, max: 400, soft: [0, 100], help: 'in % of the canvas height' },
     height: { tab: 'Place', v: 40, min: 0, max: 400, soft: [0, 100], help: 'in % of the canvas height' },
@@ -828,6 +828,62 @@ const between = (c) => {
   if (!flat2) { return ${ray(c)}(p); }
   return mix(mix(s0, s1, t.x), mix(s2, s3, t.x), t.y);`;
 };
+// For a Shade with "edges" on smooth (surfacerig.js wires the part "edge" in): how near a ray passed a thing before it
+// met what it shows, in cells of this picture, and how far away that was, in pixels. A ray only says what is at one place
+// of a cell; this says how much of the cell the thing it just missed covers, so an outline has no steps, however few rays.
+// Only where a cell beside this one shows something nearer, and that is no slope. Anywhere else: 8, nothing near.
+const passed = (c) => {
+  const g = c.grid, sdf = c.vol('volume'), n = +c.choice('steps') * (c.dented('volume') ? 2 : 1); c.read(g);
+  return `  let last: vec2i = ${lastOf(c)} - vec2i(1);
+  let own: vec4f = ${g}Raw(clamp(c, vec2i(0), last));
+  let lens: vec4f = ${LENS(c)};
+  let mine: f32 = select(${NOTHING}, own.z, own.w > 0.5) / U.cell;
+  // a cell of this picture, in cells of the canvas: at the canvas, and where the surface lies
+  let side: f32 = U.view.x / (U.render.x * ${FINER} * U.cell) / max(lens.y, 0.0001);
+  let room: f32 = side * mix(1.0, clamp(mine, 0.01 * lens.x, 10.0 * lens.x) / lens.x, lens.z);
+  var edge: bool = false;
+  for (var k: i32 = 0; k < 4; k++) {
+    var off: vec2i = vec2i(1, 0);
+    if (k == 1) { off = vec2i(0, 1); }
+    if (k == 2) { off = vec2i(1, 1); }
+    if (k == 3) { off = vec2i(1, -1); }
+    let a: vec4f = ${g}Raw(clamp(c + off, vec2i(0), last));
+    let b: vec4f = ${g}Raw(clamp(c - off, vec2i(0), last));
+    let da: f32 = mine - select(${NOTHING}, a.z, a.w > 0.5) / U.cell;
+    let db: f32 = select(${NOTHING}, b.z, b.w > 0.5) / U.cell - mine;
+    if (da > 3.0 * abs(db) + room || -db > 3.0 * abs(da) + room) { edge = true; }
+  }
+  if (!edge) { return vec4f(8.0, 0.0, 0.0, 0.0); }
+${rows(c)}  let sp: vec2f = (p - U.grid * 0.5) / max(lens.y, 0.0001);
+  var ov: vec3f = vec3f(sp, lens.x);
+  var dv: vec3f = vec3f(0.0, 0.0, -1.0);
+  if (lens.z > 0.5) { ov = vec3f(0.0, 0.0, lens.x); dv = normalize(vec3f(sp, -lens.x)); }
+  let o: vec3f = row0.xyz * (ov.x - row0.w) + row1.xyz * (ov.y - row1.w) + row2.xyz * (ov.z - row2.w) + vec3f(U.grid * 0.5, 0.0);
+  let d: vec3f = row0.xyz * dv.x + row1.xyz * dv.y + row2.xyz * dv.z;
+  let far: f32 = 2.0 * lens.x + 4.0 * (U.grid.x + U.grid.y);
+  let many: i32 = min(${n}, i32(U.view.x) + ${n});
+  var t: f32 = 0.02 * lens.x * lens.z;
+  var g0: f32 = 100000000.0;
+  var g1: f32 = 100000000.0;
+  var t1: f32 = t;
+  var least: f32 = 8.0;
+  var met: f32 = 0.0;
+  for (var k: i32 = 0; k < many; k++) {
+    let gap: f32 = ${sdf}(o + d * t).x;
+    if (gap < 0.005 + 0.00005 * t) { break; }
+    // (the stop before this one was nearer than the ones around it: there the ray passed something)
+    if (g1 < g0 && g1 <= gap) {
+      let r: f32 = g1 / (side * mix(1.0, -dv.z * t1 / lens.x, lens.z));
+      if (r < least) { least = r; met = t1; }
+    }
+    g0 = g1;
+    g1 = gap;
+    t1 = t;
+    t = t + gap;
+    if (t > far) { break; }
+  }
+  return vec4f(least, (lens.x - (ov.z + dv.z * met)) * U.cell, 0.0, 1.0);`;
+};
 // The place in front of the camera that is seen at p and lies "far" away, in cells.
 const place = (c) => c.fn('place', 'vec3f', () => `  let lens: vec4f = ${LENS(c)};
   return vec3f((p - U.grid * 0.5) / max(lens.y * mix(1.0, lens.x / max(far, 0.01 * lens.x), lens.z), 0.0001), lens.x - far);`, ', far: f32');
@@ -858,7 +914,8 @@ const volumeSurface = {
   hold: {
     prec: 'f32',
     scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
-    steps: (c0) => (asPicture(c0) ? [{ to: 'a', full: 'one', body: (c) => `  return ${ray(c)}(p);` }, { to: '', full: 'one', twice: true, body: between }] : [{ to: '', body: march }]),
+    steps: (c0) => (asPicture(c0) ? [{ to: 'a', full: 'one', body: (c) => `  return ${ray(c)}(p);` }, { to: '', full: 'one', twice: true, body: between },
+      ...(c0.asked('edge') ? [{ to: 'e', full: 'one', twice: true, body: passed }] : [])] : [{ to: '', body: march }]),
   },
   out: {
     out: (c) => `  let s: vec4f = ${keptAt(c)}(p);
@@ -911,6 +968,8 @@ ${rows(c)}  let away: f32 = ${c.fn('seen', 'f32', () => volumeSurface.out.depth(
     ownb: (c) => `${hitAt(c)}  return ${c.vol('volume', 'ownb')}(at);`,
     // The material of the shape that is seen (the row "look"): y 0 where it has none.
     vlook: (c) => `${hitAt(c)}  return ${c.vol('volume', 'look')}(at);`,
+    // What a ray passed on its way (see "passed"): x how near, in cells of this picture, y how far away that was, in pixels.
+    edge: (c) => { if (!asPicture(c)) return '  return vec4f(8.0, 0.0, 0.0, 0.0);'; const e = c.grid + '_e'; c.read(e); return `  return ${e}Raw(clamp(vec2i(floor(${texelOf(c)})), vec2i(0), ${lastOf(c)} - vec2i(1)));`; },
     ownbnormal: (c) => turned(c, 'ownb'),
   },
 };

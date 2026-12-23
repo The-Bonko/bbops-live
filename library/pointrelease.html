@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Release, a points node · bbops live library</title>
+<meta name="description" content="Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: &quot;time&quot; after &quot;after&quot; seconds, one after another…">
+<link rel="canonical" href="https://bbops.live/library/pointrelease.html">
+<link rel="alternate" type="text/markdown" href="pointrelease.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Release, a points node">
+<meta property="og:description" content="Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: &quot;time&quot; after &quot;after&quot; seconds, one after another…">
+<meta property="og:url" content="https://bbops.live/library/pointrelease.html">
+<meta property="og:image" content="https://bbops.live/library/pics/pointrelease.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a>, <a href="topic-dynamics.html">Dynamics</a></p>
+<h1>Point Release</h1>
+<p class="lead">Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: <code>time</code> after <code>after</code> seconds, one after another over <code>spread</code> seconds when that is more than 0 (<code>order</code>); <code>touch</code> once the piece is held by a Point Grab or knocked further than <code>nudge</code> from its place. A piece (a letter of a Letter Points, a box of a Falling Boxes) waits and goes as a whole. Put it behind what pushes and keeps apart, so a picture stands whole first and then falls apart.</p>
+<figure class="live" data-graph="graphs/pointrelease.json">
+  <img src="pics/pointrelease.webp" alt="What Point Release makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointrelease">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points that wait</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-until"><td><code>until</code></td><td><code>time</code></td><td><code>time</code> <code>touch</code> <code>time or touch</code></td><td>what lets them go: a time, a touch (held, or knocked from its place), or whichever comes first</td></tr>
+<tr id="p-after"><td><code>after</code></td><td>1</td><td>0 to 120</td><td>for a time: how many seconds they wait</td></tr>
+<tr id="p-spread"><td><code>spread</code></td><td>0</td><td>0 to 60</td><td>for a time: over how many seconds more they go, one after another; 0 is all at once</td></tr>
+<tr id="p-order"><td><code>order</code></td><td><code>bottom first</code></td><td><code>bottom first</code> <code>top first</code> <code>left first</code> <code>right first</code> <code>random</code></td><td>for <code>spread</code>: who goes first, by where its home is, or by chance</td></tr>
+<tr id="p-nudge"><td><code>nudge</code></td><td>6</td><td>0 to 400</td><td>for a touch: how far a piece must be pushed from its place to go, in pixels</td></tr>
+<tr id="p-by"><td><code>by</code></td><td><code>piece</code></td><td></td><td>the number that says which piece a point is of, as the node that made them calls it: <code>piece</code> for a Letter Points or a Falling Boxes, <code>path</code> for a Strands. A name no point carries makes every point a piece of its own</td></tr>
+<tr id="p-most"><td><code>most</code></td><td><code>64</code></td><td><code>16</code> <code>64</code> <code>256</code> <code>1024</code></td><td>how many points the largest piece has; more costs more</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>for <code>random</code>: another seed, another order</td></tr>
+<tr id="p-stays"><td><code>stays</code></td><td><code>back</code></td><td><code>back</code> <code>loose</code></td><td>once let go: <code>back</code> holds a piece again when it comes to rest near its home (within <code>nudge</code>); <code>loose</code> never holds it again, it keeps that in a number of the point, <code>released</code></td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/shards"><a href="example-shards.html" title="A photo that cracks and falls in a heap of shards"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-shards.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shards</b><small>A photo that cracks and falls in a heap of shards</small></a></li><li class="tile" style="--c:#08090B" data-id="example/letters"><a href="example-letters.html" title="A word that falls apart into letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-letters.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Falling letters</b><small>A word that falls apart into letters</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointrelease.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

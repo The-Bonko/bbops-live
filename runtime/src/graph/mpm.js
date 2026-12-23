@@ -13,6 +13,9 @@
 //   cx cy cz      points: how the speed along each axis changes around the point, per second
 //   v   points    xyz: the speed; w: how much the point is pushed together, 1 at rest
 //   ''  points    xyz: the place, w: 1 for a point that takes part
+// With "body" on "jelly" three more grids of points, ea eb ec, written after cz: how the bit of jelly around a point is
+// turned and stretched since the start (the three columns of its deformation; each column changes by itself, so three
+// passes that follow each other read nothing half new). The push then also pulls it back to the shape it had.
 // The pressure comes from how much every point was pushed together since the start, put right with how many points there
 // are (STEPS.speed). Places are in cells of the canvas, speeds in CSS pixels per second.
 
@@ -23,6 +26,7 @@ import { UNIT, boxOf } from './box.js';
 export const FLUID_POINTS = { 65536: 256, 262144: 512, 1048576: 1024 };
 const rowsOf = (c) => { const w = FLUID_POINTS[c.choice('points')] || 256; return { w, rows: w * w }; };
 const SLOW = 100;                 // pixels per second: water that is slower than this comes to rest
+const FIRMEST = '1.85';           // of the height of the canvas, how far a push travels in a second in the firmest jelly
 const FAST = '0.8';               // of a cell, how far a push may travel in one small step
 const row = (i, r) => `vec2i(i32(${i} % ${r.w}u), i32(${i} / ${r.w}u))`;
 
@@ -46,9 +50,11 @@ const dtOf = (c) => `  let dt: f32 = U.dt * ${c.u('speed')} / max(floor(${c.u('s
 const boxLines = (c, a) => `${boxOf(c)}  let h: vec3f = size * U.cell / ${a.n}.0;\n`;
 
 // The point of a row with all it carries: nrm, home and col.xyz hold how the speed along x, y and z changes around it.
+const jelly = (c) => c.choice('body') === 'jelly';
 const pointRow = (c, more = '') => {
   const g = c.grid, r = rowsOf(c);
   for (const k of ['', '_v', '_cx', '_cy', '_cz']) c.read(g + k);
+  if (more.includes('_ea')) for (const k of ['_ea', '_eb', '_ec']) c.read(g + k);
   return `  let t: vec2i = ${row('i', r)};
   let p0: vec4f = ${g}Raw(t);
   var q: Point = mkPoint(p0.xyz, 0.0, ${g}_vRaw(t).xyz, 0.0, vec4f(${g}_czRaw(t).xyz, 0.0), select(0.0, 1.0, p0.w > 0.5 && i < ${r.rows}u), 0.0, 0.0, 0.0);
@@ -136,7 +142,14 @@ ${walls ? `  if (wall < 0.5) {
     let way: f32 = select(clamp(came / dt, -0.9 * h.y / dt, 0.9 * h.y / dt), 0.0, last.w < 1.0 || abs(last.w - 100.0) > 89.0 || abs(wall) > 89.0);
     v = v + n * max(way - dot(v, n), 0.0);
   }
-` : ''}  // The sides of the box.
+${jelly(c) ? `  if (wall < 1.5) { // jelly holds on to it: a cell and a half from it nothing slides along it
+    let e: vec2f = vec2f(0.5, -0.5);
+    var n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(at + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(at + vec3f(e.y, e.y, e.x)).x
+      + vec3f(e.y, e.x, e.y) * ${sdf}(at + vec3f(e.y, e.x, e.y)).x + vec3f(e.x, e.x, e.x) * ${sdf}(at + vec3f(e.x, e.x, e.x)).x;
+    n = n / max(length(n), 0.000001);
+    v = v - (v - n * dot(v, n)) * clamp(${c.u('grip')}, 0.0, 1.0);
+  }
+` : ''}` : ''}  // The sides of the box.
   let low: vec3f = vec3f(min(cell, vec3i(2)));
   let high: vec3f = vec3f(min(vec3i(${a.n - 1}) - cell, vec3i(2)));
   if (low.x < 1.5) { v.x = max(v.x, 0.0); }
@@ -145,7 +158,12 @@ ${walls ? `  if (wall < 0.5) {
   if (high.x < 1.5) { v.x = min(v.x, 0.0); }
   if (high.y < 1.5) { v.y = min(v.y, 0.0); }
   if (high.z < 1.5) { v.z = min(v.z, 0.0); }
-  return vec4f(v, wall + 100.0);`;
+${jelly(c) ? `  // Jelly holds on to the sides of the box: there it does not slide along them.
+  let held: f32 = 1.0 - clamp(${c.u('grip')}, 0.0, 1.0);
+  if (min(low.x, high.x) < 1.5) { v = vec3f(v.x, v.yz * held); }
+  if (min(low.y, high.y) < 1.5) { v = vec3f(v.x * held, v.y, v.z * held); }
+  if (min(low.z, high.z) < 1.5) { v = vec3f(v.xy * held, v.z); }
+` : ''}  return vec4f(v, wall + 100.0);`;
   },
   speed: (c, a) => { const g = c.grid, src = c.pts('source'); for (const k of ['_v', '_r', '_m']) c.read(g + k); return `  let i: u32 = u32(c.y * ${rowsOf(c).w} + c.x);
   if (${g}Raw(c).w < 0.5) {
@@ -187,6 +205,24 @@ ${walls ? `  let deep: f32 = ${sdf}(at).x;
   },
 };
 
+// Jelly: one column of how the bit around a point is turned and stretched. It follows the way the speed changes around
+// the point. Where it has not started yet it is the column of "as it was".
+const shapeOf = (k) => (c) => {
+  const g = c.grid; for (const n of ['', '_cx', '_cy', '_cz', '_e' + k]) c.read(g + n);
+  return `  let start: vec3f = vec3f(${[0, 1, 2].map((j) => (j === 'abc'.indexOf(k) ? '1.0' : '0.0')).join(', ')});
+  if (${g}Raw(c).w < 0.5) { return vec4f(start, 0.0); }
+${dtOf(c)}  let f: vec3f = ${g}_e${k}Raw(c).xyz;
+  if (dt <= 0.0) { return vec4f(f, 0.0); }
+  var to: vec3f = f + dt * vec3f(dot(${g}_cxRaw(c).xyz, f), dot(${g}_cyRaw(c).xyz, f), dot(${g}_czRaw(c).xyz, f));
+  // "melt": it forgets its shape, slowly, and then flows as a thick liquid does.
+  to = mix(to, start, 1.0 - exp(-dt * max(${c.u('melt')}, 0.0)));
+  return vec4f(clamp(to, vec3f(-4.0), vec3f(4.0)), 0.0);`;
+};
+// Jelly: the stiffness of the fluid is shared out between its volume and its shape, so that a push never runs further
+// than it does in water (FAST of a cell in one small step): of 1 + 2 f parts, f go to the shape. f is "firm" squared,
+// so that the soft half of the slider is where a pudding sags.
+const shared = (c) => `pow(clamp(${c.u('firm')}, 0.0, 1.0), 2.0)`;
+
 // What a point does to the speed of the cells around it. Pressure: 0 at rest, more than in proportion when it is pushed
 // together, and where the fluid is pulled apart only as much as "cohesion" says. Viscosity: neighbours share their speed.
 const pushOf = (c, a) => `${boxLines(c, a)}${dtOf(c)}${shareOf(a)}  let g: vec3f = (vec3f(at) - u) * 4.0 / h;
@@ -199,14 +235,24 @@ const pushOf = (c, a) => `${boxLines(c, a)}${dtOf(c)}${shareOf(a)}  let g: vec3f
   let vx: vec3f = q.nrm + vec3f(q.nrm.x, q.home.x, q.col.x);
   let vy: vec3f = q.home + vec3f(q.nrm.y, q.home.y, q.col.y);
   let vz: vec3f = q.col.xyz + vec3f(q.nrm.z, q.home.z, q.col.z);
-  let push: vec3f = (pace * pace * press * g - thick * vec3f(dot(vx, g), dot(vy, g), dot(vz, g))) * dt * w;
-${put(a, 'vec4f(push, 0.0)')}`;
+${jelly(c) ? `  // Jelly: stretched one way it pulls the cells that way back, and the other way round. (Its three columns ride in
+  // axes, frame and cap of the point, which a fluid has no other use for.)
+  let back: vec3f = q.axes * dot(q.axes, g) + q.frame.xyz * dot(q.frame.xyz, g) + q.cap.xyz * dot(q.cap.xyz, g) - g;
+  // How firm is a matter of the jelly and not of the cells: "firm" at 1 is a push that travels ${FIRMEST} heights of the
+  // canvas in a second, whatever the resolution and the substeps. It can be no firmer than a third of what the cells
+  // can carry in one small step (the rest keeps its volume), so a firm jelly in fine cells asks for more substeps.
+  let part: f32 = ${shared(c)};
+  let far: f32 = ${FIRMEST} * U.grid.y * U.cell;
+  let holds: f32 = min(far * far * 3.0 * part / (1.0 + 2.0 * part), pace * pace / 3.0);
+  let push: vec3f = ((pace * pace - 2.0 * holds) * press * g - holds * back - thick * vec3f(dot(vx, g), dot(vy, g), dot(vz, g))) * dt * w;
+` : `  let push: vec3f = (pace * pace * press * g - thick * vec3f(dot(vx, g), dot(vy, g), dot(vz, g))) * dt * w;
+`}${put(a, 'vec4f(push, 0.0)')}`;
 
 export const fluid3dNode = ({ atlasOf, RES, BOX }) => ({
   moves: true,
-  group: 'Points', title: 'Fluid 3D', also: ['3D Fluid', 'Water', 'Liquid', 'MPM', 'FLIP', 'Fluid solver', 'Simulation', 'Splash', 'Simulate'],
+  group: 'Points', title: 'Fluid 3D', also: ['3D Fluid', 'Water', 'Liquid', 'MPM', 'FLIP', 'Fluid solver', 'Simulation', 'Splash', 'Simulate', 'Jelly', 'Pudding', 'Soft body', 'Wobble', 'Gel'],
   help: 'Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest. The points of "source" (a Point Pattern on "ball" or "random 3d") are the water as it starts. ' +
-    'Wire a Fluid Surface behind it to see it as one liquid, or Render Points to see the points. It stays inside a box (the tab Box), and solid shapes go into "world". It wants about four points or more for every cell the water fills: with fewer points choose a lower "resolution".',
+    'Wire a Fluid Surface behind it to see it as one liquid, or Render Points to see the points. With "body" on "jelly" it keeps the shape of its source and wobbles, as pudding. It stays inside a box (the tab Box), and solid shapes go into "world". It wants about four points or more for every cell the water fills: with fewer points choose a lower "resolution".',
   in: [{ name: 'source', type: 'points', help: 'the water as it starts, filled with points (at most 65536, or more with "points" on the tab Solver). Points that only lie on a surface make a thin sheet' },
     { name: 'world', type: 'volume', help: 'solid shapes the water flows around. One that moves pushes the water. Make them at least two cells thick (see "resolution"), or water leaks through' }],
   types: { out: 'points' },
@@ -216,6 +262,10 @@ export const fluid3dNode = ({ atlasOf, RES, BOX }) => ({
     cohesion: { v: 0.2, min: 0, max: 1, help: 'how much it holds together where it is pulled apart: more makes strings and drops, 0 makes loose spray' },
     room: { v: 1, min: 0.2, max: 4, soft: [0.5, 2], help: 'how much room the water takes at rest: 1 is as much as its source had, 2 is twice as much' },
     speed: { v: 1, min: 0, max: 2, help: 'how fast time goes for the water: 0 freezes it' },
+    body: { v: 'liquid', choice: ['liquid', 'jelly'], fixed: true, help: '"liquid" flows and forgets its shape. "jelly" remembers the shape of its source: it wobbles, gives where it is pushed and springs back, as pudding does' },
+    firm: { when: { body: ['jelly'] }, late: true, v: 0.5, min: 0, max: 1, help: 'how well the jelly keeps its shape: 0.2 is a pudding that sags and shakes for a long time, 1 is firm rubber. It is the same in coarse and in fine cells, as long as the cells can carry it: a firm jelly in fine cells or in a small box asks for more "substeps"' },
+    grip: { when: { body: ['jelly'] }, late: true, v: 0, min: 0, max: 1, help: 'how well the jelly holds on to what it touches, the sides of its box and the shapes in "world": 0 slides, 1 sticks. A pudding that sticks to its plate wobbles and stays where it is' },
+    melt: { when: { body: ['jelly'] }, late: true, v: 0, min: 0, max: 20, soft: [0, 4], help: 'how fast the jelly forgets its shape: 0 never, 1 slowly, 10 within a second, and then it flows as a thick liquid. Wire a Button into it and it melts when you say so' },
     substeps: { tab: 'Solver', v: 4, min: 1, max: 16, step: 1, port: false, help: 'how many small steps are taken per frame of 1/60 s: more makes the water less springy and costs as much more' },
     calm: { tab: 'Solver', v: 5, min: 0, max: 50, soft: [0, 20], help: 'how quickly slow water comes to rest; fast water does not notice. 0 lets it slosh on for a long time' },
     stiff: { tab: 'Solver', v: 1, min: 0.1, max: 1, help: 'how hard it is to squeeze the water: lower makes it springy, like jelly' },
@@ -234,9 +284,10 @@ export const fluid3dNode = ({ atlasOf, RES, BOX }) => ({
 ${put(a, 'vec4f(1.0, q.vel + vec3f(dot(q.nrm, d), dot(q.home, d), dot(q.col.xyz, d))) * w')}`),
         points('r', STEPS.many),
         { to: 'm', size: [1, 1], body: STEPS.rest },
-        scatter('f', (c) => { return pointRow(c, `  q.a = ${c.grid}_vRaw(t).w;\n`); }, pushOf),
+        scatter('f', (c) => { return pointRow(c, `  q.a = ${c.grid}_vRaw(t).w;\n` + (jelly(c) ? `  q.axes = ${c.grid}_eaRaw(t).xyz;\n  q.frame = ${c.grid}_ebRaw(t);\n  q.cap = ${c.grid}_ecRaw(t);\n` : '')); }, pushOf),
         cells('u', { body: (c) => STEPS.cells(c, a) }),
         points('cx', turnOf('x')), points('cy', turnOf('y')), points('cz', turnOf('z')),
+        ...(jelly(c0) ? [points('ea', shapeOf('a')), points('eb', shapeOf('b')), points('ec', shapeOf('c'))] : []),
         points('v', STEPS.speed), points('', STEPS.place),
       ];
     },

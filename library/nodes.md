@@ -1,6 +1,6 @@
 # Nodes
 
-Every node of bbops live, 254 in all, by family. The small tools you look up by name, such as Math, Remap and Switch, are a plain list.
+Every node of bbops live, 263 in all, by family. The small tools you look up by name, such as Math, Remap and Switch, are a plain list.
 
 - [Camera Motion](https://bbops.live/library/cameramotion.md): Says for every place of a picture how fast it moves over the canvas because the camera moves, in pixels a second.
 - [Shape](https://bbops.live/library/shape.md): A circle, box, ring, line, polygon, star, cross or gear on the canvas.
@@ -49,6 +49,7 @@ Every node of bbops live, 254 in all, by family. The small tools you look up by 
 - [Blur](https://bbops.live/library/blur.md): Softens the input.
 - [Mono to SDF](https://bbops.live/library/monosdf.md): The distance to the edge of a shape, in pixels, negative inside: where a mono is above "threshold" is inside.
 - [Edge Detect](https://bbops.live/library/edge.md): Finds edges: 0 where the input is flat, bright where it changes quickly.
+- [Sharp Edge](https://bbops.live/library/sharpedge.md): Cuts a soft mask at a level, with an edge one pixel of the screen wide: where it is above "level" it is 1, below it 0.
 - [Sharpen](https://bbops.live/library/sharpen.md): Makes edges crisper: adds what the input has more than its surroundings.
 - [Dilate Erode](https://bbops.live/library/dilate.md): Makes the bright parts wider ("dilate") or narrower ("erode").
 - [Mirror](https://bbops.live/library/mirror.md): Mirrors the input across a line, or repeats it side by side ("tile").
@@ -70,6 +71,9 @@ Every node of bbops live, 254 in all, by family. The small tools you look up by 
 - [Optical Flow](https://bbops.live/library/opticalflow.md): Says for every place of a film or a camera which way the picture moves there and how fast, in pixels a second.
 - [Corner Pin](https://bbops.live/library/cornerpin.md): Puts a picture in perspective, with its corners on four points: a poster on a wall, a screen in a film.
 - [Vector Blur](https://bbops.live/library/vectorblur.md): Smears a picture along a "flow": every place is drawn out over the way it moves while the shutter is open.
+- [Ink Drop](https://bbops.live/library/inkdrop.md): A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin…
+- [Ink Comb](https://bbops.live/library/inkcomb.md): The pointer pulls colour along the way it moves, most on its own line and less further away, as a stylus pulled…
+- [Color Regions](https://bbops.live/library/colorregions.md): Snaps every place to the nearest pair of colours of a palette, so a blur between two colours becomes the edge between…
 - [Mix](https://bbops.live/library/mix.md): Blends from a to b.
 - [Blend](https://bbops.live/library/blend.md): Lays b on top of a.
 - [SDF Blend](https://bbops.live/library/sdfblend.md): Joins two distance fields (a Shape's "distance", or Mono to SDF): "union" is both shapes, "intersect" only where they…
@@ -141,6 +145,8 @@ Every node of bbops live, 254 in all, by family. The small tools you look up by 
 - [Links](https://bbops.live/library/links.md): Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its…
 - [Link Lines](https://bbops.live/library/linklines.md): Draws the links of a Links node between points as they are now: for every link a row of points along a curve from one…
 - [Hold Shape](https://bbops.live/library/holdshape.md): Keeps the points of a piece in the shape they were born in, between Points Begin and Points End, so a box, a brick or…
+- [Point Release](https://bbops.live/library/pointrelease.md): Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: "time" after…
+- [Piece Points](https://bbops.live/library/piecepoints.md): One point for every piece: its first, middle or last row, so you can draw a letter on one point of a Letter Points, or…
 - [Letter Points](https://bbops.live/library/letterpoints.md): Fills every letter of a Text with points that carry the number of the letter ("piece"), for a Hold Shape that keeps…
 - [Render Lines](https://bbops.live/library/renderlines.md): Draws points as lines that run through them, from each point to the next.
 - [Render Sheet](https://bbops.live/library/rendersheet.md): Draws a grid of points as one closed surface with a picture on it.
@@ -204,6 +210,7 @@ Every node of bbops live, 254 in all, by family. The small tools you look up by 
 - [Menu](https://bbops.live/library/menu.md): A menu: a list of choices, some with choices folded in under them.
 - [MIDI In](https://bbops.live/library/midiin.md): One knob, fader, button or key of a MIDI device, from 0 to 1.
 - [MIDI Device](https://bbops.live/library/mididevice.md): A whole MIDI controller in one node.
+- [Drag](https://bbops.live/library/drag.md): A number you move by hand: dragging moves "x" and "y" as far as the pointer moves (times "gain"), letting go throws it…
 - [Hand Tracker](https://bbops.live/library/handtracker.md): Finds hands in a picture and gives their joints as points.
 - [Face Tracker](https://bbops.live/library/facetracker.md): Finds faces in a picture and gives their places as points.
 - [Point Tracker](https://bbops.live/library/pointtracker.md): Puts points on details of a picture and keeps them there.
@@ -253,6 +260,8 @@ Every node of bbops live, 254 in all, by family. The small tools you look up by 
 - [Tracked Labels](https://bbops.live/library/trackedlabels.md): Puts a box with words around everything a tracker found.
 - [Shape Cloner](https://bbops.live/library/shapecloner.md): Puts one shape on many points and lets a wave run through them: every copy opens, turns and takes a colour in its own…
 - [Living Paint](https://bbops.live/library/livingpaint.md): A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play…
+- [Lens](https://bbops.live/library/lens.md): Shows what a picture is made of, in a round window under the mouse: the field that drives it, a mask, the flow of a…
+- [Drop Shadow](https://bbops.live/library/dropshadow.md): A soft shadow under every thing in a picture, as the light throws it: letters, pieces, shapes.
 - [Swatch Graph](https://bbops.live/library/swatchgraph.md): A graph that falls: every row of the table is a disc with its label, joined by a soft wire to the row that "to" names…
 - [Ball Maze](https://bbops.live/library/ballmaze.md): Balls in a round maze that turns: they roll along its walls, fall through its gaps and hang on each other on thin wires.
 - [Falling Boxes](https://bbops.live/library/fallingboxes.md): Boxes that fall, tumble and pile up, and in Play you can take one with the mouse and throw it.

@@ -3,6 +3,13 @@
 
 import { w } from './shared.js';
 
+// The rubber sheet of the Elastic as a grid: a is "move" (pixels), b is "strain". Lines every 36 px of the sheet at rest.
+const SHEET = `let q: vec2f = (px - a.xy) / 36.0;
+let g: vec2f = abs(fract(q + 0.5) - 0.5) * 36.0;
+let l: f32 = 1.0 - smoothstep(0.5, 1.5, min(g.x, g.y));
+let ink: vec3f = mix(vec3f(0.0314, 0.0353, 0.0431), vec3f(0.2314, 0.3569, 1.0), clamp(b.x * 1.4, 0.0, 1.0));
+return vec4f(mix(vec3f(0.8667, 1.0, 0.4588), ink, l), 1.0);`;
+
 export const EXAMPLES = {
   rings: {
     title: 'Rubber: rings of words that you pull open',
@@ -24,10 +31,15 @@ export const EXAMPLES = {
         bg: { type: 'colour', x: 760, y: 300, params: { colour: [0.8667, 1, 0.4588] } },
         ramp: { type: 'rampgen', x: 1000, y: 420, params: { stops: '3', low: [0.0314, 0.0353, 0.0431], at0: 0.12, colour1: [0.12, 0.1, 0.35], at1: 0.6, interpolation: 'smooth', high: [0.2314, 0.3569, 1], atHigh: 1 } },
         m: { type: 'mix', x: 1240, y: 200 },
-        o: { type: 'output', x: 1480, y: 200 },
+        // under the lens: the rubber sheet itself, a grid that the Elastic pulls along, bluer where it is stretched most
+        sheet: { type: 'kernel', x: 1000, y: 620, params: { code: SHEET } },
+        lens: { type: 'lens', x: 1480, y: 200, params: { colour: [0.0314, 0.0353, 0.0431] } },
+        o: { type: 'output', x: 1720, y: 200 },
       },
       wires: [w('t', 'points', 'c', 'points'), w('s', 'curves', 'd', 'curves'), w('d', 'out', 'c', 'curves'), w('c', 'out', 'r', 'points'), w('e', 'move', 'r', 'move'),
-        w('bg', 'out', 'm', 'a'), w('r', 'mask', 'm', 'by'), w('m', 'out', 'o', 'source'), w('e', 'strain', 'ramp', 'source'), w('ramp', 'out', 'm', 'b')],
+        w('bg', 'out', 'm', 'a'), w('r', 'mask', 'm', 'by'), w('e', 'strain', 'ramp', 'source'), w('ramp', 'out', 'm', 'b'),
+        w('e', 'move', 'sheet', 'a'), w('e', 'strain', 'sheet', 'b'), w('m', 'out', 'lens', 'picture'), w('sheet', 'out', 'lens', 'under'), w('lens', 'out', 'o', 'source')],
+      style: { colours: { ground: '#ddff75', text: '#08090b', accent: '#3b5bff' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 850, stretch: 'extra condensed' } } },
     },
   },
   kinetic: {
@@ -109,7 +121,7 @@ export const EXAMPLES = {
     title: 'Stretch and squeeze: a width for every letter',
     // A Stagger starts every letter a little later and the Oscillator makes a wave of that ("wave"). The Render Type makes a
     // width of it, and the other letters of the line make room, so every line is wide in one place and squeezed in another.
-    // The Point Code gives every second line the lavender of the house. It needs a font with a width axis (a variable
+    // A Point Attribute marks every second line and a Ramp on that mark gives it the lavender of the house. It needs a font with a width axis (a variable
     // font); this one is Anybody (OFL, see fonts/), and "file" of the Text takes one of your own.
     ledger: { technique: 'width per letter in a wave', ground: 'orange', composition: 'stacked lines', motion: 'wave', input: 'none' },
     wall: { at: 2.4 },
@@ -117,21 +129,22 @@ export const EXAMPLES = {
       format: 2, detail: 'fine', ground: '#ff5c33',
       nodes: {
         te: { type: 'text', x: 40, y: 120, params: { text: 'STRETCH\nSQUEEZE\nSTRETCH\nSQUEEZE', file: 'fonts/Anybody-Variable.ttf', fit: 'box', width: 96, height: 96, weight: 900, stretch: 'extra expanded', leading: 0.8, colour: [0.0314, 0.0353, 0.0431] } },
-        li: { type: 'pointcode', x: 300, y: 120, params: { code: '// every second line in lavender: seven letters to a line\nif ((i / 7u) % 2u == 1u) { q.col = vec4f(0.925, 0.886, 0.922, 1.0); }' } },
+        li: { type: 'pointattribute', x: 300, y: 120, name: 'every second line', params: { name: 'odd', from: 'every', every: 2, offset: 1, per: 'line' } },
+        lc: { type: 'rampgen', x: 300, y: 300, name: 'its colour', params: { on: 'name', name: 'odd', to: 'colour', interpolation: 'constant', low: [0.0314, 0.0353, 0.0431], high: [0.925, 0.886, 0.922], atHigh: 0.5 } },
         sg: { type: 'stagger', x: 560, y: 120, params: { gives: 'seconds', name: 'sec', length: 3, overlap: 0.1 } },
         wa: { type: 'lfo', x: 820, y: 120, params: { on: 'name', name: 'sec', to: 'name', toname: 'wave', shape: 'sine', speed: 0.3, min: 0, max: 1 } },
         ty: { type: 'rendertype', x: 1080, y: 120, params: { vary: 'width', name: 'wave', width0: 'ultra condensed', width1: 'extra expanded', line: 'keeps its length', pivot: 'baseline' } },
         ou: { type: 'output', x: 1340, y: 120 },
       },
-      wires: [w('te', 'points', 'li', 'points'), w('li', 'out', 'sg', 'points'), w('sg', 'out', 'wa', 'time'), w('wa', 'out', 'ty', 'points'), w('ty', 'out', 'ou', 'source')],
+      wires: [w('te', 'points', 'li', 'points'), w('li', 'out', 'lc', 'source'), w('lc', 'out', 'sg', 'points'), w('sg', 'out', 'wa', 'time'), w('wa', 'out', 'ty', 'points'), w('ty', 'out', 'ou', 'source')],
     },
   },
   louder: {
     title: 'LOUDER: rows of type that swell with the music',
     // Eleven lines of one word. The Kernel makes a direction for every place: it pulls the lines around a middle apart and
     // presses the others together, the harder the louder the music is ("level" of the Audio In on k1). Render Type moves
-    // the corners of every letter by it, so the letters themselves get tall or flat and stay sharp. The Point Code gives
-    // the middle line its lime. Choose a file of your own in the Audio In, or "mic".
+    // the corners of every letter by it, so the letters themselves get tall or flat and stay sharp. A Point Attribute marks
+    // the middle line (the sixth of every eleven) and a Ramp on that mark gives it its lime. Choose a file of your own in the Audio In, or "mic".
     ledger: { technique: 'rows warped by loudness', ground: 'lilac', composition: 'stacked rows', motion: 'swell', input: 'sound' },
     wall: { at: 9.1 },
     graph: {
@@ -139,12 +152,13 @@ export const EXAMPLES = {
       nodes: {
         au: { type: 'audioin', x: 40, y: 420, params: { src: 'sounds/four-chords-120.mp3' } },
         te: { type: 'text', x: 40, y: 120, params: { text: Array(11).fill('LOUDER').join('\n'), font: 'Anybody, system-ui, sans-serif', fit: 'box', width: 96, height: 98, weight: 900, stretch: 'expanded', leading: 0.8, colour: [0.0314, 0.0353, 0.0431] } },
-        li: { type: 'pointcode', x: 300, y: 120, params: { code: '// the middle line in lime: six letters to a line\nif (i / 6u == 5u) { q.col = vec4f(0.867, 1.0, 0.459, 1.0); }' } },
+        li: { type: 'pointattribute', x: 300, y: 120, name: 'the middle line', params: { name: 'mid', from: 'every', every: 11, offset: 5, per: 'line' } },
+        lc: { type: 'rampgen', x: 560, y: 300, name: 'its colour', params: { on: 'name', name: 'mid', to: 'colour', interpolation: 'constant', low: [0.0314, 0.0353, 0.0431], high: [0.867, 1.0, 0.459], atHigh: 0.5 } },
         sw: { type: 'kernel', x: 300, y: 420, params: { gives: 'vector', k1: 0.6, k2: 0.5, code: '// where every place moves to. Across: the rows get k2 times as wide. Down: the rows near a middle that wanders get taller and the rest flatter, the more the louder (k1)\nlet size: vec2f = U.view;\nlet v: f32 = clamp(px.y / size.y, 0.0, 1.0);\nlet across: f32 = (px.x - size.x * 0.5) * (1.0 + k2 * 4.0 - 1.0);\nlet loud: f32 = k1 * 24.0;\nlet mid: f32 = 0.5 + 0.14 * sin(t * 0.8);\nlet wide: f32 = 0.11;\nlet first: f32 = tanh(-mid / wide * 1.128);\nlet g: f32 = v + loud * wide * 0.886 * (tanh((v - mid) / wide * 1.128) - first);\nlet all: f32 = 1.0 + loud * wide * 0.886 * (tanh((1.0 - mid) / wide * 1.128) - first);\nreturn vec4f(across, (g / all - v) * size.y, 0.0, 0.0);' } },
         ty: { type: 'rendertype', x: 560, y: 120, params: { grid: 'fine' } },
         ou: { type: 'output', x: 820, y: 120 },
       },
-      wires: [w('te', 'points', 'li', 'points'), w('li', 'out', 'ty', 'points'), { ...w('au', 'level', 'sw', 'p:k1'), range: [0.05, 0.9] }, w('sw', 'out', 'ty', 'move'), w('ty', 'out', 'ou', 'source')],
+      wires: [w('te', 'points', 'li', 'points'), w('li', 'out', 'lc', 'source'), w('lc', 'out', 'ty', 'points'), { ...w('au', 'level', 'sw', 'p:k1'), range: [0.05, 0.9] }, w('sw', 'out', 'ty', 'move'), w('ty', 'out', 'ou', 'source')],
     },
   },
   spacetype: {

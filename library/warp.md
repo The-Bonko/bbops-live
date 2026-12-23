@@ -18,3 +18,4 @@ Shows the input pushed aside: at every place it looks up the input a bit further
 ## Used in
 - recipe "Text that wobbles"
 - recipe "Marble"
+- example "Marbling: drops of ink that push each other into rings, combed by hand"

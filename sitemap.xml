@@ -49,6 +49,7 @@
 <url><loc>https://bbops.live/library/blur.html</loc></url>
 <url><loc>https://bbops.live/library/monosdf.html</loc></url>
 <url><loc>https://bbops.live/library/edge.html</loc></url>
+<url><loc>https://bbops.live/library/sharpedge.html</loc></url>
 <url><loc>https://bbops.live/library/sharpen.html</loc></url>
 <url><loc>https://bbops.live/library/dilate.html</loc></url>
 <url><loc>https://bbops.live/library/mirror.html</loc></url>
@@ -70,6 +71,9 @@
 <url><loc>https://bbops.live/library/opticalflow.html</loc></url>
 <url><loc>https://bbops.live/library/cornerpin.html</loc></url>
 <url><loc>https://bbops.live/library/vectorblur.html</loc></url>
+<url><loc>https://bbops.live/library/inkdrop.html</loc></url>
+<url><loc>https://bbops.live/library/inkcomb.html</loc></url>
+<url><loc>https://bbops.live/library/colorregions.html</loc></url>
 <url><loc>https://bbops.live/library/mix.html</loc></url>
 <url><loc>https://bbops.live/library/blend.html</loc></url>
 <url><loc>https://bbops.live/library/sdfblend.html</loc></url>
@@ -141,6 +145,8 @@
 <url><loc>https://bbops.live/library/links.html</loc></url>
 <url><loc>https://bbops.live/library/linklines.html</loc></url>
 <url><loc>https://bbops.live/library/holdshape.html</loc></url>
+<url><loc>https://bbops.live/library/pointrelease.html</loc></url>
+<url><loc>https://bbops.live/library/piecepoints.html</loc></url>
 <url><loc>https://bbops.live/library/letterpoints.html</loc></url>
 <url><loc>https://bbops.live/library/renderlines.html</loc></url>
 <url><loc>https://bbops.live/library/rendersheet.html</loc></url>
@@ -204,6 +210,7 @@
 <url><loc>https://bbops.live/library/menu.html</loc></url>
 <url><loc>https://bbops.live/library/midiin.html</loc></url>
 <url><loc>https://bbops.live/library/mididevice.html</loc></url>
+<url><loc>https://bbops.live/library/drag.html</loc></url>
 <url><loc>https://bbops.live/library/handtracker.html</loc></url>
 <url><loc>https://bbops.live/library/facetracker.html</loc></url>
 <url><loc>https://bbops.live/library/pointtracker.html</loc></url>
@@ -252,6 +259,8 @@
 <url><loc>https://bbops.live/library/trackedlabels.html</loc></url>
 <url><loc>https://bbops.live/library/shapecloner.html</loc></url>
 <url><loc>https://bbops.live/library/livingpaint.html</loc></url>
+<url><loc>https://bbops.live/library/lens.html</loc></url>
+<url><loc>https://bbops.live/library/dropshadow.html</loc></url>
 <url><loc>https://bbops.live/library/swatchgraph.html</loc></url>
 <url><loc>https://bbops.live/library/ballmaze.html</loc></url>
 <url><loc>https://bbops.live/library/fallingboxes.html</loc></url>
@@ -298,6 +307,7 @@
 <url><loc>https://bbops.live/library/recipe-ice-that-grows-over-a-logo.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-shapes-that-open-one-after-another.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-shapes-that-answer-the-mouse.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-letters-that-break-where-you-click.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-trails-of-light.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-beads-in-the-light.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-a-picture-that-breaks-into-pieces.html</loc></url>
@@ -359,6 +369,7 @@
 <url><loc>https://bbops.live/library/example-fit.html</loc></url>
 <url><loc>https://bbops.live/library/example-planes.html</loc></url>
 <url><loc>https://bbops.live/library/example-livingpaint.html</loc></url>
+<url><loc>https://bbops.live/library/example-marbling.html</loc></url>
 <url><loc>https://bbops.live/library/example-cloner.html</loc></url>
 <url><loc>https://bbops.live/library/example-posters.html</loc></url>
 <url><loc>https://bbops.live/library/example-cards.html</loc></url>
@@ -426,6 +437,10 @@
 <url><loc>https://bbops.live/library/example-meltdown.html</loc></url>
 <url><loc>https://bbops.live/library/example-slime.html</loc></url>
 <url><loc>https://bbops.live/library/example-splatmorph.html</loc></url>
+<url><loc>https://bbops.live/library/example-splatglaze.html</loc></url>
+<url><loc>https://bbops.live/library/example-squeeze.html</loc></url>
+<url><loc>https://bbops.live/library/example-heap.html</loc></url>
+<url><loc>https://bbops.live/library/example-pudding.html</loc></url>
 <url><loc>https://bbops.live/library/topic-text.html</loc></url>
 <url><loc>https://bbops.live/library/topic-layout.html</loc></url>
 <url><loc>https://bbops.live/library/topic-noise.html</loc></url>

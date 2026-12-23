@@ -16,7 +16,7 @@
 </head>
 <body>
 <script type="module">
-  import { mount } from '../runtime/src/index.js';
+  import { mount } from '../runtime/src/core/live.js';
   // ?src=some.live.json shows a saved canvas on its own, for a screen without the studio.
   const q = new URLSearchParams(location.search), src = q.get('src');
   // ?render: an offline render of the studio drives this page by hand (studio/render.js),

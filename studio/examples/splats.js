@@ -1,5 +1,6 @@
 // bbops live studio — Gaussian splats: captures from outside, as points.
-// The list of all examples is made in ../examples.js. The captures are in ../splats/ (made by tools/makesplats.mjs).
+// The list of all examples is made in ../examples.js. The captures are in ../splats/ (made by tools/makesplats.mjs and
+// tools/makeglaze.mjs).
 
 import { w } from './shared.js';
 
@@ -25,6 +26,33 @@ export const EXAMPLES = {
         out: { type: 'output', x: 1080, y: 80 },
       },
       wires: [w('a1', 'out', 'st', 'points'), w('st', 'out', 'pb', 'points'), w('a2', 'out', 'pb', 'target'), w('pb', 'out', 'rp', 'points'), w('cv', 'out', 'rp', 'camera'), w('rp', 'out', 'out', 'source')],
+    },
+  },
+  splatglaze: {
+    title: 'Splats: a glazed ring blown to dust',
+    // A capture with the colour by the angle (made by tools/makeglaze.mjs: a ring of dark blue glaze with a white and a
+    // lime lamp mirrored in it, in all three bands of its spherical harmonics). The Camera swings round it, and on
+    // Desktop and Render the highlights slide over the glaze as they would on the real thing; on Web the colour stays.
+    // In a Points block a curl noise blows the ring apart into a cloud of splats, and a spring brings every splat back
+    // to where it was: each keeps its own turn, stretch and glint all the way, also in the cloud.
+    ledger: { technique: 'gaussian splats, colour by the angle, simulation', ground: 'blue', composition: 'object in the middle', motion: 'blown apart and back, camera swings', input: 'none' },
+    wall: { at: 2.6 },
+    graph: {
+      format: 2, duration: 8, ground: '#3b5bff',
+      nodes: {
+        s1: { type: 'splatin', x: 40, y: 80, name: 'glazed ring', params: { src: 'splats/glaze.spz', size: 70, x: 50, y: 50, tilt: -24, points: '65536' } },
+        b1: { type: 'pointsbegin', block: 'e1', x: 300, y: 80, params: { number: 'as source', life: 0, stagger: 0, speed: 0 } },
+        f1: { type: 'pointforce', x: 560, y: 80, name: 'the blow', params: { y: 0, noise: 'curl', push: 0 },
+          keys: { push: [{ f: 0, v: 0 }, { f: 100, v: 0, to: 'smooth' }, { f: 150, v: 700, to: 'smooth' }, { f: 230, v: 0 }] } },
+        t1: { type: 'pointtarget', x: 820, y: 80, name: 'back home', params: { to: 'home', how: 'spring', stiffness: 30, damping: 9 },
+          keys: { stiffness: [{ f: 0, v: 30 }, { f: 110, v: 30, to: 'smooth' }, { f: 140, v: 1 }, { f: 250, v: 1, to: 'smooth' }, { f: 340, v: 30 }] } },
+        e1: { type: 'pointsend', x: 1080, y: 80, params: { drag: 1.2, fade: 0 } },
+        cv: { type: 'cameraview', x: 1080, y: 380, params: { turn: -40, tilt: -14, distance: 260, zoom: 1, fog: 0 },
+          keys: { turn: [{ f: 0, v: -40, to: 'smooth' }, { f: 240, v: 40, to: 'smooth' }, { f: 480, v: -40 }] } },
+        rp: { type: 'renderpoints', x: 1340, y: 80, params: { shape: 'splat', blend: 'sorted', grid: 'picture' } },
+        out: { type: 'output', x: 1600, y: 80 },
+      },
+      wires: [w('s1', 'out', 'b1', 'source'), w('b1', 'out', 'f1', 'points'), w('f1', 'out', 't1', 'points'), w('t1', 'out', 'e1', 'points'), w('e1', 'out', 'rp', 'points'), w('cv', 'out', 'rp', 'camera'), w('rp', 'out', 'out', 'source')],
     },
   },
 };

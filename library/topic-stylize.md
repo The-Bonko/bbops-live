@@ -15,6 +15,7 @@
 - quantize: Quantize (source, mask -> out as its input). Rounds values to a number of steps between 0 and 1: 2 levels is black and white, 4 gives four greys.
 - dither: Dither (source, mask -> out color). Gives a picture only a few values per channel and hides the steps with a pattern: from 2 levels (black and white, or the two colours of "duotone") …
 - blur: Blur (source, drive, mask -> out as its input). Softens the input.
+- sharpedge: Sharp Edge (source, mask -> out mono). Cuts a soft mask at a level, with an edge one pixel of the screen wide: where it is above "level" it is 1, below it 0.
 - ascii: ASCII (source, mask -> out color). Draws a picture as letters, one for every cell: a dense one where it is bright, an empty one where it is dark.
 - halftone: Halftone (source, mask -> out color). Prints a picture with dots, as a newspaper does: the darker a place, the larger the dot.
 - wetglass: Wet Glass (source, wipe, water, mask -> out color, height mono, wet mono). Rain on a window in front of the picture: drops land and stay, and where enough water comes together a drop starts to run, each at a speed of its own.
@@ -22,13 +23,15 @@
 - timefield: Time Field (source, field, mask -> out color). Every place shows the picture from its own moment: the field says how far back, from now (0) to "depth" seconds ago (1).
 - contourlines: Contour Lines (source -> lines mono, level mono, distance mono). Draws the lines of a map: where the field has a round value (every 0.1, say), a line with a width in pixels.
 - vectorblur: Vector Blur (source, flow, mask -> out as its input). Smears a picture along a "flow": every place is drawn out over the way it moves while the shutter is open.
+- colorregions: Color Regions (source, mask -> out color). Snaps every place to the nearest pair of colours of a palette, so a blur between two colours becomes the edge between them, and nothing in between …
 - glow: Glow (source, mask -> out color). The glow around bright parts, as a lamp or a screen has it: everything brighter than "threshold" shines out over "radius".
 - timevolume: Time Volume (source -> out volume). Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.
+- dropshadow: Drop Shadow (picture, height -> out color, shadow mono). A soft shadow under every thing in a picture, as the light throws it: letters, pieces, shapes.
 
 ## Examples (larger; the nodes in them)
 - "Water: waves that meet and run through each other": shape, pointer, math, distance, wave, contourlines, ramp
 - "Light: cut shapes under a lamp that follows the pointer": shape, math, blur, rampgen, pointer, lightsrc, lightcast
-- "The music as a landscape of lines": audioin, spectrum, blur, pattern, pointcode, renderlines
+- "The music as a landscape of lines": audioin, spectrum, blur, pattern, math, effector, renderlines
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
 - "A word in the air as a hologram": text, pointer, holo, glow
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo

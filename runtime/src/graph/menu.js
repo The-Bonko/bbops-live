@@ -111,7 +111,8 @@ export function menuOf(id, text, scenes, start) {
 // ---------------------------------------------------------------- the kernels
 // The numbers of the choices, as the kernels read them: their place and size in pixels, and three that glide from 0 to 1.
 const EACH = ['x', 'y', 'w', 'h', 'hover', 'open', 'on'];
-export const MENU_PARAMS = { ...Object.fromEntries(Array.from({ length: MOST_ITEMS }, (_, i) => EACH.map((k) => [`i${i}${k}`, { v: 0, hidden: true }])).flat()),
+// Only the choices there are take places among the sliders of a graph (there are 640 of those for everything).
+export const MENU_PARAMS = { ...Object.fromEntries(Array.from({ length: MOST_ITEMS }, (_, i) => EACH.map((k) => [`i${i}${k}`, { v: 0, hidden: true, only: (get) => i < itemsOf(get('items')).length }])).flat()),
   ...Object.fromEntries(['chosen', 'scene', 'opened', 'at', 'placed'].map((k) => [k, { v: 0, hidden: true }])) };
 const count = (c) => itemsOf(c.choice('items')).length;
 const each = (c, f) => Array.from({ length: count(c) }, (_, i) => f((k) => c.u(`i${i}${k}`), i)).join('');

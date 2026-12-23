@@ -45,3 +45,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "A drop of liquid"
 - example "Water: clear water that splashes into a blue dish, with the light it bends"
 - example "Pop: orange letters of liquid that fall into a glass, on lavender"
+- example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"

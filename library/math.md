@@ -24,7 +24,7 @@ Combines two fields. With nothing wired into b it uses the number. "brighten" is
 - toname = "value" (text): for "to: name": the name the number gets; a Point Style or another Adjust node reads it by that name
 - tounit = 100 (-4000 to 4000) [only when to is push x or push y or push height or speed]: how many pixels 1 becomes for "to" (for "speed": pixels per second)
 - op = "multiply" (one of add | subtract | multiply | divide | min | max | difference | power | brighten | cut | mod | expression): "expression" mixes the inputs the way you write it, for example (a + c) * d
-- expr = "a + b * c" (text): the inputs a to d, t (seconds), pi, tau, numbers, + - * / %, brackets, and min, max, abs, sin, cos, floor, ceil, round, fract, sign, sqrt, pow, step, clamp, mix, mod, smoothstep, random, noise
+- expr = "a + b * c" (text): the inputs a to d, t (seconds), aspect (the width of the canvas over its height), pi, tau, numbers, + - * / %, brackets, and min, max, abs, sin, cos, floor, ceil, round, fract, sign, sqrt, exp, log, tan, atan, pow, step, clamp, mix, mod, smoothstep, random, noise
 - value = 1 (-5 to 5): b, when nothing is wired into b
 
 ## Used in

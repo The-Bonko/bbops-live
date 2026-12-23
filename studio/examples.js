@@ -8,6 +8,7 @@
 //   dynamics.js  2D dynamics: discs, threads, walls and pieces
 //   goop.js      shapes that melt into each other
 //   splats.js    Gaussian splat captures
+//   soft.js      soft bodies: balloons that press on each other, and jelly
 // A file exports EXAMPLES, and after(EXAMPLES) when it needs examples of another file (that runs once all are in).
 // EXAMPLES holds every example, the retired ones too (tests and tools use them); SHOWN is what the studio lists.
 
@@ -21,13 +22,14 @@ import * as retired from './examples/retired.js';
 import * as dynamics from './examples/dynamics.js';
 import * as goop from './examples/goop.js';
 import * as splats from './examples/splats.js';
+import * as soft from './examples/soft.js';
 import { noted } from './examples/notes.js';
 import { SAVED } from './examples/saved.js';
 
-export const GROUPS = { kept, rubber, bouwdoos, solid, wet, measure, dynamics, goop, splats, retired };
+export const GROUPS = { kept, rubber, bouwdoos, solid, wet, measure, dynamics, goop, splats, soft, retired };
 
 // The order they had in one file (the list sorts by date; Ask, Tab and the tools keep this order). New ones come after.
-const ORDER = ["start", "rings", "waves", "water", "routes", "routemenu", "menubar", "daynight", "menupoints", "scenes", "stream", "plume", "smoke", "feedback", "points", "sine", "bumps", "rough", "swirl", "curlsmoke", "letgo", "crowd", "landscape", "orbit", "spread", "buttons", "lamp", "balls", "liquid", "onelight", "rays", "matte", "gold", "marble", "stonerelief", "rock", "avocado", "rusted", "chipped", "twisted", "worn", "coin", "bounce", "settle", "caustics", "splash", "watersky", "waterfloor", "waterletters", "ember", "flame", "housefire", "beams", "solid", "ramp", "logo", "letterpoints", "kinetic", "stagger", "fit", "layout", "layoutsmoke", "layoutcomps", "planes", "livingpaint", "cloner", "posters", "cards", "space", "letterwalk", "arrangements", "weights", "focus", "relight", "cloud", "airmouse", "facelines", "tracklabels", "trackpin", "blendworlds", "spacetype", "spacematerial", "spacemotion", "worlds", "charts", "bell", "lottie", "chartsmoke", "guest", "countdown", "menu", "labels", "sandgold", "balloons", "roundballoon", "posterwall", "unveil", "soundscape", "hair", "flowlines", "hanging", "trails", "empty"];
+const ORDER = ["start", "rings", "waves", "water", "routes", "routemenu", "menubar", "daynight", "menupoints", "scenes", "stream", "plume", "smoke", "feedback", "points", "sine", "bumps", "rough", "swirl", "curlsmoke", "letgo", "crowd", "landscape", "orbit", "spread", "buttons", "lamp", "balls", "liquid", "onelight", "rays", "matte", "gold", "marble", "stonerelief", "rock", "avocado", "rusted", "chipped", "twisted", "worn", "coin", "bounce", "settle", "caustics", "splash", "watersky", "waterfloor", "waterletters", "ember", "flame", "housefire", "beams", "solid", "ramp", "logo", "letterpoints", "kinetic", "stagger", "fit", "layout", "layoutsmoke", "layoutcomps", "planes", "livingpaint", "marbling", "cloner", "posters", "cards", "space", "letterwalk", "arrangements", "weights", "focus", "relight", "cloud", "airmouse", "facelines", "tracklabels", "trackpin", "blendworlds", "spacetype", "spacematerial", "spacemotion", "worlds", "charts", "bell", "lottie", "chartsmoke", "guest", "countdown", "menu", "labels", "sandgold", "balloons", "roundballoon", "posterwall", "unveil", "soundscape", "hair", "flowlines", "hanging", "trails", "empty"];
 
 const all = {}, group = {};
 for (const [g, file] of Object.entries(GROUPS)) for (const [k, e] of Object.entries(file.EXAMPLES)) {
@@ -44,6 +46,9 @@ for (const [k, e] of Object.entries(EXAMPLES)) if (!SAVED[k]) noted(k, e); // (a
 // Which group an example is in, and the examples the studio lists (not the retired ones).
 export const groupOf = (k) => group[k];
 export const SHOWN = Object.fromEntries(Object.entries(EXAMPLES).filter(([k]) => group[k] !== 'retired'));
+// The examples made before "detail" are drawn at every pixel of the screen too (B, 23 Dec 2026), with the grids they had:
+// the same simulations, sharp edges. The retired ones stay as they were: tests compare them.
+for (const e of Object.values(SHOWN)) for (const g of [e.graph || e, ...Object.values(e.comps || {}).map((c) => c.graph || c)]) if (g?.nodes && !g.detail) g.draw ??= 'full';
 
 // A name of one or two words per example, for the library panel and the menu: the long title says the rest, on hover.
 // An example without one here is shown by the part of its title before the colon.
@@ -57,13 +62,13 @@ export const SHORT = {
   feedback: 'Feedback', letgo: 'Let go', crowd: 'Crowd', lamp: 'Lamp', gold: 'Gold ring', rock: 'Rock', avocado: 'Mesh',
   rusted: 'Rust', chipped: 'Chipped', twisted: 'Twisted', worn: 'Worn', settle: 'Glass', caustics: 'Caustics',
   waterfloor: 'Splash', waterletters: 'Pop', ember: 'Ember', flame: 'Fire', housefire: 'House fire', beams: 'Fog beams', logo: 'SVG logo',
-  kinetic: 'Kinetic type', fit: 'Any screen', planes: 'Planes', livingpaint: 'Living paint', cloner: 'Cloner',
+  kinetic: 'Kinetic type', fit: 'Any screen', planes: 'Planes', livingpaint: 'Living paint', marbling: 'Marbling', cloner: 'Cloner',
   posters: 'Posters', cards: 'Cards', space: 'Living space', arrangements: 'Arrangements', weights: 'Stretch',
   focus: 'Focus', relight: 'Relight', cloud: 'Depth cloud', airmouse: 'Hand light', facelines: 'Face lines',
   tracklabels: 'Labels', trackpin: 'Corner pin', spacetype: 'Type space', spacematerial: 'Materials', worlds: 'Worlds',
   charts: 'Charts', bell: 'Bell', guest: 'Your name', countdown: 'Countdown', sandgold: 'Sand plate',
   balloons: 'Balloons', roundballoon: 'Balloon', posterwall: 'Poster wall', unveil: 'Cloth', soundscape: 'Soundscape',
-  hair: 'Hair', flowlines: 'Flow lines', hanging: 'Hanging', trails: 'Trails', empty: 'Empty', ballpit: 'Ball pit',
+  hair: 'Hair', flowlines: 'Flow lines', hanging: 'Hanging', trails: 'Trails', empty: 'Empty', ballpit: 'Ball pit', squeeze: 'Squeeze', heap: 'Heap', pudding: 'Pudding',
   circlepack: 'Circles', rainwindow: 'Rain', hologram: 'Hologram', foilcard: 'Foil', timeblock: 'Slit-scan',
   timesculpture: 'Time sculpture', louder: 'Louder', tilewall: 'Tile wall', shatter: 'Shatter', room: 'Sunlit room',
   engraved: 'Engraved', grooves: 'Grooves', maze: 'Maze', boxes: 'Boxes', shards: 'Shards', mobile: 'Mobile',

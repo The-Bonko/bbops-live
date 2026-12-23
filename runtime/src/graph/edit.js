@@ -970,6 +970,7 @@ export function validate(root, library) {
       if (!nodes[a] || !nodes[b]) { say(nodes[b] ? b : nodes[a] ? a : null, `a wire (${w.from.join('.')} to ${w.to.join('.')}) hangs on a node that is not there`); continue; }
       if (!da || !db) continue;
       if (!da.out.includes(w.from[1])) say(a, `${da.title} has no output "${w.from[1]}"${meant(w.from[1], da.out)}`);
+      else if (!db.in.some((i) => i.name === w.to[1]) && !paramOf(db, w.to[1]) && Object.hasOwn(db.params || {}, w.to[1]) && portable(db.params[w.to[1]])) say(b, `${db.title} has no input "${w.to[1]}": a wire into the slider "${w.to[1]}" goes into "${PORT}${w.to[1]}"`);
       else if (!db.in.some((i) => i.name === w.to[1]) && !paramOf(db, w.to[1])) say(b, `${db.title} has no input "${w.to[1]}"${meant(w.to[1], [...db.in.map((i) => i.name), ...(w.to[1].startsWith(PORT) ? Object.keys(db.params).filter((k) => portable(db.params[k])).map((k) => PORT + k) : [])])}`);
       else if (paramOf(db, w.to[1])?.says === 'space' && !(nodes[a].type === 'blendspace' && w.from[1] === STATE)) say(b, `${db.title}: only the "state" of a Blend Space goes into "state"`);
       else if (known(a) && !isEnd(nodes[b]) && !insideOf(nodes[b], library)) {

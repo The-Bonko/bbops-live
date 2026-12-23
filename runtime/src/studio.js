@@ -132,6 +132,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       layouts: l.layouts?.() || {}, // how far every Layout is towards its tall arrangement
       models: l.models?.() || [], // how every Live Depth is doing
       fallbacks: l.fallbacks?.() || [], // what runs lower than asked, and why
+      often: l._feature.often || [], // chains asked for many times at every place (compile.js)
       problems: l.problems?.() || [], // what went wrong in a node while it runs: [{ node, message }]
       // Where the work of a graph is, per node (see "the load" in compile.js): in ms of the video card where the browser can
       // say that (measured), else a guess.
@@ -407,6 +408,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       // The mouse over the empty space of a graph that lies over the picture: it moves the pointer of the work, as a
       // mouse over the picture itself would (x, y: 0 to 1 over the page). A press stays the graph's.
       case 'hover': window.dispatchEvent(new PointerEvent('pointermove', { clientX: m.x * innerWidth, clientY: m.y * innerHeight, pointerType: 'mouse', isPrimary: true, bubbles: true })); break;
+      case 'navplain': plainNav = !!m.on; break; // the wheel without Alt dollies the camera (the studio, while it does not play)
       case 'still': l?.setStill(!!m.on); break;
       case 'mask': l?.setDebugMask(!!m.on); break;
       case 'pause': if (late) late.paused = !!m.on; l?.setPaused(!!m.on); stats(); break;
@@ -500,6 +502,9 @@ export function connect({ origin, mount, features, contract, live, options }) {
   });
   // A file dragged over the page would be dropped on the page. Tell the
   // studio, so it can catch the drop itself (a preset file from the explorer).
+  // The studio says when a plain wheel is for the camera too: in a graph with a camera to look through, while it does not
+  // play (Play gives the work the wheel).
+  let plainNav = false;
   // Looking through a Camera as in Houdini and Maya: Alt + left drag tumbles, Alt + middle drag pans,
   // Alt + right drag (or the wheel with Alt) dollies. The page only reports the drag; the studio knows
   // which Camera it is for and writes its parameters.
@@ -517,7 +522,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
     const stop = (e) => { if (!nav) return; e.stopPropagation(); sendNav('end', e); nav = null; };
     window.addEventListener('pointerup', stop, true); window.addEventListener('pointercancel', stop, true);
     window.addEventListener('contextmenu', (e) => { if (e.altKey || nav) e.preventDefault(); }, true);
-    window.addEventListener('wheel', (e) => { if (!e.altKey) return; e.preventDefault(); send('nav', { phase: 'wheel', deltaY: e.deltaY, h: innerHeight }); }, { capture: true, passive: false });
+    window.addEventListener('wheel', (e) => { if (!e.altKey && !plainNav) return; e.preventDefault(); send('nav', { phase: 'wheel', deltaY: e.deltaY, h: innerHeight }); }, { capture: true, passive: false });
   }
 
   window.addEventListener('dragenter', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) send('drag'); });

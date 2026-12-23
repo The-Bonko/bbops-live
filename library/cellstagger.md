@@ -38,6 +38,7 @@ Gives every cell of a pattern its own moment: one after another they go from 0 t
 - recipe "Tiles that turn over"
 - recipe "Blocks in the light"
 - recipe "A floor that falls where you click"
+- recipe "Letters that break where you click"
 - recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
 - recipe "A blind that turns to another picture"

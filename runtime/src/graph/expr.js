@@ -1,5 +1,5 @@
 // The small expression language of the Math node and of a Drive ("expression"): the inputs a to d,
-// t (the seconds of the clock), pi and tau, numbers, + - * / %, brackets and the functions below. It turns
+// t (the seconds of the clock), aspect (width over height of the canvas), pi and tau, numbers, + - * / %, brackets and the functions below. It turns
 // the text into the one piece of kernel text that both backends build (WGSL; the WebGL2 kernel is
 // made from that same text), and says in plain words what is wrong when it
 // cannot. Everything is a vec4f: a Value and a field combine the same way.
@@ -25,6 +25,11 @@ const FUNCS = {
   fract: { n: 1, code: call('fract'), run: (x) => x - Math.floor(x) },
   sign: { n: 1, code: call('sign'), run: Math.sign },
   sqrt: { n: 1, code: (x) => `sqrt(max(${x}, vec4f(0.0)))`, run: (x) => Math.sqrt(Math.max(x, 0)) },
+  // exp(-k * x) is the decay of a spring or a glow; log its opposite. (Asked for by an agent in round 5.)
+  exp: { n: 1, code: (x) => `exp(min(${x}, vec4f(80.0)))`, run: (x) => Math.exp(Math.min(x, 80)) },
+  log: { n: 1, code: (x) => `log(max(${x}, vec4f(0.000001)))`, run: (x) => Math.log(Math.max(x, 0.000001)) },
+  tan: { n: 1, code: call('tan'), run: Math.tan },
+  atan: { n: 2, code: (y, x) => `atan2(${y}, ${x})`, run: (y, x) => Math.atan2(y, x) },
   pow: { n: 2, code: (x, y) => `pow(max(${x}, vec4f(0.000001)), ${y})`, run: (x, y) => Math.max(x, 0.000001) ** y },
   step: { n: 2, code: call('step'), run: (edge, x) => (x < edge ? 0 : 1) },
   clamp: { n: 3, code: (x, lo, hi) => `min(max(${x}, ${lo}), ${hi})`, run: (x, lo, hi) => Math.min(Math.max(x, lo), hi) },
@@ -35,9 +40,9 @@ const FUNCS = {
   random: { n: 1, seed: true, lib: true, code: call('exprRandom'), run: (x, s = 0) => at(Math.floor(x + 0.0001), s) },
   noise: { n: 1, seed: true, lib: true, code: call('exprNoise'), run: (x, s = 0) => { const i = Math.floor(x), a = at(i, s); return a + (at(i + 1, s) - a) * ease(x - i); } },
 };
-const WORDS = { t: { code: 'vec4f(U.time)', run: (env) => env.t }, time: { code: 'vec4f(U.time)', run: (env) => env.t }, pi: { code: 'vec4f(3.1415927)', run: () => Math.PI }, tau: { code: 'vec4f(6.2831853)', run: () => Math.PI * 2 } };
+const WORDS = { aspect: { code: 'vec4f(U.grid.x / max(U.grid.y, 1.0))', run: (env) => env.aspect ?? 1 }, t: { code: 'vec4f(U.time)', run: (env) => env.t }, time: { code: 'vec4f(U.time)', run: (env) => env.t }, pi: { code: 'vec4f(3.1415927)', run: () => Math.PI }, tau: { code: 'vec4f(6.2831853)', run: () => Math.PI * 2 } };
 export const EXPR_INPUTS = ['a', 'b', 'c', 'd'];
-export const EXPR_HELP = `t (seconds), pi, tau, numbers, + - * / %, brackets, and ${Object.keys(FUNCS).join(', ')}`;
+export const EXPR_HELP = `t (seconds), aspect (the width of the canvas over its height), pi, tau, numbers, + - * / %, brackets, and ${Object.keys(FUNCS).join(', ')}`;
 
 // { code, uses: [input names], clock: does it use t, lib: does it need the kernel functions of "expr",
 //   run({ t, a, b, c, d }) -> number }, or throws an Error whose message says what is wrong.

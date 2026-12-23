@@ -44,9 +44,9 @@ function gl(cv) {
   const image = (src) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
     for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); return { t }; };
   let FILL = null;
-  // fill a target with a picture (and a given alpha), then let the picture go
-  const fill = (into, img, alpha = 1) => { FILL ??= program(`uniform sampler2D I; uniform float alpha; void main() { o = vec4(texture(I, uv).rgb, alpha); }`);
-    pass(FILL, into, { I: img }, (u) => g.uniform1f(u.alpha, alpha)); g.deleteTexture(img.t); };
+  // fill a target with a picture (and a given alpha; premul: the colour times it), then let the picture go
+  const fill = (into, img, alpha = 1, premul = false) => { FILL ??= program(`uniform sampler2D I; uniform float alpha, k; void main() { o = vec4(texture(I, uv).rgb * k, alpha); }`);
+    pass(FILL, into, { I: img }, (u) => { g.uniform1f(u.alpha, alpha); g.uniform1f(u.k, premul ? alpha : 1); }); g.deleteTexture(img.t); };
   const free = (...ts) => ts.flat().forEach((x) => { if (x) { g.deleteTexture(x.t); g.deleteFramebuffer(x.f); } });
   return { g, program, target, pair, pass, free, image, fill };
 }

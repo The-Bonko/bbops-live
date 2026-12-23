@@ -6,6 +6,11 @@ const made = new Map();
 // The graph for a set of words, kept: the same words give the same graph.
 export const keep = (type, words, make) => { const key = type + words.join('|'); if (!made.has(key)) made.set(key, make()); return made.get(key); };
 export const knobs = (def) => Object.entries(def.params).filter(([, p]) => typeof p.v === 'number').map(([name, p]) => ({ name, v: p.v, min: p.min, max: p.max, help: p.help }));
+// A Shape or a Box in a recipe keeps the edge it had (1 CSS pixel): what it draws mostly goes into a grid, a stamp or a
+// soft spot, and the pieces made with it stay as they were. ("edges" of a Shape: nodes.js.)
+const SOFT = ['shape', 'box', 'text'];
+// And a Render Points or Render Lines in a recipe draws on "fine", as it did.
+const FINE = ['renderpoints', 'renderlines'];
 // A small graph: put a node in a column and a row, wire it.
 export const sketch = () => {
   const nodes = {}, wires = [];
@@ -32,7 +37,15 @@ export const sketch = () => {
     Object.assign(inner.nodes.in, { x: Math.min(...xs) - 260, y }); Object.assign(inner.nodes.out, { x: Math.max(...xs) + 260, y });
     nodes[id] = { type: 'subnet', title, help, x: 40 + col * 260, y: 60 + row * 180, params: {}, graph: inner };
   };
-  return { nodes, wires, fold, put: (id, col, row, type, more = {}) => { nodes[id] = { type, x: 40 + col * 260, y: 60 + row * 180, ...more }; }, wire: (from, id, input) => wires.push({ from: typeof from === 'string' ? [from, 'out'] : from, to: [id, input] }),
+  return { nodes, wires, fold, put: (id, col, row, type, more = {}) => { nodes[id] = { type, x: 40 + col * 260, y: 60 + row * 180, ...more }; if (SOFT.includes(type)) nodes[id].params = { edges: 'soft', ...nodes[id].params }; if (FINE.includes(type)) nodes[id].params = { grid: 'fine', ...nodes[id].params }; }, wire: (from, id, input) => wires.push({ from: typeof from === 'string' ? [from, 'out'] : from, to: [id, input] }),
     // range: what 0 and 1 on the knob become on the slider inside.
     knob: (name, id, param = name, range = null) => { (nodes[id].ports ||= []).push(param); wires.push({ from: ['in', name], to: [id, PORT + param], ...(range ? { range } : null) }); } };
+};
+
+// The parameters of a Ramp that is a palette on points: the number "name" (0 to 1) of every point picks one of the
+// colours, the first below 1 / n, the next from there up to 2 / n, and so on. So a point with (k + 0.5) / n gets colour k.
+export const palette = (name, colours) => {
+  const n = colours.length, at = (k) => +(k / n).toFixed(6), params = { on: 'name', name, to: 'colour', interpolation: 'constant', stops: String(n), low: colours[0], high: colours[n - 1], atHigh: at(n - 1) };
+  for (let k = 1; k < n - 1; k++) { params['colour' + k] = colours[k]; params['at' + k] = at(k); }
+  return params;
 };

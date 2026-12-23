@@ -17,7 +17,8 @@ const FAR = '1000000000.0';
 const GRID = { show: { mode: ['grid'] } }, RING = { show: { mode: ['ring'] } }, VARY = { tab: 'Vary' };
 
 // One copy: its middle "ci" (from the middle of the pattern), its number "h"; "turnBack" brings a place into its space.
-const copy = (c, turnBack = '') => `    var s: f32 = max(1.0 + ${c.u('varySize')} * spbyte(h, 0u), 0.05)${c.wired('falloff') ? ` * clamp(${c.in('falloff', 'piv.xy + ci.xy')}.x, 0.0, 4.0)` : ''};
+// mul: a factor in front of the size (0 leaves the copy out without a branch around it)
+const copy = (c, turnBack = '', mul = '') => `    var s: f32 = ${mul}max(1.0 + ${c.u('varySize')} * spbyte(h, 0u), 0.05)${c.wired('falloff') ? ` * clamp(${c.in('falloff', 'piv.xy + ci.xy')}.x, 0.0, 4.0)` : ''};
     var l: vec3f = q - ci;
 ${turnBack}${c.has('varyTurn') ? `    l = spturn(l, spdir(sph(h + 7u)), radians(${c.u('varyTurn')}) * spbyte(h, 1u));\n` : ''}    if (s > 0.02) {
       let src: vec3f = piv + l / s;
@@ -72,12 +73,13 @@ ${copy(c, '    l = l * flip;\n')}  }
   let many: i32 = min(8, i32(U.view.x) + 8);
   for (var k: i32 = 0; k < many; k++) {
     let bit: vec3f = vec3f(f32(k & 1), f32((k >> 1u) & 1), f32((k >> 2u) & 1));
-    // (an axis with one cell to choose from has no second one)
-    if (dot(bit, same) > 0.5) { continue; }
+    // (an axis with one cell to choose from has no second one). A size of 0, not a "continue": with the continue the
+    // compiler of Chrome on Windows (DXC) gave a kernel that did not give the same numbers twice on an NVIDIA card (22 Dec 2026).
+    let keep: f32 = select(1.0, 0.0, dot(bit, same) > 0.5);
     let idx: vec3f = mix(i0, i1, bit);
     let ci: vec3f = (idx - (n - 1.0) * 0.5) * gap;
     let h: u32 = sph3(vec3i(idx), ${seed});
-${copy(c)}  }
+${copy(c, '', 'keep * ')}  }
 `;
   }
   return t;

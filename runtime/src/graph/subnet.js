@@ -50,7 +50,7 @@
 import { PORT, portable } from './types.js';
 import { channelName, channelParams, channelsOf, conductorIn, conductorInside, TEMPO, tempoOf } from './conductor.js';
 import { named } from './delay.js';
-import { codeParams } from './codesliders.js';
+import { CODED, codeParams } from './codesliders.js';
 import { MADE } from './recipes.js';
 import { WRAP, knobParams, refsOf, shownComp } from './project.js';
 import { driveId, everyOf, hasDrives, inBeats, isMuted, modulateInside, withDrives } from './modulate.js';
@@ -121,7 +121,7 @@ function bareDef(node, library) {
   if (node.type === 'subout') {
     return { ...d, in: (node.ports || []).map((p) => ({ name: p.name, help: p.help || '', type: 'any', label: '' })), out: [], outs: {}, params: {} };
   }
-  if (node.type === 'volumecode') return { ...d, params: { ...d.params, ...codeParams(node, d.params) } }; // its sliders have the names its code gives them
+  if (CODED[node.type]) return { ...d, params: { ...d.params, ...codeParams(node, d.params, CODED[node.type]) } }; // its sliders have the names its code gives them
   if (node.type === 'comp') { const more = compParams(node, library); return Object.keys(more).length ? { ...d, params: { ...d.params, ...more } } : d; } // the knobs of the comp it shows
   if (node.type === 'conductor') { // its channels: sliders and outputs
     const names = channelsOf(node).map((c) => c.name);

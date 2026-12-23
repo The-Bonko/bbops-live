@@ -15,6 +15,7 @@ Brings every point to a place of its own, between Points Begin and Points End. "
 ## Sliders (name = start value, range)
 - to = "home" (one of home | points | place): where the points go: their place of birth, the points wired into "target", or one place
 - how = "spring" (one of spring | steer | force): "spring": an elastic band. "steer": flies there and arrives without overshooting. "force": a steady pull
+- along = "all" (one of all | depth): "depth": only towards you and away from you. The point is free in the picture and keeps its depth, so a flat thing that tumbles stays facing you
 - stiffness = 40 (0 to 400): for "spring": how tight the band is: higher comes back faster
 - damping = 8 (0 to 60): for "spring": how fast the swinging stops; from about twice the root of "stiffness" it does not overshoot (13 for 40)
 - speed = 600 (0 to 8000): for "steer": how fast it flies, in pixels per second
@@ -30,6 +31,7 @@ Brings every point to a place of its own, between Points Begin and Points End. "
 
 ## Used in
 - recipe "A floor that falls where you click"
+- recipe "Letters that break where you click"
 - recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
 - example "Points with memory: a picture that lets go"
@@ -37,3 +39,4 @@ Brings every point to a place of its own, between Points Begin and Points End. "
 - example "Kinetic type: letters that let go and come back"
 - example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"
 - example "Cracks: break through a palette of glass"
+- example "Splats: a glazed ring blown to dust"

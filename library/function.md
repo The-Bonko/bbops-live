@@ -20,9 +20,10 @@ A simple function of every value. "low" and "high" are what the function needs: 
 - to = "same" (one of same | a | b | c | d | name | colour | opacity | size | turn | push x | push y | push height | speed): Points: where the answer goes. "same" puts it back where it came from. "colour" gives the point that colour, "size" and "opacity" make it that many times as large or as opaque, "turn" turns it (1 is a full circle), "push x", "push y" and "push height" move it, "speed" sets how fast it goes (only inside a block, and it keeps its direction). "a" to "d" and "name" keep it as a number for the nodes after this one; inside a block "b" counts the lives of a point
 - toname = "value" (text): for "to: name": the name the number gets; a Point Style or another Adjust node reads it by that name
 - tounit = 100 (-4000 to 4000) [only when to is push x or push y or push height or speed]: how many pixels 1 becomes for "to" (for "speed": pixels per second)
-- mode = "abs" (one of abs | floor | ceil | round | fract | sqrt | square | sign | sin | cos | step | smoothstep): which function
-- low = 0.5 (-5 to 5): step: the edge. smoothstep: where it starts. sin, cos: the frequency
+- mode = "abs" (one of abs | floor | ceil | round | fract | sqrt | square | sign | sin | cos | step | smoothstep | exp): which function
+- low = 0.5 (-5 to 5): step: the edge. smoothstep: where it starts. sin, cos: the frequency. exp: times what (-3 is a decay that is near 0 at 1)
 - high = 1 (-5 to 5): smoothstep: where it ends. sin, cos: the phase
 
 ## Used in
+- example "Melting grid: one ball, repeated"
 - example "Coral from blocks: the same growth, built open"

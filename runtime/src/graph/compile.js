@@ -48,7 +48,7 @@ import { createDesign } from './design.js';
 import { menuOf, resolveMenus } from './menu.js';
 import { resolveModes } from './modes.js';
 import { blockList, pickedOf, resolveLayouts, resolveRepeats } from './layout.js';
-import { codeParams } from './codesliders.js';
+import { CODED, codeParams, isCodeSlot } from './codesliders.js';
 import { compParams, flatten, hasSubnets, hasTopKnobs, topKnobs } from './subnet.js';
 import { kinds, resolveDelays } from './delay.js';
 import { trackOf, liveTrack, keyable, DURATION, KEY_TABLE, MOST_KEYS, TABLE_W } from './tracks.js';
@@ -90,8 +90,9 @@ import { GRAINS, resolveGrains } from './grains.js';
 import { resolveWeb } from './weblimits.js';
 import { resolveLive } from './live.js';
 import { FLUID_POINTS as POOL_ROOM } from './mpm.js';
-import { splatGrid, splatAngles } from './splatin.js';
+import { splatGrid, splatBandsGrid, splatAngles } from './splatin.js';
 import { atlasOf, atlasReader, plainRow, resolveCombines, resolveExtrudes, resolveHeights } from './volume.js';
+const warned = new Set(); // wires into a slider without "p:" that were named in the console already
 
 const QUALITY = {
   low:   { cell: 4, iters: 32,  scale: 0.5,  maxDpr: 2, shadow: 32 },
@@ -100,10 +101,29 @@ const QUALITY = {
 };
 // The format an Output has of its own ('1920x1080'); null when it takes that of the canvas.
 const formatOf = ({ params: p = {} }) => (p.format === 'custom' ? `${Math.round(p.width ?? 1920)}x${Math.round(p.height ?? 1080)}` : /^\d+x\d+$/.test(p.format || '') ? p.format : null);
+// One pixel of the picture in the unit of a distance d (one per CSS pixel of its own space): an edge that wide is as sharp
+// as the screen. In the kernel that draws the picture it comes from how fast d changes from pixel to pixel, so it holds
+// after a Transform, a Warp or a Polar that scales (at most 64 plain pixels: where d jumps, at the seam of a tile,
+// the edge must not smear). A kernel that fills a grid has no neighbours to ask: there it is one cell, or one pixel when
+// the grid is as fine as the picture.
+const pixelEdge = (where) => `
+fn pixelEdge(d: f32) -> f32 {
+  let one: f32 = 1.0 / max(select(U.pxScale, 1.0, U.pxScale <= 0.0), 0.0001);
+${where === 'screen' ? `  let g: f32 = length(vec2f(dpdx(d), dpdy(d)));
+  return select(one, clamp(g, 0.0001, 64.0 * one), g > 0.0);` : where === 'fine' ? '  return one;' : '  return max(U.cell, one);'}
+}
+`;
+// How much a number changes from one pixel of the picture to the next (a Sharp Edge): from the screen in the kernel that
+// draws the picture; elsewhere there is no neighbour to ask, and a change of a twentieth per place stands in for it.
+const valueEdge = (screen) => `
+fn valueEdge(v: f32) -> f32 {
+${screen ? '  return max(length(vec2f(dpdx(v), dpdy(v))), 0.00001);' : '  return 0.05;'}
+}
+`;
 const ALL_LIBS = { mask: K_MASK, lamp: K_LAMP, ...LIBS, ...pigmentLib };
 const LIBRARY = describe();
 // The parameters of a node: those of its type, and for a Comp node the knobs of the comp it shows (project.js).
-const paramsOf = (n) => (n.type === 'comp' ? { ...NODES.comp.params, ...compParams(n, NODES) } : n.type === 'volumecode' ? { ...NODES.volumecode.params, ...codeParams(n, NODES.volumecode.params) } : NODES[n.type]?.params || {});
+const paramsOf = (n) => (n.type === 'comp' ? { ...NODES.comp.params, ...compParams(n, NODES) } : CODED[n.type] ? { ...NODES[n.type].params, ...codeParams(n, NODES[n.type].params, CODED[n.type]) } : NODES[n.type]?.params || {});
 // A film or a camera between its pixels, at its own size; nothing outside it, and nothing before it is there (size 0).
 const filmReader = (g) => /* wgsl */ `
 fn ${g}One(c: vec2i, size: vec2f) -> vec4f {
@@ -168,7 +188,7 @@ fn ${g}At(p: vec2f) -> vec4f {
 // (home and "d") only exist in a pool where a node reads them: "ks" lists the grids
 // a pool has. Without them a point faces the viewer and is at home where it stands. A pool that splats come into
 // (Splat In) also keeps how each is turned (6) and stretched (7), so they stay splats in a simulation, and on Desktop and
-// Render their colour by the angle (8 to 10); in other pools they are round, as every point.
+// Render where their colour by the angle is (8: frame, 9: cap); in other pools they are round, as every point.
 const POINTS_ACROSS = 256; // of the rows a Curves to Points reads (POINTS_W in ../curves/nodes.js)
 const poolReader = (g, { ks, wide }) => /* wgsl */ `
 fn ${g}At(i: u32) -> Point {
@@ -185,16 +205,15 @@ ${ks.includes(4) ? `  let e: vec4f = ${g}_4Raw(c);
   q.d = h.w;
 ` : ''}${ks.includes(6) ? `  q.spin = ${g}_6Raw(c);
   q.axes = ${g}_7Raw(c).xyz;
-` : ''}${ks.includes(8) ? `  q.shr = ${g}_8Raw(c).xyz;
-  q.shg = ${g}_9Raw(c).xyz;
-  q.shb = ${g}_10Raw(c).xyz;
+` : ''}${ks.includes(8) ? `  q.frame = ${g}_8Raw(c);
+  q.cap = ${g}_9Raw(c);
 ` : ''}  return q;
 }
 `;
 // The table of a points wire (the studio): the same six, for the first TABLE_MOST rows, TABLE_ROW points beside each other.
 const TABLE_ROW = 64, TABLE_MOST = 16384;
 const POOL_PART = ['vec4f(q.pos, q.age)', 'vec4f(q.vel, q.life)', 'q.col', 'vec4f(q.size, q.turn, q.a, q.b)', 'vec4f(q.nrm, q.c)', 'vec4f(q.home, q.d)',
-  'q.spin', 'vec4f(q.axes, 0.0)', 'vec4f(q.shr, 0.0)', 'vec4f(q.shg, 0.0)', 'vec4f(q.shb, 0.0)']; // (6 and on: splats, see poolReader)
+  'q.spin', 'vec4f(q.axes, 0.0)', 'q.frame', 'q.cap']; // (6 and on: splats, see poolReader)
 const SLOTS = ['a', 'b', 'c', 'd']; // the four numbers of its own that a point carries
 
 // The grid of a node, read between cells. <grid>At blends the four cells
@@ -234,6 +253,25 @@ fn textAt(p: vec2f) -> vec4f {
   let a: vec4f = mix(fineRaw(clamp(c, vec2i(0), last)), fineRaw(clamp(c + vec2i(1, 0), vec2i(0), last)), t.x);
   let b: vec4f = mix(fineRaw(clamp(c + vec2i(0, 1), vec2i(0), last)), fineRaw(clamp(c + vec2i(1, 1), vec2i(0), last)), t.x);
   return mix(a, b, t.y);
+}
+`;
+// The same letters as distances (a Text of version 2, "edges: screen"): every texel holds how far it is from the edge of
+// the letters, TEXT_REACH texels at most each way, 0.5 on the edge (roles.js toDistance). Read between four texels that
+// is a straight line through the edge, so the edge is as sharp as the screen at any size, also after a Transform or a
+// Warp that makes the letters larger: one pixel wide, from how fast the place changes on the screen (pixelEdge).
+export const TEXT_REACH = 8;
+const FINE_TEXT_DISTANCE = /* wgsl */ `
+fn textAt(p: vec2f) -> vec4f {
+  if (p.x < 0.0 || p.y < 0.0 || p.x > U.cells.x || p.y > U.cells.y) { return vec4f(0.0); }
+  let last: vec2i = vec2i(U.cells * U.cell * U.fine) - vec2i(1);
+  let q: vec2f = p * U.cell * U.fine - 0.5;
+  let c: vec2i = vec2i(floor(q));
+  let t: vec2f = fract(q);
+  let a: vec4f = mix(fineRaw(clamp(c, vec2i(0), last)), fineRaw(clamp(c + vec2i(1, 0), vec2i(0), last)), t.x);
+  let b: vec4f = mix(fineRaw(clamp(c + vec2i(0, 1), vec2i(0), last)), fineRaw(clamp(c + vec2i(1, 1), vec2i(0), last)), t.x);
+  let d: vec4f = (vec4f(0.5) - mix(a, b, t.y)) * ${2 * TEXT_REACH}.0 / max(U.fine, 0.0001);
+  let w: f32 = pixelEdge(p.x * U.cell);
+  return clamp(vec4f(0.5) - d / w, vec4f(0.0), vec4f(1.0));
 }
 `;
 // A number as kernel text: 2 is "2.0", 0.5 stays "0.5".
@@ -391,6 +429,14 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
   const ranged = new Map(); // 'node.p:param' -> [from, to]: what 0 and 1 on the wire become on the slider
   const added = new Set(); // 'node.p:param' of a wire that adds to the slider (wire.add) instead of taking its place
   for (const w of graph?.wires || []) { wired.set(w.to[0] + '.' + w.to[1], w.from); if (w.range) ranged.set(w.to[0] + '.' + w.to[1], w.range); if (w.add) added.add(w.to[0] + '.' + w.to[1]); }
+  // A wire into the name of a slider without "p:" goes nowhere: say so, once, instead of dropping it unseen.
+  for (const w of graph?.wires || []) {
+    const d = NODES[nodes[w.to[0]]?.type], k = w.to[1];
+    if (d?.params && Object.hasOwn(d.params, k) && !(d.in || []).some((i) => i.name === k) && !warned.has(w.to[0] + '.' + k)) {
+      warned.add(w.to[0] + '.' + k);
+      console.warn(`bbops live: the wire into "${k}" of ${d.title} (${w.to[0]}) does nothing: a wire into a slider goes into "${PORT}${k}"`);
+    }
+  }
   // A Trail that reads a Render Type reads its letters with the way they went since the step before (nodes.js, sweeping).
   const swept = new Set();
   for (const [key, from] of wired) {
@@ -487,7 +533,7 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
   // (names: (get) => ['hover', …], or { name, slot } for a fixed place; keep: a name after it stays off that place). The names travel
   // along the points wire; this table only exists while building. A name that is a, b, c
   // or d is that number itself, so older graphs read what they always read.
-  const param = (id) => (k) => nodes[id].params?.[k] ?? (nodes[id].type === 'volumecode' && /^k\d$/.test(k) ? codeParams(nodes[id], NODES.volumecode.params)[k]?.v : undefined) ?? NODES[nodes[id].type].params[k]?.v; // (a slider of a Volume Code starts where its code says)
+  const param = (id) => (k) => nodes[id].params?.[k] ?? (isCodeSlot(nodes[id].type, k) ? codeParams(nodes[id], NODES[nodes[id].type].params, CODED[nodes[id].type])[k]?.v : undefined) ?? NODES[nodes[id].type].params[k]?.v; // (a slider a code names starts where its code says)
   // An Adjust node with Points wired in works on one number of every point (perpoint.js).
   const perPoint = (id) => { const d = NODES[nodes[id]?.type]; return !!d?.perPoint && types.into(id, d.in[0].name)?.type === 'points'; };
   const isNull = (id) => nodes[id]?.type === 'null'; // it hands on whatever comes in, points too (the ports of a subnet are Nulls)
@@ -658,7 +704,7 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
       }
     }
     const splats = fromSplats(end) || (begin && fromSplats(begin));
-    const ks = [0, 1, 2, 3, ...(need.has('nrm') || need.has('c') ? [4] : []), ...(need.has('home') || need.has('d') ? [5] : []), ...(splats ? [6, 7] : []), ...(splats && splatAngles(level) ? [8, 9, 10] : [])];
+    const ks = [0, 1, 2, 3, ...(need.has('nrm') || need.has('c') ? [4] : []), ...(need.has('home') || need.has('d') ? [5] : []), ...(splats ? [6, 7] : []), ...(splats && splatAngles(level) ? [8, 9] : [])];
     partsMemo.set(end, ks);
     return ks;
   };
@@ -931,6 +977,21 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
       // with the colour by the angle (sh, splatin.js).
       splats(n, sh = false) { const g = 'splat_' + own; meshes.set(own, { splats: n, sh }); now().reads.add(g); return g; },
       // Do the points that come in through this input come from a Splat In (so they carry a spin and axes worth keeping)?
+      // Every Splat In of the graph has a number (from 0), so a point can say which one its colour by the angle is in.
+      splatSlot(of = own) { return Object.keys(nodes).filter((k) => nodes[k].type === 'splatin').sort().indexOf(of); },
+      // The Splat Ins whose points come in through this input: [[slot, the grid of its colour by the angle]].
+      splatSources(name) {
+        const seen = new Set(), found = [], look = (key) => {
+          const at = wired.get(key)?.[0], n = nodes[at], d = n && NODES[n.type];
+          if (!d || seen.has(at)) return;
+          seen.add(at);
+          if (n.type === 'splatin' && !n.bypass) { found.push(at); return; }
+          for (const i of d.in || []) if (i.type === 'points' || n.type === 'null') look(at + '.' + i.name);
+        };
+        look(id + '.' + name);
+        const all = Object.keys(nodes).filter((k) => nodes[k].type === 'splatin').sort();
+        return found.sort().map((k) => [all.indexOf(k), 'splatsh_' + k]);
+      },
       splatted(name) {
         const seen = new Set(), look = (key) => {
           const at = wired.get(key)?.[0], n = nodes[at], d = n && NODES[n.type];
@@ -1025,6 +1086,7 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
       // The number of its own that goes by a name on the points this node gives (a, b, c or d as a field of Point).
       slot: (name) => slotOf(id, name),
       slotIn: (name) => slotInto(id, name), // … on the points that come in
+      slotFrom: (input, name) => { const from = wired.get(id + '.' + input); return slotOf(id, name, from ? namesOf(from[0]) : {}); }, // … on those of another input
       // For reading one of the points that come in, row i, as q: its own number, or one from the table beside the letters of a Text.
       own: (name) => besideText(id, name) || `q.${slotInto(id, name)}`,
       besideIn: (name) => besideText(id, name),
@@ -1800,6 +1862,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   }
 
   const scened = solvers.some((id) => NODES[nodes[id].type].scenes);
+  // A Text of version 2 has its letters as distances, and so the whole sheet of the letters has (one sheet for all).
+  const textDistance = Object.values(nodes).some((n) => n?.type === 'text' && !n.bypass && (n.params?.edges ?? NODES.text.params.edges.v) !== 'soft');
   // Everything one kernel needs: its functions in order, the grids it reads.
   // sharp: this kernel draws the picture, or fills a grid finer than the page's.
   function kernel(name, sharp = false) {
@@ -1819,7 +1883,9 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     if (reads.size > MOST_TEXTURES) { const id = ownerOf(name) || view || sink; throw Object.assign(fail(`${title(id)}: it works with ${reads.size} textures together, and ${MOST_TEXTURES} is the most. Put a Cache behind a part of what comes in`, id), { textures: true }); }
     let code = '';
     for (const [k, text] of Object.entries(ALL_LIBS)) if (libs.has(k)) code += text;
-    if (sharp && reads.has('text')) { reads.delete('text'); reads.add('fine'); code += FINE_TEXT; }
+    if (libs.has('pixeledge')) code += pixelEdge(name === 'compose' ? 'screen' : sharp ? 'fine' : 'cell');
+    if (libs.has('valueedge')) code += valueEdge(name === 'compose');
+    if (sharp && reads.has('text')) { reads.delete('text'); reads.add('fine'); if (textDistance) { if (!libs.has('pixeledge')) code += pixelEdge(name === 'compose' ? 'screen' : 'fine'); code += FINE_TEXT_DISTANCE; } else code += FINE_TEXT; }
     for (const r of reads) if (r.startsWith('film_') || r.startsWith('depth_') || r.startsWith('comp_')) code += filmReader(r); else if (r.startsWith('sheet_')) code += sheetReader(r, sharp); else if (walks.some((id) => r === 'walk_' + id) || orders.some((id) => r === 'order_' + id) || followers.some((id) => r === 'way_' + id) || becomes.some(([id]) => r === 'become_' + id) || feeds.some((id) => grid(id) === r) || lettered.some((id) => grid(id) === r) || typed.some((id) => r === 'glyphs_' + id || r === 'type_' + id) || models.some((id) => r === 'track_' + id) || r === 'audio') continue; else if (r === 'spectrum') code += SPECTRUM_READER; else if (pools.has(r)) { if (r.endsWith('_0')) code += poolReader(r.slice(0, -2), pools.get(r)); } else if (r === 'fine') continue; else if (r === 'keytable') code += KEY_TABLE; else if (r === 'text') code += bilinear('text'); else if (atlases.has(r)) code += atlasReader(r, atlases.get(r)); else if (held.get(r) === 'full' || held.get(r) === 'finer') code += sheetReader(r, sharp, held.get(r) === 'finer'); else if (held.has(r)) code += heldSampler(r, held.get(r)); else if (r !== 'mask' && r !== 'image') code += samplers(r);
     for (const [n, rec] of fns) if (need.has(n)) code += rec.text;
     // units: the nodes with a grid whose output this kernel asks for
@@ -1906,7 +1972,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   for (const id of orders) grids['order_' + id] = { prec: 'f32', size: [ORDER_W, ORDER_W] };
   for (const id of typed) grids['glyphs_' + id] = { prec: 'f32', size: [POINTS_ACROSS, POINT_ROWS] };
   if (tables.size) grids.keytable = { prec: 'f32', size: [TABLE_W, tables.size * 2] };
-  for (const [id, n] of meshes) grids[(n.splats ? 'splat_' : 'mesh_') + id] = n.splats ? { prec: 'f32', size: splatGrid(n.splats, n.sh) } : { prec: 'f16', size: atlasOf(n).size };
+  for (const [id, n] of meshes) grids[(n.splats ? 'splat_' : 'mesh_') + id] = n.splats ? { prec: 'f32', size: splatGrid(n.splats) } : { prec: 'f16', size: atlasOf(n).size };
+  for (const [id, n] of meshes) if (n.splats && n.sh) grids['splatsh_' + id] = { prec: 'f16', size: splatBandsGrid(n.splats) }; // (the colour by the angle)
   if (columns.length) grids.audio = { prec: 'f32', size: [AUDIO_W, AUDIO_ROWS * columns.length] };
   if (spectra.length) grids.spectrum = { prec: 'f32', size: [AUDIO_W, SPECTRUM_ROWS * spectra.length] };
   for (const id of models) {
@@ -2088,7 +2155,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     const letters = param(id)('letters');
     return { id, text: besideOf((wired.get(id + '.type') || wired.get(id + '.points'))[0]), grid: grid(id) + '_row', ...(param(id)('grid') === 'fine' ? { fine: true } : null), swaps: !!context(id).given(SWAP) || rowsTo((wired.get(id + '.type') || wired.get(id + '.points'))[0]).length > 0 || picks(context(id)), pivot: param(id)('pivot'),
       ...(param(id)('vary') === 'off' ? {} : { vary: param(id)('vary'), ends: ['width0', 'width1'].map(param(id)) }),
-      html: param(id)('vary') === 'off' && !context(id).given('bend') && !wired.has(id + '.move') && (letters === 'always' || (letters !== 'never' && inPlace.has(id))), count: (o) => pointCount(id, 'points', o) };
+      html: param(id)('vary') === 'off' && !context(id).given('bend') && !context(id).given('fill') && !wired.has(id + '.move') && (letters === 'always' || (letters !== 'never' && inPlace.has(id))), count: (o) => pointCount(id, 'points', o) };
   });
 
 
@@ -2157,6 +2224,27 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     for (const f of order.reverse()) for (const [d, n] of analyse(f).calls) times.set(d, (times.get(d) || 0) + (times.get(f) || 0) * n);
     return times;
   }
+  // A chain that is asked for many times at every place: a Blur, a Warp or a Slope reads what is before it at many places,
+  // and all of that is worked out again for each of them. [{ node, times, by }] for what is worked out OFTEN times or more
+  // for every place of a kernel, and is a chain of its own (it reads further nodes), with the node that asks: a Cache
+  // between the two keeps it once. Only what the agent and the studio say; the kernels stay as they are.
+  const OFTEN = 24;
+  function often() {
+    const found = new Map();
+    for (const [g] of fns) {
+      const by = ownerOf(g);
+      if (!by) continue;
+      for (const [f, n] of analyse(g).calls) {
+        const id = ownerOf(f);
+        if (!id || id === by || n < OFTEN || !fns.has(f) || ![...analyse(f).calls.keys()].some((d) => ownerOf(d) && ownerOf(d) !== id)) continue;
+        const name = namedOf(id), was = found.get(name);
+        if (!was || was.times < n) found.set(name, { node: name, times: Math.round(n), by: namedOf(by) });
+      }
+    }
+    // (a shape in space is asked at every step of every ray by design: that is how it is seen, and no Cache helps there)
+    const flat = (id) => { const d = nodes[id] && NODES[nodes[id].type]; return d && id in (graph.nodes || {}) && !d.volume && !['Volume', '3D', 'Light', 'Points'].includes(d.group); };
+    return [...found.values()].filter((x) => x.by && x.by !== x.node && flat(x.node) && flat(x.by));
+  }
   // What runs lower than the best it can do, for these values: [{ node, what, asked, runs, why, message }]. Here only
   // what the target (the quality) and a limit of every device do; what the backend and the device do comes from index.js.
   const most = QUALITY.ultra, shadowed = new Set(), repeated = new Set();
@@ -2185,13 +2273,16 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   // shared out over the nodes in it by the same guess, because one kernel holds many nodes.
   function load(o, times = null) {
     const picture = (o.w * o.dpr * o.scale) * (o.h * o.dpr * o.scale), cells = (o.w / o.cell) * (o.h / o.cell);
-    const units = {}, done = new Set();
+    // sizes: how many places a node works out each time it runs, as a part of the pixels of the picture (1: one for every
+    // pixel; 0.25: one for every four, so softer than the screen when it keeps a picture). The finest pass of the node counts.
+    const units = {}, done = new Set(), sizes = {};
     const add = (root, pixels, names = [root]) => {
+      const at = pixels / picture;
       if (times) { if (done.has(root)) return; done.add(root); } // a pass that runs more than once has one time, for all of them
       const mine = {};
       for (const [f, n] of evaluations(root)) {
         const id = ownerOf(f), to = id && (nodes[id].like || nodes[id].owner || id);
-        if (id) mine[to] = (mine[to] || 0) + n * analyse(f).own * pixels;
+        if (id) { mine[to] = (mine[to] || 0) + n * analyse(f).own * pixels; sizes[to] = Math.max(sizes[to] || 0, at); }
       }
       const all = Object.values(mine).reduce((a, b) => a + b, 0), ms = times && names.reduce((a, n) => a + (times[n] || 0), 0);
       if (times && !all) { if (sink && ms) units[sink] = (units[sink] || 0) + ms; return; } // a picture of nothing still has to be drawn
@@ -2209,7 +2300,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       else add(`s_${id}`, cells / (stateScale(id) ** 2) * (def.state.repeat ? o.iters : inRounds(id) ? roundsOf(id, o) : isBlock(id) ? rounds(id) : 1));
     }
     const total = Object.values(units).reduce((a, b) => a + b, 0) || 1;
-    return { nodes: units, total, ...(times ? { measured: true } : null) };
+    return { nodes: units, total, sizes, ...(times ? { measured: true } : null) };
   }
 
   // ----------------------------------------------------------- the scenes
@@ -2355,7 +2446,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       spectra: spectra.length ? { grid: 'spectrum', rows: SPECTRUM_ROWS, ring: SPECTRUM_RING, readers: spectra.map((x) => ({ ...x })) } : null,
       inputs: audios.map((id) => { const v = (k) => String(nodes[id].params?.[k] ?? NODES.audioin.params[k].v); return { id, src: v('src'), end: v('end'), hear: v('hear'), from: v('from') }; }) } : null,
     // The models of the Mesh In nodes, for core/meshes.js.
-    meshes: [...meshes].map(([id, n]) => (n.splats ? { id, grid: 'splat_' + id, n: n.splats, kind: 'splat', src: String(nodes[id].params?.src ?? ''), keep: String(nodes[id].params?.keep ?? NODES.splatin.params.keep.v), sh: !!n.sh } : { id, grid: 'mesh_' + id, n, src: String(nodes[id].params?.src ?? '') })),
+    meshes: [...meshes].map(([id, n]) => (n.splats ? { id, grid: 'splat_' + id, n: n.splats, kind: 'splat', src: String(nodes[id].params?.src ?? ''), keep: String(nodes[id].params?.keep ?? NODES.splatin.params.keep.v), sh: !!n.sh, ...(n.sh ? { bands: 'splatsh_' + id } : {}) } : { id, grid: 'mesh_' + id, n, src: String(nodes[id].params?.src ?? '') })),
     // The films and cameras, for core/films.js.
     films: films.map((id) => {
       const def = NODES[nodes[id].type], v = (k) => String(nodes[id].params?.[k] ?? def.params[k].v);
@@ -2416,6 +2507,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     ...(graph.delays ? { delays: graph.delays } : null),
     // The grids that only hold a result: worked out again with every picture, so they can be given back in between (instances.js).
     holds: ((kept) => [...held.keys()].filter((g) => !kept.has(g)))(new Set(solvers.filter((id) => !holds(id) && !NODES[nodes[id].type].pool).flatMap((id) => (passesOf(id) ? passesOf(id).map((st) => gridOf(id, st)) : [grid(id)])))),
+    often: often(),
     lower, cuts: cuts.map(([id, out]) => ({ node: namedOf(id), out })), // where a kernel had to be cut in two
     quality: QUALITY, look, px, late, aside, asleep, tracks, words, limits, mixes,
     // The tracks the kernels read from the table: the name of the slider -> its place.
@@ -2425,6 +2517,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     restarts: Object.keys(nodes).some((id) => !nodes[id].bypass && NODES[nodes[id].type]?.restarts?.(nodes[id].params || {})),
     particles: false,
     settle: 120,
+    ...(textDistance ? { textDistance: TEXT_REACH } : null), // the letters as distances: see FINE_TEXT_DISTANCE
     sharpText: solvers.some((id) => nodes[id].type === 'monosdf' && nodes[id].params?.edge === 'smooth') ? 3 : 1, // texels per CSS pixel that a render draws the letters at, at least
     // With a memory of light: how many pictures a paused graph draws again before its light has settled (lightmemory.js).
     // For the Render target: the numbers that say how many times a picture was drawn before (lightPass), for the runtime to set.

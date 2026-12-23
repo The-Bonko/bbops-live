@@ -2,6 +2,7 @@
 
 ## Recipes (small graphs to begin from)
 - "A floor that falls where you click": Every tile is a point in a Points block.
+- "Letters that break where you click": The letters themselves cut into pieces: Cells to Points keeps every cell of the Cellular Noise that has any part in a letter, and Render Cells draws …
 - "Trails of light": Every point of a Points block draws the way it has come.
 - "A picture that breaks into pieces": Shards of a Cellular Noise blow away one after another and fly back.
 - "Glass that breaks and falls": A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.
@@ -22,6 +23,8 @@
 - links: Links (points -> out points). Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its nearest neighbours.
 - linklines: Link Lines (points, links -> out points). Draws the links of a Links node between points as they are now: for every link a row of points along a curve from one point to the other, which a …
 - holdshape: Hold Shape (points -> out points). Keeps the points of a piece in the shape they were born in, between Points Begin and Points End, so a box, a brick or a letter made of points falls, …
+- pointrelease: Point Release (points -> out points). Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: "time" after "after" seconds, one after …
+- piecepoints: Piece Points (points -> out points). One point for every piece: its first, middle or last row, so you can draw a letter on one point of a Letter Points, or hang something at the end of …
 - letterpoints: Letter Points (letters, shape -> out points). Fills every letter of a Text with points that carry the number of the letter ("piece"), for a Hold Shape that keeps each letter whole between Points …
 - renderlines: Render Lines (points, camera -> out color, surface surface). Draws points as lines that run through them, from each point to the next.
 - swatchgraph: Swatch Graph (pos, press -> out color, points points). A graph that falls: every row of the table is a disc with its label, joined by a soft wire to the row that "to" names (counted from 1, 0 is none).
@@ -35,11 +38,12 @@
 - "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again": audioin, beat, math, pattern, pointsbegin, stagger, pointforce, pointtarget, pointsend
 - "Points that draw the way they have come, in ink": pattern, pointsbegin, pointforce, pointsend, pointtrail, renderlines
 - "Letters full of balls: they bump into each other": text, monosdf, pattern3d, pointsbegin, lfo, pointforce, pointrelax, pointsend, renderpoints
+- "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Balls in a round maze that turns": ballmaze, colour, blend
 - "Boxes that fall, tumble and stack up": fallingboxes, colour, blend
-- "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointcode, pointsend
+- "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointrelease, pointcollide
 - "A mobile: discs that hang from one hook": swatchgraph, colour, blend
 - "The library as a graph that falls: groups and their nodes": swatchgraph, colour, blend
-- "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointcode, pointrelax, holdshape
+- "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointrelease, pointcollide, pointrelax
 - "Motion blur: points in a curl": pattern3d, pointsbegin, pointforce, pointsend, pointstyle, cameraview, renderpoints

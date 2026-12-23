@@ -1,7 +1,10 @@
 // bbops live studio — Goop: shapes that melt into each other.
 // The list of all examples is made in ../examples.js.
 
-import { w } from './shared.js';
+import { w, GRAB } from './shared.js';
+
+// Grab the lamp: while pressed it follows the pointer, and glides back on release.
+const GOOP_GRAB = GRAB([560, 720], [{ to: ['l1', 'x'], from: 'x', rest: 30, lo: 0, hi: 100 }, { to: ['l1', 'y'], from: 'y', rest: -20, lo: -30, hi: 100 }]);
 
 const LIME = [0.867, 1, 0.459], BLUE = [0.231, 0.357, 1], ORANGE = [1, 0.361, 0.2], INK = [0.031, 0.035, 0.043], GROUND = [0.925, 0.886, 0.922];
 
@@ -29,10 +32,13 @@ export const EXAMPLES = {
         n5: { type: 'shade', x: 1600, y: 80, params: { tone: 'film', gloss: 0.5, rough: 0.4, environment: [0.95, 0.9, 0.95], ambient: 0.6, bounce: 0.6, occlusion: 0.7, occlusionReach: 40, denoise: 1, matte: 1 } },
         // A studio has no horizon: far away the floor goes over into the colour of the backdrop.
         k1: { type: 'kernel', x: 1860, y: 80, params: { code: 'let h: f32 = U.grid.y * U.cell;\nlet away: f32 = smoothstep(2.5 * h, 7.0 * h, b.x);\nlet back: vec3f = vec3f(0.925, 0.886, 0.922);\nreturn vec4f(mix(back, a.rgb + back * (1.0 - a.a), 1.0 - away), 1.0);' } },
-        n6: { type: 'output', x: 2120, y: 80 },
+        lens: { type: 'lens', x: 2120, y: 80 },
+        ...GOOP_GRAB.nodes,
+        n6: { type: 'output', x: 2380, y: 80 },
       },
       wires: [w('p1', 'out', 's1', 'points'), w('s1', 'out', 'n1', 'points'), w('n1', 'out', 'g1', 'points'), w('g1', 'out', 'v1', 'a'), w('f1', 'out', 'v1', 'b'), w('v1', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'),
-        w('n3', 'surface', 'n5', 'surface'), w('v1', 'out', 'n5', 'world'), w('l1', 'light', 'n5', 'light'), w('n5', 'out', 'k1', 'a'), w('n3', 'depth', 'k1', 'b'), w('k1', 'out', 'n6', 'source')],
+        w('n3', 'surface', 'n5', 'surface'), w('v1', 'out', 'n5', 'world'), w('l1', 'light', 'n5', 'light'), w('n5', 'out', 'k1', 'a'), w('n3', 'depth', 'k1', 'b'), w('k1', 'out', 'lens', 'picture'), w('n3', 'normal', 'lens', 'under'), w('lens', 'out', 'n6', 'source'), ...GOOP_GRAB.wires],
+      style: { colours: { ground: '#ece2eb', text: '#08090b', accent: '#3b5bff' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 800, stretch: 'expanded' } } },
     },
   },
   lavalamp: {
@@ -74,13 +80,14 @@ export const EXAMPLES = {
       nodes: {
         b1: { type: 'shape3d', x: 40, y: 80, params: { width: 11, height: 11, depth: 11, colour: ORANGE, material: 'soft plastic' } },
         f1: { type: 'noise', x: 40, y: 380, params: { scale: 420, speed: 0.5, contrast: 1.6 } },
-        k1: { type: 'kernel', x: 300, y: 380, params: { gives: 'mono', code: 'return vec4f(0.35 + 1.25 * smoothstep(0.3, 0.7, a.x));' } },
+        k1: { type: 'function', x: 300, y: 380, name: 'soft edge', params: { mode: 'smoothstep', low: 0.3, high: 0.7 } },
+        m1: { type: 'remap', x: 300, y: 560, name: 'ball size', params: { toLow: 0.35, toHigh: 1.6 } },
         r1: { type: 'volumerepeat', x: 560, y: 80, params: { columns: 9, rows: 5, gapX: 12, gapY: 12, smooth: 14, varyColour: 1, tint: BLUE, seed: 3 } },
         c1: { type: 'cameraview', x: 560, y: 420, params: { turn: 18, tilt: -24, distance: 230, zoom: 1.1, fog: 0 } },
         s1: { type: 'studiolook', x: 820, y: 80, params: { floor: 86, occlusion: 0.8, smooth: 'soft', cache: '192' } },
         n6: { type: 'output', x: 1080, y: 80 },
       },
-      wires: [w('f1', 'out', 'k1', 'a'), w('b1', 'out', 'r1', 'volume'), w('k1', 'out', 'r1', 'falloff'), w('r1', 'out', 's1', 'volume'), w('c1', 'out', 's1', 'camera'), w('s1', 'out', 'n6', 'source')],
+      wires: [w('f1', 'out', 'k1', 'source'), w('k1', 'out', 'm1', 'source'), w('b1', 'out', 'r1', 'volume'), w('m1', 'out', 'r1', 'falloff'), w('r1', 'out', 's1', 'volume'), w('c1', 'out', 's1', 'camera'), w('s1', 'out', 'n6', 'source')],
     },
   },
   wordmorph: {

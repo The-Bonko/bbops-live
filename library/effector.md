@@ -16,11 +16,12 @@ Changes points with pictures: each point reads the inputs at its own place. "mov
 - out (points)
 
 ## Sliders (name = start value, range)
-- amount = 40 (0 to 400): for "move": how far, in pixels, for a direction of length 1
-- height = 120 (-600 to 600): for "lift": how far forward, in pixels, where the input is 1
-- unit = "pixels" (one of pixels | own size): what "amount" and "height" counts in: pixels, or parts of the size of each point (100 is once its size; for the letters of a Text that is the size of the font), so it stays in proportion on every screen
+- amount = 40 (0 to 400): for "move": how far, in "unit", for a direction of length 1
+- height = 120 (-600 to 600): for "lift": how far forward, in "unit", where the input is 1
+- unit = "pixels" (one of pixels | own size | % of canvas): what "amount" and "height" counts in: pixels, parts of the size of each point (100 is once its size; for the letters of a Text that is the size of the font), or % of the canvas height (the same picture at any resolution)
 - scale = 1 (0 to 1): for "size": how much the input counts
 - tint = 1 (0 to 1): for "colour": how much the input counts
+- colourway = "multiply" (one of multiply | replace | switch): for "colour": "multiply" colours the point through the picture, so a dark point stays dark (ink times red is ink). "replace" puts the colour of the picture in its place, as far as the picture covers it, times "tint". "switch" never mixes: a point takes the colour of the picture whole where it covers more than half, and keeps its own elsewhere; a "mask" then switches too
 - along = "depth" (one of depth | normal | velocity | from a place | direction): which way "lift" pushes a point
 - readat = "place" (one of place | home): where a point reads the pictures: where it is now, or at its home (where it was made or born)
 - fx = 50 (0 to 100): for "from a place": the place, in % of the canvas width
@@ -33,3 +34,5 @@ Changes points with pictures: each point reads the inputs at its own place. "mov
 ## Used in
 - recipe "Letters pushed by the mouse"
 - recipe "A grid that makes way for the mouse"
+- example "Points with memory: a picture that lets go"
+- example "The music as a landscape of lines"

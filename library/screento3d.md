@@ -19,3 +19,6 @@ Where a place on the screen lies in space: a ray from the Camera through "pos", 
 - on = "facing plane" (one of facing plane | floor | what is there): "facing plane": a plane through the middle of the space that faces the camera. "floor": a level plane, for a Camera that looks down on it. "what is there": the surface that is seen at that place, from "depth"
 - nearer = 0 (-1000 to 1000): moves the plane towards the camera, in % of the canvas height
 - height = 100 (-1000 to 1000): where the floor lies, in % of the canvas height, like the y of a shape: 100 is the bottom of the canvas, 50 the middle
+
+## Used in
+- example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"

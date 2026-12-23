@@ -33,6 +33,10 @@ const two = (c) => c.choice('sides') === 'two';
 const selfOf = (c) => !two(c) && c.choice('self') === 'on';
 // "auto" collides on Desktop and in a Render, and not on Web: there it costs more than a phone has (S24: 20 ms a picture).
 const touchOf = (c) => two(c) && (c.choice('pieces') === 'collide' || (c.choice('pieces') === 'auto' && c.level !== 'low'));
+// "meet" on "in the picture": pieces keep out of each other as seen from the front, and how deep they lie does not count.
+const flatOf = (c) => touchOf(c) && c.choice('meet') === 'in the picture';
+const seen = (c, v) => (flatOf(c) ? `(${v}) * vec3f(1.0, 1.0, 0.0)` : v);
+const areaOf = (c) => two(c) && c.choice('push') === 'by area';
 const sizeOf = (c) => [ACROSS, Math.max(1, Math.ceil(c.room('points') / ACROSS))];
 const at = (g, row) => `${g}Raw(vec2i((${row}) % ${ACROSS}, (${row}) / ${ACROSS}))`;
 const wideOf = (c) => `max(i32(${c.u('wide')} + 0.5), 1)`;
@@ -62,6 +66,7 @@ export function sheetSteps(c) {
     ...(self ? [false, true].map((last) => ({ to: last ? 'i' : 'h', size: [HASH, HASH], count: 'points', blend: () => 'nearest', splat: (k) => placed(k, last), frag: () => '  return col;' })) : []),
   ];
   let layers = [], first = 0;
+  if (areaOf(c) && !touchOf(c)) list.push({ to: 'd', size: [1, 1], body: apart });
   if (touchOf(c)) {
     const from = list.length;
     list.push({ to: 'd', size: [1, 1], body: apart }, { to: 'l', size, body: (k) => pieceOf(k, '') }, { to: 'm', size, body: (k) => pieceOf(k, '_l') }, { to: 'l', size, body: (k) => pieceOf(k, '_m') });
@@ -121,7 +126,7 @@ const hashOf = (c) => c.fn('cell', 'vec2i', () => `  let k: u32 = pcg(u32(v.x + 
 // through each other's points then.
 const REACH = 1.25;
 const reachOf = (c) => { c.read(c.grid + '_d'); return `(${c.grid}_dRaw(vec2i(0)).x * ${REACH})`; };
-const near = nearGrid({ key: 'n', count: 'points', side: (c) => sideFor(c.room('points')), size: reachOf, place: (c, i) => { c.read(c.grid); return at(c.grid, i); } });
+const near = nearGrid({ key: 'n', count: 'points', side: (c) => sideFor(c.room('points')), size: reachOf, place: (c, i) => { c.read(c.grid); return flatOf(c) ? `(${at(c.grid, i)} * vec4f(1.0, 1.0, 0.0, 1.0))` : at(c.grid, i); }, flat: flatOf });
 // How far two points beside each other are apart at rest: the mean of 4096 pairs all over the front.
 function apart(c) {
   const g = c.grid;
@@ -154,11 +159,11 @@ function others(c) {
   let own: f32 = ${reachOf(c)} * 3.0;
   var who: vec4f = vec4f(0.0);
   var far: vec4f = vec4f(1000000000.0);
-${near.each(c, 'here.xyz', (j) => `      if (${at(g + '_l', `${j} % side2`)}.x == mine) { continue; }
+${near.each(c, seen(c, 'here.xyz'), (j) => `      if (${at(g + '_l', `${j} % side2`)}.x == mine) { continue; }
       if (length(${at(g + '_r', `${j} % side2`)}.xyz - rest) < own) { continue; }
       let b: vec4f = ${at(g, j)};
       if (b.w < -0.5) { continue; }
-      var l: f32 = length(here.xyz - b.xyz);
+      var l: f32 = length(${seen(c, 'here.xyz - b.xyz')});
       var n: f32 = f32(${j}) + 1.0;
       // (into the list of four, the nearest first)
       for (var t: i32 = 0; t < 4; t++) {
@@ -231,12 +236,54 @@ function moves(c, now, was) {
   const linksOf = (from) => [[1, 0, 'firm'], [0, 1, 'firm'], [1, 1, 'firm * 0.35'], [1, -1, 'firm * 0.35'], [2, 0, 'fold'], [0, 2, 'fold']]
     .flatMap(([x, y, hard]) => [1, -1].map((s) => `  sum = sum + ${link}(vec2f(0.0), ${from}, wide, many, ${x * s}, ${y * s}, me, ${hard});\n`)).join('');
   const sum = linksOf(me0);
+  // "brace": the same pull from further on, six and twelve points away, where the sheet between them is there and it is one piece (so not across
+  // the gap between two letters) and it is the same side of a skin. Folds as large as a piece then cost as much as small ones.
+  const braced = c.choice('brace') === 'on';
+  const pieces = braced && touchOf(c);
+  const far2 = braced && c.fn('brace' + now, 'vec4f', () => { c.read(g + '_r'); if (pieces) c.read(g + '_l'); return `  let x: i32 = i % wide + dx;
+  let j: i32 = i + dx + dy * wide;
+  let mid: i32 = i + dx / 2 + dy / 2 * wide;
+  if (x < 0 || x >= wide || j < 0 || j >= many || (j < side1) != (i < side1) || ${at(g + '_r', 'mid')}.w < -0.5) { return vec4f(0.0); }
+${pieces ? `  if (${at(g + '_l', 'i % side1')}.x != ${at(g + '_l', 'j % side1')}.x) { return vec4f(0.0); } // another piece
+` : `  if (${at(g + '_r', 'i + dx / 4 + dy / 4 * wide')}.w < -0.5 || ${at(g + '_r', 'j - dx / 4 - dy / 4 * wide')}.w < -0.5) { return vec4f(0.0); }
+`}  let b: vec4f = ${on}(vec2f(0.0), j);
+  if (b.w < -0.5) { return vec4f(0.0); }
+  let far: f32 = length(${at(g + '_r', 'j')}.xyz - ${at(g + '_r', 'i')}.xyz);
+  let v: vec3f = me - b.xyz;
+  let l: f32 = max(length(v), 0.000001);
+  return vec4f(v / l * ((far - l) * hard * select(0.5, 1.0, b.w < 0.5)), hard);`; }, ', i: i32, wide: i32, many: i32, side1: i32, dx: i32, dy: i32, me: vec3f, hard: f32');
+  const bracesOf = (from) => !braced ? '' : [[6, 0], [0, 6], [4, 4], [4, -4], [12, 0], [0, 12]]
+    .flatMap(([x, y]) => [1, -1].map((k) => `  sum = sum + ${far2}(vec2f(0.0), ${from}, wide, many, ${both ? 'many / wide / 2 * wide' : 'many'}, ${x * k}, ${y * k}, me, firm * s);\n`)).join('');
   // Which way the skin faces there; a neighbour that is not there does not count.
-  const faces = both && c.fn('facing' + now, 'vec3f', () => { c.read(g + now); return `  let me: vec4f = ${at(g + now, 'i')};
+  // ("by area": as long as the piece of skin around the point is large now, against what it was at rest. Over a closed
+  // skin that adds up to nothing, so a balloon that nothing holds stays where it is. "each point" pushes every point as
+  // hard as the next, and a skin with folds, where points lie close, then pushes itself along.)
+  const byArea = areaOf(c);
+  // (by area: every square of skin between four points pushes along its own face, as hard as it is large, and hands a
+  // quarter of that to each of its corners. The squares of a closed skin add up to nothing, to the last bit, so a balloon
+  // that nothing holds does not push itself along. It is in parts of a square of the sheet at rest: the same number for
+  // every point (the mean link, squared), or the sum would no longer be nothing where the points lie closer, at an edge.)
+  const faces = both && (byArea ? c.fn('pushed' + now, 'vec3f', () => { c.read(g + now); c.read(g + '_d'); return `  let side1: i32 = many / wide / 2 * wide;
+  var sum: vec3f = vec3f(0.0);
+  let size: f32 = ${g}_dRaw(vec2i(0)).x;
+  for (var k: i32 = 0; k < 4; k++) {
+    let x: i32 = i % wide + k % 2 - 1;
+    let j: i32 = i + k % 2 - 1 + (k / 2 - 1) * wide;
+    if (x < 0 || x + 1 >= wide || j < 0 || j + wide + 1 >= many || (j < side1) != (i < side1) || (j + wide + 1 < side1) != (i < side1)) { continue; }
+    let a: vec4f = ${at(g + now, 'j')};
+    let b: vec4f = ${at(g + now, 'j + 1')};
+    let d: vec4f = ${at(g + now, 'j + wide')};
+    let e: vec4f = ${at(g + now, 'j + wide + 1')};
+    if (min(min(a.w, b.w), min(d.w, e.w)) < -0.5) { continue; }
+    sum = sum + cross(e.xyz - a.xyz, d.xyz - b.xyz) * 0.125;
+  }
+  return sum / (size * size);`; }, ', i: i32, wide: i32, many: i32')
+    : c.fn('facing' + now, 'vec3f', () => { c.read(g + now); return `  let me: vec4f = ${at(g + now, 'i')};
 ${[['r', 'i + 1'], ['l', 'i - 1'], ['d', 'i + wide'], ['u', 'i - wide']].map(([k, j]) => `  var ${k}: vec4f = ${at(g + now, j)};
   if (${k}.w < -0.5) { ${k} = me; }
 `).join('')}  let n: vec3f = cross(r.xyz - l.xyz, d.xyz - u.xyz);
-  return n / max(length(n), 0.0000001);`; }, ', i: i32, wide: i32');
+  return n / max(length(n), 0.0000001);`; }, ', i: i32, wide: i32'));
+  const facing = (i) => `${faces}(vec2f(0.0), ${i}, wide${byArea ? ', many' : ''})`;
   // No further from this pin than the cloth between them is long.
   const tie = (j, slack = '1.005 + 2.0 * give', from = '0.5') => `  { let j: i32 = ${j};
     let r: vec4f = ${at(g + '_r', 'j')};
@@ -271,13 +318,18 @@ ${far}  }
   let s: f32 = clamp(${c.u('stiff')}, 0.0, 1.0);
   let fold: f32 = mix(0.004, 0.6, s * s) * firm;
   var sum: vec4f = vec4f(0.0);
-${both ? `  var blow: vec3f = ${faces}(vec2f(0.0), who, wide) * select(1.0, -1.0, who >= side2);
-  if (sewn) { blow = blow - ${faces}(vec2f(0.0), front + side2, wide); }
+${both ? `  var blow: vec3f = ${facing('who')} * select(1.0, -1.0, who >= side2);
+  if (sewn) { blow = blow - ${facing('front + side2')}; }
   let small: f32 = ${c.dt} / ${roundsOf(c)}.0;
-  me = me + blow / max(length(blow), 1.0) * (${c.u('pressure')} * 6000.0 / U.cell * small * small);
-` : ''}${sum}${both ? `  if (sewn) {
-${linksOf('front + side2')}  }
-` : ''}  me = me + sum.xyz / max(sum.w, 1.0) * 1.5;
+${byArea ? '' : `  me = me + blow / max(length(blow), 1.0) * (${c.u('pressure')} * 6000.0 / U.cell * small * small);
+`}` : ''}${sum}${bracesOf(me0)}${both ? `  if (sewn) {
+${linksOf('front + side2')}${bracesOf('front + side2')}  }
+` : ''}${braced ? `  // (Every point shares by the same number, that of a point with all its ties: a pull between two points then moves both
+  // as much, and a piece does not push itself along where its edge has fewer ties than its middle.)
+  me = me + sum.xyz / max(firm * 5.4 + fold * 4.0 + firm * s * 12.0, 1.0) * 1.5;` : '  me = me + sum.xyz / max(sum.w, 1.0) * 1.5;'}${byArea ? `
+  // (by area the push comes after the links: they then see every point where it was, and take nothing off the push of a
+  // point with many ties that they leave to one with few. So the pushes still add up to nothing, and to no turn.)
+  me = me + blow / max(length(blow) * 0.25, 1.0) * (${c.u('pressure')} * 6000.0 / U.cell * small * small);` : ''}
 ${ties}${held(c) && !both ? `  let hand: i32 = i32(${g}_gRaw(vec2i(0)).x + 0.5) - 1;
   if (hand >= 0) {
 ${tie('hand', '1.005 + 2.0 * give', '-0.5')}  }
@@ -310,7 +362,7 @@ ${tie('hand', '1.005 + 2.0 * give', '-0.5')}  }
     let j: i32 = i32(others[t] + 0.5) - 1;
     if (j < 0) { break; }
     let b: vec4f = ${on}(vec2f(0.0), j);
-    let v: vec3f = me - b.xyz;
+    let v: vec3f = ${seen(c, 'me - b.xyz')};
     let l: f32 = length(v);
     if (b.w < -0.5 || l > reach || l < 0.00001) { continue; }
     away = away + v / l * ((reach - l) * select(0.5, 1.0, b.w < 0.5));

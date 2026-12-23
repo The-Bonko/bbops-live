@@ -15,7 +15,7 @@
 import { VIEW_PARTS, aroundOf, lightOf, metallic, panesOf, straightOf } from './shade.js';
 import { boxOf } from './box.js';
 import { CAST_FIND, CAST_MAP, CAST_RAYS } from './caustics.js';
-import { LAMP_WALK } from './lampwalk.js';
+import { AROUND, LAMP_WALK } from './lampwalk.js';
 
 // With a Fog behind the Shade (fog.js wires its air into "fogAir"): what a ray shows after "far" cells of that air. Less of
 // it is left, and the colour of the air comes in its place. Without a Fog the text is the colour itself.
@@ -64,11 +64,11 @@ export function raysOf(c, lamps) {
   // The part of a lamp that is seen from o, 0 to 1: the nearest the ray passes something, against how wide the lamp is
   // there. Below 0 the ray went through it; the lamp is only gone when it is that far in, so the edge of a shadow
   // lies where that of a lamp without a size would.
-  const shadow = () => c.fn('shadow', 'f32', () => `${MANY}${LAMP_WALK.vars}  for (var k: i32 = 0; k < many; k++) {
-    if (t >= far || open <= -1.0) { break; }
-    let walking: bool = looks == 0;
-${gapAt('o + d * t')}${LAMP_WALK.stop('clamp(abs(gap), 0.5, 0.1 * far)', '', leans)}  }
-  open = max(open, -1.0);
+  // Where the ray went into a thing it looks around itself, or the lamp is never gone under a thin thing (AROUND in lampwalk.js).
+  const shadow = () => c.fn('shadow', 'f32', () => `${MANY}${LAMP_WALK.vars}${AROUND.vars}  for (var k: i32 = 0; k < ${AROUND.rounds}; k++) {
+${AROUND.begin}${gapAt('place')}${AROUND.look(leans ? 'real' : 'gap')}    let walking: bool = looks == 0;
+${AROUND.keep(LAMP_WALK.stop('clamp(abs(gap), 0.5, 0.1 * far)', '', leans))}  }
+${AROUND.end}  open = max(open, -1.0);
   return 0.25 * (1.0 + open) * (1.0 + open) * (2.0 - open);`, ', o: vec3f, d: vec3f, far: f32, wide: f32');
 
   // The same with glass in the world: what is left of every colour of the lamp. What is closed casts the shadow it had. Every
@@ -88,12 +88,10 @@ ${gapAt('o + d * t')}${LAMP_WALK.stop('clamp(abs(gap), 0.5, 0.1 * far)', '', lea
   var deep${k}: f32 = 0.0;
   var last${k}: f32 = 0.0;
 ${c.tinted(vol) ? `  var spot${k}: vec3f = o;
-` : ''}`).join('')}${LAMP_WALK.vars}  var stride: f32 = 0.0;
-  for (var k: i32 = 0; k < many; k++) {
-    if (t >= far || open <= -1.0) { break; }
-    let walking: bool = looks == 0;
-    let place: vec3f = o + d * t;
-${gapAt('place')}    let soft: f32 = wide * t + 0.5;
+` : ''}`).join('')}${LAMP_WALK.vars}${AROUND.vars}  var stride: f32 = 0.0;
+  for (var k: i32 = 0; k < ${AROUND.rounds}; k++) {
+${AROUND.begin}    let walking: bool = looks == 0 && ring < 0;
+${gapAt('place')}    let soft: f32 = wide * select(t, seenAt, ring >= 0) + 0.5;
     var closed: bool = true;
 ${panes.map(({ vol }, k) => `    if (clear${k} > 0.0) {
       var own${k}: f32 = gap;
@@ -107,13 +105,14 @@ ${panes.map(({ vol }, k) => `    if (clear${k} > 0.0) {
         deep${k} = deep${k} + stride * ${behind()}(p, last${k} / soft, own${k} / soft);
         last${k} = own${k};
       }
-      if (own${k} / soft < least${k}) { least${k} = own${k} / soft;${c.tinted(vol) ? ` spot${k} = place;` : ''} }
+      if (ring < 0 && own${k} / soft < least${k}) { least${k} = own${k} / soft;${c.tinted(vol) ? ` spot${k} = place;` : ''} }
     }
-`).join('')}    // Near glass a step need not stop short of it: the way through it adds up right over a long step too. Else a ray that
+`).join('')}    // (a look around the ray that finds glass finds the lamp: what the glass takes of it is counted above)
+${AROUND.look(`select(soft, ${leans ? 'real' : 'gap'}, closed)`)}    // Near glass a step need not stop short of it: the way through it adds up right over a long step too. Else a ray that
     // grazes glass spends its steps there and stops early (a thin bright ring in its shadow at low quality).
     if (walking) { stride = clamp(abs(gap), select(max(0.5, 0.25 * soft), 0.5, closed), 0.1 * far); }
-${LAMP_WALK.stop('stride', 'closed', leans)}  }
-  open = max(open, -1.0);
+${AROUND.keep(LAMP_WALK.stop('stride', 'closed', leans))}  }
+${AROUND.end}  open = max(open, -1.0);
   var left: vec3f = vec3f(0.25 * (1.0 + open) * (1.0 + open) * (2.0 - open));
 ${panes.map(({ vol, reach: deepest }, k) => `  if (clear${k} > 0.0 && least${k} < 1.0) {
     least${k} = max(least${k}, -1.0);

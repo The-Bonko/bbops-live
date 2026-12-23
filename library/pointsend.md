@@ -20,6 +20,7 @@ It is one of a pair: its Points Begin says which End it belongs to, with "block"
 
 ## Used in
 - recipe "A floor that falls where you click"
+- recipe "Letters that break where you click"
 - recipe "Trails of light"
 - recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
@@ -30,4 +31,3 @@ It is one of a pair: its Points Begin says which End it belongs to, with "block"
 - example "Points that draw the way they have come, in ink"
 - example "Letters full of balls: they bump into each other"
 - example "Cracks: break through a palette of glass"
-- example "A photo that cracks and falls in a heap of shards"

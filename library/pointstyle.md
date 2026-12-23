@@ -21,6 +21,7 @@ Reads one number of every point and makes a look of it. "by" picks the number: "
 - size = 1 (0 to 5): how many times as large (1 leaves the size)
 - colour = [1,0.55,0.25] (a list of 3): the colour it goes to
 - tint = 0 (0 to 1): how much of that colour it takes (0 leaves the colour)
+- colourway = "blend" (one of blend | switch | fill): how it takes the colour. "blend" mixes the two, so a point half way has a colour between them. "switch" never mixes: a point takes "colour" whole once it is past half way (times "tint"), and keeps its own before that, so every point has a clean colour of the palette. "fill" leaves the colour of the point and fills its letter from below with it, as far as it is (times "tint"): a Render Type draws the rest of the letter in its colour "above". It writes a number "fill" on the point
 - turn = 0 (-360 to 360): degrees it turns
 - lift = 0 (-600 to 600): how far it comes towards you, in pixels (depth, for a Camera)
 - movex = 0 (-4000 to 4000): how far it moves to the right, in pixels

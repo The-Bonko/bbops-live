@@ -501,12 +501,6 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .gizmos { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .gizmo-edit { pointer-events: auto; }
 .viewing.playing { right: auto; left: 50%; transform: translateX(-50%); color: var(--accent); border-color: rgba(221, 255, 117, 0.45); z-index: 9; }
-.viewing.byhand { right: auto; left: 50%; transform: translateX(-50%); top: 112px; color: var(--drive); border-color: var(--drive); z-index: 9; }
-.viewing.byhand { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; }
-.viewing.byhand[hidden] { display: none; }
-.viewing.byhand button { padding: 2px 8px; border-radius: 6px; border: 1px solid var(--drive); background: none; color: var(--drive); font: inherit; cursor: pointer; }
-.viewing.byhand button:hover:not(:disabled) { background: var(--drive); color: #10151b; }
-.viewing.byhand button:disabled { opacity: 0.4; cursor: default; }
 .port.param span { font-style: italic; }
 
 /* Subnets: the arrow that dives in, the two end nodes, the path in the bar. */
@@ -1437,3 +1431,9 @@ body.floatwin { display: block; margin: 0; height: 100vh; overflow: hidden; back
 .nodefloat.popped { border-radius: 0; box-shadow: none; overflow-y: auto; }
 .floathint { display: none; margin: 16px; color: var(--dim); }
 .popped[hidden] ~ .floathint { display: block; }
+/* the camera by hand: a quiet group in the bar under the timeline, out of the picture */
+.seg.byhand { margin-left: 6px; color: var(--drive); }
+.seg.byhand[hidden] { display: none; }
+.seg.byhand .bhlabel { padding: 0 8px; font-size: 11px; opacity: 0.85; align-self: center; white-space: nowrap; }
+.seg.byhand button { color: var(--drive); }
+.seg.byhand button:disabled { opacity: 0.35; cursor: default; }

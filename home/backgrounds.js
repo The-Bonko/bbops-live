@@ -6,17 +6,19 @@
 // A click on the page (not on a button or a link) goes to the background that shows, for those that take one.
 {
 const list = [
+  // (an order in which neighbours differ: soft, sharp, soft, sharp ...)
   { key: 'paint', label: 'Wet paint', fx: window.WetPaint },
-  { key: 'gradient', label: 'Pastel waves', fx: window.SoftGradient },
   { key: 'patterns', label: 'Patterns', fx: window.Patterns },
+  { key: 'silk', label: 'Silk', fx: window.Silk },
   { key: 'blocks', label: 'Pastel blocks', fx: window.GrowingBlocks },
-  { key: 'ink', label: 'Ink in water', fx: window.InkWater },
+  { key: 'gradient', label: 'Pastel waves', fx: window.SoftGradient },
   { key: 'feedback', label: 'Slosh', fx: window.Feedback },
+  { key: 'ink', label: 'Ink in water', fx: window.InkWater },
 ].filter((b) => b.fx);
 let now = 0, on = true, paper = [0.925, 0.886, 0.922];
 const sync = () => list.forEach((b, i) => { b.fx.canvas.style.visibility = i === now && (on || used) ? '' : 'hidden'; });
 // When frames come slowly, the background that shows draws coarser, step by step, and stays so for this visit. A phone
-// starts one step down. A frame counts as slow above 24 ms (under about 40 per second), over one second of frames.
+// starts one step down. A frame counts as slow above 24 ms (under about 40 per second), over two seconds of frames.
 const STEPS = [1, 0.75, 0.55, 0.4], phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
 const level = {}, watch = { last: 0, sum: 0, n: 0, calm: 0 };
 function pace() {
@@ -25,7 +27,10 @@ function pace() {
   if (window.BgKit) BgKit.detail = STEPS[level[key]];
   if (dt > 200 || t < watch.calm) { watch.sum = watch.n = 0; return; }   // (a hidden tab, or just after a change)
   watch.sum += dt; watch.n++;
-  if (watch.n >= 60) { if (watch.sum / watch.n > 24 && level[key] < STEPS.length - 1) { level[key]++; watch.calm = t + 1500; } watch.sum = watch.n = 0; }
+  if (watch.n >= 60) { watch.slow = watch.sum / watch.n > 24 ? (watch.slow || 0) + 1 : 0; watch.sum = watch.n = 0;
+    // two slow seconds in a row before a step, and then the picture is carried over: the coarser one starts from it
+    if (watch.slow >= 2 && level[key] < STEPS.length - 1) { const had = used && grab(list[now]); level[key]++; BgKit.detail = STEPS[level[key]]; watch.slow = 0; watch.calm = t + 1500;
+      if (had) list[now].fx.seed?.(fade); } }
 }
 // ---- the change: the new background starts from the picture the old one left (seed), so nothing jumps; one that
 // keeps no picture (wet paint) gets the old picture on a canvas above it, which simply fades away

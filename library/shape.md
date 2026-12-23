@@ -1,5 +1,6 @@
 # shape: Shape
 Shelf: Generate
+Write "version": 2 beside its "type"
 
 A circle, box, ring, line, polygon, star, cross or gear on the canvas. "out" is the shape itself (1 inside), "distance" is how far every place is from its edge, in pixels, negative inside, "curves" is the same shape as a line, for the Curves nodes. Place and size are parts of the canvas, so it keeps its proportions on every screen.
 
@@ -29,7 +30,7 @@ A circle, box, ring, line, polygon, star, cross or gear on the canvas. "out" is 
 - fit = "size" (one of size | fill): "size" uses width and height, in % of the height of the mask. "fill" is as large as the mask, a panel behind what stands in it
 - round = 0 (0 to 1): rounds the corners
 - line = 12 (0.5 to 200): thickness of a ring or line, in pixels
-- edge = 1 (0.5 to 200): softness of the edge, in pixels
+- edge = 1 (0.5 to 200): softness of the edge, in pixels: 1 is as sharp as the screen, also after a Transform that makes it larger
 
 ## Used in
 - recipe "Something that follows the mouse"

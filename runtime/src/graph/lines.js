@@ -32,6 +32,7 @@ const dashed = (c) => c.choice('pattern') !== 'solid';
 const SHARP = 0.4; // the least a corner is cut: a sharper one than about 130 degrees would give a spike
 
 export const linesNode = {
+  version: 2, // 1: a new one drew on "fine", twice the grid of the canvas (migrate() gives it that); now on "picture"
   counts: 'points',
   group: 'Points', title: 'Render Lines', also: ['Polyline', 'Connect points', 'Wires', 'Stroke', 'Path', 'Trails', 'Render Route', 'Dashes', 'Dotted line', 'Pulses', 'Marching ants', 'Flow along a line'],
   help: 'Draws points as lines that run through them, from each point to the next. The points of a Route become a line per route, those of a Curves to Points a line per path; other points are one line in the order of their rows. ' +
@@ -55,7 +56,7 @@ export const linesNode = {
     soft: { v: 0, min: 0, max: 1, help: 'how soft the two sides are: 0 is a sharp line, 1 fades from the middle' },
     gain: { v: 1, min: 0, max: 10, help: 'brightness' },
     blend: { v: 'over', choice: ['over', 'add', 'depth'], help: '"over" lays lines on top of each other in the order of their rows, "add" sums their light where they cross, "depth" lets the nearest one cover what is behind it: for lines in space with a Camera' },
-    grid: { v: 'fine', choice: ['fine', 'full', 'half'], help: 'how fine the picture of the lines is; "fine" is twice as fine as the grid of the canvas' },
+    grid: { v: 'picture', choice: ['picture', 'fine', 'full', 'half'], help: 'how fine the picture of the lines is; "picture" goes with the pixels you see, two cells along each side of one, so a thin line is as sharp as the screen; "fine" is twice as fine as the grid of the canvas, cheaper on a phone' },
     strands: { v: '1', choice: ['1', '2', '4', '8', '16', '32'], help: 'draws every line this many times, beside each other, for a lot of hair out of few points. The points are worked out once, so this is much cheaper than more points' },
     spread: { when: MANY, port: true, late: true, v: 12, min: 0, max: 1000, soft: [0, 60], px: true, help: 'for "strands": how far they lie apart, in pixels' },
     clump: { when: MANY, port: true, late: true, v: 0.6, min: -1, max: 1, help: 'for "strands": 1 brings them together at the end of the line, as a lock of wet hair; 0 keeps them apart all the way; below 0 they fan out' },
@@ -66,7 +67,7 @@ export const linesNode = {
     scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
     steps: (c) => {
       if (c.choice('blend') === 'depth') return [...lengths(c), sorted(c, (k) => piece(k, 'depth'))];
-      const draw = { to: '', count: 'points', blend: (k) => k.choice('blend'), splat: piece, frag: side, ...(manyOf(c) > 1 ? { per: manyOf(c) } : null) };
+      const draw = { to: '', count: 'points', blend: (k) => k.choice('blend'), splat: piece, frag: side, ...(manyOf(c) > 1 ? { per: manyOf(c) } : null), ...(c.choice('grid') === 'picture' ? { full: 'one', twice: true } : null) };
       if (!dashed(c)) return [draw];
       return [...lengths(c), { ...draw, more: true }];
     },
@@ -80,10 +81,10 @@ export const manyOf = (c) => +c.choice('strands') || 1;
 // A picture of lines that are sorted by depth: see above.
 export const sorted = (c, splat, more = {}) => ({
   to: '', count: 'points', per: manyOf(c), blend: () => 'depth', more: 4, splat, frag: cut, ...more,
-  ...({ fine: { full: 'one', twice: true }, full: { full: 'one' } }[c.choice('grid')] || null),
+  ...({ picture: { full: 'one', twice: true }, fine: { full: 'one', twice: true }, full: { full: 'one' } }[c.choice('grid')] || null),
 });
 // How large a cell of such a picture is, in cells of the canvas.
-const cellOf = (c) => ({ fine: `U.view.x / (U.cell * U.render.x * ${FINER})`, full: 'U.view.x / (U.cell * U.render.x)' }[c.choice('grid')] || c.scale);
+const cellOf = (c) => ({ picture: `U.view.x / (U.cell * U.render.x * ${FINER})`, fine: `U.view.x / (U.cell * U.render.x * ${FINER})`, full: 'U.view.x / (U.cell * U.render.x)' }[c.choice('grid')] || c.scale);
 // The passes that say how far every point is along its line, for a pattern.
 export function lengths(c) {
   if (!dashed(c)) return [];
@@ -133,7 +134,7 @@ ${c.wired('row0') ? `  let r: vec3f = vec3f(dot(${c.in('row0', 'U.grid * 0.5')}.
 // kernel text for the colour, sorted (lineslight.js): it may name spot (where this end is in front of the camera), run
 // (the way of the line there) and tint (the colour of the point, with its coverage in it).
 export function piece(c, mode = '') {
-  const many = manyOf(c), deep = !!mode, light = typeof mode === 'function';
+  const many = manyOf(c), deep = !!mode, light = typeof mode === 'function', pic = c.choice('grid') === 'picture';
   const place = (q, i) => (many > 1 ? `  ${q}.pos = ${beside(c)}(vec2f(0.0), ${q}.pos, ${line ? `${q}.${line}` : '0.0'}, ${far(q, i)}, child);\n` : '');
   const at = (q) => `${spotOf(c)}(vec2f(0.0), ${q}.pos)`;
   const pts = c.pts('points'), line = lineOf(c), along = c.named('id') ? c.named('u') : c.named('along');
@@ -196,8 +197,8 @@ ${place('q', 'kq')}      let e: vec2f = a.pos.xy - q.pos.xy;
   }
   if (length(bend) < 0.01) { bend = way; } // it turns right back
   bend = bend / length(bend);
-  let cellsz: f32 = ${deep && mode !== 'far' ? cellOf(c) : c.scale};
-  let ext: vec2f = ${deep && mode !== 'far' && c.choice('grid') !== 'half' ? 'U.view / U.cell' : 'ceil(U.grid / cellsz) * cellsz'};
+  let cellsz: f32 = ${(deep || pic) && mode !== 'far' ? cellOf(c) : c.scale};
+  let ext: vec2f = ${(deep || pic) && mode !== 'far' && c.choice('grid') !== 'half' ? 'U.view / U.cell' : 'ceil(U.grid / cellsz) * cellsz'};
   let t: f32 = select(${far('a', 'k')}, ${far('b', 'kb')}, last);
   let want: f32 = select(a.size, b.size, last) * ${c.u('width')} * mix(${c.u('start')}, ${c.u('end')}, t);
   // Never narrower than a cell of this grid: a thin line then is fainter, not broken. Half a cell more for the rim.

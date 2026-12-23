@@ -14,7 +14,7 @@ import { pane } from '../core/pane.js';
 import { letterRows, measure } from './letters.js';
 import { anchorIn, screen, within } from './layout.js';
 import { fillIn, holesOf } from './holes.js';
-import { createBar } from './menu.js';
+import { createBar, safeLink } from './menu.js';
 import { STRETCH, familyOf, fileOf, fontOf, onFont, setSize } from './textfit.js';
 
 const hex = (c) => '#' + c.map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('');
@@ -75,6 +75,42 @@ function labels(t, view, words, say) {
   }));
 }
 
+// A Text with points in "data" and "card" on: one card for every row, an element each, stacked in the element of the
+// Text, which is where a screen reader and a search engine read them. A Render Type that is given the points of this
+// Text carries copies of them over its own points (type.js). Each card: a band, a picture, the first line as its title,
+// the other lines below it, and all of it a link when there is one.
+const HEXC = /^#[0-9a-f]{6}$/i;
+function cards(t, view, words, say) {
+  const { el, params: p } = t, rows = (t.got?.list || []).slice(0, MOST_LABELS);
+  style(el, { ...p, text: el.textContent, fit: 'off' }, t.inPlace, !!t.grid, t.area, view, t.grow);
+  Object.assign(el.style, { maxWidth: 'none', whiteSpace: 'normal', textAlign: 'left' });
+  if (el.children.length !== rows.length || (el.firstChild && el.firstChild.nodeType === 3)) { el.textContent = ''; words = true; }
+  if (!words) return;
+  const col = (q, name) => { const k = String(name || '').trim(); return k && q[k] !== undefined && q[k] !== '' ? String(q[k]) : ''; };
+  const made = rows.map((q, i) => {
+    const lines = say(p.text, q, i).split(/\n/), href = safeLink(col(q, p.link), location.href), pic = col(q, p.picture), band = col(q, p.band);
+    const e = document.createElement('div'), inner = document.createElement(href ? 'a' : 'div');
+    e.className = 'bbops-live-card';
+    Object.assign(e.style, { width: p.cardwidth + 'em', boxSizing: 'border-box', background: hex(p.fill), color: typeof p.colour === 'string' ? p.colour : hex(p.colour), borderRadius: '0.5em', overflow: 'hidden', marginBottom: '0.6em', lineHeight: String(p.leading), pointerEvents: 'auto' });
+    if (href) { inner.href = href; Object.assign(inner.style, { color: 'inherit', textDecoration: 'none' }); }
+    inner.style.display = 'block';
+    if (HEXC.test(band)) { const b = document.createElement('div'); Object.assign(b.style, { height: '0.35em', background: band }); inner.append(b); }
+    if (pic) { const im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.loading = 'lazy'; im.src = pic; Object.assign(im.style, { display: 'block', width: '100%', aspectRatio: '16 / 9', objectFit: 'cover' }); inner.append(im); }
+    const head = document.createElement('div'); head.textContent = lines[0] || '\u2013'; Object.assign(head.style, { padding: '0.45em 0.6em 0.1em' }); inner.append(head);
+    if (lines.length > 1) { const body = document.createElement('div'); body.textContent = lines.slice(1).join(' '); Object.assign(body.style, { padding: '0 0.75em 0.6em', fontSize: '0.72em', fontWeight: '400', opacity: '0.8' }); inner.append(body); }
+    else head.style.paddingBottom = '0.45em';
+    e.append(inner);
+    return e;
+  });
+  el.replaceChildren(...made);
+}
+// Cards that stand on their own points (a Text with "data" that nothing reads as points): each on its place.
+function placeCards(t, view) {
+  const { el } = t, rows = t.got?.list || [];
+  Object.assign(el.style, { left: '0', top: '0', width: '100%', height: '100%', transform: 'none', pointerEvents: 'none' });
+  [...el.children].forEach((e, i) => { const q = rows[i]; Object.assign(e.style, q ? { display: '', position: 'absolute', left: q.x + 'px', top: q.y + 'px', transform: 'translate(-50%, -50%)', marginBottom: '0' } : { display: 'none' }); });
+}
+
 // How many pixels a text needs along an axis, for a block that hugs it (layout.js). el: an element on the page to measure on.
 export function hugOf(el, p, axis, across, canvas) {
   style(el, p, true, false, null, axis === 'x' ? [canvas[0], across] : [across, canvas[1]]);
@@ -118,6 +154,7 @@ export function createDesign(texts, menus = []) {
   });
   pane.lay(layer); pane.host().append(layer);
   const bars = menus.map((m) => ({ ...m, params: { ...m.params }, ...createBar_(m) }));
+  if (bars.length) layer.style.zIndex = '1'; // (a Menu lies over the letters and cards that a Render Type carries)
   function createBar_(m) { const bar = createBar(m, layer); return { bar, area: null, places: null, placesFor: '' }; }
   const setBar = (m) => { m.bar.dress(m.params, { area: m.area, view: view(), places: m.places, grow: m.grow }); };
   let ruler = null, said = 0;
@@ -171,8 +208,10 @@ export function createDesign(texts, menus = []) {
     if (t.fed) return list.map((q, i) => say(t, text, q, i).replace(/\s*\n\s*/g, ' ') || '\u2013').join('\n'); // (a line for every row, so row 3 is line 3)
     return holesOf(text).length ? fillIn(text, { wired: t.wired, word, keep: true }) : text;
   }
+  const carded = (t) => t.fed && !one(t) && !t.field && t.params.card === 'on';
   const put = (t, words = true) => {
     openField(t);
+    if (carded(t)) { t.full = null; cards(t, view(), words, (text, q, i) => say(t, text, q, i)); if (many(t)) placeCards(t, view()); return; }
     if (many(t)) { t.full = null; labels({ ...t, got: t.got || { list: [] } }, view(), words, (text, q, i) => say(t, text, q, i)); return; }
     if (t.el.firstElementChild) { t.el.textContent = ''; t.el.style.height = ''; } // (it was one for every point)
     if (words || !t.full) t.full = { ...t.params, text: textOf(t) }; else t.full = { ...t.params, text: t.full.text };

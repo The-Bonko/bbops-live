@@ -31,6 +31,8 @@ Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into "shape
 - calm = 2.5 (0 to 20): how soon it comes to rest
 - stiff = 0.05 (0 to 1): how well its skin resists folds: 0 is thin foil with small folds, 0.4 is a thick skin
 - pieces = "auto" (one of auto | collide | pass): "collide": loose parts, such as the letters of a word, bump into each other. "pass" lets them go through each other, and costs about half. "auto" collides on Desktop and in a Render, and passes on Web, where a phone has no room for it
+- facing = "free" (one of free | front): "front": every part keeps facing you and keeps its shape under a weight. It can move and turn in the picture, and not tip over or go in front of another, so letters that fall lie on each other and can still be read. Use it with "room" on "closed" and "pieces" on "collide"
+- room = "open" (one of open | closed): "closed": the canvas is a box, with a floor, sides, a ceiling, and a pane of glass close behind and in front that you do not see, so a letter can turn and tumble but not lie down. With "stay" at 0 the balloons fall (or rise, with "weight" below 0), lie against each other and press each other out of shape. For a heap of letters you can read, also set "facing" to "front"
 - wall = "on" (one of on | off): a wall behind it, that it throws its shadow on
 - wallcolour = [0.16,0.17,0.34] (a list of 3): the colour of the wall
 - reflect = 1 (0 to 1): how much of the colour of the wall shows in the skin, as foil mirrors the room it hangs in: 0 is none
@@ -47,3 +49,5 @@ Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into "shape
 - recipe "Foil balloon letters"
 - example "Letters as foil balloons: pull at them"
 - example "A round balloon that the wind plays with"
+- example "Squeeze: balloon letters that swell and press each other out of shape"
+- example "Heap: balloon letters that fall and lie on each other"

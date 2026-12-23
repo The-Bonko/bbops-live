@@ -218,6 +218,8 @@ import { circlePackNode } from './circlepack.js';
 import { pointTrailNode } from './pointtrail.js';
 import { linksNode, linkLinesNode } from './links.js';
 import { holdShapeNode } from './holdshape.js';
+import { pointReleaseNode, piecePointsNode } from './pointpieces.js';
+import { inkDropNode, inkCombNode, colorRegionsNode } from './marble.js';
 import { letterPointsNode } from './letterpoints.js';
 import { brushNode, wetPaintNode } from './paint.js';
 import { growthNode } from './growth.js';
@@ -262,9 +264,11 @@ import { PRESETS } from './presets.js';
 import { EDGE, SMOOTH_EDGE, smoothAt } from './smoothedge.js';
 import { VOLUME_LIBS, VOLUME_NODES, collideVolume, volumeRenderNode } from './volume.js';
 import { volumeTransform } from './voltransform.js';
+import { pointTransform } from './pointtransform.js';
 import { meshIn } from './meshin.js';
-import { splatIn, splatAngles } from './splatin.js';
+import { splatIn, splatAngles, SPLAT_ACROSS, SPLAT_CELLS } from './splatin.js';
 import { SDFKIT, volumeCode } from './volumecode.js';
+import { codeSliders } from './codesliders.js';
 import { volumeRepeat } from './volumerepeat.js';
 import { volumeGrow } from './volumegrow.js';
 import { SURFACE_NODES } from './surfacespace.js';
@@ -274,7 +278,11 @@ import { joinVolumes } from './pervolume.js';
 import { VOLUME_END, volumeBlockBegin, volumeBlockEnd } from './volumeblock.js';
 import { volumeAdvect, volumeBlur, volumeLookup, volumeMeasure } from './volumenear.js';
 import { volumeDistance } from './volumedistance.js';
-import { UNIT } from './box.js';
+import { UNIT, SHORT, sized, unitPct } from './box.js';
+// How wide an edge is. "screen": one pixel of the picture, worked out from how fast the distance changes on the screen,
+// so it stays one pixel after a Transform, a Warp or a Polar that makes it larger or smaller. "soft": one CSS pixel
+// of its own space, as before version 2 (2 or 3 pixels of a sharp screen, and wider after a Transform that enlarges).
+const EDGES = { hidden: true, v: 'screen', choice: ['screen', 'soft'], help: 'how wide the edge is: one pixel of the screen, or one CSS pixel as in a graph made before' };
 import { countPieces } from './letters.js';
 import { TYPE_ROWS } from './type.js';
 import { STRETCH } from './textfit.js';
@@ -287,7 +295,8 @@ export const HOUSE = { ink: [0.0314, 0.0353, 0.0431], ground: [0.9255, 0.8863, 0
 const UNREACHED = '1000000.0'; // a distance nothing has reached yet
 // A node that works on a time takes the seconds of every point, as a Stagger writes them ("gives: seconds").
 // How far a point moves, in cells: in pixels, or in parts of its own size ("unit"). The size of a point is half its height.
-const farOf = (c, k, size = 'q.size') => (c.choice('unit') === 'own size' ? `(${c.u(k)} * U.cell * 0.02 * ${size})` : c.u(k));
+// "% of canvas" counts in parts of the canvas height (like the % of a Transform), so the same graph looks the same at any resolution.
+const farOf = (c, k, size = 'q.size') => ({ 'own size': `(${c.u(k)} * U.cell * 0.02 * ${size})`, '% of canvas': `(${c.u(k)} * U.cell * 0.01 * U.grid.y)` }[c.choice('unit')] || c.u(k));
 // A letter that bends (the number "bend" of its point) or is pulled along ("move"), see typeaxes.js, is made of so many squares.
 const bendy = (c) => (c.wired('move') ? [c.given('bend') ? 24 : 12, 6] : c.given('bend') ? [48, 1] : null);
 const fineType = (c) => (c.choice('grid') === 'fine' ? { twice: true } : null); // the picture of a Render Type, two cells along each side of a pixel
@@ -493,10 +502,10 @@ function falloffNew(c) {
 
 // One direction of a blur: up to 65 samples of a grid, spread over two and a
 // half times the width of the bell.
-export function blurPass(c, from, dir, radius = 'radius') {
+export function blurPass(c, from, dir, radius = 'radius', pct = false) {
   c.read(from);
   const drive = c.wired('drive') ? ` * max(1.0 + ${c.u('drive')} * (${c.in('drive')}.x - 1.0), 0.0)` : '';
-  return `  let sigma: f32 = max(${c.u(radius)} * 0.5${drive}, 0.001);
+  return `  let sigma: f32 = max(${pct ? `(${c.u(radius)} * U.cell * ${SHORT})` : c.u(radius)} * 0.5${drive}, 0.001);
   let texel: f32 = ${c.scale};
   let gap: f32 = max(sigma * 2.5 / 32.0, texel);
   var acc: vec4f = vec4f(0.0);
@@ -614,6 +623,18 @@ ${own(q)}${adds(v, 'amp' + v, `${vnoise}(vec3f(${QP(`${apart ? 'qk' : q} * freq$
 // The mask and the weight that every node with a behaviour of points shares ("Weight x Mask" in bbops):
 // how much it counts for each point. weighs(c) is the line that works it out as w, or '' when nothing is
 // asked of it, so a graph without them keeps its kernels.
+// The edges of the canvas as walls (Point Collide "edges"): a point stays inside by its size, at any format, and what
+// was left of its speed into the wall is what "bounce" says; along the wall "slide" keeps it.
+function canvasEdges(c) {
+  const how = c.choice('edges');
+  if (how !== 'sides' && how !== 'all') return '';
+  const wall = (k, low, high) => `  if (q.pos.${k} < r) { q.pos.${k} = r; if (q.vel.${k} < 0.0) { q.vel = vec3f(q.vel.xy * vec2f(${low}), q.vel.z); } }
+  if (q.pos.${k} > U.grid.${k} - r) { q.pos.${k} = U.grid.${k} - r; if (q.vel.${k} > 0.0) { q.vel = vec3f(q.vel.xy * vec2f(${high}), q.vel.z); } }
+`;
+  const b = `-${c.u('bounce')}`, s = c.u('slide'), x = `${b}, ${s}`, y = `${s}, ${b}`;
+  return `  let r: f32 = min(q.size, U.grid.x * 0.25) + ${c.u('margin')};
+${wall('x', x, x)}${how === 'all' ? wall('y', y, y) : ''}`;
+}
 const WEIGHT_MASK = { name: 'mask', type: 'mono', label: 'mask', help: 'where it works, read at the place of each point: 1 is fully, 0 not at all' };
 const BY_NUMBER = ['its number', 'the rest of its number'];
 const WEIGHT = {
@@ -868,6 +889,26 @@ const SPACE_PARAMS = {
 // The point with the most weight, from a and b.
 const heaviest = '  var i: f32 = 0.0;\n  var m: f32 = a.x;\n' + [...'yzw'].map((k, j) => `  if (a.${k} > m) { m = a.${k}; i = ${j + 1}.0; }\n`).join('') + [...'xyzw'].map((k, j) => `  if (b.${k} > m) { m = b.${k}; i = ${j + 4}.0; }\n`).join('') + '  return vec4f(i);';
 
+// A kept grid read with a curve that has no bends (a cubic B-spline): four straight reads, each between four cells. Where
+// the straight read shows the cells as diamonds and steps, this is round, and a little softer. s: cells of the canvas per
+// cell of the grid.
+const BETWEEN = { tab: 'Advanced', v: 'straight', choice: ['straight', 'smooth'], help: 'how it is read between its cells: "straight" (each cell to the next, the cells can show as diamonds when it is made larger) or "smooth", round and a little softer; with a Sharp Edge after it a soft mask becomes sharp again' };
+const bsplineRead = (g, s) => `  let q: vec2f = p / ${s} - 0.5;
+  let i: vec2f = floor(q);
+  let f: vec2f = q - i;
+  let f2: vec2f = f * f;
+  let f3: vec2f = f2 * f;
+  let w0: vec2f = (vec2f(1.0) - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+  let w1: vec2f = (vec2f(4.0) - 6.0 * f2 + 3.0 * f3) / 6.0;
+  let w2: vec2f = (vec2f(1.0) + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
+  let w3: vec2f = f3 / 6.0;
+  let g0: vec2f = w0 + w1;
+  let g1: vec2f = w2 + w3;
+  let a: vec2f = (i - 0.5 + w1 / g0) * ${s};
+  let b: vec2f = (i + 1.5 + w3 / g1) * ${s};
+  return g0.y * (g0.x * ${g}At(a) + g1.x * ${g}At(vec2f(b.x, a.y))) + g1.y * (g0.x * ${g}At(vec2f(a.x, b.y)) + g1.x * ${g}At(b));`;
+const readKept = (c, scales) => (c.choice('between') === 'smooth' ? bsplineRead(c.grid, (scales[c.choice('grid')] || 1).toFixed(1)) : `  return ${c.grid}At(p);`);
+
 export const NODES = {
   // ------------------------------------------------------------------ page
   obstacle: role('Obstacle', 'r', 'Elements with the role "obstacle": 1 inside, 0 outside. Large text counts as its letters.'),
@@ -995,14 +1036,19 @@ export const NODES = {
       '"click" is the seconds since a press that began inside it (wire it into a Toggle or a Counter). "threshold" is how much of the area counts as inside.',
     in: [{ name: 'source', type: 'mono', label: 'mask', default: 'vec4f(0.0)', help: 'the area: above the threshold is inside' }],
     types: { hover: 'value', down: 'value', click: 'value' },
-    params: { threshold: { v: 0.5, min: 0.01, max: 1, help: 'how much of the area counts as inside' } },
+    params: {
+      threshold: { v: 0.5, min: 0.01, max: 1, help: 'how much of the area counts as inside' },
+      wait: { wakes: true, late: true, v: 0, min: 0, max: 600, soft: [0, 10], help: 'seconds after a click in which a new one does not count, so what a click starts can play to its end' },
+    },
     state: {
       ...MEMO,
-      // x: the time of the last click in the area, y: when the pointer went down last, z: 1 once it has started
+      // x: the time of the last click in the area, y: when the pointer went down last, z: 1 once it has started,
+      // w: 1 once a click has counted (for "wait")
       step: (c) => `  let s: vec4f = ${c.grid}Raw(vec2i(0));
   let hit: bool = ${c.in('source', 'U.pointer')}.x > ${c.u('threshold')} && U.pointerOn > 0.5;
   let fresh: bool = s.z > 0.5 && U.pressAt != s.y;
-  return vec4f(select(s.x, U.time, fresh && hit), U.pressAt, 1.0, 0.0);`,
+` + (c.has('wait') ? `  let counts: bool = fresh && hit && (s.w < 0.5 || U.time - s.x >= ${c.u('wait')});
+  return vec4f(select(s.x, U.time, counts), U.pressAt, 1.0, select(s.w, 1.0, counts));` : `  return vec4f(select(s.x, U.time, fresh && hit), U.pressAt, 1.0, 0.0);`),
     },
     out: {
       hover: (c) => `  return vec4f(select(0.0, 1.0, ${c.in('source', 'U.pointer')}.x > ${c.u('threshold')} && U.pointerOn > 0.5));`,
@@ -1024,6 +1070,7 @@ export const NODES = {
     params: {
       mode: { v: 'button', choice: ['button', 'plain'], fixed: true, help: '"button" glides and remembers whether it is on; "plain" only says what the pointer does, for when you build the rest yourself' },
       threshold: { show: { mode: ['plain'] }, v: 0.5, min: 0.01, max: 1, help: 'for "plain": how much of the area counts as inside' },
+      wait: { show: { mode: ['plain'] }, wakes: true, late: true, v: 0, min: 0, max: 600, soft: [0, 10], help: 'for "plain": seconds after a click in which a new one does not count, so what a click starts can play to its end' },
       ...Object.fromEntries(Object.entries(BUTTON).map(([k, p]) => [k, { show: { mode: ['button'] }, ...p }])),
     },
     out: { hover: () => '  return vec4f(0.0);', down: () => '  return vec4f(0.0);', click: () => '  return vec4f(0.0);', on: () => '  return vec4f(0.0);' },
@@ -1271,6 +1318,7 @@ export const NODES = {
 
   // -------------------------------------------------------------- generate
   shape: {
+    version: 2, // 1: every edge was 1 CSS pixel wide, 2 or 3 pixels of a sharp screen (migrate() gives it "edges: soft")
     group: 'Generate', title: 'Shape', also: ['Polygon', 'Star', 'Cross', 'Gear', 'Triangle', 'Hexagon'], gizmo: { kind: 'box' },
     help: 'A circle, box, ring, line, polygon, star, cross or gear on the canvas. "out" is the shape itself (1 inside), "distance" is how far every place is from its edge, in pixels, negative inside, "curves" is the same shape as a line, for the Curves nodes. ' +
       'Place and size are parts of the canvas, so it keeps its proportions on every screen.',
@@ -1289,13 +1337,21 @@ export const NODES = {
       fit: { placed: true, v: 'size', choice: ['size', 'fill'], fixed: true, tab: 'Place', help: '"size" uses width and height, in % of the height of the mask. "fill" is as large as the mask, a panel behind what stands in it' },
       round: { show: { shape: ['box', 'polygon', 'star', 'cross'] }, tab: 'Shape', v: 0, min: 0, max: 1, help: 'rounds the corners' },
       line: { show: { shape: ['ring', 'line'] }, tab: 'Shape', v: 12, min: 0.5, max: 200, help: 'thickness of a ring or line, in pixels' },
-      edge: { tab: 'Shape', v: 1, min: 0.5, max: 200, help: 'softness of the edge, in pixels' },
+      edge: { tab: 'Shape', v: 1, min: 0.5, max: 200, help: 'softness of the edge, in pixels: 1 is as sharp as the screen, also after a Transform that makes it larger' },
+      edges: EDGES,
     },
     types: { out: { type: 'mono', label: 'mask' }, distance: { type: 'mono', label: 'distance' }, curves: 'curves' },
     out: {
       // A ring and a line are drawn as a box filter, with an edge never sharper than a pixel of the picture (also on a canvas
       // shown smaller than its format): thinner than a pixel they get fainter instead of breaking up. (Filled shapes as before.)
       out: (c) => {
+        if (c.choice('edges') !== 'soft') {
+          c.lib('pixeledge');
+          const w = `pixelEdge(d) + max(${c.u('edge')} - 1.0, 0.0)`;
+          if (!['ring', 'line'].includes(c.choice('shape'))) return `  let d: f32 = ${shapeDistance(c)}(p);\n  return vec4f(clamp(0.5 - d / ${w}, 0.0, 1.0));`;
+          c.lib('cover');
+          return `  let d: f32 = ${shapeDistance(c)}(p);\n  return vec4f(lineCover(d, max(${c.u('line')}, 0.0) * 0.5, ${w}));`;
+        }
         if (!['ring', 'line'].includes(c.choice('shape'))) return `  return vec4f(1.0 - smoothstep(-0.5, 0.5, ${shapeDistance(c)}(p) / max(${c.u('edge')}, 0.5)));`;
         c.lib('cover');
         return `  return vec4f(lineCover(${shapeDistance(c)}(p), max(${c.u('line')}, 0.0) * 0.5, max(max(${c.u('edge')}, 0.5), U.cell * pixelCells())));`;
@@ -1306,6 +1362,7 @@ export const NODES = {
     curves: { curves: shapeCurves },
   },
   box: {
+    version: 2, // 1: its edge was 1 CSS pixel wide (migrate() gives it "edges: soft")
     group: 'Generate', title: 'Box', also: ['Panel', 'Card', 'Button', 'Rectangle', 'Frame', 'Border', 'Background'], gizmo: { kind: 'box' },
     help: 'A filled rectangle with a line around it and round corners: a panel, a card or a button behind a text. In a block of a Layout it fills that block. ' +
       'It can follow a box of the style of the project, so all your panels change together. "out" is the picture (blend it over what lies behind), "mask" is 1 inside and "distance" is how far every place is from its edge, in pixels, negative inside.',
@@ -1321,17 +1378,22 @@ export const NODES = {
       height: { tab: 'Place', v: 40, min: 0, max: 200, help: 'in % of the canvas height' },
       ...inBlock(),
       fit: { placed: true, v: 'fill', choice: ['fill', 'size'], fixed: true, tab: 'Place', help: '"fill" is as large as the block. "size" uses width and height, in % of the height of the block' },
+      edges: EDGES,
     },
     types: { out: 'color', mask: { type: 'mono', label: 'mask' }, distance: { type: 'mono', label: 'distance' } },
     out: {
-      out: (c) => `  let d: f32 = ${boxDistance(c)}(p);
+      out: (c) => (c.choice('edges') !== 'soft' ? (c.lib('pixeledge'), `  let d: f32 = ${boxDistance(c)}(p);
+  let w: f32 = pixelEdge(d);
+  let border: f32 = clamp(0.5 + (d + ${c.u('thick')}) / w, 0.0, 1.0) * min(${c.u('thick')} / w, 1.0);
+  return mix(vec4f(${c.u('fill')}, 1.0) * ${c.u('solid')}, vec4f(${c.u('line')}, 1.0), border) * clamp(0.5 - d / w, 0.0, 1.0);`) : `  let d: f32 = ${boxDistance(c)}(p);
   let border: f32 = smoothstep(-0.5, 0.5, d + ${c.u('thick')}) * min(${c.u('thick')}, 1.0);
-  return mix(vec4f(${c.u('fill')}, 1.0) * ${c.u('solid')}, vec4f(${c.u('line')}, 1.0), border) * (1.0 - smoothstep(-0.5, 0.5, d));`,
-      mask: (c) => `  return vec4f(1.0 - smoothstep(-0.5, 0.5, ${boxDistance(c)}(p)));`,
+  return mix(vec4f(${c.u('fill')}, 1.0) * ${c.u('solid')}, vec4f(${c.u('line')}, 1.0), border) * (1.0 - smoothstep(-0.5, 0.5, d));`),
+      mask: (c) => (c.choice('edges') !== 'soft' ? (c.lib('pixeledge'), `  let d: f32 = ${boxDistance(c)}(p);\n  return vec4f(clamp(0.5 - d / pixelEdge(d), 0.0, 1.0));`) : `  return vec4f(1.0 - smoothstep(-0.5, 0.5, ${boxDistance(c)}(p)));`),
       distance: (c) => `  return vec4f(${boxDistance(c)}(p));`,
     },
   },
   text: {
+    version: 2, // 1: the letters a kernel draws were a picture at one texel per CSS pixel, soft at their edge (migrate() gives it "edges: soft")
     group: 'Generate', title: 'Text', also: ['Label', 'Title', 'Text Field', 'Input', 'Form', 'Type in', 'HTML'], gizmo: { kind: 'text' },
     fresh: { font: HOUSE.font, colour: HOUSE.ink }, // ink: a new project has the light ground of the house (ground.js)
     help: 'Real text on the canvas: drawn by the browser, so sharp at every size. "out" is the shape of its letters, to build effects on. ' +
@@ -1371,11 +1433,18 @@ export const NODES = {
       row: { needs: 'data', show: { rows: ['one'] }, tab: 'Data', v: 0, min: 0, max: 4095, soft: [0, 20], dom: true, says: true, help: 'which row: 0 is the first, and after the last one it starts again. Wire a Counter in for the next one at every click' },
       lay: { needs: 'data', tab: 'Data', label: 'points', v: 'as lines', choice: ['as lines', 'on their points'], fixed: true, help: 'for "points" of a Text with data. as lines: the texts are the lines of one text, for a Render Type that puts them on other points. on their points: every letter stands where you see it in its label, so the letters can fly off by themselves' },
       update: { needs: ['data', ...SAYS], tab: 'Data', v: 10, min: 0, max: 60, dom: true, help: 'how many times a second numbers that change are written again: faster than about 10 nobody can read them. 0 is every step. Their places always follow every step' },
+      card: { needs: 'data', tab: 'Card', v: 'off', choice: ['off', 'on'], dom: true, fixed: true, help: 'on: every row is a card of its own, with a picture, its text and a link, instead of a line. Its points are then one for every card, so a Render Type carries whole cards over a swarm. The first line of the text is the title' },
+      picture: { needs: 'data', show: { card: ['on'] }, tab: 'Card', v: '', code: true, line: true, dom: true, help: 'the column that holds the address of the picture of a card, such as pic. Empty: no picture' },
+      link: { needs: 'data', show: { card: ['on'] }, tab: 'Card', v: '', code: true, line: true, dom: true, help: 'the column that holds where a card goes when it is clicked: an address of this site, or http(s). Empty: no link' },
+      band: { needs: 'data', show: { card: ['on'] }, tab: 'Card', v: '', code: true, line: true, dom: true, help: 'the column of colours (such as #85C4A8) for the band at the top of a card. Empty: no band' },
+      fill: { needs: 'data', show: { card: ['on'] }, tab: 'Card', v: [1.0, 1.0, 1.0], dom: true, help: 'the colour of a card' },
+      cardwidth: { needs: 'data', show: { card: ['on'] }, tab: 'Card', label: 'card width', v: 8, min: 1, max: 40, soft: [2, 20], dom: true, help: 'how wide a card is, in times the size of its letters' },
       foot: { needs: 'data', tab: 'Data', v: '', text: true, dom: true, help: 'a second text for every point of a Table, where it stands on the axis, such as {label}. It shifts the other way' },
       colour: { tab: 'Look', v: [1.0, 1.0, 1.0], dom: true, help: 'of the text itself' },
       show: { tab: 'Look', v: 1, min: 0, max: 1, dom: true, help: 'how visible the text itself is; at 0 only its shape is left for the graph' },
       letters: { tab: 'Look', v: 'auto', choice: ['auto', 'always', 'never'], dom: true, help: 'the real letters on top: "auto" hides them when an effect changes their shape' },
       n: { v: -1, max: 65536, hidden: true, asked: true }, // how many points there are now, filled in by the runtime
+      edges: { ...EDGES, help: 'how sharp the letters are where an effect draws them: as sharp as the screen at any size (kept as distances), or as a picture of one texel per CSS pixel as in a graph made before' },
     },
     types: { out: { type: 'mono', label: 'mask' }, points: 'points' },
     count: (get) => (get('n') >= 0 ? get('n') : countPieces(get('text'), get('per'))),
@@ -1699,7 +1768,8 @@ ${TURN(c, 'v', c.u('turn'))}  let s: f32 = max(${c.u('size')}, 0.5);
       '"distance" is how far the border is, in pixels, negative inside, so lines drawn with it are equally wide everywhere, and "centre" is where the point of the cell is on the canvas (0 to 1, as the "pos" of a Pointer). "cells" is all of that on one wire, for a Cell Stagger or a Cell Transform.',
     types: { out: 'mono', edge: 'mono', id: { type: 'mono', label: 'id' }, distance: 'mono', centre: 'vector', cells: 'cells' },
     params: {
-      scale: { v: 120, min: 8, max: 800, px: true, help: 'the size of a cell' },
+      scale: { v: 120, min: 8, max: 800, px: true, help: 'the size of a cell, in pixels (or in % of the canvas: "unit")' },
+      unit: unitPct('"scale"'),
       jitter: { v: 1, min: 0, max: 1, help: '0 puts the points on a grid, 1 spreads them freely' },
       type: { v: 'F1', choice: ['F1', 'F2', 'F2 - F1'], help: 'what "out" gives: "F1" is the distance to the nearest point, "F2" to the second nearest, "F2 - F1" is how much further that one is: 0 on the borders, so it draws cracks and nets' },
       metric: { v: 'euclidean', choice: ['euclidean', 'manhattan', 'chebyshev'], help: 'how the distance is measured: "euclidean" is straight through (round cells), "manhattan" along x and y, as through the streets of a city (diamonds), "chebyshev" the longer of the two (squares)' },
@@ -1711,8 +1781,8 @@ ${TURN(c, 'v', c.u('turn'))}  let s: f32 = max(${c.u('size')}, 0.5);
       out: (c) => `  return vec4f(${cellAt(c)}(p).${{ F2: 'x + ' + cellAt(c) + '(p).y', 'F2 - F1': 'y' }[c.choice('type')] || 'x'});`,
       edge: (c) => `  return vec4f(clamp(${cellAt(c)}(p).y * 4.0, 0.0, 1.0));`,
       id: (c) => `  return vec4f(${cellAt(c)}(p).z);`,
-      distance: (c) => `  return vec4f(-${cellMore(c)}(p).z * max(${c.u('scale')}, 0.5) * U.cell);`,
-      centre: (c) => `  return vec4f(${cellMore(c)}(p).xy * max(${c.u('scale')}, 0.5) / U.grid, 0.0, 0.0);`,
+      distance: (c) => `  return vec4f(-${cellMore(c)}(p).z * max(${sized(c, 'scale')}, 0.5) * U.cell);`,
+      centre: (c) => `  return vec4f(${cellMore(c)}(p).xy * max(${sized(c, 'scale')}, 0.5) / U.grid, 0.0, 0.0);`,
       cells: (c) => `  return vec4f(${cellAt(c)}(p).z);`, // all of it on one wire (cells.js); seen by itself it is the id
     },
   },
@@ -1835,7 +1905,7 @@ ${curve === 'filmic' && linear ? '  let y: vec3f = filmCurve(x);' : curve === 'f
     perPoint: { on: 'row', to: 'colour', fresh: true },
     group: 'Generate', title: 'Ramp', panel: 'ramp', gizmo: { kind: 'ramp' },
     fresh: { low: HOUSE.ink, high: HOUSE.lime },
-    also: ['Gradient', 'Colour ramp', 'Color ramp', 'Gradient map', 'Mono to RGB', 'Mono to Color', 'Colorize', 'Curve', 'Response curve', 'Lookup curve', 'Value curve', 'Curve Mapper'],
+    also: ['Gradient', 'Colour ramp', 'Color ramp', 'Palette', 'Colour per point', 'Color per point', 'Swatches', 'Gradient map', 'Mono to RGB', 'Mono to Color', 'Colorize', 'Curve', 'Response curve', 'Lookup curve', 'Value curve', 'Curve Mapper'],
     help: 'One ramp, as a picture or as a map. With nothing wired in it draws a shape ("type": linear, radial, angular, square or mirrored) through the stops of the bar. ' +
       'With a Mono wired into "source" it maps that picture through the same stops instead: 0 is the left end of the bar, 1 the right end. That is the way from Mono to Color. ' +
       '"output" says what comes out: Color (RGBA: every stop has a colour and an alpha) or Mono (the brightness of the stops). Every stop can have its own way to the next one. Click the bar to add a stop, drag a stop to move it; before the first and after the last one the colour holds.',
@@ -1920,8 +1990,8 @@ ${straight(c, 's', 'v')}  let r: vec4f = clamp(v, vec4f(min(${c.u('low')}, ${c.u
     in: [{ name: 'source' }],
     types: { out: { from: 'source' } },
     params: {
-      mode: { v: 'abs', choice: ['abs', 'floor', 'ceil', 'round', 'fract', 'sqrt', 'square', 'sign', 'sin', 'cos', 'step', 'smoothstep'] },
-      low: { show: { mode: ['step', 'smoothstep', 'sin', 'cos'] }, v: 0.5, min: -5, max: 5, help: 'step: the edge. smoothstep: where it starts. sin, cos: the frequency' },
+      mode: { v: 'abs', choice: ['abs', 'floor', 'ceil', 'round', 'fract', 'sqrt', 'square', 'sign', 'sin', 'cos', 'step', 'smoothstep', 'exp'] },
+      low: { show: { mode: ['step', 'smoothstep', 'sin', 'cos', 'exp'] }, v: 0.5, min: -5, max: 5, help: 'step: the edge. smoothstep: where it starts. sin, cos: the frequency. exp: times what (-3 is a decay that is near 0 at 1)' },
       high: { show: { mode: ['smoothstep', 'sin', 'cos'] }, v: 1, min: -5, max: 5, help: 'smoothstep: where it ends. sin, cos: the phase' },
     },
     out: { out: (c) => {
@@ -1933,6 +2003,7 @@ ${straight(c, 's', 'v')}  let r: vec4f = clamp(v, vec4f(min(${c.u('low')}, ${c.u
         cos: `vec4f(0.5) + 0.5 * cos(6.2831853 * (v * ${lo} + vec4f(${hi})))`,
         step: `step(vec4f(${lo}), v)`,
         smoothstep: `smoothstep(vec4f(${lo}), vec4f(${lo} + max(${hi} - ${lo}, 0.0001)), v)`,
+        exp: `exp(min(v * ${lo}, vec4f(80.0)))`,
       }[c.choice('mode')] || 'v';
       return `  let s: vec4f = ${c.in('source')};
 ${straight(c, 's', 'v')}  let r: vec4f = ${f};
@@ -2108,20 +2179,20 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
   return ${BLEND[c.choice('mode')] || BLEND.over};`; } },
   },
   transform: {
-    group: 'Filter', title: 'Transform', gizmo: { kind: 'transform' },
+    group: 'Filter', title: 'Transform', gizmo: { kind: 'transform' }, also: ['Move', 'Rotate', 'Scale', 'Translate', 'Offset', 'Transform points', 'Move points', 'Tilt', 'Lay flat'],
     help: 'Moves, turns and scales the input around the middle of the canvas. A volume (a Shape 3D, an Extrude, a Mesh In) too: then it moves, turns and scales it in space, ' +
-      'around the middle of the canvas, and has "z", "spin" and "tilt" besides.',
-    in: [{ name: 'source', takes: ['volume'] }],
+      'around the middle of the canvas, and has "z", "spin" and "tilt" besides. And Points: every point goes along, with its home, its speed and its turn, and "z", "spin" and "tilt" move and turn them in space (a tilt of 90 lays a flat grid down on the floor).',
+    in: [{ name: 'source', takes: ['volume', 'points'] }],
     types: { out: { from: 'source' } },
     params: {
       x: { v: 0, min: -100, max: 100, help: 'move, in % of the canvas width' },
       y: { v: 0, min: -100, max: 100, help: 'move, in % of the canvas height' },
       turn: { v: 0, min: -180, max: 180, help: 'degrees. A volume: in the plane of the canvas' },
       scale: { v: 1, min: 0.05, max: 5, help: '2 is twice as large' },
-      // (only with a volume; they exist once they are set, so a flat Transform keeps its kernel: voltransform.js)
-      z: { volume: true, wakes: true, late: true, v: 0, min: -400, max: 400, soft: [-100, 100], help: 'a volume: move towards you (above 0) or away, in % of the canvas height' },
-      spin: { volume: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume: turn around the upright axis, in degrees' },
-      tilt: { volume: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume: tilt forwards or backwards, in degrees' },
+      // (only with a volume or points; they exist once they are set, so a flat Transform keeps its kernel: voltransform.js, pointtransform.js)
+      z: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -400, max: 400, soft: [-100, 100], help: 'a volume or points: move towards you (above 0) or away, in % of the canvas height' },
+      spin: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume or points: turn around the upright axis, in degrees' },
+      tilt: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume or points: tilt forwards or backwards, in degrees' },
     },
     out: { out: (c) => `  let mid: vec2f = U.grid * 0.5;
   let v: vec2f = p - mid - vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid;
@@ -2158,18 +2229,19 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
     in: [{ name: 'source' }, { name: 'drive', type: 'mono', help: 'how much of the radius, per place (see Drive)' }],
     types: { out: { from: 'source' } },
     params: {
-      radius: { v: 12, min: 0, max: 300, px: true, help: 'how soft' },
+      radius: { v: 12, min: 0, max: 300, px: true, help: 'how soft, in pixels (or in % of the canvas: "unit")' },
+      unit: unitPct('"radius"'),
       drive: { v: 1, min: -2, max: 2, help: 'how strongly "drive" steers the radius: 0 is off, 1 is radius times drive, negative turns it around' },
       grid: { v: 'full', choice: ['auto', 'fine', 'full', 'half', 'quarter'], help: 'the resolution it blurs at; "fine" is twice as sharp as the canvas grid, for a small blur over letters or thin lines (four times the work). "auto" is fine for a small blur over letters and full otherwise' },
     },
     fresh: { grid: 'auto' }, // what a Blur made in the editor starts with; an older graph keeps "full"
     hold: {
       prec: 'f16',
-      scale: (c) => (c.choice('grid') === 'auto' ? (c.fromText('source') && +c.choice('radius') < 24 ? 0.5 : 1) : ({ fine: 0.5, half: 2, quarter: 4 })[c.choice('grid')] || 1),
+      scale: (c) => (c.choice('grid') === 'auto' ? (c.fromText('source') && +c.choice('radius') * (c.choice('unit') === '%' ? 10.8 : 1) < 24 ? 0.5 : 1) : ({ fine: 0.5, half: 2, quarter: 4 })[c.choice('grid')] || 1),
       steps: [
         { to: '', body: (c) => `  return ${c.in('source')};` },
-        { to: 'b', body: (c) => blurPass(c, c.grid, 'vec2f(1.0, 0.0)') },
-        { to: '', body: (c) => blurPass(c, c.gridB, 'vec2f(0.0, 1.0)') },
+        { to: 'b', body: (c) => blurPass(c, c.grid, 'vec2f(1.0, 0.0)', 'radius', c.choice('unit') === '%') },
+        { to: '', body: (c) => blurPass(c, c.gridB, 'vec2f(0.0, 1.0)', 'radius', c.choice('unit') === '%') },
       ],
     },
     out: { out: (c) => `  return ${c.grid}At(p);` },
@@ -2271,6 +2343,19 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
   let gy: f32 = (${at(-1, 1)} + 2.0 * ${at(0, 1)} + ${at(1, 1)}) - (${at(-1, -1)} + 2.0 * ${at(0, -1)} + ${at(1, -1)});
   return vec4f(length(vec2f(gx, gy)) * 0.25 * ${c.u('strength')});`;
     } },
+  },
+  sharpedge: {
+    group: 'Filter', title: 'Sharp Edge', also: ['Edge', 'Threshold', 'Crisp', 'Step', 'Cut', 'Hard edge', 'Antialias'],
+    help: 'Cuts a soft mask at a level, with an edge one pixel of the screen wide: where it is above "level" it is 1, below it 0. ' +
+      'A soft mask from a Trail, a Cache or a simulation (read "smooth") becomes as sharp as the screen again, at any size. "soft" widens the edge by that many pixels.',
+    in: [{ name: 'source', type: 'mono', label: 'mask', help: 'the soft mask to cut' }],
+    types: { out: 'mono' },
+    params: {
+      level: { v: 0.5, min: 0, max: 1, help: 'where it cuts: above this is inside' },
+      soft: { v: 0, min: 0, max: 50, soft: [0, 10], help: 'how many pixels wider the edge is than one' },
+    },
+    out: { out: (c) => (c.lib('valueedge'), `  let v: f32 = ${c.in('source')}.x;
+  return vec4f(clamp(0.5 - (${c.u('level')} - v) / (valueEdge(v) * (1.0 + max(${c.u('soft')}, 0.0))), 0.0, 1.0));`) },
   },
   sharpen: {
     group: 'Filter', title: 'Sharpen',
@@ -2386,7 +2471,11 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
     group: 'Utility', title: 'Kernel',
     help: 'Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, vec4f), p (the place in cells), ' +
       'px (the place in CSS pixels), t (seconds), k1 and k2 (the sliders), and A(q) … D(q) to ask an input at another place. ' +
-      'End with return vec4f(…). Write every number with a point (2.0) and give every let and var a type: let x: f32 = …',
+      'End with return vec4f(…). Write every number with a point (2.0) and give every let and var a type: let x: f32 = … ' +
+      'Units: a place is in cells, and U.cell is the CSS pixels of a cell, so 10 pixels is 10.0 / U.cell. U.grid is the canvas in cells, so p / U.grid runs from 0 to 1 ' +
+      '(the x, y and pos of a Pointer), and U.grid.x / U.grid.y is its shape. U.view is the canvas in CSS pixels, U.render in pixels of the picture. ' +
+      'U.pointer is the mouse in cells, U.pointerDown 1 while it is pressed, U.dt the seconds of one step. A colour comes in with its coverage multiplied in (premultiplied). ' +
+      'A number written as {name 40} becomes a slider with that name (eight at most); {name 40 0 200} gives it a range: every number somebody may want to move gets a name, and nobody has to read the code to tune it. As inputs for a wire they are "p:n1", "p:n2" ... in the order the code names them. Give the node a "title" that says what it makes.',
     in: [{ name: 'a' }, { name: 'b' }, { name: 'c' }, { name: 'd' }],
     types: { out: { param: 'gives' } },
     params: {
@@ -2396,7 +2485,7 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
       k2: { v: 0.5, min: 0, max: 1, help: 'a second number' },
     },
     out: { out: (c) => {
-      let code = String(c.choice('code'));
+      let code = codeSliders(String(c.choice('code')), (k) => c.u(k), 'n').text; // ({name 40}: a slider with a name, codesliders.js)
       let pre = '  let px: vec2f = p * U.cell;\n  let t: f32 = U.time;\n';
       pre += `  let k1: f32 = ${c.u('k1')};\n  let k2: f32 = ${c.u('k2')};\n`;
       for (const n of ['a', 'b', 'c', 'd']) {
@@ -2769,13 +2858,14 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
     in: [{ name: 'source', takes: 'volume' }],
     types: { out: { from: 'source' } },
     params: { grid: { picture: true, v: 'full', choice: ['fine', 'full', 'half', 'quarter'], help: 'the resolution it keeps; "fine" is twice as sharp as the canvas grid (four times the memory)' },
+      between: BETWEEN,
       ...Object.fromEntries(Object.entries(VOLUME_NODES.volumecache.params).map(([k, p]) => [k, { ...p, volume: true }])) }, // only for a volume
     hold: {
       prec: 'f32',
       scale: (c) => ({ fine: 0.5, half: 2, quarter: 4 })[c.choice('grid')] || 1,
       steps: [{ to: '', body: (c) => `  return ${c.in('source')};` }],
     },
-    out: { out: (c) => `  return ${c.grid}At(p);` },
+    out: { out: (c) => readKept(c, { fine: 0.5, half: 2, quarter: 4 }) },
   },
 
   // ---------------------------------------------------------------- solver
@@ -2877,6 +2967,7 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
       fade: { v: 2, min: 0.05, max: 20, help: 'seconds before it has faded' },
       gain: { show: { mode: ['add'] }, v: 1, min: 0, max: 10, help: 'how much of the input is added per second (mode "add")' },
       drive: DRIVE('"fade"'),
+      between: BETWEEN,
     },
     state: {
       blends: true, prec: 'f16', scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
@@ -2886,7 +2977,7 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
   let now: vec4f = ${c.in('source')};
   return ${c.choice('mode') === 'add' ? `prev * keep + now * U.dt * ${c.u('gain')}` : 'max(prev * keep, now)'};`,
     },
-    out: { out: (c) => `  return ${c.grid}At(p);` },
+    out: { out: (c) => readKept(c, { fine: 0.5, half: 2 }) },
   },
   // What makes a flow behave as a fluid: the pressure that undoes every place where the flow piles up or runs dry.
   // Jacobi rounds that carry on from the last step, as in features/smoke.js; here the flow lives in the middle of a cell.
@@ -3006,6 +3097,7 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
       grid: { v: 'full', choice: ['fine', 'full', 'half'], help: 'how fine it remembers: "half" is coarser and cheaper' },
       rise: { v: 0.3, min: 0, max: 10, help: 'seconds to follow a rise' },
       fall: { v: 0.3, min: 0, max: 10, help: 'seconds to follow a fall' },
+      between: BETWEEN,
     },
     state: {
       blends: true, prec: 'f32', scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
@@ -3017,7 +3109,7 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
   let k: vec4f = mix(vec4f(kf), vec4f(kr), step(prev, now));
   return select(prev + (now - prev) * k, prev, ${c.in('hold')}.x > 0.5);`,
     },
-    out: { out: (c) => `  return ${c.grid}At(p);` },
+    out: { out: (c) => readKept(c, { fine: 0.5, half: 2 }) },
   },
   // ----------------------------------------------------------------- points
   // Points without memory: each one follows from its row number and the time.
@@ -3224,11 +3316,12 @@ ${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scal
     ],
     types: { out: 'points' },
     params: {
-      amount: { v: 40, min: 0, max: 400, px: true, help: 'for "move": how far, in pixels, for a direction of length 1' },
-      height: { v: 120, min: -600, max: 600, px: true, help: 'for "lift": how far forward, in pixels, where the input is 1' },
-      unit: { v: 'pixels', choice: ['pixels', 'own size'], help: 'what "amount" and "height" counts in: pixels, or parts of the size of each point (100 is once its size; for the letters of a Text that is the size of the font), so it stays in proportion on every screen' },
+      amount: { v: 40, min: 0, max: 400, px: true, help: 'for "move": how far, in "unit", for a direction of length 1' },
+      height: { v: 120, min: -600, max: 600, px: true, help: 'for "lift": how far forward, in "unit", where the input is 1' },
+      unit: { v: 'pixels', choice: ['pixels', 'own size', '% of canvas'], help: 'what "amount" and "height" counts in: pixels, parts of the size of each point (100 is once its size; for the letters of a Text that is the size of the font), or % of the canvas height (the same picture at any resolution)' },
       scale: { v: 1, min: 0, max: 1, help: 'for "size": how much the input counts' },
       tint: { v: 1, min: 0, max: 1, help: 'for "colour": how much the input counts' },
+      colourway: { v: 'multiply', choice: ['multiply', 'replace', 'switch'], help: 'for "colour": "multiply" colours the point through the picture, so a dark point stays dark (ink times red is ink). "replace" puts the colour of the picture in its place, as far as the picture covers it, times "tint". "switch" never mixes: a point takes the colour of the picture whole where it covers more than half, and keeps its own elsewhere; a "mask" then switches too' },
       along: { v: 'depth', choice: ['depth', 'normal', 'velocity', 'from a place', 'direction'], help: 'which way "lift" pushes a point' },
       readat: { v: 'place', choice: ['place', 'home'], help: 'where a point reads the pictures: where it is now, or at its home (where it was made or born)' },
       fx: { show: { along: ['from a place'] }, late: true, v: 50, min: 0, max: 100, help: 'for "from a place": the place, in % of the canvas width' },
@@ -3255,11 +3348,15 @@ ${c.wired('mask') ? `  let was: Point = q;
 ` : ''}${
   c.wired('size') ? `  q.size = q.size * mix(1.0, max(${c.in('size', 'at')}.x, 0.0), ${c.u('scale')});
 ` : ''}${
-  c.wired('colour') ? `  q.col = q.col * mix(vec4f(1.0), ${c.in('colour', 'at')}, ${c.u('tint')});
-` : ''}${c.wired('mask') ? `  let m: f32 = clamp(${c.in('mask', 'at')}.x, 0.0, 1.0);
+  c.wired('colour') ? { multiply: `  q.col = q.col * mix(vec4f(1.0), ${c.in('colour', 'at')}, ${c.u('tint')});
+`, replace: `  let paint: vec4f = ${c.in('colour', 'at')};
+  q.col = mix(q.col, vec4f(paint.rgb / max(paint.a, 0.0001) * q.col.a, q.col.a), clamp(paint.a, 0.0, 1.0) * ${c.u('tint')});
+`, switch: `  let paint: vec4f = ${c.in('colour', 'at')};
+  q.col = select(q.col, vec4f(paint.rgb / max(paint.a, 0.0001) * q.col.a, q.col.a), clamp(paint.a, 0.0, 1.0) * ${c.u('tint')} >= 0.5);
+` }[c.choice('colourway')] : ''}${c.wired('mask') ? `  let m: f32 = clamp(${c.in('mask', 'at')}.x, 0.0, 1.0);
   q.pos = mix(was.pos, q.pos, m);
   q.size = mix(was.size, q.size, m);
-  q.col = mix(was.col, q.col, m);
+  q.col = ${c.wired('colour') && c.choice('colourway') === 'switch' ? 'select(was.col, q.col, m >= 0.5)' : 'mix(was.col, q.col, m)'};
 ` : ''}  return q;` },
   },
   pointstyle: {
@@ -3282,6 +3379,7 @@ ${c.wired('mask') ? `  let was: Point = q;
       size: { v: 1, min: 0, max: 5, help: 'how many times as large (1 leaves the size)' },
       colour: { v: [1.0, 0.55, 0.25], help: 'the colour it goes to' },
       tint: { v: 0, min: 0, max: 1, help: 'how much of that colour it takes (0 leaves the colour)' },
+      colourway: { v: 'blend', choice: ['blend', 'switch', 'fill'], help: 'how it takes the colour. "blend" mixes the two, so a point half way has a colour between them. "switch" never mixes: a point takes "colour" whole once it is past half way (times "tint"), and keeps its own before that, so every point has a clean colour of the palette. "fill" leaves the colour of the point and fills its letter from below with it, as far as it is (times "tint"): a Render Type draws the rest of the letter in its colour "above". It writes a number "fill" on the point' },
       turn: { v: 0, min: -360, max: 360, help: 'degrees it turns' },
       lift: { v: 0, min: -600, max: 600, px: true, help: 'how far it comes towards you, in pixels (depth, for a Camera)' },
       movex: { wakes: true, late: true, v: 0, min: -4000, max: 4000, soft: [-400, 400], px: true, help: 'how far it moves to the right, in pixels' },
@@ -3291,14 +3389,18 @@ ${c.wired('mask') ? `  let was: Point = q;
       n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
     },
     reads: (get, wired) => (wired('drive') ? (get('readat') === 'home' ? ['home'] : []) : ['c', 'd'].includes(get('by')) ? [get('by')] : get('by') === 'name' ? [get('name')] : []),
+    names: (get) => (get('colourway') === 'fill' ? ['fill'] : []),
     out: { out: (c) => {
+      const way = c.choice('colourway'), coloured = way === 'switch'
+        ? `  q.col = select(q.col, vec4f(${c.u('colour')} * q.col.a, q.col.a), clamp(t, 0.0, 1.0) * ${c.u('tint')} >= 0.5); // (no colour between the two)\n`
+        : way === 'fill' ? `  q.${c.slot('fill')} = clamp(t, 0.0, 1.0) * ${c.u('tint')}; // (how far up its letter is filled with its colour: Render Type)\n`
+          : `  q.col = mix(q.col, vec4f(${c.u('colour')} * q.col.a, q.col.a), clamp(t, 0.0, 1.0) * ${c.u('tint')});\n`;
       const by = c.wired('drive') ? `${c.in('drive', c.choice('readat') === 'home' ? 'q.home.xy' : 'q.pos.xy')}.x` : { b: 'q.b', c: 'q.c', d: 'q.d', name: c.choice('by') === 'name' ? c.own(c.choice('name')) : '', row: `f32(i) / max(${c.u('n')} - 1.0, 1.0)`, random: 'rnd(i, 7u, 91u)', age: 'select(q.age, q.age / max(q.life, 0.0001), q.life > 0.0)' }[c.choice('by')] || 'q.a';
       return `  var q: Point = ${c.pts('points')}(i);
   let span: f32 = ${c.u('high')} - ${c.u('low')};
   let t: f32 = ${c.choice('beyond') === 'stop' ? 'clamp(' : ''}(${by} - ${c.u('low')}) / select(span, 0.0001, abs(span) < 0.0001)${c.choice('beyond') === 'stop' ? ', 0.0, 1.0)' : ''};
 ${c.choice('unit') === 'own size' ? '  let mine: f32 = q.size;\n' : ''}  q.size = q.size * max(mix(1.0, ${c.u('size')}, t), 0.0);
-  q.col = mix(q.col, vec4f(${c.u('colour')} * q.col.a, q.col.a), clamp(t, 0.0, 1.0) * ${c.u('tint')});
-  q.turn = q.turn + radians(${c.u('turn')}) * t;
+${coloured}  q.turn = q.turn + radians(${c.u('turn')}) * t;
   q.pos = q.pos + vec3f(0.0, 0.0, ${farOf(c, 'lift', 'mine')} * t);
 ${c.has('movex') ? `  q.pos.x = q.pos.x + ${farOf(c, 'movex', 'mine')} * t;\n` : ''}${c.has('movey') ? `  q.pos.y = q.pos.y + ${farOf(c, 'movey', 'mine')} * t;\n` : ''}${c.has('opacity') ? `  q.col = q.col * clamp(mix(1.0, ${c.u('opacity')}, t), 0.0, 1.0);\n` : ''}  return q;`;
     } },
@@ -3340,14 +3442,17 @@ ${{
     group: 'Points', title: 'Point Attribute', also: ['Attribute', 'Per point', 'Name', 'Attribute Create', 'Stagger', 'Number per point', 'Random per instance', 'Random per clone', 'Random per copy', 'Every other', 'Every nth', 'Alternate', 'Odd and even', 'Modulo'],
     help: 'Writes a number of its own on every point, under a name you choose. A point carries four such numbers; a Point Style behind this node reads one by its name ("by: name") and makes a size, a colour, a turn or a depth of it. ' +
       '"picture" reads the input "value" at the place of the point, "number" is one number for all (wire a Value or a Time into it), "row" runs from 0 at the first point to 1 at the last, "random" is a chance per point. ' +
+      '"points" takes the number "take" of other points, row for row: the "match" of a Table that looks for words, onto the points of a block. ' +
       '"every" gives 1 to every n-th point, word or line and 0 to the others: with low -1 a Point Style behind it turns every third row the other way. ' +
       'A fifth name on the same points is an error on the node.',
     in: [{ name: 'points', type: 'points', help: 'the points that get the number' },
-      { name: 'value', type: 'mono', help: 'for "picture": read at the place of each point' }],
+      { name: 'value', type: 'mono', help: 'for "picture": read at the place of each point' },
+      { name: 'other', type: 'points', label: 'from', help: 'for "points": the points whose number it takes, row for row' }],
     types: { out: 'points' },
     params: {
       name: { v: 'value', code: true, line: true, help: 'the name of the number; a, b, c or d writes that number itself' },
-      from: { v: 'picture', choice: ['picture', 'number', 'row', 'random', 'every'], help: 'where the number comes from' },
+      from: { v: 'picture', choice: ['picture', 'number', 'row', 'random', 'every', 'points'], help: 'where the number comes from' },
+      take: { show: { from: ['points'] }, v: 'value', code: true, line: true, help: 'for "points": the name of the number on the points in "from" (a, b, c or d: that number itself). Rows they do not have give 0' },
       every: { show: { from: ['every'] }, v: 2, min: 1, max: 100, soft: [1, 10], step: 1, help: 'for "every": 1 for every this many, 0 for the ones between' },
       offset: { show: { from: ['every'] }, v: 0, min: 0, max: 100, soft: [0, 10], step: 1, help: 'for "every": which one of them gets the 1 first: 0 the first, 1 the second' },
       per: { show: { from: ['every'] }, v: 'point', choice: ['point', 'word', 'line', 'name'], help: 'for "every": what it counts: the points one by one, the words or the lines of a Text (all letters of a word get the same), or the number under a name' },
@@ -3363,13 +3468,14 @@ ${{
     out: { out: (c) => `  var q: Point = ${c.pts('points')}(i);
 ${c.choice('from') === 'every' ? `  let k: f32 = floor(${{ point: () => 'f32(i)', word: () => c.own('word'), line: () => c.own('line'), name: () => c.own(c.choice('group')) }[c.choice('per')]()} + 0.5) - floor(${c.u('offset')} + 0.5);
   let every: f32 = max(floor(${c.u('every')} + 0.5), 1.0);
-` : ''}  let v: f32 = ${{
+` : ''}  let v: f32 = ${((f) => (typeof f === 'function' ? f() : f))({
   picture: c.wired('value') ? `${c.in('value', 'q.pos.xy')}.x` : '0.0',
   number: c.u('number'),
   row: `f32(i) / max(${c.u('n')} - 1.0, 1.0)`,
   random: `rnd(i, u32(max(${c.u('seed')}, 0.0) + 0.5), 93u)`,
   every: 'select(0.0, 1.0, abs(k - every * floor(k / every)) < 0.5)',
-}[c.choice('from')]};
+  points: () => (c.wired('other') ? `${c.pts('other')}(i).${c.slotFrom('other', c.choice('take'))}` : '0.0'),
+}[c.choice('from')])};
   q.${c.slot(c.choice('name'))} = mix(${c.u('low')}, ${c.u('high')}, v);
   return q;` },
   },
@@ -3824,6 +3930,7 @@ ${c.born.waits ? `  if (q.life < -1.5) { return q; } // gone
     params: {
       x: { v: 0, min: -2000, max: 2000, help: 'steady push to the right, in pixels per second, each second' },
       y: { v: 300, min: -2000, max: 2000, help: 'steady push downwards (gravity), in pixels per second, each second' },
+      unit: unitPct('"x", "y", "z", "strength", "pull" and "push"'),
       z: { v: 0, min: -2000, max: 2000, help: 'steady push towards you (depth, for a Camera)' },
       strength: { v: 200, min: 0, max: 4000, help: 'for "force": how hard a direction of length 1 pushes' },
       most: { wakes: true, late: true, v: 0, min: 0, max: 100000, soft: [0, 5000], help: 'for "force": it never pushes harder than this, so a fast mouse gives no blow; 0 is no limit' },
@@ -3843,16 +3950,16 @@ ${c.born.waits ? `  if (q.life < -1.5) { return q; } // gone
     reads: (get, wired, speaks) => [...readsMask(get, wired, speaks), ...(get('as') === 'wind' ? ['nrm'] : [])],
     out: { out: (c) => `  var q: Point = ${c.pts('points')}(i);
   let dt: f32 = ${c.dt};
-  var acc: vec3f = vec3f(${c.u('x')}, ${c.u('y')}, ${c.u('z')});
-${c.wired('force') ? c.has('most') ? `  let blow: vec2f = ${c.in('force', 'q.pos.xy')}.xy * ${c.u('strength')};
+  var acc: vec3f = vec3f(${sized(c, 'x')}, ${sized(c, 'y')}, ${sized(c, 'z')});
+${c.wired('force') ? c.has('most') ? `  let blow: vec2f = ${c.in('force', 'q.pos.xy')}.xy * ${sized(c, 'strength')};
   let much: f32 = length(blow) / max(${c.u('most')}, 0.001);
   acc = acc + vec3f(blow / sqrt(1.0 + much * much * step(0.0005, ${c.u('most')})), 0.0);
-` : `  acc = acc + vec3f(${c.in('force', 'q.pos.xy')}.xy * ${c.u('strength')}, 0.0);
+` : `  acc = acc + vec3f(${c.in('force', 'q.pos.xy')}.xy * ${sized(c, 'strength')}, 0.0);
 ` : ''}${c.has('pz') ? `  let to: vec3f = vec3f(vec2f(${c.u('px')}, ${c.u('py')}) * 0.01 * U.grid, ${c.u('pz')} * 0.01 * U.grid.y) - q.pos;
-  acc = acc + to / max(length(to), 1.0) * ${c.u('pull')};
+  acc = acc + to / max(length(to), 1.0) * ${sized(c, 'pull')};
 ` : `  let to: vec2f = vec2f(${c.u('px')}, ${c.u('py')}) * 0.01 * U.grid - q.pos.xy;
-  acc = acc + vec3f(to / max(length(to), 1.0) * ${c.u('pull')}, 0.0);
-`}${c.choice('noise') !== 'off' ? `  acc = acc + ${spacePush(c, { kind: 'noise', evolve: 'nevolve', layers: 'nlayers', scale: 'nscale', speed: 'nspeed', stretch: 'nstretch', angle: 'nangle', warp: 'nwarp', seed: 'nseed' })}(q.pos.xy, q.pos) * ${c.u('push')};
+  acc = acc + vec3f(to / max(length(to), 1.0) * ${sized(c, 'pull')}, 0.0);
+`}${c.choice('noise') !== 'off' ? `  acc = acc + ${spacePush(c, { kind: 'noise', evolve: 'nevolve', layers: 'nlayers', scale: 'nscale', speed: 'nspeed', stretch: 'nstretch', angle: 'nangle', warp: 'nwarp', seed: 'nseed' })}(q.pos.xy, q.pos) * ${sized(c, 'push')};
 ` : ''}${weighs(c)}${c.has('reach') ? `  let deep: f32 = max(${c.u('reach')}, 0.01) * 0.01 * U.grid.y;
   acc = acc * clamp(2.0 - 2.0 * abs(q.pos.z - ${c.has('pz') ? `${c.u('pz')} * 0.01 * U.grid.y` : '0.0'}) / deep, 0.0, 1.0);
 ` : ''}${c.choice('as') === 'wind' ? `  // The air presses across the face, and drags a little along it: that is what makes a flag fly out.
@@ -3886,7 +3993,8 @@ ${c.wired('flow') ? `${weighs(c)}  let want: vec2f = ${c.in('flow', 'q.pos.xy')}
   },
   pointcollide: {
     group: 'Points', title: 'Point Collide', also: ['Collision', 'Bounce', 'Obstacle', 'Wall', 'Container'],
-    help: 'Keeps points out of a shape, or inside it, between Points Begin and Points End. It needs a distance: the "distance" of a Shape or of a Distance node (negative inside). A point that gets in is put back on the edge and bounces.',
+    help: 'Keeps points out of a shape, or inside it, between Points Begin and Points End. It needs a distance: the "distance" of a Shape or of a Distance node (negative inside). A point that gets in is put back on the edge and bounces. ' +
+      '"edges" makes the sides of the canvas walls as well (or all four edges), at any format, with or without a distance: a point stays inside by its own size.',
     in: [
       { name: 'points', type: 'points', help: 'the points that collide' },
       { name: 'distance', type: 'mono', label: 'distance', help: 'how far each place is from the edge, in pixels, negative inside' },
@@ -3899,12 +4007,15 @@ ${c.wired('flow') ? `${weighs(c)}  let want: vec2f = ${c.in('flow', 'q.pos.xy')}
       bounce: { v: 0.5, min: 0, max: 1, help: 'how much speed is left after a bounce: 0 sticks, 1 bounces for ever' },
       slide: { v: 0.9, min: 0, max: 1, help: 'how much speed along the edge is left: 0 stops, 1 slides freely' },
       margin: { v: 0, min: -50, max: 200, px: true, help: 'keeps points this far from the edge, in pixels' },
+      edges: { v: 'off', choice: ['off', 'sides', 'all'], help: 'the edges of the canvas as walls, whatever its format: "sides" the left and the right one (a floor or a Shape does the rest), "all" the top and the bottom as well. A point stays inside by its size (at most a quarter of the canvas), plus "margin"' },
       ...WEIGHT,
     },
     reads: readsMask,
     out: { out: (c) => {
       if (c.wired('volume')) return collideVolume(c, weighs, weighed(c));
-      if (!c.wired('distance')) return `  return ${c.pts('points')}(i);`;
+      const edges = canvasEdges(c);
+      if (!c.wired('distance')) return edges ? `  var q: Point = ${c.pts('points')}(i);
+${edges}  return q;` : `  return ${c.pts('points')}(i);`;
       const sign = c.choice('keep') === 'inside' ? '-' : '';
       const some = weighed(c); // a weight between 0 and 1: part of the way back to the edge
       const d = (at) => `(${sign}${c.in('distance', at)}.x / U.cell)`; // in cells, negative where a point may not be
@@ -3921,7 +4032,7 @@ ${weighs(c)}  if (gap < 0.0 && q.age >= 0.0) {
       q.vel = ${some ? 'mix(q.vel, ' : ''}vec3f(along * ${c.u('slide')} - n * into * ${c.u('bounce')}, q.vel.z)${some ? ', vec3f(w))' : ''};
     }
   }
-  return q;`;
+${edges}  return q;`;
     } },
   },
   pointtarget: {
@@ -3938,6 +4049,7 @@ ${weighs(c)}  if (gap < 0.0 && q.age >= 0.0) {
     params: {
       to: { v: 'home', choice: ['home', 'points', 'place'], help: 'where the points go: their place of birth, the points wired into "target", or one place' },
       how: { v: 'spring', choice: ['spring', 'steer', 'force'], help: '"spring": an elastic band. "steer": flies there and arrives without overshooting. "force": a steady pull' },
+      along: { v: 'all', choice: ['all', 'depth'], help: '"depth": only towards you and away from you. The point is free in the picture and keeps its depth, so a flat thing that tumbles stays facing you' },
       stiffness: { show: { how: ['spring'] }, v: 40, min: 0, max: 400, soft: [0, 150], help: 'for "spring": how tight the band is: higher comes back faster' },
       damping: { show: { how: ['spring'] }, v: 8, min: 0, max: 60, soft: [0, 30], help: 'for "spring": how fast the swinging stops; from about twice the root of "stiffness" it does not overshoot (13 for 40)' },
       speed: { show: { how: ['steer'] }, v: 600, min: 0, max: 8000, soft: [0, 2000], help: 'for "steer": how fast it flies, in pixels per second' },
@@ -3958,9 +4070,10 @@ ${weighs(c)}  if (gap < 0.0 && q.age >= 0.0) {
 ${to === 'points' ? `  let t: Point = ${c.pts('target')}(i % ${c.many('target')});
   if (t.size <= 0.0) { return q; } // a target that is not there (a Scatter that found no place)
 ` : ''}${weighs(c)}  // From here to the target, in pixels.
-  let d: vec3f = (${{ home: 'q.home', points: 't.pos' }[to] || `vec3f(vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid, ${c.u('z')} * 0.01 * U.grid.y)`} - q.pos) * U.cell;
+  let d: vec3f = (${{ home: 'q.home', points: 't.pos' }[to] || `vec3f(vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid, ${c.u('z')} * 0.01 * U.grid.y)`} - q.pos) * U.cell${c.choice('along') === 'depth' ? ' * vec3f(0.0, 0.0, 1.0)' : ''};
 ${{
-  spring: `  q.vel = (q.vel + d * (${c.u('stiffness')} * w * dt)) * exp(-${c.u('damping')} * w * dt);
+  spring: c.choice('along') === 'depth' ? `  q.vel.z = (q.vel.z + d.z * (${c.u('stiffness')} * w * dt)) * exp(-${c.u('damping')} * w * dt);
+` : `  q.vel = (q.vel + d * (${c.u('stiffness')} * w * dt)) * exp(-${c.u('damping')} * w * dt);
 `,
   steer: `  let swing: f32 = max(${c.u('follow')} * w, 0.0001);
   let near: f32 = max(${c.u('arrive')}, 4.0 * ${c.u('speed')} / swing); // turning slowly: brake earlier, or it would overshoot
@@ -4079,7 +4192,8 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
       'Wire "points" of a Text in, with any nodes for points in between. Other points (a Point Pattern, for example) can carry the letters of a Text too: wire those into "points" and the points of the Text into "type". ' +
       'The letters lie on top of the picture as real, sharp text as long as they reach it in place, and are left to the picture behind a node that moves or smears it, or when there are very many (more than 1000, or 300 on a phone). ' +
       'With "vary" every letter has a weight or a width of its own, from a number of its point, when the font has them (a variable font). ' +
-      'A point with a number called "bend" bends its letter (Text on Curve writes it): 0 is straight, 0.5 is round a circle with a radius of one letter height, below 0 the other way.',
+      'A point with a number called "bend" bends its letter (Text on Curve writes it): 0 is straight, 0.5 is round a circle with a radius of one letter height, below 0 the other way. ' +
+      'A point with a number called "fill" (a Point Style with "colourway: fill") fills its letter from below with its colour, as far as the number says (0 to 1), and the rest of the letter is "above".',
     in: [{ name: 'points', type: 'points', help: 'the points that carry the letters' },
       { name: 'type', type: 'points', help: 'optional: the points of the Text whose letters to use. The first point gets the first letter, and they start again when there are more points than letters' },
       { name: 'move', type: 'vector', label: 'direction', help: 'optional: pulls the letters themselves out of shape, how far in pixels at every place: "move" of an Elastic, or the "flow" of a Noise. They stay sharp, and it costs far less than pulling at their picture' }],
@@ -4089,6 +4203,7 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
       pivot: { v: 'centre', choice: ['centre', 'baseline'], help: 'the place in a letter that it turns and grows around: its middle, or the middle of the line it stands on' },
       scale: { v: 1, min: 0, max: 10, help: 'makes every letter larger or smaller' },
       letters: { v: 'auto', choice: ['auto', 'always', 'never'], help: 'the real letters on top: "auto" hides them when an effect changes their shape' },
+      above: { late: true, v: [0.086, 0.086, 0.1], help: 'for letters whose point has a number "fill": the colour of the part above the fill' },
       grid: { v: 'picture', choice: ['picture', 'fine'], help: 'how fine the letters are drawn: "picture" goes with the pixels you see, "fine" is twice as sharp (four times the memory), for a node behind it that makes them larger or pulls them out, such as an Elastic, a Warp or a Transform' },
       pick: { show: { vary: ['off'] }, tab: 'Labels', v: '', code: true, line: true, help: 'the name of a number of the point that says which letter it shows, or which word or line (see "per" of the Text): 0 is the first, below 0 none. So a simulation can hand out texts. Empty: in their order' },
       stand: { show: { vary: ['off'] }, tab: 'Labels', v: 'on it', choice: Object.keys(STANDS), help: 'where the letters stand at their point: in the middle of it, or beside it. A point with a "width" and a "height" (a block of a Layout) counts as that box, another one as a dot of its size. "inside it" makes them as large as fits in the box' },
@@ -4107,7 +4222,7 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
     hold: {
       prec: 'f16', scale: () => 1,
       steps: (c) => (VARIES.includes(c.choice('vary')) ? [...AXIS_STEPS, { to: '', full: 'one', ...fineType(c), cols: bendy, count: 'points', blend: () => 'over', more: 4, splat: axisSplat, frag: axisFrag }, TYPE_ROW] : sweeping(c, [{
-        to: '', full: 'one', ...fineType(c), cols: bendy, count: 'points', blend: () => 'over', more: true,
+        to: '', full: 'one', ...fineType(c), cols: bendy, count: 'points', blend: () => 'over', more: c.given('fill') ? 4 : true,
         splat: (c, sweep = '') => {
           const t = c.type();
           if (!t) return '  return Splat(vec4f(0.0), vec4f(0.0), 1.0, vec2f(0.0));';
@@ -4128,7 +4243,7 @@ ${bent(c, stands(c) ? ' + beside' : '')}  let ca: f32 = cos(q.turn);
 ${sweep}${pulled(c)}  var s: Splat;
   s.pos = vec4f(to / U.view, select(0.0, 1.0, grow > 0.0 && n > 0u${sweep ? ' && step < steps' : ''}), 0.0);
   s.col = q.col;
-  s.more = place.xy + part * place.zw;
+  s.more = ${c.given('fill') ? `vec4f(place.xy + part * place.zw, clamp(q.${c.given('fill')}, 0.0, 1.0), part.y); // (and how far it is filled, and how far down this corner is)` : 'place.xy + part * place.zw'};
   s.fw = box.z * U.view.x / max(grow${c.wired('move') ? ' * wider' : ''} * U.render.x${c.choice('grid') === 'fine' ? ` * ${FINER}` : ''}, 0.000001); // texels per pixel of the image
   return s;`;
         },
@@ -4148,12 +4263,13 @@ ${sweep}${pulled(c)}  var s: Splat;
   if (fw <= 1.0) { n = 1; }
   var acc: vec4f = vec4f(0.0);
   for (var j: i32 = 0; j < n; j++) {
-    for (var i: i32 = 0; i < n; i++) { acc = acc + ${tap}(more + ((vec2f(f32(i), f32(j)) + 0.5) / f32(n) - 0.5) * fw); }
+    for (var i: i32 = 0; i < n; i++) { acc = acc + ${tap}(more${c.given('fill') ? '.xy' : ''} + ((vec2f(f32(i), f32(j)) + 0.5) / f32(n) - 0.5) * fw); }
   }
   acc = acc / f32(n * n);
   // A letter drawn larger than its picture: its edge there is one texel wide, which is made one pixel wide again.
   if (fw < 1.0 && acc.a > 0.0) { acc = acc * (clamp((acc.a - 0.5) / max(fw, 0.2) + 0.5, 0.0, 1.0) / acc.a); }
-  return acc * col;`;
+${c.given('fill') ? `  // filled from below as far as its point says, in its own colour; above that the colour "above", never a mix of the two
+  return acc * select(vec4f(${c.u('above')} * col.a, col.a), col, more.w >= 1.0 - more.z);` : '  return acc * col;'}`;
         },
       }], TYPE_ROW)),
     },
@@ -4162,6 +4278,7 @@ ${sweep}${pulled(c)}  var s: Splat;
     parts: { swept: (c) => { c.read(`${c.grid}_sw`); return `  return ${c.grid}_swAt(p);`; }, sweptmask: (c) => { c.read(`${c.grid}_sw`); return `  return vec4f(${c.grid}_swAt(p).a);`; } },
   },
   renderpoints: {
+    version: 2, // 1: a new one drew on "fine" (migrate() gives it that); now on "picture"
     group: 'Points', title: 'Render Points', also: ['Points to picture', 'Dots', 'Splat', 'Draw points'],
     help: 'Draws points as a picture: every point a dot of its own size and colour. "add" sums their light, "over" lays them on top of each other in the order of their numbers, "depth" lets the nearest point cover (for points behind a Camera). ' +
       '"surface" is for a Shade, which lights every round point as a little ball, together with other surfaces. The other outputs say where that surface is, for a Depth Composite or a look of your own: "depth" is how far it is from the camera in pixels, "normal" where it faces, "thickness" how much of all points together lies behind a pixel. "motion" is how fast the point there moves over the screen, in pixels per second, with everything that moves it (the Camera too), and "id" is its number: the row of the point plus 1, and 0 where there is nothing. Read an id straight from here: a node that blends or blurs it makes another number of it. They cost nothing until you use them.',
@@ -4176,7 +4293,7 @@ ${sweep}${pulled(c)}  var s: Splat;
       soft: { v: 0.3, min: 0, max: 1, help: 'how soft the edge of a dot is' },
       gain: { v: 1, min: 0, max: 10, help: 'brightness' },
       facing: { show: { shape: ['disc', 'gaussian', 'glow'] }, wakes: true, late: true, v: 0, min: 0, max: 1, help: 'for a Shade: what the light sees of a point. 0 is a ball of its own, so sand stays loose grains; 1 is the normal the point carries, so all grains together are lit as the heap they lie in. In between is both. A Point Normal in front of this says how they lie ("height" with a picture of the heap); points on a ball or a helix know it already' },
-      grid: { v: 'fine', choice: ['picture', 'fine', 'full', 'half'], help: 'how fine the picture of the points is; "picture" goes with the pixels of the picture, two cells along each side of one, so small points are round and, in a Shade with "edges" on smooth, have no steps (it takes the most memory); "fine" is twice as fine as the grid of the canvas' },
+      grid: { v: 'picture', choice: ['picture', 'fine', 'full', 'half'], help: 'how fine the picture of the points is; "picture" goes with the pixels of the picture, two cells along each side of one, so small points are round and, in a Shade with "edges" on smooth, have no steps (it takes the most memory); "fine" is twice as fine as the grid of the canvas' },
       filter: { tab: 'Stamp', v: '16', choice: ['off', '4', '16'], help: 'for the shape "stamp": how many times the stamp is looked at inside one cell of the picture. A thin line of a stamp is less than a cell wide when the point is small; "off" gives a dotted line, "4" and "16" a line (16 costs four times as much)' },
       streaks: { tab: 'Streaks', v: 'off', choice: ['off', 'on', 'blur'], help: '"on" draws a moving point as a streak along the way it moves (points in a Points block have a speed; a point that stands still stays a dot). It is a way to draw points, live on the canvas too. ' +
         '"blur" is the blur of a camera on every point: it is smeared over the way it went over the screen while the shutter was open, with everything that moves it (the Camera too), and its light is spread over that way, so a fast point is longer and fainter. Live on the canvas, and in a render it goes together with "motion blur" on the Output: fewer pictures in between are needed there' },
@@ -4333,6 +4450,86 @@ ${blurs(c) ? blurQuad(c) : ''}${lendsStamp(c) ? lendMore(c, pictureOfBalls(c)) :
   return vec4f(n, e, 1.0, r);`,
     },
     out: { out: (c) => `  return vec4f(${c.grid}Raw(vec2i(0)).x);` },
+  },
+  // Something to take hold of: a drag moves it as far as the hand moves, a throw keeps going and slows down, and with
+  // "back" it swings home. The state is four cells: x and y (the number, its speed, 1, where the hand wants it), the
+  // pointer one step ago (x, y, down, 1), and how far this press has moved and when the last tap was.
+  drag: {
+    group: 'Input', title: 'Drag', also: ['Grab', 'Throw', 'Fling', 'Inertia', 'Momentum', 'Swipe', 'Turn by hand', 'Spin by hand', 'Spin with the mouse', 'Rotate with the mouse', 'Tap', 'Click or drag', 'Trackball'],
+    help: 'A number you move by hand: dragging moves "x" and "y" as far as the pointer moves (times "gain"), letting go throws it on, and it slows down over "glide" seconds. ' +
+      '"weight" makes it heavy: it comes after the hand and overshoots a little. "back" swings it home to "rest" once it is let go. Wire "x" into the "turn" of a shape to spin it by hand. ' +
+      '"held" is 1 while it is held, "tap" the seconds since a click that did not drag (a drag is not a click), "speed" how fast it moves. With "area" wired only a press inside it takes hold.',
+    in: [{ name: 'area', type: 'mono', label: 'mask', help: 'where a press takes hold (the "mask" of a Shape, the letters of a Text); everywhere when nothing is wired' }],
+    types: { x: 'value', y: 'value', held: 'value', tap: 'value', speed: 'value' },
+    params: {
+      gain: { v: 1, min: -10000, max: 10000, soft: [-360, 360], help: 'how much a drag over the whole height of the canvas adds: 1 counts in canvas heights, 360 turns a shape once round' },
+      weight: { v: 0.2, min: 0, max: 1, help: '0 sticks to the hand; more is heavier: it follows a moment later and overshoots a little' },
+      glide: { v: 0.8, min: 0, max: 10, help: 'after a throw: about how many seconds it keeps going. 0 stops at once' },
+      back: { v: 0, min: 0, max: 10, help: 'after letting go: about how many seconds it takes to swing home to "rest". 0 stays where it was left' },
+      rest: { v: 0, min: -10000, max: 10000, soft: [-360, 360], help: 'where it starts, and where "back" brings it' },
+      axes: { v: 'both', choice: ['both', 'x', 'y'], help: 'which way a drag counts: "x" leaves "y" at "rest"' },
+    },
+    state: {
+      ...MEMO, blends: true,
+      step: (c) => {
+        const area = c.wired('area') ? ` && ${c.in('area', 'vec2f(U.pressX, U.pressY) / U.cell')}.x > 0.5` : '';
+        const axes = c.choice('axes');
+        return `  let k: i32 = min(c.x, 3);
+  let was: vec4f = ${c.grid}Raw(vec2i(2, 0));
+  let hand: vec2f = U.pointer * U.cell / U.view.y; // in canvas heights
+  let down: bool = U.pointerDown * U.pointerOn > 0.5 && U.pressAt > -100000.0${area};
+  let dt: f32 = max(U.dt, 0.000001);
+  if (k == 2) { return vec4f(hand, select(0.0, 1.0, down), 1.0); }
+  if (k == 3) {
+    let m: vec4f = ${c.grid}Raw(vec2i(3, 0));
+    if (m.z < 0.5) { return vec4f(0.0, -1000000.0, 1.0, 0.0); }
+    var moved: f32 = m.x;
+    var tap: f32 = m.y;
+    if (down && was.z > 0.5) { moved = moved + length(hand - was.xy); }
+    if (down && was.z < 0.5) { moved = 0.0; }
+    if (!down && was.z > 0.5 && moved < 0.012 && U.time - U.pressAt < 0.4) { tap = U.time; }
+    return vec4f(moved, tap, 1.0, 0.0);
+  }
+  let s: vec4f = ${c.grid}Raw(vec2i(k, 0));
+  let rest: f32 = ${c.u('rest')};
+  if (s.z < 0.5) { return vec4f(rest, 0.0, 1.0, rest); }
+  let mine: bool = ${axes === 'both' ? 'true' : axes === 'x' ? 'k == 0' : 'k == 1'};
+  var x: f32 = s.x;
+  var v: f32 = s.y;
+  var goal: f32 = s.w;
+  if (down && mine) {
+    if (was.z > 0.5) { goal = goal + select(hand.y - was.y, hand.x - was.x, k == 0) * ${c.u('gain')}; }
+    let heavy: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
+    if (heavy < 0.01) {
+      v = mix(v, (goal - x) / dt, 0.35);
+      x = goal;
+    } else {
+      // A spring that is a little underdamped: it comes after the hand and overshoots a little.
+      let w: f32 = 4.0 / (heavy * 0.35);
+      v = v + (w * w * (goal - x) - 2.0 * 0.55 * w * v) * dt;
+      x = x + v * dt;
+    }
+  } else {
+    let glide: f32 = ${c.u('glide')};
+    v = select(0.0, v * exp(-dt * 3.0 / max(glide, 0.0001)), glide > 0.0);
+    let back: f32 = ${c.u('back')};
+    if (back > 0.0) {
+      let w: f32 = 4.0 / back;
+      v = v + (w * w * (rest - x) - 2.0 * 0.6 * w * v) * dt;
+    }
+    x = x + v * dt;
+    goal = x;
+  }
+  return vec4f(x, v, 1.0, goal);`;
+      },
+    },
+    out: {
+      x: (c) => `  return vec4f(${c.grid}Raw(vec2i(0)).x);`,
+      y: (c) => `  return vec4f(${c.grid}Raw(vec2i(1, 0)).x);`,
+      held: (c) => `  return vec4f(${c.grid}Raw(vec2i(2, 0)).z);`,
+      tap: (c) => `  return vec4f(U.time - ${c.grid}Raw(vec2i(3, 0)).y);`,
+      speed: (c) => `  return vec4f(length(vec2f(${c.grid}Raw(vec2i(0)).y, ${c.grid}Raw(vec2i(1, 0)).y)));`,
+    },
   },
   accumulate: {
     moves: true,
@@ -4667,7 +4864,7 @@ ${place}
 ${body}
     }
   }`;
-  return { get more() { return c.fn('cellmore', 'vec3f', () => `  let q: vec2f = p / max(${c.u('scale')}, 0.5);
+  return { get more() { return c.fn('cellmore', 'vec3f', () => `  let q: vec2f = p / max(${sized(c, 'scale')}, 0.5);
   var base: vec2f = floor(q);
 ${moves ? `  let turn: f32 = fract(${turn}) * 6.2831853;\n` : ''}  var near: f32 = 8.0;
   var next: f32 = 8.0;
@@ -4680,7 +4877,7 @@ ${straight ? `  base = cell;
   var line: f32 = 8.0;
 ${search(`      let way: vec2f = pt - mine;
       if (dot(way, way) > 0.00001) { line = min(line, dot((mine + pt) * 0.5 - q, normalize(way))); }`).replaceAll(`-${far}`, '-2').replaceAll(`<= ${far}`, '<= 2')}
-  return vec3f(mine, max(line, 0.0));` : '  return vec3f(mine, (next - near) * 0.5);'}`); }, get near() { return c.fn('cell', 'vec3f', () => `  let q: vec2f = p / max(${c.u('scale')}, 0.5);
+  return vec3f(mine, max(line, 0.0));` : '  return vec3f(mine, (next - near) * 0.5);'}`); }, get near() { return c.fn('cell', 'vec3f', () => `  let q: vec2f = p / max(${sized(c, 'scale')}, 0.5);
   let base: vec2f = floor(q);
 ${moves ? `  let turn: f32 = fract(${turn}) * 6.2831853;\n` : ''}  var near: f32 = 8.0;
   var next: f32 = 8.0;
@@ -5034,6 +5231,46 @@ fn spvortex(p: vec3f, t: f32, s: u32, turning: f32) -> Jac {
 `,
   zero: 'fn zero4(q: vec2f) -> vec4f { return vec4f(0.0); }\n',
   nopoint: 'fn noPoint(i: u32) -> Point { return mkPoint(vec3f(0.0), 0.0, vec3f(0.0), 0.0, vec4f(0.0), 0.0, 0.0, 0.0, 0.0); }\n',
+  // What the three bands of a capture add to its colour seen along d (from the eye, in the space it was captured in):
+  // 45 numbers in twelve cells, of each part red, green, blue (core/splats.js).
+  sh: `fn shColour(d: vec3f, t0: vec4f, t1: vec4f, t2: vec4f, t3: vec4f, t4: vec4f, t5: vec4f, t6: vec4f, t7: vec4f, t8: vec4f, t9: vec4f, t10: vec4f, t11: vec4f) -> vec3f {
+  let xx: f32 = d.x * d.x;
+  let yy: f32 = d.y * d.y;
+  let zz: f32 = d.z * d.z;
+  let b0: f32 = -0.4886025119029199 * d.y;
+  let b1: f32 = 0.4886025119029199 * d.z;
+  let b2: f32 = -0.4886025119029199 * d.x;
+  let b3: f32 = 1.0925484305920792 * d.x * d.y;
+  let b4: f32 = -1.0925484305920792 * d.y * d.z;
+  let b5: f32 = 0.31539156525252005 * (2.0 * zz - xx - yy);
+  let b6: f32 = -1.0925484305920792 * d.x * d.z;
+  let b7: f32 = 0.5462742152960396 * (xx - yy);
+  let b8: f32 = -0.5900435899266435 * d.y * (3.0 * xx - yy);
+  let b9: f32 = 2.890611442640554 * d.x * d.y * d.z;
+  let b10: f32 = -0.4570457994644658 * d.y * (4.0 * zz - xx - yy);
+  let b11: f32 = 0.3731763325901154 * d.z * (2.0 * zz - 3.0 * xx - 3.0 * yy);
+  let b12: f32 = -0.4570457994644658 * d.x * (4.0 * zz - xx - yy);
+  let b13: f32 = 1.445305721320277 * d.z * (xx - yy);
+  let b14: f32 = -0.5900435899266435 * d.x * (xx - 3.0 * yy);
+  var v: vec3f = vec3f(0.0);
+  v = v + b0 * vec3f(t0.x, t0.y, t0.z);
+  v = v + b1 * vec3f(t0.w, t1.x, t1.y);
+  v = v + b2 * vec3f(t1.z, t1.w, t2.x);
+  v = v + b3 * vec3f(t2.y, t2.z, t2.w);
+  v = v + b4 * vec3f(t3.x, t3.y, t3.z);
+  v = v + b5 * vec3f(t3.w, t4.x, t4.y);
+  v = v + b6 * vec3f(t4.z, t4.w, t5.x);
+  v = v + b7 * vec3f(t5.y, t5.z, t5.w);
+  v = v + b8 * vec3f(t6.x, t6.y, t6.z);
+  v = v + b9 * vec3f(t6.w, t7.x, t7.y);
+  v = v + b10 * vec3f(t7.z, t7.w, t8.x);
+  v = v + b11 * vec3f(t8.y, t8.z, t8.w);
+  v = v + b12 * vec3f(t9.x, t9.y, t9.z);
+  v = v + b13 * vec3f(t9.w, t10.x, t10.y);
+  v = v + b14 * vec3f(t10.z, t10.w, t11.x);
+  return v;
+}
+`,
   // Turns as quaternions (x, y, z, w), for the splats: one after the other, the turn of the Camera and of a Splat In
   // (around y, then x, then the axis of the canvas), and a direction turned by one.
   quat: `fn qMul(a: vec4f, b: vec4f) -> vec4f { return vec4f(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
@@ -5546,24 +5783,34 @@ const gridScale = (c) => ({ full: 1, quarter: 4 })[c.choice('grid')] || 2;
 // Point Blend between splats: the axes in a straight line (a point that is no splat is a round one), the turn the
 // shortest way round.
 // The Camera turns a splat along with its place. On Desktop and Render it also gives it the colour of the side it is
-// seen from: the flat colour + dot(the way of each colour, the way from the camera to it) (look is that way, in the
-// turned space; the colour is times its opacity, and never below 0).
-const splatTurn = (c, look) => (c.splatted('points') ? (c.lib('quat'), `
+// seen from: look is the way from the camera to it, turned back into the space of its capture (frame), and the bands
+// of its Splat In (cap) say what that adds (times its opacity; the colour never goes below 0).
+const splatTurn = (c, look) => {
+  if (!c.splatted('points')) return '';
+  c.lib('quat');
+  const from = splatAngles(c.level) ? c.splatSources('points') : [];
+  if (from.length) c.lib('sh');
+  return `
   let cam: vec4f = qTurn(ay, ax, az);
-  q.spin = qMul(cam, q.spin);${splatAngles(c.level) ? `
-  q.shr = qRot(cam, q.shr);
-  q.shg = qRot(cam, q.shg);
-  q.shb = qRot(cam, q.shb);
-  let look: vec3f = normalize(${look} + vec3f(0.0, 0.0, -0.000001));
-  q.col = vec4f(max(q.col.rgb + q.col.a * vec3f(dot(q.shr, look), dot(q.shg, look), dot(q.shb, look)), vec3f(0.0)), q.col.a);` : ''}`) : '');
+  q.spin = qMul(cam, q.spin);${from.length ? `
+  q.frame = qMul(cam, q.frame);
+  let slot: u32 = u32(q.cap.x + 0.5);
+  if (slot > 0u && q.cap.z > 0.0) {
+    let seen: vec3f = qRot(vec4f(-q.frame.xyz, q.frame.w), normalize(${look} + vec3f(0.0, 0.0, -0.000001)));
+    let row: u32 = u32(q.cap.y + 0.5);
+    let at: vec2i = vec2i(i32(row % ${SPLAT_ACROSS}u) * ${SPLAT_CELLS}, i32(row / ${SPLAT_ACROSS}u));
+    var more: vec3f = vec3f(0.0);
+${from.map(([slot, g]) => { c.read(g); return `    if (slot == ${slot + 1}u) { more = shColour(seen, ${Array.from({ length: 12 }, (_, k) => `${g}Raw(at + vec2i(${k}, 0))`).join(', ')}); }`; }).join('\n')}
+    q.col = vec4f(max(q.col.rgb + q.col.a * q.cap.z * more, vec3f(0.0)), q.col.a);
+  }` : ''}`;
+};
 const splatBlend = `  let ka: vec3f = select(q.axes, vec3f(1.0), q.axes.x + q.axes.y + q.axes.z <= 0.0);
   let kb: vec3f = select(t.axes, vec3f(1.0), t.axes.x + t.axes.y + t.axes.z <= 0.0);
   q.axes = max(mix(ka, kb, k), vec3f(0.0));
   let sb: vec4f = select(t.spin, -t.spin, dot(q.spin, t.spin) < 0.0);
   q.spin = normalize(mix(q.spin, sb, k) + vec4f(0.0, 0.0, 0.0, 0.000001));
-  q.shr = mix(q.shr, t.shr, k);
-  q.shg = mix(q.shg, t.shg, k);
-  q.shb = mix(q.shb, t.shb, k);
+  // the colour by the angle of the first fades out, and then that of the second in (two can not be mixed)
+  if (k < 0.5) { q.cap.z = q.cap.z * (1.0 - 2.0 * k); } else { q.frame = t.frame; q.cap = vec4f(t.cap.xy, t.cap.z * (2.0 * k - 1.0), 0.0); }
 `;
 // ---------------------------------------------------------------- Render Points, streaks "blur"
 // The blur of a camera on one point: the point is smeared over the way it went over the screen while the shutter was
@@ -5858,6 +6105,11 @@ NODES.pointtrail = pointTrailNode;
 NODES.links = linksNode;
 NODES.linklines = linkLinesNode;
 NODES.holdshape = holdShapeNode;
+NODES.pointrelease = pointReleaseNode; // (wait at home, then let go: pointpieces.js)
+NODES.piecepoints = piecePointsNode; // (one point per piece)
+NODES.inkdrop = inkDropNode; // (marbling: marble.js)
+NODES.inkcomb = inkCombNode;
+NODES.colorregions = colorRegionsNode;
 NODES.letterpoints = letterPointsNode;
 // Points as lines (see lines.js).
 NODES.renderlines = linesNode;
@@ -5889,6 +6141,7 @@ Object.assign(NODES, WALK_NODES);
 // Volumes: shapes in space (see volume.js).
 Object.assign(NODES, VOLUME_NODES);
 NODES.voltransform = volumeTransform(NODES.transform); // Transform on a volume, an engine (fronts.js)
+NODES.pointtransform = pointTransform(NODES.transform); // Transform on points, an engine (fronts.js)
 NODES.volumerender = volumeRenderNode(lampsOf);
 NODES.fog = fogNode(lampsOf);
 NODES.fogair = fogAir;

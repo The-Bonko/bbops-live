@@ -148,7 +148,10 @@ function settings(feature, options) {
   // slower computer gets fewer frames, never a coarser grid. Without it the
   // grid follows the quality, as it always did.
   const detail = (options.graph && DETAIL[options.graph.detail]) || null;
-  const defaults = { ...feature.quality[qName], ...detail, ...feature.look, ...(tone === 'light' ? feature.lookOnLight : null) };
+  // graph.draw 'full': the picture at every pixel of the screen, whatever the quality, and the grids as the quality has
+  // them (an older graph without "detail" made sharp without making its simulations heavier).
+  const draw = !detail && options.graph?.draw === 'full' ? { scale: 1 } : null;
+  const defaults = { ...feature.quality[qName], ...detail, ...draw, ...feature.look, ...(tone === 'light' ? feature.lookOnLight : null) };
   const opt = { ...defaults };
   for (const [k, v] of Object.entries(toAll(feature, options.params || {}))) setParam(opt, k, v);
   for (const k of Object.keys(opt)) if (qs.has(k)) setParam(opt, k, qs.get(k));
@@ -200,6 +203,7 @@ async function mountNow(options) {
         graph: mainGraph(preset) || (preset.feature ? undefined : options.graph), // a project shows its main comp
         comps: Array.isArray(preset.comps) ? preset.comps : options.comps, // … and its Comp nodes show the others
         style: preset.style || options.style,
+        poster: typeof preset.poster === 'string' ? new URL(preset.poster, res.url || new URL(options.src, location.href).href).href : options.poster,
         ...(options.seed === undefined && preset.seed ? { seed: preset.seed } : null), ...(options.seed === undefined && preset.fresh && options.fresh !== false ? { fresh: true } : null),
         made: isProject(preset) ? mainOf(readProject(preset)).format : undefined,
         params: { ...options.params, ...preset.params } };
@@ -252,6 +256,22 @@ async function mountNow(options) {
   pane.format(options.offline ? null : options.format ?? feature.format ?? options.made); // (a render is as large as its format already)
   looked.k = pane.k;
   pageOptions = options;
+  // The visitor is heard from the start: a click or a key while the kernels still build counts at the first step, not never.
+  const earlyInput = heldInput ? null : createTaker(createInput());
+  // A still of the first picture ("poster" in the file or the options: an address, data: too). The kernels of a graph can
+  // take seconds the first time a browser sees them; until the first picture is there the poster stands in its place, and
+  // it goes once the canvas has come up over it. A graph that replaces another keeps the old picture until then instead.
+  let poster = null;
+  if (options.poster && !options.offline && !replaced) {
+    poster = new Image();
+    poster.alt = ''; poster.decoding = 'async'; poster.className = 'bbops-live-poster'; poster.setAttribute('aria-hidden', 'true');
+    Object.assign(poster.style, { position: pane.position(), inset: '0', width: '100%', height: '100%', objectFit: 'cover',
+      zIndex: options.layer === 'front' ? '2147483000' : '-1', pointerEvents: 'none' });
+    poster.onerror = () => poster?.remove();
+    poster.src = options.poster;
+    pane.host().prepend(poster);
+  }
+  const posterGone = (now = false) => { const p = poster; poster = null; if (p) { if (now) p.remove(); else setTimeout(() => p.remove(), 900); } };
 
   const { qs, qName, tone, defaults, opt } = ready || settings(feature, options);
 
@@ -278,7 +298,7 @@ async function mountNow(options) {
     graph: (takeRaw && options.graph && !options.graph.take ? { ...options.graph, take: takeRaw } : options.graph) || null, seed: feature.seed || 0, // (the take goes along when the page builds it again)
     _feature: feature,
     set() {}, input() {}, setTimeline() {}, jump() { return false; }, setStill() {}, setPaused() {}, pulse() {}, setMode() {}, setDebugMask() {},
-    shown: () => 0, fallbacks: () => [], async run() {}, async step() {}, async between() {}, picture() { return false; }, drawText() {}, setFormat() {}, notVector: () => 'Nothing runs here.', svg: () => '', loaded: async () => {},
+    shown: () => 0, fallbacks: () => [], async run() {}, async step() {}, async between() {}, picture() { return false; }, tap() {}, drawText() {}, setFormat() {}, notVector: () => 'Nothing runs here.', svg: () => '', loaded: async () => {},
     async checksum() { return ''; }, thumbs() { return null; }, destroy() {},
   };
   current = api;
@@ -304,12 +324,13 @@ async function mountNow(options) {
   const want = qs.get('backend') || options.backend || 'auto';
   const { prog, backend, canvas, create: createBackend, tried, wrong } = ready || await raise(feature, options, { qs, qName, tone, opt });
   st.tried.push(...tried); st.wrong.push(...wrong);
-  if (current !== api) { backend?.destroy(); design?.destroy(); return api; } // replaced while loading
+  if (current !== api) { backend?.destroy(); design?.destroy(); posterGone(true); earlyInput?.destroy(); return api; } // replaced while loading
   if (!backend) {
+    posterGone(true);
     root.classList.add('live-none');
     if (feature.menus) { const menus = createMenus(feature.menus, { bar: design.bar, put() {}, direct: () => true }); hearMenus(design, feature.menus, menus.click); menus.paint(); }
     st.backend = 'none';
-    heldInput?.destroy();
+    heldInput?.destroy(); earlyInput?.destroy();
     api.set = (params) => { for (const [k, v] of Object.entries(params)) if (design?.has(k)) design.set(k, v); };
     api.destroy = () => { design?.destroy(); root.classList.remove('live-none'); if (current === api) current = null; };
     document.dispatchEvent(new CustomEvent('bbops-live:ready', { detail: api }));
@@ -320,7 +341,7 @@ async function mountNow(options) {
   // Only once the graph before has gone: built beside it, a comp gave other bits on WebGL2 (tools/instances.mjs, part 6).
   let again = () => {}; // draws the picture once more, once there is one
   const instances = feature.comps?.length ? await (await import('./graph/instances.js')).createInstances({ feature, comps: options.comps, offline: !!options.offline, backend, create: createBackend, canvas, quality: qName, tone, compileGraph: (await import('./graph/compile.js')).compileGraph, later: options.ahead === false ? null : laterOf(feature, opt), redraw: () => again() }) : null;
-  if (current !== api) { instances?.destroy(); backend.destroy(); design?.destroy(); return api; } // replaced while they were built
+  if (current !== api) { instances?.destroy(); backend.destroy(); design?.destroy(); posterGone(true); earlyInput?.destroy(); return api; } // replaced while they were built
 
   // A block starts from its "init" on its first step. That is the first step
   // of this mount, unless what it held was taken over from the graph before.
@@ -348,14 +369,18 @@ async function mountNow(options) {
   // The letters a kernel draws are kept at one texel per CSS pixel; a render at more pixels keeps
   // them at more, as far as a texture goes (8192). Letters that become a solid with a smooth edge get three at least:
   // what is left of the pixels in that edge shows in a mirror.
-  const fineK = pixelRatio ? Math.max(1, Math.min(Math.max(Math.ceil(pixelRatio), feature.sharpText || 1), Math.floor(8192 / (Math.max(pane.w, pane.h) + opt.cell)))) : 1;
+  // Letters kept as distances (a Text of version 2) are kept at the pixels of the screen live as well, two at most: a
+  // distance holds the edge, these texels the corners.
+  const most = Math.floor(8192 / (Math.max(pane.w, pane.h) + opt.cell));
+  const fineK = pixelRatio ? Math.max(1, Math.min(Math.max(Math.ceil(pixelRatio), feature.sharpText || 1), most)) : feature.textDistance ? Math.max(1, Math.min(2, Math.ceil(window.devicePixelRatio || 1), most)) : 1;
+  if (!offline && fineK > 1) backend.fineK = fineK;
   if (offline) { backend.exact = true; backend.fineK = fineK; if (options.chunk > 0) backend.chunk = +options.chunk; } // chunk: ms, the longest a picture is drawn in one go (webgpu.js; tests)
   backend.snug = !offline && pane.k !== 1;
   canvas.className = 'bbops-live';
   canvas.setAttribute('aria-hidden', 'true');
   Object.assign(canvas.style, { position: pane.position(), inset: '0', width: '100%', height: '100%',
     zIndex: front ? '2147483000' : '-1', pointerEvents: 'none', opacity: '0', transition: options._instant || offline ? 'none' : 'opacity 0.8s ease' });
-  pane.host().prepend(canvas);
+  pane.host().prepend(canvas); if (poster) canvas.before(poster); // (the canvas comes up over the poster)
   root.classList.add('live-on');
   // The canvas is as large as the page was when its picture was drawn. At 100% the browser stretches the old picture
   // until the next one is there, and while a window is dragged larger that is every frame: everything on it shakes.
@@ -382,7 +407,7 @@ async function mountNow(options) {
 
   const mask = createMask();
   const fineText = Object.values(prog.passes).some((p) => p.reads.includes('fine'));
-  const input = heldInput || createTaker(createInput());
+  const input = heldInput || earlyInput; earlyInput?.waitOne();
   if (!input.recording) input.play(takeNow);
   if (!options.offline && feature.inputs?.some((e) => e.midi)) input.enableMidi();
   let inputHanded = false;
@@ -409,7 +434,7 @@ async function mountNow(options) {
       mask.buildText(shaped, cell, backend.allocW, backend.allocH);
       backend.uploadMask(mask.textCanvas, gw, gh, 'text');
       if (fineText) { // the same letters per CSS pixel, for the kernels that draw the picture
-        mask.buildText(shaped, 1 / fineK, backend.allocW * cell * fineK, backend.allocH * cell * fineK, true);
+        mask.buildText(shaped, 1 / fineK, backend.allocW * cell * fineK, backend.allocH * cell * fineK, true, null, feature.textDistance || 0);
         backend.uploadMask(mask.fineCanvas, gw, gh, 'fine');
       }
     }
@@ -733,6 +758,7 @@ async function mountNow(options) {
   // or a paused picture that draws on by itself, never holds the GPU at full load for minutes on end.
   let resting = false;
   const breathe = async (t0) => { await backend.done(); await new Promise((r) => setTimeout(r, Math.min(performance.now() - t0, 4000))); };
+  var tapped = null; // api.tap (var: a model may draw a step before this line is reached)
   function simFrame(steps, dt, present, at = null, feed = null, asks = null) {
     // With Comp nodes the steps go one at a time: before each one the comps they show take theirs.
     if (instances && dt > 0 && steps > 1) { for (let s = 1; s < steps; s++) simFrame(1, dt, false); return simFrame(1, dt, present); }
@@ -754,7 +780,7 @@ async function mountNow(options) {
     if (feature.routes?.length) sendLetters(); // (the ways of a Grid Route go from letter to letter)
     // A Director that drives curves has to be there before them: its step is worked out now, and looked up below.
     if (directors && curves) { const last = at + (dt > 0 ? Math.max(steps - 1, 0) : 0); inputsAt(last); directors.at(last); }
-    curves?.update({ live: !offline, director: (id) => [opt[id + '_now'], opt[id + '_at']], time: (at + (dt > 0 ? Math.max(steps - 1, 0) : 0)) * DT, between: moved, view: [pane.w, pane.h], pointer: input.pointer, marks, levels, scrollVel: input.scrollVel, page, still: (st.paused || st.still) && !manual, scenes: views?.[views.length - 1].numbers }, backend, rw, rh, inView);
+    curves?.update({ live: !offline, word: (name) => input.wordAt(name, st.frame * DT), director: (id) => [opt[id + '_now'], opt[id + '_at']], time: (at + (dt > 0 ? Math.max(steps - 1, 0) : 0)) * DT, between: moved, view: [pane.w, pane.h], pointer: input.pointer, marks, levels, scrollVel: input.scrollVel, page, still: (st.paused || st.still) && !manual, scenes: views?.[views.length - 1].numbers }, backend, rw, rh, inView);
     for (const [k, v] of curves?.counts() || []) opt[k] = v; // how many rows the Tables have
     if (feature.linesAgain?.length && linesAgain(feature.linesAgain, curves, opt)) for (const k of feature.counted || []) opt[k.key] = k.count(opt);
     if (menus) design.places((id, name) => orders?.known(id, name)); // (the points a Menu stands on)
@@ -832,11 +858,11 @@ async function mountNow(options) {
     // (a pass that is still being built is left out of the run as well).
     if (present && feature.watch && !feature.watch.grids.some((g) => backend.waits(g.grid))) st.watched = true;
     if (present && feature.probe && !(st.inspect >= 0 && backend.waits(feature.probe.passOf(st.inspect)))) { st.probed = st.inspect; st.probedAt = at + (dt > 0 ? Math.max(steps - 1, 0) : 0); } // the probe grid now holds that wire, of that step
-    if (present) st.drawn++;
+    if (present) { st.drawn++; tapped?.(canvas); }
     if (dt > 0) st.frame += steps;
     if (dt > 0 && steps > 0) { if (scenes) scenes.read(); else fresh.clear(); directors?.read(); sayLogs?.read(st.frame - 1); mixers?.read(st.frame - 1); buildNear(); carried = []; cache?.passed(st.frame - steps, st.frame, cpuNow()); }
     st.renderW = rw; st.renderH = rh;
-    if (present && canvas.style.opacity !== '1') canvas.style.opacity = '1';
+    if (present && canvas.style.opacity !== '1') { canvas.style.opacity = '1'; posterGone(); } // (the canvas fades in over 0.8 s, above the poster)
   }
 
   // ------------------------------------------------------------- events
@@ -865,12 +891,13 @@ async function mountNow(options) {
   }
 
   // ------------------------------------------------------------ governor
-  // If the device cannot hold 60, first fewer particles. If that no longer
-  // helps and it stays under 30 fps, a still image.
+  // If the device cannot hold 60, first fewer pixels in the picture: down to one for every CSS pixel, never fewer, so a
+  // sharp screen gives some of its sharpness first. The grids and the simulation stay as they are: the same picture,
+  // drawn with fewer pixels. Then fewer particles. If that no longer helps and it stays under 30 fps, a still image.
   // Quality "ultra" is made for a render: every picture is the next step, however long it takes.
   // So nothing is skipped and nothing is turned down; played live it may stutter or run slow.
   const everyStep = qName === 'ultra';
-  const gov = { win: [], seen: 0, base: 0, slow: 0, off: offline || everyStep || qs.has('nogov') || options.governor === false, floor: backend.N * 0.25 };
+  const gov = { win: [], seen: 0, base: 0, slow: 0, off: offline || everyStep || qs.has('nogov') || options.governor === false, floor: backend.N * 0.25, scale: opt.scale };
   function govern(ms) {
     if (gov.off || (manual && !manualGoverned) || !(ms > 0) || ms > 250) return;
     if (++gov.seen <= 45) return; // start-up does not count
@@ -880,14 +907,18 @@ async function mountNow(options) {
     gov.win.length = 0;
     if (avg <= 21) { gov.slow = 0; return; }
     if (!gov.base) gov.base = avg; // this slow at full quality
-    if (backend.N && st.targetN > gov.floor) {
+    const dpr = Math.min(devicePixelRatio || 1, opt.maxDpr), least = 1 / dpr;
+    if (!pixelRatio && opt.scale > least * 1.01) {
+      opt.scale = Math.max(least, opt.scale * 0.75); st.drops++; st.govNote = `the picture at ${(opt.scale * dpr).toFixed(2)} pixels per CSS pixel`;
+      redraw = true;
+    } else if (backend.N && st.targetN > gov.floor) {
       st.targetN = Math.max(gov.floor, st.targetN * 0.7); st.drops++;
     } else if (avg > 34) {
       if (++gov.slow >= 2) api.setStill(true, 'too slow');
     } else if (backend.N && avg > gov.base * 0.9) {
       // Fewer particles made no difference: the display or the browser caps
       // the fps (power saving, for example). Turn everything back on.
-      st.targetN = backend.N; gov.off = true; st.govNote = 'fps capped by the device';
+      st.targetN = backend.N; opt.scale = gov.scale; redraw = true; gov.off = true; st.govNote = 'fps capped by the device';
     }
   }
 
@@ -1249,6 +1280,8 @@ async function mountNow(options) {
       manual = false;
       return true;
     },
+    // grab(canvas) after every picture that is drawn, in the same turn, so the canvas can still be read; null stops.
+    tap(grab) { tapped = grab; },
     // The picture as it is now, without a step: drawn again and handed to grab(canvas).
     picture(grab) {
       if (dead || backend.lost || !st.settled) return false;
@@ -1297,8 +1330,6 @@ async function mountNow(options) {
     loaded: () => Promise.all([design?.loaded(), pictureLoad, films?.loaded(), meshes?.loaded(), audio?.loaded(), curves?.loaded(), instances?.loaded(), depths?.loaded()]),
     // The sound of every Audio In and the numbers of every Band, for the Audio view of the studio. version goes up when they change.
     sounds: () => (audio ? { version: audio.version, tables: audio.tables(), columns: audio.columns(), marks: audio.marks(), live: audio.live() } : null),
-    // A take of the live Audio In nodes: take(true) starts, take(false) stops and gives the address of the file.
-    take: (on) => (audio ? audio.record(on) : Promise.resolve(null)),
     // What the live Audio In nodes heard lately (core/audio.js), or null.
     heardLately: (n) => (audio ? audio.recent(n) : null),
     // How the nodes with a model (Live Depth, the trackers) are doing: [{ node, state, missing (bytes), size, ms, perSecond, quality }]. A Live Depth has made, reused and kept too.
@@ -1307,7 +1338,9 @@ async function mountNow(options) {
     // The saved track of a Point Tracker or a Blob Tracker, as the text its "track" holds (core/pixeltrackers.js): track() goes
     // through a film once, take(id, true) and take(id, false) record what one sees of a camera.
     track: (id, options) => (pixels ? pixels.track(id, options) : Promise.reject(new Error('there is no tracker in this graph'))),
-    take: (id, on) => (pixels ? pixels.take(id, on) : Promise.reject(new Error('there is no tracker in this graph'))),
+    // take(true) and take(false) do the same for the live Audio In nodes, and give the address of the file. (Two keys
+    // "take" stood here, so the second hid the first: a take of sound was refused.)
+    take: (id, on) => (typeof id === 'boolean' ? (audio ? audio.record(id) : Promise.resolve(null)) : pixels ? pixels.take(id, on) : Promise.reject(new Error('there is no tracker in this graph'))),
     layouts: () => areas?.now || {}, // how far every Layout is towards its tall arrangement
     layoutMoment: () => areas?.moment || {}, // the numbers every Layout is worked out with at this step (graph/layout.js)
     // Resolves when every depth that was made of a film is in the storage of this browser: before a page goes away.
@@ -1433,6 +1466,7 @@ async function mountNow(options) {
     destroy() {
       if (dead) return;
       dead = true;
+      posterGone(true);
       clearInterval(watch);
       off.forEach((f) => f());
       if (!inputHanded) input.destroy();

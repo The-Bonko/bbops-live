@@ -17,7 +17,9 @@ const scaleOf = (made, w, h) => (made ? Math.max(h / made[1], Math.sqrt(w * h / 
 // The canvas of a format in a place of w x h CSS pixels: { w, h, k }. The studio asks it for its own frame.
 export const viewOf = (format, w, h) => { const made = sizeOf(format), k = scaleOf(made, w, h); return { w: w / k, h: made && k === h / made[1] ? made[1] : h / k, k }; };
 const NONE = { left: 0, top: 0 };
-const corner = () => { if (!el) return NONE; const r = el.getBoundingClientRect(); return { left: r.left + el.clientLeft, top: r.top + el.clientTop }; };
+// s: how much larger the page shows the element than its own size, when a CSS transform scales it (home/stepin.js scales
+// a demo down into a window and back up to the whole screen; the pointer has to land on the same place of the picture).
+const corner = () => { if (!el) return NONE; const r = el.getBoundingClientRect(), s = el.offsetWidth > 0 ? r.width / el.offsetWidth : 1; return { left: r.left + el.clientLeft * s, top: r.top + el.clientTop * s, s: s > 0 ? s : 1 }; };
 
 export const pane = {
   // What the pane takes of the page, in CSS pixels of the page.
@@ -38,10 +40,10 @@ export const pane = {
   rect(r) {
     const k = this.k;
     if (!el && k === 1) return r;
-    const { left: x, top: y } = corner(), left = (r.left - x) / k, top = (r.top - y) / k;
-    return { left, top, right: (r.right - x) / k, bottom: (r.bottom - y) / k, x: left, y: top, width: r.width / k, height: r.height / k };
+    const { left: x, top: y, s = 1 } = corner(), q = k * s, left = (r.left - x) / q, top = (r.top - y) / q;
+    return { left, top, right: (r.right - x) / q, bottom: (r.bottom - y) / q, x: left, y: top, width: r.width / q, height: r.height / q };
   },
-  point(x, y) { const k = this.k; if (!el && k === 1) return [x, y]; const c = corner(); return [(x - c.left) / k, (y - c.top) / k]; },
+  point(x, y) { const k = this.k; if (!el && k === 1) return [x, y]; const c = corner(), q = k * (c.s || 1); return [(x - c.left) / q, (y - c.top) / q]; },
   // A layer of the page over the pane, whose own pixels are those of the pane: the browser sets its letters as sharp as the
   // page shows them. w, h: the size of the layer in those pixels.
   lay(layer, w = this.w, h = this.h) {

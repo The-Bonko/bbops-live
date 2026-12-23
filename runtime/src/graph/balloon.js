@@ -42,6 +42,8 @@ export const BALLOON = {
     grab: { tab: MOVE, hidden: true, v: 60, min: 0, max: 1000, soft: [0, 200], help: 'how large the hand is that takes hold of it, in pixels: 0 is none' },
     stiff: { tab: MOVE, v: 0.05, min: 0, max: 1, help: 'how well its skin resists folds: 0 is thin foil with small folds, 0.4 is a thick skin' },
     pieces: { tab: MOVE, v: 'auto', choice: ['auto', 'collide', 'pass'], fixed: true, help: '"collide": loose parts, such as the letters of a word, bump into each other. "pass" lets them go through each other, and costs about half. "auto" collides on Desktop and in a Render, and passes on Web, where a phone has no room for it' },
+    facing: { tab: MOVE, v: 'free', choice: ['free', 'front'], fixed: true, help: '"front": every part keeps facing you and keeps its shape under a weight. It can move and turn in the picture, and not tip over or go in front of another, so letters that fall lie on each other and can still be read. Use it with "room" on "closed" and "pieces" on "collide"' },
+    room: { tab: MOVE, v: 'open', choice: ['open', 'closed'], fixed: true, help: '"closed": the canvas is a box, with a floor, sides, a ceiling, and a pane of glass close behind and in front that you do not see, so a letter can turn and tumble but not lie down. With "stay" at 0 the balloons fall (or rise, with "weight" below 0), lie against each other and press each other out of shape. For a heap of letters you can read, also set "facing" to "front"' },
     fine: { tab: MOVE, hidden: true, v: 'normal', choice: Object.keys(FINE), fixed: true, help: 'how small its folds can be. "fine" is for a computer with a good graphics card' },
     wall: { tab: LIT, v: 'on', choice: ['on', 'off'], fixed: true, help: 'a wall behind it, that it throws its shadow on' },
     wallcolour: { tab: LIT, v: [0.16, 0.17, 0.34], port: false, help: 'the colour of the wall' },
@@ -59,7 +61,7 @@ export const BALLOON = {
 
 export function balloon(params) {
   const w = (k) => word(BALLOON, params, k), wall = w('wall') === 'on';
-  return keep('balloon', ['fine', 'finish', 'wall', 'wallcolour', 'colour', 'pieces'].map((k) => JSON.stringify(w(k))), () => {
+  return keep('balloon', ['fine', 'finish', 'wall', 'wallcolour', 'colour', 'pieces', 'room', 'facing'].map((k) => JSON.stringify(w(k))), () => {
     const g = sketch(), [columns, rows] = FINE[w('fine')];
     g.put('in', 0, 1, 'subin', { ports: BALLOON.in.map((i) => ({ name: i.name, help: i.help })), knobs: knobs(BALLOON) });
     g.put('edge', 1, 0, 'monosdf', { params: { grid: 'full', edge: 'smooth' } }); g.wire(['in', 'shape'], 'edge', 'source');
@@ -72,12 +74,18 @@ export function balloon(params) {
     air('whirl', 1.6, 'min(a + 2.0 * b, 4.0) * 220');
     g.put('blow', 5, 0, 'pointforce', { params: { as: 'wind', y: 0, noise: 'curl', nscale: 520, nspeed: 0.4, catch: 2.5 } }); g.wire('weigh', 'blow', 'points'); (g.nodes.blow.ports ||= []).push('push'); g.wire('whirl', 'blow', PORT + 'push');
     g.put('home', 6, 0, 'pointtarget', { params: { damping: 1 } }); g.wire('blow', 'home', 'points'); g.knob('stay', 'home', 'stiffness');
-    g.put('hand', 7, 0, 'pointgrab', { params: { lag: 0.06 } }); g.wire('home', 'hand', 'points'); g.wire(['in', 'pos'], 'hand', 'pos'); g.wire(['in', 'press'], 'hand', 'press'); g.wire(['in', 'camera'], 'hand', 'camera'); g.knob('grab', 'hand', 'radius'); g.knob('grab', 'hand', 'lift', [0, 0.1]);
-    g.put('hold', 8, 0, 'holdtogether', { params: { as: 'sheet', sides: 'two', pins: 'none', margin: 2, pieces: w('pieces'), rounds: w('fine') === 'coarse' ? '20' : '40' } }); g.wire('hand', 'hold', 'points'); g.knob('pressure', 'hold'); g.knob('stretch', 'hold'); g.knob('stiff', 'hold');
+    const front = w('facing') === 'front';
+    if (front) { g.put('face', 6, -1.4, 'pointtarget', { title: 'Face the front', params: { along: 'depth', stiffness: 900, damping: 40 } }); g.wire('home', 'face', 'points'); }
+    g.put('hand', 7, 0, 'pointgrab', { params: { lag: 0.06 } }); g.wire(front ? 'face' : 'home', 'hand', 'points'); g.wire(['in', 'pos'], 'hand', 'pos'); g.wire(['in', 'press'], 'hand', 'press'); g.wire(['in', 'camera'], 'hand', 'camera'); g.knob('grab', 'hand', 'radius'); g.knob('grab', 'hand', 'lift', [0, 0.1]);
+    g.put('hold', 8, 0, 'holdtogether', { params: { as: 'sheet', sides: 'two', pins: 'none', margin: 2, pieces: w('pieces'), rounds: w('fine') === 'coarse' ? '20' : '40', ...(w('room') === 'closed' ? { grip: 0.03, push: 'by area' } : {}), ...(w('facing') === 'front' ? { brace: 'on', meet: 'in the picture' } : {}) } }); g.wire('hand', 'hold', 'points'); g.knob('pressure', 'hold'); g.knob('stretch', 'hold'); g.knob('stiff', 'hold');
+    const closed = w('room') === 'closed';
+    // (the room: all that is outside a box as large as the canvas, from the wall to a pane in front. It is bumped into and not drawn.)
+    if (closed) g.put('box', 6, 3, 'volumecode', { title: 'Room', params: { code: '// all that is outside the canvas: a floor, sides and a ceiling, and a pane close behind and in front\nlet deep: f32 = {deep 9.0 1.0 50.0};\nd = -sdBox(q, vec3f(50.0 * U.grid.x / U.grid.y, 50.0, deep));' } });
     if (wall) { // what it bumps into: the wall, and the shape that comes in
       g.put('stone', 6, 1.8, 'shape3d', { params: { shape: 'box', width: 1000, height: 1000, depth: 40, z: -34 } });
-      g.put('solid', 7, 1.8, 'volumecombine'); g.wire('stone', 'solid', 'a'); g.wire(['in', 'volume'], 'solid', 'b'); g.wire('solid', 'hold', 'volume');
-    } else g.wire(['in', 'volume'], 'hold', 'volume');
+      g.put('solid', 7, 1.8, 'volumecombine'); g.wire('stone', 'solid', 'a'); g.wire(['in', 'volume'], 'solid', 'b'); if (closed) g.wire('box', 'solid', 'c'); g.wire('solid', 'hold', 'volume');
+    } else if (closed) { g.put('solid', 7, 1.8, 'volumecombine'); g.wire('box', 'solid', 'a'); g.wire(['in', 'volume'], 'solid', 'b'); g.wire('solid', 'hold', 'volume'); }
+    else g.wire(['in', 'volume'], 'hold', 'volume');
     g.put('end', 9, 0, 'pointsend', { params: { fade: 0 } }); g.wire('hold', 'end', 'points'); g.knob('calm', 'end', 'drag');
     g.put('draw', 10, 0, 'rendersheet', { params: { sides: 'two', fit: 'whole canvas' } }); g.wire('end', 'draw', 'points'); g.wire(['in', 'picture'], 'draw', 'picture'); g.wire(['in', 'camera'], 'draw', 'camera');
     g.put('finish', 11, 0, 'surface', { params: { fresnel: 0.5, ...FINISH[w('finish')] } }); g.wire(['draw', 'surface'], 'finish', 'surface');
@@ -91,7 +99,7 @@ export function balloon(params) {
     } else g.wire('studio', 'shade', 'around');
     if (wall) {
       g.put('corners', 9, 3.8, 'pattern', { params: { pattern: 'grid', columns: 2, rows: 2, width: 1000, height: 1000, colour: w('wallcolour') } });
-      g.put('back', 10, 3.8, 'pointcode', { params: { code: '// behind the balloon\nq.pos.z = -0.14 * U.grid.y;' } }); g.wire('corners', 'back', 'points');
+      g.put('back', 10, 3.8, 'transform', { name: 'behind the balloon', params: { z: -14 } }); g.wire('corners', 'back', 'source');
       g.put('wall', 11, 3.8, 'rendersheet'); g.wire('back', 'wall', 'points'); g.wire(['in', 'camera'], 'wall', 'camera');
       g.put('plaster', 12, 3.8, 'surface', { params: { gloss: 0, rough: 1, fresnel: 0 } }); g.wire(['wall', 'surface'], 'plaster', 'surface'); g.wire(['plaster', 'surface'], 'shade', 'surface2');
     }

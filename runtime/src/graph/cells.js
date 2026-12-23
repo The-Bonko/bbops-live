@@ -231,15 +231,21 @@ ${tip(c)}  let half2: vec2f = ${halfOf(c)};
   let light: f32 = mix(1.0, 0.25 + 0.75 * abs(cos(tilt)), ${c.u('shade')});
   let shown: f32 = r.w * clamp(1.0 - ${c.u('fade')} * k, 0.0, 1.0);
   if (r.z == 0.0) { return vec4f(${c.u('side')} * mix(1.0, 0.25 + 0.75 * abs(sin(tilt)), ${c.u('shade')}), 1.0) * shown; }
-  if (r.z > 0.0) {
+${c.wired('back') ? `  if (r.z > 0.0) {
     let f: vec4f = ${readAt(c, 'source', 'r.xy')};
     return vec4f(f.rgb * light, f.a) * shown;
   }
   // the back reads as it should once the card has gone round: mirrored across its axis
   let u: vec2f = ${TURN('r', 'axis')};
   let w: vec2f = vec2f(-u.x, u.y);
-  let b: vec4f = ${readAt(c, c.wired('back') ? 'back' : 'source', TURN('w', 'axis', true))};
-  return vec4f(b.rgb * light${c.wired('back') ? '' : ' * 0.4'}, b.a) * shown;`,
+  let b: vec4f = ${readAt(c, 'back', TURN('w', 'axis', true))};
+  return vec4f(b.rgb * light, b.a) * shown;` : `  // the back reads as it should once the card has gone round: mirrored across its axis. The picture is read once, at
+  // the place of the side that shows: a chain of Cell Transforms read twice each would double its work at every link.
+  let u: vec2f = ${TURN('r', 'axis')};
+  let w: vec2f = vec2f(-u.x, u.y);
+  let front: bool = r.z > 0.0;
+  let f: vec4f = ${readAt(c, 'source', `select(${TURN('w', 'axis', true)}, r.xy, front)`)};
+  return vec4f(f.rgb * light * select(0.4, 1.0, front), f.a) * shown;`}`,
     normal: (c) => {
       const o = outside(c);
       return `  let r: vec4f = ${hit(c)}(p);

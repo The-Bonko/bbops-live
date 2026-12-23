@@ -1,5 +1,6 @@
 # text: Text
 Shelf: Generate
+Write "version": 2 beside its "type"
 
 Real text on the canvas: drawn by the browser, so sharp at every size. "out" is the shape of its letters, to build effects on. The real letters lie on top of the picture as long as their shape reaches it in place. When every way to the picture goes through a node that moves or smears it (a Blur, a Warp, a Trail), the letters are left to the picture, so the effect is what you see. "letters" overrules that. A graph can hold three Text nodes for now, and more that only give points. "points" gives one point in the middle of every letter (or word, or line: see "per"), in reading order, with half the font size as its size and the colour of the text. Every node for points works on them. Beside each point stand "word" and "line" (which one it is in, the first is 0), "place" (0 for the first letter of its line, 1 for the last, counted in letters) and "advance" (its width in pixels): a Point Style or an Adjust node reads them by name. In a block, set "number" of the Points Begin to "as source". A text can have holes: with a number wired into "a", {a} is that number, {a:0.0} has one digit behind the point, {a:mm:ss} is a time and {a: home | smoke | water} picks a word by it. {name} is what the page gives under that name, {name=guest} says guest until then. With the points of a Table (or others that are known before the picture is made) in "data", the text is written once for every one of them, on its place, and the words between { } are filled in: {label}, {value}, or any column by its name. {value:1} has one digit behind the point. When something reads "points", those texts are the lines of this Text instead, one for each row: with "per" on line a Render Type puts them wherever you like.
 
@@ -43,6 +44,12 @@ Real text on the canvas: drawn by the browser, so sharp at every size. "out" is 
 - row = 0 (0 to 4095): which row: 0 is the first, and after the last one it starts again. Wire a Counter in for the next one at every click
 - lay = "as lines" (one of as lines | on their points): for "points" of a Text with data. as lines: the texts are the lines of one text, for a Render Type that puts them on other points. on their points: every letter stands where you see it in its label, so the letters can fly off by themselves
 - update = 10 (0 to 60): how many times a second numbers that change are written again: faster than about 10 nobody can read them. 0 is every step. Their places always follow every step
+- card = "off" (one of off | on): on: every row is a card of its own, with a picture, its text and a link, instead of a line. Its points are then one for every card, so a Render Type carries whole cards over a swarm. The first line of the text is the title
+- picture = "" (text): the column that holds the address of the picture of a card, such as pic. Empty: no picture
+- link = "" (text): the column that holds where a card goes when it is clicked: an address of this site, or http(s). Empty: no link
+- band = "" (text): the column of colours (such as #85C4A8) for the band at the top of a card. Empty: no band
+- fill = [1,1,1] (a list of 3): the colour of a card
+- cardwidth = 8 (1 to 40): how wide a card is, in times the size of its letters
 - foot = "" (text): a second text for every point of a Table, where it stands on the axis, such as {label}. It shifts the other way
 - colour = [1,1,1] (a list of 3): of the text itself
 - show = 1 (0 to 1): how visible the text itself is; at 0 only its shape is left for the graph

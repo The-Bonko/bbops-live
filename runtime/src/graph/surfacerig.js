@@ -51,12 +51,15 @@ export function resolveSurfaces(graph, library, inferTypes, clear = false) {
   const says = (id, k) => nodes[id]?.params?.[k] !== undefined || !!nodes[id]?.keys?.[k]?.length || !!into(id, PORT + k);
 
   // What a surface is made of: { color, depth, normal, thick, look, thru }, each [node, output], or null.
+  // (smooth: for a Shade with "edges" on smooth; a Surface with a depth of its own has another outline)
+  let smooth = false;
   const follow = (from, seen = new Set()) => {
     const id = from?.[0], n = nodes[id];
     if (!n || seen.has(id)) return null;
     seen.add(id);
     if (n.type === 'null') return follow(into(id, 'source'), seen); // the ports of a subnet are Nulls by now
-    if (n.type === 'renderpoints' || n.type === 'volumesurface') return n.bypass ? null : { ...Object.fromEntries(Object.entries(n.type === 'volumesurface' ? SOLID : FIELDS).map(([k, out]) => [k, [id, out]])), ...(n.type === 'volumesurface' && looked(graph, id) ? { vlook: [id, 'vlook'] } : null) };
+    // (a Volume Surface on grid "picture" also says how near its rays passed a thing, for the smooth edges of a Shade: "edge")
+    if (n.type === 'renderpoints' || n.type === 'volumesurface') return n.bypass ? null : { ...Object.fromEntries(Object.entries(n.type === 'volumesurface' ? SOLID : FIELDS).map(([k, out]) => [k, [id, out]])), ...(n.type === 'volumesurface' && looked(graph, id) ? { vlook: [id, 'vlook'] } : null), ...(n.type === 'volumesurface' && n.params?.grid === 'picture' && smooth ? { edge: [id, 'edge'] } : null) };
     if (n.type === 'rendersheet') return n.bypass ? null : { color: [id, 'out'], depth: [id, 'depth'], normal: [id, 'normal'] };
     if (n.type === 'renderlines') return n.bypass ? null : { color: [id, 'out'], lines: [id, 'out'] }; // (lineslight.js draws them in the light of the Shade)
     if (n.type !== 'surface') return null;
@@ -66,6 +69,7 @@ export function resolveSurfaces(graph, library, inferTypes, clear = false) {
     // (a relief belongs to the shape: the next Surface keeps it, unless it has one itself)
     // A Surface only says how much of a metal it is once the graph speaks of that, so others keep the kernels they had.
     const { metal: _, film: _f, vlook: _v, ...under } = base || {}; // (a look of its own takes the place of the whole look below it)
+    if (own.depth) delete under.edge;
     return base || Object.keys(own).length ? { ...under, ...own, look: [id, 'look'], thru: [id, 'thru'], ...(says(id, 'metal') ? { metal: [id, 'metal'] } : null), ...(says(id, 'film') ? { film: [id, 'film'] } : null) } : null;
   };
 
@@ -74,7 +78,9 @@ export function resolveSurfaces(graph, library, inferTypes, clear = false) {
   const more = {};
   let wires = [...graph.wires];
   for (const id of readers) {
+    smooth = (nodes[id].params?.edges ?? NODES.shade.params.edges.v) === 'smooth';
     const list = SURFACE_SLOTS.map((slot) => follow(into(id, slot))).filter(Boolean);
+    smooth = false;
     // Wires that lead to no surface stay as they are: the Shade sees them and gives an empty picture.
     if (!list.length && !['source', 'depth', 'normal'].some((port) => into(id, port))) continue;
     wires = wires.filter((w) => !(w.to[0] === id && SURFACE_SLOTS.includes(w.to[1])));

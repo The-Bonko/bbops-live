@@ -35,7 +35,7 @@
 - "Face Tracker: lines of light on your face, brighter when you open your mouth": camerain, facetracker, renderlines, glow, blend
 - "Tracked Labels: a note on everything that moves": pattern, pointnoise, renderpoints, colour, blend, blobtracker, trackedlabels
 - "Point Tracker and Corner Pin: a poster that sticks to a wall that moves": tiles, ramp, cornerpin, lfo, transform, pointtracker, text, colour, blend
-- "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, pointer, counter, shape, button, invert, pointcode, livingpaint
+- "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, pointer, counter, shape, button, invert, pointcode, rampgen
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
 - "A photo engraved in lines": image, convert, invert, stripes, rampgen
 - "Motion blur: a camera that sweeps past": text, extrude, shape3d, volumecombine, cameraview, volumesurface, shade, cameramotion, vectorblur

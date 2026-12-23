@@ -16,7 +16,8 @@ Cells around random points: "out" is the distance to the nearest point (0 at the
 - cells (cells)
 
 ## Sliders (name = start value, range)
-- scale = 120 (8 to 800): the size of a cell
+- scale = 120 (8 to 800): the size of a cell, in pixels (or in % of the canvas: "unit")
+- unit = "pixels" (one of pixels | %): what "scale" counts in: pixels, or % of the shorter side of the canvas (the height of a wide one, the width of a phone in portrait), so it looks the same on every canvas (1 is about 11 pixels on a canvas of 1920 by 1080)
 - jitter = 1 (0 to 1): 0 puts the points on a grid, 1 spreads them freely
 - type = "F1" (one of F1 | F2 | F2 - F1): what "out" gives: "F1" is the distance to the nearest point, "F2" to the second nearest, "F2 - F1" is how much further that one is: 0 on the borders, so it draws cracks and nets
 - metric = "euclidean" (one of euclidean | manhattan | chebyshev): how the distance is measured: "euclidean" is straight through (round cells), "manhattan" along x and y, as through the streets of a city (diamonds), "chebyshev" the longer of the two (squares)
@@ -26,5 +27,6 @@ Cells around random points: "out" is the distance to the nearest point (0 at the
 
 ## Used in
 - recipe "A mosaic"
+- recipe "Letters that break where you click"
 - recipe "A picture that breaks into pieces"
 - recipe "A blind that turns to another picture"

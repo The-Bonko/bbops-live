@@ -752,6 +752,95 @@ ${c.level === 'low' ? `  // On the Web target two places across the pixel, not f
   if (many > 1) { many = 2; }
   for (var k: i32 = 0; k < many; k++) { sum = sum + ${one}(p + (vec2f(f32(k), f32(k)) - 0.5) * apart); }` : `  for (var k: i32 = 0; k < many; k++) { sum = sum + ${one}(p + (vec2f(f32(k & 1), f32(k >> 1u)) - 0.5) * apart); }`}
   return sum / f32(many);`;
+// The same for surfaces that say how near their rays passed a thing (the part "edge" of a Volume Surface on grid
+// "picture"). Four places in a pixel only know of each whether the thing is there, so an outline had three to five steps
+// between there and not there, and none where the picture is too large for four rays a pixel. A place that just missed
+// a thing knows how near: within one cell, that much of it is covered by the thing. Its share goes to the places in this
+// pixel that do show the thing, or else to the pixel beside it that does. So an outline runs from 0 to 1 without a step.
+// near: the name of a function that gives, at a place, how far the nearest surface is, how near a ray passed something on
+// its way there (in cells of its picture) and how far away that was.
+const smoothPassed = (c, near, one) => `  let lens: vec4f = ${LENS(c)};
+  let px: vec2f = U.view / U.render / U.cell; // a pixel, in cells
+  var d: f32 = 0.0;
+  var beside: vec4f = vec4f(0.0); // how far it is one pixel to the left, the right, up and down
+  var ds: vec4f = vec4f(0.0); // at four places in the pixel: how far,
+  var es: vec4f = vec4f(0.0); // how near a ray passed a thing,
+  var ts: vec4f = vec4f(0.0); // and how far away that was
+  // (one loop: the function stands once in the kernel)
+  for (var j: i32 = 0; j < 9; j++) {
+    let k: i32 = (j + 3) % 4;
+    let pick: vec4f = vec4f(f32(k == 0), f32(k == 1), f32(k == 2), f32(k == 3));
+    var off: vec2f = (vec2f(f32(k & 1), f32(k >> 1u)) - 0.5) * 0.5 * px;
+    if (j == 0) { off = vec2f(0.0); }
+    if (j > 0 && j < 5) { off = vec2f(f32(k < 2) * (f32(k) * 2.0 - 1.0), f32(k > 1) * (f32(k) * 2.0 - 5.0)) * px; }
+    let s: vec3f = ${near}(p + off);
+    if (j == 0) { d = s.x; }
+    if (j > 0 && j < 5) { beside = beside + pick * s.x; }
+    if (j > 4) { ds = ds + pick * s.x; es = es + pick * s.y; ts = ts + pick * s.z; }
+  }
+  let l: f32 = abs(beside.x - d);
+  let r: f32 = abs(beside.y - d);
+  let u: f32 = abs(beside.z - d);
+  let v: f32 = abs(beside.w - d);
+  let wide: f32 = 0.7 * px.x / max(lens.y * mix(1.0, lens.x / clamp(d, 0.01 * lens.x, 10.0 * lens.x), lens.z), 0.0001);
+  // How much of each place is covered by what its ray just missed: half of it when the edge runs through its middle, none
+  // from half a cell away. Further off, up to the next place, the same number goes below zero: that much of the place
+  // beside it, which does show the thing, is not covered. So the outline is as wide as it was, without the steps.
+  let felt: vec4f = step(es, vec4f(1.5));
+  let cov: vec4f = clamp(vec4f(0.5) - es, vec4f(-0.5), vec4f(0.5)) * felt;
+  var many: i32 = 1;
+  if (max(l, r) > 3.0 * min(min(l, r), 20.0 * wide) + wide || max(u, v) > 3.0 * min(min(u, v), 20.0 * wide) + wide) { many = 4; }
+  if (dot(felt, vec4f(1.0)) > 0.0) { many = 4; }
+  var share: vec4f = vec4f(1.0, 0.0, 0.0, 0.0);
+  var extra: f32 = 0.0;
+  var aside: vec2f = vec2f(0.0);
+  if (many > 1) {
+    let on: vec4f = ${c.level === 'low' ? 'vec4f(1.0, 0.0, 0.0, 1.0)' : 'vec4f(1.0)'}; // (on the Web target two places across the pixel, not four: weblimits.js)
+    share = on / dot(on, vec4f(1.0));
+    // Which of the places show the thing that another just missed: those nearer than halfway to where it was missed.
+    var fronts: vec4f = vec4f(0.0);
+    var most: f32 = -1.0;
+    var midway: f32 = 0.0;
+    for (var k: i32 = 0; k < 4; k++) {
+      let pick: vec4f = vec4f(f32(k == 0), f32(k == 1), f32(k == 2), f32(k == 3));
+      let part: f32 = dot(cov * on, pick);
+      if (dot(felt * on, pick) <= 0.0) { continue; }
+      let mid: f32 = 0.5 * (dot(ds, pick) + dot(ts, pick));
+      fronts = max(fronts, step(ds, vec4f(mid)) * on);
+      if (part > most) { most = part; midway = mid; }
+    }
+    var give: vec4f = cov * share * (vec4f(1.0) - fronts);
+    var moved: f32 = dot(give, vec4f(1.0));
+    let takers: f32 = dot(fronts, vec4f(1.0));
+    if (takers > 0.5) {
+      // (what the places that show it give up is never more than they have)
+      let keep: f32 = select(1.0, min(1.0, dot(fronts, share) / max(-moved, 0.0001)), moved < 0.0);
+      share = share - give * keep + fronts * (moved * keep / takers);
+    } else {
+      give = max(give, vec4f(0.0));
+      moved = dot(give, vec4f(1.0));
+    }
+    if (takers <= 0.5 && moved > 0.0) {
+      // None of them shows it: then the pixel beside this one does, the nearest of the four.
+      var best: f32 = midway;
+      if (beside.x < best) { best = beside.x; aside = vec2f(-px.x, 0.0); }
+      if (beside.y < best) { best = beside.y; aside = vec2f(px.x, 0.0); }
+      if (beside.z < best) { best = beside.z; aside = vec2f(0.0, -px.y); }
+      if (beside.w < best) { best = beside.w; aside = vec2f(0.0, px.y); }
+      if (best < midway) { share = share - give; extra = moved; }
+    }
+  }
+  let apart: vec2f = select(0.0, 0.5, many > 1) * px;
+  var sum: vec4f = vec4f(0.0);
+  // (the light is named once here: a kernel under WebGL2 holds all of it for every time it is named, and takes as long to build)
+  for (var k: i32 = 0; k < 5; k++) {
+    let pick: vec4f = vec4f(f32(k == 0), f32(k == 1), f32(k == 2), f32(k == 3));
+    let part: f32 = select(dot(share, pick), extra, k == 4);
+    if (part <= 0.0) { continue; }
+    let at: vec2f = select(p + (vec2f(f32(k & 1), f32(k >> 1u)) - 0.5) * apart, p + aside, k == 4);
+    sum = sum + ${one}(at) * part;
+  }
+  return sum;`;
 const smooth = (c, part) => part === 'out' && c.choice('edges') === 'smooth';
 
 const wiredOf = (c) => SURFACE_SLOTS.map((_, k) => k).filter((k) => PIECES.some((s) => c.wired(`s${k}${s}`)));
@@ -762,7 +851,17 @@ function shadeBody(lampsOf, part = 'out') { return (c) => {
   // The nearest of all surfaces: those on the wires, and what is wired into "depth".
   const front = c.fn('front', 'f32', () => `  var d: f32 = ${GONE};
 ${[...some.filter((k) => c.wired(`s${k}depth`)).map((k) => `s${k}depth`), ...(c.wired('depth') ? ['depth'] : [])].map((name) => `  d = min(d, ${c.in(name)}.x / U.cell);\n`).join('')}  return d;`);
-  return smoothEdges(c, front, one);
+  // Surfaces that say how near their rays passed a thing (a Volume Surface on grid "picture"): then an outline has no steps.
+  const edged = some.filter((k) => c.wired(`s${k}edge`));
+  if (!edged.length) return smoothEdges(c, front, one);
+  const near = c.fn('near', 'vec3f', () => `  let d: f32 = ${front}(p);
+  var e: f32 = 8.0;
+  var far: f32 = 0.0;
+${edged.map((k) => `  let e${k}: vec4f = ${c.in(`s${k}edge`)};
+  if (e${k}.x < e) { e = e${k}.x; far = e${k}.y / U.cell; }
+`).join('')}  if (far >= d) { e = 8.0; } // (what it passed lies behind a surface of another wire)
+  return vec3f(d, e, far);`);
+  return smoothPassed(c, near, one);
 }; }
 function shadeText(lampsOf, part) { return (c) => {
   c.lib('lights'); c.lib('shading');

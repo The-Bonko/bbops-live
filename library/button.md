@@ -16,6 +16,7 @@ An area that feels the pointer, as a button. Wire a Shape (or the letters of a T
 ## Sliders (name = start value, range)
 - mode = "button" (one of button | plain): "button" glides and remembers whether it is on; "plain" only says what the pointer does, for when you build the rest yourself
 - threshold = 0.5 (0.01 to 1): for "plain": how much of the area counts as inside
+- wait = 0 (0 to 600): for "plain": seconds after a click in which a new one does not count, so what a click starts can play to its end
 - glide = 0.25 (0.05 to 5): seconds for "hover" to glide to 0 or 1
 - spring = 0.35 (0.05 to 5): about how many seconds "on" takes to swing to its new place
 - bounce = 0.6 (0 to 1): 0 arrives without swinging, 1 swings for a long time

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>bbops.live on a phone</title>
+<meta name="theme-color" content="#08090b">
+<link rel="icon" href="icons/studio-192.png">
+<script src="count.js" async></script>
+<style>
+  @font-face { font-family: "Anybody"; src: url("fonts/Anybody-Variable.ttf") format("truetype"); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; }
+  html, body { margin: 0; min-height: 100%; background: #08090b; color: #e6e8ec; font: 16px/1.5 Inter, system-ui, sans-serif; }
+  body { display: grid; min-height: 100svh; place-items: center; padding: 28px; box-sizing: border-box; }
+  main { max-width: 26rem; }
+  .brand { font: 700 22px "Anybody", Inter, sans-serif; margin: 0 0 40px; }
+  .brand span { color: #ddff75; }
+  h1 { font: 650 32px/1.1 "Anybody", Inter, sans-serif; font-stretch: 110%; margin: 0 0 14px; }
+  p { margin: 0 0 14px; color: #b9bec9; }
+  a.button, button { display: block; width: 100%; box-sizing: border-box; text-align: center; font: 600 17px Inter, system-ui, sans-serif; text-decoration: none; padding: 15px 18px; border-radius: 12px; margin: 12px 0 0; }
+  a.button { background: #ddff75; color: #08090b; }
+  button { background: rgba(255, 255, 255, 0.08); color: #e6e8ec; border: 1px solid rgba(255, 255, 255, 0.14); }
+  .quiet { margin-top: 26px; font-size: 13.5px; color: #8a8f9c; text-align: center; }
+  .quiet a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">bbops<span>.live</span></p>
+  <h1>The studio is made for a computer</h1>
+  <p>Open bbops.live on a computer to build with nodes. On your phone you can watch the demos, use your camera in them and record a clip.</p>
+  <a class="button" id="play" href="player.html">Watch the demos</a>
+  <button type="button" id="send">Send the link to my computer</button>
+  <p class="quiet"><a href="../home/">Home</a></p>
+</main>
+<script type="module">
+  const q = new URLSearchParams(location.search), open = q.get('open') || '';
+  const link = new URL('./', location.href); link.search = open ? '?open=' + encodeURIComponent(open) : '';
+  const send = document.getElementById('send');
+  send.onclick = async () => {
+    window.bbCount?.('phone/send');
+    try { if (navigator.share) await navigator.share({ title: 'bbops.live', url: link.href }); else { await navigator.clipboard.writeText(link.href); send.textContent = 'Link copied'; } }
+    catch (e) { if (e.name !== 'AbortError') send.textContent = link.href; }
+  };
+</script>
+</body>
+</html>

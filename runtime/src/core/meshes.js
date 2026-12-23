@@ -53,7 +53,7 @@ function splatsOf(src, n, keep, sh) {
       try { blob = await readFile(src); } catch (e) { throw new Error(String(e.message).replace('the film', 'the capture')); }
       if (blob.size > 1e9) throw new Error(`the capture "${name.slice(0, 60)}" is larger than 1 GB`);
       const { splatGridOf } = await import('./splats.js');
-      try { const g = await splatGridOf(await blob.arrayBuffer(), name, n, keep, sh); return { data: g.data, size: [0, g.rows], kept: g.kept, read: g.read }; } catch (e) { throw new Error(`the capture "${name.slice(0, 60)}": ${e.message}`); }
+      try { const g = await splatGridOf(await blob.arrayBuffer(), name, n, keep, sh); return { data: g.data, bands: g.bands, size: [0, g.rows], kept: g.kept, read: g.read }; } catch (e) { throw new Error(`the capture "${name.slice(0, 60)}": ${e.message}`); }
     })());
     done.get(key).catch(() => done.delete(key));
     while (done.size > KEEP) done.delete(done.keys().next().value);
@@ -61,7 +61,7 @@ function splatsOf(src, n, keep, sh) {
   return done.get(key);
 }
 
-// list: [{ id, grid, src, n, kind ('splat' for a Splat In), keep, sh }]. changed(): a model is there (or could not be read).
+// list: [{ id, grid, src, n, kind ('splat' for a Splat In), keep, sh, bands (the grid of its colour by the angle) }]. changed(): a model is there (or could not be read).
 export function createMeshes(list, { backend, opt, changed }) {
   let dead = false;
   const items = list.map((m) => ({ ...m, got: null, wrong: '', sent: false, ready: null }));
@@ -79,7 +79,7 @@ export function createMeshes(list, { backend, opt, changed }) {
     send() {
       for (const m of items) {
         if (!m.got) continue;
-        if (!m.sent && backend.allocW) { backend.writeRows(m.grid, m.got.size[1], m.got.data); m.sent = true; }
+        if (!m.sent && backend.allocW) { backend.writeRows(m.grid, m.got.size[1], m.got.data); if (m.bands && m.got.bands) backend.writeRows(m.bands, m.got.size[1], m.got.bands); m.sent = true; }
         if (m.sent) opt[m.id + '_ready'] = 1;
       }
     },

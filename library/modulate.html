@@ -11,7 +11,7 @@
 <meta property="og:title" content="Modulate, a generate node">
 <meta property="og:description" content="A number that moves by a rule, between &quot;from&quot; and &quot;to&quot;: choose what it listens to (the clock, a click, the pointer, the sound, the wheel, any number) and…">
 <meta property="og:url" content="https://bbops.live/library/modulate.html">
-<meta property="og:image" content="https://bbops.live/library/pics/example-arrangements.webp">
+<meta property="og:image" content="https://bbops.live/library/pics/example-airmouse.webp">
 <meta property="og:image:width" content="640">
 <meta property="og:image:height" content="360">
 <meta name="twitter:card" content="summary_large_image">
@@ -70,7 +70,7 @@
 <tr id="p-source"><td><code>source</code></td><td><code>time</code></td><td><code>time</code> <code>click</code> <code>hover</code> <code>sound</code> <code>scroll</code> <code>value</code></td><td>what it listens to: the clock, a click or the pointer on the canvas, the sound, the scroll wheel, or the number wired into <code>value</code></td></tr>
 <tr id="p-band"><td><code>band</code></td><td><code>level</code></td><td><code>level</code> <code>bass</code> <code>mid</code> <code>high</code> <code>block</code></td><td>which part of the sound: block is an output of a block of sound on this level (an Audio In, a Band, an Onset, a Beat); level, bass, mid and high are the old sound of the page</td></tr>
 <tr id="p-shape"><td><code>shape</code></td><td><code>pingpong</code></td><td><code>pingpong</code> <code>loop</code> <code>wander</code> <code>random</code> <code>steps</code> <code>push</code> <code>repeat</code> <code>gate</code> <code>toggle</code> <code>count</code> <code>spin</code> <code>follow</code> <code>expression</code></td><td>what it makes of that. pingpong: there and back. loop: there, and again from the start. wander: noise. random: from one random number to the next. steps: in jumps. push: up and softly down again. repeat: such a push every so many seconds, for as long as it lasts. gate: there as long as it lasts. toggle: there, and back the next time. count: one step further every time. spin: on and on. follow: along with the number itself. expression: what you write</td></tr>
-<tr id="p-expr"><td><code>expr</code></td><td><code>sin(t * 2) * 0.5</code></td><td></td><td>the number itself, written out: t (seconds), pi, tau, numbers, + - * / %, brackets, and min, max, abs, sin, cos, floor, ceil, round, fract, sign, sqrt, pow, step, clamp, mix, mod, smoothstep, random, noise</td></tr>
+<tr id="p-expr"><td><code>expr</code></td><td><code>sin(t * 2) * 0.5</code></td><td></td><td>the number itself, written out: t (seconds), aspect (the width of the canvas over its height), pi, tau, numbers, + - * / %, brackets, and min, max, abs, sin, cos, floor, ceil, round, fract, sign, sqrt, exp, log, tan, atan, pow, step, clamp, mix, mod, smoothstep, random, noise</td></tr>
 <tr id="p-from"><td><code>from</code></td><td>0</td><td>-1000 to 1000</td><td>the number at rest</td></tr>
 <tr id="p-to"><td><code>to</code></td><td>1</td><td>-1000 to 1000</td><td>the number at its furthest. For <code>spin</code>: from <code>from</code> to <code>to</code> is what it goes on by in one round</td></tr>
 <tr id="p-tempo"><td><code>tempo</code></td><td><code>every</code></td><td><code>every</code> <code>beats</code> <code>fit</code></td><td>every: one round in so many seconds. beats: one round in so many beats, of the tempo of the Conductor (120 a minute without one). fit: so many rounds in the length of the timeline, so a loop closes without a seam</td></tr>
@@ -97,7 +97,7 @@
 
 
 <h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a> <a href="pointblend.html">Point Blend</a></p>
-<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L4380">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L4577">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>
 </main>
 </div>

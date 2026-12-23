@@ -49,7 +49,8 @@ export const MEMORY = {
   // An area that is made of curves (a Shape, a Rasterize): its edge is felt exactly.
   hotspot: { step(c, was) {
     const p = c.env.pointer, press = c.env.marks.press, hover = p.on && under(c.area('source'), p.x, p.y, 0) >= 0;
-    return { hover, down: hover && p.down, press, at: was && press !== was.press && hover ? c.env.time : was?.at ?? -1, now: c.env.time };
+    const wait = c.num('wait') || 0, ready = !was || was.at < 0 || c.env.time - was.at >= wait;
+    return { hover, down: hover && p.down, press, at: was && press !== was.press && hover && ready ? c.env.time : was?.at ?? -1, now: c.env.time };
   }, out: (s, o) => (o === 'click' ? (s.at >= 0 ? s.now - s.at : NEVER) : s[o] ? 1 : 0) },
   curvehit: { step: stepHit, out: (s, o) => hitNode.gives[o](s) },
 };

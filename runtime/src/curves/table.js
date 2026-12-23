@@ -9,7 +9,8 @@
 // same. A row is known by its first word ("Red" stays "Red" when the rows change places), else by its number.
 
 import { inBlock, middleIn } from '../graph/layout.js';
-export { fillIn } from '../graph/holes.js';
+import { fillIn } from '../graph/holes.js';
+export { fillIn };
 
 export const TABLE_ROWS = 4096; // more is no table but a file
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b), ease = (k) => k * k * (3 - 2 * k);
@@ -58,6 +59,19 @@ export function readTable(text) {
 }
 const numbersOf = (t) => t.columns.filter((c) => c.kind === 'number').map((c) => c.name);
 
+// Looking for words ("find"): every row gets the number "match", the first of its numbers: 1 where every word stands in
+// its words (big or small letters alike), 0 elsewhere. No words: 1 for all of them.
+const seeks = (find) => String(find ?? '').trim() !== '';
+const sought = new WeakMap(); // table: { words, got }, the last search of each
+function searched(t, words) {
+  if (sought.get(t)?.words === words) return sought.get(t).got;
+  const want = words.toLowerCase().split(/\s+/).filter(Boolean), texts = t.columns.filter((c) => c.kind === 'text').map((c) => c.name);
+  const got = { columns: [{ name: 'match', kind: 'number', i: -1, digits: 0 }, ...t.columns.filter((c) => c.name !== 'match')],
+    rows: t.rows.map((r) => { const all = texts.map((k) => r[k]).join(' ').toLowerCase(); return { ...r, match: want.every((w) => all.includes(w)) ? 1 : 0 }; }) };
+  sought.set(t, { words, got });
+  return got;
+}
+
 // "value" is the first column of numbers when none is called that, as {value} is in a text.
 const named = (name, names) => (name === 'value' && !names.includes(name) ? names[0] ?? name : name);
 
@@ -93,10 +107,11 @@ export const tableNode = {
     paint: { tab: 'Point', v: 'one colour', choice: ['one colour', 'first to last', 'a colour each'], fixed: true, help: 'the colour of the points: one for all, from the first colour to the last, or eight colours that are easy to tell apart. A column of colours goes first' },
     colour: { show: { paint: ['one colour', 'first to last'] }, tab: 'Point', v: [1.0, 1.0, 1.0], help: 'the colour of every point, or of the first' },
     last: { show: { paint: ['first to last'] }, tab: 'Point', v: [0.3, 0.6, 1.0], help: 'the colour of the last point' },
+    find: { tab: 'Find', v: '', code: true, line: true, help: 'words to look for. Every row then gets the number "match" (the first of its four): 1 where all of these words stand in its text, 0 elsewhere. {name} takes what people type in a Text with "field" on that name, while they type. A Point Style that reads "match" makes the rows that fit larger, or the others pale' },
     n: { v: -1, max: TABLE_ROWS, hidden: true }, // how many rows there are now, filled in by the runtime
   },
   count: (get) => Math.max(0, get('n') >= 0 ? get('n') : readTable(get('rows')).rows.length),
-  names: (get) => numbersOf(readTable(get('rows'))).slice(0, 4),
+  names: (get) => (seeks(get('find')) ? ['match'] : []).concat(numbersOf(readTable(get('rows'))).filter((k) => !seeks(get('find')) || k !== 'match')).slice(0, 4),
   out: { points: (c) => kernel(c, 'q.xy'), axis: (c) => kernel(c, 'q.zw') },
 };
 const kernel = (c, at) => {
@@ -143,7 +158,8 @@ export function createTable(text) {
         if (now !== null && !c.env.still && shown) { was = shown; since = time; } else was = null;
         now = text; turn++;
       }
-      const t = readTable(text), across = c.choice('across').trim(), glide = c.num('glide');
+      const find = c.choice('find'), words = seeks(find) ? fillIn(find, { word: c.env.word || (() => undefined) }) : null;
+      const t = words === null ? readTable(text) : searched(readTable(text), words), across = c.choice('across').trim(), glide = c.num('glide');
       let k = was ? (glide > 0 ? (time - since) / glide : 1) : 1;
       if (k >= 1 || k < 0) { was = null; k = 1; }
       const list = solve(t, c), n = list.length, names = numbersOf(t);
@@ -172,7 +188,7 @@ export function createTable(text) {
         return { ...row, ...r.nums, x: foot ? q[0] : p[0], y: foot ? q[1] : p[1], at: p, foot: q, z: 0, row: i, share: r.part / whole, part: named(c.choice('up').trim(), names), colour: own || (paint === 'a colour each' ? EACH[i % EACH.length] : paint === 'first to last' ? one.map((v, j) => v + (last[j] - v) * u) : one), names, digits: t.columns };
       });
       const gap = n > 1 ? Math.min(...out.slice(1).map((r, i) => Math.hypot(r.foot[0] - out[i].foot[0], r.foot[1] - out[i].foot[1]))) : lay === 'down' ? h : w; // (the room each has along the axis)
-      return { v: `${turn} ${was ? time : ''} ${c.key()}${foot ? ' axis' : ''}`, list: out, gap, down: lay !== 'across' };
+      return { v: `${turn} ${was ? time : ''} ${c.key()}${foot ? ' axis' : ''}${words === null ? '' : ' ' + words}`, list: out, gap, down: lay !== 'across' };
     },
     rewind() { was = null; shown = null; },
   };

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ink Comb, a filter node · bbops live library</title>
+<meta name="description" content="The pointer pulls colour along the way it moves, most on its own line and less further away, as a stylus pulled through ink on water.">
+<link rel="canonical" href="https://bbops.live/library/inkcomb.html">
+<link rel="alternate" type="text/markdown" href="inkcomb.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Ink Comb, a filter node">
+<meta property="og:description" content="The pointer pulls colour along the way it moves, most on its own line and less further away, as a stylus pulled through ink on water.">
+<meta property="og:url" content="https://bbops.live/library/inkcomb.html">
+<meta property="og:image" content="https://bbops.live/library/pics/inkcomb.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Filter node · <a href="topic-water-and-smoke.html">Water and smoke</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Ink Comb</h1>
+<p class="lead">The pointer pulls colour along the way it moves, most on its own line and less further away, as a stylus pulled through ink on water. Nothing is lost: colour goes round the end of a stroke, so regions keep their area. <code>tines</code> pulls several parallel lines at once, a comb. Put it between a Block Begin and a Block End (type color), with a Color Regions on <code>memory</code>, so the strokes add up and stay sharp.</p>
+<figure class="live" data-graph="graphs/inkcomb.json">
+  <img src="pics/inkcomb.webp" alt="What Ink Comb makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=inkcomb">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the colour of the step before: the Block Begin</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-any" title="any wire"></i><b>out</b> <small>any</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-when"><td><code>when</code></td><td><code>pressed</code></td><td><code>pressed</code> <code>always</code></td><td>pull only while the pointer is pressed, or whenever it moves</td></tr>
+<tr id="p-strength"><td><code>strength</code></td><td>1</td><td>0 to 4</td><td>how far colour on the line goes along: 1 as far as the pointer moves</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>2.5</td><td>0.1 to 40</td><td>how far beside the line it still pulls: half as much at this distance, in % of the shorter side of the canvas</td></tr>
+<tr id="p-length"><td><code>length</code></td><td>8</td><td>1 to 60</td><td>how long the part of a stroke is that pulls at once, in % of the shorter side</td></tr>
+<tr id="p-tines"><td><code>tines</code></td><td><code>1</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>5</code> <code>7</code> <code>9</code></td><td>how many parallel lines pull at once</td></tr>
+<tr id="p-spacing"><td><code>spacing</code></td><td>7</td><td>0.5 to 40</td><td>how far apart the tines are, in % of the shorter side</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/marbling"><a href="example-marbling.html" title="Marbling: drops of ink that push each other into rings, combed by hand"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-marbling.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Marbling</b><small>Drops of ink that push each other into rings, combed by hand</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="inkdrop.html">Ink Drop</a> <a href="colorregions.html">Color Regions</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="inkcomb.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

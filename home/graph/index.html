@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>bbops.live, made of its own nodes</title>
+<meta name="description" content="Motion and VFX, live in the browser: an open studio with nodes. This home is itself a graph of those nodes.">
+<meta name="theme-color" content="#ECE2EB">
+<link rel="icon" href="data:,">
+<style>
+  html { background: #ECE2EB; height: 100%; }
+  body { margin: 0; height: 100%; overflow: hidden; font: 15px/1.4 system-ui, sans-serif; color: #08090B; }
+  #stage { position: fixed; inset: 0; }
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Every node and every example of bbops live"></main>
+<script type="module">
+  // The home as a graph (plan/home-as-a-graph-22-dec-2026.md): the project is home.live.json, written by tools/homegraph.mjs.
+  import { mount } from '../../runtime/src/core/live.js';
+  window.bbopsHome = await mount({ into: '#stage', src: 'home.live.json', urlParams: true });
+</script>
+</body>
+</html>

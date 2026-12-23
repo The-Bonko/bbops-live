@@ -30,7 +30,7 @@ export const finer = (w, h) => (Math.max(w, h) > 4096 ? 1 : 2);
 export const FINER = 'select(2.0, 1.0, max(U.render.x, U.render.y) > 4096.0)';
 
 export const DT = 1 / 60;
-export const P_COUNT = 160;      // vec4s in P (a multiple of 16: WebGPU steps through them in blocks of 256 bytes)
+export const P_COUNT = 208;      // vec4s in P (a multiple of 16: WebGPU steps through them in blocks of 256 bytes). WebGL2 holds them as plain uniforms: every device has room for 224 in a fragment shader, so 208 leaves 16 for the rest. More would need a uniform block there
 export const FEATURE_BASE = 24;  // first vec4 of the feature's own numbers
 export const MAX_SOURCES = 4;
 export const MAX_PULSES = 2;
@@ -110,7 +110,12 @@ export function layout(opt, px = [], late = [], aside = []) {
     slot = Math.ceil(slot / 4) * 4;
     for (const k of vectors.slice(v0)) { at[k] = slot; names[k] = `P[${slot >> 2}].xyz`; slot += 4; }
   }
-  if (slot > P_COUNT * 4) throw new Error('bbops live: too many feature parameters');
+  if (slot > P_COUNT * 4) { // (say whose they are: the nodes with the most sliders first, by the start of their names)
+    const by = {};
+    for (const k of [...scalars, ...vectors]) { const id = k.split('_')[0]; by[id] = (by[id] || 0) + (vectors.includes(k) ? 4 : 1); }
+    const most = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => `${id} ${n}`).join(', ');
+    throw new Error(`bbops live: too many feature parameters: ${slot} places of ${P_COUNT * 4} (the most: ${most})`);
+  }
   const inCells = new Set(px);
   return {
     names,
@@ -174,16 +179,16 @@ struct Particle { pos: vec2f, vel: vec2f, age: f32, gen: f32, light: f32, vis: f
 // a, b, c and d are four numbers of its own, which a node can give a name.
 // A splat (Splat In) is a point that is not round: spin turns it in space (a quaternion, x y z w) and axes are its
 // three sizes, in parts of "size". axes 0 is a round point, as every point that is not a splat is.
-// shr, shg and shb are how its red, green and blue change with the side it is seen from (the first band of the
-// spherical harmonics of a capture, Desktop and Render only): each the way in which that colour is strongest, turned
-// along with the point; a Camera adds them (see nodes.js, splatTurn). 0 for every other point.
-struct Point { pos: vec3f, age: f32, vel: vec3f, life: f32, col: vec4f, size: f32, turn: f32, a: f32, b: f32, nrm: vec3f, c: f32, home: vec3f, d: f32, spin: vec4f, axes: vec3f, shr: vec3f, shg: vec3f, shb: vec3f };
+// The colour of a splat also changes with the side it is seen from (Desktop and Render): cap says where that is kept
+// (x: which Splat In, from 1, and 0 for every other point; y: its row there; z: how much of it counts) and frame how
+// the splat has been turned since it was captured, so a Camera can look it up from the right side (nodes.js, splatTurn).
+struct Point { pos: vec3f, age: f32, vel: vec3f, life: f32, col: vec4f, size: f32, turn: f32, a: f32, b: f32, nrm: vec3f, c: f32, home: vec3f, d: f32, spin: vec4f, axes: vec3f, frame: vec4f, cap: vec4f };
 // What a point becomes on its way to the picture: pos.xy in parts of the
 // target, pos.z 1 when it is drawn at all; and its colour.
 struct Splat { pos: vec4f, col: vec4f, fw: f32 };
 // A point from its first four rows: it faces the viewer and is at home where it stands.
 fn mkPoint(pos: vec3f, age: f32, vel: vec3f, life: f32, col: vec4f, size: f32, turn: f32, a: f32, b: f32) -> Point {
-  return Point(pos, age, vel, life, col, size, turn, a, b, vec3f(0.0, 0.0, 1.0), 0.0, pos, 0.0, vec4f(0.0, 0.0, 0.0, 1.0), vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0));
+  return Point(pos, age, vel, life, col, size, turn, a, b, vec3f(0.0, 0.0, 1.0), 0.0, pos, 0.0, vec4f(0.0, 0.0, 0.0, 1.0), vec3f(0.0), vec4f(0.0, 0.0, 0.0, 1.0), vec4f(0.0));
 }
 
 fn pcg(v: u32) -> u32 {
@@ -304,7 +309,8 @@ export function toGLSL(src) {
     .replace(/\bconst\s+(\w+)\s*:\s*(\w+)\s*=/g, (_, n, t) => `const ${ty(t)} ${n} =`)
     .replace(/\b(?:let|var)\s+(\w+)\s*:\s*(\w+)\s*(=|;)/g, (_, n, t, e) => `${ty(t)} ${n}${e === '=' ? ' =' : ';'}`)
     .replace(/\b(?:f32|i32|u32|vec[234][fiu])\b/g, ty)
-    .replace(/\batan2\(/g, 'atan(');
+    .replace(/\batan2\(/g, 'atan(')
+    .replace(/\bdpdx\(/g, 'dFdx(').replace(/\bdpdy\(/g, 'dFdy(');
   const left = out.match(/\b(let|var|fn)\b[^\n]*/);
   if (left) {
     const line = out.slice(0, left.index).split('\n').length;

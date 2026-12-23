@@ -16,3 +16,4 @@ Smooths a picture or a number over time: every place follows what comes in with 
 - grid = "full" (one of fine | full | half): how fine it remembers: "half" is coarser and cheaper
 - rise = 0.3 (0 to 10): seconds to follow a rise
 - fall = 0.3 (0 to 10): seconds to follow a fall
+- between = "straight" (one of straight | smooth): how it is read between its cells: "straight" (each cell to the next, the cells can show as diamonds when it is made larger) or "smooth", round and a little softer; with a Sharp Edge after it a soft mask becomes sharp again

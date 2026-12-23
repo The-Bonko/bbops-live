@@ -9,6 +9,8 @@
 // A name that is written gets one of the four places of the point, the same way a Point Attribute gets it (namesOf in
 // compile.js). Only what the code asks for ends up in the kernel: the fields, the other points, the seconds per step.
 
+import { codeSliders } from './codesliders.js';
+
 const SLOTS = ['a', 'b', 'c', 'd'];
 const plain = (code) => String(code ?? '').replace(/\/\*[\s\S]*?\*\//g, (s) => s.replace(/[^\n]/g, '')).replace(/\/\/[^\n]*/g, ''); // without remarks, on the same lines
 const asks = (code, word) => new RegExp(`(^|[^.@\\w])${word}(?!\\w)`).test(code);
@@ -24,7 +26,8 @@ export const pointCodeNode = {
     '@name is a number of the point by its name: @hover reads one, @wave = 0.5; makes one for the nodes after it. In a block a number is kept from step to step: begin with if (q.age <= dt) { @sum = 0.0; }. ' +
     'You also have i (the row number, from 0u), row (0 at the first point, 1 at the last), n (how many), t (seconds), dt (seconds per step, in a block), px (its place in pixels), k1 and k2 (the sliders), ' +
     'a and b (the pictures at the point), A(place) and B(place) for a picture at another place in cells, P(j) for the point of row j as it came in, and rnd(i, 1u, 2u) for a chance. ' +
-    'Write every number with a point (2.0) and give every let and var a type: let x: f32 = …',
+    'Write every number with a point (2.0) and give every let and var a type: let x: f32 = … ' +
+    'A number written as {name 40} becomes a slider with that name (eight at most); {name 40 0 200} gives it a range: every number somebody may want to move gets a name. As inputs for a wire they are "p:n1", "p:n2" ... in the order the code names them. Give the node a "title" that says what it does.',
   in: [{ name: 'points', type: 'points', help: 'the points your code runs on, one by one' },
     { name: 'a', help: 'a picture: "a" in your code is what it is at the point, A(place) what it is somewhere else' },
     { name: 'b', help: 'a second picture: "b" and B(place)' }],
@@ -41,7 +44,7 @@ export const pointCodeNode = {
     return [...(/\.\s*nrm\b/.test(code) ? ['nrm'] : []), ...(/\.\s*home\b/.test(code) ? ['home'] : []), ...all(code, /\.\s*([cd])\b/g), ...named(code)];
   },
   out: { out: (c) => {
-    let code = plain(c.choice('code'));
+    let code = codeSliders(plain(c.choice('code')), (k) => c.u(k), 'n').text; // ({name 40}: a slider with a name, codesliders.js)
     const makes = written(code);
     const need = (word) => asks(code, word);
     let pre = `  var q: Point = ${c.pts('points')}(i);\n`;

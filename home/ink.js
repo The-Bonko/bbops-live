@@ -43,7 +43,7 @@ void main() { vec2 back = uv - dt * texture(V, uv).xy * px; o = vec4(texture(T, 
 void main() { vec2 e = px * 1.2; vec4 d = 0.4 * texture(T, uv) + 0.15 * (texture(T, uv + vec2(e.x, e.y)) + texture(T, uv - vec2(e.x, e.y)) + texture(T, uv + vec2(e.x, -e.y)) + texture(T, uv - vec2(e.x, -e.y)));
   vec3 ink = d.rgb / max(d.a, 1e-4);                   // the colour of the ink here: the average of what was let out
   float cover = 1.0 - exp(-d.a * 3.0);                 // and how much of it there is
-  vec3 c = mix(ground, ink, cover * 0.9);
+  vec3 c = mix(ground, ink, cover);
   c += (hash(gl_FragCoord.xy) - 0.5) / 128.0; o = vec4(c, 1); }`),
   };
   // the inks, fresh pastels of the house colours in an order that never repeats a neighbour: lime comes back often and
@@ -68,7 +68,7 @@ void main() { vec2 e = px * 1.2; vec4 d = 0.4 * texture(T, uv) + 0.15 * (texture
     frame() {
       size(); t += 1 / 60; const g = K.g, dt = 1 / 60, [W, H] = BgKit.sizeOf(cv), aspect = W / H, spx = [1 / sw, 1 / sh];
       const pxs = (u) => g.uniform2f(u.px, ...spx);
-      if (from) { K.fill(Dye[0], from, 1); from = null; }
+      if (from) { K.fill(Dye[0], from, 2.5, true); from = null; }   // a lot of ink: the picture shows as it was, no lighter
       K.pass(P.curl, Cu, { V: V[0] }, pxs);
       K.pass(P.swirl, V[1], { V: V[0], C: Cu }, (u) => { pxs(u); g.uniform1f(u.eps, 9); g.uniform1f(u.dt, dt); }); V.swap();
       const [col, much] = INKS[Math.floor(t / 1.8) % INKS.length];

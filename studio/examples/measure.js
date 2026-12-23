@@ -77,7 +77,7 @@ export const EXAMPLES = {
   },
   letgo: {
     title: 'Points with memory: a picture that lets go',
-    // Every point has a home on a grid, and a Point Code behind the block gives it the colour of the photo there, so it
+    // Every point has a home on a grid, and a Point Effector behind the block ("read at": home) gives it the colour of the photo there, so it
     // carries its pixel wherever it flies (and a photo that comes in late still finds its points). A slow mask lets pieces go: the Point Force (curl and gravity) works where the mask is white, the Point
     // Target brings every point home where it is black. Both read the mask at "home", so a point that was let go flies
     // on until the mask has passed its own place. Put a picture of your own in the Image.
@@ -95,11 +95,11 @@ export const EXAMPLES = {
         n10: { type: 'invert', x: 560, y: 460 },
         n8: { type: 'pointtarget', x: 1080, y: 160, params: { to: 'home', how: 'spring', stiffness: 22, damping: 7, maskat: 'home' } },
         n9: { type: 'pointsend', x: 1340, y: 160, params: { drag: 0.8 } },
-        pc: { type: 'pointcode', x: 1600, y: 60, params: { code: '// the colour of the photo at its home\nq.col = vec4f(A(q.home.xy).rgb, 1.0);' } },
+        pc: { type: 'effector', x: 1600, y: 60, name: 'the colour of the photo at its home', params: { readat: 'home', tint: 1 } },
         n11: { type: 'renderpoints', x: 1860, y: 160, params: { shape: 'square', blend: 'over', soft: 0 } },
         n12: { type: 'output', x: 2120, y: 160 },
       },
-      wires: [w('im', 'out', 'pc', 'a'), w('n3', 'out', 'n4', 'source'), w('n5', 'out', 'n6', 'source'), w('n6', 'out', 'n7', 'mask'), w('n6', 'out', 'n10', 'source'), w('n10', 'out', 'n8', 'mask'),
+      wires: [w('im', 'out', 'pc', 'colour'), w('n3', 'out', 'n4', 'source'), w('n5', 'out', 'n6', 'source'), w('n6', 'out', 'n7', 'mask'), w('n6', 'out', 'n10', 'source'), w('n10', 'out', 'n8', 'mask'),
         w('n4', 'out', 'n7', 'points'), w('n7', 'out', 'n8', 'points'), w('n8', 'out', 'n9', 'points'), w('n9', 'out', 'pc', 'points'), w('pc', 'out', 'n11', 'points'), w('n11', 'out', 'n12', 'source')],
     },
   },
@@ -189,8 +189,8 @@ export const EXAMPLES = {
   soundscape: {
     title: 'The music as a landscape of lines',
     // A Spectrum is a picture with the low notes on the left and the present at the top. A grid of 200 by 56 points reads
-    // it, and the Point Code lifts every point by how loud it is there and gives every row a number of its own ("@id"),
-    // so the Render Lines draws a line per row: a ridge for every moment. No memory: scrub through it.
+    // it: a Math on the points gives every row its height as a number of its own ("id"), so the Render Lines draws a line
+    // per row, and a Point Effector lifts every point by how loud it is there, squared: a ridge for every moment. No memory: scrub through it.
     ledger: { technique: 'spectrum ridgelines', ground: 'white', composition: 'rows', motion: 'scroll', input: 'sound' },
     wall: { at: 6 },
     graph: {
@@ -198,10 +198,12 @@ export const EXAMPLES = {
       nodes: {
         a: { type: 'audioin', params: { src: 'sounds/four-chords-120.mp3' } }, s: { type: 'spectrum', params: { length: 6, range: 45 } }, b: { type: 'blur', params: { radius: 4 } },
         d: { type: 'pattern', params: { pattern: 'grid', columns: 200, rows: 56, width: 150, height: 78, size: 1, colour: [0.0314, 0.0353, 0.0431] } },
-        c: { type: 'pointcode', params: { code: '// how loud it is here lifts the point; every row is a line of its own\nlet loud: f32 = A(q.pos.xy).x;\nq.pos.y = q.pos.y - loud * loud * 0.16 * U.grid.y;\n@id = f32(i / 200u);' } },
+        id: { type: 'math', name: 'a line per row', params: { op: 'add', value: 0, on: 'y', unit: 1, to: 'name', toname: 'id' } },
+        sq: { type: 'math', name: 'loud, squared', params: { op: 'multiply' } },
+        c: { type: 'effector', name: 'lifted by how loud', params: { along: 'direction', dx: 0, dy: -1, dz: 0, height: 16, unit: '% of canvas' } },
         r: { type: 'renderlines', params: { width: 0.9 } }, o: { type: 'output' },
       },
-      wires: [w('a', 'audio', 's', 'audio'), w('s', 'out', 'b', 'source'), w('b', 'out', 'c', 'a'), w('d', 'out', 'c', 'points'), w('c', 'out', 'r', 'points'), w('r', 'out', 'o', 'source')],
+      wires: [w('a', 'audio', 's', 'audio'), w('s', 'out', 'b', 'source'), w('b', 'out', 'sq', 'a'), w('b', 'out', 'sq', 'b'), w('sq', 'out', 'c', 'lift'), w('d', 'out', 'id', 'a'), w('id', 'out', 'c', 'points'), w('c', 'out', 'r', 'points'), w('r', 'out', 'o', 'source')],
     },
   },
   flowlines: {

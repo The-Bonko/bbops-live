@@ -1,6 +1,6 @@
 # Techniques
 
-62 recipes that show how something is made: a few more nodes, each with its graph.
+63 recipes that show how something is made: a few more nodes, each with its graph.
 
 - [Letters that drift apart](https://bbops.live/library/recipe-letters-that-drift-apart.md): Every letter is a point, and a stream in space carries it away.
 - [Letters one after another](https://bbops.live/library/recipe-letters-one-after-another.md): The Stagger gives every letter its own moment; the Point Style says where it comes from.
@@ -39,6 +39,7 @@
 - [Ice that grows over a logo](https://bbops.live/library/recipe-ice-that-grows-over-a-logo.md): Growth starts in the letters and goes out from there.
 - [Shapes that open one after another](https://bbops.live/library/recipe-shapes-that-open-one-after-another.md): One Shape on every point.
 - [Shapes that answer the mouse](https://bbops.live/library/recipe-shapes-that-answer-the-mouse.md): A Falloff on the pointer drives a Point Style: the copies near it get small and turn.
+- [Letters that break where you click](https://bbops.live/library/recipe-letters-that-break-where-you-click.md): The letters themselves cut into pieces: Cells to Points keeps every cell of the Cellular Noise that has any part in a…
 - [Trails of light](https://bbops.live/library/recipe-trails-of-light.md): Every point of a Points block draws the way it has come.
 - [Beads in the light](https://bbops.live/library/recipe-beads-in-the-light.md): Every point is a ball in the light, with a shadow.
 - [A picture that breaks into pieces](https://bbops.live/library/recipe-a-picture-that-breaks-into-pieces.md): Shards of a Cellular Noise blow away one after another and fly back.

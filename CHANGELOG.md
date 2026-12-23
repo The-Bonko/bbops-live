@@ -1,5 +1,28 @@
 # Changelog
 
+## 23 December 2026
+
+**Sharper and faster**
+- Edges one pixel of the screen wide: Shape, Box, Text, Render Points and Render Lines draw on the pixels of the screen, and older examples are drawn at every pixel too. Graphs made before keep their look.
+- Kept grids can be read smooth (Cache, Trail and Time Filter take "between: smooth"), a new node Sharp Edge, and a quiet note in the panel when a Trail or Cache softens sharp letters.
+- The runtime loads as one file: the first picture of an example comes about a third sooner on a phone.
+- When a piece is too heavy, it first draws with fewer pixels before it drops particles; a poster stands in place of the canvas until the first picture.
+
+**Home**
+- Step inside a demo: grab the lamp or the glass in some examples, and a Lens that shows under the pointer what a picture is made of.
+- Backgrounds: a new one, Silk, calmer Patterns and blocks in one palette, and every background grows on from the picture before it.
+- A first version of the home as a graph at bbops.live/?graph, with search and families as islands.
+- On a phone the studio says to open it on a computer, and the Player has demos, camera demos and a clip to share.
+
+**Nodes and examples**
+- Drag: a number you move by hand, with weight and a throw that glides on.
+- Soft bodies: jelly on Fluid 3D and balloon letters that stack; examples Squeeze, Pudding and Heap.
+- Drop Shadow and Lens as recipes, letters cut into pieces, colour that is chosen per point instead of mixed.
+- Sizes in % of the canvas on more nodes, so a piece looks the same in portrait; exp, log, tan and atan in expressions.
+- Gaussian splats with colour by the viewing angle (example splatglaze); six demos rebuilt from plain nodes instead of code.
+- Shatter waits until every piece has fallen; a click while the kernels build now counts.
+- Marbling as blocks: Ink Drop, Ink Comb and Color Regions, and an example marbling.
+
 ## 22 December 2026, later
 
 - Home: thirty examples from the start, and opening one brings two or three that are like it (the same nodes).

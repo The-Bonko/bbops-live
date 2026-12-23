@@ -10,6 +10,7 @@
 - "A landscape of points": A grid of points that a noise lifts, drawn as one closed surface in the light.
 - "Shapes that open one after another": One Shape on every point.
 - "Shapes that answer the mouse": A Falloff on the pointer drives a Point Style: the copies near it get small and turn.
+- "Letters that break where you click": The letters themselves cut into pieces: Cells to Points keeps every cell of the Cellular Noise that has any part in a letter, and Render Cells draws …
 - "Trails of light": Every point of a Points block draws the way it has come.
 - "Beads in the light": Every point is a ball in the light, with a shadow.
 - "A picture that breaks into pieces": Shards of a Cellular Noise blow away one after another and fly back.
@@ -45,6 +46,8 @@
 - pointrelax: Point Relax (points, distance, volume -> out points). Keeps points apart: every point moves away from the points that are closer to it than "distance".
 - circlepack: Circle Packing (points, distance -> out points). Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with circles of many …
 - pointtrail: Point Trail (points -> out points). Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as "seconds".
+- pointrelease: Point Release (points -> out points). Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: "time" after "after" seconds, one after …
+- piecepoints: Piece Points (points -> out points). One point for every piece: its first, middle or last row, so you can draw a letter on one point of a Letter Points, or hang something at the end of …
 - renderlines: Render Lines (points, camera -> out color, surface surface). Draws points as lines that run through them, from each point to the next.
 - rendersheet: Render Sheet (points, picture, camera -> out color, surface surface, depth mono, normal color). Draws a grid of points as one closed surface with a picture on it.
 - pointcode: Point Code (points, a, b -> out points). Your own lines of WGSL for every point, like a wrangle.
@@ -59,21 +62,22 @@
 - "Routes: the shortest ways over the hills": noise, contrast, quantize, rampgen, remap, pointer, colour, follow, mix
 - "Points with memory: a picture that lets go": image, pattern, pointsbegin, noise, compare, pointforce, invert, pointtarget, pointsend
 - "Points with memory: a crowd that makes room": pattern, pointsbegin, pointfield, pointforce, pointer, shape, lfo, math, distance
-- "Pop: orange letters of liquid that fall into a glass, on lavender": text, scatter, subnet, fluid3d, cameraview, colour, fluidsurface, shade
+- "Pop: orange letters of liquid that fall into a glass, on lavender": text, scatter, subnet, fluid3d, cameraview, colour, fluidsurface, shade, kernel
 - "Kinetic type: letters that let go and come back": text, lfo, pointsbegin, pointforce, pointtarget, pointsend, math, rendertype
-- "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches": time, math, text, switch, pattern, shape, pointcode, livingpaint
+- "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches": time, math, text, switch, pattern, shape, pointcode, rampgen, livingpaint
 - "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again": audioin, beat, math, pattern, pointsbegin, stagger, pointforce, pointtarget, pointsend
 - "Tracked Labels: a note on everything that moves": pattern, pointnoise, renderpoints, colour, blend, blobtracker, trackedlabels
-- "The music as a landscape of lines": audioin, spectrum, blur, pattern, pointcode, renderlines
+- "The music as a landscape of lines": audioin, spectrum, blur, pattern, math, effector, renderlines
 - "Threads that flow through a noise": pattern, strands, cameraview, pointstyle, renderlines
 - "Points that draw the way they have come, in ink": pattern, pointsbegin, pointforce, pointsend, pointtrail, renderlines
-- "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, pointer, counter, shape, button, invert, pointcode, livingpaint
+- "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, pointer, counter, shape, button, invert, pointcode, rampgen
 - "Letters full of balls: they bump into each other": text, monosdf, pattern3d, pointsbegin, lfo, pointforce, pointrelax, pointsend, renderpoints
 - "Letters packed with circles that just touch": text, monosdf, scatter, circlepack, renderpoints
-- "LOUDER: rows of type that swell with the music": audioin, text, pointcode, kernel, rendertype
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
-- "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointcode, pointsend
-- "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointcode, pointrelax, holdshape
+- "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointrelease, pointcollide
+- "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointrelease, pointcollide, pointrelax
 - "Motion blur: points in a curl": pattern3d, pointsbegin, pointforce, pointsend, pointstyle, cameraview, renderpoints
 - "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Chrome drops: liquid metal": pattern, pointstyle, pointnoise, cameraview, goop
+- "Splats: a glazed ring blown to dust": splatin, pointsbegin, pointforce, pointtarget, pointsend, cameraview, renderpoints
+- "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer": text, scatter, pointer, screento3d, shape3d, volumecombine, fluid3d, cameraview, fluidsurface

@@ -4,7 +4,7 @@
 // (holdlinks.js), Point Relax and Point Collide; Links and Link Lines (links.js) for the threads, Render Points, Render
 // Lines and Render Type to draw them.
 
-import { keep, knobs, sketch } from './made.js';
+import { keep, knobs, palette, sketch } from './made.js';
 
 const out = { out: () => '  return vec4f(0.0);' };
 const wordOf = (def, params) => (k) => { const p = def.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
@@ -110,7 +110,7 @@ function discs(g, w, { lay, room = null, keep = 'inside', margin = 0, say = '{la
   if (room) g.wire(room, 'bump', 'distance');
   // In a box as large as the canvas the sides of the canvas are walls, at any format.
   let last0 = 'bump';
-  if (keep === 'inside' && room && sides) { g.put('sides', 7, 1.4, 'pointcode', { params: { code: '// the sides of the canvas are walls, at any format\nlet r: f32 = min(q.size, U.grid.x * 0.25);\nif (q.pos.x < r) { q.pos.x = r; q.vel.x = max(q.vel.x, 0.0); }\nif (q.pos.x > U.grid.x - r) { q.pos.x = U.grid.x - r; q.vel.x = min(q.vel.x, 0.0); }' } }); g.wire('bump', 'sides', 'points'); last0 = 'sides'; }
+  if (keep === 'inside' && room && sides) { g.put('sides', 7, 1.4, 'pointcollide', { params: { edges: 'sides', bounce: 0, slide: 1 } }); g.wire('bump', 'sides', 'points'); last0 = 'sides'; }
   g.put('end', 8, 0, 'pointsend', { params: { fade: 0, substeps: 4 } }); g.wire(last0, 'end', 'points'); g.knob('calm', 'end', 'drag');
   g.put('threads', 9, 1.2, 'linklines', { params: { shape: w('wire') } }); g.wire('end', 'threads', 'points'); g.wire('links', 'threads', 'links'); g.knob('bend', 'threads'); g.knob('width', 'threads');
   g.put('lines', 10, 1.2, 'renderlines', { params: { blend: 'over' } }); g.wire('threads', 'lines', 'points');
@@ -281,14 +281,12 @@ q.home = q.pos;
 q.size = d * 0.5;
 q.vel = vec3f(0.0);
 @piece = j;
-let pick: f32 = rnd(J, 3u, 6u) * 4.0;
-var tint: vec3f = vec3f(${col('colour1')});
-if (pick >= 1.0) { tint = vec3f(${col('colour2')}); }
-if (pick >= 2.0) { tint = vec3f(${col('colour3')}); }
-if (pick >= 3.0) { tint = vec3f(${col('colour4')}); }
-q.col = vec4f(tint, 1.0);` } }); g.wire('pattern', 'lay', 'points');
+@pick = rnd(J, 3u, 6u); // which of the four colours, by chance per box
+q.col = vec4f(1.0);` } }); g.wire('pattern', 'lay', 'points');
+    // The four colours: a Ramp on "pick" with a stop at every quarter that holds its colour up to the next.
+    g.put('colours', 2, 1.2, 'rampgen', { params: palette('pick', [1, 2, 3, 4].map((k) => (w('colour' + k) || [1, 1, 1]).map(Number))) }); g.wire('lay', 'colours', 'source');
     g.knob('small', 'lay', 'k1', [0, 1]); g.knob('large', 'lay', 'k2', [0, 1]);
-    g.put('begin', 3, 0, 'pointsbegin', { block: 'end', params: { number: 'as source', life: 0, stagger: 0 } }); g.wire('lay', 'begin', 'source');
+    g.put('begin', 3, 0, 'pointsbegin', { block: 'end', params: { number: 'as source', life: 0, stagger: 0 } }); g.wire('colours', 'begin', 'source');
     g.put('fall', 4, 0, 'pointforce', { params: { x: 0 } }); g.wire('begin', 'fall', 'points'); g.knob('weight', 'fall', 'y', [0, 1000]);
     g.put('hand', 5, 0, 'pointgrab', { params: { lag: 0.04 } }); g.wire('fall', 'hand', 'points'); g.wire(['in', 'pos'], 'hand', 'pos'); g.wire(['in', 'press'], 'hand', 'press'); g.knob('grab', 'hand', 'radius');
     g.put('bump', 6, 0, 'pointrelax', { params: { apart: 'size', distance: 30, rounds: '2', keep: w('floor') === 'box' ? 'inside' : 'outside' } }); g.wire('hand', 'bump', 'points'); g.knob('bounce', 'bump');

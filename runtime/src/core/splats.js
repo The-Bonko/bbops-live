@@ -1,10 +1,9 @@
 // bbops live — a Gaussian splat capture read into the grid of a Splat In (graph/splatin.js), in plain code.
 //
 // Three files are read: a .ply as Gaussian splatting writes it (binary, little endian), a .splat (32 bytes a splat)
-// and a .spz (version 2 and 3). Of every splat: its place, colour, opacity, three sizes and its turn, and of the colour
-// by the angle you look from the first band of the spherical harmonics (where the file has it): for red, green and
-// blue a way in space, so that the colour seen along a way d is the flat colour + dot(that way, d). The higher bands
-// are left out (they would make every point fifteen times larger). They are brought into the space of bbops live:
+// and a .spz (version 2 and 3). Of every splat: its place, colour, opacity, three sizes and its turn, and the colour by
+// the angle you look from (the three bands of spherical harmonics above the flat colour, where the file has them: 15
+// numbers for red, green and blue each; shColour below and the lib "sh" in nodes.js add them up the same way). They are brought into the space of bbops live:
 // x to the right, y down, z towards the viewer.
 //
 // Then it is tidied ("keep: tidy"): splats you can hardly see go, and so do loose specks far from the rest and huge
@@ -14,16 +13,32 @@
 // The grid: four cells per splat, SPLAT_ACROSS in a row (see splatin.js):
 //   place x y z, size (twice the largest sigma) | colour times opacity, opacity | the three sigmas in parts of the
 //   largest, 0 | the turn as a quaternion x y z w
-// and with the colour by the angle ("sh"), three cells more: the way for red, green and blue, 0.
+// and with the colour by the angle ("sh") a second grid in half precision, twelve cells per splat: its 45 numbers, of each
+// part red, green, blue, and 0 (half the memory of 32-bit numbers, and plenty for a colour).
+
+import { half } from './meshvolume.js';
 
 export const SPLAT_ACROSS = 512;
 const C0 = 0.28209479177387814; // the flat part of the spherical harmonics
-const C1 = 0.4886025119029199; // the first band
-// The first band of red, green or blue (its three numbers as Gaussian splatting keeps them) as a way in space:
-// C1 (-y f0 + z f1 - x f2) is dot((-C1 f2, -C1 f0, C1 f1), (x, y, z)).
-const way = (f0, f1, f2) => [-C1 * f2, -C1 * f0, C1 * f1];
+export const SH_PARTS = 15; // three bands: 3 + 5 + 7
+// The fifteen shapes of the bands along a direction (as Gaussian splatting has them).
+export function shBasis(x, y, z) {
+  const xx = x * x, yy = y * y, zz = z * z;
+  return [-0.4886025119029199 * y, 0.4886025119029199 * z, -0.4886025119029199 * x,
+    1.0925484305920792 * x * y, -1.0925484305920792 * y * z, 0.31539156525252005 * (2 * zz - xx - yy), -1.0925484305920792 * x * z, 0.5462742152960396 * (xx - yy),
+    -0.5900435899266435 * y * (3 * xx - yy), 2.890611442640554 * x * y * z, -0.4570457994644658 * y * (4 * zz - xx - yy), 0.3731763325901154 * z * (2 * zz - 3 * xx - 3 * yy),
+    -0.4570457994644658 * x * (4 * zz - xx - yy), 1.445305721320277 * z * (xx - yy), -0.5900435899266435 * x * (xx - 3 * yy)];
+}
+// What the bands add to the colour seen along d (from the eye to the splat): sh holds 45 numbers, part k colour c at k * 3 + c.
+export function shColour(sh, d, at = 0) {
+  const b = shBasis(...d), out = [0, 0, 0];
+  for (let k = 0; k < SH_PARTS; k++) for (let c = 0; c < 3; c++) out[c] += b[k] * sh[at + k * 3 + c];
+  return out;
+}
+// In a mirror of one axis every shape stays itself or changes sign: MIRROR[axis][k].
+export const MIRROR = [0, 1, 2].map((axis) => { const d = [0.3, 0.5, 0.8], m = [...d]; m[axis] = -m[axis]; const a = shBasis(...d), b = shBasis(...m); return a.map((v, k) => Math.sign(v * b[k]) || 1); });
 
-// -> { n, pos, col (r, g, b, a), sig (three sigmas), rot (x, y, z, w), sh (the ways for r, g, b, or null) }, all
+// -> { n, pos, col (r, g, b, a), sig (three sigmas), rot (x, y, z, w), sh (45 per splat, or none) }, all
 // Float32Array, in the space of bbops live.
 export function readSplats(bytes, name = '') {
   const u8 = new Uint8Array(bytes), head = new TextDecoder().decode(u8.subarray(0, 4));
@@ -40,12 +55,12 @@ export async function readSplatsAsync(bytes, name = '') {
 
 const space = (n) => ({ n, pos: new Float32Array(n * 3), col: new Float32Array(n * 4), sig: new Float32Array(n * 3), rot: new Float32Array(n * 4) });
 // A flip of one axis (a mirror): the place along it changes sign, and of the turn the two other parts; the ways of the
-// colour by the angle are mirrored as places are.
+// colour by the angle are mirrored with it.
 function flip(s, axis) {
   for (let i = 0; i < s.n; i++) {
     s.pos[i * 3 + axis] = -s.pos[i * 3 + axis];
     for (let k = 0; k < 3; k++) if (k !== axis) s.rot[i * 4 + k] = -s.rot[i * 4 + k];
-    if (s.sh) for (let c = 0; c < 3; c++) s.sh[i * 9 + c * 3 + axis] = -s.sh[i * 9 + c * 3 + axis];
+    if (s.sh) for (let k = 0; k < SH_PARTS; k++) if (MIRROR[axis][k] < 0) for (let c = 0; c < 3; c++) s.sh[i * 45 + k * 3 + c] = -s.sh[i * 45 + k * 3 + c];
   }
   return s;
 }
@@ -79,10 +94,10 @@ function readPly(bytes) {
   if (!p.x || !p.y || !p.z) throw new Error('the .ply has no x, y and z');
   const n = vert.count, s = space(n), sh = p.f_dc_0 && p.f_dc_1 && p.f_dc_2, rgb = p.red && p.green && p.blue;
   if (off + n * vert.stride > bytes.byteLength) throw new Error('the .ply is shorter than its header says');
-  // f_rest_*: all bands of red first, then of green, then of blue
-  const rest = vert.props.filter((q) => /^f_rest_\d+$/.test(q.name)).length, per = rest / 3;
-  const band = per >= 3 ? [0, 1, 2].map((c) => [0, 1, 2].map((k) => p['f_rest_' + (c * per + k)])) : null;
-  if (band && band.flat().every(Boolean)) s.sh = new Float32Array(n * 9);
+  // f_rest_*: all parts of red first, then of green, then of blue
+  const per = Math.min(SH_PARTS, Math.floor(vert.props.filter((q) => /^f_rest_\d+$/.test(q.name)).length / 3));
+  const rest = per >= 3 ? [0, 1, 2].map((c) => Array.from({ length: per }, (_, k) => p['f_rest_' + (c * per + k)])) : null;
+  if (rest && rest.flat().every(Boolean)) s.sh = new Float32Array(n * 45);
   for (let i = 0; i < n; i++) {
     const b = off + i * vert.stride;
     s.pos[i * 3] = get(p.x, b); s.pos[i * 3 + 1] = get(p.y, b); s.pos[i * 3 + 2] = get(p.z, b);
@@ -93,7 +108,7 @@ function readPly(bytes) {
     // rot_0 is w
     const w = p.rot_0 ? get(p.rot_0, b) : 1, x = p.rot_1 ? get(p.rot_1, b) : 0, y = p.rot_2 ? get(p.rot_2, b) : 0, z = p.rot_3 ? get(p.rot_3, b) : 0, l = Math.hypot(w, x, y, z) || 1;
     s.rot.set([x / l, y / l, z / l, w / l], i * 4);
-    if (s.sh) for (let c = 0; c < 3; c++) s.sh.set(way(get(band[c][0], b), get(band[c][1], b), get(band[c][2], b)), i * 9 + c * 3);
+    if (s.sh) for (let c = 0; c < 3; c++) for (let k = 0; k < per; k++) s.sh[i * 45 + k * 3 + c] = get(rest[c][k], b);
   }
   return flip(s, 2); // Gaussian splatting: x right, y down, z away from the viewer
 }
@@ -139,11 +154,8 @@ function readSpz(bytes) {
   // then the colour by the angle: per splat per band its parts, each red, green, blue, as (byte - 128) / 128
   const parts = [0, 3, 8, 15][Math.min(shDegree, 3)] || 0;
   if (parts && o + n * parts * 3 <= u8.length) {
-    s.sh = new Float32Array(n * 9);
-    for (let i = 0; i < n; i++, o += parts * 3) {
-      const f = (k, c) => (u8[o + k * 3 + c] - 128) / 128;
-      for (let c = 0; c < 3; c++) s.sh.set(way(f(0, c), f(1, c), f(2, c)), i * 9 + c * 3);
-    }
+    s.sh = new Float32Array(n * 45);
+    for (let i = 0; i < n; i++, o += parts * 3) for (let j = 0; j < parts * 3; j++) s.sh[i * 45 + j] = (u8[o + j] - 128) / 128;
   }
   return flip(s, 1); // .spz: x right, y up, z towards the viewer
 }
@@ -168,7 +180,7 @@ const part = (a, q) => { const s = Float64Array.from(a).sort(); return s.length 
 const sample = (n, most = 60000) => { const step = Math.max(1, Math.floor(n / most)), out = []; for (let i = 0; i < n; i += step) out.push(i); return out; };
 
 // -> { data: Float32Array for the grid, rows, kept: how many splats are in it, read: how many were in the file }
-// sh: also the colour by the angle (three cells more per splat; 0 where the capture has none).
+// sh: also the colour by the angle, as the bits of half floats (twelve cells per splat; 0 where the capture has none).
 export function packSplats(s, most, keep = 'tidy', sh = false) {
   const n = s.n, tidy = keep !== 'everything', some = sample(n);
   const mid = [0, 1, 2].map((k) => median(some.map((i) => s.pos[i * 3 + k])));
@@ -184,16 +196,16 @@ export function packSplats(s, most, keep = 'tidy', sh = false) {
   for (const i of list) key[i] = hilbert3(cell(s.pos[i * 3], 0), cell(s.pos[i * 3 + 1], 1), cell(s.pos[i * 3 + 2], 2));
   list.sort((a, b) => key[a] - key[b] || a - b);
   if (list.length > most) { const all = list; list = Array.from({ length: most }, (_, k) => all[Math.floor((k + 0.5) * all.length / most)]); }
-  const per = sh ? 28 : 16, rows = Math.ceil(most / SPLAT_ACROSS), data = new Float32Array(rows * SPLAT_ACROSS * per);
+  const rows = Math.ceil(most / SPLAT_ACROSS), data = new Float32Array(rows * SPLAT_ACROSS * 16), bands = sh ? new Uint16Array(rows * SPLAT_ACROSS * 48) : null;
   list.forEach((i, k) => {
-    const o = k * per, g = big(i) || 1e-6, a = Math.min(s.col[i * 4 + 3], 0.99);
+    const o = k * 16, g = big(i) || 1e-6, a = Math.min(s.col[i * 4 + 3], 0.99);
     data.set([(s.pos[i * 3] - mid[0]) / D, (s.pos[i * 3 + 1] - mid[1]) / D, (s.pos[i * 3 + 2] - mid[2]) / D, 2 * g / D,
       s.col[i * 4] * a, s.col[i * 4 + 1] * a, s.col[i * 4 + 2] * a, a,
       s.sig[i * 3] / g, s.sig[i * 3 + 1] / g, s.sig[i * 3 + 2] / g, 0,
       s.rot[i * 4], s.rot[i * 4 + 1], s.rot[i * 4 + 2], s.rot[i * 4 + 3]], o);
-    if (sh && s.sh) for (let c = 0; c < 3; c++) data.set(s.sh.subarray(i * 9 + c * 3, i * 9 + c * 3 + 3), o + 16 + c * 4);
+    if (bands && s.sh) for (let j = 0; j < 45; j++) bands[k * 48 + j] = half(s.sh[i * 45 + j]);
   });
-  return { data, rows, kept: list.length, read: n };
+  return { data, bands, rows, kept: list.length, read: n };
 }
 
 // The whole way, from the bytes of a file.

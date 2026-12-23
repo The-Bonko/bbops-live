@@ -13,7 +13,8 @@ Softens the input. It keeps its result in a grid of its own, so it asks the inpu
 - out (as its input)
 
 ## Sliders (name = start value, range)
-- radius = 12 (0 to 300): how soft
+- radius = 12 (0 to 300): how soft, in pixels (or in % of the canvas: "unit")
+- unit = "pixels" (one of pixels | %): what "radius" counts in: pixels, or % of the shorter side of the canvas (the height of a wide one, the width of a phone in portrait), so it looks the same on every canvas (1 is about 11 pixels on a canvas of 1920 by 1080)
 - drive = 1 (-2 to 2): how strongly "drive" steers the radius: 0 is off, 1 is radius times drive, negative turns it around
 - grid = "full" (one of auto | fine | full | half | quarter): the resolution it blurs at; "fine" is twice as sharp as the canvas grid, for a small blur over letters or thin lines (four times the work). "auto" is fine for a small blur over letters and full otherwise
 

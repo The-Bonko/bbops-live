@@ -1,5 +1,6 @@
 # renderlines: Render Lines
 Shelf: Points
+Write "version": 2 beside its "type"
 
 Draws points as lines that run through them, from each point to the next. The points of a Route become a line per route, those of a Curves to Points a line per path; other points are one line in the order of their rows. A line is as wide as its points are large and takes their colour, so a Point Style in front of it makes it wider or changes its colour on the way. A point of size 0 breaks the line. "pattern" cuts the line into dashes or lets pulses of light run along it.
 
@@ -28,7 +29,7 @@ Draws points as lines that run through them, from each point to the next. The po
 - soft = 0 (0 to 1): how soft the two sides are: 0 is a sharp line, 1 fades from the middle
 - gain = 1 (0 to 10): brightness
 - blend = "over" (one of over | add | depth): "over" lays lines on top of each other in the order of their rows, "add" sums their light where they cross, "depth" lets the nearest one cover what is behind it: for lines in space with a Camera
-- grid = "fine" (one of fine | full | half): how fine the picture of the lines is; "fine" is twice as fine as the grid of the canvas
+- grid = "picture" (one of picture | fine | full | half): how fine the picture of the lines is; "picture" goes with the pixels you see, two cells along each side of one, so a thin line is as sharp as the screen; "fine" is twice as fine as the grid of the canvas, cheaper on a phone
 - strands = "1" (one of 1 | 2 | 4 | 8 | 16 | 32): draws every line this many times, beside each other, for a lot of hair out of few points. The points are worked out once, so this is much cheaper than more points
 - spread = 12 (0 to 1000) [only when strands is 2 or 4 or 8 or 16 or 32]: for "strands": how far they lie apart, in pixels
 - clump = 0.6 (-1 to 1) [only when strands is 2 or 4 or 8 or 16 or 32]: for "strands": 1 brings them together at the end of the line, as a lock of wet hair; 0 keeps them apart all the way; below 0 they fan out

@@ -13,6 +13,7 @@ It is one of a pair: give it "block": "<id of its Block End>" beside its "type",
 
 ## Used in
 - example "Feedback in a block: a square that repeats itself into a tunnel"
+- example "Marbling: drops of ink that push each other into rings, combed by hand"
 - example "Coral from blocks: the same growth, built open"
 - example "Drift: a letter that is carried off on a flow"
 - example "Reaction: two substances that grow shells inside shells"

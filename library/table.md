@@ -36,6 +36,7 @@ Rows of numbers as points: one row is one point, and its columns are numbers wit
 - paint = "one colour" (one of one colour | first to last | a colour each): the colour of the points: one for all, from the first colour to the last, or eight colours that are easy to tell apart. A column of colours goes first
 - colour = [1,1,1] (a list of 3): the colour of every point, or of the first
 - last = [0.3,0.6,1] (a list of 3): the colour of the last point
+- find = "" (text): words to look for. Every row then gets the number "match" (the first of its four): 1 where all of these words stand in its text, 0 elsewhere. {name} takes what people type in a Text with "field" on that name, while they type. A Point Style that reads "match" makes the rows that fit larger, or the others pale
 
 ## Used in
 - recipe "The next text at every click"

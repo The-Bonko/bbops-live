@@ -57,7 +57,7 @@
 <article>
 <p class="kicker">Filter node</p>
 <h1>Transform</h1>
-<p class="lead">Moves, turns and scales the input around the middle of the canvas. A volume (a Shape 3D, an Extrude, a Mesh In) too: then it moves, turns and scales it in space, around the middle of the canvas, and has <code>z</code>, <code>spin</code> and <code>tilt</code> besides.</p>
+<p class="lead">Moves, turns and scales the input around the middle of the canvas. A volume (a Shape 3D, an Extrude, a Mesh In) too: then it moves, turns and scales it in space, around the middle of the canvas, and has <code>z</code>, <code>spin</code> and <code>tilt</code> besides. And Points: every point goes along, with its home, its speed and its turn, and <code>z</code>, <code>spin</code> and <code>tilt</code> move and turn them in space (a tilt of 90 lays a flat grid down on the floor).</p>
 <figure class="live" data-graph="graphs/transform.json">
   <img src="pics/transform.webp" alt="What Transform makes" width="640" height="360" loading="lazy" onerror="this.remove()">
   <a class="open" href="/studio/?open=transform">Open in the studio</a>
@@ -74,14 +74,14 @@
 <tr id="p-y"><td><code>y</code></td><td>0</td><td>-100 to 100</td><td>move, in % of the canvas height</td></tr>
 <tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-180 to 180</td><td>degrees. A volume: in the plane of the canvas</td></tr>
 <tr id="p-scale"><td><code>scale</code></td><td>1</td><td>0.05 to 5</td><td>2 is twice as large</td></tr>
-<tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>a volume: move towards you (above 0) or away, in % of the canvas height</td></tr>
-<tr id="p-spin"><td><code>spin</code></td><td>0</td><td>-180 to 180</td><td>a volume: turn around the upright axis, in degrees</td></tr>
-<tr id="p-tilt"><td><code>tilt</code></td><td>0</td><td>-180 to 180</td><td>a volume: tilt forwards or backwards, in degrees</td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>a volume or points: move towards you (above 0) or away, in % of the canvas height</td></tr>
+<tr id="p-spin"><td><code>spin</code></td><td>0</td><td>-180 to 180</td><td>a volume or points: turn around the upright axis, in degrees</td></tr>
+<tr id="p-tilt"><td><code>tilt</code></td><td>0</td><td>-180 to 180</td><td>a volume or points: tilt forwards or backwards, in degrees</td></tr>
 </tbody></table>
 
 <h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/feedback"><a href="example-feedback.html" title="Feedback in a block: a square that repeats itself into a tunnel"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><img src="pics/example-feedback.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Feedback</b><small>A square that repeats itself into a tunnel</small></a></li><li class="tile" style="--c:#08090B" data-id="example/trackpin"><a href="example-trackpin.html" title="Point Tracker and Corner Pin: a poster that sticks to a wall that moves"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg></i><img src="pics/example-trackpin.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Corner pin</b><small>A poster that sticks to a wall that moves</small></a></li><li class="tile" style="--c:#08090B" data-id="example/timeblock"><a href="example-timeblock.html" title="A slit-scan in space: a block of moments, cut at a slant"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 5v14M12 5v14M16 5v14" opacity=".5"/></svg></i><img src="pics/example-timeblock.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Slit-scan</b><small>A block of moments, cut at a slant</small></a></li></ul>
 
-<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2110">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L2181">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>
 </main>
 </div>

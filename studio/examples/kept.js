@@ -1,8 +1,23 @@
 // bbops live studio — Examples that stay as they are.
 // The list of all examples is made in ../examples.js.
 
-import { w, EMBER_PATH, EMBER_Z, EMBER_BOX, FLAME_BOX } from './shared.js';
+import { w, EMBER_PATH, EMBER_Z, EMBER_BOX, FLAME_BOX, LENS_HEAT, GRAB } from './shared.js';
+
+// Grab the lamp: while pressed it follows the pointer, and glides back on release.
+const GOLD_GRAB = GRAB([40, 700], [{ to: ['l1', 'x'], from: 'x', rest: 24, lo: 0, hi: 100 }, { to: ['l1', 'y'], from: 'y', rest: -20, lo: -30, hi: 100 }]);
 import { HOUSE } from '../../runtime/src/graph/nodes.js';
+
+// The depth of the Hair as lines of equal depth (a: "depth", in pixels; a line every k1 * 24 px), and where the mouse
+// combs in lime (b: the "motion" of the Pointer).
+const DEPTH = `let dep: f32 = a.x;
+let hit: f32 = select(0.0, 1.0, dep > 0.0 && dep < 100000.0);
+let gap: f32 = max(k1 * 24.0, 0.5);
+let f: f32 = dep / gap;
+let band: f32 = (0.5 - abs(fract(f) - 0.5)) * gap;
+let line: f32 = (1.0 - smoothstep(0.6, 1.6, band)) * hit;
+let ground: vec3f = mix(vec3f(0.07, 0.05, 0.04), vec3f(0.24, 0.13, 0.08), hit * clamp(1.0 - fract(f) * 0.6, 0.0, 1.0));
+let comb: f32 = clamp(length(b.xy) * 0.002, 0.0, 1.0);
+return vec4f(mix(mix(ground, vec3f(1.0, 0.36, 0.2), line), vec3f(0.867, 1.0, 0.459), comb), 1.0);`;
 
 export const EXAMPLES = {
   // This one reads the roles of a page (source, obstacle, trigger, lamp).
@@ -21,8 +36,8 @@ export const EXAMPLES = {
         n1: { type: 'source', x: 40, y: 40 },
         n2: { type: 'obstacle', x: 40, y: 120 },
         n3: { type: 'noise', x: 40, y: 200, params: { scale: 90, speed: 0, detail: 0 } },
-        n4: { type: 'kernel', x: 240, y: 120, params: { k1: 0.55, k2: 0.5,
-          code: '// How hard each place is to cross.\n// a = obstacle, b = noise, k1 = how uneven, k2 = how slow an obstacle is\nreturn vec4f((1.0 + k1 * (b.x * 2.0 - 1.0)) * mix(1.0, 1.0 + k2 * 10.0, a.x));' } },
+        // How hard each place is to cross: the noise makes it uneven (0.45 to 1.55), an obstacle six times as slow.
+        n4: { type: 'math', x: 240, y: 120, name: 'how hard to cross', params: { op: 'expression', expr: '(0.45 + 1.1 * b) * (1 + 5 * a)' } },
         n5: { type: 'distance', x: 440, y: 60 },
         n6: { type: 'wave', x: 640, y: 60 },
         n7: { type: 'trigger', x: 40, y: 330 },
@@ -68,10 +83,13 @@ export const EXAMPLES = {
         l1: { type: 'lightsrc', x: 560, y: 440, params: { x: 24, y: -20, height: 70, radius: 110, colour: [1.0, 0.92, 0.8], intensity: 1.5, softness: 0.4 } },
         k1: { type: 'studiolight', x: 560, y: 680, params: { kind: 'two strips', softness: 0.3 } },
         n5: { type: 'shade', x: 820, y: 180, params: { edges: 'smooth', tone: 'film', metal: 1, rough: 0.3, gloss: 1.2, matte: 1, denoise: 1 } },
-        n6: { type: 'output', x: 1080, y: 180 },
+        lens: { type: 'lens', x: 1080, y: 180, params: { colour: [1, 0.784, 0.341] } },
+        ...GOLD_GRAB.nodes,
+        n6: { type: 'output', x: 1340, y: 180 },
       },
       wires: [w('n1', 'out', 'n3', 'a'), w('n2', 'out', 'n3', 'b'), w('n3', 'out', 'n4', 'volume'), w('c1', 'out', 'n4', 'camera'), w('n4', 'surface', 'n5', 'surface'),
-        w('n3', 'out', 'n5', 'world'), w('l1', 'light', 'n5', 'light'), w('k1', 'out', 'n5', 'around'), w('n5', 'out', 'n6', 'source')],
+        w('n3', 'out', 'n5', 'world'), w('l1', 'light', 'n5', 'light'), w('k1', 'out', 'n5', 'around'), w('n5', 'out', 'lens', 'picture'), w('n4', 'normal', 'lens', 'under'), w('lens', 'out', 'n6', 'source'), ...GOLD_GRAB.wires],
+      style: { colours: { ground: '#0e0f12', text: '#f4e6c8', accent: '#ffc857' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 700, stretch: 'normal' } } },
       notes: { t1: { kind: 'note', x: 820, y: 40, w: 230, h: 110, text: 'A studio light is brighter than white. With "tone" on film it rolls off softly; set it to off and the highlights in the gold clip to flat white.', colour: 'yellow' } },
     },
   },
@@ -222,6 +240,31 @@ export const EXAMPLES = {
       wires: [w('pl', 'out', 'ou', 'source')],
     },
   },
+  marbling: {
+    title: 'Marbling: drops of ink that push each other into rings, combed by hand',
+    ledger: { technique: 'marbling', ground: 'paper', composition: 'full-bleed', motion: 'drops and drift', input: 'click and drag' },
+    // A Block keeps the colour of the bath. Every step a slow curl Noise lets it drift (a Warp), the Ink Comb pulls it where the
+    // pointer is dragged, and an Ink Drop pushes it outward from a new drop, keeping its area: older drops become thin rings.
+    // The Color Regions on "memory" makes every edge a little steeper each step, so the colours never blur into each other;
+    // the one after the block draws the edges one pixel of the screen wide. Click to drop ink, drag to comb it.
+    graph: {
+      format: 2, detail: 'fine', ground: '#EFECE4',
+      nodes: {
+        bg: { type: 'colour', x: 40, y: 40, name: 'the paper', params: { colour: [0.937, 0.925, 0.894] } },
+        vb: { type: 'blockbegin', block: 've', x: 300, y: 40 },
+        fl: { type: 'noise', version: 2, x: 300, y: 260, name: 'a slow drift', params: { basis: 'simplex', scale: 900, speed: 0.03, layers: '1' } },
+        wp: { type: 'warp', x: 560, y: 40, params: { amount: 0.25 } },
+        cb: { type: 'inkcomb', x: 820, y: 40 },
+        dr: { type: 'inkdrop', x: 1080, y: 40 },
+        kr: { type: 'colorregions', x: 1340, y: 40, params: { as: 'memory' } },
+        ve: { type: 'blockend', x: 1600, y: 40, params: { type: 'color', grid: 'fine', precision: 'full' } },
+        rp: { type: 'colorregions', x: 1860, y: 40 },
+        o: { type: 'output', x: 2120, y: 40 },
+      },
+      wires: [w('bg', 'out', 'vb', 'init'), w('vb', 'out', 'wp', 'source'), w('fl', 'flow', 'wp', 'by'), w('wp', 'out', 'cb', 'source'), w('cb', 'out', 'dr', 'source'),
+        w('dr', 'out', 'kr', 'source'), w('kr', 'out', 've', 'source'), w('ve', 'out', 'rp', 'source'), w('rp', 'out', 'o', 'source')],
+    },
+  },
   livingpaint: {
     title: 'Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches',
     ledger: { technique: 'wet paint that grows', ground: 'paper', composition: 'full-bleed', motion: 'grow', input: 'drag' },
@@ -254,17 +297,18 @@ q.pos.y = select(U.grid.y * 0.5 + U.grid.x * (0.17 * (lane / 7.0 - 0.5) + 0.02 *
   U.grid.y * (select(0.06, 0.5, lane > 3.5) + 0.075 * lane + 0.03 * sin(far * 9.0 + lane * 3.0 + turn)), wash); // above and below the word
 q.size = select(0.031, 0.055, wash) * U.grid.x * select(0.0, 1.0, far > 0.0 && far < 1.0); // (size 0: lifted)
 let hue: f32 = fract((all + turn * 3.0 + floor(far * 3.0)) / 4.0) * 4.0;
-var ink: vec3f = vec3f(0.17, 0.24, 0.86);
-if (hue > 0.5) { ink = vec3f(0.72, 0.62, 0.98); }
-if (hue > 1.5) { ink = vec3f(0.78, 0.92, 0.2); }
-if (hue > 2.5) { ink = vec3f(0.09, 0.1, 0.2); }
-if (wash) { ink = mix(ink, vec3f(0.96, 0.95, 0.92), 0.35); } // the wash is lighter, so the word stays in front
-q.col = vec4f(ink, 1.0);` } },
+// which colour of "the inks": the four of the strokes, then the same four lighter for the wash, so the word stays in front
+@ink = (floor(hue + 0.5) + select(0.0, 4.0, wash) + 0.5) / 8.0;
+q.col = vec4f(1.0);` } },
+        inks: { type: 'rampgen', x: 900, y: 840, name: 'the inks', params: { on: 'name', name: 'ink', to: 'colour', interpolation: 'constant', stops: '8', low: [0.17, 0.24, 0.86], colour1: [0.72, 0.62, 0.98], at1: 0.125, colour2: [0.78, 0.92, 0.2], at2: 0.25, colour3: [0.09, 0.1, 0.2], at3: 0.375, colour4: [0.4465, 0.4885, 0.881], at4: 0.5, colour5: [0.804, 0.7355, 0.959], at5: 0.625, colour6: [0.843, 0.9305, 0.452], at6: 0.75, high: [0.3945, 0.3975, 0.452], atHigh: 0.875 } },
         l: { type: 'livingpaint', x: 900, y: 400, params: { who: 'a swarm, and the mouse drags', size: 60, wet: 0.85, spread: 0.42, dry: 6, fade: 20, thick: 0.15, edge: 0.6, hairs: 0.6, relief: 0.4, shine: 0.15, grows: 'veins', lasts: 8, reach: 120, strong: 0.3 } },
-        o: { type: 'output', x: 1200, y: 400 },
+        thick: { type: 'kernel', x: 1200, y: 640, params: { code: LENS_HEAT([0.82, 0.8, 0.82], [0.231, 0.357, 1], [0.03, 0.035, 0.045]), k1: 0.5 } },
+        lens: { type: 'lens', x: 1200, y: 400 },
+        o: { type: 'output', x: 1460, y: 400 },
       },
       wires: [w('ti', 'out', 'tu', 'a'), w('ti', 'out', 'gr', 'a'), w('w1', 'out', 'wo', 'a'), w('w2', 'out', 'wo', 'b'), w('tu', 'out', 'wo', 'p:pick'), w('p', 'out', 'br', 'points'),
-        w('br', 'out', 'l', 'points'), w('wo', 'out', 'st', 'a'), w('bd', 'out', 'st', 'b'), w('st', 'out', 'l', 'stencil'), w('gr', 'out', 'l', 'p:growing'), w('l', 'out', 'o', 'source')],
+        w('br', 'out', 'inks', 'source'), w('inks', 'out', 'l', 'points'), w('wo', 'out', 'st', 'a'), w('bd', 'out', 'st', 'b'), w('st', 'out', 'l', 'stencil'), w('gr', 'out', 'l', 'p:growing'), w('l', 'out', 'lens', 'picture'), w('l', 'height', 'thick', 'a'), w('thick', 'out', 'lens', 'under'), w('lens', 'out', 'o', 'source')],
+      style: { colours: { ground: '#f7f1f6', text: '#08090b', accent: '#ff5c33' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 800, stretch: 'normal' } } },
     },
   },
   cloner: {
@@ -325,14 +369,16 @@ q.col = vec4f(ink, 1.0);` } },
     // Live Depth sees what is near and what is far in a flat picture. Depth to Normal makes a surface of that, and the Shade
     // lights it. Drag the lamp on the canvas. Put an Image or a Film In in the place of the Camera In for a picture of your
     // own. The first time, press Download in the panel of the Live Depth: the model is 75 MB and then stays in this browser.
+    // (no rim mirror and hardly any shine: the depth of a camera has a step around you and grain behind you, and both
+    // show as a bright edge and glitter)
     graph: {
       format: 2,
       nodes: {
         n1: { type: 'camerain', x: 40, y: 80 },
         n2: { type: 'livedepth', x: 300, y: 80, params: { sync: 'yes', smooth: 0.1 } },
-        n3: { type: 'depthtonormal', x: 560, y: 240, params: { strength: 2, reach: 8 } },
+        n3: { type: 'depthtonormal', x: 560, y: 240, params: { strength: 1.5, reach: 16 } },
         l1: { type: 'lightsrc', x: 560, y: 520, params: { x: 25, y: 20, height: 90, radius: 120, colour: [1.0, 0.75, 0.45], intensity: 1.2 } },
-        n4: { type: 'shade', x: 820, y: 80, params: { ambient: 0.25 } },
+        n4: { type: 'shade', x: 820, y: 80, params: { ambient: 0.45, fresnel: 0, gloss: 0.15, rough: 0.6 } },
         n5: { type: 'output', x: 1080, y: 80 },
       },
       wires: [w('n1', 'out', 'n2', 'source'), w('n2', 'out', 'n3', 'depth'), w('n2', 'picture', 'n4', 'source'), w('n3', 'out', 'n4', 'normal'), w('n3', 'depth', 'n4', 'depth'),
@@ -435,30 +481,11 @@ if (j > 4u && j % 4u == 0u) {
   c = u32(t / 2.6) % 5u;
 }
 c = c + 5u * (u32(k2 + 0.5) % 4u);
-var ink: vec3f = vec3f(0.0);
-if (c == 0u) { ink = vec3f(0.230, 0.360, 1.000); } // house
-if (c == 1u) { ink = vec3f(0.867, 1.000, 0.459); }
-if (c == 2u) { ink = vec3f(1.000, 0.360, 0.200); }
-if (c == 3u) { ink = vec3f(0.740, 0.570, 0.820); }
-if (c == 4u) { ink = vec3f(0.090, 0.100, 0.200); }
-if (c == 5u) { ink = vec3f(0.120, 0.160, 0.500); } // old masters
-if (c == 6u) { ink = vec3f(0.860, 0.220, 0.120); }
-if (c == 7u) { ink = vec3f(0.850, 0.620, 0.200); }
-if (c == 8u) { ink = vec3f(0.100, 0.420, 0.340); }
-if (c == 9u) { ink = vec3f(0.300, 0.180, 0.100); }
-if (c == 10u) { ink = vec3f(0.050, 0.150, 0.350); } // sea
-if (c == 11u) { ink = vec3f(0.000, 0.500, 0.550); }
-if (c == 12u) { ink = vec3f(0.450, 0.820, 0.800); }
-if (c == 13u) { ink = vec3f(0.980, 0.450, 0.400); }
-if (c == 14u) { ink = vec3f(0.930, 0.780, 0.500); }
-if (c == 15u) { ink = vec3f(0.060, 0.060, 0.070); } // ink
-if (c == 16u) { ink = vec3f(0.780, 0.120, 0.100); }
-if (c == 17u) { ink = vec3f(0.150, 0.180, 0.350); }
-if (c == 18u) { ink = vec3f(0.450, 0.450, 0.470); }
-if (c == 19u) { ink = vec3f(0.620, 0.580, 0.520); }
+@ink = (f32(c) + 0.5) / 20.0; // which colour of the palettes: a Ramp behind this node holds them
 q.pos = vec3f(place, 0.0);
 q.size = wide; // 0: the brush is lifted
-q.col = vec4f(ink, 1.0);` } },
+q.col = vec4f(1.0);` } },
+        inks: { type: 'rampgen', x: 820, y: -140, name: 'the palettes: house, old masters, sea, ink', params: { on: 'name', name: 'ink', to: 'colour', interpolation: 'constant', stops: '20', low: [0.23, 0.36, 1.0], colour1: [0.867, 1.0, 0.459], at1: 0.05, colour2: [1.0, 0.36, 0.2], at2: 0.1, colour3: [0.74, 0.57, 0.82], at3: 0.15, colour4: [0.09, 0.1, 0.2], at4: 0.2, colour5: [0.12, 0.16, 0.5], at5: 0.25, colour6: [0.86, 0.22, 0.12], at6: 0.3, colour7: [0.85, 0.62, 0.2], at7: 0.35, colour8: [0.1, 0.42, 0.34], at8: 0.4, colour9: [0.3, 0.18, 0.1], at9: 0.45, colour10: [0.05, 0.15, 0.35], at10: 0.5, colour11: [0.0, 0.5, 0.55], at11: 0.55, colour12: [0.45, 0.82, 0.8], at12: 0.6, colour13: [0.98, 0.45, 0.4], at13: 0.65, colour14: [0.93, 0.78, 0.5], at14: 0.7, colour15: [0.06, 0.06, 0.07], at15: 0.75, colour16: [0.78, 0.12, 0.1], at16: 0.8, colour17: [0.15, 0.18, 0.35], at17: 0.85, colour18: [0.45, 0.45, 0.47], at18: 0.9, high: [0.62, 0.58, 0.52], atHigh: 0.95 } },
         lp: { type: 'livingpaint', x: 820, y: 80, params: { who: 'a swarm', size: 60, wet: 0.5, dry: 7, fade: 40, fades: 'at the end', thick: 0.7, hairs: 0.2, edge: 0.25 } },
         rg: { type: 'pointcode', x: 560, y: 360, name: 'where the fingers are', params: { code: `// A thin ring where each fingertip that can paint is, so you see where your hand is before it paints.
 let j: u32 = i % 21u;
@@ -472,28 +499,9 @@ let c: u32 = i + 5u * (u32(k2 + 0.5) % 4u);
 let turn: f32 = f32(i) * 1.2566371 - 1.5707963;
 q.pos = vec3f(U.grid.x * 0.06 + cos(turn) * U.grid.y * 0.03 * (1.0 + 0.15 * k1), U.grid.y * 0.9 + sin(turn) * U.grid.y * 0.03 * (1.0 + 0.15 * k1), 0.0);
 q.size = U.grid.y * 0.024 * (1.0 + 0.15 * k1);
-var ink: vec3f = vec3f(0.0);
-if (c == 0u) { ink = vec3f(0.230, 0.360, 1.000); } // house
-if (c == 1u) { ink = vec3f(0.867, 1.000, 0.459); }
-if (c == 2u) { ink = vec3f(1.000, 0.360, 0.200); }
-if (c == 3u) { ink = vec3f(0.740, 0.570, 0.820); }
-if (c == 4u) { ink = vec3f(0.090, 0.100, 0.200); }
-if (c == 5u) { ink = vec3f(0.120, 0.160, 0.500); } // old masters
-if (c == 6u) { ink = vec3f(0.860, 0.220, 0.120); }
-if (c == 7u) { ink = vec3f(0.850, 0.620, 0.200); }
-if (c == 8u) { ink = vec3f(0.100, 0.420, 0.340); }
-if (c == 9u) { ink = vec3f(0.300, 0.180, 0.100); }
-if (c == 10u) { ink = vec3f(0.050, 0.150, 0.350); } // sea
-if (c == 11u) { ink = vec3f(0.000, 0.500, 0.550); }
-if (c == 12u) { ink = vec3f(0.450, 0.820, 0.800); }
-if (c == 13u) { ink = vec3f(0.980, 0.450, 0.400); }
-if (c == 14u) { ink = vec3f(0.930, 0.780, 0.500); }
-if (c == 15u) { ink = vec3f(0.060, 0.060, 0.070); } // ink
-if (c == 16u) { ink = vec3f(0.780, 0.120, 0.100); }
-if (c == 17u) { ink = vec3f(0.150, 0.180, 0.350); }
-if (c == 18u) { ink = vec3f(0.450, 0.450, 0.470); }
-if (c == 19u) { ink = vec3f(0.620, 0.580, 0.520); }
-q.col = vec4f(ink, 1.0);` } },
+@ink = (f32(c) + 0.5) / 20.0; // which colour of the palettes: a Ramp behind this node holds them
+q.col = vec4f(1.0);` } },
+        dotinks: { type: 'rampgen', x: 1340, y: 1040, name: 'the palettes: house, old masters, sea, ink', params: { on: 'name', name: 'ink', to: 'colour', interpolation: 'constant', stops: '20', low: [0.23, 0.36, 1.0], colour1: [0.867, 1.0, 0.459], at1: 0.05, colour2: [1.0, 0.36, 0.2], at2: 0.1, colour3: [0.74, 0.57, 0.82], at3: 0.15, colour4: [0.09, 0.1, 0.2], at4: 0.2, colour5: [0.12, 0.16, 0.5], at5: 0.25, colour6: [0.86, 0.22, 0.12], at6: 0.3, colour7: [0.85, 0.62, 0.2], at7: 0.35, colour8: [0.1, 0.42, 0.34], at8: 0.4, colour9: [0.3, 0.18, 0.1], at9: 0.45, colour10: [0.05, 0.15, 0.35], at10: 0.5, colour11: [0.0, 0.5, 0.55], at11: 0.55, colour12: [0.45, 0.82, 0.8], at12: 0.6, colour13: [0.98, 0.45, 0.4], at13: 0.65, colour14: [0.93, 0.78, 0.5], at14: 0.7, colour15: [0.06, 0.06, 0.07], at15: 0.75, colour16: [0.78, 0.12, 0.1], at16: 0.8, colour17: [0.15, 0.18, 0.35], at17: 0.85, colour18: [0.45, 0.45, 0.47], at18: 0.9, high: [0.62, 0.58, 0.52], atHigh: 0.95 } },
         rs: { type: 'renderpoints', x: 1340, y: 820, params: { blend: 'over', grid: 'fine' } },
         b1: { type: 'blend', x: 1080, y: 80 },
         b2: { type: 'blend', x: 1340, y: 80 },
@@ -502,8 +510,8 @@ q.col = vec4f(ink, 1.0);` } },
       wires: [w('cam', 'out', 'hands', 'source'), w('hands', 'points', 'tips', 'points'), w('mouse', 'pos', 'tips', 'a'), w('mouse', 'down', 'tips', 'b'),
         w('mouse', 'click', 'strokes', 'event'), w('strokes', 'out', 'tips', 'p:k1'), w('area', 'out', 'bt', 'area'), w('bt', 'click', 'pal', 'event'),
         w('pal', 'out', 'tips', 'p:k2'), w('pal', 'out', 'sw', 'p:k2'), w('bt', 'hover', 'sw', 'p:k1'), w('area', 'out', 'free', 'source'),
-        w('tips', 'out', 'lp', 'points'), w('free', 'out', 'lp', 'stencil'), w('hands', 'points', 'rg', 'points'), w('rg', 'out', 'rr', 'points'), w('ring', 'out', 'rr', 'stamp'),
-        w('dots', 'out', 'sw', 'points'), w('sw', 'out', 'rs', 'points'),
+        w('tips', 'out', 'inks', 'source'), w('inks', 'out', 'lp', 'points'), w('free', 'out', 'lp', 'stencil'), w('hands', 'points', 'rg', 'points'), w('rg', 'out', 'rr', 'points'), w('ring', 'out', 'rr', 'stamp'),
+        w('dots', 'out', 'sw', 'points'), w('sw', 'out', 'dotinks', 'source'), w('dotinks', 'out', 'rs', 'points'),
         w('lp', 'out', 'b1', 'a'), w('rr', 'out', 'b1', 'b'), w('b1', 'out', 'b2', 'a'), w('rs', 'out', 'b2', 'b'), w('b2', 'out', 'o', 'source')],
     },
   },
@@ -738,9 +746,13 @@ q.col = vec4f(ink, 1.0);` } },
         l: { type: 'lfo', params: { speed: 0.12 } }, m: { type: 'pointer' },
         d: { type: 'pattern', params: { pattern: 'sphere', count: 12000, width: 24, height: 42, depth: 42, y: 38, colour: [0.72, 0.36, 0.16] }, ports: ['x'] },
         b: { type: 'shape3d', params: { shape: 'sphere', width: 42, height: 42, depth: 42, y: 38, colour: [0.1, 0.05, 0.03] }, ports: ['x'] },
-        h: { type: 'hair', params: { length: 300, stiff: 0.08, messy: 0.15, hairs: '8', points: '32', gravity: 1.1, wind: 0.15 } }, o: { type: 'output' },
+        h: { type: 'hair', params: { length: 300, stiff: 0.08, messy: 0.15, hairs: '8', points: '32', gravity: 1.1, wind: 0.15 } },
+        // under the lens: how deep the hair is, as lines of equal depth, and the comb of the mouse in lime
+        deep: { type: 'kernel', params: { code: DEPTH, k1: 0.5 } }, lens: { type: 'lens' }, o: { type: 'output' },
       },
-      wires: [{ ...w('l', 'out', 'd', 'p:x'), range: [45, 55] }, { ...w('l', 'out', 'b', 'p:x'), range: [45, 55] }, w('d', 'out', 'h', 'points'), w('b', 'out', 'h', 'volume'), w('m', 'motion', 'h', 'push'), w('h', 'out', 'o', 'source')],
+      wires: [{ ...w('l', 'out', 'd', 'p:x'), range: [45, 55] }, { ...w('l', 'out', 'b', 'p:x'), range: [45, 55] }, w('d', 'out', 'h', 'points'), w('b', 'out', 'h', 'volume'), w('m', 'motion', 'h', 'push'),
+        w('h', 'depth', 'deep', 'a'), w('m', 'motion', 'deep', 'b'), w('h', 'out', 'lens', 'picture'), w('deep', 'out', 'lens', 'under'), w('lens', 'out', 'o', 'source')],
+      style: { colours: { ground: '#120d0a', text: '#f3e6da', accent: '#ff5c33' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 700, stretch: 'normal' } } },
     },
   },
   empty: {

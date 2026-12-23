@@ -72,12 +72,12 @@ void main() { vec4 w = texture(W, uv); ${LEAVES}
     w.rgb += (z > 0.0 ? n.rgb : was.rgb) * z;
   }
   o = max(w, vec4(0.0)); }`;
-  const SHOWING = LIB + `uniform vec3 paper;
+  const SHOWING = LIB + `uniform vec3 paper; uniform sampler2D U; uniform float under;
 // four soft taps: the paper is coarser than the screen, and its steps would show
 vec4 soft(sampler2D T, vec2 q) { vec2 e = px * 0.6; return 0.25 * (texture(T, q + vec2(e.x, e.y)) + texture(T, q + vec2(-e.x, e.y)) + texture(T, q + vec2(e.x, -e.y)) + texture(T, q - e)); }
 void main() { vec4 w = soft(W, uv), d = soft(D, uv); vec2 p = gl_FragCoord.xy * ${SCALE.toFixed(4)};
   vec3 a = (w.rgb * 1.2 + d.rgb) * (1.0 + 0.35 * (grain(p) - 0.5));
-  vec3 col = paper * fromPaint(a);
+  vec3 col = mix(paper, texture(U, uv).rgb, under) * fromPaint(a);   // the paper, or the picture the last background left
   // wet paint stands up a little and catches the light from the top left
   float hx = texture(W, uv + vec2(px.x, 0)).a - texture(W, uv - vec2(px.x, 0)).a, hy = texture(W, uv + vec2(0, px.y)).a - texture(W, uv - vec2(0, px.y)).a;
   float shine = clamp((-hx + hy) * 1.6, -0.25, 0.6) * smoothstep(0.02, 0.4, w.a / MOST);
@@ -103,10 +103,15 @@ void main() { vec4 w = soft(W, uv), d = soft(D, uv); vec2 p = gl_FragCoord.xy * 
   const strokes = []; let t = 0;
   // the ground: what was painted lately, weighed by how much, tints the paper like a glaze; it forgets in about half a minute
   const pool = { c: [0, 0, 0], w: 0 }; let ground = null;
+  // the picture the last background left: the paint goes on over it, and it pales slowly toward the paper, never all the way
+  let was = null, wasAge = 0;
   window.WetPaint = {
     canvas: cv,
     stroke(x0, y0, x1, y1, rad, rgb) { strokes.push([x0, y0, x1, y1, rad, rgb]); const m = Math.hypot(x1 - x0, y1 - y0) * rad / 900; pool.w += m; pool.c = pool.c.map((v, i) => v + rgb[i] * m); },
-    clear() { w = 0; size(); pool.w = 0; pool.c = [0, 0, 0]; ground = null; },
+    seed(img) { was ??= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, was); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); wasAge = 0; this.under = true; },
+    under: false,
+    clear() { w = 0; size(); pool.w = 0; pool.c = [0, 0, 0]; ground = null; this.under = false; },
     frame(paper = [0.925, 0.886, 0.922]) {
       size(); t += 1 / 60;
       const keep = Math.exp(-1 / 60 / 120); pool.w *= keep; pool.c = pool.c.map((v) => v * keep);
@@ -117,7 +122,9 @@ void main() { vec4 w = soft(W, uv), d = soft(D, uv); vec2 p = gl_FragCoord.xy * 
       if (!s.length) s.push(null);
       s.forEach((st, i) => { run(P.lay, wet[1], (u) => { gl.uniform1f(u.first, i ? 0 : 1); if (st) { gl.uniform4f(u.seg, st[0] * k, (H - st[1]) * k, st[2] * k, (H - st[3]) * k); gl.uniform1f(u.rad, st[4] * k); gl.uniform3f(u.ink, ...st[5]); } else gl.uniform1f(u.rad, 0); gl.uniform1f(u.t, t); }); wet.reverse(); });
       for (let i = 0; i < 6; i++) { run(P.creep, wet[1]); wet.reverse(); }
-      run(P.show, null, (u) => gl.uniform3f(u.paper, ...ground));
+      wasAge += 1 / 60; const on = this.under;
+      run(P.show, null, (u) => { gl.uniform3f(u.paper, ...ground); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, on ? was : dry[1].t); gl.uniform1i(u.U, 2);
+        gl.uniform1f(u.under, on ? 0.35 + 0.65 * Math.exp(-wasAge / 40) : 0); });
     },
   };
 }

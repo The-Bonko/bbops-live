@@ -53,13 +53,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 /* (for one frame after the zoom settles, so each window is drawn again, sharp, at the new size) */
 #world.sharp .w{will-change:auto}
 .w.dim{opacity:1}
+.w.dim.lift{z-index:4;box-shadow:0 10px 30px #08090B2a}
 /* an open example: one call to action (Open in studio), and a graph of names where there is no room for pictures */
 .w.open .go,#stage.isopen #wmstudio{visibility:hidden}
 .chips .w.on:not(.open) .v{display:none}
 /* the wordmark on the right, to compare: ?wm=right */
 #stage.wmright #wm{left:auto;right:18px;flex-direction:row-reverse}.w.dim2{opacity:.4}
 /* behind what is in front: one frosted layer, under the windows that are on (z-index 4 and up) */
-#frost{position:absolute;left:0;top:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .4s;background:#ECE2EB8c;-webkit-backdrop-filter:blur(var(--b,20px)) saturate(.7);backdrop-filter:blur(var(--b,20px)) saturate(.7)}
+#frost{position:absolute;left:0;top:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .45s ease;background:#ECE2EB8c;-webkit-backdrop-filter:blur(var(--b,20px)) saturate(.7);backdrop-filter:blur(var(--b,20px)) saturate(.7)}
 #frost.on{opacity:1}
 .w.on{border-color:#08090B88;z-index:4}
 .w.open{z-index:6;border:1px solid #08090B;box-shadow:0 18px 50px #08090B30;opacity:1}
@@ -87,6 +88,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 #bar button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #bar button:hover{background:#DDFF7599}
 #bar button[aria-pressed=true]{background:#DDFF75;box-shadow:inset 0 0 0 1px #08090B}
+#bar button[data-t=paint][aria-pressed=true]{background:var(--brush,#DDFF75);transition:background .3s}
+#bar button[data-t=paint].darkbrush[aria-pressed=true]{color:#FBF8FA}#bar button[data-t=paint].darkbrush[aria-pressed=true] svg{stroke:#FBF8FA}
 #bar button::after{content:attr(aria-label) "\A" attr(data-d);white-space:pre;text-align:center;line-height:1.35;position:absolute;bottom:46px;left:50%;transform:translateX(-50%);background:#FBF8FA;color:#08090B;border:1px solid #08090B22;font:400 11.5px Inter,sans-serif;padding:4px 9px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .15s}
 #bar button:hover::after,#bar button:focus-visible::after{opacity:1}
 #bar button:focus-visible{outline:2px solid #08090B}
@@ -112,6 +115,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 #famlab span{color:#3a343c}
 #famlab button{border:0;background:#ECE2EB;color:#08090B;font:16px/1 Inter,sans-serif;border-radius:50%;width:32px;height:32px;cursor:pointer}
 #famlab button:hover{background:#DDFF75}
+#famlab .x{background:#FBF8FA;box-shadow:inset 0 0 0 1px #08090B33;margin-left:2px}
 #ctrl{display:none;gap:6px}
 #ctrl.on{display:flex}
 #ctrl.side{flex-direction:column;align-items:flex-start}

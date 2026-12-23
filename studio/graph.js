@@ -203,7 +203,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const val = (k) => String(n.params?.[k] ?? d.params[k]?.v), all = (o) => !o || Object.entries(o).every(([k, vals]) => vals.includes(val(k)));
     const into = (k) => graph.wires.some((w) => w.to[0] === id && w.to[1] === k), takes = (t) => takesIt(d.in[0]?.takes, t) && levelTypes().into(id, d.in[0].name)?.type === t;
     return Object.entries(d.params).filter(([k, p]) => portable(p) && !has.has(k) && p.says !== 'space' && all(p.when) && all(p.show) && !(p.free && into(p.free)) && !(p.needs && ![].concat(p.needs).some(into))
-      && !(p.points && !takes('points')) && !(p.volume && !takes('volume')) && !(p.picture && takes('volume')) && !(p.placed && !n.params?.in) && !p.inlist && looks(id, k, p)).map(([k]) => k);
+      && !(p.points && !takes('points')) && !(p.volume && !takes('volume') && !(p.pointsToo && takes('points'))) && !(p.picture && takes('volume')) && !(p.placed && !n.params?.in) && !p.inlist && looks(id, k, p)).map(([k]) => k);
   }
   // Whose material does this Shade light? own: the nodes that give theirs, with every surface that comes in; plain: is there anything that takes the one of the Shade?
   function looksOf(id) {

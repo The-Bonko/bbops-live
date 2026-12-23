@@ -23,6 +23,7 @@
 - pointblend: Point Blend (points, target, mask -> out points). Goes from one set of points to another, point 1 to point 1: their place, and their size, colour and turn.
 - rendertype: Render Type (points, type, move -> out color, mask mono). Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.
 - gridroute: Grid Route (starts, targets, walls -> out curves). Finds a way over a grid for every point, from its start to its target, in straight lines and without ever touching: a cell belongs to one point at a …
+- piecepoints: Piece Points (points -> out points). One point for every piece: its first, middle or last row, so you can draw a letter on one point of a Letter Points, or hang something at the end of …
 - pointsort: Point Sort (points -> out points). Puts the points in another order.
 - pointmatch: Point Match (points, who -> out points). Says who goes where.
 - followcurve: Follow Curve (points, curves, time -> out points). Takes every point along a curve: the first point along the first path, the second along the second.
@@ -45,14 +46,16 @@
 - "Deform: a word that is wrung, slowly": text, extrude, volumedeform, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Any screen: a title that fills every format": text, stagger, pointstyle, rendertype
 - "Kinetic type: three arrangements of one word, without keys": text, stagger, pointarrange, rendertype, renderpoints, cursor, trail, key, kernel
-- "Stretch and squeeze: a width for every letter": text, pointcode, stagger, lfo, rendertype
+- "Stretch and squeeze: a width for every letter": text, pointattribute, rampgen, stagger, lfo, rendertype
 - "Type your name: letters that fill the screen": text, stagger, rendertype
 - "Countdown: digits that stretch on every tick": time, math, text, stagger, rendertype
 - "Letters as foil balloons: pull at them": text, lfo, balloon
 - "Letters on cords, heavy and swinging": text, pointer, hangingletters
-- "LOUDER: rows of type that swell with the music": audioin, text, pointcode, kernel, rendertype
+- "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
 - "Lava lamp: a word in goop": text, extrude, pattern, pointnoise, pointstovolume, volumecombine, volumedeform, cameraview, studiolook
 - "Coral: it grows out of a letter": text, extrude, volumegrow, cameraview, studiolook
 - "Reaction: two substances that grow shells inside shells": shape3d, text, extrude, blockbegin, volumeblur, math, remap, blockend, volumedistance
 - "Meltdown: a word runs out into a puddle": text, extrude, shape3d, volumegrow, volumecombine, cameraview, studiolook
 - "Splats: a capture that becomes a word": splatin, stagger, pointblend, cameraview, renderpoints
+- "Squeeze: balloon letters that swell and press each other out of shape": text, lfo, balloon
+- "Heap: balloon letters that fall and lie on each other": text, balloon

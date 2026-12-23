@@ -24,6 +24,8 @@ export const FRONTS = {
   // A block that keeps a volume (volumeblock.js): its End says so, and its Begin goes along.
   blockend: (n, lib) => (word(n, 'type', lib) === 'volume' ? { type: 'volblockend' } : null),
   blockbegin: (n, lib, ask) => { const e = ask?.node(n.block); return (e?.type === 'blockend' && word(e, 'type', lib) === 'volume') || (!e && ask?.into('init') === 'volume') ? { type: 'volblockbegin' } : null; },
+  // A Transform with Points in it moves every point (pointtransform.js); with a volume it is the engine of onVolume.
+  transform: (n, lib, ask) => (ask?.into('source') === 'points' ? { type: 'pointtransform' } : null),
   pointer: (n, lib, ask) => (ask && ['glow', 'motion'].some(ask.reads) && !['pos', 'x', 'y', 'down', 'click', 'release', 'speed', 'inside'].some(ask.reads) ? { type: 'cursor' } : null),
 };
 

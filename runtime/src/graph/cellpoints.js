@@ -12,6 +12,7 @@
 // still while the pieces fly.
 
 import { CELLS, TURN, halfOf, middle, outside, part, slab } from './cells.js';
+import { sized, unitPct } from './box.js';
 
 // In how many places a row looks for its cell.
 const SPOTS = 9; // three by three
@@ -52,13 +53,14 @@ export const cellsToPoints = {
   uses: ['a floor of tiles that falls down where you click', 'a dot, a letter or an arrow in the middle of every tile'],
   in: [CELLS,
     { name: 'colour', type: 'color', help: 'a picture that gives every point the colour it has in the middle of the cell' },
-    { name: 'mask', type: 'mono', label: 'mask', help: 'which cells get a point: those where it is above 0.5 in the middle' }],
+    { name: 'mask', type: 'mono', label: 'mask', help: 'which cells get a point: those where it is above 0.5 in the middle, or anywhere in the cell (see "keep")' }],
   types: { out: 'points' },
   names: () => [{ name: 'id', slot: 'c' }, { name: 'reach', slot: 'd' }],
   params: {
     look: { v: 8192, min: 16, max: 65536, soft: [256, 16384], step: 1, port: false, help: 'in how many squares of the canvas it looks for a cell. More finds smaller cells: raise it when cells are left out' },
     margin: { v: 300, min: 0, max: 4000, soft: [0, 1000], px: true, help: 'how far outside the canvas it looks as well, in pixels: a cell that is only partly in sight can have its middle out there' },
     size: { v: 1, min: 0, max: 10, soft: [0, 2], help: 'how large the points are: 1 is as large as the cell' },
+    keep: { needs: 'mask', v: 'middle', choice: ['middle', 'any part'], help: 'which cells the mask keeps: those whose middle is in it, or every cell that has any part in it. "any part" with the letters of a Text as the mask and a Render Cells with those letters as its "source" cuts the letters themselves into pieces: the outer edge of every piece is the edge of the letter, as sharp as the letter' },
   },
   count: (get) => Math.max(1, Math.round(get('look'))),
   out: { out: (c) => {
@@ -80,7 +82,18 @@ export const cellsToPoints = {
     let m: vec3f = ${find}(lo + sq * (vec2f(f32(j % 3), f32(j / 3)) * 2.0 + vec2f(1.0)) / 6.0);
     if (m.x >= lo.x && m.y >= lo.y && m.x < lo.x + sq.x && m.y < lo.y + sq.y) { at = m; ok = 1.0; break; }
   }
-${c.wired('mask') ? `  if (${c.in('mask', 'at.xy')}.x <= 0.5) { ok = 0.0; }\n` : ''}  // (no cell here: the age says how long a Points Begin waits before it asks again. Most rows have none, and looking costs
+${!c.wired('mask') ? '' : c.choice('keep') === 'any part' ? `  // any part of the cell in the mask: the middle, and two rings of places that belong to this same cell
+  var touched: bool = ${c.in('mask', 'at.xy')}.x > 0.5;
+  let reach: vec4f = select(vec4f(0.0), ${roundOf(c)}(at.xy), ok > 0.5);
+  for (var k: i32 = 0; k < 24; k++) {
+    if (touched || ok < 0.5) { break; }
+    let r: f32 = reach.z * select(0.45, 0.9, k >= 8);
+    let w: f32 = select(f32(k) * 0.7853982, f32(k - 8) * 0.3926991, k >= 8); // eight places half way out, sixteen near the edge
+    let s: vec2f = at.xy + vec2f(cos(w), sin(w)) * r;
+    if (${c.in('mask', 's')}.x > 0.5 && abs(${find}(s).z - at.z) < 0.00001) { touched = true; }
+  }
+  if (!touched) { ok = 0.0; }
+` : `  if (${c.in('mask', 'at.xy')}.x <= 0.5) { ok = 0.0; }\n`}  // (no cell here: the age says how long a Points Begin waits before it asks again. Most rows have none, and looking costs
   // the most of all. Rows next to each other wait as long, so a video card can leave them out together)
   if (ok < 0.5) { return mkPoint(vec3f(0.0), -0.25 - 0.25 * rnd(i / 512u, 3u, 71u), vec3f(0.0), 0.0, vec4f(0.0), 0.0, 0.0, f32(i), 0.0); }
   let felt: vec4f = ${roundOf(c)}(at.xy);
@@ -111,6 +124,7 @@ export const renderCells = {
     tumble: { v: 120, min: -3600, max: 3600, soft: [-720, 720], help: 'how far a piece has tipped over once it is its own size away from home, in degrees. 0 keeps it flat' },
     turn: { v: 40, min: -3600, max: 3600, soft: [-360, 360], help: 'the same in the plane of the canvas: how far it has turned, half of the pieces to the left and half to the right' },
     thickness: { v: 12, min: 0, max: 400, soft: [0, 100], px: true, help: 'how thick a piece is, in pixels' },
+    unit: unitPct('"gap" and "thickness"'),
     side: { v: [0.85, 0.84, 0.80], help: 'the colour of the edge of a piece' },
     perspective: { v: 0.4, min: 0, max: 1, help: 'how strongly the part of a piece that comes near looks larger' },
     shade: { v: 0.6, min: 0, max: 1, help: 'makes a piece darker as it turns away from you' },
@@ -136,7 +150,7 @@ export const renderCells = {
   let tilt: f32 = select(0.0001, 0.0, far == 0.0 && q.turn == 0.0) + far * ${c.u('tumble')} * 0.01745329 * (0.4 + 0.6 * rnd(i, 7u, 93u));
   // the circle around the card, as the eye sees it when an edge comes near
   let eye: f32 = ${EYE(c)};
-  let r: f32 = (cell.z + ${c.u('thickness')} * 0.5) * eye / (eye - 1.0);
+  let r: f32 = (cell.z + ${sized(c, 'thickness')} * 0.5) * eye / (eye - 1.0);
   let ca: f32 = cos(spin);
   let sa: f32 = sin(spin);
   let to: vec2f = vec2f(corner.x * ca - corner.y * sa, corner.x * sa + corner.y * ca) * r * grow;
@@ -152,8 +166,8 @@ export const renderCells = {
         const card = c.fn('card', 'vec4f', () => `  let m: vec2f = more.xy;
   let id: f32 = fract(more.w) / 0.999;
   let axis: f32 = id * 6.2831853;
-  let gap: f32 = max(${c.u('gap')}, 0.0) * 0.5;
-  let h: f32 = max(${c.u('thickness')}, 0.0) * 0.5;
+  let gap: f32 = max(${sized(c, 'gap')}, 0.0) * 0.5;
+  let h: f32 = max(${sized(c, 'thickness')}, 0.0) * 0.5;
   let ct: f32 = cos(more.z);
   let st: f32 = sin(more.z);
   let far1: f32 = ${EYE(c)};
@@ -165,7 +179,7 @@ ${slab(c, out, 'reach')}`, ', fw: f32, more: vec4f');
         const src = c.wired('source') ? c.in('source', 'at') : 'vec4f(1.0)';
         return `  var hit: vec4f = vec4f(0.0);
   // At home every pixel belongs to one piece, wholly (one that lies right on the edge to both): two soft edges next to each other would show as a line.
-  if (more.z == 0.0 && ${c.u('gap')} <= 0.0) {
+  if (more.z == 0.0 && ${sized(c, 'gap')} <= 0.0) {
     let d: f32 = ${out}(more.xy + uv * fw, fract(more.w) / 0.999, 0.0); // (from 1 on it is in another cell)
     hit = vec4f(uv * fw, 1.0, select(0.0, 1.0, d < 0.02 || (d >= 1.0 && d < 1.02)));
   } else { hit = ${card}(uv * fw, fw, more); }

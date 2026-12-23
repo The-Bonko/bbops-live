@@ -136,11 +136,19 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   function dress(t, layout, n) {
     const { css, list, own } = layout, tops = new Map();
     Object.assign(t.el.style, css);
-    t.spans = Array.from({ length: n }, (_, i) => { const e = document.createElement('span'); e.textContent = list[i % own].text; Object.assign(e.style, { position: 'absolute', left: '0', top: '0', whiteSpace: 'pre' }); return e; });
+    t.spans = Array.from({ length: n }, (_, i) => {
+      // a card of a Text (design.js) comes as a copy of itself, with its picture and its link
+      const c = list[i % own].card, e = c ? c.cloneNode(true) : document.createElement('span');
+      if (c) e.querySelectorAll('a').forEach((a) => { a.tabIndex = -1; }); // (the cards of the Text itself are the ones to reach with Tab)
+      if (!c) e.textContent = list[i % own].text;
+      Object.assign(e.style, { position: 'absolute', left: '0', top: '0', margin: '0', transform: '' }, c ? { display: '' } : { whiteSpace: 'pre' });
+      return e;
+    });
     t.el.replaceChildren(...t.spans);
     t.el.style.display = '';
     const middle = (e, k) => {
-      const { text, base, half } = list[k];
+      const { text, base, half, card, high } = list[k];
+      if (card) return [half, high / 2, 0];
       if (!tops.has(text)) { range.selectNodeContents(e); const r = pane.rect(range.getBoundingClientRect()); tops.set(text, [r.left, (r.top + r.bottom) / 2]); }
       const [left, mid] = tops.get(text);
       return [left + half, mid, t.pivot === 'baseline' ? base : 0];
@@ -175,7 +183,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       }
       if (!same) {
         const a = Math.min(1, Math.max(0, data[p + 3] - which * 2)), c = [0, 1, 2].map((k) => Math.round(Math.min(1, Math.max(0, a > 0 ? data[p + k] / a : 0)) * 255));
-        e.style.color = `rgb(${c})`; e.style.opacity = a < 1 ? a.toFixed(4) : '';
+        if (!layout.list[show].card) e.style.color = `rgb(${c})`; e.style.opacity = a < 1 ? a.toFixed(4) : ''; // (a card keeps the colours of its Text)
       }
     }
     // A layer of its own for every letter while they move keeps it fast; at rest the browser sets them as plain text.
@@ -211,7 +219,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       backend.writeRows('glyphs_' + item.id, s.rows, s.data);
       const cs = getComputedStyle(item.el), css = {};
       for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'letterSpacing', 'fontVariantLigatures']) css[k] = cs[k];
-      layouts.set(item.id, { list: list.map((q) => ({ text: q.text, base: q.top + s.asc - q.y, half: q.x - q.left })), own, css });
+      layouts.set(item.id, { list: list.map((q) => ({ text: q.text, base: q.card ? 0 : q.top + s.asc - q.y, half: q.x - q.left, card: q.card || null, high: q.high || 0 })), own, css });
     },
     // Changes when the letters have to be drawn in other weights.
     ends: () => axed.map((t) => weights(t).join()).join(' '),

@@ -1,7 +1,19 @@
 // bbops live studio — Direction C, Fotostudio, glass, water and cloth.
 // The list of all examples is made in ../examples.js.
 
-import { w } from './shared.js';
+import { w, LENS_CONTOURS, LENS_HEAT, GRAB } from './shared.js';
+// Grab the glass: while pressed it slides after the pointer and pushes the water, and glides back on release.
+const GLASS_GRAB = GRAB([40, 620], [{ to: ['cup', 'x'], from: 'x', rest: 50, lo: 45, hi: 55 }]);
+// Grab the lamp: while pressed it follows the pointer, and glides back on release.
+const CAUSTICS_GRAB = GRAB([300, 940], [{ to: ['l1', 'x'], from: 'x', rest: 78, lo: 0, hi: 100 }, { to: ['l1', 'y'], from: 'y', rest: 0, lo: -30, hi: 100 }]);
+
+// The flow of a Smoke as a picture: a is "flow", b the walls. Coloured by its way and as bright as it is fast (k1: how fast is bright); the walls in lime.
+const STREAM = `let v: vec2f = a.xy;
+let s: f32 = sqrt(clamp(length(v) * k1 * 0.02, 0.0, 1.0));
+let dir: vec2f = select(vec2f(1.0, 0.0), v / max(length(v), 0.000001), length(v) > 0.000001);
+let hue: vec3f = 0.5 + 0.5 * cos(atan2(dir.y, dir.x) + vec3f(0.0, 2.094, 4.189));
+let col: vec3f = mix(vec3f(0.07, 0.13, 0.11), hue, s);
+return vec4f(mix(col, vec3f(0.867, 1.0, 0.459), clamp(b.x, 0.0, 1.0)), 1.0);`;
 
 export const EXAMPLES = {
   smoke: {
@@ -23,13 +35,18 @@ export const EXAMPLES = {
         air: { type: 'mix', x: 820, y: 110 },
         ink: { type: 'colour', x: 820, y: 420, params: { colour: [0.867, 1, 0.459] } },
         both: { type: 'mix', x: 1080, y: 110 },
-        out: { type: 'output', x: 1340, y: 110 },
+        // under the lens: the flow of the smoke, in the colour of its way and as bright as it is fast, the walls in lime
+        stream: { type: 'kernel', x: 1080, y: 420, params: { code: STREAM, k1: 0.5 } },
+        lens: { type: 'lens', x: 1340, y: 110 },
+        out: { type: 'output', x: 1600, y: 110 },
       },
       wires: [
         w('disc', 'out', 'walls', 'a'), w('bar', 'out', 'walls', 'b'), w('floor', 'out', 'smoke', 'source'), w('walls', 'out', 'smoke', 'walls'),
         w('ground', 'out', 'air', 'a'), w('light', 'out', 'air', 'b'), w('smoke', 'smoke', 'air', 'by'),
-        w('air', 'out', 'both', 'a'), w('ink', 'out', 'both', 'b'), w('walls', 'out', 'both', 'by'), w('both', 'out', 'out', 'source'),
+        w('air', 'out', 'both', 'a'), w('ink', 'out', 'both', 'b'), w('walls', 'out', 'both', 'by'),
+        w('smoke', 'flow', 'stream', 'a'), w('walls', 'out', 'stream', 'b'), w('both', 'out', 'lens', 'picture'), w('stream', 'out', 'lens', 'under'), w('lens', 'out', 'out', 'source'),
       ],
+      style: { colours: { ground: '#1f3b33', text: '#ece2eb', accent: '#ddff75' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 800, stretch: 'expanded' } } },
     },
   },
   settle: {
@@ -84,12 +101,16 @@ export const EXAMPLES = {
         g1: { type: 'surface', x: 1080, y: 60, params: { clear: 0.95, rough: 0.12, fresnel: 0.8, refraction: 0, reach: 160 } },
         l1: { type: 'lightsrc', x: 1080, y: 680, params: { x: 78, y: 0, height: 60, radius: 210, colour: [1.0, 0.97, 0.92], intensity: 2.8, softness: 0.05 } },
         n5: { type: 'shade', x: 1340, y: 280, params: { edges: 'smooth', tone: 'film', glass: 'real', glassShadow: 'clear', glassCaustics: 1, index: 1.5, environment: [1, 0.85, 0.78], ambient: 0.28 } },
-        n6: { type: 'output', x: 1600, y: 280 },
+        deep: { type: 'kernel', x: 1340, y: 600, params: { code: LENS_CONTOURS([0.98, 0.86, 0.8], [0.03, 0.035, 0.045]), k1: 0.5 } },
+        lens: { type: 'lens', x: 1600, y: 280 },
+        ...CAUSTICS_GRAB.nodes,
+        n6: { type: 'output', x: 1860, y: 280 },
       },
       wires: [w('b2', 'out', 'v3', 'a'), w('f1', 'out', 'v3', 'b'),
         w('b2', 'out', 's1', 'volume'), w('c1', 'out', 's1', 'camera'), w('f1', 'out', 's2', 'volume'), w('c1', 'out', 's2', 'camera'),
         w('s1', 'surface', 'g1', 'surface'), w('g1', 'surface', 'n5', 'surface'), w('s2', 'surface', 'n5', 'surface2'),
-        w('v3', 'out', 'n5', 'world'), w('l1', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+        w('v3', 'out', 'n5', 'world'), w('l1', 'light', 'n5', 'light'), w('n5', 'out', 'lens', 'picture'), w('s1', 'depth', 'deep', 'a'), w('deep', 'out', 'lens', 'under'), w('lens', 'out', 'n6', 'source'), ...CAUSTICS_GRAB.wires],
+      style: { colours: { ground: '#ff5c33', text: '#08090b', accent: '#dce6ff' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 800, stretch: 'expanded' } } },
     },
   },
   waterfloor: {
@@ -132,7 +153,7 @@ export const EXAMPLES = {
     wall: { at: 0.25 },
     // Scatter fills the letters of a Text with points, and "depth" makes them solid letters. The Fluid 3D lets them fall
     // as water. "Glass" is a subnet: open it to see the cup the water runs into, and the look of the glass.
-    // Type another word in the Text, or move the camera.
+    // Type another word in the Text, or move the camera. Press and drag to slide the glass.
     graph: {
       format: 2, duration: 8, ground: '#ece2eb',
       nodes: {
@@ -145,19 +166,23 @@ export const EXAMPLES = {
             cupview: { type: 'volumesurface', x: 340, y: 80 },
             glass: { type: 'surface', x: 640, y: 80, params: { clear: 1, refraction: 6, fresnel: 0.5 } },
             out: { type: 'subout', x: 940, y: 360, ports: [{ name: 'world' }, { name: 'glass' }] },
+            ...GLASS_GRAB.nodes,
           },
           wires: [w('cup', 'out', 'cupview', 'volume'), w('in', 'camera', 'cupview', 'camera'),
-            w('cupview', 'surface', 'glass', 'surface'), w('cup', 'out', 'out', 'world'), w('glass', 'surface', 'out', 'glass')],
+            w('cupview', 'surface', 'glass', 'surface'), w('cup', 'out', 'out', 'world'), w('glass', 'surface', 'out', 'glass'), ...GLASS_GRAB.wires],
         } },
         n2: { type: 'fluid3d', x: 560, y: 80, params: { cohesion: 0.4, resolution: '64', width: 68, height: 120, depth: 68 } },
         c1: { type: 'cameraview', x: 40, y: 620, params: { turn: 15, tilt: -18, distance: 340, fog: 0 } },
         b1: { type: 'colour', x: 820, y: 460, params: { colour: [0.925, 0.886, 0.922] } },
         n3: { type: 'fluidsurface', x: 820, y: 80, params: { smooth: 26, reach: 200, clear: 0.2, join: 10 } },
         n4: { type: 'shade', x: 1080, y: 240, params: { environment: [0.95, 0.92, 0.97], ambient: 0.5 } },
-        n5: { type: 'output', x: 1340, y: 240 },
+        thick: { type: 'kernel', x: 1080, y: 520, params: { code: LENS_HEAT([0.8, 0.76, 0.8], [1, 0.36, 0.2], [0.03, 0.035, 0.045]), k1: 0.5 } },
+        lens: { type: 'lens', x: 1340, y: 240 },
+        n5: { type: 'output', x: 1600, y: 240 },
       },
       wires: [w('t1', 'out', 'n1', 'mask'), w('n1', 'out', 'n2', 'source'), w('g1', 'world', 'n2', 'world'), w('n2', 'out', 'n3', 'points'), w('c1', 'out', 'n3', 'camera'), w('c1', 'out', 'g1', 'camera'),
-        w('n3', 'surface', 'n4', 'surface'), w('g1', 'glass', 'n4', 'surface2'), w('b1', 'out', 'n4', 'behind'), w('n4', 'out', 'n5', 'source')],
+        w('n3', 'surface', 'n4', 'surface'), w('g1', 'glass', 'n4', 'surface2'), w('b1', 'out', 'n4', 'behind'), w('n4', 'out', 'lens', 'picture'), w('n3', 'thickness', 'thick', 'a'), w('thick', 'out', 'lens', 'under'), w('lens', 'out', 'n5', 'source')],
+      style: { colours: { ground: '#ece2eb', text: '#08090b', accent: '#ff5c33' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 600, stretch: 'normal' } } },
     },
   },
   unveil: {

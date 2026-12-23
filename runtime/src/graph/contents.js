@@ -1,7 +1,9 @@
 // bbops live — the table of contents: what there is, in three layers, so that nobody has to read all of it first.
 //
 //   startPage(library, entries)        how a graph works, the topics, and where to go on
-//   aboutPage(words, chains, types, library, entries)   for one thing to make: all three layers of what it needs, in one page
+//   aboutPage(words, chains, types, library, entries, full)   for one thing to make: the way of working, where to begin and a
+//                                      card for each node it needs (full: their whole pages, as before 23 Dec 2026)
+//   nodeCard(type, library)            one node in two lines: what goes in and out, and its sliders with where they start
 //   topicPage(topic, library, entries) one topic (or "everything"): a line for every node, recipe and example
 //   nodePage(type, library, entries)   one node in full: its sliders, what goes in and out, presets, where it is used
 //
@@ -42,14 +44,26 @@ const HOW = `A graph is plain JSON, and runs from left to right to an Output:
   The masks of a Layout push and flow by themselves (Motion), and its output "field" is that push as a picture.
 - A Text takes a font file in "file", an address beside the graph.
 - "detail": "fine" beside "format" draws the picture as sharp as the screen. Without it you get 75% of the pixels, so
-  letters are blurred. "finest" also works out simulations and noise finer, and costs more; "draft" is for a slow device.`;
+  letters are blurred. "finest" also works out simulations and noise finer, and costs more; "draft" is for a slow device.
+- Keep what is sharp sharp: what is drawn after a Trail, a Cache or a simulation is as sharp as the screen, what goes
+  through one is as soft as its grid. So put letters and shapes after them, or give them "between": "smooth" and a Sharp Edge
+  after them: a soft mask from a grid, cut at one pixel of the screen. check says it when something sharp went through a grid.`;
 const WAY = `The way to work:
 1. Begin with a recipe or an example that looks like it, not with an empty graph.
 2. Change the sliders, then add nodes. The look and the interaction should stay sliders that a person can move.
 3. Make a thing once and say a movement once. What comes back is a repeat (a comp in a Layout, a Curve Duplicate, points),
    not copies of its nodes. What goes on by itself is a speed or a Drive; keys are for a moment that you choose.
 4. Check it, look at it with the mouse playing, and read a wire when the picture is not what you meant.
-5. Code of your own (Kernel, Point Code) is the last thing to try. Say then which node you missed.
+5. The one thing a piece is about may be code of your own, when no node makes it as meant: a Kernel (a picture),
+   a Point Code (points) or a Volume Code (a shape). One thing per node; give the node a "title" that says what it makes, and
+   write every number to tune as {name 40}: it becomes a slider with that name. What is around it stays
+   nodes: text, light, the pointer, sound, time. Small things are a node already, so look first:
+   a colour per point from a list is a Ramp on the points ("on": a number, "interpolation": "constant"); every 2nd line or
+   word is a Point Attribute ("from": "every", "per": "line"); the colour of a photo at the home of a point is a Point
+   Effector ("readat": "home"); Math, Remap and Ramp work on one number of every point ("on", "to"); Transform moves, turns
+   and tilts points in % of the canvas, and a Math on points with "on": "y" moves them in pixels; the edges of the canvas
+   are walls with Point Collide "edges"; Point Release holds points until a time or a touch; Piece Points keeps one point
+   per piece or strand.
 6. Before you call it done: how does it come in, what does it do while nobody touches it, and does it fill the picture with
    large next to small? A piece that only answers the mouse looks dead until then.
 7. Fold the work in one node, with the 3 to 6 sliders that matter on the outside.`;
@@ -63,14 +77,28 @@ export function startPage(library, entries, commands = '') {
 
 // A graph in short: a line for the nodes and one for the wires.
 const brief = (chain) => Object.entries(chain.nodes).map(([id, n]) => `  ${id} = ${n.type} ${JSON.stringify(n.params || {})}`).join('\n') + `\n  wires: ${(chain.wires || []).map((w) => `${w.from.join('.')}>${w.to.join('.')}${w.range ? ` ${JSON.stringify(w.range)}` : ''}`).join('  ')}`;
-export function aboutPage(words, chains, types, library, entries) {
+// One node in short: what it is, what goes in and out, and every slider with where it starts. The whole page (what each
+// slider does, presets, where it is used) is one call away: an agent reads that for the two or three nodes it has to know well.
+const SLIDERS = 28, CHOICES = 8;
+const start = (p) => (p.choice ? `${JSON.stringify(p.v)} of ${p.choice.slice(0, CHOICES).join('|')}${p.choice.length > CHOICES ? '|…' : ''}` : typeof p.v === 'number' ? `${p.v} (${p.min ?? '?'}..${p.max ?? '?'})` : Array.isArray(p.v) ? JSON.stringify(p.v) : JSON.stringify(String(p.v).length > 24 ? String(p.v).slice(0, 23) + '…' : p.v));
+export function nodeCard(type, library) {
+  const d = library[type];
+  if (!d) return null;
+  const all = sliders(d), shown = all.slice(0, SLIDERS);
+  return `${type}: ${d.title}${d.version > 1 ? `, "version": ${d.version}` : ''} ${portsOf(d)}. ${short(d.help, 220)}` +
+    (shown.length ? `\n  ${shown.map(([k, p]) => `${k}=${start(p)}`).join(', ')}${all.length > shown.length ? `, and ${all.length - shown.length} more` : ''}` : '') +
+    (d.fresh ? `\n  in a new graph write ${JSON.stringify(d.fresh)}` : '') +
+    (d.begin ? `\n  a pair: "block": "<id of its ${library[d.pair]?.title}>" beside its "type"` : '');
+}
+export function aboutPage(words, chains, types, library, entries, full = false) {
   const first = chains[0], own = first ? [...new Set(Object.values(first.nodes).map((n) => n.type))].filter((t) => library[t] && !library[t].sink) : [];
-  const more = types.filter((t) => !own.includes(t)), full = own.length > 12 ? own.slice(0, 12) : [...own, ...more].slice(0, Math.max(own.length + 3, 9)), page = (t) => nodePage(t, library, entries).replace(/\n\n/g, '\n').replace(/\n## Used in[\s\S]*$/, '\n').replace(/^- every slider with a number.*\n/m, '');
+  const more = types.filter((t) => !own.includes(t)), near = own.length > 12 ? own.slice(0, 12) : [...own, ...more].slice(0, Math.max(own.length + 3, 9)), page = (t) => nodePage(t, library, entries).replace(/\n\n/g, '\n').replace(/\n## Used in[\s\S]*$/, '\n').replace(/^- every slider with a number.*\n/m, '');
   return `# To make: ${words}\n\n${HOW}\n\n${WAY}\n\n` +
     (first ? `## To begin from: "${first.title}"\n${first.why || ''}\n${brief(first)}\n\n` : '') +
     (chains.length > 1 ? `Others: ${chains.slice(1).map((c) => `"${c.title}"`).join(', ')}\n\n` : '') +
-    `## The nodes for it, in full\n\n${full.map(page).join('\n')}\n` +
-    `## Every other node there is (node <type> <type> … for more)\n${[...Map.groupBy(entries.filter((e) => e.kind === 'node' && !full.includes(e.type)), (e) => e.group)].map(([g, l]) => `- ${g}: ${l.map((e) => e.type).join(', ')}`).join('\n')}\n`;
+    (full ? `## The nodes for it, in full\n\n${near.map(page).join('\n')}\n`
+      : `## The nodes for it (name=start value; "node <type> <type>" for what every slider does, about --full for all of them at once)\n\n${near.map((t) => nodeCard(t, library)).join('\n')}\n\n`) +
+    `## Every other node there is (node <type> <type> … for more)\n${[...Map.groupBy(entries.filter((e) => e.kind === 'node' && !near.includes(e.type)), (e) => e.group)].map(([g, l]) => `- ${g}: ${l.map((e) => e.type).join(', ')}`).join('\n')}\n`;
 }
 
 export function topicPage(topic, library, entries) {

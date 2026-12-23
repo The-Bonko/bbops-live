@@ -11,6 +11,7 @@
 //   n0 … n7  the neighbour grid: eight points a cell
 
 import { nearGrid, sideFor } from './near.js';
+import { sized, unitPct } from './box.js';
 
 const ACROSS = 1024;
 const sizeOf = (c) => [ACROSS, Math.max(1, Math.ceil(c.room('points') / ACROSS))];
@@ -26,7 +27,7 @@ const pieceRows = (c) => `  let i: i32 = c.y * ${ACROSS} + c.x;
   return vec4f(${pieces(c) ? `floor(${c.pts('points')}(u32(i)).${pieces(c)} + 0.5)` : '-1.0'});`;
 const roundsOf = (c) => +c.choice('rounds');
 const first = (c) => (roundsOf(c) % 2 ? '_b' : ''), other = (c) => (roundsOf(c) % 2 ? '' : '_b'); // the grid a pair of rounds starts in, and the one in between
-const reach = (c) => `max(${c.u('distance')}, 0.01)`;
+const reach = (c) => `max(${sized(c, 'distance')}, 0.01)`;
 // Where points may lie closer together than "distance" (pieces that overlap themselves, small balls among large ones) a
 // cell as wide as the distance is soon full: it keeps 8 points and leaves out the rest. The cells are half as wide
 // then, so the same ground keeps four times as many, and a point reads two cells further. More layers would cost a
@@ -48,6 +49,7 @@ export const pointRelaxNode = {
   params: {
     apart: { v: 'distance', choice: ['distance', 'size'], help: '"distance": every two points stay "distance" apart. "size": every point keeps its own size free, as a ball of that radius; "distance" is then the largest ball it counts' },
     distance: { v: 24, min: 1, max: 400, soft: [2, 120], px: true, help: 'how far apart two points stay, in pixels. With "apart" on "size": the width of the largest ball' },
+    unit: unitPct('"distance" and "margin"'),
     strength: { v: 1, min: 0, max: 1, help: 'how much of an overlap is undone in a round: 1 is hard balls, less is soft' },
     bounce: { v: 0.3, min: 0, max: 1, help: 'between Points Begin and Points End: how much of the speed away from each other they keep: 0 is balls of clay, 1 is rubber, and makes a heap restless' },
     keep: { needs: 'distance', v: 'outside', choice: ['outside', 'inside'], help: 'for "distance": "outside" makes the shape something they lie on or around, "inside" makes it a box or a letter they fill' },
@@ -146,12 +148,12 @@ ${pc(c) ? `  let mine: f32 = ${at(pc(c), 'i')}.x;
 `)}  // (All of them added up: a ball under a heap is pushed up by the two below it as hard as it is pushed down. No further than its own radius in a round.)
   let far: f32 = length(away);
   var to: vec3f = me + away * (min(far, here.w) / max(far, 0.0000001) * clamp(${c.u('strength')}, 0.0, 1.0));
-${c.wired('distance') ? `  { let gap: f32 = ${field(c, 'to.xy')} - here.w - ${c.u('margin')};
+${c.wired('distance') ? `  { let gap: f32 = ${field(c, 'to.xy')} - here.w - ${sized(c, 'margin')};
     if (gap < 0.0) {
       let n: vec2f = vec2f(${field(c, 'to.xy + vec2f(1.0, 0.0)')} - ${field(c, 'to.xy - vec2f(1.0, 0.0)')}, ${field(c, 'to.xy + vec2f(0.0, 1.0)')} - ${field(c, 'to.xy - vec2f(0.0, 1.0)')});
       to = vec3f(to.xy - n / max(length(n), 0.0001) * gap, to.z);
     } }
-` : ''}${sdf ? `  { let gap: f32 = ${sdf}(to).x - here.w - ${c.u('margin')};
+` : ''}${sdf ? `  { let gap: f32 = ${sdf}(to).x - here.w - ${sized(c, 'margin')};
     if (gap < 0.0) {
       let e: vec2f = vec2f(0.5, -0.5);
       ${flat(c) ? 'var' : 'let'} n: vec3f = vec3f(e.x, e.y, e.y) * ${sdf}(to + vec3f(e.x, e.y, e.y)).x + vec3f(e.y, e.y, e.x) * ${sdf}(to + vec3f(e.y, e.y, e.x)).x

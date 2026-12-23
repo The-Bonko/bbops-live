@@ -46,6 +46,7 @@
 - timefilter: Time Filter (source, hold, mask -> out as its input). Smooths a picture or a number over time: every place follows what comes in with a delay.
 - follow: Follow (source -> out as its input). A number that follows the number coming in, with a delay.
 - accumulate: Accumulate (source, reset -> out value). Adds up the number at "source" over time: 90 at the source is 90 more after every second.
+- drag: Drag (area -> x value, y value, held value, tap value, speed value). A number you move by hand: dragging moves "x" and "y" as far as the pointer moves (times "gain"), letting go throws it on, and it slows down over …
 - scenes: Scenes (scene0, scene1, scene2, scene3, scene4, scene5, scene6, scene7, pattern -> out color, now value, age0 value, age1 value, age2 value, age3 value, age4 value, age5 value, age6 value, age7 value). Shows one scene out of up to 8 and goes to another with a cut, a fade or a wipe: "pick" is the number of the scene.
 - director: Director (a, b, c, d, e, f, g, h -> state value, age value, on0 value, on1 value, on2 value, on3 value, on4 value, on5 value, on6 value, on7 value). Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as "home > smoke …
 - blendspace: Blend Space (pos -> state value, w0 value, w1 value, w2 value, w3 value, w4 value, w5 value, w6 value, w7 value, n0 value, n1 value, n2 value, n3 value). States as points on a plane, and where "pos" is, a weight for each: together always 1.
@@ -62,9 +63,9 @@
 - "Feedback in a block: a square that repeats itself into a tunnel": time, math, shape, blockbegin, transform, mix, blockend, rampgen
 - "Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece": svgin, lfo, curvetransform, curvehit, rasterize
 - "Any screen: a title that fills every format": text, stagger, pointstyle, rendertype
-- "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches": time, math, text, switch, pattern, shape, pointcode, livingpaint
+- "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches": time, math, text, switch, pattern, shape, pointcode, rampgen, livingpaint
 - "Kinetic type: three arrangements of one word, without keys": text, stagger, pointarrange, rendertype, renderpoints, cursor, trail, key, kernel
-- "Stretch and squeeze: a width for every letter": text, pointcode, stagger, lfo, rendertype
+- "Stretch and squeeze: a width for every letter": text, pointattribute, rampgen, stagger, lfo, rendertype
 - "Depth of Field: a focus that travels down a row": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade, lfo, depthoffield
 - "Hand Tracker: a light that you hold between your fingers": camerain, handtracker, renderlines, follow, shape, glow, blend
 - "Blend Space: one word between five styles, with a block that is a joystick": pointer, layout, follow, blendspace, text, rendertype, shape, colour, mix
@@ -75,10 +76,11 @@
 - "Type your name: letters that fill the screen": text, stagger, rendertype
 - "Countdown: digits that stretch on every tick": time, math, text, stagger, rendertype
 - "Letters as foil balloons: pull at them": text, lfo, balloon
-- "Hair that swings, and the mouse combs it": lfo, pointer, pattern, shape3d, hair
+- "Hair that swings, and the mouse combs it": lfo, pointer, pattern, shape3d, hair, kernel, lens
 - "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
 - "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
 - "Word morph: one word becomes another": text, extrude, lfo, volumecombine, cameraview, studiolook
 - "Mushrooms: a shape written as code": volumecode, volumerepeat, lfo, cameraview, studiolook
 - "Trail: a ball that draws a knot in the air": lfo, shape3d, volumetrail, remap, rampgen, cameraview, studiolook
+- "Squeeze: balloon letters that swell and press each other out of shape": text, lfo, balloon

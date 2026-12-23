@@ -1,0 +1,1 @@
+{"title":"Sharp Edge","open":"sharpedge","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"sharpedge","params":{}},"out":{"type":"output"},"so":{"type":"shape","params":{"y":68,"width":36,"height":36}}},"wires":[{"from":["so","out"],"to":["n","source"]},{"from":["n","out"],"to":["out","source"]}]}}

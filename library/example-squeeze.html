@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squeeze: balloon letters that swell and press each other out of shape · bbops live library</title>
+<meta name="description" content="Squeeze: balloon letters that swell and press each other out of shape: an example made in bbops live, with Text, Oscillator, Balloon.">
+<link rel="canonical" href="https://bbops.live/library/example-squeeze.html">
+<link rel="alternate" type="text/markdown" href="example-squeeze.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Squeeze: balloon letters that swell and press each other out of shape">
+<meta property="og:description" content="Squeeze: balloon letters that swell and press each other out of shape: an example made in bbops live, with Text, Oscillator, Balloon.">
+<meta property="og:url" content="https://bbops.live/library/example-squeeze.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-squeeze.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-motion.html">Motion</a>, <a href="topic-text.html">Text</a></p>
+<h1>Squeeze: balloon letters that swell and press each other out of shape</h1>
+<p class="lead">Balloon letters that swell and press each other out of shape. A demo of 3 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-squeeze.json">
+  <img src="pics/example-squeeze.webp" alt="Squeeze: balloon letters that swell and press each other out of shape" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fsqueeze">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Text</b> Type your own word: every letter is a balloon, and they stand too close.</li><li><b>Balloon</b> Room is closed, so the edges of the canvas are walls. For letters that fall in a heap, see the example Heap.</li><li><b>Oscillator</b> The slow wave on pressure: the letters swell until they press on each other.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -38 826 498" style="width:max(100%, 512px)" role="img" aria-label="The graph: 4 nodes"><g class="wires"><path data-a="t" data-b="p" d="M212 100C276 100 276 100 340 100" stroke="#B8BEC9"/><path data-a="l" data-b="p" d="M212 420C276 420 276 100 340 100" stroke="#8FE08A"/><path data-a="p" data-b="o" d="M512 100C576 100 576 100 640 100" stroke="#F08AD2"/></g><a href="text.html"><g class="gn" data-id="t" transform="translate(40 80)"><title>Text: Real text on the canvas: drawn by the browser, so sharp at every size.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Text</text></g></a><a href="lfo.html"><g class="gn" data-id="l" transform="translate(40 400)"><title>Oscillator: A number that goes up and down between &quot;min&quot; and &quot;max&quot;, again and again.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Oscillator</text></g></a><a href="balloon.html"><g class="gn" data-id="p" transform="translate(340 80)"><title>Balloon: Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into &quot;shape&quot;.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Balloon</text></g></a><g class="gn" data-id="o" transform="translate(640 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 -1)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Type your own word: every</text><text x="10" y="39">letter is a balloon, and they</text><text x="10" y="56">stand too close.</text></g><g class="note" transform="translate(326 -18)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Room is closed, so the edges</text><text x="10" y="39">of the canvas are walls. For</text><text x="10" y="56">letters that fall in a heap,</text><text x="10" y="73">see the example Heap.</text></g><g class="note" transform="translate(26 319)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">The slow wave on pressure: the</text><text x="10" y="39">letters swell until they press</text><text x="10" y="56">on each other.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="text.html">Text</a><span>Real text on the canvas: drawn by the browser, so sharp at every size.</span></li><li><a href="lfo.html">Oscillator</a><span>A number that goes up and down between &quot;min&quot; and &quot;max&quot;, again and again.</span></li><li><a href="balloon.html">Balloon</a><span>Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into &quot;shape&quot;.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-squeeze.json">graphs/example-squeeze.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-squeeze.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

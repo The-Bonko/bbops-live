@@ -274,6 +274,8 @@ export const SMALL = {
     { name: 'Splash', help: 'thin water that breaks into drops', params: { viscosity: 0, cohesion: 0.05 } },
     { name: 'Thick syrup', help: 'slow, and it keeps its folds', params: { viscosity: 100 } },
     { name: 'Slow motion', help: 'the same water at a quarter of the speed', params: { speed: 0.25 } },
+    { name: 'Jelly', help: 'keeps the shape of its source, wobbles and springs back', params: { body: 'jelly', firm: 0.75, viscosity: 3, calm: 2 } },
+    { name: 'Pudding', help: 'soft, and it sticks to its plate: it sags and shakes for a long time', params: { body: 'jelly', firm: 0.3, grip: 1, viscosity: 2, calm: 0.5 } },
   ],
 };
 

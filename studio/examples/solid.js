@@ -5,6 +5,9 @@ import { w } from './shared.js';
 
 // The panes of "shatter", from the top one down: the stops of both of its Ramps.
 const PALETTE = { stops: '5', interpolation: 'constant', low: [0.74, 0.57, 0.82], at0: 0, colour1: [0.23, 0.36, 1.0], at1: 0.125, colour2: [0.867, 1, 0.459], at2: 0.375, colour3: [1.0, 0.36, 0.2], at3: 0.625, high: [0.925, 0.886, 0.922], atHigh: 0.875 };
+// The seconds from a click until the last piece of "shatter" has fallen out of the picture: only then the next pane is
+// on top, and only then a click counts again ("wait" of the Button), so a pane always falls to its end.
+const DOWN = 4.5;
 
 export const EXAMPLES = {
   lamp: {
@@ -286,11 +289,11 @@ export const EXAMPLES = {
         bb: { type: 'button', x: 300, y: 60, params: { mode: 'plain' } },
         tg: { type: 'toggle', x: 560, y: 60 },
         ga: { type: 'math', x: 300, y: 240, params: { op: 'expression', expr: '1.0 - a' } },
-        gb: { type: 'button', x: 560, y: 240, params: { mode: 'plain' } },
+        gb: { type: 'button', x: 560, y: 240, params: { mode: 'plain', wait: DOWN } },
         p: { type: 'pointer', x: 40, y: 420 },
         hx: { type: 'hold', x: 820, y: 300 },
         // between two cracks the pattern follows the pointer, so the pieces of the next pane already lie where it will break
-        sl: { type: 'math', x: 1080, y: 300, params: { op: 'expression', expr: 'c * mix(1.0 - step(2.6, a), 1.0, b)' } },
+        sl: { type: 'math', x: 1080, y: 300, params: { op: 'expression', expr: `c * mix(1.0 - step(${DOWN}, a), 1.0, b)` } },
         sx: { type: 'math', x: 1340, y: 300, params: { op: 'expression', expr: 'mix(a, b, c)' } },
         sy: { type: 'math', x: 1340, y: 440, params: { op: 'expression', expr: 'mix(a, b, c)' } },
         hy: { type: 'hold', x: 820, y: 440 },
@@ -306,18 +309,18 @@ export const EXAMPLES = {
         g2: { type: 'math', x: 1860, y: 200, params: { op: 'expression', expr: 'a * (0.84 + 0.3 * b)' } },
         go: { type: 'counter', x: 820, y: 580, params: { end: 'stop', min: 0, max: 1 } },
         // while the pieces of a new pane fly home nobody sees them: the pane under it has their colour
-        hd: { type: 'math', x: 3160, y: 200, params: { op: 'expression', expr: 'c * mix(step(0.2, a) * (1.0 - step(2.6, a)), 1.0, b)' } },
-        ev: { type: 'math', x: 820, y: 720, params: { op: 'expression', expr: 'step(2.6, a) * b' } },
+        hd: { type: 'math', x: 3160, y: 200, params: { op: 'expression', expr: `c * mix(step(0.2, a) * (1.0 - step(${DOWN}, a)), 1.0, b)` } },
+        ev: { type: 'math', x: 820, y: 720, params: { op: 'expression', expr: `step(${DOWN}, a) * b` } },
         // the cracks, and when the pieces fall
         u: { type: 'envelope', x: 1080, y: 580, params: { attack: 0.5, hold: 3.5, release: 2, curve: 'exp' } },
-        pr: { type: 'math', x: 1340, y: 580, params: { op: 'expression', expr: 'a * d * mix(1.0 - step(2.6, b), 1.0, c)' } },
+        pr: { type: 'math', x: 1340, y: 580, params: { op: 'expression', expr: `a * d * mix(1.0 - step(${DOWN}, b), 1.0, c)` } },
         k: { type: 'cracks', x: 1600, y: 580, params: { type: 'impact', scale: 300, width: 3, rays: 15, px: 62, py: 38 } },
         w1: { type: 'colour', x: 1860, y: 240, params: { colour: [1, 1, 1] } },
         m: { type: 'mix', x: 2120, y: 60 },
         c: { type: 'cellpoints', x: 1860, y: 580, params: { look: 20000 } },
         s1: { type: 'cellstagger', x: 1860, y: 800, params: { px: 62, py: 38, start: 0.5, length: 1.4, overlap: 0.1, then: 'stay', reach: 120, ease: 'linear' } },
         s2: { type: 'cellstagger', x: 1860, y: 1020, params: { px: 62, py: 38, start: 0.5, length: 1.4, overlap: 0.1, then: 'back', rest: 1.5, reach: 120, ease: 'linear' } },
-        fm: { type: 'math', x: 2120, y: 900, params: { op: 'expression', expr: 'mix(a * (1.0 - step(2.6, c)), b, d)' } },
+        fm: { type: 'math', x: 2120, y: 900, params: { op: 'expression', expr: `mix(a * (1.0 - step(${DOWN}, c)), b, d)` } },
         fg: { type: 'math', x: 2120, y: 1080, params: { op: 'multiply' } },
         v: { type: 'invert', x: 2380, y: 900 },
         b: { type: 'pointsbegin', block: 'e', x: 2120, y: 580, params: { number: 'as source', life: 0, stagger: 0 } },

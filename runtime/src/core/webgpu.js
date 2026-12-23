@@ -271,7 +271,8 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
         decl += `@group(0) @binding(${b}) var sumT: texture_2d<f32>;\n`;
         entries.push({ binding: b, visibility: FRAGMENT, texture: { sampleType: 'unfilterable-float' } });
       }
-      code = decl + body + FULL_VS + /* wgsl */ `
+      // An edge as wide as a pixel asks how d changes next door (pixelEdge in compile.js), also inside a branch: on one line, so the lines stay counted.
+      code = (body.includes('dpdx(') ? 'diagnostic(off, derivative_uniformity); ' : '') + decl + body + FULL_VS + /* wgsl */ `
 @fragment fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
   let sum = ${prog.hasSum ? 'textureLoad(sumT, vec2i(fc.xy), 0)' : 'vec4f(0.0)'};
   return ${p.fn}(fc.xy, sum);

@@ -11,7 +11,7 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 - out (volume)
 
 ## Sliders (name = start value, range)
-- shape = "sphere" (one of sphere | box | capsule | torus | cylinder | cup): which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus faces you, with "depth" as the thickness of its tube
+- shape = "sphere" (one of sphere | box | capsule | torus | cylinder | cup): which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth
 - x = 50 (-100 to 200): the middle, in % of the canvas width
 - y = 50 (-100 to 200): the middle, in % of the canvas height
 - z = 0 (-400 to 400): the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas

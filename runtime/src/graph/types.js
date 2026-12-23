@@ -116,6 +116,11 @@ function migrateMaps(g, refs = []) {
     if (!+p.x && !has('x') && !has('y')) { delete p.x; if (+p.y) p.y = +p.y + 50; else delete p.y; } else { p.x ??= 0; p.y ??= 0; p.counts = 'middle'; }
   }
 }
+// A Shape and a Box drew every edge 1 CSS pixel wide, 2 or 3 pixels of a sharp screen; now one pixel of the screen. One
+// made before keeps its edge ("edges: soft"), so its picture stays as it was.
+const oldEdges = (n) => (n?.type === 'shape' || n?.type === 'box' || n?.type === 'text') && (n.version || 1) < 2;
+// A Render Points and a Render Lines drew on "fine" unless told otherwise; now on "picture". One made before keeps "fine".
+const oldGrid = (n) => (n?.type === 'renderpoints' || n?.type === 'renderlines') && (n.version || 1) < 2;
 // The choice a subnet shows of a Noise inside it goes by its new name as well.
 function migrateNoises(g) {
   for (const [id, n] of Object.entries(g?.nodes || {})) {
@@ -147,7 +152,7 @@ const anyNode = (graph, test) => Object.values(graph?.nodes || {}).some((n) => t
 const everyNode = (graph, go) => { for (const n of Object.values(graph?.nodes || {})) { go(n); if (n?.graph) everyNode(n.graph, go); } };
 
 export function outdated(graph, library) {
-  return (graph?.format || 1) < FORMAT || anyNode(graph, oldDistance) || anyNode(graph, oldNoise) || anyNode(graph, oldMap) || (!!library.letterwalk && anyWalk(graph)) || anyMerged(graph, library) || Object.values(graph?.nodes || {}).some(oldRamp) ||
+  return (graph?.format || 1) < FORMAT || anyNode(graph, oldDistance) || anyNode(graph, oldNoise) || anyNode(graph, oldMap) || anyNode(graph, oldEdges) || anyNode(graph, oldGrid) || (!!library.letterwalk && anyWalk(graph)) || anyMerged(graph, library) || Object.values(graph?.nodes || {}).some(oldRamp) ||
     (graph?.wires || []).some((w) => { const n = graph.nodes?.[w.to[0]], d = library[n?.type]; return !d?.in.some((i) => i.name === w.to[1]) && !paramOf(d, w.to[1]) && !(n?.states && w.to[1] === PORT + 'state'); });
 }
 
@@ -161,6 +166,8 @@ export function migrate(graph, library) {
   everyNode(graph, (n) => { if (oldDistance(n)) { n.params.method ??= n.params.solver; delete n.params.solver; any = true; } });
   if (anyNode(graph, oldNoise)) { migrateNoises(graph); any = true; }
   if (anyNode(graph, oldMap)) { migrateMaps(graph); any = true; }
+  everyNode(graph, (n) => { if (oldEdges(n)) { n.version = 2; (n.params ||= {}).edges = 'soft'; any = true; } });
+  everyNode(graph, (n) => { if (oldGrid(n)) { n.version = 2; (n.params ||= {}).grid ??= 'fine'; any = true; } });
   if (library.letterwalk && anyWalk(graph)) { migrateWalks(graph); any = true; }
   if (anyMerged(graph, library)) { mergeFronts(graph, library); any = true; }
   for (const w of graph?.wires || []) {

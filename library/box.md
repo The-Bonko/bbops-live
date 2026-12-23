@@ -1,5 +1,6 @@
 # box: Box
 Shelf: Generate
+Write "version": 2 beside its "type"
 
 A filled rectangle with a line around it and round corners: a panel, a card or a button behind a text. In a block of a Layout it fills that block. It can follow a box of the style of the project, so all your panels change together. "out" is the picture (blend it over what lies behind), "mask" is 1 inside and "distance" is how far every place is from its edge, in pixels, negative inside.
 

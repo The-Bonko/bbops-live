@@ -7,11 +7,11 @@ const cv = BgKit.canvas('patterns'), K = BgKit.gl(cv);
 if (!K) { window.Patterns = null; cv.remove(); }
 else {
   const FIELD = 1 / 1.25;
-  // softening: a little blur and a slow drift along a field of noise, every frame
+  // softening: a little blur, read on whole pixels; no drift, since a shift of part of a pixel every frame makes fine
+  // stripes shimmer
   const SOFT = K.program(`uniform sampler2D F; uniform vec2 px; uniform float t, rate;
 void main() {
-  vec2 flow = vec2(vnoise(uv * 3.0 + t * 0.02) - 0.5, vnoise(uv * 3.0 + 9.0 - t * 0.017) - 0.5) * px * 0.35;
-  vec2 q = uv - flow; vec4 c = texture(F, q);
+  vec2 q = uv; vec4 c = texture(F, q);
   vec4 b = 0.25 * (texture(F, q + vec2(px.x, 0)) + texture(F, q - vec2(px.x, 0)) + texture(F, q + vec2(0, px.y)) + texture(F, q - vec2(0, px.y)));
   o = mix(c, b, rate); }`);
   // one piece of pattern along a stretch of the pointer's way
@@ -35,14 +35,18 @@ void main() {
   o = vec4(c, 1); }`);
   const SHOW = K.program(`uniform sampler2D F; void main() { o = vec4(texture(F, uv).rgb + (hash(gl_FragCoord.xy) - 0.5) / 160.0, 1); }`);
   const CLEAR = K.program(`uniform vec3 paper; void main() { o = vec4(paper, 1); }`);
-  const hex = BgKit.hex, INK = hex('#08090B'), GREY = hex('#B9B4BC'), LAV = hex('#ECE2EB');
-  const PAIRS = [[INK, GREY], [INK, GREY], [INK, LAV], [hex('#3B5BFF'), LAV], [INK, hex('#DDFF75')], [hex('#FF5C33'), hex('#3B5BFF')]];
+  // dark grey and light grey, not black and white: it darkens the ground slowly without shouting
+  const hex = BgKit.hex, INK = hex('#3B3A42'), GREY = hex('#C9C4CC'), LAV = hex('#ECE2EB');
+  // each pair close together, so a pattern reads as a texture and not a shout: a grey on a lighter grey, a soft blue, a
+  // lilac and a lime each on a pale of its own; the dark grey only now and then
+  const IND = hex('#2B3175'), BLUE = hex('#3B5BFF'), LIME = hex('#DDFF75'), WHITE = hex('#F4F0F2'), LIL = hex('#BD91D2');
+  const PAIRS = [[IND, WHITE], [BLUE, LIME], [LIL, WHITE], [BLUE, WHITE], [IND, LIME], [LIL, LIME]];
   let w = 0, h = 0, k = 1, F = null, t = 0, run = 0, motif = null, start = true, from = null;
   const strokes = [];
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   // a new motif every so often while drawing: ribbon, steps or dots
   const newMotif = () => { const r = Math.random(), m = r < 0.45 ? 0 : r < 0.75 ? 1 : 2, pair = pick(PAIRS);
-    return { mode: m, a: m === 2 ? hex('#FF5C33') : pair[0], b: m === 2 ? INK : pair[1], rad: 50 + Math.random() * 110, seed: Math.random() * 50, cell: 6 + Math.floor(Math.random() * 3) * 3, len: 300 + Math.random() * 600 }; };
+    return { mode: m, a: m === 2 ? LIME : pair[0], b: m === 2 ? IND : pair[1], rad: 50 + Math.random() * 110, seed: Math.random() * 50, cell: 6 + Math.floor(Math.random() * 3) * 3, len: 300 + Math.random() * 600 }; };
   function size() {
     const [W, H] = BgKit.sizeOf(cv), d = BgKit.detail; k = FIELD * d; const nw = Math.max(16, Math.round(W * k)), nh = Math.max(16, Math.round(H * k));
     if (nw === w && nh === h) return; w = cv.width = nw; h = cv.height = nh; if (F) K.free(F); F = K.pair(w, h); start = true;
@@ -56,7 +60,7 @@ void main() {
       size(); t += 1 / 60; const g = K.g, [, H] = BgKit.sizeOf(cv);
       if (start) { K.pass(CLEAR, F[0], {}, (u) => g.uniform3f(u.paper, ...LAV)); start = false; }
       if (from) { K.fill(F[0], from); from = null; }
-      K.pass(SOFT, F[1], { F: F[0] }, (u) => { g.uniform2f(u.px, 1 / w, 1 / h); g.uniform1f(u.t, t); g.uniform1f(u.rate, 0.045); }); F.swap();
+      K.pass(SOFT, F[1], { F: F[0] }, (u) => { g.uniform2f(u.px, 1 / w, 1 / h); g.uniform1f(u.t, t); g.uniform1f(u.rate, 0.2); }); F.swap();
       for (const s of strokes.splice(0, 8)) {
         const L = Math.hypot(s[2] - s[0], s[3] - s[1]);
         if (!motif || run > motif.len) { motif = newMotif(); run = 0; }

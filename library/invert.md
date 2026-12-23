@@ -23,6 +23,7 @@ One minus the input: what was 1 becomes 0. Of a picture it inverts the colour an
 
 ## Used in
 - recipe "A floor that falls where you click"
+- recipe "Letters that break where you click"
 - recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
 - example "Points with memory: a picture that lets go"

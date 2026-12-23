@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drag, a input node · bbops live library</title>
+<meta name="description" content="A number you move by hand: dragging moves &quot;x&quot; and &quot;y&quot; as far as the pointer moves (times &quot;gain&quot;), letting go throws it on, and it slows down over &quot;glide&quot;…">
+<link rel="canonical" href="https://bbops.live/library/drag.html">
+<link rel="alternate" type="text/markdown" href="drag.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Drag, a input node">
+<meta property="og:description" content="A number you move by hand: dragging moves &quot;x&quot; and &quot;y&quot; as far as the pointer moves (times &quot;gain&quot;), letting go throws it on, and it slows down over &quot;glide&quot;…">
+<meta property="og:url" content="https://bbops.live/library/drag.html">
+<meta property="og:image" content="https://bbops.live/library/pics/example-airmouse.webp">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="data:,">
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/home/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-motion.html">Motion</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Drag</h1>
+<p class="lead">A number you move by hand: dragging moves <code>x</code> and <code>y</code> as far as the pointer moves (times <code>gain</code>), letting go throws it on, and it slows down over <code>glide</code> seconds. <code>weight</code> makes it heavy: it comes after the hand and overshoots a little. <code>back</code> swings it home to <code>rest</code> once it is let go. Wire <code>x</code> into the <code>turn</code> of a shape to spin it by hand. <code>held</code> is 1 while it is held, <code>tap</code> the seconds since a click that did not drag (a drag is not a click), <code>speed</code> how fast it moves. With <code>area</code> wired only a press inside it takes hold.</p>
+<p><a class="button" href="/studio/?open=drag">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where a press takes hold (the <code>mask</code> of a Shape, the letters of a Text); everywhere when nothing is wired</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>x</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>y</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>held</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>tap</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>speed</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-gain"><td><code>gain</code></td><td>1</td><td>-10000 to 10000</td><td>how much a drag over the whole height of the canvas adds: 1 counts in canvas heights, 360 turns a shape once round</td></tr>
+<tr id="p-weight"><td><code>weight</code></td><td>0.2</td><td>0 to 1</td><td>0 sticks to the hand; more is heavier: it follows a moment later and overshoots a little</td></tr>
+<tr id="p-glide"><td><code>glide</code></td><td>0.8</td><td>0 to 10</td><td>after a throw: about how many seconds it keeps going. 0 stops at once</td></tr>
+<tr id="p-back"><td><code>back</code></td><td>0</td><td>0 to 10</td><td>after letting go: about how many seconds it takes to swing home to <code>rest</code>. 0 stays where it was left</td></tr>
+<tr id="p-rest"><td><code>rest</code></td><td>0</td><td>-10000 to 10000</td><td>where it starts, and where <code>back</code> brings it</td></tr>
+<tr id="p-axes"><td><code>axes</code></td><td><code>both</code></td><td><code>both</code> <code>x</code> <code>y</code></td><td>which way a drag counts: <code>x</code> leaves <code>y</code> at <code>rest</code></td></tr>
+</tbody></table>
+
+
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a></p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L4457">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="drag.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -35,7 +35,9 @@ const W = 1280, H = 720, PORT = +process.env.PORT || await freePort();
 
 const profile = mkdtempSync(join(tmpdir(), 'bbops-test-'));
 const freeGpu = await gpuSlot('test.mjs'); // one Chrome that draws at a time on this machine (gpulock.mjs)
-const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+// No shader cache on disk: the second load of a page took its kernels from it, and on an NVIDIA card a kernel from
+// that cache can round a few numbers otherwise than one compiled afresh (meltgrid, 22 Dec 2026). Each run compiles afresh.
+const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu-shader-disk-cache', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
   '--enable-unsafe-webgpu', '--enable-gpu', '--use-angle=d3d11', '--hide-scrollbars', '--no-first-run',
   `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' }); lowerChrome(chrome.pid);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

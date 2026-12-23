@@ -64,7 +64,7 @@
 - balloon: Balloon (shape, picture, gust, volume, camera, pos, press -> out color, points points, depth mono). Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into "shape".
 
 ## Examples (larger; the nodes in them)
-- "Rays: a gold ring in a photo studio": shape3d, volumecombine, volumesurface, cameraview, lightsrc, studiolight, shade
+- "Rays: a gold ring in a photo studio": shape3d, volumecombine, volumesurface, cameraview, lightsrc, studiolight, shade, lens, pointer
 - "Displace: a ball becomes a rock, in three steps": shape3d, volumedisplace, volumecombine, cameraview, volumesurface, noise, map, surface, lightsrc
 - "Mesh In: a model of your own in the light": meshin, shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade
 - "Weathering: iron letters that rust while you look": text, extrude, shape3d, cameraview, weathering
@@ -72,9 +72,9 @@
 - "Deform: a word that is wrung, slowly": text, extrude, volumedeform, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Masks: worn paint and dust on a gear": shape, extrude, cameraview, volumesurface, noise, surfacemasks, map, cache, math
 - "Glass: a glass b in front of an ink b, on lime": text, extrude, shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade
-- "Caustics: the light that one glass ring bends together, on orange": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade
+- "Caustics: the light that one glass ring bends together, on orange": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade, kernel, lens
 - "Water: clear water that splashes into a blue dish, with the light it bends": pattern3d, shape3d, fluid3d, cameraview, lightsrc, fluidsurface, volumesurface, volumecombine, pointstodensity
-- "Pop: orange letters of liquid that fall into a glass, on lavender": text, scatter, subnet, fluid3d, cameraview, colour, fluidsurface, shade
+- "Pop: orange letters of liquid that fall into a glass, on lavender": text, scatter, subnet, fluid3d, cameraview, colour, fluidsurface, shade, kernel
 - "Volumes: a glowing ball inside a dark cloud": shape3d, cloud, volumecombine, smoke3d, volumedetail, volumecache, volumerender, glow, tonemap
 - "Volumes: a fire, and the smoke it leaves": shape3d, smoke3d, volumedetail, volumecache, volumerender, glow, tonemap, lightsrc
 - "Volumes: the fire in house colours": shape3d, smoke3d, volumedetail, volumecache, volumerender, tonemap, convert, rampgen, glow
@@ -85,7 +85,7 @@
 - "Blend Space: one ring between five materials": pointer, blendspace, colour, shape3d, volumesurface, cameraview, lightsrc, shade, blend
 - "Sand, gold and glass on music": audioin, pointer, sandplate, studiolight, time, shape3d, volumesurface, surface, pattern3d
 - "Cloth: a striped cloth that falls over a ball, on lilac": shape3d, volumecombine, cameraview, colour, stripes, mix, cloth
-- "Hair that swings, and the mouse combs it": lfo, pointer, pattern, shape3d, hair
+- "Hair that swings, and the mouse combs it": lfo, pointer, pattern, shape3d, hair, kernel, lens
 - "Threads that flow through a noise": pattern, strands, cameraview, pointstyle, renderlines
 - "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
 - "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
@@ -93,7 +93,7 @@
 - "Motion blur: a camera that sweeps past": text, extrude, shape3d, volumecombine, cameraview, volumesurface, shade, cameramotion, vectorblur
 - "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Lava lamp: a word in goop": text, extrude, pattern, pointnoise, pointstovolume, volumecombine, volumedeform, cameraview, studiolook
-- "Melting grid: one ball, repeated": shape3d, noise, kernel, volumerepeat, cameraview, studiolook
+- "Melting grid: one ball, repeated": shape3d, noise, function, remap, volumerepeat, cameraview, studiolook
 - "Word morph: one word becomes another": text, extrude, lfo, volumecombine, cameraview, studiolook
 - "Chrome drops: liquid metal": pattern, pointstyle, pointnoise, cameraview, goop
 - "Mushrooms: a shape written as code": volumecode, volumerepeat, lfo, cameraview, studiolook
@@ -106,3 +106,5 @@
 - "Meltdown: a word runs out into a puddle": text, extrude, shape3d, volumegrow, volumecombine, cameraview, studiolook
 - "Slime: goop on the points of a fluid": pattern3d, fluid3d, cameraview, goop
 - "Splats: a capture that becomes a word": splatin, stagger, pointblend, cameraview, renderpoints
+- "Splats: a glazed ring blown to dust": splatin, pointsbegin, pointforce, pointtarget, pointsend, cameraview, renderpoints
+- "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer": text, scatter, pointer, screento3d, shape3d, volumecombine, fluid3d, cameraview, fluidsurface

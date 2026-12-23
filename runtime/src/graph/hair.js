@@ -111,14 +111,15 @@ export function hangingLetters() {
   return keep('hangingletters', [], () => {
     const g = sketch(), LONG = 16;
     g.put('in', 0, 1, 'subin', { ports: portsOf(HANGINGLETTERS), knobs: knobs(HANGINGLETTERS) });
-    g.put('up', 1, 0.6, 'pointcode', { params: { code: '// where the cord is tied: straight above the letter\nq.pos.y = q.pos.y - k1 * 1000.0 / U.cell;' } }); g.wire(['in', 'points'], 'up', 'points'); g.knob('length', 'up', 'k1', [0, 0.001]);
+    // Where the cord is tied: straight above the letter, "length" pixels higher (y in thousands of pixels, minus length / 1000).
+    g.put('up', 1, 0.6, 'math', { name: 'where the cord is tied', params: { op: 'subtract', on: 'y', unit: 1000, value: 0.3 } }); g.wire(['in', 'points'], 'up', 'a'); g.knob('length', 'up', 'value', [0, 0.001]);
     g.put('cords', 2, 0.6, 'strands', { params: { points: String(LONG), noise: 'off', droop: 1, stiff: 0, vary: 0, messy: 0 } }); g.wire('up', 'cords', 'points'); g.knob('length', 'cords');
     g.put('begin', 3, 0.6, 'pointsbegin', { block: 'end', params: { number: 'as source', points: '65536', life: 0, stagger: 0 } }); g.wire('cords', 'begin', 'source');
     g.put('blow', 4, 0.6, 'pointforce', { params: { noise: 'curl', nscale: 700, nspeed: 0.4 } }); g.wire('begin', 'blow', 'points'); g.wire(['in', 'push'], 'blow', 'force'); g.knob('comb', 'blow', 'strength', [0, 6]); g.knob('comb', 'blow', 'most', [0, 10000]); g.knob('gravity', 'blow', 'y', [0, 1500]); g.knob('wind', 'blow', 'push', [0, 400]);
     g.put('hold', 5, 0.6, 'holdtogether', { params: { stiff: 0, longest: String(LONG) } }); g.wire('blow', 'hold', 'points'); g.wire('cords', 'hold', 'shape');
     g.put('end', 6, 0.6, 'pointsend', { params: { fade: 0 } }); g.wire('hold', 'end', 'points'); g.knob('calm', 'end', 'drag');
     g.put('draw', 7, 0, 'renderlines'); g.wire('end', 'draw', 'points'); g.knob('thick', 'draw', 'width');
-    g.put('ends', 7, 1.6, 'pointcode', { params: { code: `// the last point of every cord, turned as the cord hangs there\nlet j: u32 = i * ${LONG}u + ${LONG - 1}u;\nif (f32(j) >= n) { q.size = 0.0; q.col = vec4f(0.0); } else {\n  q = P(j);\n  let way: vec2f = q.pos.xy - P(j - 2u).pos.xy;\n  q.turn = atan2(-way.x, way.y);\n}` } }); g.wire('end', 'ends', 'points');
+    g.put('ends', 7, 1.6, 'piecepoints', { name: 'the end of every cord', params: { by: 'path', keep: 'last', turn: 'along' } }); g.wire('end', 'ends', 'points');
     g.put('there', 8, 1.6, 'pointblend', { params: { amount: 1, mix: 'place and turn' } }); g.wire(['in', 'points'], 'there', 'points'); g.wire('ends', 'there', 'target');
     g.put('letters', 9, 1.6, 'rendertype'); g.wire('there', 'letters', 'points');
     g.put('both', 10, 0.6, 'blend'); g.wire('draw', 'both', 'a'); g.wire('letters', 'both', 'b');

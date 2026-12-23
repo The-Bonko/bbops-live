@@ -9,6 +9,29 @@
 //   follow.opened(file)   this is what was read from the disk or written to it (a File): from here on it counts
 //   take(preset, asked)   puts it in the studio
 
+// A file by its address on the server of the studio, for a studio that was not given a file by hand: an agent writes a
+// graph in a folder of this checkout, and the studio opened with ?follow=/out/piece/work.live.json shows it and keeps up.
+// It stands in for the handle a browser gives: getFile() asks the server for the file (its "lastModified" is worked out from
+// the text, so every change is seen), and Save sends the text back (serve.py /file: only from this computer, only over a
+// .json that is there already). Only an address on this same server.
+export function addressHandle(address) {
+  const url = new URL(address, location.href);
+  if (url.origin !== location.origin || !/\.json$/i.test(url.pathname)) throw new Error('?follow= takes the address of a .json file on this server, such as /out/piece/work.live.json');
+  const name = decodeURIComponent(url.pathname.split('/').pop());
+  const mark = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
+  return {
+    kind: 'file', name, address: url.pathname,
+    async getFile() { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(`${url.pathname} is not there (${r.status})`); const t = await r.text(); return new File([t], name, { lastModified: mark(t) }); },
+    async createWritable() {
+      let text = '';
+      return { write: async (t) => { text = String(t); }, close: async () => {
+        const r = await fetch('/file', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: decodeURIComponent(url.pathname), text }) });
+        if (!r.ok) throw new Error((await r.json().catch(() => null))?.error || `the server did not take it (${r.status}); it has to be serve.py of this checkout, on this computer`);
+      } };
+    },
+  };
+}
+
 const EVERY = 1000, LATE = 4; // LATE: so many looks in a row that it is no JSON, before that is said (a file can be half written)
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 

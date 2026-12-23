@@ -1,7 +1,7 @@
 # rendertype: Render Type
 Shelf: Points
 
-Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point. So whatever moves the points moves the letters. Wire "points" of a Text in, with any nodes for points in between. Other points (a Point Pattern, for example) can carry the letters of a Text too: wire those into "points" and the points of the Text into "type". The letters lie on top of the picture as real, sharp text as long as they reach it in place, and are left to the picture behind a node that moves or smears it, or when there are very many (more than 1000, or 300 on a phone). With "vary" every letter has a weight or a width of its own, from a number of its point, when the font has them (a variable font). A point with a number called "bend" bends its letter (Text on Curve writes it): 0 is straight, 0.5 is round a circle with a radius of one letter height, below 0 the other way.
+Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point. So whatever moves the points moves the letters. Wire "points" of a Text in, with any nodes for points in between. Other points (a Point Pattern, for example) can carry the letters of a Text too: wire those into "points" and the points of the Text into "type". The letters lie on top of the picture as real, sharp text as long as they reach it in place, and are left to the picture behind a node that moves or smears it, or when there are very many (more than 1000, or 300 on a phone). With "vary" every letter has a weight or a width of its own, from a number of its point, when the font has them (a variable font). A point with a number called "bend" bends its letter (Text on Curve writes it): 0 is straight, 0.5 is round a circle with a radius of one letter height, below 0 the other way. A point with a number called "fill" (a Point Style with "colourway: fill") fills its letter from below with its colour, as far as the number says (0 to 1), and the rest of the letter is "above".
 
 ## In
 - points (points): the points that carry the letters
@@ -17,6 +17,7 @@ Draws the letters of a Text on their points: every letter stands where its point
 - pivot = "centre" (one of centre | baseline): the place in a letter that it turns and grows around: its middle, or the middle of the line it stands on
 - scale = 1 (0 to 10): makes every letter larger or smaller
 - letters = "auto" (one of auto | always | never): the real letters on top: "auto" hides them when an effect changes their shape
+- above = [0.086,0.086,0.1] (a list of 3): for letters whose point has a number "fill": the colour of the part above the fill
 - grid = "picture" (one of picture | fine): how fine the letters are drawn: "picture" goes with the pixels you see, "fine" is twice as sharp (four times the memory), for a node behind it that makes them larger or pulls them out, such as an Elastic, a Warp or a Transform
 - pick = "" (text): the name of a number of the point that says which letter it shows, or which word or line (see "per" of the Text): 0 is the first, below 0 none. So a simulation can hand out texts. Empty: in their order
 - stand = "on it" (one of on it | right of it | left of it | above it | below it | on its corner | inside it): where the letters stand at their point: in the middle of it, or beside it. A point with a "width" and a "height" (a block of a Layout) counts as that box, another one as a dot of its size. "inside it" makes them as large as fits in the box
@@ -38,8 +39,8 @@ Draws the letters of a Text on their points: every letter stands where its point
 - recipe "Ripple from the click"
 - recipe "Every third line the other way"
 - recipe "Words along a shape that you pull"
+- recipe "Letters that break where you click"
 - recipe "Letters pushed by the mouse"
 - recipe "A wall of words"
 - recipe "A wall of words that sways"
 - example "Rubber: rings of words that you pull open"
-- example "Kinetic type: letters that let go and come back"

@@ -56,6 +56,8 @@ function build([d, pics]) {
   hide(reserve);
   colourCard();
   fit(); setLens('swarm', true); requestAnimationFrame(loop);
+  // you arrive in the swarm, and a moment later it orders itself into the register, so the dots are seen to be nodes
+  setTimeout(() => { if (lens === 'swarm' && !open) setLens('free'); }, 1100);
 }
 
 // ---- hierarchy: what comes forward, what goes back ----
@@ -67,7 +69,8 @@ function zs() {
     else if (searchSet) { if (searchSet.has(i)) { z = 1.45; on = true; } else { z = .6; dim = true; } }
     else if (fam) { if (i.fam === fam) { z = 1.45; on = true; } else { z = .5; dim = true; } }
     else if (hier) { if (hier.has(i)) { z = i === hier.root ? (view.s > .8 ? 1.3 : 1.9) : 1.35; on = true; } else z = .65; }
-    i.zt = z; i.el.classList.toggle('dim', dim); anyDim ||= dim; i.el.classList.toggle('on', on); i.el.classList.toggle('open', i === open);
+    if (i.lifted) { if (dim) { i.zLow = z; z = 1.45; } else { i.lifted = false; i.el.classList.remove('lift'); } }
+    i.zt = z; i.dimmed = dim; i.el.classList.toggle('dim', dim); anyDim ||= dim; i.el.classList.toggle('on', on); i.el.classList.toggle('open', i === open);
   });
 }
 // when something is in front, what stays behind goes under one frosted layer (a blur and a light tint) instead of
@@ -75,8 +78,13 @@ function zs() {
 let anyDim = false;
 const frost = document.createElement('div'); frost.id = 'frost'; world.append(frost);
 function placeFrost() { frost.classList.toggle('on', anyDim); cv.style.zIndex = anyDim ? 5 : '';   // (the wires then lie over the frost)
-  if (!anyDim) return; const s = view.s; frost.style.transform = `translate(${(-view.x / s).toFixed(1)}px,${(-view.y / s).toFixed(1)}px)`; frost.style.width = (W / s).toFixed(0) + 'px'; frost.style.height = (H / s).toFixed(0) + 'px'; frost.style.setProperty('--b', (8 / s).toFixed(1) + 'px'); }
-function lit() { const s = hover && lens !== 'swarm' && !open && !searchSet ? hover.nb : null; items.forEach((i) => i.el.classList.toggle('dim2', !!s && !s.has(i))); }
+  // it keeps covering the screen while it fades out too, and reaches past the edges, so no edge of it is ever seen
+  if (!anyDim && !frost.fading) return; frost.fading = anyDim ? 1 : frost.fading > 0 ? frost.fading - .03 : 0; const s = view.s, m = 80 / s; frost.style.transform = `translate(${(-view.x / s - m).toFixed(1)}px,${(-view.y / s - m).toFixed(1)}px)`; frost.style.width = (W / s + 2 * m).toFixed(0) + 'px'; frost.style.height = (H / s + 2 * m).toFixed(0) + 'px'; frost.style.setProperty('--b', (8 / s).toFixed(1) + 'px'); }
+function lit() {
+  // a window under the frost that you point at comes up out of it, sharp, while its wires show; it sinks back when you leave
+  const was = items.find((i) => i.lifted), up = hover && hover.dimmed && !open ? hover : null;
+  if (was !== up) { if (was) { was.lifted = false; was.el.classList.remove('lift'); was.zt = was.zLow ?? was.zt; } if (up) { up.lifted = true; up.el.classList.add('lift'); up.zLow = up.zt; up.zt = 1.45; } }
+  const s = hover && lens !== 'swarm' && !open && !searchSet && !hover.dimmed ? hover.nb : null; items.forEach((i) => i.el.classList.toggle('dim2', !!s && !s.has(i))); }
 const ord = (i) => (i.demo ? 99 : FAM.indexOf(i.fam));
 
 // ---- where things want to be ----
@@ -137,6 +145,7 @@ function step(t) {
   items.forEach((it) => {
     if (it === drag || it === open || (hier && it === hier.root)) return;   // what you clicked stays where it is
     if (it.late > t) return;
+    if (it.dimmed && lens !== 'pattern') { it.vx = it.vy = 0; return; }   // under the frost: still
     if (fam && !open && it.fam === fam && it.tx != null) { it.x += (it.tx - it.x) * .12; it.y += (it.ty - it.y) * .12; it.vx = it.vy = 0; return; }   // a picked family: straight into its grid
     if (it.tx != null) { it.vx += (it.tx - it.x) * .035 * heat; it.vy += (it.ty - it.y) * .035 * heat; } else { it.vx -= it.x * .0005 * heat; it.vy -= it.y * .0007 * heat; }
     // a window that was thrown flies on for a while, and pushes the others out of its way
@@ -201,7 +210,7 @@ function rain() {
   const s = view.s, rects = items.filter((i) => !i.el.classList.contains('dim') && (i.tier !== 'c' || i.el.classList.contains('on'))).map((i) => { const w = i.bw * i.z * s, h = i.el.offsetHeight * i.z * s, cx = i.X * s + view.x, cy = i.Y * s + view.y; return { i, l: cx - w / 2, r: cx + w / 2, t: cy - h / 2 }; });
   for (const b of balls) {
     b.vy += .32; b.vx *= .995; const py = b.y; b.x += b.vx; b.y += b.vy;
-    for (const q of rects) if (b.x > q.l && b.x < q.r && b.y + b.r > q.t && py + b.r <= q.t + 1) { b.y = q.t - b.r; b.vy *= -.38; b.vx = b.vx * .82 + (b.x - (q.l + q.r) / 2) / (q.r - q.l) * .25; if (Math.abs(b.vy) > 1) { q.i.vy += .25; ping(q.i); reheat(.05); } break; }
+    for (const q of rects) if (b.x > q.l && b.x < q.r && b.y + b.r > q.t && py + b.r <= q.t + 1) { b.y = q.t - b.r; b.vy *= -.38; b.vx = b.vx * .82 + (b.x - (q.l + q.r) / 2) / (q.r - q.l) * .25; if (Math.abs(b.vy) > 1) { if (!(fam && q.i.fam === fam) && lens !== 'pattern') { q.i.vy += .25; reheat(.05); } ping(q.i); } break; }
     if (b.y + b.r > H) { b.y = H - b.r; b.vy *= -.3; b.vx *= .8; }
     if (b.x < b.r || b.x > W - b.r) { b.vx *= -1; b.x = clamp(b.x, b.r, W - b.r); }
     // at rest for a moment: it shrinks, and comes back as rain
@@ -232,16 +241,23 @@ function draw(t) {
   const tt = t * .00035;
   // the ground: the colour, then a raster of fine points
   b2.setTransform(dp, 0, 0, dp, 0, 0); b2.clearRect(0, 0, W, H); if (!window.Backdrop?.showing) { b2.fillStyle = LAV; b2.fillRect(0, 0, W, H); }
-  if (s > .18) { const st = 100, x0 = Math.floor((-view.x / s) / st) * st, y0 = Math.floor((-view.y / s) / st) * st; b2.fillStyle = '#08090B26'; for (let x = x0; x < (W - view.x) / s; x += st) for (let y = y0; y < (H - view.y) / s; y += st) b2.fillRect(x * s + view.x - .75, y * s + view.y - .75, 1.5, 1.5); }
+  // the raster of points at every zoom, as in Figma or Blender: two levels at once, the points of the finer one fading
+  // out as they come closer than ~60 px and gone at ~30 px, so no step of the wheel ever makes them jump
+  { const lv = Math.log2(60 / (100 * s)), k = Math.max(0, Math.ceil(lv)), st = 100 * 2 ** k, fine = st / 2, fa = k === 0 ? 0 : clamp(1 - (lv - (k - 1)), 0, 1);
+    const x0 = Math.floor((-view.x / s) / st) * st, y0 = Math.floor((-view.y / s) / st) * st, X1 = (W - view.x) / s, Y1 = (H - view.y) / s, dot = (x, y) => b2.fillRect(x * s + view.x - 1, y * s + view.y - 1, 2, 2);
+    b2.fillStyle = '#08090B4a'; for (let x = x0; x < X1; x += st) for (let y = y0; y < Y1; y += st) dot(x, y);
+    if (fa > .01) { b2.globalAlpha = fa; for (let x = x0; x < X1; x += fine) for (let y = y0; y < Y1; y += fine) if ((x - x0) % st || (y - y0) % st) dot(x, y); b2.globalAlpha = 1; } }
   // the windows, which breathe a little once they are ordered
   items.forEach((it) => {
     it.z += (it.zt - it.z) * .12;
-    const lv = lens === 'swarm' || it === open ? 0 : 1; let X = it.x + Math.sin(tt + it.ph) * 6 * lv, Y = it.y + Math.cos(tt * .8 + it.ph) * 4 * lv;
+    const lv = lens === 'swarm' || it === open || it.dimmed ? 0 : open || fam ? .4 : 1;   // (what lies under the frost holds still, so the blur does not shimmer)
+    // the register keeps swarming a little: a slow current runs through it, and each window breathes on its own
+    let X = it.x + (Math.sin(tt + it.ph) * 6 + Math.sin(it.y * .0011 + tt * 1.7) * 16) * lv, Y = it.y + (Math.cos(tt * .8 + it.ph) * 4 + Math.cos(it.x * .0009 + tt * 1.3) * 12) * lv;
     // an open example makes room: the windows that are not part of it drift out of the way, more the nearer they were (desktop only)
     it.away = (it.away || 0) + ((open && W > 700 && it !== open && it.tx == null ? 1 : 0) - (it.away || 0)) * .06;
     if (it.away > .002) { const ox = (W / 2 - view.x) / s, oy = (H * .42 - view.y) / s, dx = X - ox, dy = (Y - oy) * 1.4, d = Math.hypot(dx, dy) || 1, R = W * .75 / s, p = it.away * R * Math.max(0, 1 - d / (R * 1.6)) ** 1.5; X += dx / d * p; Y += dy / d * p; }
     // attract: in the register a window leans a few pixels toward the pointer as it comes near
-    if (lens !== 'swarm' && !open && ptr.on && it.tier !== 'c') { const dx = ptr.x - (X * s + view.x), dy = ptr.y - (Y * s + view.y), d = Math.hypot(dx, dy); if (d < 220) { const k = (1 - d / 220) ** 2 * 7 / s / (d + 1); X += dx * k; Y += dy * k; } }
+    if (lens !== 'swarm' && !open && ptr.on && it.tier !== 'c' && !it.dimmed) { const dx = ptr.x - (X * s + view.x), dy = ptr.y - (Y * s + view.y), d = Math.hypot(dx, dy); if (d < 220) { const k = (1 - d / 220) ** 2 * 7 / s / (d + 1); X += dx * k; Y += dy * k; } }
     // stretch: what moves fast gives a little along its path, and gets its shape back as it slows
     const mx = (X - (it.X ?? X)) * s, my = (Y - (it.Y ?? Y)) * s, sp = Math.hypot(mx, my), st = (it.st || 0) + (Math.min(.08, sp * .0045) - (it.st || 0)) * .25; it.st = st;
     const ux = sp ? Math.abs(mx) / sp : 0, uy = sp ? Math.abs(my) / sp : 0, sx = 1 + st * (ux - uy * .5), sy = 1 + st * (uy - ux * .5);
@@ -356,8 +372,9 @@ function openDemo(it) {
     im?.complete ? go() : im?.addEventListener('load', go, { once: true }); }
   zs(); reheat(1); hover = null; lit();
   say(`${it.ex.t}: ${gn.length} nodes, ${it.ex.gw.length} wires`);
+  window.bbStepIn?.open(it.el.querySelector('.img'), it.ex.k); // rest on the picture: it runs live; click: step inside (stepin.js)
 }
-function closeDemo(quiet) { if (!open) return; tint.classList.remove('on'); ghosts.forEach((gh) => gh.el.remove()); ghosts = []; items.forEach((i) => { i.tx = null; }); open = null; ctrl.classList.remove('on'); zs(); targets(); reheat(1); if (!quiet) fitSoon(); }
+function closeDemo(quiet) { if (!open) return; window.bbStepIn?.close(); tint.classList.remove('on'); ghosts.forEach((gh) => gh.el.remove()); ghosts = []; items.forEach((i) => { i.tx = null; }); open = null; ctrl.classList.remove('on'); zs(); targets(); reheat(1); if (!quiet) fitSoon(); }
 const edgePh = new Map();
 function drawGraph(wire, pulse, t, grow) {
   const s = view.s, A = open, P = (m) => [(m.X ?? m.x) * s + view.x, (m.Y ?? m.y) * s + view.y];
@@ -428,7 +445,7 @@ function fitStep() {
   const xs = [], ys = [];
   for (const i of items) { if (i.zt < .9) continue; const x = i.tx ?? i.x, y = i.ty ?? i.y, w = i.bw * i.zt / 2, h = (i.el.offsetHeight || i.bw * .9) * i.zt / 2; xs.push(x - w, x + w); ys.push(y - h, y + h); }
   if (xs.length < 4) return; xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
-  const q = (a, f) => a[Math.floor(f * (a.length - 1))], x0 = q(xs, .03), x1 = q(xs, .97), y0 = q(ys, .03), y1 = q(ys, .97); const top = 60, bot = fam ? 130 : 76, side = W > 700 ? 150 : 40, s = clamp(Math.min((H - top - bot) / (y1 - y0), (W - side) / (x1 - x0)), .06, 1.4);
+  const q = (a, f) => a[Math.floor(f * (a.length - 1))], x0 = q(xs, .03), x1 = q(xs, .97), y0 = q(ys, .03), y1 = q(ys, .97); const top = 60, bot = fam ? 130 : 76, side = W > 700 ? 150 : 40, s = clamp(Math.min((H - top - bot) / (y1 - y0), (W - side) / (x1 - x0)), .06, 1.4); if (!fam && !searchSet && !open && !aboutOn) fitStep.s = s;
   view.s += (s - view.s) * .06; view.x += (W / 2 - (x0 + x1) / 2 * view.s - view.x) * .08; view.y += (top + (H - top - bot) / 2 - (y0 + y1) / 2 * view.s - view.y) * .08;
 }
 const fitSoon = (ms = 4000) => { cam = null; follow = performance.now() + ms; };
@@ -470,10 +487,16 @@ function setTool(k, v) {
 document.querySelectorAll('#bar [data-l]').forEach((b) => { b.onclick = () => setLens(b.dataset.l); });
 document.querySelectorAll('#bar [data-t]:not([data-t=search])').forEach((b) => { b.onclick = () => (b.dataset.t === 'paint' && window.Backdrop ? nextBackdrop() : setTool(b.dataset.t, !tools[b.dataset.t])); });
 // Colour steps through the backgrounds (backgrounds.js), and after the last one it is off
-function nextBackdrop() { const on = Backdrop.next(); setTool('paint', on); say(on ? Backdrop.label : 'Painting off', 1600); }
+function nextBackdrop() { const on = Backdrop.next(); setTool('paint', on); say(on ? Backdrop.label : 'Painting off', 1600); brushColour(); }
+// the brush takes a house colour per background, so it reads as a small menu you step through
+const BRUSH = ['#DDFF75', '#FF5C33', '#3B5BFF', '#08090B', '#B07ED6', '#4FB8F0'];
+function brushColour() { const b = document.querySelector('#bar [data-t=paint]'); if (!b || !window.Backdrop) return; const c = BRUSH[(Backdrop.now || 0) % BRUSH.length]; b.style.setProperty('--brush', c); b.classList.toggle('darkbrush', ['#3B5BFF', '#08090B'].includes(c)); }
+setTimeout(brushColour, 0);
 // families: a strip of swatches, and stepping from one to the next
+// out of a family (or a search, or a picked node) in place: the windows stay where they are and only grow back
+function leaveFam() { hier = null; searchSet = null; fam = null; syncFam(); zs(); lit(); items.forEach((i) => { if (lens !== 'pattern') i.tx = null; i.vx = i.vy = 0; }); heat = Math.min(heat, .05); }
 function setFam(k) {
-  if (open) closeDemo(true); if (lens === 'swarm') setLens('free', true); fam = k; searchSet = null; hier = null; syncFam(); zs(); targets(); reheat(.5);
+  if (open) closeDemo(true); if (lens === 'swarm') setLens('free', true); fam = k; searchSet = null; hier = null; syncFam(); zs(); if (lens !== 'pattern') targets(); reheat(.5);   // (a pattern keeps going; it does not start over)
   fitSoon();   // the family fills the screen (or, with none, everything)
 }
 // the families as a colour card: one gradient through their colours, and a knob that you slide along it; let go and it
@@ -487,7 +510,8 @@ function colourCard() {
   el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); knob.held = true; knob.on = true; el.classList.add('held'); knob.y = at(e.clientY); knob.v = 0; showKnob(which(knob.y)); });
   el.addEventListener('pointermove', (e) => { if (!knob.held) return; knob.y = at(e.clientY); showKnob(which(knob.y)); });
   const done = () => { if (!knob.held) return; knob.held = false; el.classList.remove('held'); const k = which(knob.y); setFam(k === fam && Math.abs(knob.y - famY(k)) < 4 ? null : k); };
-  el.addEventListener('pointerup', done); el.addEventListener('pointercancel', done);
+  // let go wherever the button comes up, also outside the card or the window, so the card never keeps the pointer
+  el.addEventListener('pointerup', done); el.addEventListener('pointercancel', done); el.addEventListener('lostpointercapture', done); addEventListener('pointerup', done); addEventListener('blur', done);
   el.addEventListener('keydown', (e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); e.stopPropagation(); setFam(FAM[((fam ? FAM.indexOf(fam) : -1) + d + n) % n]); });
 }
 const famY = (k) => (FAM.indexOf(k) + .5) / FAM.length * ($('fams').querySelector('.strip')?.clientHeight || 264);
@@ -499,7 +523,7 @@ function knobStep() {
 }
 function syncFam() {
   if (fam) { knob.on = true; knob.to = famY(fam); showKnob(fam); } else { knob.on = false; showKnob(null); }
-  if (fam) { const i = FAM.indexOf(fam); famlab.innerHTML = `<button data-d="-1" aria-label="Previous family">←</button><b style="--c:${SHELF[fam]}">${fam}</b><span>${items.filter((x) => x.fam === fam).length} nodes</span><button data-d="1" aria-label="Next family">→</button>`; famlab.classList.add('on'); famlab.querySelectorAll('button').forEach((b) => { b.onclick = () => setFam(FAM[(i + +b.dataset.d + FAM.length) % FAM.length]); }); }
+  if (fam) { const i = FAM.indexOf(fam); famlab.innerHTML = `<button data-d="-1" aria-label="Previous family">←</button><b style="--c:${SHELF[fam]}">${fam}</b><span>${items.filter((x) => x.fam === fam).length} nodes</span><button data-d="1" aria-label="Next family">→</button><button class="x" aria-label="Leave the family">×</button>`; famlab.classList.add('on'); famlab.querySelectorAll('button[data-d]').forEach((b) => { b.onclick = () => setFam(FAM[(i + +b.dataset.d + FAM.length) % FAM.length]); }); famlab.querySelector('.x').onclick = leaveFam; }
   else famlab.classList.remove('on');
 }
 // search: what matches comes forward
@@ -544,7 +568,8 @@ stage.addEventListener('pointermove', (e) => {
 stage.addEventListener('pointerleave', () => { ptr.on = false; });
 stage.addEventListener('pointerdown', (e) => {
   if (e.target.closest('.ui,a')) return; try { stage.setPointerCapture(e.pointerId); } catch {}
-  downs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0;
+  // with a background to paint, a drag on the ground paints and the tree stays; Shift, the right button or two fingers move it
+  downs.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: !(tools.paint && window.Backdrop) || e.shiftKey || e.button === 2 || e.pointerType === 'touch' }); moved = 0;
   const w = e.target.closest('.w'); drag = w ? items.find((i) => i.el === w) || null : null; stage.classList.add('drag');
 });
 stage.addEventListener('pointermove', (e) => {
@@ -552,22 +577,25 @@ stage.addEventListener('pointermove', (e) => {
   if (downs.size === 2) { const [a, b] = [...downs.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y); p.x = e.clientX; p.y = e.clientY; const [c, d] = [...downs.values()], d1 = Math.hypot(c.x - d.x, c.y - d.y), r = stage.getBoundingClientRect(); zoomAt(d1 / d0, (c.x + d.x) / 2 - r.left, (c.y + d.y) / 2 - r.top); if (lens === 'swarm') setLens('free'); return; }
   p.x = e.clientX; p.y = e.clientY;
   if (lens === 'swarm') return;   // in the swarm a finger stirs, it does not move the view
-  if (drag && moved > 6 && !open) { drag.x += dx / view.s; drag.y += dy / view.s; drag.fvx = (drag.fvx || 0) * .5 + dx / view.s * .5; drag.fvy = (drag.fvy || 0) * .5 + dy / view.s * .5; drag.ft = performance.now(); reheat(.3); } else if (!drag || open) { cam = null; follow = 0; view.x += dx; view.y += dy; }
+  if (drag && moved > 6 && !open) { drag.x += dx / view.s; drag.y += dy / view.s; drag.fvx = (drag.fvx || 0) * .5 + dx / view.s * .5; drag.fvy = (drag.fvy || 0) * .5 + dy / view.s * .5; drag.ft = performance.now(); reheat(.3); } else if ((!drag || open) && p.pan && moved > 10) { cam = null; follow = 0; view.x += dx; view.y += dy; }
 });
 const up = (e) => {
   if (!downs.has(e.pointerId)) return; downs.delete(e.pointerId); if (downs.size) return; stage.classList.remove('drag');
   if (moved <= 6 && aboutOn && !drag) about(false);
-  else if (moved <= 6) { if (drag) click(drag); else if (lens === 'swarm') setLens('free'); else if (open) closeDemo(); else if (hier || searchSet || fam) { hier = null; searchSet = null; setFam(null); } }
+  else if (moved <= 6) { if (drag) click(drag); else if (open) closeDemo(); else if (hier || searchSet || fam) leaveFam(); }   // (a click on the ground lets go of what was picked, and moves nothing else: you may be painting)
   if (drag && moved > 6 && !open && performance.now() - (drag.ft || 0) < 80) { const k = clamp(60 / (Math.hypot(drag.fvx, drag.fvy) + .01), 0, 1); drag.vx = drag.fvx * Math.min(1, k * 1.5); drag.vy = drag.fvy * Math.min(1, k * 1.5); drag.fling = 90; reheat(.8); }
   if (drag) drag.fvx = drag.fvy = 0;
   drag = null;
 };
+stage.addEventListener('contextmenu', (e) => { if (!e.target.closest('.ui,a')) e.preventDefault(); });
 stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
-stage.addEventListener('wheel', (e) => { e.preventDefault(); if (lens === 'swarm') { setLens('free'); return; } const r = stage.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+stage.addEventListener('wheel', (e) => { e.preventDefault(); if (lens === 'swarm') { if (e.deltaY < 0) setLens('free'); return; }
+  // far out of the register, it lets go and becomes the swarm again
+  if (e.deltaY > 0 && !open && !fam && !aboutOn && !searchSet && fitStep.s && view.s < fitStep.s * .45) { setLens('swarm'); return; } const r = stage.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === '?') about();
-  if (e.key === 'Escape') { if (!$('about').hidden) about(false); else if (open) closeDemo(); else if (fam) setFam(null); }
+  if (e.key === 'Escape') { if (!$('about').hidden) about(false); else if (open) closeDemo(); else if (fam) leaveFam(); }
   if (fam && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const i = FAM.indexOf(fam); setFam(FAM[(i + (e.key === 'ArrowRight' ? 1 : -1) + FAM.length) % FAM.length]); }
 });
 bg.after(tint);

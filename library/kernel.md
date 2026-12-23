@@ -1,7 +1,7 @@
 # kernel: Kernel
 Shelf: Utility
 
-Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, vec4f), p (the place in cells), px (the place in CSS pixels), t (seconds), k1 and k2 (the sliders), and A(q) … D(q) to ask an input at another place. End with return vec4f(…). Write every number with a point (2.0) and give every let and var a type: let x: f32 = …
+Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, vec4f), p (the place in cells), px (the place in CSS pixels), t (seconds), k1 and k2 (the sliders), and A(q) … D(q) to ask an input at another place. End with return vec4f(…). Write every number with a point (2.0) and give every let and var a type: let x: f32 = … Units: a place is in cells, and U.cell is the CSS pixels of a cell, so 10 pixels is 10.0 / U.cell. U.grid is the canvas in cells, so p / U.grid runs from 0 to 1 (the x, y and pos of a Pointer), and U.grid.x / U.grid.y is its shape. U.view is the canvas in CSS pixels, U.render in pixels of the picture. U.pointer is the mouse in cells, U.pointerDown 1 while it is pressed, U.dt the seconds of one step. A colour comes in with its coverage multiplied in (premultiplied). A number written as {name 40} becomes a slider with that name (eight at most); {name 40 0 200} gives it a range: every number somebody may want to move gets a name, and nobody has to read the code to tune it. As inputs for a wire they are "p:n1", "p:n2" ... in the order the code names them. Give the node a "title" that says what it makes.
 
 ## In
 - a (any): a in your code, and A(q) at another place
@@ -20,7 +20,12 @@ Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, ve
 - k2 = 0.5 (0 to 1): a second number
 
 ## Used in
+- example "Rubber: rings of words that you pull open"
+- example "Smoke: light smoke that rises around two lime shapes, on deep green"
+- example "Caustics: the light that one glass ring bends together, on orange"
+- example "Pop: orange letters of liquid that fall into a glass, on lavender"
+- example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
 - example "Kinetic type: three arrangements of one word, without keys"
+- example "Hair that swings, and the mouse combs it"
 - example "LOUDER: rows of type that swell with the music"
 - example "Goop: balls that melt into each other"
-- example "Melting grid: one ball, repeated"

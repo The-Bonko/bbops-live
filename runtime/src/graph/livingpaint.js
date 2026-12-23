@@ -3,7 +3,7 @@
 // A Brush for the swarm and one for the mouse, a Wet Paint that lets it flow and dry, a Growth out of a few drops of it,
 // and a Light Cast that makes what is wet shine.
 
-import { keep, knobs, sketch } from './made.js';
+import { keep, knobs, palette, sketch } from './made.js';
 
 const out = () => '  return vec4f(0.0);';
 const SWARM = ['a swarm and the mouse', 'a swarm, and the mouse drags', 'a swarm'], DRAGS = 'a swarm, and the mouse drags', MOUSE = ['a swarm and the mouse', DRAGS, 'the mouse'], KINDS = ['veins', 'moss', 'coral', 'frost'];
@@ -65,12 +65,8 @@ let place: vec2f = vec2f(0.1 + 0.8 * rnd(i, which, 4u), 0.12 + 0.76 * rnd(i, whi
 let way: vec2f = vec2f(cos(turn + bend * (far - 0.5)), sin(turn + bend * (far - 0.5)));
 q.pos = vec3f(place + way * (far - 0.5) * U.grid.y * (0.35 + 0.4 * rnd(i, which, 6u)), 0.0);
 q.size = q.size * (0.35 + 0.65 * rnd(i, which, 7u)) * ${on ? 'step(far, 1.0)' : '0.0'};
-let hue: u32 = (i + which) % 4u;
-var ink: vec3f = ${rgb(w(w('colours') === 'four' ? 'first' : 'fourth'))};
-${w('colours') === 'four' ? `if (hue == 1u) { ink = ${rgb(w('second'))}; }
-if (hue == 2u) { ink = ${rgb(w('third'))}; }
-if (hue == 3u) { ink = ${rgb(w('fourth'))}; }
-` : ''}q.col = vec4f(ink, 1.0);`;
+${w('colours') === 'four' ? `@ink = (f32((i + which) % 4u) + 0.5) / 4.0; // which of the four colours: the Ramp "colours" behind this node
+q.col = vec4f(1.0);` : `q.col = vec4f(${rgb(w('fourth'))}, 1.0);`}`;
 
 // Thick paint stands up, shines and shows its hairs.
 const BYTHICK = { relief: '0.25 + 0.9 * a', shine: '0.13 + 0.4 * a', hairs: 'min(0.585 + 0.28 * a, 1)' };
@@ -88,9 +84,11 @@ export function livingPaint(params) {
     // The swarm: a point per brush. It stays when only the mouse paints, for points that come in from outside.
     g.put('brushes', 1, 0, 'pattern', { params: { pattern: 'line', count: swarm ? Math.max(1, Math.round(w('count'))) : 1, size: 30 } });
     g.put('gestures', 2, 0, 'pointcode', { params: { code: gestures(w, swarm) } }); g.wire('brushes', 'gestures', 'points'); g.knob('pace', 'gestures', 'k1');
+    let brushes = 'gestures';
+    if (w('colours') === 'four') { g.put('colours', 2, 0.8, 'rampgen', { params: palette('ink', ['first', 'second', 'third', 'fourth'].map((k) => w(k).map(Number))) }); g.wire('gestures', 'colours', 'source'); brushes = 'colours'; }
     // sizes follow the height of the canvas: 60 on the knob is 60 pixels when it is 1080 high
     g.put('fit', 1, 1.2, 'math', { params: { op: 'expression', expr: 'a / 60' } }); g.wire(['in', 'size'], 'fit', 'a');
-    g.put('swarm', 3, 0, 'brush'); g.wire('gestures', 'swarm', 'points'); g.wire(['in', 'points'], 'swarm', 'points'); look('hairs', 'swarm'); g.wire('fit', 'swarm', 'p:scale');
+    g.put('swarm', 3, 0, 'brush'); g.wire(brushes, 'swarm', 'points'); g.wire(['in', 'points'], 'swarm', 'points'); look('hairs', 'swarm'); g.wire('fit', 'swarm', 'p:scale');
     g.put('stencil', 4, 0, 'math', { params: { op: 'multiply', value: 1 } }); g.wire(['swarm', 'fresh'], 'stencil', 'a'); g.wire(['in', 'stencil'], 'stencil', 'b');
     g.put('along', 4, 0.8, 'math', { params: { op: 'multiply', value: 1 } }); g.wire(['swarm', 'push'], 'along', 'a'); g.wire(['in', 'stencil'], 'along', 'b');
     let paint = 'stencil', push = 'along';

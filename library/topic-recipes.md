@@ -20,6 +20,8 @@
 - trackedlabels: Tracked Labels (points -> out color). Puts a box with words around everything a tracker found.
 - shapecloner: Shape Cloner (falloff, shape, time, camera -> out color, points points). Puts one shape on many points and lets a wave run through them: every copy opens, turns and takes a colour in its own time.
 - livingpaint: Living Paint (points, stencil, flow -> out color, height mono, wet mono). A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio).
+- lens: Lens (picture, under -> out color, lens mono). Shows what a picture is made of, in a round window under the mouse: the field that drives it, a mask, the flow of a smoke.
+- dropshadow: Drop Shadow (picture, height -> out color, shadow mono). A soft shadow under every thing in a picture, as the light throws it: letters, pieces, shapes.
 - swatchgraph: Swatch Graph (pos, press -> out color, points points). A graph that falls: every row of the table is a disc with its label, joined by a soft wire to the row that "to" names (counted from 1, 0 is none).
 - ballmaze: Ball Maze (pos, press -> out color, points points). Balls in a round maze that turns: they roll along its walls, fall through its gaps and hang on each other on thin wires.
 - fallingboxes: Falling Boxes (pos, press -> out color, points points). Boxes that fall, tumble and pile up, and in Play you can take one with the mouse and throw it.

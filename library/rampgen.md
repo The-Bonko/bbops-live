@@ -135,7 +135,7 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Recursive grid"
 - recipe "A mosaic"
 - recipe "A floor that falls where you click"
+- recipe "Letters that break where you click"
 - recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
 - recipe "A blind that turns to another picture"
-- recipe "A picture engraved in lines"

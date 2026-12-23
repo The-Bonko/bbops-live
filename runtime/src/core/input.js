@@ -23,13 +23,16 @@ export function createInput() {
   // pressure 0..1 (0.5 for a mouse and for anything that cannot tell: the neutral middle) and tiltX, tiltY in degrees, -90..90, of a pen.
   const pointer = { x: 0, y: 0, vx: 0, vy: 0, on: false, down: false, pressure: 0.5, tiltX: 0, tiltY: 0 };
   const pen = (e) => { pointer.pressure = e.pointerType !== 'mouse' && e.pressure > 0 ? e.pressure : 0.5; pointer.tiltX = e.tiltX || 0; pointer.tiltY = e.tiltY || 0; };
-  let px = 0, py = 0, seen = false;
-  on(window, 'pointermove', (e) => { px = e.clientX; py = e.clientY; pen(e); if (!seen) { [pointer.x, pointer.y] = pane.point(px, py); seen = true; } pointer.on = true; }, { passive: true });
-  on(window, 'pointerdown', (e) => { px = e.clientX; py = e.clientY; pen(e); pointer.on = true; pointer.down = true; [todo.x, todo.y] = pane.point(px, py); }, { passive: true });
-  const up = (e) => { pointer.down = false; pointer.pressure = 0.5; if (e.pointerType !== 'mouse') pointer.on = false; };
+  // page: over the page at all. In an element (mount({ into })) "on" is only while it is over that element, so a Pointer
+  // there says "inside" as it does over a canvas of the whole window.
+  let px = 0, py = 0, seen = false, page = false;
+  const over = () => { if (!pane.el) return page; const [x, y] = pane.point(px, py); return page && x >= 0 && y >= 0 && x <= pane.w && y <= pane.h; };
+  on(window, 'pointermove', (e) => { px = e.clientX; py = e.clientY; pen(e); if (!seen) { [pointer.x, pointer.y] = pane.point(px, py); seen = true; } page = true; pointer.on = over(); }, { passive: true });
+  on(window, 'pointerdown', (e) => { px = e.clientX; py = e.clientY; pen(e); page = true; pointer.on = over(); pointer.down = true; [todo.x, todo.y] = pane.point(px, py); }, { passive: true });
+  const up = (e) => { pointer.down = false; pointer.pressure = 0.5; if (e.pointerType !== 'mouse') page = pointer.on = false; };
   on(window, 'pointerup', up, { passive: true });
   on(window, 'pointercancel', up, { passive: true });
-  on(document.documentElement, 'pointerleave', () => { pointer.on = false; });
+  on(document.documentElement, 'pointerleave', () => { page = pointer.on = false; });
 
   // --------------------------------------------------------------- scroll
   let lastScrollY = scrollY, scrollVel = 0;
@@ -44,6 +47,7 @@ export function createInput() {
       pointer.vx += (clamp((x - pointer.x) / s) - pointer.vx) * 0.5;
       pointer.vy += (clamp((y - pointer.y) / s) - pointer.vy) * 0.5;
       pointer.x = x; pointer.y = y;
+      if (pane.el) pointer.on = over(); // (the element can move under a pointer that stands still)
     }
     const dy = (scrollY - lastScrollY) / pane.k;
     lastScrollY = scrollY;
@@ -136,15 +140,20 @@ export function createInput() {
   // Once per frame, with the sim time of the first step of it.
   // What was clicked and typed while nothing ran is not for now.
   const forget = () => { todo.press = todo.release = false; todo.keys.clear(); };
+  // A press that came before the first step (while the kernels were built) is stamped one step later, so that what
+  // counts events (a Toggle, a Counter) has seen the step before it and sees it happen (waitOne).
+  let early = false;
+  const waitOne = () => { early = todo.press || todo.release || todo.keys.size > 0; };
   function stamp(time) {
-    if (todo.press) { marks.press = time; marks.pressX = todo.x; marks.pressY = todo.y; }
-    if (todo.release) marks.release = time;
-    for (const k of todo.keys) marks.keys[k] = time;
+    const wait = early; early = false;
+    if (!wait && todo.press) { marks.press = time; marks.pressX = todo.x; marks.pressY = todo.y; }
+    if (!wait && todo.release) marks.release = time;
+    if (!wait) for (const k of todo.keys) marks.keys[k] = time;
     // (the number the page gave last still counts when time runs back, but then it was always there)
     for (const [name, list] of given) if (list[list.length - 1].at > time) given.set(name, [{ at: NEVER, v: list.findLast((q) => q.v !== null)?.v ?? null, s: list[list.length - 1].s }]);
     for (const [name, v, s] of giving) { if (!given.has(name)) given.set(name, []); const list = given.get(name); list.push({ at: time, v, s }); if (list.length > 1000) list.shift(); heard?.(name, v, s, time); }
     giving = [];
-    todo.press = todo.release = false; todo.keys.clear();
+    if (!wait) { todo.press = todo.release = false; todo.keys.clear(); }
     // Time ran backwards (restart, scrubbing): what lies ahead did not happen yet.
     if (marks.press > time) { marks.press = NEVER; marks.pressX = marks.pressY = NaN; }
     if (marks.release > time) marks.release = NEVER;
@@ -301,7 +310,7 @@ export function createInput() {
   });
 
   return {
-    pointer, pulses, audio, marks, midi, enableMidi, takeMidi, give, pageAt, wordAt, sample, stamp, forget, updatePulses, readAudio, fire, listen, lastGiven,
+    pointer, pulses, audio, marks, midi, enableMidi, takeMidi, give, pageAt, wordAt, sample, stamp, forget, waitOne, updatePulses, readAudio, fire, listen, lastGiven,
     get scrollVel() { return scrollVel; },
     api: { midi: { enable: enableMidi, send: takeMidi, get devices() { return midi.devices; }, get error() { return midi.error; } }, mic: useMic, element: useElement, stop: stopAudio, get active() { return audio.active; }, get levels() { return audio.level; }, get error() { return audio.error; },
       // The last samples of what it hears, into a Float32Array (2048 of them, or more for a Notes); false when it hears nothing.

@@ -352,7 +352,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
         const part = [Math.min(b.allocW, Math.max(gw + 2, was.w)), Math.min(b.allocH, Math.max(gh + 2, was.h))];
         i.wrote = { all, w: gw + 2, h: gh + 2 };
         d.mask.buildText(shaped, k, b.allocW, b.allocH, false, part); b.uploadMask(d.mask.textCanvas, gw, gh, 'text', part);
-        if (d.fine) { const sharp = part.map((v) => v * k); d.mask.buildText(shaped, 1, b.allocW * k, b.allocH * k, true, sharp); b.uploadMask(d.mask.fineCanvas, gw, gh, 'fine', sharp); }
+        if (d.fine) { const sharp = part.map((v) => v * k); d.mask.buildText(shaped, 1, b.allocW * k, b.allocH * k, true, sharp, d.feature?.textDistance || 0); b.uploadMask(d.mask.fineCanvas, gw, gh, 'fine', sharp); }
       }
       i.textFor = sig;
     };

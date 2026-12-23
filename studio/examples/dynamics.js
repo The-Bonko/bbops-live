@@ -58,7 +58,8 @@ export const EXAMPLES = {
     title: 'A photo that cracks and falls in a heap of shards',
     ledger: { technique: 'cells as bodies', ground: 'blue', composition: 'heap', motion: 'fall and roll', input: 'none' },
     // Cracks cut the picture in cells; Cells to Points gives every cell a point as large as it is. In the Points block those
-    // are balls that fall and roll over each other (Point Relax with "roll"), and Render Cells draws every piece on its point,
+    // are balls that fall and roll over each other (Point Relax with "roll"). A Point Release keeps the picture whole for a
+    // moment and lets it go from below; a Point Collide with "edges" makes the sides of the canvas walls. Render Cells draws every piece on its point,
     // turned as far as it rolled.
     graph: onGround(BLUE, {
       nodes: {
@@ -69,13 +70,14 @@ export const EXAMPLES = {
         f: { type: 'pointforce', x: 1080, y: 300, params: { x: 0, y: 700 } },
         fl: { type: 'shape', x: 1080, y: 520, params: { shape: 'box', x: 50, y: 50, width: 400, height: 96 } },
         x: { type: 'pointrelax', x: 1340, y: 300, params: { apart: 'size', distance: 260, rounds: '4', keep: 'inside', bounce: 0, roll: 'on', balance: 'on' } },
-        hold: { type: 'pointcode', x: 1470, y: 520, params: { code: '// the picture stays whole at first: every piece waits at its place, the lowest a little shorter, then the picture falls apart from below\nif (q.age < 1.2 + 0.8 * (1.0 - q.home.y / U.grid.y)) { q.pos = q.home; q.vel = vec3f(0.0); }\n// the sides of the canvas are walls, at any format\nlet r: f32 = min(q.size, U.grid.x * 0.25);\nif (q.pos.x < r) { q.pos.x = r; q.vel.x = max(q.vel.x, 0.0); }\nif (q.pos.x > U.grid.x - r) { q.pos.x = U.grid.x - r; q.vel.x = min(q.vel.x, 0.0); }' } },
-        e: { type: 'pointsend', x: 1600, y: 300, params: { drag: 0.6, fade: 0, substeps: 4 } },
-        d: { type: 'rendercells', x: 1860, y: 60, params: { thickness: 6, tumble: 0, turn: 0, shade: 0.2, gap: 1, scale: 2 } },
-        o: { type: 'output', x: 2120, y: 60 },
+        hold: { type: 'pointrelease', x: 1600, y: 300, name: 'whole at first', params: { until: 'time', after: 1.2, spread: 0.8, order: 'bottom first' } },
+        walls: { type: 'pointcollide', x: 1860, y: 300, name: 'the sides are walls', params: { edges: 'sides', bounce: 0, slide: 1 } },
+        e: { type: 'pointsend', x: 2120, y: 300, params: { drag: 0.6, fade: 0, substeps: 4 } },
+        d: { type: 'rendercells', x: 2380, y: 60, params: { thickness: 6, tumble: 0, turn: 0, shade: 0.2, gap: 1, scale: 2 } },
+        o: { type: 'output', x: 2640, y: 60 },
       },
       wires: [w('k', 'cells', 'c', 'cells'), w('k', 'cells', 'd', 'cells'), w('c', 'out', 'b', 'source'), w('b', 'out', 'f', 'points'),
-        w('f', 'out', 'x', 'points'), w('fl', 'distance', 'x', 'distance'), w('x', 'out', 'hold', 'points'), w('hold', 'out', 'e', 'points'), w('e', 'out', 'd', 'points'), w('ph', 'out', 'd', 'source'), w('d', 'out', 'o', 'source')],
+        w('f', 'out', 'x', 'points'), w('fl', 'distance', 'x', 'distance'), w('x', 'out', 'hold', 'points'), w('hold', 'out', 'walls', 'points'), w('walls', 'out', 'e', 'points'), w('e', 'out', 'd', 'points'), w('ph', 'out', 'd', 'source'), w('d', 'out', 'o', 'source')],
     }),
   },
   mobile: {
@@ -102,8 +104,9 @@ export const EXAMPLES = {
     title: 'A word that falls apart into letters',
     ledger: { technique: 'letters as rigid bodies', ground: 'lime', composition: 'word', motion: 'fall apart', input: 'grab' },
     // Letter Points fills every letter of the Text with points that carry its number; Hold Shape keeps each letter whole,
-    // Point Relax keeps the letters out of each other. Render Type draws the real letters on the middle point of each,
-    // turned as far as their letter turned. In Play take a letter and throw it.
+    // Point Relax keeps the letters out of each other. A Point Release lets a letter stand until it is touched, a Point
+    // Collide with "edges" keeps them on the canvas. Piece Points keeps one point per letter, its middle, and Render Type
+    // draws the real letter there, turned as far as its letter turned. In Play take a letter and throw it.
     graph: onGround(LIME, {
       nodes: {
         t: { type: 'text', x: 40, y: 60, params: { text: 'fall apart', size: 22, weight: 800, tracking: 0.12, colour: INK, font: 'Inter, system-ui, sans-serif', y: 30 } },
@@ -112,16 +115,17 @@ export const EXAMPLES = {
         f: { type: 'pointforce', x: 820, y: 60, params: { x: 0, y: 700 } },
         g: { type: 'pointgrab', x: 1080, y: 60, params: { radius: 30, lag: 0.04 } },
         fl: { type: 'shape', x: 1080, y: 300, params: { shape: 'box', x: 50, y: 50, width: 400, height: 96 } },
-        wait: { type: 'pointcode', x: 1210, y: 300, params: { code: '// a letter stands where the word put it until it is touched: held, or knocked further than a little from its place. 17 rows a letter (Letter Points with per 4), the first in its middle\nlet first: u32 = u32(floor(@piece + 0.5)) * 17u;\nvar woke: bool = distance(P(first).pos.xy, P(first).home.xy) > 3.0;\nfor (var k: u32 = 0u; k < 17u; k++) { if (P(first + k).@held > 0.5) { woke = true; } }\nif (!woke) { q.pos = q.home; q.vel = vec3f(0.0); }\n// the sides of the canvas are walls, at any format\nlet r: f32 = min(q.size, U.grid.x * 0.25);\nif (q.pos.x < r) { q.pos.x = r; q.vel.x = max(q.vel.x, 0.0); }\nif (q.pos.x > U.grid.x - r) { q.pos.x = U.grid.x - r; q.vel.x = min(q.vel.x, 0.0); }' } },
+        wait: { type: 'pointrelease', x: 1860, y: 60, name: 'stands until touched', params: { until: 'touch', nudge: 6 } },
+        walls: { type: 'pointcollide', x: 2120, y: 60, name: 'the sides are walls', params: { edges: 'sides', bounce: 0, slide: 1 } },
         x: { type: 'pointrelax', x: 1340, y: 60, params: { apart: 'size', distance: 100, rounds: '4', keep: 'inside', bounce: 0, pieces: 'apart' } },
         h: { type: 'holdshape', x: 1600, y: 60, params: { most: '64' } },
-        e: { type: 'pointsend', x: 1860, y: 60, params: { drag: 0.4, fade: 0, substeps: 8 } },
-        big: { type: 'pointcode', x: 2120, y: 60, params: { code: '// the middle of every letter carries it, at its own size again; the other points carry none\nif (fract(@piece) > 0.1) { q.size = q.size * 50.0; @piece = floor(@piece); } else { @piece = -1.0; }' } },
-        r: { type: 'rendertype', x: 2380, y: 60, params: { pick: 'piece' } },
-        o: { type: 'output', x: 2640, y: 60 },
+        e: { type: 'pointsend', x: 2380, y: 60, params: { drag: 0.4, fade: 0, substeps: 8 } },
+        big: { type: 'piecepoints', x: 2640, y: 60, name: 'one point per letter', params: { keep: 'first', size: 50 } },
+        r: { type: 'rendertype', x: 2900, y: 60, params: { pick: 'piece' } },
+        o: { type: 'output', x: 3160, y: 60 },
       },
       wires: [w('t', 'points', 'lp', 'letters'), w('t', 'out', 'lp', 'shape'), w('lp', 'out', 'b', 'source'), w('b', 'out', 'f', 'points'), w('f', 'out', 'g', 'points'),
-        w('g', 'out', 'x', 'points'), w('fl', 'distance', 'x', 'distance'), w('x', 'out', 'h', 'points'), w('h', 'out', 'wait', 'points'), w('wait', 'out', 'e', 'points'), w('e', 'out', 'big', 'points'),
+        w('g', 'out', 'x', 'points'), w('fl', 'distance', 'x', 'distance'), w('x', 'out', 'h', 'points'), w('h', 'out', 'wait', 'points'), w('wait', 'out', 'walls', 'points'), w('walls', 'out', 'e', 'points'), w('e', 'out', 'big', 'points'),
         w('big', 'out', 'r', 'points'), w('t', 'points', 'r', 'type'), w('r', 'out', 'o', 'source')],
     }),
   },

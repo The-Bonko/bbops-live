@@ -324,7 +324,7 @@ export const fluidSurface = {
   inside: {
     nodes: {
       in: { type: 'subin', x: 40, y: 80, ports: PORTS.map(({ name, help }) => ({ name, help })), knobs: Object.entries(FLUID).map(([name, p]) => ({ name, ...p })) },
-      balls: { type: 'renderpoints', x: 340, y: 80, params: { blend: 'depth', soft: 0 }, ports: ['scale'] },
+      balls: { type: 'renderpoints', x: 340, y: 80, params: { blend: 'depth', soft: 0, grid: 'fine' }, ports: ['scale'] },
       skin: { type: 'surfacesmooth', x: 640, y: 80, ports: ['radius', 'join', 'close'] },
       thick: { type: 'blur', x: 640, y: 360, params: { grid: 'half' }, ports: ['radius'] },
       // What is behind gets blurry with the thickness. Without a picture behind it there is nothing to blur.

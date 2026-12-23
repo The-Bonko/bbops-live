@@ -43,5 +43,5 @@ The mouse or a finger as numbers. "x" and "y" run from 0 to 1 over the canvas (y
 - recipe "Hair that swings"
 - recipe "Letters on cords"
 - recipe "Shapes that answer the mouse"
+- recipe "Letters that break where you click"
 - recipe "Glass that breaks and falls"
-- recipe "Letters pushed by the mouse"

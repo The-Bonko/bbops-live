@@ -18,5 +18,6 @@ Keeps a number until it is time for a new one. With mode "event" it takes the nu
 ## Used in
 - recipe "Cracks that grow where you click"
 - recipe "A floor that falls where you click"
+- recipe "Letters that break where you click"
 - example "Tiles: a wall that turns over into another picture"
 - example "Cracks: break through a palette of glass"

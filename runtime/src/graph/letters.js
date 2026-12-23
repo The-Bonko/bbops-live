@@ -42,6 +42,11 @@ export const countPieces = (text, per) => pieces(String(text ?? ''), per === 'li
 const range = typeof document === 'undefined' ? null : document.createRange();
 // A Text that writes one label for every point has an element for each: its letters then have that label as their line.
 export function measure(el, per, fontSize, tracking) {
+  // Cards (design.js): one piece for every card, the whole card. Its text is empty: the card itself is what a Render Type shows.
+  if (el.firstElementChild?.classList.contains('bbops-live-card')) return [...el.children].slice(0, POINTS_MAX).map((e, i) => {
+    const r = pane.rect(e.getBoundingClientRect());
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, word: i, line: i, place: 0, advance: r.width, left: r.left, top: r.top, text: '', gap: 0, card: e, high: r.height };
+  });
   if (!el.firstElementChild) return measureOne(el.firstChild, per, fontSize, tracking);
   let words = 0;
   return [...el.children].flatMap((e, line) => {

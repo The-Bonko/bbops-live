@@ -28,9 +28,10 @@
 - cloud: Cloud (volume -> out volume). Fills a volume with smoke that stands still: thick inside, with a soft edge that a noise in space makes billow.
 
 ## Examples (larger; the nodes in them)
+- "Marbling: drops of ink that push each other into rings, combed by hand": colour, blockbegin, noise, warp, inkcomb, inkdrop, colorregions, blockend
 - "Living space: planes that make room for each other and for the mouse": layout, pointer, comp, noise, rampgen, mix, stripes, colour, blend
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
-- "Melting grid: one ball, repeated": shape3d, noise, kernel, volumerepeat, cameraview, studiolook
+- "Melting grid: one ball, repeated": shape3d, noise, function, remap, volumerepeat, cameraview, studiolook
 - "Coral from blocks: the same growth, built open": text, extrude, remap, rampgen, blockbegin, noise, function, math, volumecombine
 - "Drift: a letter that is carried off on a flow": text, extrude, noise, cache, blockbegin, volumeadvect, math, volumecombine, blockend
 - "Sponge: the same reaction from many specks": shape3d, blockbegin, volumeblur, math, remap, blockend, volumedistance, volumecombine, volumemeasure

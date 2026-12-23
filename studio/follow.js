@@ -46,7 +46,7 @@ const AFTER = {
   effector: ['renderpoints', 'pointstyle'], pointstyle: ['renderpoints', 'rendertype'], stagger: ['pointarrange', 'pointstyle', 'pointblend', 'keys', 'lfo', 'envelope', 'effector'], rendertype: ['output', 'glow', 'blend', 'blur', 'trail'],
   pointnoise: ['renderpoints', 'pointstyle', 'effector'],
   pointsmooth: ['renderpoints', 'effector'], pointnormal: ['effector', 'pointnoise'], pointattribute: ['pointstyle', 'renderpoints'], pointvalue: ['shape', 'switch', 'keys', 'math'], brush: ['wetpaint', 'blend', 'output'], wetpaint: ['lightcast', 'output', 'transform'], growth: ['blend', 'lightcast', 'rampgen'], livingpaint: ['output', 'blend'], shapecloner: ['output', 'glow', 'blend', 'trail'],
-  pointsbegin: ['pointforce', 'pointtarget', 'pointflow', 'pointcollide'], pointforce: ['pointcollide', 'pointrelax', 'holdtogether', 'pointgrab', 'pointtarget', 'pointkill', 'pointflow', 'pointsend'], pointflow: ['pointforce', 'pointcollide', 'pointkill', 'pointsend'], pointcollide: ['pointkill', 'pointsend'],
+  pointsbegin: ['pointforce', 'pointtarget', 'pointflow', 'pointcollide'], pointforce: ['pointcollide', 'pointrelax', 'holdtogether', 'pointgrab', 'pointtarget', 'pointrelease', 'pointkill', 'pointflow', 'pointsend'], pointflow: ['pointforce', 'pointcollide', 'pointkill', 'pointsend'], pointcollide: ['pointkill', 'pointsend'],
   pointarrange: ['rendertype', 'renderpoints', 'pointstyle'],
   letterwalk: ['letterswap', 'rendertype', 'pointstyle'], letterswap: ['rendertype'],
   gridroute: ['followcurve', 'rasterize', 'curvetrim', 'curvestyle'],

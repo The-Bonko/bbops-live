@@ -9,15 +9,19 @@
 // part of each: a Point Blend between two of them goes to nearby places) and put in the grid "splat_<id>": four cells
 // per splat, SPLAT_ACROSS splats in a row. Until it is there the points have size 0.
 //
-// On Desktop and Render the colour also changes with the side it is seen from, as in the capture (the first band of
-// its spherical harmonics, three cells more per splat): the point carries it as shr, shg and shb, and the Camera adds
-// it. On Web the colour is the same from every side.
+// On Desktop and Render the colour also changes with the side it is seen from, as in the capture (its spherical
+// harmonics, all three bands, in a grid of its own, "splatsh_<id>": twelve cells per splat, in half precision). The
+// point says where that is (cap) and how
+// it has been turned since (frame); the Camera looks it up from the side it sees it from. On Web the colour is the same
+// from every side.
 
 import { UNIT } from './box.js';
 import { PLACE } from './volume.js';
 
 export const SPLAT_ACROSS = 512;
-export const splatGrid = (n, sh = false) => [SPLAT_ACROSS * (sh ? 7 : 4), Math.ceil(n / SPLAT_ACROSS)];
+export const SPLAT_CELLS = 12; // of the colour by the angle, per splat
+export const splatGrid = (n) => [SPLAT_ACROSS * 4, Math.ceil(n / SPLAT_ACROSS)];
+export const splatBandsGrid = (n) => [SPLAT_ACROSS * SPLAT_CELLS, Math.ceil(n / SPLAT_ACROSS)];
 export const splatAngles = (level) => level !== 'low'; // the colour by the angle: not on Web
 // How many splats at most, by the target of the project: Web, Desktop, Render.
 const BY_TARGET = { low: 65536, high: 262144, ultra: 1048576 };
@@ -45,7 +49,7 @@ export const splatIn = {
   out: { out: (c) => {
     c.lib('quat');
     const sh = splatAngles(c.level), g = c.splats(splatCount(c.choice('points'), c.level), sh);
-    return `  let at: vec2i = vec2i(i32(i % ${SPLAT_ACROSS}u) * ${sh ? 7 : 4}, i32(i / ${SPLAT_ACROSS}u));
+    return `  let at: vec2i = vec2i(i32(i % ${SPLAT_ACROSS}u) * 4, i32(i / ${SPLAT_ACROSS}u));
   let a: vec4f = ${g}Raw(at);
   let col: vec4f = ${g}Raw(at + vec2i(1, 0));
   let axes: vec4f = ${g}Raw(at + vec2i(2, 0));
@@ -60,9 +64,8 @@ export const splatIn = {
   var q: Point = mkPoint(mid + qRot(turned, a.xyz) * unit, 0.0, vec3f(0.0), 0.0, select(vec4f(0.0), col, there), select(0.0, a.w * unit, there), 0.0, f32(i), 0.0);
   q.spin = qMul(turned, spin);
   q.axes = axes.xyz;${sh ? `
-  q.shr = qRot(turned, ${g}Raw(at + vec2i(4, 0)).xyz);
-  q.shg = qRot(turned, ${g}Raw(at + vec2i(5, 0)).xyz);
-  q.shb = qRot(turned, ${g}Raw(at + vec2i(6, 0)).xyz);` : ''}
+  q.frame = turned;
+  q.cap = select(vec4f(0.0), vec4f(${c.splatSlot() + 1}.0, f32(i), 1.0, 0.0), there);` : ''}
   return q;`;
   } },
 };

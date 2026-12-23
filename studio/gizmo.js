@@ -478,11 +478,11 @@ export function createGizmos(host, api) {
           ],
         };
       },
-      start: (n) => ({ turn: val(n, 'turn'), tilt: val(n, 'tilt'), distance: val(n, 'distance'), right: val(n, 'right'), up: val(n, 'up'), back: val(n, 'back') }),
+      start: (n) => ({ turn: val(n, 'turn'), tilt: val(n, 'tilt'), distance: val(n, 'distance'), zoom: val(n, 'zoom'), right: val(n, 'right'), up: val(n, 'up'), back: val(n, 'back') }),
       move(n, f, name, p, s) {
         const dx = p[0] - s.p[0], dy = p[1] - s.p[1], free = val(n, 'mode') === 'free';
         if (name === 'move') return free ? { turn: wrap(s.turn + dx * 0.2), tilt: s.tilt - dy * 0.2 } : { turn: wrap(s.turn - dx * 0.4), tilt: s.tilt + dy * 0.4 };
-        if (!free) return { distance: s.distance * Math.exp(dy * 0.006) };
+        if (!free) return dolly(n, s, Math.exp(dy * 0.006));
         return fly({ ...s }, s.turn, s.tilt, (-dy / f.h) * 300, (dx / f.h) * 300, 0);
       },
     },
@@ -527,6 +527,14 @@ export function createGizmos(host, api) {
   const deep = (n) => !api.view(n.id).flat;
 
   // A step of a free Camera: forward along where it looks, sideways, and straight up.
+  // Nearer and further around the middle, as in Blender and Houdini: the camera itself goes nearer (distance) and keeps
+  // its lens (zoom times distance), so what is in front grows. Changing the distance alone keeps the middle as large and
+  // only bends the perspective. Flat has no nearer: there it is the zoom. Below the nearest distance the zoom goes on.
+  function dolly(n, s, k) {
+    if (val(n, 'projection') === 'flat') return { zoom: s.zoom / k };
+    const [lo, hi] = [n.def.params.distance?.min ?? 20, n.def.params.distance?.max ?? 2000];
+    return { distance: Math.min(hi, Math.max(lo, s.distance * k)), zoom: s.zoom / k };
+  }
   function fly(at, turn, tilt, forward, side, rise) {
     const y = rad(turn), t = rad(tilt);
     return {
@@ -690,12 +698,12 @@ export function createGizmos(host, api) {
     const { n, s } = nav, free = val(n, 'mode') === 'free', h = m.h || 600;
     let patch = {};
     if (wheel) {
-      const now = { turn: val(n, 'turn'), tilt: val(n, 'tilt'), distance: val(n, 'distance'), right: val(n, 'right'), up: val(n, 'up'), back: val(n, 'back') };
-      patch = free ? fly(now, now.turn, now.tilt, (-m.deltaY / h) * 60, 0, 0) : { distance: now.distance * Math.exp(m.deltaY * 0.0015) };
+      const now = KINDS.camera.start(n);
+      patch = free ? fly(now, now.turn, now.tilt, (-m.deltaY / h) * 60, 0, 0) : dolly(n, now, Math.exp(m.deltaY * 0.0015));
     } else if (m.phase !== 'end') {
       if (m.button === 0) patch = free ? { turn: wrap(s.turn + m.dx * 0.2), tilt: s.tilt - m.dy * 0.2 } : { turn: wrap(s.turn - m.dx * 0.4), tilt: s.tilt + m.dy * 0.4 };
       // nearer and further: to the right or up goes in, to the left or down goes out (as in Maya and Houdini)
-      else if (m.button === 2) { const d = m.dy - m.dx; patch = free ? fly({ ...s }, s.turn, s.tilt, (-d / h) * 300, 0, 0) : { distance: s.distance * Math.exp(d * 0.006) }; }
+      else if (m.button === 2) { const d = m.dy - m.dx; patch = free ? fly({ ...s }, s.turn, s.tilt, (-d / h) * 300, 0, 0) : dolly(n, s, Math.exp(d * 0.006)); }
       else if (m.button === 1 && free) patch = fly({ ...s }, s.turn, s.tilt, 0, (-m.dx / h) * 300, (m.dy / h) * 300);
     }
     if (!nav.moved && n.take && Object.keys(patch).length) { n.take(); n.take = null; } // seen through a Blend: look through this one from here on

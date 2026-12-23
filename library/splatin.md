@@ -25,3 +25,4 @@ A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, o
 ## Used in
 - recipe "A splat capture that turns into another"
 - example "Splats: a capture that becomes a word"
+- example "Splats: a glazed ring blown to dust"

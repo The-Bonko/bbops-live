@@ -8,6 +8,9 @@
 
 ## Nodes (inputs -> outputs)
 - surfacesmooth: Surface Smooth (depth, source -> depth mono, normal color, out color). Melts the balls of a Render Points into one skin: it smooths a depth, and only joins what lies close together in depth, so a drop in front of the …
+- inkdrop: Ink Drop (source, mask -> out color). A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin ring around the new one, as …
+- inkcomb: Ink Comb (source, mask -> out as its input). The pointer pulls colour along the way it moves, most on its own line and less further away, as a stylus pulled through ink on water.
+- colorregions: Color Regions (source, mask -> out color). Snaps every place to the nearest pair of colours of a palette, so a blur between two colours becomes the edge between them, and nothing in between …
 - pointflow: Point Flow (points, flow, mask -> out points). Lets points go along with a flow, between Points Begin and Points End: each point reads the direction at its own place and takes over that speed, …
 - fluidsurface: Fluid Surface (points, behind, camera, light, around -> out color, surface surface, depth mono, normal color, thickness mono, mask mono). Makes one liquid skin out of points: water, paint, goo.
 - fluid3d: Fluid 3D (source, world -> out points). Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.
@@ -24,9 +27,10 @@
 
 ## Examples (larger; the nodes in them)
 - "Water: waves that meet and run through each other": shape, pointer, math, distance, wave, contourlines, ramp
-- "Smoke: light smoke that rises around two lime shapes, on deep green": shape, math, smoke, colour, mix
+- "Smoke: light smoke that rises around two lime shapes, on deep green": shape, math, smoke, colour, mix, kernel, lens
 - "Water: clear water that splashes into a blue dish, with the light it bends": pattern3d, shape3d, fluid3d, cameraview, lightsrc, fluidsurface, volumesurface, volumecombine, pointstodensity
 - "Volumes: a glowing ball inside a dark cloud": shape3d, cloud, volumecombine, smoke3d, volumedetail, volumecache, volumerender, glow, tonemap
 - "Volumes: a fire, and the smoke it leaves": shape3d, smoke3d, volumedetail, volumecache, volumerender, glow, tonemap, lightsrc
 - "Volumes: the fire in house colours": shape3d, smoke3d, volumedetail, volumecache, volumerender, tonemap, convert, rampgen, glow
+- "Marbling: drops of ink that push each other into rings, combed by hand": colour, blockbegin, noise, warp, inkcomb, inkdrop, colorregions, blockend
 - "Slime: goop on the points of a fluid": pattern3d, fluid3d, cameraview, goop

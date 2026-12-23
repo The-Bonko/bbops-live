@@ -54,6 +54,20 @@ export const NOTES = {
     { at: 'f', text: 'Gravity: y is how hard the letters fall. Set it negative, and they fall up.' },
     { at: 'x', text: 'Keeps letters from going through each other; bounce makes them jump when they meet.' },
   ],
+  squeeze: [
+    { at: 't', text: 'Type your own word: every letter is a balloon, and they stand too close.' },
+    { at: 'p', text: 'Room is closed, so the edges of the canvas are walls. For letters that fall in a heap, see the example Heap.' },
+    { at: 'l', text: 'The slow wave on pressure: the letters swell until they press on each other.' },
+  ],
+  heap: [
+    { at: 't', text: 'Type your own lines: every letter is a balloon of its own and falls.' },
+    { at: 'p', text: 'Stay is 0 and weight pulls, so the letters fall. Room is closed: a floor and walls. Facing is on front: they keep turned to you and carry each other.' },
+  ],
+  pudding: [
+    { at: 't1', text: 'Type your own word: its letters become jelly.' },
+    { at: 'n2', text: 'Body is on jelly: firm is how well it keeps its shape, melt lets it run out. Set body to liquid for water.' },
+    { at: 'ball', text: 'The ball follows the pointer and pushes the jelly.' },
+  ],
   balloons: [
     { at: 't', text: 'Type your own word or number: every letter is blown up as a balloon.' },
     { at: 'p', text: 'Set finish to rubber or matt; pressure is how round the letters swell.' },

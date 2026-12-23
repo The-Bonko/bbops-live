@@ -70,7 +70,8 @@ export function cloth(params) {
     g.put('in', 0, 1, 'subin', { ports: CLOTH.in.map((i) => ({ name: i.name, help: i.help })), knobs: knobs(CLOTH) });
     g.put('grid', 1, 0, 'pattern', { params: { pattern: 'grid', columns, rows } }); g.knob('x', 'grid'); g.knob('y', 'grid'); g.knob('size', 'grid', 'height'); g.knob('size', 'grid', 'width', [0, wide / high]);
     let from = 'grid';
-    if (flat) { g.put('lay', 1, 1.4, 'pointcode', { params: { code: '// lying flat, as a tablecloth before it falls\nlet mid: f32 = k1 * 0.01 * U.grid.y;\nq.pos = vec3f(q.pos.x, mid, q.pos.y - mid);\nq.home = q.pos;' } }); g.wire('grid', 'lay', 'points'); g.knob('y', 'lay', 'k1'); from = 'lay'; }
+    // Lying flat, as a tablecloth before it falls: tilted a quarter turn, at the height "y" says, its back edge just as far behind.
+    if (flat) { g.put('lay', 1, 1.4, 'transform', { params: { tilt: 90 } }); g.wire('grid', 'lay', 'source'); g.knob('y', 'lay', 'y', [-50, -49]); g.knob('y', 'lay', 'z', [50, 49]); from = 'lay'; } // (y - 50 and 50 - y)
     g.put('begin', 2, 0, 'pointsbegin', { block: 'end', params: { number: 'as source', points: '65536', life: 0, stagger: 0 } }); g.wire(from, 'begin', 'source');
     g.put('weigh', 3, 0, 'pointforce', { params: { x: 0 } }); g.wire('begin', 'weigh', 'points'); g.knob('weight', 'weigh', 'y', [0, 1500]);
     // The speed of the air: the wind and the gust, along "way", and as much of it in whirls.
@@ -101,7 +102,7 @@ export function cloth(params) {
     g.put('shade', 11, 0, 'shade', { params: { tone: 'film', environment: [0.75, 0.82, 0.95], shadowRoom: 95 } }); g.wire(['cloth', 'surface'], 'shade', 'surface'); g.wire(['sun', 'light'], 'shade', 'light'); g.wire(['in', 'around'], 'shade', 'around'); g.knob('sky', 'shade', 'ambient'); g.knob('shadow', 'shade', 'pointShadows');
     if (wall) { // the wall you see is a sheet of its own, of four points: that costs next to nothing
       g.put('corners', 8, 3.8, 'pattern', { params: { pattern: 'grid', columns: 2, rows: 2, width: 1000, height: 1000, colour: w('wallcolour') } });
-      g.put('back', 9, 3.8, 'pointcode', { params: { code: '// behind the cloth\nq.pos.z = -0.025 * U.grid.y;' } }); g.wire('corners', 'back', 'points');
+      g.put('back', 9, 3.8, 'transform', { name: 'behind the cloth', params: { z: -2.5 } }); g.wire('corners', 'back', 'source');
       g.put('wall', 10, 3.8, 'rendersheet'); g.wire('back', 'wall', 'points'); g.wire(['in', 'camera'], 'wall', 'camera');
       g.put('plaster', 11, 3.8, 'surface', { params: { gloss: 0, rough: 1, fresnel: 0 } }); g.wire(['wall', 'surface'], 'plaster', 'surface'); g.wire(['plaster', 'surface'], 'shade', 'surface2');
     }

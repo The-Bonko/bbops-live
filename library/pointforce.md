@@ -15,6 +15,7 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 ## Sliders (name = start value, range)
 - x = 0 (-2000 to 2000): steady push to the right, in pixels per second, each second
 - y = 300 (-2000 to 2000): steady push downwards (gravity), in pixels per second, each second
+- unit = "pixels" (one of pixels | %): what "x", "y", "z", "strength", "pull" and "push" counts in: pixels, or % of the shorter side of the canvas (the height of a wide one, the width of a phone in portrait), so it looks the same on every canvas (1 is about 11 pixels on a canvas of 1920 by 1080)
 - z = 0 (-2000 to 2000): steady push towards you (depth, for a Camera)
 - strength = 200 (0 to 4000): for "force": how hard a direction of length 1 pushes
 - most = 0 (0 to 100000): for "force": it never pushes harder than this, so a fast mouse gives no blow; 0 is no limit
@@ -41,6 +42,7 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 
 ## Used in
 - recipe "A floor that falls where you click"
+- recipe "Letters that break where you click"
 - recipe "Trails of light"
 - recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
@@ -51,4 +53,3 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 - example "Points that draw the way they have come, in ink"
 - example "Letters full of balls: they bump into each other"
 - example "Cracks: break through a palette of glass"
-- example "A photo that cracks and falls in a heap of shards"

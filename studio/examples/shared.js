@@ -5,10 +5,40 @@ export { STYLES };
 
 export const w = (from, out, to, input) => ({ from: [from, out], to: [to, input] });
 
+// What a Lens shows (the demos you can step into on the home, home/stepin.js): small Kernels that make a field readable.
+const vec = (c) => `vec3f(${c.map((x) => (+x).toFixed(3)).join(', ')})`;
+// A depth (a, in pixels) as lines of equal depth, a line every k1 * 24 px, on a ground that darkens with each step.
+export const LENS_CONTOURS = (ground, line) => `let dep: f32 = a.x;
+let hit: f32 = select(0.0, 1.0, dep > 0.0 && dep < 100000.0);
+let gap: f32 = max(k1 * 24.0, 0.5);
+let f: f32 = dep / gap;
+let band: f32 = (0.5 - abs(fract(f) - 0.5)) * gap;
+let lit: f32 = (1.0 - smoothstep(0.6, 1.6, band)) * hit;
+let g: vec3f = mix(${vec(ground)} * 0.5, ${vec(ground)}, hit * (1.0 - fract(f) * 0.6));
+return vec4f(mix(g, ${vec(line)}, lit), 1.0);`;
+// A number (a) as heat: from low over mid to high; k1 is how much reaches high.
+export const LENS_HEAT = (low, mid, high) => `let x: f32 = clamp(a.x / max(k1 * 2.0, 0.001), 0.0, 1.0);
+let col: vec3f = select(mix(${vec(mid)}, ${vec(high)}, (x - 0.5) * 2.0), mix(${vec(low)}, ${vec(mid)}, x * 2.0), x < 0.5);
+return vec4f(col, 1.0);`;
+
 // Three buttons: each is a Hotspot on a box. Hovering grows the box (a Follow
 // smooths the 0/1 into a glide), a click flips a Toggle and a spring Follow
 // turns that into a bounce that rounds the corners. A Counter beside them
 // counts every click of any button, and an Event Out tells the page.
+// Something to grab in a demo: while the Pointer is down, a place follows it (smoothed), and on release it
+// glides back to where it rests, so the picture before any touch is the same as without it.
+// axes: [{ to: [node, param], from: 'x' or 'y', rest, lo, hi }] (rest, lo, hi in the units of that param, with
+// the pointer as 0 to 100). Spread the nodes and wires into an example; "at" is where the Pointer sits.
+export const GRAB = (at, axes) => {
+  const nodes = { grab: { type: 'pointer', x: at[0], y: at[1] } }, wires = [];
+  axes.forEach((g, i) => {
+    nodes['grab' + g.from] = { type: 'math', x: at[0] + 260, y: at[1] + i * 160, params: { op: 'expression', expr: `mix(${g.rest}, clamp(a * 100, ${g.lo}, ${g.hi}), b)` } };
+    nodes['glide' + g.from] = { type: 'follow', x: at[0] + 520, y: at[1] + i * 160, params: { time: 0.25 } };
+    wires.push(w('grab', g.from, 'grab' + g.from, 'a'), w('grab', 'down', 'grab' + g.from, 'b'), w('grab' + g.from, 'out', 'glide' + g.from, 'source'), w('glide' + g.from, 'out', g.to[0], 'p:' + g.to[1]));
+  });
+  return { nodes, wires };
+};
+
 export const MENU_PARTS = (() => {
   const nodes = {}, wires = [];
   [25, 50, 75].forEach((x, i) => {

@@ -29,6 +29,7 @@ Moves a range of values to another: "from low" becomes "to low" and "from high" 
 ## Used in
 - example "Routes: the shortest ways over the hills"
 - example "Music as the grooves of a record"
+- example "Melting grid: one ball, repeated"
 - example "Coral from blocks: the same growth, built open"
 - example "Trail: a ball that draws a knot in the air"
 - example "Drift: a letter that is carried off on a flow"

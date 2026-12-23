@@ -4,6 +4,10 @@
 //   studio/player.html?src=work.live.json a file at an address (relative to this page); a .live.zip too, or a package
 //                                         unpacked there (its assets/… beside it)
 //   studio/player.html?studio             the work the studio hands over ("Open in Player")
+//   studio/player.html?demo=hair          a demo of the studio
+//   studio/player.html?phone              on a computer: what a phone gets
+//
+// On a phone it opens on the demos (studio/phonedemos.js), and a button records a short clip to share (clip.js).
 //
 // Extra in the address: quiet (no hints), cursor=show|hide (else it hides after 3 s without moving),
 // backend=webgpu|webgl2, watchdog=0 (no restart when the frames stop).
@@ -15,9 +19,16 @@
 import { mount } from '../runtime/src/index.js';
 import { readPackage, rebase, assetsIn } from '../runtime/src/core/package.js';
 import { isLocal, localName, hasFile } from '../runtime/src/core/files.js';
+import { pane } from '../runtime/src/core/pane.js';
+import { MODELS, installModel, modelState, inMB } from '../runtime/src/core/models.js';
+import { isPhone } from './phone.js';
+import { CAMERA_DEMOS, TOUCH_DEMOS, WIDE, NAMES, UPRIGHT } from './phonedemos.js';
+import { clipType, createClip, MOST_SECONDS } from './clip.js';
 
 const q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
+const PHONE = q.has('phone') || isPhone();
+if (PHONE) document.body.classList.add('phone');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 const P = {
@@ -25,6 +36,7 @@ const P = {
   name: '', from: '', api: null, building: false,
   startedAt: Date.now(), playingSince: 0, mounts: 0, losses: 0, stalls: 0, tries: 0, timer: 0,
   wantFull: true, screen: null, errors: [], log: [],
+  demo: '', format: undefined, into: undefined,
 };
 const note = (what) => {
   P.log.push({ at: new Date().toISOString(), what });
@@ -39,14 +51,15 @@ function card(kind, title, body = '', detail = '') {
   c.className = 'card ' + kind;
   c.innerHTML = `<h1>${esc(title)}</h1>${body ? `<p>${body}</p>` : ''}${detail ? `<pre>${esc(detail)}</pre>` : ''}` +
     (kind === 'wait' ? '' : '<div class="actions"><button type="button" id="c-open">Open a file…</button>' +
-      ('getScreenDetails' in window ? '<button type="button" id="c-screen">Choose the screen…</button>' : '') + '</div>' +
-      '<p class="small">or drop a <code>.live.json</code> or <code>.live.zip</code> file on this screen</p>');
+      (PHONE ? '<button type="button" id="c-demos">Demos</button></div>' : ('getScreenDetails' in window ? '<button type="button" id="c-screen">Choose the screen…</button>' : '') + '</div>' +
+      '<p class="small">or drop a <code>.live.json</code> or <code>.live.zip</code> file on this screen</p>'));
   $('c-open')?.addEventListener('click', () => $('file').click());
   $('c-screen')?.addEventListener('click', chooseScreen);
+  $('c-demos')?.addEventListener('click', gallery);
   $('cover').hidden = false;
   document.body.classList.remove('playing');
 }
-function uncover() { $('cover').hidden = true; document.body.classList.add('playing'); }
+function uncover() { $('cover').hidden = true; $('demos').hidden = true; document.body.classList.add('playing'); }
 
 // ------------------------------------------------------------------ playing
 async function play() {
@@ -57,6 +70,9 @@ async function play() {
   let api;
   try {
     const opts = { src: url, onLost };
+    if (P.format) opts.format = P.format;
+    if (P.into) opts.into = P.into;
+    $('box').hidden = !P.into;
     if (q.get('backend')) opts.backend = q.get('backend');
     api = await mount(opts);
   } catch (e) {
@@ -76,6 +92,7 @@ async function play() {
   note(`playing ${P.name || 'the work'} on ${api.backend}${api.st.adapter ? ' (' + api.st.adapter + ')' : ''}`);
   P.tries = 0; P.playingSince = Date.now(); seen = { at: Date.now(), mark: '' };
   uncover();
+  setTimeout(() => { if (P.api !== api) return; const p = api.problems(); if (p.length) toast(p[0].message); }, 4000);
   if (api.st.wrong.length) toast(`${api.st.wrong.length} node${api.st.wrong.length > 1 ? 's' : ''} could not be built here and ${api.st.wrong.length > 1 ? 'are' : 'is'} left out: ${api.st.wrong.map((w) => w.node).join(', ')}`);
   awake();
 }
@@ -155,13 +172,40 @@ async function preflight(p, name, from, play) {
   actions.append(anyway);
   return false;
 }
-function go(work, name, from) {
+async function go(work, name, from) {
   P.work = work; P.name = name || ''; P.from = from; P.tries = 0;
+  if (from !== 'demo') { P.demo = ''; P.format = undefined; P.into = undefined; }
   document.title = (P.name ? P.name.replace(/\.live\.(json|zip)$|\.json$/i, '') + ' · ' : '') + 'bbops live Player';
-  if (from !== 'address' && from !== 'last') keepLast(work, P.name);
+  if (from !== 'address' && from !== 'last' && from !== 'demo') keepLast(work, P.name);
   note(`took ${P.name || 'a work'} (${from})`);
+  if (!await models()) return true; // (play() comes after the model)
   play();
   return true;
+}
+// A Hand or Face Tracker needs its model in this browser. It is fetched once, and only on a tap (core/models.js).
+async function models() {
+  let kinds;
+  try {
+    if (P.work.type === 'application/zip') return true;
+    const text = await P.work.text();
+    kinds = [['hand', 'handtracker'], ['face', 'facetracker']].filter(([, type]) => text.includes(`"${type}"`)).map(([kind]) => kind);
+  } catch { return true; }
+  const missing = [];
+  for (const kind of kinds) { const s = await modelState(kind, 'full').catch(() => null); if (s && !s.ready) missing.push({ kind, bytes: s.bytes }); }
+  if (!missing.length) return true;
+  const size = inMB(missing.reduce((n, m) => n + m.bytes, 0)), what = missing.map((m) => (m.kind === 'hand' ? 'hands' : 'faces')).join(' and ');
+  card('start', 'This uses your camera', `To see ${what} it needs a model (${size}), downloaded once and kept in this browser. The picture stays on your device.`);
+  const actions = $('card').querySelector('.actions'), get = document.createElement('button');
+  get.type = 'button'; get.id = 'c-model'; get.textContent = `Download ${size} and start`;
+  actions.prepend(get);
+  get.addEventListener('click', async () => {
+    get.disabled = true; full();
+    try {
+      for (const m of missing) await installModel(m.kind, 'full', { progress: (got, all) => { get.textContent = `Downloading… ${Math.round(100 * got / all)}%`; } });
+    } catch (e) { note('no model: ' + e.message); get.disabled = false; get.textContent = 'Try again'; toast(e.message); return; }
+    play();
+  });
+  return false;
 }
 async function fromAddress(src) {
   try {
@@ -177,6 +221,75 @@ async function fromAddress(src) {
     P.timer = setTimeout(() => fromAddress(src), wait);
   }
 }
+// A demo of the studio, as a project of its own (as the studio opens an example).
+async function openDemo(key) {
+  const { EXAMPLES, shortOf } = await import('./examples.js');
+  const e = EXAMPLES[key];
+  if (!e) { card('error', 'There is no such demo', `<code>${esc(key)}</code>`); return; }
+  const upright = (PHONE && innerHeight > innerWidth && UPRIGHT[key]) || null, graph = structuredClone(e.graph); // (false?.() is not a call that does nothing: it throws)
+  upright?.(graph);
+  const project = e.comps || e.style ? { main: 'main', comps: [{ id: 'main', name: 'Main', graph }, ...(e.comps || [])], ...(e.style ? { style: e.style } : null) } : { graph };
+  P.demo = key; P.format = 'x1080'; // (made on a canvas 1080 high, as "Fit" in the studio)
+  P.into = PHONE && WIDE.has(key) && !upright ? '#box' : undefined;
+  window.bbCount?.('phone/demo/' + key);
+  await go(new Blob([JSON.stringify(project)], { type: 'application/json' }), NAMES[key] || shortOf(key), 'demo');
+}
+// The demos as pictures to tap.
+async function gallery() {
+  stopClip(false);
+  P.api?.destroy(); P.api = null; P.work = null; clearTimeout(P.timer); P.demo = ''; $('box').hidden = true;
+  const { EXAMPLES, shortOf } = await import('./examples.js');
+  const tile = (k) => `<button type="button" class="tile" data-k="${k}"><i class="pic"><img src="demos/${k}.webp" alt="" loading="lazy" onerror="this.remove()"></i><span>${esc(NAMES[k] || shortOf(k))}</span></button>`;
+  const list = (title, keys) => `<h2>${title}</h2><div class="tiles">${keys.filter((k) => EXAMPLES[k]).map(tile).join('')}</div>`;
+  const d = $('demos');
+  d.innerHTML = '<p class="brand">bbops<i>.live</i></p>' + list('With your camera', CAMERA_DEMOS) + list('Touch them', TOUCH_DEMOS) + '<p class="small">The studio with its nodes is made for a computer: open bbops.live there.</p>';
+  d.hidden = false; $('cover').hidden = true; document.body.classList.remove('playing');
+  document.title = 'bbops live demos';
+  history.replaceState(null, '', location.pathname + (q.has('phone') ? '?phone' : ''));
+  d.querySelectorAll('.tile').forEach((b) => b.addEventListener('click', () => {
+    d.hidden = true; card('wait', 'Opening', ''); full();
+    history.replaceState(null, '', `${location.pathname}?demo=${b.dataset.k}${q.has('phone') ? '&phone' : ''}`);
+    openDemo(b.dataset.k);
+  }));
+}
+
+// ------------------------------------------------------------------ a clip to share
+let clip = null, clipTimer = 0, clipFile = null;
+function startClip() {
+  const canvas = document.querySelector('canvas.bbops-live');
+  clip = P.api && canvas && createClip({ api: P.api, pane, canvas });
+  if (!clip) { toast(clipType() ? 'There is no picture to record yet.' : 'This browser cannot record.'); return; }
+  clip.start();
+  const t0 = Date.now(), b = $('rec');
+  b.classList.add('on');
+  const tickDown = () => { const s = Math.round((Date.now() - t0) / 1000); $('rectime').textContent = `${s} / ${MOST_SECONDS} s`; if (s >= MOST_SECONDS) stopClip(true); };
+  tickDown(); clipTimer = setInterval(tickDown, 250);
+  window.bbCount?.('phone/record');
+}
+async function stopClip(keep) {
+  if (!clip) return;
+  const c = clip; clip = null;
+  clearInterval(clipTimer); $('rec').classList.remove('on'); $('rectime').textContent = '';
+  const file = await c.stop();
+  if (!keep || !file.size) return;
+  clipFile = file;
+  const v = $('clipvideo');
+  URL.revokeObjectURL(v.src); v.src = URL.createObjectURL(file);
+  $('clipsave').href = v.src; $('clipsave').download = file.name;
+  $('clipshare').hidden = !navigator.canShare?.({ files: [file] });
+  $('clipnote').textContent = file.type === 'video/webm' ? 'This browser makes WebM, which some apps do not take.' : '';
+  $('clipsheet').hidden = false;
+  v.play().catch(() => {});
+}
+$('rec').addEventListener('click', () => (clip ? stopClip(true) : startClip()));
+$('back').addEventListener('click', gallery);
+$('clipagain').addEventListener('click', () => { $('clipsheet').hidden = true; $('clipvideo').pause(); });
+$('clipsave').addEventListener('click', () => window.bbCount?.('phone/save'));
+$('clipshare').addEventListener('click', async () => {
+  try { await navigator.share({ files: [clipFile], title: 'Made with bbops.live' }); window.bbCount?.('phone/share'); }
+  catch (e) { if (e.name !== 'AbortError') toast('Sharing did not work: ' + e.message + '. Save it instead.'); }
+});
+
 async function fromFile(file) {
   if (!file) return;
   await take(file, file.name, 'file');
@@ -240,7 +353,7 @@ async function full() {
 }
 // Full screen needs a click or a key the first time (unless the browser allows it, as in --kiosk); after that it
 // stays. Esc leaves it, and then it waits for F.
-addEventListener('pointerdown', () => { if (P.wantFull && !document.fullscreenElement && $('screens').hidden && $('cover').hidden) full(); }, true);
+addEventListener('pointerdown', (e) => { if (P.wantFull && !document.fullscreenElement && $('screens').hidden && $('cover').hidden && $('demos').hidden && !e.target.closest?.('#phonebar, #clipsheet')) full(); }, true);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) P.wantFull = false; awake(); });
 
 // The screen stays on (Screen Wake Lock), also after the tab was away.
@@ -250,7 +363,7 @@ async function awake() {
   try { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { if (!document.hidden) setTimeout(awake, 1000); }); }
   catch (e) { if (!document.hidden) note('no wake lock: ' + e.message); }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopClip(true); else awake(); });
 
 // The cursor hides after 3 s without moving, and comes back when the mouse moves (a touch screen never shows it).
 const cursor = q.get('cursor') || 'idle';
@@ -283,6 +396,7 @@ function state() {
     name: P.name, from: P.from, backend: P.api?.backend || 'none', adapter: st?.adapter || '',
     up: Date.now() - P.startedAt, playing: P.playingSince && P.api ? Date.now() - P.playingSince : 0,
     frame: st?.frame ?? 0, fps: st ? +fps(st).toFixed(1) : 0, drops: st?.drops ?? 0,
+    scale: st?.opt?.scale ?? 0, // the part of the pixels of the screen the picture is drawn at
     mounts: P.mounts, losses: P.losses, stalls: P.stalls, errors: P.errors.length,
     heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
     missing: P.preflight?.missing || [], hidden: document.hidden, settled: !!st?.settled, full: !!document.fullscreenElement, awake: !!lock && !lock.released, covered: !$('cover').hidden,
@@ -322,7 +436,7 @@ addEventListener('unhandledrejection', (e) => caught(e.reason?.message || e.reas
 
 // Hooks for tools/soak.mjs: what runs, and a lost GPU on purpose.
 window.bbopsPlayer = {
-  state, log: () => P.log.slice(), errors: () => P.errors.slice(),
+  state, openDemo, gallery, log: () => P.log.slice(), errors: () => P.errors.slice(),
   async loseGpu() {
     const api = P.api; if (!api) return false;
     if (api.backend === 'webgpu') { const { gpu } = await import('../runtime/src/core/webgpu.js'); (await gpu()).device.destroy(); return true; }
@@ -341,8 +455,10 @@ window.launchQueue?.setConsumer(async (params) => {
 });
 $('hint').textContent = 'F full screen  ·  S screen  ·  O open  ·  I info  ·  R restart';
 await pickKept();
-if (q.get('src')) fromAddress(q.get('src'));
+if (q.get('demo')) openDemo(q.get('demo'));
+else if (q.get('src')) fromAddress(q.get('src'));
 else if (q.has('studio') && window.opener) { card('wait', 'Waiting for the studio', 'The studio sends the work.'); window.opener.postMessage({ bbopsPlayer: 'ready' }, location.origin); }
+else if (PHONE && !launched) gallery();
 else {
   const last = await readLast();
   if (launched) { /* a file from the desktop plays instead */ }

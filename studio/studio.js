@@ -17,13 +17,14 @@ import { token } from './tokens.js';
 import { createEditor } from './graph.js';
 import { PORT, portable, sinkOf, migrate } from '../runtime/src/graph/types.js';
 import { placeAll } from '../runtime/src/graph/chain.js';
-import { createFollow } from './ondisk.js';
+import { addressHandle, createFollow } from './ondisk.js';
 import { parseExpression } from '../runtime/src/graph/expr.js';
 import { defOf, flatten, insideOf, levelAt, ends, target, PATH, SEP } from '../runtime/src/graph/subnet.js';
 import { STATE, byPoint, canState, differing, differs, glides, nearest, stateable, MOST_STATES } from '../runtime/src/graph/states.js';
 import { camShown as isCamShown, levelOf, addNode as addNodeAt, connect as connectAt, setCamera as chooseCamera, goState, moveState, removeState, renameState, saveState, shapeWire, splitState, writeParam } from '../runtime/src/graph/edit.js';
 import { DELAY_MOST, stepsOf } from '../runtime/src/graph/delay.js';
 import { advise } from '../runtime/src/graph/advice.js';
+import { softened } from '../runtime/src/graph/hints.js';
 import { beyondLive, renderOnly } from '../runtime/src/graph/live.js';
 import { presetNow, presetValues, presetable, startOf } from '../runtime/src/graph/presets.js';
 import { createDrives } from './drive.js';
@@ -328,6 +329,7 @@ function onState(m, origin) {
   // would be shown, and kept in this browser over the canvas that was there.
   if (S.fresh && S.booted && !S.page && !S.broken && isStage() && !m.answered) return;
   S.page = m; S.building = false;
+  navPlain = null; queueMicrotask(sayNavPlain); // (a page that was built again knows nothing yet)
   S.paused = !!m.paused;
   S.clock = { frame: m.frame || 0, at: performance.now(), paused: !!m.paused };
   S.seeking = null;
@@ -362,6 +364,7 @@ function onState(m, origin) {
     return;
   }
   S.pending = null;
+  if (S.fresh && S.following && S.mode === 'graph' && editor) { const address = S.following; S.following = null; setTimeout(() => followAddress(address)); } // (?follow=: the file of an agent)
   if (S.fresh && S.opening && S.mode === 'graph' && editor) { // (once, after the first canvas: what the address asked for)
     const pick = openingOf(S.opening, S.page.library);
     const key = S.opening.startsWith('example/') ? S.opening.slice(8) : '';
@@ -450,7 +453,7 @@ function drawLoad(m) {
   $('l-meter').title = 'The time between two frames against the budget of the target. It cannot read lower than the refresh of the screen; the white mark is the budget.';
   const max = top[0]?.[1] || 1;
   $('l-top').replaceChildren(...top.map(([id, v]) => {
-    const b = el('button', { type: 'button', title: 'Select this node' }, nodeName(id), el('i', { textContent: card ? (v * card).toFixed(2) + ' ms' : Math.round(v * 100) + '%' }));
+    const b = el('button', { type: 'button', title: 'Select this node' + sizeText(m.load?.sizes?.[id]) }, nodeName(id), el('i', { textContent: card ? (v * card).toFixed(2) + ' ms' : Math.round(v * 100) + '%' }));
     b.firstElementChild.style.setProperty('--hue', String(210 - 210 * (v / max)));
     b.onclick = () => editor?.focus(id);
     return b;
@@ -1749,7 +1752,9 @@ function showErrors() {
 // The same in the panel of the node (or of the subnet that holds it). Only this part is drawn again, so the code
 // you are typing stays as it is.
 // What runs lower than asked in this node, and why. Quiet: nothing is wrong, but the picture can be better elsewhere.
-const WHY = { target: 'target', backend: 'backend', device: 'device', limit: 'limit' };
+const WHY = { target: 'target', backend: 'backend', device: 'device', limit: 'limit', grid: 'soft', often: 'often' };
+// How fine a node works, from the load (compile.js): " · on every pixel", " · on 1 in 4 pixels".
+const sizeText = (at) => (!(at > 0) ? '' : at >= 0.95 ? ' · works on every pixel of the picture' : ` · works on 1 in ${Math.round(1 / at)} pixels of the picture`);
 function drawLower() {
   drawLowerIn('pinpanel', pinHere()); drawLowerIn('nodepanel', editor?.selected);
   placeFloat();
@@ -1758,6 +1763,10 @@ function drawLowerIn(panel, id) {
   const host = $(panel).querySelector('.nodelower');
   if (!host) return;
   const list = id ? (S.lastStats?.fallbacks || []).filter((f) => f.node && editor.holds(id, f.node)) : [];
+  // A chain worked out again and again at every place (compile.js often): quiet, as the rest here.
+  if (id) for (const x of S.lastStats?.often || []) if (x.node === id) list.push({ why: 'often', message: `is worked out ${x.times} times for every place, because ${nodeName(x.by)} reads it at many places. A Cache between them works it out once.`, asked: 'once', runs: `${x.times} times` });
+  // Softer than the screen because of the grid it keeps its picture on (hints.js softened): quiet, as the rest here.
+  if (id && S.graph?.nodes?.[id] && S.page?.library) for (const [at, message] of softened(S.graph, S.page.library)) if (at === id) list.push({ why: 'grid', message, asked: 'the screen', runs: 'the grid' + sizeText(S.lastStats?.load?.sizes?.[id]) });
   const sig = JSON.stringify(list);
   if (host.dataset.sig === sig) return;
   host.dataset.sig = sig; host.hidden = !list.length;
@@ -2238,9 +2247,18 @@ function refreshPanel(id) {
 new ResizeObserver(() => gizmos.draw()).observe(box);
 
 // Play: the mouse goes to the work instead of the graph.
+// Over the picture the wheel goes nearer and further, without Alt, while the studio does not play and there is a camera
+// to look through (runtime/src/studio.js, "navplain"). Behind the nodes the wheel stays the graph's: Alt + wheel there.
+let navPlain = null;
+function sayNavPlain() {
+  let on = false;
+  try { on = S.mode === 'graph' && !UI.play && !!editor && !!gizmos.canNav(); } catch { return; } // (before the gizmos are made)
+  if (on !== navPlain) { navPlain = on; say('navplain', { on }); }
+}
 function setPlay(on) {
   if (!on && T.recording) stopTake();
   UI.play = !!on && S.mode === 'graph';
+  sayNavPlain();
   work.classList.toggle('playing', UI.play);
   $('b-play').classList.toggle('on', UI.play);
   $('playing').hidden = !UI.play;
@@ -2336,6 +2354,7 @@ frame.addEventListener('load', () => {
 });
 
 function graphChanged({ rebuild }) {
+  sayNavPlain();
   dressHere(S.graph, project().style); // (what was pasted takes the style of this project)
   followTempo();
   pushHistory();
@@ -2718,7 +2737,7 @@ function drawPanel(id, host, float) {
     // "points": only while Points go into this Adjust node (which number of every point it works on)
     (!p.points || onPoints) &&
     // "volume", "picture": only while a volume goes into this node, or only while none does (a Cache)
-    (!p.volume || onVolume) && (!p.picture || !onVolume) &&
+    (!p.volume || onVolume || (p.pointsToo && onPoints)) && (!p.picture || !onVolume) &&
     // "placed": only while it stands in a block of a Layout
     (!p.placed || val('in', d.params.in)) &&
     (!p.when || Object.entries(p.when).every(([k, vals]) => vals.includes(String(val(k, d.params[k]))))) &&
@@ -3427,6 +3446,15 @@ async function open() {
     if (e.name !== 'AbortError') showNote(`<p><b>Could not open that file.</b> ${escapeHtml(e.message)}</p>`, true);
   }
 }
+// ?follow=/out/piece/work.live.json: the studio opens a graph that an agent is writing on this computer, and keeps up with it
+// (ondisk.js). Save writes your changes back into that file, so the agent reads what you tuned.
+async function followAddress(address) {
+  try {
+    const handle = addressHandle(address), file = await handle.getFile();
+    S.handle = handle; follow.opened(file);
+    applyPreset(JSON.parse(await file.text()), file.name);
+  } catch (e) { S.handle = null; showNote(`<p><b>Could not follow that file.</b> ${escapeHtml(e.message)}</p>`, true); }
+}
 $('b-save').onclick = () => save(false);
 $('b-saveas').onclick = () => save(true);
 $('g-saveas').onclick = () => save(true);
@@ -3806,6 +3834,7 @@ $('home').onclick = startScreen;
 {
   const page = new URLSearchParams(location.search).get('page');
   S.opening = new URLSearchParams(location.search).get('open'); // a recipe, an example or a node to begin with (openingOf)
+  S.following = new URLSearchParams(location.search).get('follow'); // a graph on this server that somebody else writes (followAddress)
   if (page && !ownPage(page) && !recent().includes(page)) { startScreen(); $('url').value = page; } // filled in; you decide
   else load(page || STAGE);
 }

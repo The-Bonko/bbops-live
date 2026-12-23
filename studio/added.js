@@ -1,5 +1,6 @@
 // When each example came in. Written by tools/added.mjs, not by hand.
 export const ADDED = {
+  splatglaze: '2026-12-22T18:04Z',
   sponge: '2026-12-22T13:58Z',
   sweep: '2026-12-22T13:52Z',
   whirl: '2026-12-22T13:33Z',
@@ -37,6 +38,9 @@ export const ADDED = {
   grooves: '2026-12-21T22:09Z',
   avocado: '2026-12-21T22:01Z',
   ballpit: '2026-12-21T22:00Z',
+  squeeze: '2026-12-22T17:00Z',
+  pudding: '2026-12-22T17:00Z',
+  heap: '2026-12-22T20:00Z',
   shatter: '2026-12-21T22:00Z',
   louder: '2026-12-21T21:58Z',
   tilewall: '2026-12-21T21:55Z',

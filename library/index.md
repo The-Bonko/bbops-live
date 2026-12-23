@@ -28,6 +28,9 @@ A graph is plain JSON, and runs from left to right to an Output:
 - A Text takes a font file in "file", an address beside the graph.
 - "detail": "fine" beside "format" draws the picture as sharp as the screen. Without it you get 75% of the pixels, so
   letters are blurred. "finest" also works out simulations and noise finer, and costs more; "draft" is for a slow device.
+- Keep what is sharp sharp: what is drawn after a Trail, a Cache or a simulation is as sharp as the screen, what goes
+  through one is as soft as its grid. So put letters and shapes after them, or give them "between": "smooth" and a Sharp Edge
+  after them: a soft mask from a grid, cut at one pixel of the screen. check says it when something sharp went through a grid.
 
 The way to work:
 1. Begin with a recipe or an example that looks like it, not with an empty graph.
@@ -35,27 +38,36 @@ The way to work:
 3. Make a thing once and say a movement once. What comes back is a repeat (a comp in a Layout, a Curve Duplicate, points),
    not copies of its nodes. What goes on by itself is a speed or a Drive; keys are for a moment that you choose.
 4. Check it, look at it with the mouse playing, and read a wire when the picture is not what you meant.
-5. Code of your own (Kernel, Point Code) is the last thing to try. Say then which node you missed.
+5. The one thing a piece is about may be code of your own, when no node makes it as meant: a Kernel (a picture),
+   a Point Code (points) or a Volume Code (a shape). One thing per node; give the node a "title" that says what it makes, and
+   write every number to tune as {name 40}: it becomes a slider with that name. What is around it stays
+   nodes: text, light, the pointer, sound, time. Small things are a node already, so look first:
+   a colour per point from a list is a Ramp on the points ("on": a number, "interpolation": "constant"); every 2nd line or
+   word is a Point Attribute ("from": "every", "per": "line"); the colour of a photo at the home of a point is a Point
+   Effector ("readat": "home"); Math, Remap and Ramp work on one number of every point ("on", "to"); Transform moves, turns
+   and tilts points in % of the canvas, and a Math on points with "on": "y" moves them in pixels; the edges of the canvas
+   are walls with Point Collide "edges"; Point Release holds points until a time or a touch; Piece Points keeps one point
+   per piece or strand.
 6. Before you call it done: how does it come in, what does it do while nobody touches it, and does it fill the picture with
    large next to small? A piece that only answers the mouse looks dead until then.
 7. Fold the work in one node, with the 3 to 6 sliders that matter on the outside.
 
 ## Topics
-- Text: 20 nodes, 14 recipes, 17 examples
+- Text: 21 nodes, 14 recipes, 19 examples
 - Layout: 14 nodes, 0 recipes, 4 examples
-- Noise: 7 nodes, 16 recipes, 6 examples
+- Noise: 7 nodes, 16 recipes, 7 examples
 - Patterns: 17 nodes, 14 recipes, 8 examples
-- Motion: 34 nodes, 19 recipes, 24 examples
-- Particles: 34 nodes, 17 recipes, 21 examples
-- Water and smoke: 14 nodes, 4 recipes, 7 examples
-- Dynamics: 20 nodes, 4 recipes, 14 examples
+- Motion: 35 nodes, 19 recipes, 25 examples
+- Particles: 36 nodes, 18 recipes, 22 examples
+- Water and smoke: 17 nodes, 4 recipes, 8 examples
+- Dynamics: 22 nodes, 5 recipes, 15 examples
 - Cloth: 9 nodes, 0 recipes, 0 examples
-- Hair and lines: 11 nodes, 0 recipes, 1 examples
-- 3D: 50 nodes, 9 recipes, 42 examples
+- Hair and lines: 12 nodes, 0 recipes, 1 examples
+- 3D: 50 nodes, 9 recipes, 44 examples
 - Light: 17 nodes, 8 recipes, 12 examples
 - Film and camera: 18 nodes, 6 recipes, 10 examples
 - Charts and icons: 17 nodes, 2 recipes, 4 examples
-- Stylize: 12 nodes, 9 recipes, 6 examples
-- Recipes: 22 nodes, 0 recipes, 0 examples
-- Interaction: 35 nodes, 20 recipes, 25 examples
-- Everything: 254 nodes by shelf
+- Stylize: 15 nodes, 9 recipes, 6 examples
+- Recipes: 24 nodes, 0 recipes, 0 examples
+- Interaction: 39 nodes, 21 recipes, 29 examples
+- Everything: 263 nodes by shelf
