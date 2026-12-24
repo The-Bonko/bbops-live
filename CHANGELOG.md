@@ -1,5 +1,24 @@
 # Changelog
 
+## 24 December 2026
+
+**On a phone**
+- The home as a graph shows its cards on a phone (they were more than a phone draws as HTML).
+- The home on a phone has one lime dot instead of the bar: a tap orders it the next way, holding it opens a ring of instruments.
+- Notes on the home are quiet words with a soft halo instead of a dark box.
+- A phone's dark mode leaves the site alone: the light pages ask to stay light.
+- A phone starts at 1.5 pixels per CSS pixel on the Web level, for a smoother picture.
+- The offline worker looks after the studio only, so the homes no longer wait for it.
+
+**Speed and light**
+- Fewer kernels to build, and only the changed ones are built again after a change; a governor that steps down faster when a picture is far too slow.
+- Half Light for a Shade with more surfaces on the Web level; a still picture grows sharper shadows over the whole lamp.
+- A coral with a plastic letter builds in 27 s on WebGL2 again instead of 89 s.
+
+**Studio**
+- Failures that said nothing now say so: a wire that does nothing, a slider that takes no wire.
+- The top bar wraps where a wide panel leaves less room.
+
 ## 23 December 2026, evening
 
 **New nodes**

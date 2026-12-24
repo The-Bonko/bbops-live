@@ -14,7 +14,7 @@
 // (python serve.py) must be running.
 
 import { spawn } from 'node:child_process';
-import { gpuSlot, PACE, owe, rested, lowerChrome } from './gpulock.mjs';
+import { gpuSlot, PACE, owe, rested, lowerChrome, inTime, CALL } from './gpulock.mjs';
 import { writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -65,11 +65,12 @@ try {
     if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
     if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') errors.push(d.params.entry.text);
   };
-  const send = (method, params = {}) => new Promise((res, rej) => {
+  ws.onclose = () => { for (const [, f] of waiting) f({ error: { message: 'the browser went away' } }); waiting.clear(); };
+  const send = (method, params = {}) => inTime(new Promise((res, rej) => { // (it has to answer in time: gpulock.mjs)
     const n = ++id;
     waiting.set(n, (d) => d.error ? rej(new Error(method + ': ' + d.error.message)) : res(d.result));
     ws.send(JSON.stringify({ id: n, method, params }));
-  });
+  }), method === 'Runtime.evaluate' ? 'evaluate ' + String(params.expression).replace(/\s+/g, ' ').slice(0, 80) : method, CALL);
   const evaluate = async (expression) => {
     await rested(); const t0 = Date.now(), r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); owe(Date.now() - t0); // (gpulock.mjs)
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);

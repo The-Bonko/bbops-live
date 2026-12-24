@@ -37,7 +37,7 @@ export function resolveWeb(graph, level) {
   return halfLight(out || graph);
 }
 
-// The light of a Shade on one surface of a volume is worked out at half the size, where that surface is smooth
+// The light of a Shade on the surfaces of volumes (one to three) is worked out at half the size, where that surface is smooth
 // (NODES.halflight): a quarter of the rays to the lamps, which are most of what a lit volume costs on a weak
 // graphics card. Along every outline the Shade lights each pixel itself, so shapes stay as sharp as they were.
 function halfLight(graph) {
@@ -46,15 +46,16 @@ function halfLight(graph) {
   let out = null;
   for (const [id, n] of Object.entries(nodes)) {
     if (n.type !== 'shade' || n.bypass || graph.view === id) continue;
-    const d = into(id, 's0depth');
-    if (!d || d.from[1] !== 'depth' || nodes[d.from[0]]?.type !== 'volumesurface') continue;
-    if (into(id, 's1depth') || ['source', 'depth', 'normal'].some((port) => into(id, port))) continue;
+    // (one to three surfaces, each the skin of a volume: the Half Light looks at the depth of every one of them)
+    const ds = ['s0depth', 's1depth', 's2depth', 's3depth'].map((port) => into(id, port)).filter(Boolean), d = ds[0];
+    if (!d || d !== into(id, 's0depth') || ds.length > 3 || ds.some((w) => w.from[1] !== 'depth' || nodes[w.from[0]]?.type !== 'volumesurface')) continue;
+    if (['source', 'depth', 'normal'].some((port) => into(id, port))) continue;
     if (!wires.some((w) => w.from[0] === id && w.from[1] === 'out')) continue;
     const half = `${id}_half`;
     if (nodes[half]) continue;
     out ||= { ...graph, nodes: { ...nodes }, wires: [...wires] };
     out.wires = out.wires.map((w) => (w.from[0] === id && w.from[1] === 'out' ? { ...w, from: [half, 'out'] } : w));
-    out.wires.push({ from: [id, 'out'], to: [half, 'source'] }, { from: d.from, to: [half, 'depth'] });
+    out.wires.push({ from: [id, 'out'], to: [half, 'source'] }, ...ds.map((w, k) => ({ from: w.from, to: [half, k ? `depth${k + 1}` : 'depth'] })));
     out.nodes[half] = { type: 'halflight', x: n.x || 0, y: n.y || 0 };
   }
   return out || graph;

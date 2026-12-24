@@ -1,5 +1,11 @@
 # Layout
 
+Copies of one design (a block that is in a Layout more than once) differ by a rule.
+Make the copies differ by a rule, beside "params": "vary": { "<slider>": { "how": "random", "from": 10, "to": 40, "seed": 1 } } (or "how": "order",
+or a "list" of colours, words or numbers). A value for one copy: "copies": { "3": { "<slider>": 5 } }. "seed": 12 beside "graph" draws all chance again.
+"how": "size", "field" or "age" follows the mask of the copy while it plays: several sliders that follow one of them change together.
+The masks of a Layout push and flow by themselves (Motion), and its output "field" is that push as a picture.
+
 ## Nodes (inputs -> outputs)
 - shape: Shape (pos -> out mono, distance mono, curves curves). A circle, box, ring, line, polygon, star, cross or gear on the canvas.
 - box: Box (nothing -> out color, mask mono, distance mono). A filled rectangle with a line around it and round corners: a panel, a card or a button behind a text.

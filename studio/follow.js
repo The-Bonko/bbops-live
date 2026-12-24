@@ -26,7 +26,6 @@ const AFTER = {
   surfacefilter: ['volumesurface', 'surfaceflow', 'cache'], surfaceflow: ['volumesurface', 'surfacefilter', 'cache'], surfacewalk: ['pointsend', 'pointstyle', 'pointstovolume'],
   noise: ['rampgen', 'slope', 'contrast', 'math', 'warp', 'edgepoints', 'map', 'heighttonormal'],
   cellular: ['rampgen', 'contrast', 'math', 'edge'],
-  pointcells: ['celltransform', 'cellstagger', 'rampgen', 'rendercells'],
   checkerboard: ['transform', 'warp', 'blend', 'rampgen'], stripes: ['rampgen', 'celltransform', 'transform', 'warp', 'blend'], tiles: ['celltransform', 'cellstagger', 'cellpoints', 'transform', 'warp', 'blend', 'rampgen', 'map'], cellstagger: ['celltransform', 'rampgen', 'math'], celltransform: ['output', 'shade', 'blend', 'glow'],
   rampgen: ['blend', 'light', 'math', 'hsv'],
   colour: ['math', 'hsv', 'blend', 'lightcast'],
@@ -93,6 +92,8 @@ const KIND = {
   camera: ['renderpoints', 'fluidsurface', 'volumesurface', 'volumerender', 'cameramix'], light: ['lightcast', 'shade', 'fog', 'fluidsurface', 'volumerender', 'lightsrc'], surface: ['shade', 'surface', 'map', 'surfacemasks'], cells: ['celltransform', 'cellstagger'],
 };
 const uniq = (list) => [...new Set(list)];
+// A node may name what usually comes after it in its own definition (after: ['blur', 'blend']); a line in AFTER wins.
+export function declareAfter(library) { for (const [type, d] of Object.entries(library || {})) if (d.after && !Object.hasOwn(AFTER, type)) AFTER[type] = [...d.after]; }
 
 // The types that usually follow a node of this type whose output carries this kind.
 // What the examples and recipes do (usedAfter, below) comes first, then the lists above.

@@ -8,7 +8,7 @@
 // first time they are used, in a cache of their own that a new version keeps: their addresses carry their version.
 
 // FILES BEGIN (written by tools/offline.mjs)
-const VERSION = 'f1877ca39ed2';
+const VERSION = '0bbc01505be0';
 const FILES = [
   "index.html",
   "runtime/demo/demo.js",
@@ -100,6 +100,7 @@ const FILES = [
   "runtime/src/graph/contents.js",
   "runtime/src/graph/cracks.js",
   "runtime/src/graph/cues.js",
+  "runtime/src/graph/deadwires.js",
   "runtime/src/graph/delay.js",
   "runtime/src/graph/depth.js",
   "runtime/src/graph/design.js",
@@ -458,21 +459,30 @@ const FILES = [
 const OWN = 'bbops-live-' + VERSION, FAR = 'bbops-live-far';
 const FAR_HOSTS = ['cdn.jsdelivr.net', 'huggingface.co', 'cdn-lfs.huggingface.co', 'cas-bridge.xethub.hf.co', 'storage.googleapis.com'];
 const BASE = new URL('./', self.location).href;
+// The worker looks after studio/ (offline.js). A worker of the whole site, as until 23 Dec 2026, keeps nothing and goes:
+// otherwise every visit to a home would wait on a new copy of 13 MB after a publish.
+const MINE = self.registration.scope === BASE + 'studio/';
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
-    const cache = await caches.open(OWN);
-    // One by one, so one file that is missing does not stop the rest.
-    await Promise.allSettled(FILES.map(async (f) => {
-      const res = await fetch(new URL(f, BASE), { cache: 'no-cache' });
-      if (res.ok) await cache.put(new URL(f, BASE).href, res);
-    }));
+    if (MINE) {
+      const cache = await caches.open(OWN);
+      // Each file on its own, so one that is missing does not stop the rest; six at a time, so the page that is open
+      // still gets its own files first.
+      const left = FILES.slice();
+      await Promise.all(Array.from({ length: 6 }, async () => {
+        for (let f; (f = left.shift()) !== undefined;) {
+          try { const res = await fetch(new URL(f, BASE), { cache: 'no-cache' }); if (res.ok) await cache.put(new URL(f, BASE).href, res); } catch {}
+        }
+      }));
+    }
     await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
+    if (!MINE) { await self.registration.unregister(); return; }
     for (const k of await caches.keys()) if (k.startsWith('bbops-live-') && k !== OWN && k !== FAR) await caches.delete(k);
     await self.clients.claim();
   })());
@@ -484,7 +494,7 @@ self.addEventListener('message', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET' || !MINE) return;
   if (url.origin === self.location.origin) {
     if (url.pathname.startsWith('/ask') || url.pathname.endsWith('/sw.js')) return; // (the local Claude server, and this file)
     e.respondWith(near(req, url));

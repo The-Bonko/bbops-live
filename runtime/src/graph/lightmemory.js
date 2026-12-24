@@ -85,6 +85,10 @@ export const lightPass = {
 ${PARTS.map((k, i) => `  if (c.x == ${i}) { return ${k === 'lens' ? LENS(c) : c.in(k, 'U.grid * 0.5')}; }\n`).join('')}  return vec4f(U.frame, 1.0, 0.0, ${c.u('pass')});`,
   },
 };
+// The same count for a picture that stands still at the Desktop target (resolveLampSum): the runtime sets it as it draws a
+// paused picture again ("stillPasses" in compile.js). Nothing but the shadow rays and the mean of the picture read it.
+export const lightStill = { ...lightPass, title: 'Light Still', help: 'Counts the times a picture that stands still is drawn.' };
+export const STILL_PASSES = 64; // times a paused picture is drawn again for its shadows alone
 // That number, for the nodes below.
 const drawn = (c) => `${c.in('eye', 'vec2f(4.5, 0.5)')}.w`;
 const whole = (c) => c.level === 'ultra';
@@ -121,6 +125,7 @@ export const lightWhole = {
     steps: [
       { to: 'b', full: 'one', body: (c) => { c.read(c.grid); return `  let now: vec4f = ${c.in('source')};
   let times: f32 = ${drawn(c)};
+  if (times < -0.5) { return ${c.grid}Raw(c); } // (drawn again only to be grabbed: it stays what it was)
   if (times < 0.5) { return now; }
   return mix(${c.grid}Raw(c), now, 2.0 / (times + 2.0));`; } },
       { to: '', full: 'one', body: (c) => { c.read(c.gridB); return `  return ${c.gridB}Raw(c);`; } },
@@ -646,23 +651,34 @@ export function resolveLightMemory(graph, level = 'high', defs = null) {
   return any ? out : graph;
 }
 
-// For a Render: every Shade with a world gets the number of the pass for its shadow rays ("lampEye"), and what it gives
-// goes on as the mean over the passes (lightWhole). After resolveLightMemory, which may have made the eye already.
+// For a Render, and for a picture that stands still at the Desktop target: every Shade with a world gets the number of
+// the pass for its shadow rays ("lampEye"), and the picture goes to the Output as the mean over the passes (lightWhole). After
+// resolveLightMemory, which may have made the eye already. Not on the Web target: there every pass counts.
 export function resolveLampSum(graph, level = 'high') {
-  if (level !== 'ultra') return graph;
+  if (level !== 'ultra' && level !== 'high') return graph;
   const nodes = graph?.nodes || {}, wires = graph?.wires || [];
   const into = (id, input) => wires.find((w) => w.to[0] === id && w.to[1] === input);
   const out = { ...graph, nodes: { ...nodes }, wires: [...wires] };
-  let any = false;
+  let first = null;
   for (const id of Object.keys(nodes)) {
-    if (nodes[id].type !== 'shade' || nodes[id].bypass || !into(id, 'world') || !wires.some((w) => w.from[0] === id && w.from[1] === 'out')) continue;
-    any = true;
+    if (nodes[id].type !== 'shade' || nodes[id].bypass || !into(id, 'world')) continue;
     const add = (name, type) => { const key = `${id}_${name}`; out.nodes[key] = { type, x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id }; return key; };
-    let eye = into(id, 'eye')?.from[0];
-    if (!eye) { eye = add('eye', 'lightpass'); for (const k of PARTS) { const w = into(id, k); if (w) out.wires.push({ from: [...w.from], to: [eye, k] }); } }
-    const whole = add('whole', 'lightwhole');
-    out.wires = out.wires.map((w) => (w.from[0] === id && w.from[1] === 'out' ? { ...w, from: [whole, 'out'] } : w));
-    out.wires.push({ from: [id, 'out'], to: [whole, 'source'] }, { from: [eye, 'out'], to: [whole, 'eye'] }, { from: [eye, 'out'], to: [id, 'lampEye'] });
+    // (at the Desktop target the eye of the memory of light counts otherwise: there the count is a node of its own)
+    let eye = level === 'ultra' ? into(id, 'eye')?.from[0] : null;
+    if (!eye) { eye = add(level === 'ultra' ? 'eye' : 'still', level === 'ultra' ? 'lightpass' : 'lightstill'); for (const k of PARTS) { const w = into(id, k); if (w) out.wires.push({ from: [...w.from], to: [eye, k] }); } }
+    out.wires.push({ from: [eye, 'out'], to: [id, 'lampEye'] });
+    first ??= eye;
   }
-  return any ? out : graph;
+  if (!first) return graph;
+  // The mean is taken of the picture as it leaves the graph, so everything after a Shade is in it, and a node in between
+  // reads the Shade as it did.
+  for (const id of Object.keys(nodes)) {
+    const source = nodes[id].type === 'output' && !nodes[id].bypass && into(id, 'source');
+    if (!source) continue;
+    const whole = `${id}_whole`;
+    out.nodes[whole] = { type: 'lightwhole', x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id };
+    out.wires = out.wires.map((w) => (w === source ? { ...w, from: [whole, 'out'] } : w));
+    out.wires.push({ from: [...source.from], to: [whole, 'source'] }, { from: [first, 'out'], to: [whole, 'eye'] });
+  }
+  return out;
 }

@@ -441,7 +441,7 @@ export const NOTES = {
 
 // Puts the notes of an example in its graph, above their nodes (keeps notes that are there already).
 export function noted(name, example) {
-  const list = NOTES[name], g = example?.graph;
+  const list = NOTES[name] || example?.tips, g = example?.graph; // (tips: the notes of an example said in the example itself)
   if (!list || !g?.nodes) return;
   g.notes ||= {};
   list.forEach(({ at, text }, i) => {

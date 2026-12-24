@@ -153,6 +153,7 @@ function rememberSlow(slow = true) {
   if (slow) slowHere = true;
   try { if (slow) localStorage.setItem(SLOW_KEY, String(Date.now())); else localStorage.removeItem(SLOW_KEY); } catch { /* a page without storage finds it out each time */ }
 }
+const PHONE_RATIO = 1.5; // pixels of the picture per CSS pixel that a phone starts with, where a graph asks for every pixel
 // The quality, the tone and the numbers a feature starts with.
 function settings(feature, options) {
   const qs = new URLSearchParams(options.urlParams ? location.search : '');
@@ -166,7 +167,10 @@ function settings(feature, options) {
   const detail = (options.graph && DETAIL[options.graph.detail]) || null;
   // graph.draw 'full': the picture at every pixel of the screen, whatever the quality, and the grids as the quality has
   // them (an older graph without "detail" made sharp without making its simulations heavier).
-  const draw = !detail && options.graph?.draw === 'full' ? { scale: 1 } : null;
+  // On a phone at the Web level that is 1.5 pixels per CSS pixel, not the 2 its screen would give (B, 24 Dec 2026): a
+  // little over half the pixels to work out, on the devices that have the least to spare. The governor goes on from there.
+  const ratio = Math.min((typeof devicePixelRatio === 'number' && devicePixelRatio) || 1, feature.quality[qName]?.maxDpr || 2);
+  const draw = !detail && options.graph?.draw === 'full' ? { scale: qName === 'low' && coarse && ratio > PHONE_RATIO ? PHONE_RATIO / ratio : 1 } : null;
   const defaults = { ...feature.quality[qName], ...detail, ...draw, ...feature.look, ...(tone === 'light' ? feature.lookOnLight : null) };
   const opt = { ...defaults };
   for (const [k, v] of Object.entries(toAll(feature, options.params || {}))) setParam(opt, k, v);
@@ -761,7 +765,7 @@ async function mountNow(options) {
   const cacheGone = (keys = null) => { if (cache && (!keys || keys.some((k) => !afterSim.has(k)))) cache.clear(); };
 
   // ----------------------------------------------------------- one frame
-  let pendingShift = 0, shot = null;
+  let pendingShift = 0, shot = null, drawnTile = null;
   // The canvas became wider or higher since the last step: what is in the middle moved by half of that, and what a
   // simulation of a graph holds goes along, as it does when the page scrolls. (With roles the page says where things are.)
   let sizeWas = null;
@@ -793,14 +797,17 @@ async function mountNow(options) {
   let resting = false;
   const breathe = async (t0) => { await backend.done(); await new Promise((r) => setTimeout(r, Math.min(performance.now() - t0, 4000))); };
   var tapped = null; // api.tap (var: a model may draw a step before this line is reached)
+  var keepStill = false, grownStill = false; // a grab of a picture that grew while it stood still keeps it (stillPasses: -1 says so)
   function simFrame(steps, dt, present, at = null, feed = null, asks = null) {
     // With Comp nodes the steps go one at a time: before each one the comps they show take theirs.
     if (instances && dt > 0 && steps > 1) { for (let s = 1; s < steps; s++) simFrame(1, dt, false); return simFrame(1, dt, present); }
-    if (feature.lightPasses?.length && present === true && !feed && !asks) { for (const k of feature.lightPasses) opt[k] = dt > 0 && steps > 0 ? 0 : drawnBefore; drawnBefore = 0; }
+    if ((feature.lightPasses?.length || feature.stillPasses?.length) && present === true && !feed && !asks) { const pass = dt > 0 && steps > 0 ? 0 : drawnBefore; for (const k of feature.lightPasses || []) opt[k] = pass; for (const k of feature.stillPasses || []) opt[k] = keepStill ? -1 : pass; if (!keepStill) grownStill = pass > 0; drawnBefore = 0; }
     const again = at === null && !(dt > 0 && steps > 0), moved = at !== null && at !== st.frame && !(feed && at === shown());
     at ??= again ? shown() : st.frame;
     const marks = again ? marksAt(input.marks, at * DT) : input.marks;
     const page = again ? (name, time) => { const got = input.pageAt(name, Math.abs(time - at * DT) < 1e-6 ? st.frame * DT : time); return got && { ...got, at: Math.min(got.at, time) }; } : input.pageAt;
+    // A set of the small pictures (thumbs): its kernel reads how many tiles go beside each other where a probe reads which wire.
+    const tilesAcross = typeof present === 'string' && feature.atlas?.passes.includes(present) ? feature.atlas.cols : null;
     const dpr = Math.min(devicePixelRatio || 1, opt.maxDpr);
     const rw = Math.max(1, Math.round(pixelRatio ? pane.cssW * pixelRatio : pane.cssW * dpr * opt.scale));
     const rh = Math.max(1, Math.round(pixelRatio ? pane.cssH * pixelRatio : pane.cssH * dpr * opt.scale));
@@ -851,7 +858,7 @@ async function mountNow(options) {
         shiftX: s === 0 ? grew[0] : 0, shiftY: s === 0 && steps > 0 ? grew[1] - pendingShift : 0,
         debugMask: st.debugMask, lamp: scene.lamp, sources: scene.sources,
         pointer: hand ? hand.pointer : input.pointer, scrollVel: input.scrollVel, audio: levels, pulses, marks: hand ? hand.marks : marks,
-        scrollX: pane.scrollX, scrollY: pane.scrollY, ink: tone === 'light' ? 1 : 0, inspect: asks ? asks[s] : st.inspect, fine: fineK,
+        scrollX: pane.scrollX, scrollY: pane.scrollY, ink: tone === 'light' ? 1 : 0, inspect: tilesAcross ?? (asks ? asks[s] : st.inspect), fine: fineK,
       });
       const view = views?.[Math.min(s, views.length - 1)];
       for (const b of view?.again || []) fresh.add(b);
@@ -891,12 +898,12 @@ async function mountNow(options) {
     // HTML letters on points: the picture waits for their numbers. With every picture still on its way this one is left out.
     let hold = null;
     if (present === true && type?.wants(inView)) { hold = type.take(); if (!hold) present = false; }
-    backend.frame({ ...(hold ? { hold: hold.i } : null), params, run: feature.plan({ steps, present, o: opt, inspect: st.inspect, views, feed }), gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh });
+    backend.frame({ ...(hold ? { hold: hold.i } : null), params, run: feature.plan({ steps, present, o: opt, inspect: tilesAcross ? -1 : st.inspect, views, feed }), gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh });
     if (hold) type.sent(hold, inView, manual); else if (present) fitCanvas();
     // The watch grids hold numbers once they were written for a picture of this graph; before that they hold zeros
     // (a pass that is still being built is left out of the run as well).
     if (present && feature.watch && !feature.watch.grids.some((g) => backend.waits(g.grid))) st.watched = true;
-    if (present && feature.probe && !(st.inspect >= 0 && backend.waits(feature.probe.passOf(st.inspect)))) { st.probed = st.inspect; st.probedAt = at + (dt > 0 ? Math.max(steps - 1, 0) : 0); } // the probe grid now holds that wire, of that step
+    if (present && !tilesAcross && feature.probe && !(st.inspect >= 0 && backend.waits(feature.probe.passOf(st.inspect)))) { st.probed = st.inspect; st.probedAt = at + (dt > 0 ? Math.max(steps - 1, 0) : 0); } // the probe grid now holds that wire, of that step
     if (present) { st.drawn++; tapped?.(canvas); }
     if (dt > 0) st.frame += steps;
     if (dt > 0 && steps > 0) { if (scenes) scenes.read(); else fresh.clear(); directors?.read(); sayLogs?.read(st.frame - 1); mixers?.read(st.frame - 1); buildNear(); carried = []; cache?.passed(st.frame - steps, st.frame, cpuNow()); }
@@ -937,6 +944,8 @@ async function mountNow(options) {
   // pixels, down to half of them each way: softer, but it moves. These two only below 28 a second, not at 30: a laptop on
   // its battery may hold the browser at 30, and neither would help then. Only if all that does not help and it stays
   // under 30 fps, a still image.
+  // A step takes away a quarter of the pixels each way, or up to half where the pictures take far longer than they may: the
+  // time of a slow picture goes with its pixels, so a slow phone is at the size it can hold after one window, not three.
   // The governor looks at windows of at least 1.5 seconds and 8 pictures, and at the middle one of each (the median):
   // a hitch does not count, and a slow computer is judged as soon as a fast one, not after 90 of its slow pictures.
   // Quality "ultra" is made for a render: every picture is the next step, however long it takes.
@@ -960,7 +969,7 @@ async function mountNow(options) {
     if (!gov.base) gov.base = mid; // this slow at full quality
     const dpr = Math.min(devicePixelRatio || 1, opt.maxDpr), least = 1 / dpr;
     if (!pixelRatio && opt.scale > least * 1.01) {
-      opt.scale = Math.max(least, opt.scale * 0.75); st.drops++; st.govNote = `the picture at ${(opt.scale * dpr).toFixed(2)} pixels per CSS pixel`;
+      opt.scale = Math.max(least, opt.scale * Math.min(0.75, Math.max(0.5, Math.sqrt(21 / mid)))); st.drops++; st.govNote = `the picture at ${(opt.scale * dpr).toFixed(2)} pixels per CSS pixel`;
       redraw = true;
     } else if (autoLevel && mid > 36 && current === api) { // (not at 30 a second: a laptop on its battery may hold the browser there)
       // the same graph again, at the Web level: what it holds goes along (keep), and so does the scale it has come to
@@ -976,7 +985,7 @@ async function mountNow(options) {
     } else if (backend.N && st.targetN > gov.floor) {
       st.targetN = Math.max(gov.floor, st.targetN * 0.7); st.drops++;
     } else if (!pixelRatio && mid > 36 && opt.scale > least * SOFTEST * 1.01) {
-      opt.scale = Math.max(least * SOFTEST, opt.scale * 0.8); st.drops++; st.govNote = `the picture at ${(opt.scale * dpr).toFixed(2)} pixels per CSS pixel: this device could not keep up`;
+      opt.scale = Math.max(least * SOFTEST, opt.scale * Math.min(0.8, Math.max(0.6, Math.sqrt(34 / mid)))); st.drops++; st.govNote = `the picture at ${(opt.scale * dpr).toFixed(2)} pixels per CSS pixel: this device could not keep up`;
       redraw = true;
     } else if (mid > 36 && gov.most > 1) {
       // fewer steps of the simulation for each picture: it runs slower than the clock, but every picture costs less
@@ -1121,20 +1130,26 @@ async function mountNow(options) {
   }
   // No rAF runs in a still image. Check now and then that the layout still fits.
   const watch = setInterval(() => { if (st.still || st.paused) schedule(); }, 250);
-  on(window, 'resize', schedule);
+  // What the page does by itself (its size, its scroll, coming into view) asks for a look, never for the clock: a mount
+  // that draws nothing by itself (options.paused: run() says when) would start to play at the first of these. An element
+  // that is watched for its size says so once when the watching begins, so a mount "into" a part of a page played as
+  // soon as its steps by hand were done, where that word came late (WebGL2, which takes longer to begin).
+  const byHand = !!options.paused || qs.has('paused');
+  const ambient = () => { if (!byHand || st.paused || st.still) schedule(); };
+  on(window, 'resize', ambient);
   if (pane.el) {
-    const seen = new ResizeObserver(schedule); seen.observe(pane.el); off.push(() => seen.disconnect());
+    const seen = new ResizeObserver(ambient); seen.observe(pane.el); off.push(() => seen.disconnect());
     // Scrolled out of view nothing is worked out: the time of the graph, its films and its sound stand still, and go on
     // from the same step a little before it comes into view. Steps by hand and a render do not look at this.
     const near = new IntersectionObserver((list) => {
       const out = !list[list.length - 1].isIntersecting;
       if (out === st.away || offline) return;
       st.away = out;
-      if (out) { films?.update(st.frame, false); instances?.rest(); audio?.update(st.frame, false); } else { lastNow = 0; acc = 0; input.forget(); schedule(); }
+      if (out) { films?.update(st.frame, false); instances?.rest(); audio?.update(st.frame, false); } else { lastNow = 0; acc = 0; input.forget(); ambient(); }
     }, { rootMargin: '100px' });
     near.observe(pane.el); off.push(() => near.disconnect());
   }
-  on(window, 'scroll', schedule, { passive: true });
+  on(window, 'scroll', ambient, { passive: true });
 
   // The GPU can take the context away (driver reset, too many tabs). Start
   // again, at most twice in a row; if that fails too, the page carries on without the layer. A picture that
@@ -1356,7 +1371,8 @@ async function mountNow(options) {
     // The picture as it is now, without a step: drawn again and handed to grab(canvas).
     picture(grab) {
       if (dead || backend.lost || !st.settled) return false;
-      if (!type?.again()) simFrame(0, 0, true);
+      // (a picture that grew while it stood still is not thrown away for a grab: this one counts as one more time)
+      if (!type?.again()) { keepStill = st.paused && grownStill; simFrame(0, 0, true); keepStill = false; }
       grab(canvas);
       return true;
     },
@@ -1480,10 +1496,22 @@ async function mountNow(options) {
       shot ||= new OffscreenCanvas(1, 1);
       if (shot.width !== a.cols * tw || shot.height !== a.cols * th) { shot.width = a.cols * tw; shot.height = a.cols * th; }
       const ids = [...a.ids];
+      // Each set draws its tiles from the top left, one after the other; here every one goes to its own place.
+      // (each cell first alone, at the size it was drawn, then made small: so nothing of the tile beside it comes along at an edge)
+      const to = shot.getContext('2d'), cw = canvas.width / a.cols, ch = canvas.height / a.cols;
+      drawnTile ||= new OffscreenCanvas(1, 1);
+      const one = drawnTile.getContext('2d');
+      to.clearRect(0, 0, shot.width, shot.height);
       a.passes.forEach((pass, k) => {
         if (backend.broken.has(pass)) { for (const i of a.tiles[k]) ids[i] = null; if (k) return; } // (the first one also makes what the others read)
         simFrame(0, 0, pass);
-        if (!backend.broken.has(pass)) shot.getContext('2d').drawImage(canvas, 0, 0, shot.width, shot.height);
+        if (backend.broken.has(pass)) return;
+        a.tiles[k].forEach((i, j) => {
+          const x0 = Math.round((j % a.cols) * cw), y0 = Math.round(Math.floor(j / a.cols) * ch), w = Math.max(1, Math.round((j % a.cols + 1) * cw) - x0), h = Math.max(1, Math.round((Math.floor(j / a.cols) + 1) * ch) - y0);
+          if (drawnTile.width !== w || drawnTile.height !== h) { drawnTile.width = w; drawnTile.height = h; } else one.clearRect(0, 0, w, h);
+          one.drawImage(canvas, x0, y0, w, h, 0, 0, w, h);
+          to.drawImage(drawnTile, 0, 0, w, h, (i % a.cols) * tw, Math.floor(i / a.cols) * th, tw, th);
+        });
       });
       for (const [id, i] of a.drawn) curves?.tile(shot.getContext('2d'), id, (i % a.cols) * tw, Math.floor(i / a.cols) * th, tw, th);
       if (!type?.again()) simFrame(0, 0, true);
@@ -1517,6 +1545,7 @@ async function mountNow(options) {
     _done: () => backend.done(),
     _memory: () => (backend.memory?.() ?? 0) + (instances?.memory() || 0), // for the tests: bytes of the textures on the card
     _built: () => (backend.built?.() ?? 0) + (instances?.built() || 0), // … and the kernels that were built into programs or pipelines
+    _fresh: () => (backend.fresh?.() ?? 0), // … and how many of those were not kept from a graph before (tools/rebuild.mjs)
     _buildMs: () => ({ ...backend.buildMs }), // … and how long the driver took over each (WebGL2; tools/buildtime.mjs)
     _instances: instances, // … and the comps that Comp nodes show
     _menus: menus,

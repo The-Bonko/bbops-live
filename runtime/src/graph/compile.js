@@ -80,7 +80,7 @@ import { DEPTH_SIDE } from '../core/models.js';
 import { TRACK_GRID, TRACK_MASK, TRACK_SIDE } from './trackers.js';
 import { TRACE_SIDE } from '../curves/nodes.js';
 import { PIX_ROWS, PIX_SIDE, PIX_W, readPlaces, seesOf } from './pixeltrackers.js';
-import { resolveLampSum, resolveLightMemory, SETTLED } from './lightmemory.js';
+import { resolveLampSum, resolveLightMemory, SETTLED, STILL_PASSES } from './lightmemory.js';
 import { PASSES_LIVE } from './pathtrace.js';
 import { resolveCaustics } from './caustics.js';
 import { resolveAroundLight } from './aroundlight.js';
@@ -305,9 +305,13 @@ const hex = (s) => { const n = parseInt(s.slice(1), 16); return [(n >> 16 & 255)
 const partOf = (repeat, o) => (typeof repeat === 'number' ? Math.max(2, Math.round(o.iters * repeat)) : o.iters);
 export function compileGraph(graph, options = {}) {
   let cuts = [], first = null; // first: what was wrong with haze, when it is tried without
+  // seen: the points in front of a hold in a block are worked out once, into grids (seenOf). They cost textures; a graph
+  // that does not fit with them is built without, as it always was.
+  const sight = { on: options.seen !== false, used: false };
   for (;;) {
-    try { return build(graph, first ? { ...options, clear: true } : options, cuts); }
+    try { return build(graph, first ? { ...options, clear: true, sight } : { ...options, sight }, cuts); }
     catch (e) {
+      if (sight.on && sight.used && (e.cut || e.textures)) { sight.on = false; sight.used = false; cuts = []; first = null; continue; }
       if (e.cut && cuts.length < 32) { cuts.push(e.cut); continue; }
       if (first || !e.textures) throw first || e;
       first = e; cuts = [];
@@ -337,7 +341,7 @@ function unmuted(g) {
   const nodes = Object.fromEntries(Object.entries(g.nodes || {}).map(([id, n]) => [id, n?.type === 'subnet' && hasMuted(n.graph) ? { ...n, graph: unmuted(n.graph) } : n]));
   return { ...g, nodes, wires: (g.wires || []).filter((w) => !w.mute) };
 }
-function build(graph, { previews = false, floor = false, meters = false, awake = null, level = 'high', clear = false, proxy = false } = {}, cuts = []) {
+function build(graph, { previews = false, floor = false, meters = false, awake = null, level = 'high', clear = false, proxy = false, sight = { on: false } } = {}, cuts = []) {
   const woken = new Set(awake || []);
   // An older graph: read it as today's, and leave the graph itself as it was given.
   if (graph && outdated(graph, LIBRARY)) { graph = structuredClone(graph); migrate(graph, LIBRARY); }
@@ -443,7 +447,7 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
   // A wire into the name of a slider without "p:" goes nowhere: say so, once, instead of dropping it unseen.
   for (const w of graph?.wires || []) {
     const d = NODES[nodes[w.to[0]]?.type], k = w.to[1];
-    if (d?.params && Object.hasOwn(d.params, k) && !(d.in || []).some((i) => i.name === k) && !warned.has(w.to[0] + '.' + k)) {
+    if (d?.params && Object.hasOwn(d.params, k) && !(d.in || []).some((i) => i.name === k) && !nodes[w.from[0]]?.owner && !warned.has(w.to[0] + '.' + k)) { // (not a wire the build made itself, such as the path of blurred points)
       warned.add(w.to[0] + '.' + k);
       console.warn(`bbops live: the wire into "${k}" of ${d.title} (${w.to[0]}) does nothing: a wire into a slider goes into "${PORT}${k}"`);
     }
@@ -768,6 +772,36 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
   const stateScale = (id) => { const s = NODES[nodes[id].type].state?.scale; return (typeof s === 'function' ? s(context(id)) : s) || 1; };
   // Its precision: 'f32' or 'f16', or a choice of the node as well.
   const statePrec = (id) => { const s = NODES[nodes[id].type].state?.prec; return typeof s === 'function' ? s(context(id)) : s; };
+
+  // The points that come into a node that holds its result, inside a block (a Point Relax, a Hold Together, a Balloon
+  // between Points Begin and Points End): its steps and everything behind it would each write the whole chain in front of
+  // it out again, and work it out again for every point. Instead a pass in front of its steps works the chain out once
+  // and leaves the points in grids as wide as the pool (seen), and the node and all that comes after it read those
+  // (plan/fewer-kernels-23-dec-2026.md, step 4). Only where the chain is long enough to be worth the grids, and the pool
+  // small enough: a grid of a part of a million points is 16 MB.
+  const SEEN_FROM = 3000, SEEN_WIDEST = 512;
+  const seenMemo = new Map();
+  const seenOf = (id) => {
+    if (!sight.on) return null;
+    if (seenMemo.has(id)) return seenMemo.get(id);
+    const node = nodes[id], def = NODES[node.type], pin = def.hold && !node.bypass && !node.like && !node.versions && !node.twin && !node.late && pointsIn(id);
+    const from = pin && wired.get(id + '.' + pin), end = from && types.out(from[0], from[1]).type === 'points' && inBlock(id) && stepOf(id);
+    let made = null;
+    if (end && NODES[nodes[end].type].pool && wideOf(end) <= SEEN_WIDEST) {
+      // How much text the chain is, up to the grids of a node before it that left its points the same way.
+      const first = output(from[0], from[1]), got = new Set();
+      (function walk(n) { if (got.has(n)) return; got.add(n); fns.get(n)?.deps.forEach(walk); })(first);
+      let size = 0; for (const n of got) size += fns.get(n)?.text.length || 0;
+      if (size >= SEEN_FROM) made = { from, end, ks: partsOf(end), wide: wideOf(end), g: `${grid(id)}_seen`, reader: `n_${id}_seen` };
+    }
+    seenMemo.set(id, made);
+    return made;
+  };
+  const seenReader = (id, s) => emit(s.reader, 'i: u32', 'Point', () => {
+    sight.used = true;
+    for (const k of s.ks) { pools.set(`${s.g}_${k}`, { ks: s.ks, wide: s.wide }); now().reads.add(`${s.g}_${k}`); }
+    return `  return ${s.g}At(i);`;
+  });
 
   function emit(name, args, type, body) {
     if (fns.has(name)) return name;
@@ -1126,6 +1160,7 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
         const from = wired.get(id + '.' + name);
         if (!from) { c.lib('nopoint'); return 'noPoint'; }
         if (types.out(from[0], from[1]).type !== 'points') throw fail(`${title(id)}: "${name}" needs points (a Point Pattern, for example)`, id);
+        if (def.hold && name === pointsIn(id)) { const s = seenOf(id); if (s) return call(seenReader(id, s)); } // (worked out once: seenOf)
         return call(output(from[0], from[1]));
       },
       // A row of the volume wired into an input, as the name of a function of a place in space: fn(p: vec3f) -> vec4f.
@@ -1148,12 +1183,16 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
         return look(id + '.' + name);
       },
       // Has any shape in that volume a material of its own ("material", volume.js)? Without one nobody needs to read the row "look".
-      looked(name) {
+      // metal: only a material that can be a metal ("chrome", or "own" with its slider). What mirrors of such a shape
+      // (rays.js) costs every other world nothing then: on WebGL2 each place that reads a row of the world is the whole
+      // world written out once more, and a coral with a plastic letter took 43 s longer to build and lost the context.
+      looked(name, metal = false) {
+        const made = (n) => { const m = n.params?.material ?? 'none'; return metal ? m === 'chrome' || m === 'own' : m !== 'none'; };
         const seen = new Set(), look = (key) => {
           const at = wired.get(key)?.[0], n = nodes[at], def = n && NODES[n.type];
           if (!def || seen.has(at)) return false;
           seen.add(at);
-          if (!n.bypass && def.volume?.look && (def.looked ? def.looked(n) : (n.params?.material ?? 'none') !== 'none')) return true;
+          if (!n.bypass && def.volume?.look && (def.looked ? def.looked(n, metal) : made(n))) return true;
           return (def.in || []).some((i) => (i.type === 'volume' || n.type === 'null') && look(at + '.' + i.name));
         };
         return look(id + '.' + name);
@@ -1502,6 +1541,11 @@ ${pick('lo', 'k')}${pick('hi', 'l')}  if (t == 0.0) { return lo; }
           emit(`h_${id}_${k}`, 'c: vec2i', 'vec4f', () =>
             (st.full ? `  let p: vec2f = (vec2f(c) + 0.5) / ${st.twice ? `(U.render * ${FINER})` : st.half ? '(U.render * 0.5)' : 'U.render'} * U.view / U.cell;\n` : `  let p: vec2f = (vec2f(c) + 0.5) * ${flt(scaleOf(id) * (st.scale || 1))};\n`) + st.body(context(id)));
         });
+        // The points it works on, worked out once for all its steps and for what comes after it (seenOf): up to four parts a pass.
+        const s = seenMemo.get(id);
+        if (s && fns.has(s.reader)) for (const ks of byOuts(s.ks)) emit(`h_${id}_seen${ks[0]}`, 'c: vec2i', 'vec4f', () => `  let i: u32 = u32(c.y * ${s.wide} + c.x);
+  let q: Point = ${call(output(s.from[0], s.from[1]))}(i);
+${ks.slice(1).map((k, j) => `  more${j + 1} = ${POOL_PART[k]};\n`).join('')}  return ${POOL_PART[ks[0]]};`);
         continue;
       }
       if (def.pool) {
@@ -1760,7 +1804,10 @@ ${ks.slice(1).map((k, j) => `  more${j + 1} = ${POOL_PART[k]};\n`).join('')}  re
           return `${call(fn)}(gpos)`;
         }
         if (def.sink) { used.add(id); const c = context(id); return `tileColor(${c.in('source', 'gpos')}, fract(uv))`; }
-        const v = `${call(output(id, first))}(gpos)`;
+        // A picture that a Light Whole keeps as it leaves the graph is on a grid already: the tile reads that, and the
+        // Shade is not written out (and built, and worked out) a second time for it.
+        const held = (graph.wires || []).find((w) => w.from[0] === id && w.from[1] === first && w.to[1] === 'source' && nodes[w.to[0]]?.type === 'lightwhole' && !nodes[w.to[0]].bypass);
+        const v = `${call(output(held ? held.to[0] : id, held ? 'out' : first))}(gpos)`;
         return shows.type === 'vector' ? `tileVector(${v}, ${{ flow: '60.0', direction: '1.0', uv: '0.5' }[shows.label] || '1.0'})`
           : shows.type === 'color' ? `tileColor(${v}, fract(uv))`
           : shows.label === 'distance' ? `tileDistance(${v})` : `clamp(${v}.rgb, vec3f(0.0), vec3f(1.0))`;
@@ -1793,21 +1840,37 @@ ${ks.slice(1).map((k, j) => `  more${j + 1} = ${POOL_PART[k]};\n`).join('')}  re
       if (made) spreadsheets.push([id, out, made.text, made.scratch]);
     }
     const cols = Math.max(1, Math.ceil(Math.sqrt(tiles.length)));
-    const sets = spread(tiles.map(([, text, scratch]) => [text, scratch]));
-    if (!sets.length) sets.push({ at: [], same: new Map(), deps: new Set(), reads: new Set(), libs: new Set() });
-    // With more than one set, each draws its own tiles and leaves the others clear: thumbs() lays them over each other.
-    const alone = sets.length === 1;
-    sets.forEach((set, k) => emit(nameOf('atlas', k), 'px: vec2f, sum: vec4f', 'vec4f', () => {
+    // Which kernel draws the tile of a node goes by the name of the node, not by its place in the list: after a change
+    // in the graph most kernels then have the text they had, and come from what the backend or the browser kept, so
+    // only the ones with a changed node are built again (plan/fewer-kernels-23-dec-2026.md, the small pictures). One
+    // to eight kernels, by how many tiles there are; one that reads too many textures or is too heavy is cut further
+    // (spread), into kernels that come after those.
+    // Nothing in a kernel says where its tiles stand among all of them: it draws them one after the other from the
+    // top left, in cells of which U.inspect says how many go beside each other, and thumbs() puts each in its place.
+    const many = tiles.length <= 4 ? 1 : tiles.length <= 12 ? 2 : tiles.length <= 32 ? 4 : 8; // (in wide steps: when it changes, every tile moves)
+    const bucketOf = (id) => { let a = 2166136261; for (let i = 0; i < id.length; i++) a = Math.imul(a ^ id.charCodeAt(i), 16777619); return (a >>> 0) % many; };
+    const sets = [], spilt = [];
+    for (let b = 0; b < many; b++) {
+      const mine = tiles.map((t, i) => i).filter((i) => bucketOf(tiles[i][0]) === b);
+      const cut = spread(mine.map((i) => [tiles[i][1], tiles[i][2]])).map((g) => ({ ...g, at: g.at.map((j) => mine[j]), same: new Map([...g.same].map(([text, at]) => [text, at.map((j) => mine[j])])) }));
+      if (cut.length) sets.push({ ...cut[0], name: nameOf('atlas', b) });
+      spilt.push(...cut.slice(1));
+    }
+    spilt.forEach((g, k) => sets.push({ ...g, name: nameOf('atlas', many + k) }));
+    if (!sets.length) sets.push({ at: [], same: new Map(), deps: new Set(), reads: new Set(), libs: new Set(), name: 'atlas' });
+    sets.forEach((set) => emit(set.name, 'px: vec2f, sum: vec4f', 'vec4f', () => {
       take(set);
-      return `  let uv: vec2f = px / U.render * ${cols}.0;
+      const local = new Map(set.at.map((i, j) => [i, j])); // its tiles, counted from 0
+      return `  let across: f32 = max(floor(U.inspect + 0.5), 1.0);
+  let uv: vec2f = px / U.render * across;
   let tile: vec2f = floor(uv);
-  let idx: i32 = i32(tile.y) * ${cols} + i32(tile.x);
+  let idx: i32 = i32(tile.y) * i32(across) + i32(tile.x);
   let gpos: vec2f = fract(uv) * U.view / U.cell;
-  var v: vec3f = vec3f(0.0);${alone ? '' : '\n  var mine: f32 = 0.0;'}
-${branches(set, 'idx', (text) => `v = ${text};${alone ? '' : ' mine = 1.0;'}`)}
-  return vec4f(v, ${alone ? '1.0' : 'mine'});`;
+  var v: vec3f = vec3f(0.0);
+${[...set.same].map(([text, at]) => `  if (${at.map((i) => `idx == ${local.get(i)}`).join(' || ')}) { v = ${text}; }`).join('\n')}
+  return vec4f(v, 1.0);`;
     }));
-    atlas = { ids: tiles.map(([id]) => id), cols, drawn, passes: sets.map((_, k) => nameOf('atlas', k)), tiles: sets.map((s) => s.at) };
+    atlas = { ids: tiles.map(([id]) => id), cols, drawn, passes: sets.map((s) => s.name), tiles: sets.map((s) => s.at) };
     spreadsheets.forEach(([id, , text, scratch], n) => emit(nameOf('table', n), 'c: vec2i', 'vec4f', () => {
       take(scratch);
       return `  let i: i32 = c.y * ${TABLE_ROW} + c.x / 6;
@@ -1943,11 +2006,21 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   const rounded = new Map(); // pass -> how many times in a row, whatever the quality
   const again = new Set();  // passes that run as many times in a row as the quality has rounds
   const unneeded = {}; // of a node that holds its result: may step k be left out now (see "above")?
+  const lead = {}; // … and how many passes run in front of its steps (the points it sees: seenOf)
   for (const id of solvers) {
     const def = NODES[nodes[id].type];
     if (def.hold) {
       const list = stepsOf(id);
+      // In front of its steps: the passes that leave the points it works on in grids (seenOf). Those grids are no part of
+      // what the graph holds: they are made again at every step.
+      const s = seenMemo.get(id), sees = s && fns.has(`h_${id}_seen${s.ks[0]}`) ? byOuts(s.ks).map((g) => {
+        for (const k of g) { grids[`${s.g}_${k}`] = { prec: 'f32', size: [s.wide, s.wide], points: true }; extras.add(`${s.g}_${k}`); }
+        const name = `h_${id}_seen${g[0]}`;
+        passes[name] = { kind: 'cells', to: `${s.g}_${g[0]}`, ...(g.length > 1 ? { also: g.slice(1).map((k) => `${s.g}_${k}`) } : null), fn: name, ...kernel(name) };
+        return name;
+      }) : [];
       if (list.some((st) => st.above)) unneeded[id] = (k, o) => list[k].above >= pointCount(id, list[k].count, o);
+      if (sees.length) lead[id] = sees.length;
       runs[id] = list.map((st, k) => {
         if (st.again !== undefined) return `h_${id}_${st.again}`;
         const to = grid(id) + (st.to ? '_' + st.to : '');
@@ -1967,6 +2040,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
         passes[`h_${id}_${k}`] = { kind: 'cells', to, ...(also.length ? { also } : null), fn: `h_${id}_${k}`, ...kernel(`h_${id}_${k}`, st.sharp || st.full || held.get(to) < 1) };
         return `h_${id}_${k}`;
       });
+      runs[id].unshift(...sees);
     } else if (def.pool) {
       const ks = partsOf(id), outs = byOuts(ks);
       runs[id] = outs.map((g, n) => {
@@ -2334,7 +2408,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       const def = NODES[nodes[id].type];
       if (o.view && !o.view.runs.has(id)) continue;
       if (def.scenes) stepsOf(id).forEach((st, k) => { if (!o.view || o.view.show[id].some(([i]) => i === st.scene)) add(`h_${id}_${k}`, picture); });
-      else if (def.hold) stepsOf(id).forEach((st, k, all) => { if (unneeded[id]?.(k, o)) return; const fixed = (all[st.again] || st).size; if (fixed) return add(`h_${id}_${st.again ?? k}`, fixed[0] * fixed[1]); const sc = held.get(grid(id) + (st.to ? '_' + st.to : '')) || 1; add(`h_${id}_${st.again ?? k}`, sc === 'half' ? picture / 4 : sc === 'full' || sc === 'finer' ? picture * (st.twice ? 4 : 1) : cells / (sc * sc)); });
+      else if (def.hold) { for (const p of runs[id].slice(0, lead[id] || 0)) add(p, grids[passes[p].to].size[0] * grids[passes[p].to].size[1] * (1 + (passes[p].also?.length || 0))); stepsOf(id).forEach((st, k, all) => { if (unneeded[id]?.(k, o)) return; const fixed = (all[st.again] || st).size; if (fixed) return add(`h_${id}_${st.again ?? k}`, fixed[0] * fixed[1]); const sc = held.get(grid(id) + (st.to ? '_' + st.to : '')) || 1; add(`h_${id}_${st.again ?? k}`, sc === 'half' ? picture / 4 : sc === 'full' || sc === 'finer' ? picture * (st.twice ? 4 : 1) : cells / (sc * sc)); }); }
       else if (def.pool) add(`s_${id}`, wideOf(id) ** 2 * partsOf(id).length * rounds(id), byOuts(partsOf(id)).map((g) => `s_${id}_${g[0]}`));
       else if (passesOf(id)) passesOf(id).forEach((st, k) => add(`s_${id}_${k}`, (st.size ? st.size[0] * st.size[1] : cells / stateScale(id) ** 2) * (st.times ? st.times : st.repeat ? partOf(st.repeat, o) : 1) * (def.state.turns ? rounds(id, o) : 1)));
       else if (def.state.size) { const s = sizeOf(id); add(`s_${id}`, s[0] * s[1]); }
@@ -2454,6 +2528,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     repeats: graph.repeats?.length ? graph.repeats : null, // the nodes that stand in a repeated block, with their copies: a slider reaches them all (layout.js)
     fields: design.some((t) => String(t.params.field || '').trim()),
     attach: design.length || bars.length ? () => createDesign(design, bars) : null,
+    onPage: design.map((t) => ({ id: t.id, inPlace: t.inPlace, letters: t.params.letters ?? null })), // every Text on the page, and whether its real letters stay on top (the check of a graph says when they do not)
     menus: bars.length ? bars : null, // the Menus (menu.js)
     modes: modes.length ? modes.map((id) => ({ id, mode: String(param(id)('mode')), follow: param(id)('follow'), from: nodes[id].amountFrom || null })) : null, // the Style Modes (modes.js)
     // The picture an Image node shows: index.js loads it and tells the kernel its size.
@@ -2569,7 +2644,9 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     // With a memory of light: how many pictures a paused graph draws again before its light has settled (lightmemory.js).
     // For the Render target: the numbers that say how many times a picture was drawn before (lightPass), for the runtime to set.
     lightPasses: Object.keys(nodes).filter((id) => nodes[id].type === 'lightpass' && !nodes[id].bypass).map((id) => `${id}_pass`),
-    refines: solvers.some(ofLight) ? (level === 'ultra' ? PASSES_LIVE - 1 : SETTLED) : Math.max(0, ...Object.keys(nodes).filter((id) => !nodes[id].bypass).map((id) => NODES[nodes[id].type]?.refines?.(nodes[id].params || {}) || 0)), // (a Volume Render that settles asks for some too)
+    // (the count of a picture that stands still at the Desktop target: set the same way, and nothing else of a Render goes with it)
+    stillPasses: Object.keys(nodes).filter((id) => nodes[id].type === 'lightstill' && !nodes[id].bypass).map((id) => `${id}_pass`),
+    refines: solvers.some(ofLight) ? (level === 'ultra' ? PASSES_LIVE - 1 : solvers.filter(ofLight).every((id) => nodes[id].type === 'lightstill') ? STILL_PASSES : SETTLED) : Math.max(0, ...Object.keys(nodes).filter((id) => !nodes[id].bypass).map((id) => NODES[nodes[id].type]?.refines?.(nodes[id].params || {}) || 0)), // (a Volume Render that settles asks for some too)
     state: Object.keys(grids).filter((g) => !extras.has(g)), // the determinism check reads all of them
     types: (id, out) => types.out(id, out),
     grids, passes,
@@ -2586,7 +2663,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
           for (const [i, to] of views ? at(slot).show[id] : [[0, grid(id)]]) { const k = st.findIndex((x) => x.scene === i); run.push(k < 0 ? { clear: to } : { pass: runs[id][k], slot, to }); }
           return;
         }
-        for (const [k, pass] of runs[id].entries()) if (!unneeded[id]?.(k, o)) run.push({ pass, slot, repeat: rounded.has(pass) ? rounded.get(pass) : shares.has(pass) ? partOf(shares.get(pass), o) : NODES[nodes[id].type].state?.repeat || again.has(pass) ? o.iters : inRounds(id) ? roundsOf(id, o) : 1, ...(counts[pass] ? { count: counts[pass](o) } : {}) });
+        for (const [k, pass] of runs[id].entries()) if (k < (lead[id] || 0) || !unneeded[id]?.(k - (lead[id] || 0), o)) run.push({ pass, slot, repeat: rounded.has(pass) ? rounded.get(pass) : shares.has(pass) ? partOf(shares.get(pass), o) : NODES[nodes[id].type].state?.repeat || again.has(pass) ? o.iters : inRounds(id) ? roundsOf(id, o) : 1, ...(counts[pass] ? { count: counts[pass](o) } : {}) });
       };
       if (views && !steps) for (const g of at(0).clear) run.push({ clear: g });
       if (feed) {
@@ -2606,7 +2683,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
         if (present === 'probe') return run; // (wires that are read together: readTogether in index.js)
         if (probe && inspect >= 0) run.push({ pass: probe.passOf(inspect) });
         for (const w of watch?.grids || []) run.push({ pass: w.grid });
-        run.push({ pass: present === 'atlas' && atlas ? 'atlas' : 'image' });
+        run.push({ pass: atlas && present === atlas.passes[0] ? present : 'image' });
       }
       return run;
     },

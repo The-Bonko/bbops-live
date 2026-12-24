@@ -104,9 +104,9 @@ export const TOPICS = {
   Text: ['text', 'trace', 'piecepoints', 'stagger', 'pointdelay', 'phases', 'cues', 'pointmeasure', 'pointsort', 'pointmatch', 'pointarrange', 'pointblend', 'textoncurve', 'followcurve', 'gridroute', 'balloon', 'hangingletters', 'letterwalk', 'letterswap', 'pointstyle', 'rendertype', 'extrude', 'edgepoints'],
   Layout: ['layout', 'menu', 'text', 'page', 'pointmeasure', 'position', 'canvas', 'box', 'stylemode', 'shape', 'image', 'filmin', 'camerain', 'comp', 'scenes', 'crop'],
   Noise: ['noise', 'cellular', 'warp', 'wander', 'pointnoise', 'curvedeform', 'cloud'],
-  Patterns: ['checkerboard', 'stripes', 'tiles', 'cellular', 'pointcells', 'cracks', 'growth', 'cellstagger', 'celltransform', 'cellpoints', 'rendercells', 'pattern', 'circlepack', 'shapecloner', 'pointvalue', 'mirror', 'polar', 'curveduplicate'],
+  Patterns: ['checkerboard', 'stripes', 'tiles', 'cellular', 'cracks', 'growth', 'cellstagger', 'celltransform', 'cellpoints', 'rendercells', 'pattern', 'circlepack', 'shapecloner', 'pointvalue', 'mirror', 'polar', 'curveduplicate'],
   Motion: ['time', 'lfo', 'wander', 'envelope', 'keys', 'modulate', 'conductor', 'stagger', 'pointdelay', 'phases', 'shapecloner', 'pointvalue', 'cellstagger', 'celltransform', 'follow', 'drag', 'accumulate', 'timefilter', 'scenes', 'director', 'blendspace', 'comp', 'pointblend', 'followcurve', 'gridroute', 'letterwalk', 'curvemorph', 'curvetrim', 'trail', 'pointtrail', 'holdtogether', 'hair', 'hangingletters', 'cloth', 'balloon'],
-  Particles: ['pattern', 'scatter', 'pointmerge', 'cachein', 'edgepoints', 'cellpoints', 'pointcells', 'rendercells', 'pointsbegin', 'pointsend', 'pointforce', 'surfacewalk', 'pointflow', 'pointcollide', 'pointrelax', 'circlepack', 'pointtarget', 'pointrelease', 'pointkill', 'pointnoise', 'strands', 'piecepoints', 'holdtogether', 'pointgrab', 'pointtrail', 'brush', 'effector', 'pointstyle', 'pointvalue', 'falloff', 'pointsort', 'pointmatch', 'pointcode', 'renderpoints', 'renderlines', 'rendersheet', 'litpoints', 'sandplate', 'hair'],
+  Particles: ['pattern', 'scatter', 'pointmerge', 'cachein', 'edgepoints', 'cellpoints', 'rendercells', 'pointsbegin', 'pointsend', 'pointforce', 'surfacewalk', 'pointflow', 'pointcollide', 'pointrelax', 'circlepack', 'pointtarget', 'pointrelease', 'pointkill', 'pointnoise', 'strands', 'piecepoints', 'holdtogether', 'pointgrab', 'pointtrail', 'brush', 'effector', 'pointstyle', 'pointvalue', 'falloff', 'pointsort', 'pointmatch', 'pointcode', 'renderpoints', 'renderlines', 'rendersheet', 'litpoints', 'sandplate', 'hair'],
   'Water and smoke': ['smoke', 'wave', 'watersurface', 'wetpaint', 'livingpaint', 'inkdrop', 'inkcomb', 'colorregions', 'pressure', 'fluidsurface', 'fluid3d', 'surfacesmooth', 'cloud', 'smoke3d', 'volumedetail', 'volumerender', 'pointstovolume', 'pointflow'],
   Dynamics: ['cachein', 'pointsbegin', 'pointsend', 'pointforce', 'pointrelax', 'pointneighbours', 'pointcollide', 'pointtarget', 'pointgrab', 'pointrelease', 'links', 'holdtogether', 'holdshape', 'letterpoints', 'piecepoints', 'linklines', 'renderlines', 'renderpoints', 'rendertype', 'cellpoints', 'rendercells', 'swatchgraph', 'ballmaze', 'fallingboxes'],
   Cloth: ['cloth', 'balloon', 'holdtogether', 'shapesheet', 'rendersheet', 'pointgrab', 'pointforce', 'pattern', 'shade'],
@@ -124,6 +124,17 @@ export const TOPICS = {
 // params. Its own fields: level (Basics, Techniques or Showcases), controls (nodeID.parameter, the first is the
 // first to try), inputs and outputs (nodeID.port (wire type)), suggest (when to offer it) and reuse (how to take
 // the idea into your own graph). Its words (keywords, questions, old ids) are all in "also".
+// A node may name its topics itself, in its definition: topics: ['Patterns', 'Particles>cellpoints']. A plain name puts it
+// at the end of that topic, "Topic>type" right after that type. So a new node does not have to touch the lists above,
+// which every branch changes on the same lines. Called by catalogue() and by whoever makes start entries from a library.
+export function declareTopics(library) {
+  for (const [type, d] of Object.entries(library || {})) for (const said of d.topics || []) {
+    const [topic, behind] = String(said).split('>'), list = Object.hasOwn(TOPICS, topic) ? TOPICS[topic] : null;
+    if (!list || list.includes(type)) continue;
+    const i = behind ? list.indexOf(behind) : -1;
+    if (i >= 0) list.splice(i + 1, 0, type); else list.push(type);
+  }
+}
 export const LEVELS = ['Basics', 'Techniques', 'Showcases'];
 export const WIRE_TYPES = ['mono', 'vector', 'color', 'value', 'points', 'camera', 'light', 'curves', 'volume', 'surface', 'cells', 'audio'];
 export function exampleEntry(m) {
@@ -168,6 +179,7 @@ export function startEntry({ id, kind, chain, words = '', format, comps = false 
 // starts: recipes and examples to begin from (startEntry), when they are to be found here too.
 export function catalogue(library, examples = [], starts = []) {
   const nodes = [], choices = [], presets = [], own = (o, k) => (Object.hasOwn(o, k) ? o[k] : []);
+  declareTopics(library);
   for (const [type, d] of Object.entries(library)) {
     if (d.hidden) continue;
     const base = { type, group: d.group, topics: Object.keys(TOPICS).filter((t) => TOPICS[t].includes(type)), outs: d.outs || {} };

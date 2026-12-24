@@ -18,7 +18,7 @@ import { CAST_FIND, CAST_MAP, CAST_RAYS } from './caustics.js';
 import { AROUND, LAMP_WALK } from './lampwalk.js';
 
 // A Render: how far over the lamp a ray is sent (of how wide it is), and how wide an edge the one ray still finds itself.
-const LAMP_SPREAD = '0.85', LAMP_KEEP = '0.35';
+const LAMP_SPREAD = '1.0', LAMP_KEEP = '0.12';
 
 // With a Fog behind the Shade (fog.js wires its air into "fogAir"): what a ray shows after "far" cells of that air. Less of
 // it is left, and the colour of the air comes in its place. Without a Fog the text is the colour itself.
@@ -66,7 +66,7 @@ export function raysOf(c, lamps) {
   // of its own in the light: it mirrors what is all around, in its colour, and white at its rim. No second ray is sent
   // for it, so a chrome ball in a chrome ball shows the studio and not the other shapes. colour: what it shows as the
   // Shade lights it; end: the place in the world; n, see: in front of the camera. A world without a material keeps its text.
-  const looked = c.looked('world');
+  const looked = c.looked('world', true); // (only where a shape can be a metal: nothing else changes what a ray shows, see "looked" in compile.js)
   const worn = (colour, end, n, see) => (looked ? `${c.fn('worn', 'vec3f', () => `  let own: vec4f = ${c.vol('world', 'look')}(end);
   if (own.y <= 0.0 || own.z <= 0.0) { return colour; }
   let alb: vec3f = ${hue('end')};
@@ -495,7 +495,7 @@ ${lampTurn(k)}${casts && k === 0 ? `    // With "glass caustics" the first lamp 
     let amount${k}: f32 = ${c.has('shadows') ? `clamp(${c.u('shadows')}, 0.0, 1.0)` : '1.0'};
     dark${k} = vec3f(mix(1.0, ${shadow()}(p, ${toWorld()}(p, vec4f(at + n, 1.0)), ${lampWay(k)}, far${k}, ${lampWide(k)}), amount${k}))
       + ${castLight()}(p, ${toWorld()}(p, vec4f(at, 1.0)), la${k}, lc${k}, 0.02 + 0.5 * max(lc${k}.x, 0.0)) * (amount${k} * max(${c.u('glassCaustics')}, 0.0));
-` : `    dark${k} = mix(${panes.length ? 'vec3f(1.0)' : '1.0'}, ${panes.length ? glassy() : shadow()}(p, ${toWorld()}(p, vec4f(at + n, 1.0)), ${toWorld()}(p, vec4f(l${k}.xyz, 0.0)), far${k}, 0.02 + 0.5 * max(lc${k}.x, 0.0)), ${panes.length ? 'vec3f(' : ''}${c.has('shadows') ? `clamp(${c.u('shadows')}, 0.0, 1.0)` : '1.0'}${panes.length ? ')' : ''});
+` : `    dark${k} = mix(${panes.length ? 'vec3f(1.0)' : '1.0'}, ${panes.length ? glassy() : shadow()}(p, ${toWorld()}(p, vec4f(at + n, 1.0)), ${lampWay(k)}, far${k}, ${lampWide(k)}), ${panes.length ? 'vec3f(' : ''}${c.has('shadows') ? `clamp(${c.u('shadows')}, 0.0, 1.0)` : '1.0'}${panes.length ? ')' : ''});
 `}  }
 `,
     mirrors: c.has('reflections') || metallic(c),

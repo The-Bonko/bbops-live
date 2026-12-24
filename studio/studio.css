@@ -836,6 +836,8 @@ circle.aim { fill: rgba(221, 255, 117, 0.18); stroke: var(--accent); stroke-widt
 .early { padding: 0 8px 0 0; font-size: 10.5px; color: var(--dim); white-space: nowrap; cursor: default; }
 :root:not([data-bars="0"]) .early { display: none; } [data-bars="3"] .pill:has(> .brand), [data-bars="4"] .pill:has(> .brand) { display: none; }
 .topbar { flex-wrap: wrap; justify-content: flex-end; max-width: var(--room, none); }
+/* Narrower than the main pill itself (a wide panel in a small window): the pill goes on two lines too. */
+[data-bars="4"] .pill.main { flex-wrap: wrap; justify-content: flex-end; max-width: var(--room, none); box-sizing: border-box; }
 
 /* The shortcut list: by topic, keys as caps. */
 .keys { position: static; }

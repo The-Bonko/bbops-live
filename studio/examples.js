@@ -78,4 +78,6 @@ export const SHORT = {
   wordmorph: 'Word morph', chromedrops: 'Chrome', mushrooms: 'Mushrooms', coral: 'Coral', coralblocks: 'Coral from blocks', trailknot: 'Trail', drift: 'Drift', reaction: 'Reaction', sponge: 'Sponge', meltdown: 'Meltdown', slime: 'Slime',
   spread: 'Page waves', start: 'Text on a shape', waves: 'Waves', stream: 'Ink stream', points: 'Sphere', orbit: 'Orbit', balls: 'Balls', labels: 'Labels',
 };
-export const shortOf = (k) => SHORT[k] || (EXAMPLES[k]?.title || k).split(':')[0].trim();
+// A new example says these itself (short: 'Neighbours', added: '2026-12-23', tips: [{ at, text }]), so that it does not
+// have to touch SHORT here, studio/added.js or examples/notes.js, which every branch changes on the same lines.
+export const shortOf = (k) => SHORT[k] || EXAMPLES[k]?.short || (EXAMPLES[k]?.title || k).split(':')[0].trim();

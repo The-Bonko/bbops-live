@@ -1,4 +1,4 @@
-:root{color-scheme:light only}   /* a phone in dark mode must not turn the lime dark green or the colour card black */
+:root{color-scheme:only light}   /* a phone in dark mode must not turn the lime dark green or the colour card black */
 /* The home of bbops.live: a light version of the studio, on the lavender ground. */
 /* Anybody (OFL, studio/fonts/Anybody-OFL.txt), the face of the studio */
 @font-face{font-family:"Anybody";src:url("../studio/fonts/Anybody-Variable.ttf") format("truetype");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
@@ -122,7 +122,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 #ctrl.side{flex-direction:column;align-items:flex-start}
 #ctrl a,#ctrl button{font:600 13px Inter,sans-serif;border:1px solid #08090B;border-radius:8px;padding:8px 13px;cursor:pointer;background:#FBF8FA;color:#08090B;text-decoration:none}
 #ctrl a{background:#DDFF75}
-#note{left:50%;top:14px;transform:translateX(-50%);background:#FBF8FAe6;border:1px solid #08090B22;color:#08090B;font:13px Inter,sans-serif;padding:6px 12px;border-radius:8px;max-width:70%;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#note{left:50%;top:14px;transform:translateX(-50%);background:#ECE2EBb8;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:99px;color:#08090Bdd;font:13px Inter,sans-serif;padding:5px 14px;max-width:70%;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
 #note.on{opacity:1}
 #hint{left:50%;bottom:80px;transform:translateX(-50%);font:600 13px Inter,sans-serif;color:#08090B;opacity:0;transition:opacity .6s;pointer-events:none;white-space:nowrap}
 #hint.on{opacity:.8}
@@ -138,6 +138,46 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 #about canvas{width:96px;height:54px;image-rendering:pixelated;border-radius:3px;background:#08090B}
 @media(max-width:600px){#bar{gap:2px}#bar i{margin:0 3px}#bar button{width:32px;height:34px}#bar button svg{width:20px;height:20px}#bar.search input{width:120px}#hint{font-size:12px}#fams{left:8px;width:30px;height:34vh}#fams .strip{left:11px;width:7px}#fams .knob{width:30px;height:30px;top:-15px}#fams .knob i{inset:6px}#fams u{left:24px;width:6px}#famlab{bottom:58px}#famlab b{font-size:15px}#fams{display:none}#stage[data-lens=families] #fams,#stage.famon #fams{display:block}#frost{-webkit-backdrop-filter:none;backdrop-filter:none;background:#ECE2EBd9}}
 @media (prefers-reduced-motion:reduce){.w.a .img img,.w.open .img img{animation:none}}
-@media (hover:none){#bar button::after{display:none}}
+@media (hover:none),(pointer:coarse){#bar button::after{display:none}}
 /* a phone: notes sit above the bar and not over the name, and the notepad of an open demo stays away (its picture and graph already fill the screen) */
 @media(max-width:600px){#note{top:auto;bottom:104px;max-width:86%;font-size:12.5px}#pad{display:none}}
+/* a phone: one lime dot instead of the bar (dot.js). A tap orders it another way; holding it opens a ring of instruments. */
+#dot,#ring,#scrim,#ringword,#dothint{display:none}
+#stage.dotmode #bar:not(.search){display:none}
+#stage.dotmode #bar.search [data-l],#stage.dotmode #bar.search [data-t]:not([data-t=search]),#stage.dotmode #bar.search #qm,#stage.dotmode #bar.search i{display:none}
+#stage.dotmode #bar.search{bottom:calc(84px + env(safe-area-inset-bottom))}
+#stage.dotmode #dot,#stage.dotmode #ring,#stage.dotmode #scrim,#stage.dotmode #ringword,#stage.dotmode #dothint{display:block}
+#stage.dotmode #note{bottom:calc(92px + env(safe-area-inset-bottom))}
+#stage.dotmode #famlab{bottom:calc(76px + env(safe-area-inset-bottom))}
+#dot{--c:calc(30px + env(safe-area-inset-bottom));left:50%;bottom:calc(var(--c) - 28px);width:56px;height:56px;margin-left:-28px;padding:0;border:0;background:none;z-index:24;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#dot .core{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#DDFF75;box-shadow:inset 0 0 0 2px #08090B,0 1px 6px #08090B26;transition:transform .12s cubic-bezier(.3,.7,.4,1)}
+#dot.down .core{transform:scale(.78)}
+#dot.pop .core{animation:dotpop .42s cubic-bezier(.34,1.56,.64,1)}
+@keyframes dotpop{0%{transform:scale(.78)}45%{transform:scale(1.22)}100%{transform:scale(1)}}
+#dot .wave{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #08090B;opacity:0;pointer-events:none}
+#dot.pop .wave{animation:dotwave .55s cubic-bezier(.2,.7,.3,1)}
+@keyframes dotwave{0%{transform:scale(1);opacity:.55}100%{transform:scale(3.4);opacity:0}}
+#dot.call .wave{animation:dotwave 1.2s cubic-bezier(.2,.7,.3,1) 2}
+#dot .halo{position:absolute;inset:4px;width:48px;height:48px;transform:rotate(-90deg);overflow:visible;pointer-events:none}
+#dot .halo circle{fill:none;stroke:#08090B;stroke-width:1.5;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .12s ease,opacity .12s}
+#dot.holding .halo circle{stroke-dashoffset:0;opacity:.9;transition:stroke-dashoffset .38s linear,opacity .08s}
+#stage.ringon #dot .core{transform:scale(1.28);box-shadow:inset 0 0 0 2px #08090B,0 0 0 6px #DDFF7566,0 2px 10px #08090B26}
+#scrim{inset:0;z-index:21;background:radial-gradient(ellipse 120% 46% at 50% 100%,#ECE2EBf2 0%,#ECE2EBb3 45%,#ECE2EB00 100%);opacity:0;pointer-events:none;transition:opacity .28s ease}
+#stage.ringon #scrim{opacity:1;pointer-events:auto}
+#ring{left:50%;bottom:calc(30px + env(safe-area-inset-bottom));width:0;height:0;z-index:23;pointer-events:none}
+#ring .chip{position:absolute;left:-23px;top:-23px;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:#FBF8FA;color:#08090B;box-shadow:0 0 0 1px #08090B1f,0 3px 12px #08090B1a;display:grid;place-items:center;opacity:0;transform:translate(0,0) scale(.3);transition:transform .2s cubic-bezier(.5,0,.75,0) var(--dc),opacity .14s ease var(--dc),background .2s;-webkit-tap-highlight-color:transparent}
+#stage.ringon #ring{pointer-events:auto}
+#stage.ringon #ring .chip{opacity:1;transform:translate(var(--x),var(--y)) scale(1);transition:transform .42s cubic-bezier(.34,1.5,.64,1) var(--d),opacity .16s ease var(--d),background .2s}
+#ring .chip svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;shape-rendering:geometricPrecision}
+#ring .chip svg [pathLength]{stroke-dasharray:1 1;stroke-dashoffset:1}
+#stage.ringon #ring .chip svg [pathLength]{stroke-dashoffset:0;transition:stroke-dashoffset .5s cubic-bezier(.4,0,.2,1) calc(var(--d) + 90ms)}
+#ring .chip.on{background:#DDFF75;box-shadow:inset 0 0 0 1px #08090B,0 3px 12px #08090B1a}
+#ring .chip[aria-label=Colour].on{background:var(--brush,#DDFF75)}
+#ring .chip.darkbrush.on{color:#FBF8FA}
+#stage.ringon #ring .chip.over{transform:translate(var(--x),var(--y)) scale(1.16);transition:transform .16s cubic-bezier(.34,1.56,.64,1)}
+#ringword{left:50%;bottom:calc(164px + env(safe-area-inset-bottom));transform:translate(-50%,6px);z-index:23;font:600 14px Inter,sans-serif;color:#08090B;opacity:0;pointer-events:none;transition:opacity .16s,transform .2s cubic-bezier(.3,.7,.4,1);white-space:nowrap}
+#ringword.on{opacity:1;transform:translate(-50%,0)}
+#dothint{left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translate(-50%,4px);z-index:22;font:500 12.5px Inter,sans-serif;color:#08090Bb3;opacity:0;pointer-events:none;transition:opacity .6s,transform .6s cubic-bezier(.3,.7,.4,1);white-space:nowrap;text-shadow:0 0 6px #ECE2EB,0 0 12px #ECE2EB}
+#dothint.on{opacity:1;transform:translate(-50%,0)}
+#stage.dotmode #hint{display:none}
+@media (prefers-reduced-motion:reduce){#ring .chip,#stage.ringon #ring .chip{transition:opacity .15s}#dot.pop .core,#dot.pop .wave,#dot.call .wave{animation:none}}

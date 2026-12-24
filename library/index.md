@@ -21,10 +21,7 @@ A graph is plain JSON, and runs from left to right to an Output:
   (or Block Begin and Block End, for pictures). They are a pair: the Begin carries "block": "<id of its End>" beside its
   "type". Without that it forgets everything at every step.
 - One design many times: a block that is in a Layout more than once (its name on several lines), and a node with that block in "in".
-  Make the copies differ by a rule, beside "params": "vary": { "<slider>": { "how": "random", "from": 10, "to": 40, "seed": 1 } } (or "how": "order",
-  or a "list" of colours, words or numbers). A value for one copy: "copies": { "3": { "<slider>": 5 } }. "seed": 12 beside "graph" draws all chance again.
-  "how": "size", "field" or "age" follows the mask of the copy while it plays: several sliders that follow one of them change together.
-  The masks of a Layout push and flow by themselves (Motion), and its output "field" is that push as a picture.
+  How the copies differ ("vary", "copies") is on the page of the topic Layout.
 - A Text takes a font file in "file", an address beside the graph.
 - "detail": "fine" beside "format" draws the picture as sharp as the screen. Without it you get 75% of the pixels, so
   letters are blurred. "finest" also works out simulations and noise finer, and costs more; "draft" is for a slow device.

@@ -27,6 +27,9 @@ import { bake, stepsBetween } from './typeaxes.js';
 export const TYPE_ROWS = 4; // rows of 256 points that can be read back
 // From here on the letters are only drawn (measured in the trial of step 0; the number for a phone is a guess).
 const MOST = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 300 : 1000;
+// Cards are one element each, like a letter, but far fewer change per picture: a phone shows as many as a computer
+// (the graph home has 305; the home in code shows as many on a phone at 57 frames a second).
+const MOST_CARDS = 1000;
 const ROOM = 4e6;  // texels a sheet may take for letters that are finer than the Text
 const RING = 4;   // pictures on their way
 const REST = 30;  // pictures without a change before the letters count as at rest
@@ -128,7 +131,12 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   let shown = null, age = 0, waits = false, asked = false, dead = false;
 
   const many = (t) => Math.round(t.count(opt));
-  const showing = (t, inView) => { const n = many(t); return n > 0 && n <= MOST && !!layouts.get(t.text)?.list.length && (!inView || inView.has(t.id)); };
+  // Over the limit the real letters are left out. That is said once, in the console (as a note, since it is a limit and no fault): left unsaid, a page that works on a
+  // computer shows drawn letters (or no cards at all) on a phone, and nothing tells why.
+  const told = new Set();
+  const showing = (t, inView) => { const n = many(t); const lay = layouts.get(t.text), most = lay?.list[0]?.card ? MOST_CARDS : MOST;
+    if (n > most && !told.has(t.id)) { told.add(t.id); console.info(`bbops live: Render Type (${t.id}) has ${n} ${lay?.list[0]?.card ? 'cards' : 'letters'}, more than the ${most} that are put on the page as real HTML here${lay?.list[0]?.card ? ', so none of them shows' : ', so they are drawn in the picture instead'}`); }
+    return n > 0 && n <= most && !!lay?.list.length && (!inView || inView.has(t.id)); };
   const hide = (t) => { if (t.el.style.display !== 'none') t.el.style.display = 'none'; t.last = null; };
 
   // The elements of a Render Type for a layout: one per point, each with the place of its point in its own box. That is

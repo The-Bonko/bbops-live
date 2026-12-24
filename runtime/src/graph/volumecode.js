@@ -121,7 +121,7 @@ export const volumeCode = {
     'With a volume wired in, prev(q) is its distance at q and prevDensity(q) its density, at any place: behind a Block Begin that is the block one step ago, so prev(q + vec3f(1.0, 0.0, 0.0)) is the neighbour to the right. Set density for smoke or a rule of your own. ' +
     'A number written as {name 40} becomes a slider with that name (eight at most); {name 40 0 200} gives it a range. Write every number with a point (2.0) and give every let and var a type.',
   in: [{ name: 'volume', type: 'volume', help: 'optional: a volume the code can ask with prev(q) (its distance) and prevDensity(q). Behind a Block Begin that is what the block held one step ago' }], types: { out: 'volume' },
-  tinted: (n) => speaks(n, 'col'), looked: (n) => speaks(n, 'look') || (n.params?.material ?? 'none') !== 'none',
+  tinted: (n) => speaks(n, 'col'), looked: (n, metal = false) => speaks(n, 'look') || (metal ? ['chrome', 'own'].includes(n.params?.material) : (n.params?.material ?? 'none') !== 'none'),
   params: {
     code: { v: START, code: true, help: 'the WGSL that sets d, the distance from q to the surface of your shape; see the help of this node for what you have' },
     ...Object.fromEntries(Array.from({ length: CODE_SLIDERS }, (_, i) => [`k${i + 1}`, { late: true, hidden: true, v: 0, min: -100000, max: 100000, help: 'a slider of your code' }])),

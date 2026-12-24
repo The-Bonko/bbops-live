@@ -64,7 +64,8 @@ try {
 import { arrangeExamples } from '../runtime/src/graph/tidy.js';
 import { ADDED } from './added.js';
 import { starts, recipeGraphs } from './recipes.js';
-import { learn, learnMine } from './follow.js';
+import { learn, learnMine, declareAfter } from './follow.js';
+import { declareIcons } from './icons.js';
 import { LEAST_RANGE, playRange } from '../runtime/src/graph/tracks.js';
 import { compFor, knobsOf, refsOf, showComps, addComp, compOf, duplicateComp, fileOf, isPlain, isProject, mainOf, readProject, removeComp, renameComp, setFormat, setGraph, setMain, setSeed, setStyle } from '../runtime/src/graph/project.js';
 import { dressHere, followed, partOf } from '../runtime/src/graph/style.js';
@@ -340,6 +341,7 @@ function onState(m, origin) {
     showNote('<h1>Waiting for the page to start bbops live…</h1><p>The script is there, but <code>mount()</code> has not been called yet.</p>');
     return;
   }
+  if (m.library) { declareAfter(m.library); declareIcons(m.library); } // (what a node says about itself: its usual next steps and its drawing)
   if (m.library) arrangeExamples(EXAMPLES, m.library); // (the examples lie as the Lay out button would put them; once)
   // The empty canvas has just loaded: put the graph on it that was last made
   // here, or the one to start from. Its answer is then the fresh state.
@@ -3132,7 +3134,7 @@ function drawPanel(id, host, float) {
 // in the last day says so (a help while testing; one without a date in added.js is newer than all). Empty stays on top.
 function drawExamples() {
   $('g-example').replaceChildren(el('option', { value: '', textContent: 'Start from…' }),
-    ...Object.entries(SHOWN).filter(([, e]) => !e.page || S.roles?.length).map(([k, e]) => ({ k, e, at: k === 'empty' ? Infinity : ADDED[k] ? Date.parse(ADDED[k]) : Date.now() }))
+    ...Object.entries(SHOWN).filter(([, e]) => !e.page || S.roles?.length).map(([k, e]) => ({ k, e, at: k === 'empty' ? Infinity : ADDED[k] || e.added ? Date.parse(ADDED[k] || e.added) : Date.now() }))
       .sort((a, b) => (a.at === b.at ? 0 : b.at - a.at)).map(({ k, e, at }) => el('option', { value: k, title: e.title, textContent: shortOf(k) + (k !== 'empty' && Date.now() - at < 864e5 ? '  ·  new' : '') })));
 }
 drawExamples();

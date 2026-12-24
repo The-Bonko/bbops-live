@@ -38,10 +38,7 @@ const HOW = `A graph is plain JSON, and runs from left to right to an Output:
   (or Block Begin and Block End, for pictures). They are a pair: the Begin carries "block": "<id of its End>" beside its
   "type". Without that it forgets everything at every step.
 - One design many times: a block that is in a Layout more than once (its name on several lines), and a node with that block in "in".
-  Make the copies differ by a rule, beside "params": "vary": { "<slider>": { "how": "random", "from": 10, "to": 40, "seed": 1 } } (or "how": "order",
-  or a "list" of colours, words or numbers). A value for one copy: "copies": { "3": { "<slider>": 5 } }. "seed": 12 beside "graph" draws all chance again.
-  "how": "size", "field" or "age" follows the mask of the copy while it plays: several sliders that follow one of them change together.
-  The masks of a Layout push and flow by themselves (Motion), and its output "field" is that push as a picture.
+  How the copies differ ("vary", "copies") is on the page of the topic Layout.
 - A Text takes a font file in "file", an address beside the graph.
 - "detail": "fine" beside "format" draws the picture as sharp as the screen. Without it you get 75% of the pixels, so
   letters are blurred. "finest" also works out simulations and noise finer, and costs more; "draft" is for a slow device.
@@ -95,7 +92,7 @@ export function nodeCard(type, library) {
 export function aboutPage(words, chains, types, library, entries, full = false) {
   const first = chains[0], own = first ? [...new Set(Object.values(first.nodes).map((n) => n.type))].filter((t) => library[t] && !library[t].sink) : [];
   const more = types.filter((t) => !own.includes(t)), near = own.length > 12 ? own.slice(0, 12) : [...own, ...more].slice(0, Math.max(own.length + 3, 9)), page = (t) => nodePage(t, library, entries).replace(/\n\n/g, '\n').replace(/\n## Used in[\s\S]*$/, '\n').replace(/^- every slider with a number.*\n/m, '');
-  return `# To make: ${words}\n\n${HOW}\n\n${WAY}\n\n` +
+  return `# To make: ${words}\n\n${HOW}\n\n${WAY}\n\n` + (near.includes('layout') ? `${NOTES.Layout}\n\n` : '') + // what only the Layout needs, where it is at hand
     (first ? `## To begin from: "${first.title}"\n${first.why || ''}\n${brief(first)}\n\n` : '') +
     (chains.length > 1 ? `Others: ${chains.slice(1).map((c) => `"${c.title}"`).join(', ')}\n\n` : '') +
     (full ? `## The nodes for it, in full\n\n${near.map(page).join('\n')}\n`
@@ -103,8 +100,14 @@ export function aboutPage(words, chains, types, library, entries, full = false) 
     `## Every other node there is (node <type> <type> … for more)\n${[...Map.groupBy(entries.filter((e) => e.kind === 'node' && !near.includes(e.type)), (e) => e.group)].map(([g, l]) => `- ${g}: ${l.map((e) => e.type).join(', ')}`).join('\n')}\n`;
 }
 
+// What only one topic needs is said on the page of that topic, so the first page stays short.
+const NOTES = { Layout: `Copies of one design (a block that is in a Layout more than once) differ by a rule.
+Make the copies differ by a rule, beside "params": "vary": { "<slider>": { "how": "random", "from": 10, "to": 40, "seed": 1 } } (or "how": "order",
+or a "list" of colours, words or numbers). A value for one copy: "copies": { "3": { "<slider>": 5 } }. "seed": 12 beside "graph" draws all chance again.
+"how": "size", "field" or "age" follows the mask of the copy while it plays: several sliders that follow one of them change together.
+The masks of a Layout push and flow by themselves (Motion), and its output "field" is that push as a picture.` };
 export function topicPage(topic, library, entries) {
-  const mine = topic === 'Everything' ? entries : entries.filter((e) => e.topics.includes(topic)), of = (kind) => mine.filter((e) => e.kind === kind), out = [`# ${topic}`];
+  const mine = topic === 'Everything' ? entries : entries.filter((e) => e.topics.includes(topic)), of = (kind) => mine.filter((e) => e.kind === kind), out = [`# ${topic}`, ...(NOTES[topic] ? ['', NOTES[topic]] : [])];
   const node = (e) => `- ${e.type}: ${e.title} ${portsOf(library[e.type])}. ${short(e.help)}`, start = (e) => `- "${e.title}": ${e.kind === 'recipe' ? short(e.help) : e.types.filter((t) => t !== 'output').slice(0, 9).join(', ')}`;
   if (topic !== 'Everything' && of('recipe').length) out.push('', '## Recipes (small graphs to begin from)', ...of('recipe').map(start));
   for (const [group, list] of topic === 'Everything' ? Map.groupBy(of('node'), (e) => e.group) : [['Nodes (inputs -> outputs)', of('node')]]) if (list.length) out.push('', `## ${group}`, ...list.map(node));

@@ -9,7 +9,7 @@
 // names of the nodes: those are found by the search itself. tools/ask.mjs checks and builds every one.
 
 import { freshen, from } from '../runtime/src/graph/chain.js';
-import { alike, startEntry, STOP, wordsOf as split } from '../runtime/src/graph/catalogue.js';
+import { alike, declareTopics, startEntry, STOP, wordsOf as split } from '../runtime/src/graph/catalogue.js';
 
 const RECIPES = [
   ['Letters that drift apart', 'letters text word title fall apart explode break scatter dissolve loose drift', 'Every letter is a point, and a stream in space carries it away. "amount" says how far.',
@@ -287,11 +287,11 @@ export const recipes = (library) => RECIPES.map(([title, words, why, nodes, wire
 }));
 
 // What there is to begin from, as entries of the catalogue: the recipes, and every example that is a graph by itself.
-export const starts = (library, examples = {}) => [
+export const starts = (library, examples = {}) => (declareTopics(library), [
   ...recipes(library).map((r) => startEntry({ id: r.id, kind: 'recipe', chain: r.chain, words: r.words })),
   ...Object.entries(examples).filter(([, e]) => !e.page && Object.keys(e.graph.nodes).length > 1).map(([k, e]) => startEntry({ id: 'example/' + k, kind: 'example', words: WORDS[k] || '', format: e.format, comps: !!e.comps,
     chain: { title: e.title, why: `An example: ${Object.keys(e.graph.nodes).length - 1} nodes.`, nodes: e.graph.nodes, wires: e.graph.wires } })),
-];
+]);
 
 // saved: My nodes, [{ title, help, graph, ... }]: what you kept is found by its name and by the question it answered.
 export function answers(question, { examples = {}, saved = [], library, selected = null, most = 6 }) {

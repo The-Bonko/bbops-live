@@ -49,6 +49,7 @@ export function gpu() {
 // to the letter. The key holds everything a pipeline is made of. The ones used longest ago go first.
 const MOST_KEPT = 240;
 const kept = new WeakMap(); // device -> Map(key -> promise of { pipe, bgl })
+let handed = 0; // how many pipelines the device was asked to make, of all graphs (api.fresh)
 // They are made beside the work of the page (create…PipelineAsync): the picture that runs does not wait for them.
 // now: made at once instead, and given back as it is (for a pass that is asked for in the middle of a picture).
 function pipelineOf(device, kind, code, entries, rest, module, groupLayouts = [], now = false) {
@@ -57,6 +58,7 @@ function pipelineOf(device, kind, code, entries, rest, module, groupLayouts = []
   let made = all.get(key);
   all.delete(key);
   if (!made || now && !made.got) {
+    handed++;
     const bgl = entries && device.createBindGroupLayout({ entries });
     const layout = entries ? device.createPipelineLayout({ bindGroupLayouts: [bgl, ...groupLayouts.map((e) => device.createBindGroupLayout({ entries: e }))] }) : 'auto';
     const m = module(code);
@@ -93,7 +95,7 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   const setup = { device, format, alphaMode: 'premultiplied' };
   ctx.configure(setup);
 
-  const N = prog.N;
+  const N = prog.N, handedBefore = handed;
   const api = { name: 'webgpu', adapterName, N, maxSteps: SLOTS, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set() };
   const gone = (e) => { running.delete(gone); api.lost = true; console.warn('bbops live: WebGPU device lost:', e.message); api.onLost?.(); };
   running.add(gone);
@@ -296,6 +298,7 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
     if (p.extra) { const seen = device.popErrorScope().then((e) => { if (e && !api.lost) leaveOut(name, e.message); }, () => {}); if (!later) tried.push(seen); }
     scopes.push(device.popErrorScope());
   }
+  api.freshMade = handed - handedBefore; // (the lazy ones of the studio come later and are not counted)
   const scope = Promise.all(scopes).then((list) => list.find(Boolean) || null), all = await Promise.allSettled(coming);
   const bad = await scope || all.find((r) => r.status === 'rejected')?.reason;
   await Promise.all(tried);
@@ -479,7 +482,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       read() {
         if (!names.length) { clocks.free.push(back); return; }
         back.mapAsync(GPUMapMode.READ, 0, names.length * 16).then(() => {
-          const t = new BigUint64Array(back.getMappedRange(0, names.length * 16).slice(0));
+          let t; try { t = new BigUint64Array(back.getMappedRange(0, names.length * 16).slice(0)); } catch { return; } // (the device went away in between: a mount that was taken down)
           back.unmap(); clocks.free.push(back);
           const list = names.map((n, k) => [n, Number(t[k * 2 + 1] - t[k * 2]) / 1e6]);
           times.add(list);
@@ -861,6 +864,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     // grids of its own (instances.js). enter(key) puts the grids of one instance in place, new ones when it has none;
     // everything else then works on those. The backend of the page itself never calls it.
     built: () => Object.values(passes).filter((p) => p.pipe).length, // pipelines that were made: the same for one instance and for twelve
+    fresh: () => api.freshMade, // … and how many of them the device had to make: the others were kept from a graph before (pipelineOf)
     enter(key) {
       if (key !== here) {
         spaces.set(here, { grids: { ...grids }, groups: new Map(groups), w: api.allocW, h: api.allocH, sheets: { ...sheets }, ...(api.ownText ? { text: textTex, fine: fineTex } : null) });

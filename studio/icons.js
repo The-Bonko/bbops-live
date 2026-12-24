@@ -185,7 +185,6 @@ const I = {
   pointtrail: '<circle cx="19" cy="6" r="2.500"/><path d="M16.500 7C11 9 13 15 9 16"/><path d="M7 17l-1.500 1M4 19l-1 1" opacity=".5"/>',
   hair: '<path d="M5 12a7 7 0 0 1 14 0"/><path d="M5 12c0 4-1 6-2 8M8.500 12c0 4-.500 6-1 8M12 12v8M15.500 12c0 4 .500 6 1 8M19 12c0 4 1 6 2 8"/>',
   hangingletters: '<path d="M4 3h16" opacity=".5"/><path d="M7 3c0 4 1 5 1 8M16 3c0 4-1 6-1 9"/><path d="M5.500 18l2.500-7 2.500 7M6.500 16h3M13 12v7h2.500a1.750 1.750 0 0 0 0-3.500H13M15 15.500a1.750 1.750 0 0 0 0-3.500H13"/>',
-  pointcells: '<path d="M3 3h18v18H3z"/><path d="M3 10l7 2 3-9M10 12l2 9M10 12l11 3"/><circle cx="6.5" cy="6.5" r="1"/><circle cx="16" cy="8" r="1"/><circle cx="6" cy="16.5" r="1"/><circle cx="16.5" cy="18" r="1"/>',
   circlepack: '<circle cx="9" cy="9" r="5"/><circle cx="17" cy="8" r="3"/><circle cx="15.500" cy="15.500" r="4"/><circle cx="7" cy="17.500" r="2.500"/>',
   pointneighbours: '<circle cx="12" cy="12" r="2.500"/><circle cx="5" cy="7" r="1.500"/><circle cx="19" cy="8" r="1.500"/><circle cx="7" cy="18" r="1.500"/><path d="M6.500 8l3.500 2.500M17.500 8.500l-3.500 2M8 17l2.500-3" opacity=".5"/>',
   trace: '<path d="M6 15c-2-4 1-9 6-9s8 4 6 8-4 2-6 4-4 1-6-3z" stroke-dasharray="2.5 2"/><circle cx="12" cy="6" r="1.3" fill="currentColor"/>',
@@ -279,6 +278,9 @@ const I = {
 // What you write beside the nodes (the same drawings are in the bar, index.html).
 I['note:frame'] = '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.500 9.500h17"/>';
 I['note:note'] = '<path d="M6 4h12a2 2 0 0 1 2 2v8l-6 6H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M20 14h-4a2 2 0 0 0-2 2v4"/>';
+
+// A node may carry its drawing in its own definition (icon: '<path …/>', the inside of a 24 by 24 svg); one in I wins.
+export function declareIcons(library) { for (const [type, d] of Object.entries(library || {})) if (d.icon && !Object.hasOwn(I, type)) I[type] = d.icon; }
 
 // The drawing of a node type as an SVG string, or '' for a type without one (a saved subnet shows the subnet icon).
 export function iconOf(type) {

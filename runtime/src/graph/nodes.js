@@ -248,7 +248,7 @@ import { glassCast } from './caustics.js';
 import { aroundLit } from './aroundlight.js';
 import { SEEN_BY_LAMP, mapOf, pointShadow } from './pointshadow.js';
 import { standingWave } from './standingwave.js';
-import { lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightPass, lightProbe, lightRays, lightSum, lightSoft, lightWhole, lightWide } from './lightmemory.js';
+import { lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightPass, lightProbe, lightRays, lightSum, lightSoft, lightStill, lightWhole, lightWide } from './lightmemory.js';
 import { LINEAR, LIT, TONE, lightOf, litLamps, onScreen, SEE, SEE_ID, SHADING, SURF, SURF_METAL, SURF_FILM, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
 import { mapNode } from './map.js';
 import { surfaceMasks } from './surfacemasks.js';
@@ -5508,7 +5508,10 @@ NODES.keep = {
 // it is the full light ("refines"), and after that a sixteenth of them again in every picture, so a light that still
 // settles is followed. While it plays, nothing of this is done: a part that stood still beside one that moves turned out
 // to cost more than it gave, as light that flickers or a shadow that passes starts it again and again.
-const HALF_MIX = (c) => `  let hs: vec2f = U.render * 0.5;
+// (a Shade with two or three surfaces: the lit pixels have to lie at about the depth of the place on every one of them,
+// so an outline of a shape behind or under another one is lit by itself as well)
+const HALF_MORE = ['depth2', 'depth3'];
+const HALF_MIX = (c) => `${HALF_MORE.filter((k) => c.wired(k)).map((k) => `  let ${k}0: f32 = ${c.in(k, 'p')}.x;\n`).join('')}  let hs: vec2f = U.render * 0.5;
   let last: vec2i = vec2i(ceil(hs)) - vec2i(1);
   let q: vec2f = p * U.cell / U.view * hs - 0.5;
   let o: vec2i = vec2i(floor(q));
@@ -5521,14 +5524,14 @@ const HALF_MIX = (c) => `  let hs: vec2f = U.render * 0.5;
     let cc: vec2i = clamp(o + a, vec2i(0), last);
     let ph: vec2f = (vec2f(cc) + 0.5) / hs * U.view / U.cell;
     if (abs(${c.in('depth', 'ph')}.x - d0) > tol) { near = false; }
-    sum += ${c.gridB}Raw(cc) * (mix(1.0 - t.x, t.x, f32(a.x)) * mix(1.0 - t.y, t.y, f32(a.y)));
+${HALF_MORE.filter((k) => c.wired(k)).map((k) => `    if (abs(${c.in(k, 'ph')}.x - ${k}0) > 2.0 + 0.01 * abs(${k}0)) { near = false; }\n`).join('')}    sum += ${c.gridB}Raw(cc) * (mix(1.0 - t.x, t.x, f32(a.x)) * mix(1.0 - t.y, t.y, f32(a.y)));
   }
 `;
 const HALF_STILL = 4; // pictures until all of it is lit by itself
 const HALF_WAIT = 1; // pictures it stands still first
 NODES.halflight = {
   hidden: true, group: 'Utility', title: 'Half Light', help: 'Lights a Shade at half the size where its surface is smooth.',
-  in: [{ name: 'source', type: 'color' }, { name: 'depth', type: 'mono' }], types: { out: 'color' }, params: {},
+  in: [{ name: 'source', type: 'color' }, { name: 'depth', type: 'mono' }, { name: 'depth2', type: 'mono' }, { name: 'depth3', type: 'mono' }], types: { out: 'color' }, params: {},
   refines: () => HALF_WAIT + HALF_STILL,
   hold: { prec: 'f16', scale: () => 1, steps: [
     { to: 'b', full: 'one', half: true, body: (c) => `  return ${c.in('source')};` },
@@ -5562,7 +5565,7 @@ ${HALF_MIX(c)}  // (by squares of 16 pixels, so the pixels a group of the graphi
 NODES.pointtrace = pointTrace;
 NODES.pointpath = pointPath;
 // Internal: the rays of a matte mirror, kept over the steps and smoothed (put in by resolveLightMemory).
-Object.assign(NODES, { lighteye: lightEye, lightpass: lightPass, lightsum: lightSum, lightwhole: lightWhole, lightface: lightFace, lightfront: lightFront, lightrays: lightRays, lightprobe: lightProbe, lightmet: lightMet, lightgrain: lightGrain, lightmoved: lightMoved, lightmemory: lightMemory, lightsoft: lightSoft, lightwide: lightWide });
+Object.assign(NODES, { lighteye: lightEye, lightpass: lightPass, lightsum: lightSum, lightwhole: lightWhole, lightstill: lightStill, lightface: lightFace, lightfront: lightFront, lightrays: lightRays, lightprobe: lightProbe, lightmet: lightMet, lightgrain: lightGrain, lightmoved: lightMoved, lightmemory: lightMemory, lightsoft: lightSoft, lightwide: lightWide });
 // Internal: the light of a lamp through glass, as that lamp sees it (put in by resolveCaustics).
 NODES.glasscast = glassCast;
 // Internal: the soft light a panorama gives, for every way a surface can face (put in by resolveAroundLight).
@@ -6428,6 +6431,7 @@ export function describe() {
       begin: !!d.begin, end: !!d.end, pair: d.pair || null, pool: !!d.pool, event: !!d.event,
       net: !!d.net, hidden: !!d.hidden, inside: d.inside || null, grow: d.grow || null, given: d.given || null, ...(d.style ? { style: d.style } : {}), presets: d.presets || null, together: d.together || null,
       ...(d.perState ? { perState: d.perState } : null),
+      ...(d.topics ? { topics: d.topics } : null), ...(d.after ? { after: d.after } : null), ...(d.icon ? { icon: d.icon } : null), // (its place in the library, said by the node itself: catalogue.js, studio/follow.js, studio/icons.js)
     };
   }
   return lib;

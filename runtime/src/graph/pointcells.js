@@ -101,6 +101,9 @@ const rowAt = (c) => c.fn('row', 'f32', () => {
 });
 
 export const pointCellsNode = {
+  // Its place in the library, said here and not in the shared lists (catalogue.js, studio/follow.js, studio/icons.js).
+  topics: ['Patterns>cellular', 'Particles>cellpoints'], after: ['celltransform', 'cellstagger', 'rampgen', 'rendercells'],
+  icon: '<path d="M3 3h18v18H3z"/><path d="M3 10l7 2 3-9M10 12l2 9M10 12l11 3"/><circle cx="6.5" cy="6.5" r="1"/><circle cx="16" cy="8" r="1"/><circle cx="6" cy="16.5" r="1"/><circle cx="16.5" cy="18" r="1"/>',
   group: 'Points', title: 'Point Cells', also: ['Voronoi', 'Cells from points', 'Stained glass', 'Territory', 'Nearest point', 'Jump flood', 'Worley from points'],
   help: 'Cells from your own points: every place joins the point that is nearest, so each point gets a piece of the canvas, and the pieces move with the points. ' +
     'Wire in the points of a tracker, a Pointer, a Text, a Scatter or a simulation. It gives what a Cellular Noise gives, so the same nodes go behind it: "cells" into a Cell Transform or a Cell Stagger, ' +

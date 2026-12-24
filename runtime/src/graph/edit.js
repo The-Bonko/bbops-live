@@ -971,6 +971,13 @@ export function validate(root, library) {
       if (!da || !db) continue;
       if (!da.out.includes(w.from[1])) say(a, `${da.title} has no output "${w.from[1]}"${meant(w.from[1], da.out)}`);
       else if (!db.in.some((i) => i.name === w.to[1]) && !paramOf(db, w.to[1]) && Object.hasOwn(db.params || {}, w.to[1]) && portable(db.params[w.to[1]])) say(b, `${db.title} has no input "${w.to[1]}": a wire into the slider "${w.to[1]}" goes into "${PORT}${w.to[1]}"`);
+      else if (typeof w.to[1] === 'string' && w.to[1].startsWith(PORT) && !paramOf(db, w.to[1]) && Object.hasOwn(db.params || {}, w.to[1].slice(PORT.length)) && !(nodes[b].states && w.to[1] === PORT + 'state')) {
+        // A slider that is there and takes no wire: say that, and why, instead of "no input".
+        const k = w.to[1].slice(PORT.length), p = db.params[k];
+        const why = p.choice ? 'it is a choice' : p.text || typeof p.v === 'string' ? 'it is a text' : Array.isArray(p.v) ? 'it is a colour' : p.dom ? 'it belongs to the HTML of the page, which is laid out when the graph is built and not at every step' : p.when ? 'it only counts in one mode of the node' : 'it is read when the graph is built';
+        const can = Object.keys(db.params).filter((q) => portable(db.params[q]));
+        say(b, `${db.title}: the slider "${k}" takes no wire (${why}), so this wire would do nothing. ${p.dom || p.choice ? 'Keys on the slider, or a state of the node, do move it. ' : ''}${can.length ? `Sliders of ${db.title} that take a wire: ${can.slice(0, 12).join(', ')}${can.length > 12 ? ', …' : ''}` : `No slider of ${db.title} takes a wire`}`);
+      }
       else if (!db.in.some((i) => i.name === w.to[1]) && !paramOf(db, w.to[1])) say(b, `${db.title} has no input "${w.to[1]}"${meant(w.to[1], [...db.in.map((i) => i.name), ...(w.to[1].startsWith(PORT) ? Object.keys(db.params).filter((k) => portable(db.params[k])).map((k) => PORT + k) : [])])}`);
       else if (paramOf(db, w.to[1])?.says === 'space' && !(nodes[a].type === 'blendspace' && w.from[1] === STATE)) say(b, `${db.title}: only the "state" of a Blend Space goes into "state"`);
       else if (known(a) && !isEnd(nodes[b]) && !insideOf(nodes[b], library)) {

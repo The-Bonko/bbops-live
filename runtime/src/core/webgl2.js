@@ -82,6 +82,7 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   // how one went (finished) waits for it. whenDone looks now and then without waiting, where the browser can say that.
   const beside = gl.getExtension('KHR_parallel_shader_compile');
   let programs = 0; // how many were built (api.built)
+  const reused = 0; // … and how many of them were not built here but kept from before (api.fresh)
   function begun(vsSrc, fsSrc, label, reads) {
     programs++;
     const p = gl.createProgram(), shaders = [[gl.VERTEX_SHADER, strict(vsSrc)], [gl.FRAGMENT_SHADER, strict(fsSrc)]].map(([type, src]) => {
@@ -738,6 +739,7 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
     waits(name) { const p = passes[name]; if (!p || p.pr || api.broken.has(name)) return false; begin(p); return true; },
     async prepare(name) { const p = passes[name]; if (p && !p.pr && !api.broken.has(name)) await begin(p); },
     built: () => programs, // programs that were made: the same for one instance and for twelve
+    fresh: () => programs - reused, // … and how many of them the driver had to build: the others were kept from a graph before (kept)
     enter(key) {
       if (key !== here) {
         spaces.set(here, { grids: { ...grids }, w: api.allocW, h: api.allocH, sheets: { ...sheets }, ...(api.ownText ? { text: textTex, fine: fineTex } : null) });

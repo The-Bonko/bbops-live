@@ -53,6 +53,18 @@ export function readProject(file) {
   p.main = compOf(p, file.main) ? file.main : p.comps[0].id;
   return p;
 }
+// What readProject mended without a word, as sentences: a file that names no main comp (or one that is not there) shows
+// its first comp, a comp without a graph is left out, an id that cannot be one is replaced. The check of a file says them.
+export function projectMends(file) {
+  if (!isProject(file)) return [];
+  const said = [], comps = file.comps.filter((c) => c && typeof c === 'object'), sound = comps.filter((c) => c.graph), first = sound[0];
+  const called = (c) => `"${c.name || c.id || 'without a name'}"`;
+  if (first && sound.length > 1 && !sound.some((c) => c.id === file.main)) said.push(file.main === undefined ? `the file has ${sound.length} comps and no "main", so the first one, ${called(first)}, is what is shown: put "main": "<the id of a comp>" beside "comps"` : `"main" is "${file.main}", and no comp has that id, so the first one, ${called(first)}, is what is shown (the ids are ${sound.map((c) => c.id).join(', ')})`);
+  for (const c of comps) if (!c.graph) said.push(`the comp ${called(c)} has no "graph", so it is left out`);
+  const ids = new Set();
+  for (const c of sound) { if (typeof c.id !== 'string' || !/^[A-Za-z][A-Za-z0-9]*$/.test(c.id) || ids.has(c.id)) said.push(`the comp ${called(c)} has the id ${JSON.stringify(c.id)}, which ${ids.has(c.id) ? 'another comp has already' : 'is not a letter followed by letters and digits'}, so it gets a new one and a Comp node that names it finds nothing`); ids.add(c.id); }
+  return said;
+}
 // The graph a page shows of a file: its main comp.
 export const mainGraph = (file) => (isProject(file) ? mainOf(readProject(file)).graph : file?.graph) || null;
 // Is this a project that a file of before can hold: one comp, as it came.
