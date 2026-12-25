@@ -6,7 +6,7 @@ Smoke that moves in space: it wells up in the volume wired into "source" (a Shap
 ## In
 - source (volume): where smoke comes from
 - world (volume): solid shapes the smoke flows around. One that moves pushes the smoke along. Make them at least two cells thick (see "resolution"), or smoke leaks through. Give the Volume Render the same in its "world" for the shadows
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but width, height, depth
 
 ## Out
 - out (volume)
@@ -31,9 +31,9 @@ Smoke that moves in space: it wells up in the volume wired into "source" (a Shap
 - lift = 1500 (-6000 to 12000): how hard heat rises, on top of "rise": a flame shoots up and the smoke it leaves slows down as it cools
 - tint = "plain" (one of plain | source): "source": the smoke takes the colour of the shape it comes from (the "color" of a Shape 3D), carries it along and mixes it where two smokes meet. A Volume Render shows it
 - resolution = "64" (one of 32 | 48 | 64 | 96 | 128 | 192 | 256): how many cells the box has each way: more is sharper, and eight times the work for twice the number. Past 192 it is render only: the studio plays 192 on target Render, a render works it out in full (another size is another smoke, so the proxy differs)
-- width = 100 (5 to 400): how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
-- height = 100 (5 to 400): how high the box is, in % of the canvas height
-- depth = 100 (5 to 400): how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
+- width = 100 (5 to 400) [takes no wire]: how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
+- height = 100 (5 to 400) [takes no wire]: how high the box is, in % of the canvas height
+- depth = 100 (5 to 400) [takes no wire]: how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
 
 ## Used in
 - example "Volumes: a glowing ball inside a dark cloud"

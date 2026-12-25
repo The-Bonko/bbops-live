@@ -7,14 +7,14 @@ It is one of a pair: its Points Begin says which End it belongs to, with "block"
 
 ## In
 - points (points): the points after everything in the block
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but substeps, timescale
 
 ## Out
 - out (points)
 
 ## Sliders (name = start value, range)
-- substeps = 1 (1 to 8): how often the block runs in one frame of 1/60 s: more is steadier for fast points and collisions, and costs as much more
-- timescale = 1 (0 to 4): how fast time runs in the block: 0 stands still, 0.5 is slow motion
+- substeps = 1 (1 to 8) [takes no wire]: how often the block runs in one frame of 1/60 s: more is steadier for fast points and collisions, and costs as much more
+- timescale = 1 (0 to 4) [takes no wire]: how fast time runs in the block: 0 stands still, 0.5 is slow motion. Read once a step from the slider, so it takes no wire; keys on it do move it
 - drag = 0.5 (0 to 20): how fast a point loses its speed: 0 never
 - fade = 0.15 (0 to 0.5): the part of its life in which a point grows at birth and shrinks before it dies
 
@@ -29,5 +29,5 @@ It is one of a pair: its Points Begin says which End it belongs to, with "block"
 - recipe "Trails of light"
 - recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
+- recipe "Points that gather round the mouse"
 - example "Points with memory: a picture that lets go"
-- example "Points with memory: a crowd that makes room"

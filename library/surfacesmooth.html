@@ -73,7 +73,7 @@
 <h2>Sliders</h2>
 <table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-radius"><td><code>radius</code></td><td>30</td><td>0 to 200</td><td>how far it smooths, in pixels: about the size of a ball</td></tr>
-<tr id="p-join"><td><code>join</code></td><td>60</td><td>1 to 1000</td><td>how far two places may lie apart in depth and still melt together, in pixels</td></tr>
+<tr id="p-join"><td><code>join</code></td><td>60</td><td>1 to 1000</td><td>how far two places may lie apart in depth and still melt together, in pixels. Keep it larger than a ball: below that every ball is a surface of its own, with a dark rim, and a high <code>radius</code> makes flat blocks of them</td></tr>
 <tr id="p-close"><td><code>close</code></td><td>12</td><td>0 to 100</td><td>how wide a hole in the skin may be and still be closed, in pixels: the gaps in a thin sheet of drops that fly apart. The outline and loose drops stay as they are. 0 closes nothing</td></tr>
 <tr id="p-passes"><td><code>passes</code></td><td><code>3</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code></td><td>how many times it goes over the surface, less far each time: more is smoother, and costs more</td></tr>
 <tr id="p-grid"><td><code>grid</code></td><td><code>fine</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine the surface is worked out; <code>fine</code> is as fine as the picture of a Render Points, <code>half</code> is for a slow computer</td></tr>

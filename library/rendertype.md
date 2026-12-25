@@ -8,7 +8,7 @@ Draws the letters of a Text on their points: every letter stands where its point
 - type (points): optional: the points of the Text whose letters to use. The first point gets the first letter, and they start again when there are more points than letters
 - move (vector) "direction": optional: pulls the letters themselves out of shape, how far in pixels at every place: "move" of an Elastic, or the "flow" of a Noise. They stay sharp, and it costs far less than pulling at their picture
 - camera (camera): optional: a Camera to look through. Every letter then stands where the Camera sees its point in space, larger when it is near and smaller far away, and the letters stay real text. Without one the letters lie in the canvas, as they always did
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but weight0, weight1, labelbelow, dotbelow, namesize
 
 ## Out
 - out (color)
@@ -28,16 +28,19 @@ Draws the letters of a Text on their points: every letter stands where its point
 - gap = 0.2 (-2 to 10) [only when stand is right of it or left of it or above it or below it or on its corner or inside it]: the room between the letters and what they stand at, in times the height of the letters
 - vary = "off" (one of off | weight | width | both): gives every letter a weight, a width or both of its own, for a font that has them. The letters are then always drawn in the picture
 - name = "t" (text): the name of the number of the point that says where it is: 0 is the first of the two ends below, 1 the second. A Stagger writes "t"
-- weight0 = 100 (1 to 1000) [only when vary is weight or both]: the weight of a letter at 0 (100 is thin, 400 normal, 900 black)
-- weight1 = 900 (1 to 1000) [only when vary is weight or both]: the weight of a letter at 1
+- weight0 = 100 (1 to 1000) [takes no wire] [only when vary is weight or both]: the weight of a letter at 0 (100 is thin, 400 normal, 900 black)
+- weight1 = 900 (1 to 1000) [takes no wire] [only when vary is weight or both]: the weight of a letter at 1
 - width0 = "normal" (one of ultra condensed | extra condensed | condensed | semi condensed | normal | semi expanded | expanded | extra expanded | ultra expanded): the width of a letter at 0
 - width1 = "extra expanded" (one of ultra condensed | extra condensed | condensed | semi condensed | normal | semi expanded | expanded | extra expanded | ultra expanded): the width of a letter at 1
 - room = 1 (0 to 2) [only when vary is weight or width or both]: how much the other letters of the line make room for a letter that gets wider: at 0 they stay where they are
 - line = "grows" (one of grows | keeps its length): a line whose letters get wider or narrower: it grows and shrinks with them (as far as "room" says), or it keeps its length, so a wide letter squeezes the others, as in a poster where every line is as wide as the page. It counts the letters, not the spaces between words
 - lies = "upright" (one of upright | in its plane): how a letter stands at its point: "upright" faces you, turned only by the turn of the point; "in its plane" lies in the plane of the point, across the normal it carries (a Point Pattern on "cylinder" or "sphere"; a Transform turns it along): seen from the side it is narrower, from behind it is mirrored. With a Camera wired in, as the Camera sees it. The letters stay real text
 - detail = "all" (one of all | by size): for the cards of a Text: "by size" shows less of a card the smaller it is on the screen, as a map does when you zoom out. Below "label below" only its name is left, below "dot below" a dot in the colour of its band. A register of hundreds of things stays calm from afar and is all there when you come near
-- labelbelow = 110 (0 to 2000): how wide a card has to be on the screen, in pixels, to show its picture and its sentence; narrower, it is only its name
-- dotbelow = 40 (0 to 2000): how wide a card has to be on the screen, in pixels, to show its name; narrower, it is a dot
+- labelbelow = 110 (0 to 2000) [takes no wire]: how wide a card has to be on the screen, in pixels, to show its picture and its sentence; narrower, it is only its name
+- dotbelow = 40 (0 to 2000) [takes no wire]: how wide a card has to be on the screen, in pixels, to show its name; narrower, it is a dot
+- namesize = 11 (2 to 40) [takes no wire]: the smallest a name is drawn, in CSS pixels: smaller cards keep their names this large. Lower lets more names fit beside each other on a small screen, as a map of a whole city has small names
+- names = "on a card" (one of on a card | plain): how a name looks: "on a card" keeps the fill, edge and shadow of its card; "plain" is only the words, with a soft edge in the fill colour so they stay readable over lines, as the names on a map. Plain names that lie over each other stay readable longer
+- steady = "off" (one of off | on): for letters and cards on the page: "on" lets each one go half the way to its point at every picture, so it moves evenly where a slow screen shows one step of the simulation in one picture and two in the next (a phone at 45 frames a second). It is a picture behind, and comes to rest exactly where its point is
 
 ## Used in
 - recipe "Letters that drift apart"

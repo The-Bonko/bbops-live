@@ -5,7 +5,7 @@ The parts of a piece of music: intro, verse, chorus, a drop. "index" says which 
 
 ## In
 - audio (audio): the sound: the "audio" of an Audio In
-- every slider with a number, as "p:<name>"
+- no slider takes a wire
 
 ## Out
 - index (value)
@@ -15,5 +15,5 @@ The parts of a piece of music: intro, verse, chorus, a drop. "index" says which 
 
 ## Sliders (name = start value, range)
 - cuts = "auto" (text): the seconds where a part begins (after the first, at 0), or "auto": found in the file
-- amount = 0.5 (0 to 1): for "auto": more finds more parts
-- least = 8 (1 to 60): for "auto": seconds a part lasts at least
+- amount = 0.5 (0 to 1) [takes no wire]: for "auto": more finds more parts
+- least = 8 (1 to 60) [takes no wire]: for "auto": seconds a part lasts at least

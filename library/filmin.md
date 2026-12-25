@@ -5,7 +5,7 @@ A film as input: a file you choose, or an address. Its sound is heard and goes i
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but start, speed, volume
 
 ## Out
 - out (color)
@@ -13,10 +13,10 @@ A film as input: a file you choose, or an address. Its sound is heard and goes i
 
 ## Sliders (name = start value, range)
 - src = "" (text): the address of a film, or choose a file (mp4 or webm)
-- start = 0 (0 to 36000): which second of the film plays at the start of the timeline. With keys on it and "speed" at 0 you decide for every moment which second you see
-- speed = 1 (-8 to 8): 1 is as it was filmed, 0.5 is half as fast, 0 holds it still and below 0 it runs backwards (that one is only smooth in a render)
+- start = 0 (0 to 36000) [takes no wire]: which second of the film plays at the start of the timeline. With keys on it and "speed" at 0 you decide for every moment which second you see
+- speed = 1 (-8 to 8) [takes no wire]: 1 is as it was filmed, 0.5 is half as fast, 0 holds it still and below 0 it runs backwards (that one is only smooth in a render)
 - end = "loop" (one of loop | hold): after the last picture: start again, or stay on that picture
-- volume = 0 (0 to 2): how loud the sound of the film is, under the music of an Audio In: 0 is silent, 1 as it was filmed. Only while the film is in view (in a montage: while its clip shows)
+- volume = 0 (0 to 2) [takes no wire]: how loud the sound of the film is, under the music of an Audio In: 0 is silent, 1 as it was filmed. Only while the film is in view (in a montage: while its clip shows)
 - fit = "cover" (one of cover | contain | stretch): "cover" fills the canvas, "contain" shows all of the picture, "stretch" ignores its proportions
 - x = 50 (0 to 100): centre, in % of the canvas width
 - y = 50 (0 to 100): centre, in % of the canvas height

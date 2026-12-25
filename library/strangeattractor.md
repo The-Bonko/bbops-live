@@ -6,7 +6,7 @@ Lets points fly along one tangled orbit, between Points Begin and Points End: ev
 ## In
 - points (points): the points that fly the orbit
 - mask (mono): where it works, read at the place of each point: 1 is fully, 0 not at all
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but damp, rho, alpha, arm
 
 ## Out
 - out (points)
@@ -15,10 +15,10 @@ Lets points fly along one tangled orbit, between Points Begin and Points End: ev
 - system = "thomas" (one of thomas | lorenz | aizawa | halvorsen): "thomas": a soft knot of loops, the same on every axis. "lorenz": the butterfly, two wings it hops between. "aizawa": a ball with a tube through it. "halvorsen": three arms that wind around each other
 - size = 28 (0.5 to 2000): how many pixels one unit of the formulas is: larger makes the whole shape larger. A good start: Thomas 28, Lorenz 10, Aizawa 140, Halvorsen 18
 - speed = 1 (-10 to 10): how fast the points go along the orbit: 1 is a calm pace for every system; negative flies it backwards, and then the points leave it
-- damp = 0.19 (0.02 to 0.5) [only when system is thomas]: for "thomas": low is tangled and fills space, near 0.21 it closes into a few clean loops
-- rho = 28 (10 to 80) [only when system is lorenz]: for "lorenz": 28 is the butterfly; lower settles into one wing, higher makes it wilder
-- alpha = 0.95 (0.5 to 1.1) [only when system is aizawa]: for "aizawa": how far the tube reaches out of the ball
-- arm = 1.89 (1.2 to 2.4) [only when system is halvorsen]: for "halvorsen": lower gives longer, wilder arms; higher draws them in
+- damp = 0.19 (0.02 to 0.5) [takes no wire] [only when system is thomas]: for "thomas": low is tangled and fills space, near 0.21 it closes into a few clean loops
+- rho = 28 (10 to 80) [takes no wire] [only when system is lorenz]: for "lorenz": 28 is the butterfly; lower settles into one wing, higher makes it wilder
+- alpha = 0.95 (0.5 to 1.1) [takes no wire] [only when system is aizawa]: for "aizawa": how far the tube reaches out of the ball
+- arm = 1.89 (1.2 to 2.4) [takes no wire] [only when system is halvorsen]: for "halvorsen": lower gives longer, wilder arms; higher draws them in
 - x = 50 (-100 to 200): the middle of the shape, in % of the canvas width
 - y = 50 (-100 to 200): the middle of the shape, in % of the canvas height
 - depth = 0 (-1000 to 1000): the middle of the shape towards you, in % of the canvas height

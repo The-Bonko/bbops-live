@@ -5,7 +5,7 @@ A sound and the numbers you use most of it, at once: "level" how loud it is, "ba
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
+- the sliders gain, as "p:<name>"
 
 ## Out
 - level (value)
@@ -23,10 +23,10 @@ A sound and the numbers you use most of it, at once: "level" how loud it is, "ba
 - end = "loop" (one of loop | hold): after the end of the file: start again, or stay silent
 - hear = "on" (one of on | off): whether you hear it while the timeline plays
 - gain = 1 (0 to 4): every number of loudness times this: 1 gives 0 to 1
-- bass = 250 (40 to 2000): the frequency in Hz where the bass ends and the mid begins
-- treble = 2000 (500 to 12000): the frequency in Hz where the mid ends and the high begins
-- calm = 0.15 (0 to 4): the seconds a loudness takes to fall again: longer is calmer
-- sensitivity = 0.5 (0 to 1): for "hit": how small a rise still counts
+- bass = 250 (40 to 2000) [takes no wire]: the frequency in Hz where the bass ends and the mid begins
+- treble = 2000 (500 to 12000) [takes no wire]: the frequency in Hz where the mid ends and the high begins
+- calm = 0.15 (0 to 4) [takes no wire]: the seconds a loudness takes to fall again: longer is calmer
+- sensitivity = 0.5 (0 to 1) [takes no wire]: for "hit": how small a rise still counts
 
 ## Presets
 - Dance: {"bass":150,"treble":4000,"calm":0.1,"sensitivity":0.6}

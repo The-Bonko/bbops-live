@@ -20,6 +20,7 @@
 - "A splat capture that turns into another": Two Splat In: a wave of the Stagger takes every splat of the first to its row in the second, and the Render Points draws them sorted, back to front.
 - "Letters on cords": Every letter hangs on a cord and swings in the wind.
 - "Letters pushed by the mouse": Every letter is a point, and the Effector moves it away from the Pointer.
+- "Letters that grow near the mouse": Every letter is a point, and the Effector sets its size by the glow of the Pointer: the Text is drawn at its largest, and the Remap keeps a letter …
 - "A wall of words": Rows of words, each word a point, so each can get its own size and glow: here by chance.
 - "A wall of words that sways": The rows slide to and fro, the lower ones further than the upper ones, as rows at different depths.
 

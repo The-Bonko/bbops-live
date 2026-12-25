@@ -5,20 +5,20 @@ Makes points in a pattern. Flat, in the plane of the canvas: a grid, a hex grid,
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but columns, rows, wind, layers, count, rings, each
 
 ## Out
 - out (points)
 
 ## Sliders (name = start value, range)
 - pattern = "grid" (one of grid | hex | line | circle | rings | spiral | disc | random | sphere | grid 3d | helix | random 3d | ball | cylinder): how the points lie; "rings" are circles around each other, and the last six are shapes in space. "cylinder" is a grid rolled up, rows and columns, for a Render Sheet: type round a drum or along a ribbon
-- columns = 24 (1 to 400): for "grid" and "hex": points next to each other; for "cylinder": points around it
-- rows = 14 (1 to 400): for "grid" and "hex": points below each other; for "cylinder": points from the top down
-- wind = 1 (1 to 20) [only when pattern is cylinder]: for "cylinder": how many times the columns go round. 1 is a drum; more is a ribbon that winds up, as high as "height" in all
-- layers = 10 (1 to 200) [only when pattern is grid 3d]: for "grid 3d": points behind each other
-- count = 600 (1 to 1048576): for every other pattern: how many points
-- rings = 6 (1 to 200) [only when pattern is rings]: for "rings": how many circles there are around the point in the middle
-- each = 6 (1 to 60) [only when pattern is rings]: for "rings": how many points every next ring has more. 6 keeps them equally far apart
+- columns = 24 (1 to 400) [takes no wire]: for "grid" and "hex": points next to each other; for "cylinder": points around it
+- rows = 14 (1 to 400) [takes no wire]: for "grid" and "hex": points below each other; for "cylinder": points from the top down
+- wind = 1 (1 to 20) [takes no wire] [only when pattern is cylinder]: for "cylinder": how many times the columns go round. 1 is a drum; more is a ribbon that winds up, as high as "height" in all
+- layers = 10 (1 to 200) [takes no wire] [only when pattern is grid 3d]: for "grid 3d": points behind each other
+- count = 600 (1 to 1048576) [takes no wire]: for every other pattern: how many points
+- rings = 6 (1 to 200) [takes no wire] [only when pattern is rings]: for "rings": how many circles there are around the point in the middle
+- each = 6 (1 to 60) [takes no wire] [only when pattern is rings]: for "rings": how many points every next ring has more. 6 keeps them equally far apart
 - turns = 4 (0 to 60): for "spiral" and "helix": how many times it goes round
 - x = 50 (0 to 100): centre, in % of the canvas width
 - y = 50 (0 to 100): centre, in % of the canvas height

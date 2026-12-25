@@ -45,6 +45,7 @@ import { createRenewal } from './graph/flowing.js';
 import { anySeed, seedOf, spreadSeeds } from './graph/vary.js';
 import { createClocks } from './graph/clocks.js';
 import { idleHand } from './core/idle.js';
+import { withRemedy } from './graph/remedy.js';
 import { flow } from './features/flow.js';
 import { smoke } from './features/smoke.js';
 import { spread } from './features/spread.js';
@@ -201,7 +202,8 @@ async function raise(feature, options, { qs, qName, tone, opt }) {
       // The first backend that says which functions are wrong counts: the second mostly says the same again.
       if (!wrong.length) for (const w of e.wrong || []) {
         const node = feature.nodeOf?.(w.fn);
-        if (node && !wrong.some((x) => x.node === node && x.message === w.message)) wrong.push({ node, message: w.message });
+        const message = withRemedy(w.message); // (with the way out: graph/remedy.js)
+        if (node && !wrong.some((x) => x.node === node && x.message === message)) wrong.push({ node, message });
       }
     }
   }
@@ -1658,6 +1660,9 @@ async function mountNow(options) {
   if (feature.image) pictureLoad = loadPicture(feature.image.id, feature.image.src);
   if (options.hold) st.paused = true;
   if (!options.paused && !qs.has('paused')) schedule(); // (never by itself when offline: see schedule)
+  // A page that goes for good (not into the back-forward cache) gives its video memory back at once: on a phone a page
+  // that is opened again, or a frame that is taken away, otherwise shares the card with the old context until it is collected.
+  on(window, 'pagehide', (e) => { if (!e.persisted) api.destroy(); });
   document.dispatchEvent(new CustomEvent('bbops-live:ready', { detail: api }));
   return api;
 }

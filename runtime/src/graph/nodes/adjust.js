@@ -432,6 +432,7 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
       y: { v: 0, min: -100, max: 100, help: 'move, in % of the canvas height' },
       turn: { v: 0, min: -3600, max: 3600, soft: [-180, 180], help: 'degrees. A volume: in the plane of the canvas' },
       scale: { v: 1, min: 0.05, max: 5, help: '2 is twice as large' },
+      stretch: { wakes: true, late: true, v: 1, min: 0.05, max: 5, soft: [0.25, 4], help: 'how much taller than wide, on top of "scale", up and down on the canvas: 2 makes it twice as high and no wider, 0.5 half as high. A view of points that fills a tall screen, a squash before a bounce' },
       // (only with a volume or points; they exist once they are set, so a flat Transform keeps its kernel: voltransform.js, pointtransform.js)
       z: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -400, max: 400, soft: [-100, 100], help: 'a volume or points: move towards you (above 0) or away, in % of the canvas height' },
       spin: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume or points: turn around the upright axis, in degrees' },
@@ -440,7 +441,7 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
     },
     out: { out: (c) => `  let mid: vec2f = U.grid * 0.5;
   let v: vec2f = p - mid - vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid;
-${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scale')}, 0.001)`)};` },
+${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scale')}, 0.001)`)};` },
   },
   warp: {
     group: 'Filter', title: 'Warp', also: ['Distort', 'Displace', 'Distortion', 'Offset by noise', 'Ripple'], help: 'Shows the input pushed aside: at every place it looks up the input a bit further on, in the direction "by" gives.',

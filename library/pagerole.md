@@ -5,7 +5,6 @@ The elements of a web page that have a role, as a mask: 1 inside, 0 outside. "ob
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
 
 ## Out
 - out (mono) "mask"

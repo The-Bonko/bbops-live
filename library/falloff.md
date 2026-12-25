@@ -8,7 +8,7 @@ Says where something counts: 1 inside a shape, fading to 0 over "reach". Drag th
 - pos (vector): where the middle is, as a part of the canvas (0 to 1, y downwards: the "pos" of a Pointer). It replaces x and y
 - with (mono) "mask": another Falloff (or any mask) to put together with this one, as "combine" says
 - mask (mono): where the node works: 1 is fully, 0 leaves the source as it was
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but amount, size, evolve, wavelength, speed
 
 ## Out
 - out (mono) "mask"
@@ -31,12 +31,12 @@ Says where something counts: 1 inside a shape, fading to 0 over "reach". Drag th
 - invert = "off" (one of off | on): "on": 0 inside and 1 far away
 - combine = "multiply" (one of multiply | max | add | subtract | min): with a mask in "with": "multiply" keeps where both count, "max" where either does (two spots), "add" adds them up, "subtract" cuts this one out of the other, "min" keeps the weaker
 - edge = "off" (one of off | ragged | multiply | add): noise on the falloff: "ragged" moves the edge in and out, "multiply" makes holes in it, "add" lays noise on top
-- amount = 0.5 (0 to 1) [only when edge is ragged or multiply or add]: how strong the noise is; for "ragged" how far the edge moves, as a part of "size"
-- size = 80 (2 to 1000) [only when edge is ragged or multiply or add]: size of the noise, in pixels
-- evolve = 0 (0 to 4) [only when edge is ragged or multiply or add]: how fast the noise changes; 0 holds it still
+- amount = 0.5 (0 to 1) [takes no wire] [only when edge is ragged or multiply or add]: how strong the noise is; for "ragged" how far the edge moves, as a part of "size"
+- size = 80 (2 to 1000) [takes no wire] [only when edge is ragged or multiply or add]: size of the noise, in pixels
+- evolve = 0 (0 to 4) [takes no wire] [only when edge is ragged or multiply or add]: how fast the noise changes; 0 holds it still
 - rings = "off" (one of off | sine | triangle | saw | pulse): turns the falloff into ripples: rings around a circle, bands along a line, contours around a box or a shape of your own
-- wavelength = 60 (2 to 1000) [only when rings is sine or triangle or saw or pulse]: from one ring to the next, in pixels
-- speed = 0 (-4 to 4) [only when rings is sine or triangle or saw or pulse]: rings per second; above 0 they run outwards
+- wavelength = 60 (2 to 1000) [takes no wire] [only when rings is sine or triangle or saw or pulse]: from one ring to the next, in pixels
+- speed = 0 (-4 to 4) [takes no wire] [only when rings is sine or triangle or saw or pulse]: rings per second; above 0 they run outwards
 - area = "within" (one of within | everywhere): "within": the rings fade out with the falloff; "everywhere": they go on as far as the canvas
 - grow = 0 (-2000 to 2000): pixels per second that the shape grows, from "start" on; below 0 it shrinks
 - start = 0 (0 to 600): the second it starts to grow

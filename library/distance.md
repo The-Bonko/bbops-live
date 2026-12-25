@@ -7,7 +7,6 @@ How far every place is from the seed, in pixels, going around what is expensive.
 ## In
 - seed (mono) "mask": where the distance is 0: every place above 0.5
 - cost (mono): how hard each place is to cross
-- every slider with a number, as "p:<name>"
 
 ## Out
 - distance (mono) "distance"

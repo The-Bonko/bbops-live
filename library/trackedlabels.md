@@ -5,7 +5,7 @@ Puts a box with words around everything a tracker found. Wire "points" of a Blob
 
 ## In
 - points (points): the points of a Blob Tracker. Those of a Point Tracker have no size: they get words and no box
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but letters
 
 ## Out
 - out (color)
@@ -18,7 +18,7 @@ Puts a box with words around everything a tracker found. Wire "points" of a Blob
 - round = 0 (0 to 1): how round the corners of the box are
 - colour = [0.87,1,0.46] (a list of 3): the colour of the boxes
 - ink = [1,1,1] (a list of 3): the colour of the words
-- letters = 2.6 (0.5 to 30): the size of the words, in % of the canvas height
+- letters = 2.6 (0.5 to 30) [takes no wire]: the size of the words, in % of the canvas height
 - font = "ui-monospace, Consolas, monospace" (text): a font family as in CSS
 
 ## Presets

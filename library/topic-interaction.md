@@ -21,6 +21,8 @@
 - "A button that reacts": The Button knows when the Pointer is on the Shape; the Follow turns that into a glide, and the glow comes up.
 - "Letters pushed by the mouse": Every letter is a point, and the Effector moves it away from the Pointer.
 - "A grid that makes way for the mouse": A field of points that opens where the Pointer is, and closes again behind it.
+- "Letters that grow near the mouse": Every letter is a point, and the Effector sets its size by the glow of the Pointer: the Text is drawn at its largest, and the Remap keeps a letter …
+- "Points that gather round the mouse": A few thousand points drift in a curl of noise (the "noise" of the Point Force), and its "pull" draws them to the place of the Pointer; "push" is …
 - "Smoke from the mouse": The place of the Pointer is where the smoke comes from.
 - "The next text at every click": The Counter counts the clicks, and the Text says that row of the Table.
 - "A click that changes it": A click turns the Toggle over, the Follow makes a glide of it, and the wire says from which size to which.

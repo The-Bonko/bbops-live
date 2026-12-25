@@ -5,14 +5,14 @@ How loud the sound is between two frequencies, from 0 to 1: a kick or a bass bet
 
 ## In
 - audio (audio): the sound: the "audio" of an Audio In
-- every slider with a number, as "p:<name>"
+- the sliders gain, as "p:<name>"
 
 ## Out
 - out (value)
 
 ## Sliders (name = start value, range)
-- low = 60 (20 to 20000): the lowest frequency it listens to, in Hz
-- high = 250 (20 to 20000): the highest frequency it listens to, in Hz
-- attack = 0.01 (0 to 2): seconds it takes to rise: 0 follows every hit at once
-- release = 0.15 (0 to 4): seconds it takes to fall again: longer is calmer
+- low = 60 (20 to 20000) [takes no wire]: the lowest frequency it listens to, in Hz
+- high = 250 (20 to 20000) [takes no wire]: the highest frequency it listens to, in Hz
+- attack = 0.01 (0 to 2) [takes no wire]: seconds it takes to rise: 0 follows every hit at once
+- release = 0.15 (0 to 4) [takes no wire]: seconds it takes to fall again: longer is calmer
 - gain = 1 (0 to 4): times this: 1 gives 0 to 1

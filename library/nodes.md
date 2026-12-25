@@ -1,6 +1,6 @@
 # Nodes
 
-Every node of bbops live, 282 in all, by family. The small tools you look up by name, such as Math, Remap and Switch, are a plain list.
+Every node of bbops live, 283 in all, by family. The small tools you look up by name, such as Math, Remap and Switch, are a plain list.
 
 - [Camera Motion](https://bbops.live/library/cameramotion.md): Says for every place of a picture how fast it moves over the canvas because the camera moves, in pixels a second.
 - [Edge Flow](https://bbops.live/library/edgeflow.md): The direction along the lines of a picture, in every place: also in the even pieces between the edges, where a Slope…
@@ -170,6 +170,7 @@ Every node of bbops live, 282 in all, by family. The small tools you look up by 
 - [Point Measure](https://bbops.live/library/pointmeasure.md): Where a set of points is, as numbers: the box around them ("low" is its left top corner, "high" the right bottom one,…
 - [Cues](https://bbops.live/library/cues.md): Says which of a set of points is "now", by a time in seconds that each of them carries: the lines of a song, the…
 - [Point Arrange](https://bbops.live/library/pointarrange.md): Puts the points in another arrangement: in steps from the first to the last, scattered by chance, larger, turned or in…
+- [Point Place](https://bbops.live/library/pointplace.md): Puts every point where the point of "places" with the same row stands; its size, colour and the rest stay its own.
 - [Letter Swap](https://bbops.live/library/letterswap.md): Now and then a letter shows another letter for a moment.
 - [Fluid 3D](https://bbops.live/library/fluid3d.md): Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.
 - [Mesh In](https://bbops.live/library/meshin.md): A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.

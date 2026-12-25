@@ -5,7 +5,7 @@ Makes a true distance out of any volume: how far every place is from its surface
 
 ## In
 - volume (volume): the volume: a shape whose distance is no longer true, or a density
-- every slider with a number, as "p:<name>"
+- the sliders level, as "p:<name>"
 
 ## Out
 - out (volume)
@@ -14,9 +14,9 @@ Makes a true distance out of any volume: how far every place is from its surface
 - from = "distance" (one of distance | density): what says where the surface is: the distance of the volume (below 0 is inside), or its density (above "level" is inside)
 - level = 0.5 (0 to 1): for "density": how much there must be to count as inside
 - resolution = "96" (one of 32 | 48 | 64 | 96 | 128 | 192): how many cells the box has each way: more is sharper, and eight times the work for twice the number
-- width = 100 (5 to 400): how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
-- height = 100 (5 to 400): how high the box is, in % of the canvas height
-- depth = 100 (5 to 400): how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
+- width = 100 (5 to 400) [takes no wire]: how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
+- height = 100 (5 to 400) [takes no wire]: how high the box is, in % of the canvas height
+- depth = 100 (5 to 400) [takes no wire]: how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
 
 ## Used in
 - example "Reaction: two substances that grow shells inside shells"

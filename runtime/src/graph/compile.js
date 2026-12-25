@@ -2402,7 +2402,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   const type = solvers.filter((id) => NODES[nodes[id].type].type && shown.has(id) && wired.has(id + '.points')).map((id) => {
     const letters = param(id)('letters');
     return { id, text: besideOf((wired.get(id + '.type') || wired.get(id + '.points'))[0]), grid: grid(id) + '_row', ...(param(id)('grid') === 'fine' ? { fine: true } : null), ...(param(id)('lies') === 'in its plane' && param(id)('vary') === 'off' ? { flat: true } : null), swaps: !!context(id).given(SWAP) || rowsTo((wired.get(id + '.type') || wired.get(id + '.points'))[0]).length > 0 || picks(context(id)), pivot: param(id)('pivot'),
-      ...(param(id)('detail') === 'by size' ? { detail: { label: +param(id)('labelbelow') || 0, dot: +param(id)('dotbelow') || 0 } } : {}),
+      ...(param(id)('steady') === 'on' ? { steady: true } : {}),
+      ...(param(id)('detail') === 'by size' ? { detail: { label: +param(id)('labelbelow') || 0, dot: +param(id)('dotbelow') || 0, name: +param(id)('namesize') || 11, plain: param(id)('names') === 'plain' } } : {}),
       ...(param(id)('vary') === 'off' ? {} : { vary: param(id)('vary'), ends: ['width0', 'width1'].map(param(id)) }),
       html: param(id)('vary') === 'off' && (param(id)('clip') ?? 'off') === 'off' && !context(id).given('bend') && !context(id).given('fill') && !context(id).has('squash') && !wired.has(id + '.move') && (letters === 'always' || (letters !== 'never' && inPlace.has(id))), count: (o) => pointCount(id, 'points', o) };
   });

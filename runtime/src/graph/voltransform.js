@@ -21,7 +21,9 @@ const has = (c, k) => (c.has(k) ? c.u(k) : '0.0');
 const back = (c) => `  let s: f32 = max(${c.u('scale')}, 0.001);
   let mid: vec3f = vec3f(U.grid * 0.5, 0.0);
   var v: vec3f = p - mid - vec3f(vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid, ${has(c, 'z')} * ${UNIT});
-  let ta: f32 = ${c.u('turn')} * 0.01745329;
+${c.has('stretch') ? `  let k: f32 = max(${c.u('stretch')}, 0.001);
+  v.y = v.y / k;
+` : ''}  let ta: f32 = ${c.u('turn')} * 0.01745329;
   v = vec3f(v.x * cos(ta) + v.y * sin(ta), v.y * cos(ta) - v.x * sin(ta), v.z);
 ${c.has('tilt') ? `  let tb: f32 = ${c.u('tilt')} * 0.01745329;
   v = vec3f(v.x, v.y * cos(tb) + v.z * sin(tb), v.z * cos(tb) - v.y * sin(tb));
@@ -39,7 +41,7 @@ const row = (name) => (c) => {
   const at = `${c.vol('source', name)}(q)`;
   // (y of the distance is how fast it may grow, which a scale does not change; x, z and w are lengths)
   if (name === 'sdf') return `${back(c)}  let d: vec4f = ${at};
-  return vec4f(d.x * s, d.y, d.z * s, d.w * s);`;
+  return vec4f(d.x * s${c.has('stretch') ? ' * min(k, 1.0)' : ''}, d.y, d.z * s, d.w * s);`; // (stretched, a distance is at most as long as the shorter way: it stays on the safe side)
   if (name === 'velocity') return `${back(c)}  let d: vec4f = ${at};
 ${ahead(c, 'd.xyz')}  return vec4f(w, d.w);`;
   return `${back(c)}  return ${at};`;

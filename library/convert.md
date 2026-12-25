@@ -5,7 +5,6 @@ Turns one type into another. To mono: the brightness of a picture, or x of a dir
 
 ## In
 - source (any): what to turn into another type
-- every slider with a number, as "p:<name>"
 
 ## Out
 - out (as its input)

@@ -7,7 +7,7 @@ Draws points as lines that run through them, from each point to the next. The po
 ## In
 - points (points): the points the lines run through: a Route, a Curves to Points, a Point Pattern
 - camera (camera): a Camera (or a Camera Blend) to look through; without one you look straight from the front
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but speed
 
 ## Out
 - out (color)
@@ -23,7 +23,7 @@ Draws points as lines that run through them, from each point to the next. The po
 - gap = 24 (0 to 2000) [only when pattern is dash or pulse]: how much room there is between two of them
 - caps = "round" (one of round | flat) [only when pattern is dash]: the ends of a dash; a round end comes on top of its length
 - rest = 0.15 (0 to 1) [only when pattern is pulse]: how bright the line is between the pulses
-- speed = 80 (-2000 to 2000) [only when pattern is dash or pulse]: how fast they run towards the end of the line, in pixels per second; below 0 they run back. To speed up on the way, set this to 0 and give "offset" keys
+- speed = 80 (-2000 to 2000) [takes no wire] [only when pattern is dash or pulse]: how fast they run towards the end of the line, in pixels per second; below 0 they run back. To speed up on the way, set this to 0 and give "offset" keys
 - offset = 0 (-10000 to 10000) [only when pattern is dash or pulse]: moves them along the line, in pixels
 - vary = 0 (0 to 1) [only when pattern is dash or pulse]: lets every line begin at another place, so they do not all run in step
 - soft = 0 (0 to 1): how soft the two sides are: 0 is a sharp line, 1 fades from the middle

@@ -7,7 +7,7 @@ A wave that travels over a distance field, worked out ("calculate") or as a surf
 ## In
 - distance (mono): pixels to travel, from Distance
 - age (mono): seconds since this wave started
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but gain
 
 ## Out
 - front (mono)
@@ -24,7 +24,7 @@ A wave that travels over a distance field, worked out ("calculate") or as a surf
 - bandMix = 0.85 (0 to 1): how strong the bands are
 - edges = "open" (one of open | bounce) [only when mode is simulate]: what a wave does at the edge of the canvas: run off it, or come back
 - grid = "full" (one of fine | full | half) [only when mode is simulate]: how fine the surface is; "half" is cheaper, for wide waves
-- gain = 4 (0.1 to 20) [only when mode is simulate]: how bright a low wave still is: a wave gets lower as its ring gets wider
+- gain = 4 (0.1 to 20) [takes no wire] [only when mode is simulate]: how bright a low wave still is: a wave gets lower as its ring gets wider
 
 ## Used in
 - recipe "Rings that travel outwards"

@@ -22,6 +22,9 @@ function turns(c, v) {
 `;
 }
 
+// "stretch": taller (or wider) on the canvas, after the turns; the size of a point stays.
+const up = (c, v) => (c.has('stretch') ? `  ${v}.y = ${v}.y * ${c.u('stretch')};\n` : '');
+
 function body(c) {
   return `  var q: Point = ${c.pts('source')}(i);
   let s: f32 = max(${c.u('scale')}, 0.001);
@@ -29,11 +32,11 @@ function body(c) {
   let shift: vec3f = vec3f(vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid, ${has(c, 'z')} * ${UNIT});
   let ta: f32 = ${c.u('turn')} * 0.01745329;
 ${c.has('tilt') ? `  let tb: f32 = ${c.u('tilt')} * 0.01745329;\n` : ''}${c.has('spin') ? `  let tc: f32 = ${c.u('spin')} * 0.01745329;\n` : ''}  var at: vec3f = (q.pos - mid) * s;
-${turns(c, 'at')}  q.pos = mid + at + shift;
+${turns(c, 'at')}${up(c, 'at')}  q.pos = mid + at + shift;
   var home: vec3f = (q.home - mid) * s;
-${turns(c, 'home')}  q.home = mid + home + shift;
+${turns(c, 'home')}${up(c, 'home')}  q.home = mid + home + shift;
   var vel: vec3f = q.vel * s;
-${turns(c, 'vel')}  q.vel = vel;
+${turns(c, 'vel')}${up(c, 'vel')}  q.vel = vel;
   var nrm: vec3f = q.nrm;
 ${turns(c, 'nrm')}  q.nrm = nrm;
   q.size = q.size * s;

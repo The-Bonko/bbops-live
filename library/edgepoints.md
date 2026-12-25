@@ -5,13 +5,13 @@ Puts points on the edge of a picture: where it crosses "level" (the outline of a
 
 ## In
 - source (mono): the picture whose edge is wanted: a Shape, a Text, a Noise
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but count
 
 ## Out
 - out (points)
 
 ## Sliders (name = start value, range)
-- count = 4000 (1 to 100000): how many points look for the edge
+- count = 4000 (1 to 100000) [takes no wire]: how many points look for the edge
 - level = 0.5 (0 to 1): the edge is where the picture crosses this value
 - reach = 80 (4 to 600): how long the lines are that look for the edge, in pixels: longer finds an edge more often, shorter spreads the points more evenly
 - size = 1.5 (0.5 to 100): radius of a point, in pixels

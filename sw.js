@@ -8,7 +8,7 @@
 // first time they are used, in a cache of their own that a new version keeps: their addresses carry their version.
 
 // FILES BEGIN (written by tools/offline.mjs)
-const VERSION = '0b9dc18e4f22';
+const VERSION = 'd845fefdbbea';
 const FILES = [
   "index.html",
   "runtime/demo/demo.js",
@@ -200,6 +200,7 @@ const FILES = [
   "runtime/src/graph/pointmerge.js",
   "runtime/src/graph/pointneighbours.js",
   "runtime/src/graph/pointpieces.js",
+  "runtime/src/graph/pointplace.js",
   "runtime/src/graph/pointrelax.js",
   "runtime/src/graph/pointshadow.js",
   "runtime/src/graph/pointspheres.js",
@@ -211,6 +212,7 @@ const FILES = [
   "runtime/src/graph/published.js",
   "runtime/src/graph/rays.js",
   "runtime/src/graph/recipes.js",
+  "runtime/src/graph/remedy.js",
   "runtime/src/graph/rendersheet.js",
   "runtime/src/graph/ripple.js",
   "runtime/src/graph/route.js",

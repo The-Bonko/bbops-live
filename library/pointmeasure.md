@@ -5,7 +5,6 @@ Where a set of points is, as numbers: the box around them ("low" is its left top
 
 ## In
 - points (points): the points to measure: the letters of a Text, copies, the points of a block
-- every slider with a number, as "p:<name>"
 
 ## Out
 - middle (vector)

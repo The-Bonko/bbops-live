@@ -5,13 +5,13 @@ Puts points on curves at equal distances, in order: the first point is at the st
 
 ## In
 - curves (curves): the curves to work on
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but count
 
 ## Out
 - out (points)
 
 ## Sliders (name = start value, range)
-- count = 200 (1 to 65536): how many points in all
+- count = 200 (1 to 65536) [takes no wire]: how many points in all
 - divide = "by length" (one of by length | same for every path): how the points are divided over the paths
 - shift = 0 (-100 to 100): moves the points along their path; 1 is once around
 - turn = "along" (one of along | none): "along" turns every point the way its path runs (you see it with a stamp)

@@ -36,6 +36,7 @@ const MOST_CARDS = 1000;
 const LEVELS = `.bbops-live-type .bbops-live-card[data-lv]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;overflow:visible!important;pointer-events:none!important}
 .bbops-live-type .bbops-live-card[data-lv]>*{position:absolute;left:50%;top:50%;width:max-content;background:var(--bbops-fill,#fff);border-radius:.5em;overflow:hidden;pointer-events:auto;white-space:nowrap;padding:.25em .55em;font-size:.9em}
 .bbops-live-type .bbops-live-card[data-lv=label]>*{border:var(--bbops-edge,0);box-shadow:var(--bbops-drop,none)}
+.bbops-live-type [data-plain] .bbops-live-card[data-lv=label]>*{background:transparent;border:0;box-shadow:none;text-shadow:0 0 .2em var(--bbops-fill,#fff),0 0 .1em var(--bbops-fill,#fff)}
 .bbops-live-type .bbops-live-card[data-lv] .bbops-live-pic,.bbops-live-type .bbops-live-card[data-lv] .bbops-live-sentence{display:none!important}
 .bbops-live-type .bbops-live-card[data-lv] .bbops-live-title{display:inline!important;padding:0!important}
 .bbops-live-type .bbops-live-card[data-lv] .bbops-live-band{display:inline-block!important;width:.55em!important;height:.55em!important;border-radius:50%;margin-right:.4em;vertical-align:.05em}
@@ -163,7 +164,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   const nodes = list.filter((t) => t.html).map((t) => {
     // (the lines of a Render Lines on the page: one canvas, under the letters and cards)
     const el = document.createElement(t.lines ? 'canvas' : 'div');
-    el.dataset.liveType = t.id; el.style.display = 'none';
+    el.dataset.liveType = t.id; el.style.display = 'none'; if (t.detail?.plain) el.dataset.plain = '';
     if (t.lines) { Object.assign(el.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%' }); layer.prepend(el); } else layer.append(el);
     return { ...t, el, spans: [], last: null, layout: null, n: 0, still: 0, moving: false };
   });
@@ -243,7 +244,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     const inner = e.firstElementChild;
     if (t.levels[i] !== lv) { t.levels[i] = lv; if (lv) e.dataset.lv = lv; else delete e.dataset.lv; t.wides[i] = lv === 'label' && inner ? [inner.offsetWidth, inner.offsetHeight] : null; }
     if (!inner) return;
-    const k = lv === 'dot' ? 7 / (size * grow) : lv === 'label' ? Math.max(1, 11 / (size * 0.9 * grow)) : 0;
+    const k = lv === 'dot' ? 7 / (size * grow) : lv === 'label' ? Math.max(1, t.detail.name / (size * 0.9 * grow)) : 0;
     let shift = '';
     if (lv === 'label' && t.wides[i] && at) {
       const m = 6, hw = (t.wides[i][0] * k * grow) / 2, hh = (t.wides[i][1] * k * grow) / 2, W = pane.cssW, H = pane.cssH;
@@ -266,13 +267,21 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       if (other) { t.shows[i] = show; t.middle[i] = t.middles[show]; t.spans[i].textContent = layout.list[show].text; t.spans[i].style.transformOrigin = `${t.middle[i][0]}px ${t.middle[i][1] + t.middle[i][2]}px`; }
       const at = !other && last && [0, 1, 2, 3].every((k) => last[o + k] === data[o + k] && (!t.flat || last[f + k] === data[f + k])), same = last && [0, 1, 2, 3].every((k) => last[p + k] === data[p + k]);
       const e = t.spans[i], [x, y] = t.middle[i];
-      if (!at) {
+      // "steady": half the way to the point at every picture, so one step and then two look like one and a half each time.
+      // At rest, for another letter or after a jump (a new order, a first picture) it goes straight to the point.
+      let X = data[o], Y = data[o + 1], behind = false;
+      if (t.steady) {
+        const h = t.held?.length === 2 * n ? t.held : (t.held = new Float32Array(2 * n).fill(NaN)), j = 2 * i, dx = X - h[j], dy = Y - h[j + 1];
+        if (at || other || !(Math.abs(dx) + Math.abs(dy) < 80)) { behind = at && (h[j] !== X || h[j + 1] !== Y); h[j] = X; h[j + 1] = Y; }
+        else if (dx || dy) { h[j] += dx * 0.35; h[j + 1] += dy * 0.35; X = h[j]; Y = h[j + 1]; }
+      }
+      if (!at || behind) {
         moved = true;
         const grow = data[o + 3];
         e.style.visibility = grow > 0 ? '' : 'hidden';
         // (a letter that lies in its plane: the way across it and down it, as they are seen, make a matrix)
-        if (grow > 0 && t.flat) e.style.transform = `translate(${(data[o] - x).toFixed(3)}px,${(data[o + 1] - y).toFixed(3)}px) matrix(${[0, 1, 2, 3].map((k) => (data[f + k] * grow).toFixed(5)).join(',')},0,0)`;
-        else if (grow > 0) e.style.transform = `translate(${(data[o] - x).toFixed(3)}px,${(data[o + 1] - y).toFixed(3)}px)` + (data[o + 2] ? ` rotate(${data[o + 2].toFixed(5)}rad)` : '') + (Math.abs(grow - 1) > 1e-4 ? ` scale(${grow.toFixed(5)})` : '');        if (t.detail && grow > 0 && layout.list[show].card) level(t, e, i, layout.list[show].half * 2 * grow, grow, layout, [data[o], data[o + 1]]);
+        if (grow > 0 && t.flat) e.style.transform = `translate(${(X - x).toFixed(3)}px,${(Y - y).toFixed(3)}px) matrix(${[0, 1, 2, 3].map((k) => (data[f + k] * grow).toFixed(5)).join(',')},0,0)`;
+        else if (grow > 0) e.style.transform = `translate(${(X - x).toFixed(3)}px,${(Y - y).toFixed(3)}px)` + (data[o + 2] ? ` rotate(${data[o + 2].toFixed(5)}rad)` : '') + (Math.abs(grow - 1) > 1e-4 ? ` scale(${grow.toFixed(5)})` : '');        if (t.detail && grow > 0 && layout.list[show].card) level(t, e, i, layout.list[show].half * 2 * grow, grow, layout, [X, Y]);
       }
       if (!same) {
         const a = Math.min(1, Math.max(0, data[p + 3] - which * 2)), c = [0, 1, 2].map((k) => Math.round(Math.min(1, Math.max(0, a > 0 ? data[p + k] / a : 0)) * 255));

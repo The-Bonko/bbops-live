@@ -24,6 +24,7 @@ import { MOST_CHANNELS, NOT_A_NAME, channelsOf, conductorIn, freshChannels, fres
 import { MOST_KEYS, limitsOf, trackOf } from './tracks.js';
 import { DELAY_MOST, stepsOf } from './delay.js';
 import { meant } from './advice.js';
+import { outputFix, wrongType } from './remedy.js';
 import { MOST_STATES, STATE, STATE_BY, STATE_NAME, canState, differing, differs, glides, nearest } from './states.js';
 import { presetValues, presetable } from './presets.js';
 import { letGo } from './style.js';
@@ -973,32 +974,32 @@ export function validate(root, library) {
   (function level(path) {
     const g = path.length ? levelAt(root, path, library)?.g : root, nodes = g?.nodes || {}, wires = g?.wires || [];
     const say = (id, message) => found.push({ path, id, message });
-    if (!path.length && !sinkOf(root, library)) say(null, 'the graph has no Output node');
+    if (!path.length && !sinkOf(root, library)) say(null, `the graph has no Output node: ${outputFix(root, library)}`);
     for (const [id, n] of Object.entries(nodes)) {
       const d = defOf(n, library);
-      if (!d) { say(id, `there is no node of type "${n.type}"${meant(n.type, Object.keys(library).filter((t) => !library[t].hidden)).replace(/ \(it has.*/, '')}`); continue; }
-      if ((n.version || 1) > (d.version || 1)) say(id, `${d.title} is of version ${n.version}, and this library knows version ${d.version || 1}`);
+      if (!d) { const near = meant(n.type, Object.keys(library).filter((t) => !library[t].hidden)).replace(/ \(it has.*/, ''); say(id, `there is no node of type "${n.type}"${near || `: find "${n.type}" names the nodes for what it should do`}`); continue; }
+      if ((n.version || 1) > (d.version || 1)) say(id, `${d.title} is of version ${n.version}, and this library knows version ${d.version || 1}: set "version" to ${d.version || 1}${(d.version || 1) === 1 ? ', or leave it out' : ''}`);
       for (const [k, v] of Object.entries(n.params || {})) {
         const p = d.params[k];
         if (p?.choice && !p.choice.map(String).includes(String(v))) say(id, `${d.title}: "${k}" cannot be "${v}" (choose ${p.choice.join(', ')})`);
-        else if (p && typeof p.v === 'number' && !p.choice && !Number.isFinite(+v)) say(id, `${d.title}: "${k}" has to be a number`);
+        else if (p && typeof p.v === 'number' && !p.choice && !Number.isFinite(+v)) say(id, `${d.title}: "${k}" has to be a number, such as ${p.v}${Number.isFinite(p.min) && Number.isFinite(p.max) ? ` (the slider runs from ${p.min} to ${p.max})` : ''}${typeof v === 'string' && /^#|^rgb/.test(v) ? '; a colour is written [r, g, b] on a slider that is a colour' : ''}`);
       }
       for (const [k, v] of Object.entries(n.vary || {})) { const no = n.type === 'comp' && k.startsWith('v_') && !shownComp(n) ? '' : varyWrong(v, k, d.params[k]); if (no) say(id, `${d.title}: ${no}`); }
       if (n.states) {
         const keep = canState(d), names = differing(n);
         if (n.states.length > MOST_STATES) say(id, `${d.title}: at most ${MOST_STATES} states`);
         for (const s of n.states) {
-          if (names.length !== Object.keys(s.params || {}).length || names.some((k) => !(k in s.params))) say(id, `${d.title}: state "${s.name}" does not hold the same sliders as the first`);
-          for (const [k, v] of Object.entries(s.params || {})) if (!keep.includes(k)) say(id, `${d.title}: "${k}" cannot be part of a state`); else if (typeof d.params[k].v === 'number' && !Number.isFinite(+v)) say(id, `${d.title}: "${k}" of state "${s.name}" has to be a number`);
+          if (names.length !== Object.keys(s.params || {}).length || names.some((k) => !(k in s.params))) say(id, `${d.title}: state "${s.name}" does not hold the same sliders as the first: every state names ${names.length ? names.map((k) => `"${k}"`).join(', ') : 'the same sliders'}`);
+          for (const [k, v] of Object.entries(s.params || {})) if (!keep.includes(k)) say(id, `${d.title}: "${k}" cannot be part of a state${keep.length ? ` (these can: ${keep.slice(0, 12).join(', ')}${keep.length > 12 ? ', …' : ''})` : ': this node has no sliders a state can hold'}`); else if (typeof d.params[k].v === 'number' && !Number.isFinite(+v)) say(id, `${d.title}: "${k}" of state "${s.name}" has to be a number`);
         }
       }
       if (n.type === 'keys' && n.keys?.value?.length > MOST_KEYS && wires.some((w) => w.to[0] === id && w.to[1] === 'time')) say(id, `${d.title}: at most ${MOST_KEYS} keys when a wire goes into "time"`);
       if (n.type === 'conductor') {
         const names = channelsOf(n).map((c) => c.name);
-        for (const c of channelsOf(n)) if (safeName(c.name) !== c.name || NOT_A_NAME.includes(c.name) || names.filter((x) => x === c.name).length > 1) say(id, `${d.title}: a channel cannot be called "${c.name}"`); else if (![c.v, c.min, c.max].every(Number.isFinite)) say(id, `${d.title}: channel "${c.name}" needs a default, a min and a max`);
+        for (const c of channelsOf(n)) if (safeName(c.name) !== c.name || NOT_A_NAME.includes(c.name) || names.filter((x) => x === c.name).length > 1) say(id, `${d.title}: a channel cannot be called "${c.name}": give it a name of letters and digits that no other channel has${safeName(c.name) && safeName(c.name) !== c.name && !names.includes(safeName(c.name)) ? `, such as "${safeName(c.name)}"` : ''}`); else if (![c.v, c.min, c.max].every(Number.isFinite)) say(id, `${d.title}: channel "${c.name}" needs a default, a min and a max`);
         if (names.length > MOST_CHANNELS) say(id, `${d.title}: at most ${MOST_CHANNELS} channels`);
       }
-      if (d.begin && n.block && !defOf(nodes[n.block], library)?.end) say(id, `${d.title}: its end ("${n.block}") is not there`);
+      if (d.begin && n.block && !defOf(nodes[n.block], library)?.end) { const ends = Object.keys(nodes).filter((k) => defOf(nodes[k], library)?.end && (!d.pair || nodes[k].type === d.pair)); say(id, `${d.title}: its end ("${n.block}") is not there: ${ends.length ? `set "block" to ${ends.map((k) => `"${k}"`).join(' or ')}` : `add a ${library[d.pair]?.title || 'Block End'} (${d.pair || 'blockend'}) and set "block" to its id`}`); }
       if (n.type === 'subnet') level([...path, id]);
     }
     for (const [id, n] of Object.entries(g?.notes || {})) {
@@ -1015,7 +1016,8 @@ export function validate(root, library) {
     const into = new Set(), types = inferTypes(g, library);
     for (const w of wires) {
       const [a, b] = [w.from[0], w.to[0]], da = defOf(nodes[a], library), db = defOf(nodes[b], library);
-      if (!nodes[a] || !nodes[b]) { say(nodes[b] ? b : nodes[a] ? a : null, `a wire (${w.from.join('.')} to ${w.to.join('.')}) hangs on a node that is not there`); continue; }
+      if (!nodes[a] || !nodes[b]) { const gone = nodes[a] ? b : a, near = gone.length > 2 ? meant(gone, Object.keys(nodes)).replace(/ \(it has.*/, '') : ''; // (a short id is near every other one)
+        say(nodes[b] ? b : nodes[a] ? a : null, `a wire (${w.from.join('.')} to ${w.to.join('.')}) hangs on a node that is not there ("${gone}")${near ? `${near} Or` : ':'} remove the wire (--do "unwire ${w.from.join('.')}>${w.to.join('.')}"), or add the node`); continue; }
       if (!da || !db) continue;
       if (!da.out.includes(w.from[1])) say(a, `${da.title} has no output "${w.from[1]}"${meant(w.from[1], da.out)}`);
       else if (!db.in.some((i) => i.name === w.to[1]) && !paramOf(db, w.to[1]) && Object.hasOwn(db.params || {}, w.to[1]) && portable(db.params[w.to[1]])) say(b, `${db.title} has no input "${w.to[1]}": a wire into the slider "${w.to[1]}" goes into "${PORT}${w.to[1]}"`);
@@ -1030,12 +1032,12 @@ export function validate(root, library) {
       else if (paramOf(db, w.to[1])?.says === 'space' && !(nodes[a].type === 'blendspace' && w.from[1] === STATE)) say(b, `${db.title}: only the "state" of a Blend Space goes into "state"`);
       else if (known(a) && !isEnd(nodes[b]) && !insideOf(nodes[b], library)) {
         const from = types.out(...w.from).type, { type: to, takes } = types.wants(...w.to);
-        if (!fits(from, to, takes)) say(b, `${db.title}: "${w.to[1]}" ${to === 'any' ? 'does not take' : `asks for ${to}, not`} ${from}`);
+        if (!fits(from, to, takes)) { const fix = wrongType(nodes, w, from, to, library); say(b, `${db.title}: "${w.to[1]}" ${to === 'any' ? 'does not take' : `asks for ${to}, not`} ${from}${fix ? `: ${fix}` : ''}`); }
       }
       if (w.delay !== undefined && !(w.delay >= 0 && w.delay <= DELAY_MOST)) say(b, `${db.title}: the delay of the wire into "${w.to[1]}" has to be 0 to ${DELAY_MOST} seconds`);
       else if (w.delay && !paramOf(db, w.to[1])) say(b, `${db.title}: only a wire into a slider can have a delay, not one into "${w.to[1]}"`);
       const key = w.to.join(' ');
-      if (into.has(key)) say(b, `${db.title}: two wires go into "${w.to[1]}"`);
+      if (into.has(key)) { const both = wires.filter((x) => x.to.join(' ') === key).map((x) => `${x.from.join('.')}>${x.to.join('.')}`); say(b, `${db.title}: two wires go into "${w.to[1]}": an input takes one, so unwire one of ${both.join(' and ')}${(() => { const t = known(a) ? types.out(...w.from).type : ''; return t === 'points' ? ', or put a Merge Points (mergepoints) before it' : t && !['camera', 'light', 'surface', 'cells', 'curves', 'volume', 'audio'].includes(t) ? ', or put a Blend (blend) before it' : ''; })()}`); }
       into.add(key);
     }
   })([]);

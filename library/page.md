@@ -5,7 +5,6 @@ What a graph that is a whole web page tells search engines and the apps a link i
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
 
 ## Out
 - the picture

@@ -6,7 +6,7 @@ A soft shadow under every thing in a picture, as the light throws it: letters, p
 ## In
 - picture (color): the things that throw a shadow, on nothing (their cover is their shape)
 - height (mono): how high each thing stands, 0 to 1, read where the thing is. Nothing wired: all lie on the ground
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but lift
 
 ## Out
 - out (color)
@@ -17,5 +17,5 @@ A soft shadow under every thing in a picture, as the light throws it: letters, p
 - y = 10 (-200 to 200): how far it falls down, in pixels
 - soft = 10 (0 to 200): how soft its edge is, in pixels
 - opacity = 0.35 (0 to 1): how dark the shadow is
-- lift = 3 (0 to 20): how much further a thing at height 1 throws its shadow: 3 is four times as far. It is lighter as well
+- lift = 3 (0 to 20) [takes no wire]: how much further a thing at height 1 throws its shadow: 3 is four times as far. It is lighter as well
 - colour = [0.22,0.17,0.12] (a list of 3): the colour of the shadow

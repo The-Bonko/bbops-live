@@ -55,7 +55,7 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 - recipe "Trails of light"
 - recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
+- recipe "Points that gather round the mouse"
 - example "Points with memory: a picture that lets go"
 - example "Points with memory: a crowd that makes room"
 - example "Kinetic type: letters that let go and come back"
-- example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"

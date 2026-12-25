@@ -9,7 +9,7 @@ Keeps the points of a strand at their distance from each other, between Points B
 - volume (volume): a shape the strands stay out of: a Shape 3D, an Extrude
 - mask (mono): for a sheet with "pins" on "mask": where it is held, read at the place where each point was born
 - links (points): for "links": the pairs that hold together, from a Links node
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but columns
 
 ## Out
 - out (points)
@@ -32,7 +32,7 @@ Keeps the points of a strand at their distance from each other, between Points B
 - self = "off" (one of off | on): for a sheet: "on" keeps it from going through itself, for cloth that falls in a heap. It costs about three times as much
 - pieces = "pass" (one of pass | collide | auto): for a sheet with two sides: "collide" keeps loose pieces of the skin, such as the letters of a word, out of each other. It costs about twice as much. "auto" collides on Desktop and in a Render, and passes on Web
 - rounds = "20" (one of 10 | 20 | 40): for a sheet: in how many small steps a step is worked out. More is tighter: 20 for about a hundred points across, 40 for two hundred
-- columns = 0 (0 to 4096) [only when as is sheet]: for a sheet: how many points are beside each other. 0 finds it by itself: the columns of a Point Pattern, the points of a strand
+- columns = 0 (0 to 4096) [takes no wire] [only when as is sheet]: for a sheet: how many points are beside each other. 0 finds it by itself: the columns of a Point Pattern, the points of a strand
 - root = "fixed" (one of fixed | free): "fixed" keeps the first point of every strand in its place, "free" lets it go with the forces: the rest drags behind it
 - most = "64" (one of 16 | 64 | 256 | 1024) [only when as is shape]: for "shape": how many points the largest piece has; more costs more. Behind that many a piece is cut off
 - margin = 3 (-50 to 200): for "volume": how far they stay from it, in pixels

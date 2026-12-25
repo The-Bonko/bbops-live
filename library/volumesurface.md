@@ -6,7 +6,7 @@ Shows the surface of a volume: one ray per cell walks to it. "out" is a plain gr
 ## In
 - volume (volume): the volume to look at
 - camera (camera): a Camera (or a Camera Blend) to look through; without one you look straight from the front
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but scanDepth, soften
 
 ## Out
 - out (color)
@@ -23,12 +23,12 @@ Shows the surface of a volume: one ray per cell walks to it. "out" is a plain gr
 - grid = "full" (one of picture | fine | full | half): how fine the surface is worked out; "picture" goes with the pixels of the picture and looks closer along every edge, for a Shade with "edges" on smooth; "fine" is twice as fine as the grid of the canvas (four times the work)
 - normals = "sharp" (one of sharp | soft): how the surface finds which way it faces. "sharp" looks right at the place: best for shapes that are exact. "soft" looks a little around it: for a volume kept in cells (a Points to Volume, a Volume Cache), which otherwise shows its cells in the light
 - rays = "walk" (one of walk | exact | scan): "scan" is for a volume whose value is no true distance (a steep Volume Noise, a Volume Code, a fold): the ray does not trust how far the value says it may go, it takes "steps" steps of a set length over "scan depth", short near the eye and long far off, each ray starting at another part of a step, and where it lands inside it finds the skin between two steps. No rings or holes from steps that were too long, a part thinner than a step can be missed and shows as grain: more "steps", or "dither" on settle. For the rest: how a ray finds the surface. "walk" takes steps as long as the distance to the nearest shape, up to "steps" of them. "exact" works out in one go where the ray meets a sphere, box, rounded box, capsule, cylinder or cone, and walks only the one shape it is near for the others: sharp at any distance, never a hole along a rim, and faster the more shapes there are. It works for Shape 3D nodes joined by a Volume Combine on union; any other volume is walked as before
-- scanDepth = 120 (5 to 2000) [only when rays is scan]: for "scan": how far in front of and behind the middle of the scene the rays look, in % of the canvas height. As small as holds the shape: the steps are spread over it
+- scanDepth = 120 (5 to 2000) [takes no wire] [only when rays is scan]: for "scan": how far in front of and behind the middle of the scene the rays look, in % of the canvas height. As small as holds the shape: the steps are spread over it
 - glowWidth = 12 (0.5 to 400): for the output "glow": how far from a shape its glow reaches, in pixels
 - glowAmount = 1 (0 to 20): for the output "glow": how bright it is
 - dither = "off" (one of off | on | settle): "on": every ray takes its steps a little shorter, by another part in every cell, so the rings and holes that too few steps leave (along a rim, in a shape with dents, far away) become a fine grain. "settle" does the same, and a picture that stands still (the timeline is paused) loses that grain within a second: it is drawn again, and every place keeps the nearest surface that was met. While it plays, and in a Render, it is as "on". On grid "picture" settle is as "on"
 - grain = "white" (one of white | blue) [only when dither is on or settle]: the grain of "dither": "blue" spreads it evenly, so it is finer and settles in fewer pictures; "white" clumps a little, as older graphs have it
-- soften = 6 (0.5 to 60) [only when normals is soft]: for "soft": how far around the place it looks, in pixels: about the size of a cell of the kept volume. More is smoother and rounds small detail off
+- soften = 6 (0.5 to 60) [takes no wire] [only when normals is soft]: for "soft": how far around the place it looks, in pixels: about the size of a cell of the kept volume. More is smoother and rounds small detail off
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"grid":"picture","grain":"blue","rays":"exact"}
 

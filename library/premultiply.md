@@ -5,7 +5,6 @@ A picture on a wire holds colour times coverage. "premultiply" makes that from a
 
 ## In
 - source (color): the picture to change
-- every slider with a number, as "p:<name>"
 
 ## Out
 - out (color)

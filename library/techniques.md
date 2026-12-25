@@ -1,6 +1,6 @@
 # Techniques
 
-96 recipes that show how something is made: a few more nodes, each with its graph.
+98 recipes that show how something is made: a few more nodes, each with its graph.
 
 - [Letters that drift apart](https://bbops.live/library/recipe-letters-that-drift-apart.md): Every letter is a point, and a stream in space carries it away.
 - [Letters one after another](https://bbops.live/library/recipe-letters-one-after-another.md): The Stagger gives every letter its own moment; the Point Style says where it comes from.
@@ -89,6 +89,8 @@
 - [A button that reacts](https://bbops.live/library/recipe-a-button-that-reacts.md): The Button knows when the Pointer is on the Shape; the Follow turns that into a glide, and the glow comes up.
 - [Letters pushed by the mouse](https://bbops.live/library/recipe-letters-pushed-by-the-mouse.md): Every letter is a point, and the Effector moves it away from the Pointer.
 - [A grid that makes way for the mouse](https://bbops.live/library/recipe-a-grid-that-makes-way-for-the-mouse.md): A field of points that opens where the Pointer is, and closes again behind it.
+- [Letters that grow near the mouse](https://bbops.live/library/recipe-letters-that-grow-near-the-mouse.md): Every letter is a point, and the Effector sets its size by the glow of the Pointer: the Text is drawn at its largest,…
+- [Points that gather round the mouse](https://bbops.live/library/recipe-points-that-gather-round-the-mouse.md): A few thousand points drift in a curl of noise (the "noise" of the Point Force), and its "pull" draws them to the…
 - [Smoke from the mouse](https://bbops.live/library/recipe-smoke-from-the-mouse.md): The place of the Pointer is where the smoke comes from.
 - [A text that visitors type](https://bbops.live/library/recipe-a-text-that-visitors-type.md): The Text has a name under "field", so it is a field, and "fit" makes whatever is typed fill the screen.
 - [The next text at every click](https://bbops.live/library/recipe-the-next-text-at-every-click.md): The Counter counts the clicks, and the Text says that row of the Table.

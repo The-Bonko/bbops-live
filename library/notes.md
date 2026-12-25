@@ -5,7 +5,7 @@ Which notes sound in the music, whatever their octave: "c", "cs" (C sharp) and s
 
 ## In
 - audio (audio): the sound: the "audio" of an Audio In
-- every slider with a number, as "p:<name>"
+- no slider takes a wire
 
 ## Out
 - out (mono)
@@ -26,5 +26,5 @@ Which notes sound in the music, whatever their octave: "c", "cs" (C sharp) and s
 - age (value)
 
 ## Sliders (name = start value, range)
-- hold = 0.25 (0 to 2): seconds a tone has to last to count: longer leaves out more of a melody and keeps the chords
-- release = 0.4 (0 to 4): seconds it takes to fade once it has stopped
+- hold = 0.25 (0 to 2) [takes no wire]: seconds a tone has to last to count: longer leaves out more of a melody and keeps the chords
+- release = 0.4 (0 to 4) [takes no wire]: seconds it takes to fade once it has stopped

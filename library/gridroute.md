@@ -7,7 +7,7 @@ Finds a way over a grid for every point, from its start to its target, in straig
 - starts (points): where they start: the points of a Text, a Point Pattern or a Curves to Points
 - targets (points): where they go, row to row
 - walls (curves): cells nobody may enter: the "curves" of a Shape, an SVG In. They count as they are at second 0
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but seed
 
 ## Out
 - out (curves)
@@ -20,4 +20,4 @@ Finds a way over a grid for every point, from its start to its target, in straig
 - shape = "letter" (one of letter | square): cells as wide as a letter, or as wide as they are high
 - missing = "stay" (one of stay | come and go): for a point without a target or without a start: "stay" leaves it where it is. With "come and go" one without a target makes room when it is its turn, and one without a start begins in a free cell behind the last one
 - snap = 2 (0 to 60): how many steps they take to line up on the grid before they go, and to close up at the end
-- seed = 1 (0 to 99): for "by chance": another seed, other chances
+- seed = 1 (0 to 99) [takes no wire]: for "by chance": another seed, other chances

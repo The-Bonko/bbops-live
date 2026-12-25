@@ -8,7 +8,7 @@ Draws points as a picture: every point a dot of its own size and colour. "add" s
 - points (points): the points to draw
 - stamp (color): for the shape "stamp": a picture drawn at every point (the square in the middle of it), with the size, turn and colour of the point
 - camera (camera): a Camera (or a Camera Blend) to look through; without one you look straight from the front
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but shutter
 
 ## Out
 - out (color)
@@ -30,7 +30,7 @@ Draws points as a picture: every point a dot of its own size and colour. "add" s
 - filter = "16" (one of off | 4 | 16): for the shape "stamp": how many times the stamp is looked at inside one cell of the picture. A thin line of a stamp is less than a cell wide when the point is small; "off" gives a dotted line, "4" and "16" a line (16 costs four times as much)
 - streaks = "off" (one of off | on | blur): "on" draws a moving point as a streak along the way it moves (points in a Points block have a speed; a point that stands still stays a dot). It is a way to draw points, live on the canvas too. "blur" is the blur of a camera on every point: it is smeared over the way it went over the screen while the shutter was open, with everything that moves it (the Camera too), and its light is spread over that way, so a fast point is longer and fainter. Live on the canvas, and in a render it goes together with "motion blur" on the Output: fewer pictures in between are needed there
 - stretch = 0.05 (0 to 0.5): for streaks: a streak is as long as the way the point travels in this many seconds
-- shutter = 1 (0 to 16) [only when streaks is blur]: for "blur": how long the shutter is open for these points, in times the "shutter" of the Output (the one place where it is set for the whole project). 1 follows it; 2 smears twice as far
+- shutter = 1 (0 to 16) [takes no wire] [only when streaks is blur]: for "blur": how long the shutter is open for these points, in times the "shutter" of the Output (the one place where it is set for the whole project). 1 follows it; 2 smears twice as far
 - path = "auto" (one of auto | straight | curved): for "blur": "curved" bends the smear along the way the point really went (it remembers two steps), so a point in a whirl leaves an arc; "straight" is a line and costs less. "auto" is curved on Desktop and Render, straight on Web
 
 ## Used in

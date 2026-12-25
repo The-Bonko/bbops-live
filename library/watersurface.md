@@ -6,7 +6,7 @@ A thin film of water over the canvas: waves that run, bounce off the edges and f
 ## In
 - under (color): what lies under the water, seen through it in "out"
 - push (mono): where something else pushes the water down, while it is bright (a mask that moves, a sound)
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but substeps
 
 ## Out
 - height (mono)
@@ -33,7 +33,7 @@ A thin film of water over the canvas: waves that run, bounce off the edges and f
 - shine = 0.25 (0 to 2): for "out": how much lighter the water is where it tilts towards the light, and darker where it tilts away
 - angle = 135 (-180 to 180): for "out" and "light": where the light comes from, in degrees (135: the top left)
 - grid = "full" (one of fine | full | half): how fine the water is worked out: "half" is a quarter of the work and softer, "fine" finer waves for four times the work
-- substeps = 3 (1 to 8): how many small steps a frame of 1/60 s takes: more lets fast waves run on a fine grid
+- substeps = 3 (1 to 8) [takes no wire]: how many small steps a frame of 1/60 s takes: more lets fast waves run on a fine grid
 
 ## Used in
 - example "Ripples: a word under a thin film of water, the finger drags waves through it and a tap drops a stone"

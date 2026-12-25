@@ -7,7 +7,7 @@ A canvas that never stands still: a swarm of brushes paints on it, and so does t
 - points (points): points that paint in the place of the swarm, each with its own size and colour
 - stencil (mono) "mask": where the swarm (or your points) can paint: letters, a Shape
 - flow (vector): a stream that moves what is wet, in pixels per second: the "flow" of a Noise
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but count
 
 ## Out
 - out (color)
@@ -17,7 +17,7 @@ A canvas that never stands still: a swarm of brushes paints on it, and so does t
 
 ## Sliders (name = start value, range)
 - who = "a swarm and the mouse" (one of a swarm and the mouse | a swarm, and the mouse drags | a swarm | the mouse): who paints. "The mouse drags": it takes along what is still wet, with a clean brush
-- count = 6 (1 to 2000): how many brushes the swarm has
+- count = 6 (1 to 2000) [takes no wire]: how many brushes the swarm has
 - size = 60 (1 to 1000): how wide the brushes are, in pixels on a canvas that is 1080 high
 - wet = 0.7 (0 to 1): how much water is in the paint
 - spread = 0.45 (0 to 1): how far wet paint creeps

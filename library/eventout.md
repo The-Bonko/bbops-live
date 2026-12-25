@@ -5,7 +5,6 @@ Tells the page when something happens: every time "source" fires (see Toggle), t
 
 ## In
 - source (any): an age that falls back to 0 on an event, or a level
-- every slider with a number, as "p:<name>"
 
 ## Out
 - out (value)

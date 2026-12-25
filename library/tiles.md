@@ -5,7 +5,7 @@ Tiles in ten layouts: 1 inside a tile and 0 in the gaps. "split" cuts tiles in t
 
 ## In
 - density (mono): for the layout "split": where this is 1 tiles are cut as "chance" says, where it is 0 only the first two cuts are made. It is read in the middle of a tile
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but planks, levels, chance, uneven, smallest, swing, speed, phase
 
 ## Out
 - out (mono) "mask"
@@ -25,16 +25,16 @@ Tiles in ten layouts: 1 inside a tile and 0 in the gaps. "split" cuts tiles in t
 - turn = 0 (-180 to 180): degrees
 - round = 0 (0 to 1): how round the corners are
 - wedges = 12 (1 to 96) [only when layout is polar]: how many wedges a ring is cut in
-- planks = 3 (2 to 8) [only when layout is herringbone or basket]: how many times as long as wide a plank is
-- levels = 6 (0 to 10) [only when layout is split]: how often a tile may be cut in two. Between two whole numbers the last cut opens, so with keys the tiles grow out of each other
-- chance = 0.8 (0 to 1) [only when layout is split]: how likely a tile is to be cut again after the first two cuts: low leaves large tiles among the small ones
-- uneven = 0.7 (0 to 1) [only when layout is split]: 0 cuts through the middle, 1 anywhere
-- smallest = 12 (2 to 400) [only when layout is split]: a side that would become shorter than this is not cut
+- planks = 3 (2 to 8) [takes no wire] [only when layout is herringbone or basket]: how many times as long as wide a plank is
+- levels = 6 (0 to 10) [takes no wire] [only when layout is split]: how often a tile may be cut in two. Between two whole numbers the last cut opens, so with keys the tiles grow out of each other
+- chance = 0.8 (0 to 1) [takes no wire] [only when layout is split]: how likely a tile is to be cut again after the first two cuts: low leaves large tiles among the small ones
+- uneven = 0.7 (0 to 1) [takes no wire] [only when layout is split]: 0 cuts through the middle, 1 anywhere
+- smallest = 12 (2 to 400) [takes no wire] [only when layout is split]: a side that would become shorter than this is not cut
 - cuts = "two" (one of two | five) [only when layout is split]: "two" cuts a tile in two, "five" at once in five: a tile in the middle and four around it, as the blades of a windmill
 - path = "wave" (one of wave | wander) [only when layout is split]: how a cut swings: to and fro as a wave, or "wander", a path that never quite comes back the same
-- swing = 0.5 (0 to 1) [only when layout is split]: how far the cuts go to and fro, each in its own time
-- speed = 0 (-3 to 3) [only when layout is split]: how fast the cuts swing, in rounds per second: 0.25 is back where it began after 4 seconds, without a jump
-- phase = 0 (-100 to 100) [only when layout is split]: where in their round the cuts are: 1 is all the way round. For keys or a wire
+- swing = 0.5 (0 to 1) [takes no wire] [only when layout is split]: how far the cuts go to and fro, each in its own time
+- speed = 0 (-3 to 3) [takes no wire] [only when layout is split]: how fast the cuts swing, in rounds per second: 0.25 is back where it began after 4 seconds, without a jump
+- phase = 0 (-100 to 100) [takes no wire] [only when layout is split]: where in their round the cuts are: 1 is all the way round. For keys or a wire
 - seed = 0 (0 to 99): another seed gives every tile another "id", and with "split" other tiles
 
 ## Used in

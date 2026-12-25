@@ -16,6 +16,7 @@ Moves, turns and scales the input around the middle of the canvas. A volume (a S
 - y = 0 (-100 to 100): move, in % of the canvas height
 - turn = 0 (-3600 to 3600): degrees. A volume: in the plane of the canvas
 - scale = 1 (0.05 to 5): 2 is twice as large
+- stretch = 1 (0.05 to 5): how much taller than wide, on top of "scale", up and down on the canvas: 2 makes it twice as high and no wider, 0.5 half as high. A view of points that fills a tall screen, a squash before a bounce
 - z = 0 (-400 to 400): a volume or points: move towards you (above 0) or away, in % of the canvas height
 - spin = 0 (-180 to 180): a volume or points: turn around the upright axis, in degrees
 - tilt = 0 (-180 to 180): a volume or points: tilt forwards or backwards, in degrees

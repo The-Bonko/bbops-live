@@ -6,7 +6,7 @@ Sets the lines of a Text along curves: the first line along the first path, the 
 ## In
 - points (points): the letters of a Text
 - curves (curves): where they stand: every path takes one line. A line that has no path of its own is left out; with "repeat: again" a path that has no line of its own takes the first one again
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but gap, fill
 
 ## Out
 - out (points)
@@ -14,8 +14,8 @@ Sets the lines of a Text along curves: the first line along the first path, the 
 ## Sliders (name = start value, range)
 - repeat = "once" (one of again | once): when there are more curves than lines: "again" starts at the first line once more, so no curve stays empty, and on a longer curve a line stands there a few times in a row so its letters keep about their size; "once" leaves those empty
 - fit = "as it is" (one of as it is | spread | grow | rings): "as it is" keeps the letters as the Text has them; "spread" opens the line until it fills the curve; "grow" makes the letters so large that the line fills it; "rings" is for curves around each other (a Curve Duplicate): the letters are as tall as the room to the next curve, and the line goes round as many times as fits, so every ring is full and none touch, however many rings there are
-- gap = 0.6 (0 to 20) [only when fit is spread or grow or rings]: the room left between the end of the line and its start, in times the height of the letters
-- fill = 0.8 (0.05 to 3) [only when fit is rings]: for "rings": how much of the room between two rings the letters take: 1 is all of it, so they touch the next ring
+- gap = 0.6 (0 to 20) [takes no wire] [only when fit is spread or grow or rings]: the room left between the end of the line and its start, in times the height of the letters
+- fill = 0.8 (0.05 to 3) [takes no wire] [only when fit is rings]: for "rings": how much of the room between two rings the letters take: 1 is all of it, so they touch the next ring
 - start = 0 (-1000 to 1000): where on the curve the line begins, in % of its length
 - speed = 0 (-600 to 600): how fast the lines go along, in times round per minute
 - turns = "one way" (one of one way | in turn): "in turn" lets every other line go the other way

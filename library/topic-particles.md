@@ -28,6 +28,8 @@
 - "A drop of liquid": A ball of points becomes one calm drop with a skin of liquid.
 - "Letters pushed by the mouse": Every letter is a point, and the Effector moves it away from the Pointer.
 - "A grid that makes way for the mouse": A field of points that opens where the Pointer is, and closes again behind it.
+- "Letters that grow near the mouse": Every letter is a point, and the Effector sets its size by the glow of the Pointer: the Text is drawn at its largest, and the Remap keeps a letter …
+- "Points that gather round the mouse": A few thousand points drift in a curl of noise (the "noise" of the Point Force), and its "pull" draws them to the place of the Pointer; "push" is …
 - "A wall of words": Rows of words, each word a point, so each can get its own size and glow: here by chance.
 
 ## Nodes (inputs -> outputs)
@@ -67,6 +69,7 @@
 - pointcode: Point Code (points, a, b, others -> out points). Your own lines of WGSL for every point, like a wrangle.
 - pointsort: Point Sort (points -> out points). Puts the points in another order.
 - pointmatch: Point Match (points, who -> out points). Says who goes where.
+- pointplace: Point Place (points, places -> out points). Puts every point where the point of "places" with the same row stands; its size, colour and the rest stay its own.
 - pointspheres: Point Spheres (points -> out volume). Every point becomes a ball, as a solid: exact and sharp at any distance, and thousands cost about what a few do.
 - brush: Brush (points -> out color, fresh color, push vector). Draws the way that points go, as strokes of a brush with hairs: thin where it is fast, and drier the further it goes.
 - floorshadow: Floor Shadow (points, camera -> out color). The soft shadow of points on a floor under them or on a wall behind them, as a picture with its alpha.

@@ -6,7 +6,6 @@ Says who goes where. It gives the points of "places", but in the rows of "who go
 ## In
 - points (points) "places": where they can go: the points of a Text, a Point Pattern or a Curves to Points
 - who (points) "who goes": the points that go there, the same that go into the Point Blend
-- every slider with a number, as "p:<name>"
 
 ## Out
 - out (points)

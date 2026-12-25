@@ -13,7 +13,7 @@ export { oscName };
 const BRIDGE = { v: OSC_BRIDGE, text: true, tab: 'Bridge', help: 'where tools/oscbridge.mjs listens for the page (a WebSocket address). Start it with node tools/oscbridge.mjs; it hears OSC on UDP port 9000 and sends to 127.0.0.1:9002' };
 
 export const oscInNode = {
-  topics: ['Interaction>midiin'], after: ['remap', 'smooth', 'scenes'],
+  topics: ['Interaction>midiin'], after: ['remap', 'follow', 'scenes'],
   icon: '<circle cx="6" cy="12" r="2"/><path d="M10 8a6 6 0 0 1 0 8M13 5a10 10 0 0 1 0 14M16 2a14 14 0 0 1 0 20"/>',
   uses: ['a fader on a phone with TouchOSC that sets the speed', 'a sensor in a museum that starts a scene'],
   moves: true,

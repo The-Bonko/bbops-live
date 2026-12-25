@@ -1,5 +1,26 @@
 # Changelog
 
+## 25 December 2026, evening
+
+**Home**
+- The register comes up along its wires: a new transition from the home into the graph.
+- The graph home is closer to the code home, steadier on a phone, and gives its video card back when you leave the page.
+- Pop is in the graph home, with its menu picture.
+
+**Nodes**
+- Fluid Surface draws an outline without steps, and `close` leaves the gap between two loose drops open. Pop is set right.
+- Point Place, and starts that are kept.
+- Transform can stretch.
+- Text can colour its parts.
+
+**On a phone**
+- The hand trackers read the next picture back while the model is still looking, so they keep up better.
+- The camera page says how long reading the picture takes.
+
+**For agents and makers**
+- Mistakes name their way out, the help is right, and two sliders that take no wire say so.
+- New recipes: letters that grow near the mouse, and points that gather round the mouse.
+
 ## 25 December 2026, later
 
 **Shadows**

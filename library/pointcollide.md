@@ -8,7 +8,7 @@ Keeps points out of a shape, or inside it, between Points Begin and Points End. 
 - distance (mono): how far each place is from the edge, in pixels, negative inside
 - mask (mono): where it works, read at the place of each point: 1 is fully, 0 not at all
 - volume (volume): a volume to collide with in space, in the place of the distance: a Shape 3D, an Extrude, a Points to Volume
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but hard, fades
 
 ## Out
 - out (points)
@@ -21,8 +21,8 @@ Keeps points out of a shape, or inside it, between Points Begin and Points End. 
 - edges = "off" (one of off | sides | all | wrap): the edges of the canvas as walls, whatever its format: "sides" the left and the right one (a floor or a Shape does the rest), "all" the top and the bottom as well. A point stays inside by its size (at most a quarter of the canvas), plus "margin". "wrap" is no wall: a point that goes out at one edge comes in at the other, so a swarm never piles up at a side (a line drawn through its points then jumps across)
 - hits = "off" (one of off | on): "on" writes how hard each point last hit the shape or an edge, as a number of its own (see "name"): 1 for a blow of "hard" or more, fading back to 0. Point Style, Ramp, Point Kill ("its number") and Point Value read it
 - hitname = "hit" (text) [only when hits is on]: the name of the number it writes
-- hard = 600 (1 to 8000) [only when hits is on]: a blow at this speed or faster counts as 1, in pixels per second
-- fades = 0.5 (0 to 10) [only when hits is on]: how many seconds a hit takes to fade to about a third
+- hard = 600 (1 to 8000) [takes no wire] [only when hits is on]: a blow at this speed or faster counts as 1, in pixels per second
+- fades = 0.5 (0 to 10) [takes no wire] [only when hits is on]: how many seconds a hit takes to fade to about a third
 - weight = 1 (0 to 1): how much this node counts: 1 is fully, 0 is off; with a mask the two are multiplied
 - maskat = "place" (one of place | home | its number | the rest of its number): where a point reads the mask: where it is now, or at its home (where it was made or born), so a point that was let go stays let go wherever it flies. "its number" needs no mask: a number of the point itself says how much it counts, such as the "t" of a Stagger inside the block, so points are let go one after another; "the rest of its number" is 1 minus that, for the node that holds the others
 - maskname = "t" (text): for "its number": the name of the number, as a Stagger or a Point Attribute writes it

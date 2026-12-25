@@ -838,7 +838,7 @@ ${there('-1.0')}${look}${leave}    q.life = life * (1.0 - ${c.u('variation')} * 
     types: { out: 'points' },
     params: {
       substeps: { v: 1, min: 1, max: 8, step: 1, port: false, help: 'how often the block runs in one frame of 1/60 s: more is steadier for fast points and collisions, and costs as much more' },
-      timescale: { v: 1, min: 0, max: 4, help: 'how fast time runs in the block: 0 stands still, 0.5 is slow motion' },
+      timescale: { v: 1, min: 0, max: 4, port: false, help: 'how fast time runs in the block: 0 stands still, 0.5 is slow motion. Read once a step from the slider, so it takes no wire; keys on it do move it' },
       drag: { v: 0.5, min: 0, max: 20, help: 'how fast a point loses its speed: 0 never' },
       fade: { v: 0.15, min: 0, max: 0.5, help: 'the part of its life in which a point grows at birth and shrinks before it dies' },
       fresh: { v: 1, hidden: true }, // 1 on the first step of the block, filled in by the runtime
@@ -1189,6 +1189,9 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
       detail: { tab: 'Cards', late: true, v: 'all', choice: ['all', 'by size'], help: 'for the cards of a Text: "by size" shows less of a card the smaller it is on the screen, as a map does when you zoom out. Below "label below" only its name is left, below "dot below" a dot in the colour of its band. A register of hundreds of things stays calm from afar and is all there when you come near' },
       labelbelow: { show: { detail: ['by size'] }, tab: 'Cards', label: 'label below', late: true, dom: true, v: 110, min: 0, max: 2000, soft: [0, 400], help: 'how wide a card has to be on the screen, in pixels, to show its picture and its sentence; narrower, it is only its name' },
       dotbelow: { show: { detail: ['by size'] }, tab: 'Cards', label: 'dot below', late: true, dom: true, v: 40, min: 0, max: 2000, soft: [0, 200], help: 'how wide a card has to be on the screen, in pixels, to show its name; narrower, it is a dot' },
+      namesize: { show: { detail: ['by size'] }, tab: 'Cards', label: 'name size', late: true, dom: true, v: 11, min: 2, max: 40, soft: [4, 20], help: 'the smallest a name is drawn, in CSS pixels: smaller cards keep their names this large. Lower lets more names fit beside each other on a small screen, as a map of a whole city has small names' },
+      names: { show: { detail: ['by size'] }, tab: 'Cards', late: true, dom: true, v: 'on a card', choice: ['on a card', 'plain'], help: 'how a name looks: "on a card" keeps the fill, edge and shadow of its card; "plain" is only the words, with a soft edge in the fill colour so they stay readable over lines, as the names on a map. Plain names that lie over each other stay readable longer' },
+      steady: { late: true, dom: true, v: 'off', choice: ['off', 'on'], help: 'for letters and cards on the page: "on" lets each one go half the way to its point at every picture, so it moves evenly where a slow screen shows one step of the simulation in one picture and two in the next (a phone at 45 frames a second). It is a picture behind, and comes to rest exactly where its point is' },
       seen: { hidden: true, late: true, port: false, v: 'straight', choice: ['straight', 'camera'] }, // "camera": a Camera in front turned the normal and the down along (camerarig.js)
     },
     // The picture of the letters is as large as the image: one texel per pixel, so they are as sharp as the picture.

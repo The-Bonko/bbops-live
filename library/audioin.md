@@ -5,7 +5,7 @@ A sound file as input. "audio" is the sound itself, for the blocks that make num
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
+- no slider takes a wire
 
 ## Out
 - audio (audio)
@@ -14,8 +14,8 @@ A sound file as input. "audio" is the sound itself, for the blocks that make num
 ## Sliders (name = start value, range)
 - from = "file" (one of file | mic | page): file: a sound file, worked out whole, so everything is exact. mic: the microphone, live (the browser asks first). page: the sound of the page, live: an <audio> or <video> with data-live-audio, while it plays. Live there is only what came before; record a take in the Audio view to have a file of it
 - src = "" (text): the address of a sound file, or choose one (mp3, wav, ogg, m4a or flac)
-- start = 0 (0 to 36000): which second of the file plays at the start of the timeline
-- gain = 1 (0 to 4): louder or softer: every loudness of the blocks behind it times this, and what you hear
+- start = 0 (0 to 36000) [takes no wire]: which second of the file plays at the start of the timeline
+- gain = 1 (0 to 4) [takes no wire]: louder or softer: every loudness of the blocks behind it times this, and what you hear
 - end = "loop" (one of loop | hold): after the end of the file: start again, or stay silent
 - hear = "on" (one of on | off): whether you hear it while the timeline plays; the numbers are the same either way
 

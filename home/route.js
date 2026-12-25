@@ -103,7 +103,7 @@
 
   function show(it) {
     if (node === it && !card.hidden) return;
-    node = it; render(it); card.hidden = false; card.classList.remove('on'); void card.offsetWidth; card.classList.add('on');
+    const was = node; node = it; render(it); if (was) h.travelTo(was, it); card.hidden = false; card.classList.remove('on'); void card.offsetWidth; card.classList.add('on');   // (going on to a node: a mark runs there over the wires)
     h.follow = 0;   // (a fit to the screen that was still going on would zoom to the node and its examples: the tree stays as it is)
     catchMoons(it); place(); keepInSight(it); if (!tracking) tracking = requestAnimationFrame(track);
     window.bbCount?.('node/' + it.n.k);

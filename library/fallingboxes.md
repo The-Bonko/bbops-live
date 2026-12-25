@@ -6,14 +6,14 @@ Boxes that fall, tumble and pile up, and in Play you can take one with the mouse
 ## In
 - pos (vector): where the hand is that takes hold, from 0 to 1 over the canvas: a finger of a Hand Tracker. Without it that is the mouse
 - press (mono): above 0.5 the hand holds on. Without it that is the button of the mouse
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but boxes, seed
 
 ## Out
 - out (color)
 - points (points)
 
 ## Sliders (name = start value, range)
-- boxes = 24 (1 to 2000): how many boxes fall
+- boxes = 24 (1 to 2000) [takes no wire]: how many boxes fall
 - small = 40 (4 to 800): the width of the smallest box, in pixels
 - large = 90 (4 to 800): the width of the largest box, in pixels
 - weight = 1 (-4 to 6): how hard they fall; below 0 they float up
@@ -23,7 +23,7 @@ Boxes that fall, tumble and pile up, and in Play you can take one with the mouse
 - side = "4" (one of 3 | 4 | 5 | 6): how many points a box has along a side: more keeps it out of others better and costs more
 - floor = "box" (one of box | floor): what they lie in: a box as large as the canvas, or a floor
 - calm = 0.3 (0 to 20): how soon they come to rest
-- seed = 1 (0 to 999): other sizes, places and colours
+- seed = 1 (0 to 999) [takes no wire]: other sizes, places and colours
 - colour1 = [0.86,0.96,0.3] (a list of 3): the first colour of the boxes
 - colour2 = [0.96,0.42,0.35] (a list of 3): the second colour
 - colour3 = [0.39,0.8,0.85] (a list of 3): the third colour

@@ -184,10 +184,10 @@ export function transform(shapes, m) {
   const k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])), f = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
   return shapes.map((s) => ({ ...s, line: s.line && { ...s.line, width: s.line.width * k }, paths: s.paths.map((q) => move(q, f)) }));
 }
-// Turn and scale around (px, py), then move by (dx, dy).
-export function placing(px, py, deg, scale, dx, dy) {
+// Turn and scale around (px, py), then move by (dx, dy). k: up and down k times as much (a stretch).
+export function placing(px, py, deg, scale, dx, dy, k = 1) {
   const a = deg * Math.PI / 180, c = Math.cos(a) * scale, s = Math.sin(a) * scale;
-  return [c, s, -s, c, px + dx - c * px + s * py, py + dy - s * px - c * py];
+  return [c, s * k, -s, c * k, px + dx - c * px + s * py, py + dy - k * (s * px + c * py)];
 }
 // The two halves of one bend (eight numbers).
 function split(q, t) {

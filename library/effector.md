@@ -34,5 +34,6 @@ Changes points with pictures: each point reads the inputs at its own place. "mov
 ## Used in
 - recipe "Letters pushed by the mouse"
 - recipe "A grid that makes way for the mouse"
+- recipe "Letters that grow near the mouse"
 - example "Points with memory: a picture that lets go"
 - example "The music as a landscape of lines"

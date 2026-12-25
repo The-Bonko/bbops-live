@@ -6,7 +6,7 @@ A field of pillars standing on the floor, one per cell of a grid, each as high a
 ## In
 - height (mono): how high each pillar stands: white is "height", black is "low". It is read at the middle of each cell
 - color (color): the colour of each pillar, read at the middle of its cell: wire the same picture in and the city has its colours
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but gloss, rough, metal, clear
 
 ## Out
 - out (volume)
@@ -24,10 +24,10 @@ A field of pillars standing on the floor, one per cell of a grid, each as high a
 - z = 0 (-400 to 400): the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas
 - colour = [0.8,0.8,0.8] (a list of 3): the colour of the pillars when nothing is wired into "color"
 - material = "none" (one of none | clay | soft plastic | chrome | glass | own): what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them
-- gloss = 0.6 (0 to 3) [only when material is own]: for "own": how strong its highlight is
-- rough = 0.4 (0.05 to 1) [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
-- metal = 0 (0 to 1) [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
-- clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass
+- gloss = 0.6 (0 to 3) [takes no wire] [only when material is own]: for "own": how strong its highlight is
+- rough = 0.4 (0.05 to 1) [takes no wire] [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
+- metal = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
+- clear = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how far you look through it, as through glass
 - glow = 0 (0 to 50): how much light the shape gives of itself, in its own colour: it shines in the dark, and through the "bounce" of a Shade that has it in its "world" it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light
 
 ## Used in

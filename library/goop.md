@@ -7,7 +7,7 @@ Melts points into one soft shape, lit in a studio: wire points into "points" (a 
 - points (points): the points that become goop: each a ball of its own size and colour
 - camera (camera): a Camera to look through; without one you look straight from the front
 - light (light): more lamps, beside the one of the studio
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but room
 
 ## Out
 - out (color)
@@ -24,7 +24,7 @@ Melts points into one soft shape, lit in a studio: wire points into "points" (a 
 - color = "points" (one of points | none): "points": the colours of the points, flowing into each other. "none": plain
 - resolution = "96" (one of 64 | 96 | 128 | 192): how many cells the box of the goop has each way: more is sharper and heavier
 - slices = "32" (one of 16 | 32 | 64): how many layers of that box one point reaches: raise it with "resolution", or when large balls are cut off in depth
-- room = 80 (10 to 400): how large the box is that holds the goop, in % of the canvas height: what goes out of it is cut off
+- room = 80 (10 to 400) [takes no wire]: how large the box is that holds the goop, in % of the canvas height: what goes out of it is cut off
 - ground = [0.9255,0.8863,0.9216] (a list of 3): the colour of the floor
 
 ## Presets

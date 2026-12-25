@@ -5,7 +5,7 @@ The beat of the music. "phase" goes from 0 to 1 within a beat, "beat" and "bar" 
 
 ## In
 - audio (audio): the sound: the "audio" of an Audio In
-- every slider with a number, as "p:<name>"
+- no slider takes a wire
 
 ## Out
 - phase (value)
@@ -15,9 +15,9 @@ The beat of the music. "phase" goes from 0 to 1 within a beat, "beat" and "bar" 
 - tempo (value)
 
 ## Sliders (name = start value, range)
-- tempo = 0 (0 to 400): beats in a minute; 0 finds it in the file
-- nudge = 0 (-2 to 2): moves every beat by so many seconds
-- bar = 4 (1 to 32): beats in a bar
+- tempo = 0 (0 to 400) [takes no wire]: beats in a minute; 0 finds it in the file
+- nudge = 0 (-2 to 2) [takes no wire]: moves every beat by so many seconds
+- bar = 4 (1 to 32) [takes no wire]: beats in a bar
 
 ## Used in
 - example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"

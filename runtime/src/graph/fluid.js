@@ -9,7 +9,8 @@
 // that side counts as lying a little behind the middle: so the blur is as wide at a rim as in the middle of the skin,
 // and the rim bends away. (Leaving such a pair out, as it once did, makes the blur shrink to nothing towards every rim:
 // a band of loose balls and stripes along the outline, wider the higher "smooth" is.) What is empty stays empty, but
-// for the small holes that "close" fills before the blur (closeHoles): the outline is that of the balls.
+// for the small holes that "close" fills before the blur (closeHoles): the outline is that of the balls. It is drawn
+// between the texels, a pixel of the picture wide (cover), so it has none of their steps.
 //
 // Its depths follow the agreement on the camera (CONCEPT.md), and so does the normal it works out from them.
 
@@ -25,8 +26,27 @@ const FAR = '100000000.0'; // from here on there is nothing
 // part: how much of the reach this pass has. A wide pass skips texels, which leaves a pattern as fine as what it skips;
 // the passes after it are narrower each time (NARROWER), and take that away.
 // of: the grid that is blurred, when that is another one (the colour).
-const melt = (c, depth, dir, part = 1, of = null) => {
+const melt = (c, depth, dir, part = 1, of = null, around = false) => {
   c.read(depth); if (of) c.read(of);
+  const text = meltText(c, depth, dir, part, of);
+  return around ? solidAround(c, depth) + text.replace(/return ([^;]+);/g, 'return vec4f(($1).x, solid, 0.0, 0.0);') : text;
+};
+// How much of the nine texels around a place holds a surface, the middle counting most: 1 inside the fluid, 0 away from
+// it, and a half where its outline runs. The outline of the balls goes from texel to texel, in steps; this number goes
+// up evenly across it, so the outline can be drawn between the texels (cover, below). It is kept beside the depth.
+// (Past the edge of the picture the fluid goes on as it was at the edge.)
+const solidAround = (c, depth) => `  var solid: f32 = 0.0;
+  let rim: vec2i = vec2i(ceil(U.grid / ${c.scale})) - vec2i(1);
+  for (var j: i32 = 0; j < 9; j++) {
+    let d: vec2i = vec2i(j % 3, j / 3) - vec2i(1);
+    if (${depth}Raw(clamp(c + d, vec2i(0), rim)).x < ${FAR}) { solid = solid + f32((2 - abs(d.x)) * (2 - abs(d.y))) / 16.0; }
+  }
+`;
+// How much of a place in the picture the fluid covers: 1 inside its outline, 0 outside, and in between over the width of
+// one pixel of the picture, along the line where half of what is around holds a surface.
+const cover = (c) => c.fn('skinCover', 'f32', () => { c.read(c.grid); return `  let wide: f32 = clamp(U.view.x / U.render.x / U.cell / ${c.scale}, 0.1, 1.5); // a pixel, in texels
+  return clamp(0.5 + (${c.grid}At(p).y - 0.5) / (0.5 * wide), 0.0, 1.0);`; });
+const meltText = (c, depth, dir, part, of) => {
   return `  let mid: vec4f = ${of || depth}Raw(c);
   let z0: f32 = ${depth}Raw(c).x;
   if (z0 >= ${FAR}) { return mid; }
@@ -84,6 +104,11 @@ const ACROSS = 'vec2i(1, 0)', DOWN = 'vec2i(0, 1)';
 // no further apart than twice "close". A gap between two loose drops has skin on one line only, so it stays open, and
 // so does the outline, but for a notch that is narrower than that. The hole gets the depth of the skin on its sides,
 // by how near each side is.
+// Two wide drops close to each other have skin on two lines between them as well (the line from the one to the other
+// and a diagonal), and got a thin bridge there. The line along that gap finds no skin at all, on either side. In a sheet
+// of drops such a bare line runs between more drops, further along it; between two drops it runs out into the open. So
+// from a place with a bare line it looks once more, "close" further along that line to both sides, for skin on both
+// sides across it: without that on either side the place stays open.
 const SIDE = 6; // places looked at on each side of a line, up to one and a half times "close"
 const closeHoles = (c, depth) => {
   c.read(depth);
@@ -96,6 +121,7 @@ const closeHoles = (c, depth) => {
   let last: vec2i = vec2i(ceil(U.grid / ${c.scale})) - vec2i(1);
   var sum: f32 = 0.0;
   var lines: f32 = 0.0;
+  var bare: vec4f = vec4f(0.0);
   for (var j: i32 = 0; j < 4; j++) {
     if (j == 3 && lines < 0.5) { break; } // two of the four can no longer be
     let d: vec2i = vec2i(1 - i32(j == 1), i32(j > 0) - 2 * i32(j == 3));
@@ -121,12 +147,32 @@ const closeHoles = (c, depth) => {
       }
       if (oa != 0.0 && ob != 0.0) { break; }
     }
+    if (oa == 0.0 && ob == 0.0) { bare = bare + vec4f(f32(j == 0), f32(j == 1), f32(j == 2), f32(j == 3)); }
     if (oa > 0.0 && ob > 0.0 && oa + ob <= 2.0 * reach + 1.0 && abs(za - zb) < join) {
       sum = sum + (za * ob + zb * oa) / (oa + ob);
       lines = lines + 1.0;
     }
   }
   if (lines < 1.5) { return vec4f(z0); }
+  for (var j: i32 = 0; j < 4; j++) {
+    if (dot(bare, vec4f(f32(j == 0), f32(j == 1), f32(j == 2), f32(j == 3))) < 0.5) { continue; }
+    let along: vec2i = vec2i(1 - i32(j == 1), i32(j > 0) - 2 * i32(j == 3));
+    let across: vec2i = vec2i(-along.y, along.x);
+    var goes: bool = false; // on: drops on both sides of the line, further along it
+    for (var e: i32 = -1; e <= 1; e = e + 2) {
+      let start: vec2i = c + along * (e * i32(reach + 0.5));
+      var sides: i32 = 0;
+      for (var g: i32 = -1; g <= 1; g = g + 2) {
+        for (var k: i32 = 1; k <= ${SIDE}; k++) {
+          let t: vec2i = start + across * (g * i32(floor(f32(k) * gap + 0.5)));
+          if (min(t.x, t.y) < 0 || t.x > last.x || t.y > last.y) { break; }
+          if (${depth}Raw(t).x < near) { sides = sides + 1; break; }
+        }
+      }
+      if (sides == 2) { goes = true; }
+    }
+    if (!goes) { return vec4f(z0); }
+  }
   return vec4f(sum / lines);`;
 };
 
@@ -195,7 +241,7 @@ export const surfaceSmooth = {
   types: { depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, out: 'color' },
   params: {
     radius: { v: 30, min: 0, max: 200, soft: [0, 60], px: true, help: 'how far it smooths, in pixels: about the size of a ball' },
-    join: { v: 60, min: 1, max: 1000, soft: [1, 200], px: true, help: 'how far two places may lie apart in depth and still melt together, in pixels' },
+    join: { v: 60, min: 1, max: 1000, soft: [1, 200], px: true, help: 'how far two places may lie apart in depth and still melt together, in pixels. Keep it larger than a ball: below that every ball is a surface of its own, with a dark rim, and a high "radius" makes flat blocks of them' },
     close: { late: true, v: 12, min: 0, max: 100, soft: [0, 40], px: true, help: 'how wide a hole in the skin may be and still be closed, in pixels: the gaps in a thin sheet of drops that fly apart. The outline and loose drops stay as they are. 0 closes nothing' },
     passes: { v: '3', choice: ['1', '2', '3', '4'], help: 'how many times it goes over the surface, less far each time: more is smoother, and costs more' },
     grid: { v: 'fine', choice: ['fine', 'full', 'half'], help: 'how fine the surface is worked out; "fine" is as fine as the picture of a Render Points, "half" is for a slow computer' },
@@ -210,7 +256,7 @@ export const surfaceSmooth = {
         { to: '', body: (c) => tidy(c, c.gridB) },
       ];
       const passes = +c0.choice('passes') || 1;
-      for (let n = 0; n < passes; n++) list.push({ to: 'b', body: (c) => melt(c, c.grid, ACROSS, NARROWER ** n) }, { to: '', body: (c) => melt(c, c.gridB, DOWN, NARROWER ** n) });
+      for (let n = 0; n < passes; n++) list.push({ to: 'b', body: (c) => melt(c, c.grid, ACROSS, NARROWER ** n) }, { to: '', body: (c) => melt(c, c.gridB, DOWN, NARROWER ** n, null, n === passes - 1) });
       // The normal: the slope on both sides, or on one side where the other is another surface.
       if (c0.asked('normal')) list.push({ to: 'n', prec: 'f16', body: (c) => {
         c.read(c.grid);
@@ -237,7 +283,20 @@ export const surfaceSmooth = {
   return vec4f(normalize(vec3f(-slope, 1.0)), 1.0);`;
       } });
       if (c0.asked('out')) list.push(
-        { to: 'c', prec: 'f16', body: (c) => { c.read(c.grid); return `  if (${c.grid}Raw(c).x >= ${FAR}) { return vec4f(0.0); }
+        { to: 'c', prec: 'f16', body: (c) => { c.read(c.grid); return `  let me: vec4f = ${c.grid}Raw(c);
+  if (me.x >= ${FAR}) {
+    // The outline is drawn between the texels (cover), so a texel just outside the fluid has the colour of the fluid beside it.
+    var beside: vec4f = vec4f(0.0);
+    if (me.y <= 0.0) { return beside; }
+    // (the colour ends a little before the depth does, so it also looks further in: as far as a texel of the fluid does, below)
+    for (var j: i32 = 0; j < 18; j++) {
+      let d: vec2f = vec2f(vec2i(j % 3, (j / 3) % 3) - vec2i(1)) * select(${c.scale}, 2.0, j > 8);
+      let s: vec4f = ${c.in('source', 'p + d')};
+      if (s.a > beside.a) { beside = s; }
+      if (beside.a >= 0.999) { break; }
+    }
+    return beside;
+  }
   var best: vec4f = ${c.in('source')};
   // The colour ends a little before the depth does. The blur would draw that empty edge inwards, and the fluid would be
   // see-through along its outline, so the edge takes the colour of the most solid place beside it.
@@ -267,11 +326,21 @@ export const surfaceSmooth = {
   },
   out: {
     // Between its texels, but never halfway between a surface and nothing, or between two surfaces.
-    depth: (c) => `  let last: vec2i = vec2i(ceil(U.grid / ${c.scale})) - vec2i(1);
+    // The outline lies between the texels (cover): just outside the last texel of the fluid the surface goes on as it is there.
+    depth: (c) => `  if (${cover(c)}(p) <= 0.0) { return vec4f(${NOTHING}); }
+  let last: vec2i = vec2i(ceil(U.grid / ${c.scale})) - vec2i(1);
   let q: vec2f = p / ${c.scale} - 0.5;
   let o: vec2i = vec2i(floor(q));
   let t: vec2f = fract(q);
-  let near: f32 = ${c.grid}Raw(clamp(o + vec2i(floor(t + 0.5)), vec2i(0), last)).x;
+  // The nearest texel that holds a surface.
+  var near: f32 = ${FAR};
+  var most: f32 = -1.0;
+  for (var k: i32 = 0; k < 4; k++) {
+    let a: vec2i = vec2i(k & 1, k >> 1u);
+    let z: f32 = ${c.grid}Raw(clamp(o + a, vec2i(0), last)).x;
+    let w: f32 = mix(1.0 - t.x, t.x, f32(a.x)) * mix(1.0 - t.y, t.y, f32(a.y));
+    if (z < ${FAR} && w > most) { most = w; near = z; }
+  }
   if (near >= ${FAR}) { return vec4f(${NOTHING}); }
   var acc: f32 = 0.0;
   var total: f32 = 0.0;
@@ -285,8 +354,12 @@ export const surfaceSmooth = {
   }
   if (total < 0.0001) { return vec4f(near); }
   return vec4f(acc / total);`,
-    normal: (c) => { c.read(`${c.grid}_n`); return `  return ${c.grid}_nAt(p);`; },
-    out: (c) => { c.read(`${c.grid}_c`); return `  return ${c.grid}_cAt(p);`; },
+    // (the texels without a surface hold no normal: the mean of those that do, times how much the fluid covers)
+    normal: (c) => { c.read(`${c.grid}_n`); return `  let nv: vec4f = ${c.grid}_nAt(p);
+  if (nv.w <= 0.001) { return vec4f(0.0); }
+  let covers: f32 = ${cover(c)}(p);
+  return vec4f(nv.xyz / nv.w * covers, covers);`; },
+    out: (c) => { c.read(`${c.grid}_c`); return `  return ${c.grid}_cAt(p) * ${cover(c)}(p);`; },
   },
 };
 
@@ -294,7 +367,7 @@ export const surfaceSmooth = {
 const FLUID = {
   size: { v: 1.5, min: 0.1, max: 20, soft: [0.5, 10], help: 'how large the ball around every point is, in sizes of the point. Larger closes the holes between points that lie apart, and those holes are what flickers' },
   smooth: { v: 30, min: 0, max: 200, soft: [0, 60], help: 'how far the balls melt into each other, in pixels: about the size of a ball. 0 shows the loose balls' },
-  join: { tab: 'Skin', v: 60, min: 1, max: 1000, soft: [1, 200], help: 'how far apart in depth two parts may lie and still be one skin, in pixels' },
+  join: { tab: 'Skin', v: 60, min: 1, max: 1000, soft: [1, 200], help: 'how far apart in depth two parts may lie and still be one skin, in pixels. Keep it larger than a ball: below that every ball is a skin of its own, with a dark rim, and a high "smooth" makes flat blocks of them' },
   gloss: { v: 0.8, min: 0, max: 5, help: 'how strong the shine of the lamps is' },
   fresnel: { tab: 'Light', v: 0.8, min: 0, max: 3, help: 'how strongly it mirrors what is around it at its rim' },
   clear: { tab: 'Look through', v: 0.85, min: 0, max: 1, help: 'how much of the picture in "behind" you see through it; it needs a wire into "behind"' },

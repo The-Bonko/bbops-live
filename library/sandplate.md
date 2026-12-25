@@ -9,7 +9,7 @@ Sand on a plate that rings: the grains slide to where the plate stands still, an
 - surface (surface): something that stands on the plate in the same light: the "surface" of a Volume Surface (or of a Surface, for glass or metal) that looks through "camera"
 - surface2 (surface): another one
 - around (color): what is all around, for gold and glass to mirror: a Studio Light, or a photo of a room all the way round
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but grains
 
 ## Out
 - out (color)
@@ -17,7 +17,7 @@ Sand on a plate that rings: the grains slide to where the plate stands still, an
 - camera (camera) "camera"
 
 ## Sliders (name = start value, range)
-- grains = 786432 (1000 to 1048576): how many grains there are on the Desktop target. Fewer are not larger: that is "size"
+- grains = 786432 (1000 to 1048576) [takes no wire]: how many grains there are on the Desktop target. Fewer are not larger: that is "size"
 - figure = 8 (0 to 16): the figure of the plate: how many petals it has, and with more petals fewer rings. In between two whole numbers one flows into the next. A chord in the sound adds its own
 - throw = 1 (0 to 4): how hard a kick throws the sand up
 - settle = 1 (0 to 4): how fast the sand finds its place again: 0 leaves it where it falls

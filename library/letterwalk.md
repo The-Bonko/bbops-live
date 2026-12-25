@@ -8,7 +8,7 @@ Lets the letters of a Text walk to the places of another Text, over a grid, in s
 - target (points): where they go: the points of another Text
 - walls (curves): cells nobody may enter: the "curves" of a Shape, an SVG In
 - time (value): the seconds it counts on: the clock when nothing is wired in, or the seconds since a click
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but apart, patience, cell
 
 ## Out
 - out (points)
@@ -16,9 +16,9 @@ Lets the letters of a Text walk to the places of another Text, over a grid, in s
 ## Sliders (name = start value, range)
 - speed = 6 (0.1 to 60): how many cells a letter walks in a second
 - order = "forward" (one of forward | backward | centre | edges | random): who leaves first: the first letter, the last, the middle one, the two ends, or by chance
-- apart = 1 (0 to 20): how many steps there are between one letter that leaves and the next (0: all at once, as far as there is room)
-- patience = 0.5 (0 to 1): what a letter does when another is in its way: 0 walks around, 1 waits
-- cell = 100 (10 to 400): the size of a cell: 100 is as wide as the widest letter and as high as the font. Below that letters can touch
+- apart = 1 (0 to 20) [takes no wire]: how many steps there are between one letter that leaves and the next (0: all at once, as far as there is room)
+- patience = 0.5 (0 to 1) [takes no wire]: what a letter does when another is in its way: 0 walks around, 1 waits
+- cell = 100 (10 to 400) [takes no wire]: the size of a cell: 100 is as wide as the widest letter and as high as the font. Below that letters can touch
 - letters = "keep" (one of keep | become the other text): what they say when they arrive: still the first text, or the other one. A longer text gets letters on the way, a shorter one loses some. They are drawn in the font of the first Text
 - by = "clock" (one of clock | amount): what moves it on: the clock (or a wire in "time"), or the slider "amount"
 - amount = 0 (0 to 1): how far the whole walk is: 0 is the first text, 1 the second

@@ -11,6 +11,7 @@
 // so there is nothing to keep up by hand: a new node is in it. tools/agent.mjs prints them.
 
 import { TOPICS } from './catalogue.js';
+import { portable } from './types.js';
 
 export const topicOf = (word) => Object.keys(TOPICS).find((t) => t.toLowerCase() === String(word).trim().toLowerCase()) || (/^(everything|all)$/i.test(String(word).trim()) ? 'Everything' : null);
 // The first sentence, or as much of it as fits on a line.
@@ -18,6 +19,14 @@ const short = (text, most = 150) => { const s = String(text || '').split(/(?<=[.
 const typeOf = (d, o) => { const t = d.outs?.[o]?.type; return typeof t === 'string' ? t : 'as its input'; };
 const portsOf = (d) => `(${(d.in || []).map((i) => i.name).join(', ') || 'nothing'} -> ${(d.out || []).map((o) => `${o} ${typeOf(d, o)}`).join(', ') || 'the picture'})`;
 const sliders = (d) => Object.entries(d.params || {}).filter(([, p]) => !p.hidden);
+// Which sliders with a number take a wire ("p:<name>"), as one line of the page: all of them, all but a few, or the few.
+// (A slider that is read when the graph is built, is a part of the HTML of the page or counts in one mode only takes none.)
+export function wiredSliders(d) {
+  const num = sliders(d).filter(([, p]) => typeof p.v === 'number' && !p.choice), yes = num.filter(([, p]) => portable(p)).map(([k]) => k), no = num.filter(([, p]) => !portable(p)).map(([k]) => k);
+  if (!yes.length) return num.length ? '- no slider takes a wire' : '';
+  if (!no.length) return '- every slider with a number, as "p:<name>"';
+  return no.length <= yes.length ? `- every slider with a number, as "p:<name>", but ${no.join(', ')}` : `- the sliders ${yes.join(', ')}, as "p:<name>"`;
+}
 
 const HOW = `A graph is plain JSON, and runs from left to right to an Output:
 
@@ -91,7 +100,7 @@ export function nodeCard(type, library) {
 }
 export function aboutPage(words, chains, types, library, entries, full = false) {
   const first = chains[0], own = first ? [...new Set(Object.values(first.nodes).map((n) => n.type))].filter((t) => library[t] && !library[t].sink) : [];
-  const more = types.filter((t) => !own.includes(t)), near = own.length > 12 ? own.slice(0, 12) : [...own, ...more].slice(0, Math.max(own.length + 3, 9)), page = (t) => nodePage(t, library, entries).replace(/\n\n/g, '\n').replace(/\n## Used in[\s\S]*$/, '\n').replace(/^- every slider with a number.*\n/m, '');
+  const more = types.filter((t) => !own.includes(t)), near = own.length > 12 ? own.slice(0, 12) : [...own, ...more].slice(0, Math.max(own.length + 3, 9)), page = (t) => nodePage(t, library, entries).replace(/\n\n/g, '\n').replace(/\n## Used in[\s\S]*$/, '\n').replace(/^- (?:every slider with a number|no slider takes|the sliders ).*\n/m, '');
   return `# To make: ${words}\n\n${HOW}\n\n${WAY}\n\n` + (near.includes('layout') ? `${NOTES.Layout}\n\n` : '') + // what only the Layout needs, where it is at hand
     (first ? `## To begin from: "${first.title}"\n${first.why || ''}\n${brief(first)}\n\n` : '') +
     (chains.length > 1 ? `Others: ${chains.slice(1).map((c) => `"${c.title}"`).join(', ')}\n\n` : '') +
@@ -121,9 +130,9 @@ export function nodePage(type, library, entries) {
   const used = entries.filter((e) => e.chain && e.types.includes(type)), kinds = (p) => (p.choice ? `one of ${p.choice.join(' | ')}` : typeof p.v === 'number' ? `${p.min ?? '?'} to ${p.max ?? '?'}` : typeof p.v === 'string' ? 'text' : Array.isArray(p.v) ? `a list of ${p.v.length}` : '');
   const out = [`# ${type}: ${d.title}`, `Shelf: ${d.group}`, ...(d.version > 1 ? [`Write "version": ${d.version} beside its "type"`] : []), '', d.help || '', ...(d.begin ? ['', `It is one of a pair: give it "block": "<id of its ${library[d.pair]?.title}>" beside its "type", or it remembers nothing.`] : d.end ? ['', `It is one of a pair: its ${library[d.pair]?.title} says which End it belongs to, with "block": "<id of this node>" beside its "type".`] : [])];
   out.push('', '## In', ...((d.in || []).length ? d.in.map((i) => `- ${i.name} (${i.type || 'any'})${i.label && i.label !== i.name ? ` "${i.label}"` : ''}${i.help ? `: ${i.help}` : ''}`) : ['- nothing']));
-  if (sliders(d).length) out.push('- every slider with a number, as "p:<name>"');
+  const wired = wiredSliders(d); if (wired) out.push(wired);
   out.push('', '## Out', ...((d.out || []).length ? d.out.map((o) => `- ${o} (${typeOf(d, o)})${d.outs?.[o]?.label ? ` "${d.outs[o].label}"` : ''}${d.outs?.[o]?.help ? `: ${d.outs[o].help}` : ''}`) : ['- the picture']));
-  if (sliders(d).length) out.push('', '## Sliders (name = start value, range)', ...sliders(d).map(([k, p]) => `- ${k} = ${JSON.stringify(p.v)}${kinds(p) ? ` (${kinds(p)})` : ''}${p.when ? ` [only when ${Object.entries(p.when).map(([a, b]) => `${a} is ${[].concat(b).join(' or ')}`).join(', ')}]` : ''}${p.help ? `: ${p.help}` : ''}`));
+  if (sliders(d).length) out.push('', '## Sliders (name = start value, range)', ...sliders(d).map(([k, p]) => `- ${k} = ${JSON.stringify(p.v)}${kinds(p) ? ` (${kinds(p)})` : ''}${typeof p.v === 'number' && !p.choice && !portable(p) ? ' [takes no wire]' : ''}${p.when ? ` [only when ${Object.entries(p.when).map(([a, b]) => `${a} is ${[].concat(b).join(' or ')}`).join(', ')}]` : ''}${p.help ? `: ${p.help}` : ''}`));
   if (d.fresh) out.push('', `Always write these in a new graph, as the studio does (the start values above are for older graphs): ${JSON.stringify(d.fresh)}`);
   if (d.presets?.length) out.push('', '## Presets', ...d.presets.map((p) => `- ${p.name}: ${JSON.stringify(p.params)}`));
   if (used.length) out.push('', '## Used in', ...used.slice(0, 12).map((e) => `- ${e.kind} "${e.title}"`));

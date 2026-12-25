@@ -5,7 +5,6 @@ One colour, the same everywhere.
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
 
 ## Out
 - out (color)

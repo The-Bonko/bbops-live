@@ -5,7 +5,7 @@ Takes everything that follows the style of the project to one of its modes, such
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but glide
 
 ## Out
 - out (value)
@@ -14,7 +14,7 @@ Takes everything that follows the style of the project to one of its modes, such
 - mode = "" (text): the mode of the style it goes to
 - amount = 1 (0 to 1): how far it is: 0 is the style as it is, 1 is the mode
 - follow = "slider" (one of slider | dark device): "dark device" is 1 when the computer or phone of the visitor is set to dark, and 0 when not; "amount" is then not used
-- glide = 0.7 (0 to 10): the seconds it takes to get there when a wire or the device says so. The slider and its keys set their own pace
+- glide = 0.7 (0 to 10) [takes no wire]: the seconds it takes to get there when a wire or the device says so. The slider and its keys set their own pace
 
 ## Used in
 - example "Style: a whole page goes from day to night"

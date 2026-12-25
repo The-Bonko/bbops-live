@@ -5,7 +5,7 @@ Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts g
 
 ## In
 - volume (volume): the smoke: its density is refined, and its velocity says how the detail travels
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but width, height, depth
 
 ## Out
 - out (volume)
@@ -21,9 +21,9 @@ Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts g
 - hold = 1 (0.1 to 30): seconds the detail travels with the smoke before it is renewed. Longer lets the flow stretch it into streaks; shorter keeps it round, and under half a second it starts to swim
 - speed = 1 (0 to 2): how fast time goes for the detail: give it what "speed" of the smoke has, so both freeze together
 - resolution = "64" (one of 32 | 48 | 64 | 96 | 128 | 192 | 256): how many cells the map has that says where the smoke came from. It is smooth, so half the cells of the smoke is enough
-- width = 100 (5 to 400): how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
-- height = 100 (5 to 400): how high the box is, in % of the canvas height
-- depth = 100 (5 to 400): how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
+- width = 100 (5 to 400) [takes no wire]: how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
+- height = 100 (5 to 400) [takes no wire]: how high the box is, in % of the canvas height
+- depth = 100 (5 to 400) [takes no wire]: how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
 
 ## Used in
 - example "Volumes: a glowing ball inside a dark cloud"

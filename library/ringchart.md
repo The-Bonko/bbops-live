@@ -5,7 +5,7 @@ Numbers as parts of a ring, sharp at every size, each with its name beside it. T
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but letters
 
 ## Out
 - out (color)
@@ -20,7 +20,7 @@ Numbers as parts of a ring, sharp at every size, each with its name beside it. T
 - paint = "a colour each" (one of one colour | a colour each): one colour for all rows, or one for each that is easy to tell apart. A column of colours in the rows, such as #ff8800, goes first
 - colour = [0.87,1,0.46] (a list of 3): the colour of the chart
 - say = "{label}\n{share:0}%" (text): what stands at every number: {value}, {value:1} with one digit, {share:0}%, or any column by its name. Empty: nothing
-- letters = 4.5 (1 to 30): the size of the letters, in % of the height
+- letters = 4.5 (1 to 30) [takes no wire]: the size of the letters, in % of the height
 - ink = [1,1,1] (a list of 3): the colour of the letters
 - x = 50 (0 to 100): centre, in % of the width
 - y = 50 (0 to 100): centre, in % of the height

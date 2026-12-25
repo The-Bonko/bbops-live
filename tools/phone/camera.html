@@ -66,7 +66,7 @@
         for (let s = SECONDS; s > 0; s--) { say(`${s} s, ${name === 'facelines' ? 'look into the camera' : 'hold up a hand'}`); await sleep(1000); }
         const t = st.frameTimes.slice(), z = api.models(), secs = (performance.now() - t1) / 1000;
         lines.push(`${name}: ${(t.length / secs).toFixed(1)} fps, slowest ${Math.max(...t).toFixed(0)} ms, ${t.filter((x) => x > 50).length} pictures over 50 ms (backend ${api.backend}, level ${st.quality || '?'}, ${st.renderW} x ${st.renderH})`);
-        for (const [m, m0] of z.map((m, i) => [m, a[i]])) lines.push(`   ${m.node}: model ${m.ms.toFixed(1)} ms a look, ${((m.looks - m0.looks) / secs).toFixed(1)} looks a second, picture ${m.size?.join(' x ')}, ${m.phone ? 'phone' : 'NOT as a phone'}, found ${m.found}`);
+        for (const [m, m0] of z.map((m, i) => [m, a[i]])) lines.push(`   ${m.node}: model ${m.ms.toFixed(1)} ms a look, ${(m.readMs || 0).toFixed(0)} ms to read the picture back, ${((m.looks - m0.looks) / secs).toFixed(1)} looks a second, picture ${m.size?.join(' x ')}, ${m.phone ? 'phone' : 'NOT as a phone'}, found ${m.found}`);
       } catch (e) { lines.push(`${name}: FAILED ${e.message}`); }
       frame.remove(); now.style.display = 'none';
       await sleep(800);

@@ -5,7 +5,6 @@ One key of the keyboard. "held" is 1 while it is down, "age" is the seconds sinc
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
 
 ## Out
 - held (value)

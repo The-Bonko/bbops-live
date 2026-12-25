@@ -23,7 +23,7 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 - camera (camera): the Camera the depth was made with. Nothing wired: the one the Render Points in front of this node looks through
 - light (light): a Light, or a row of Lights. Nothing wired: the default light of this node
 - mask (mono): where the node works: 1 is fully, 0 leaves the source as it was
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but softbox, softboxSize, glassCaustics
 
 ## Out
 - out (color)
@@ -38,8 +38,8 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 - relief = 30 (-1000 to 1000): how high the white of "reliefMap" stands above the surface, in pixels; below 0 it goes in. Only the light changes: the outline and the shadows stay those of the shape
 - environment = [0.55,0.7,1] (a list of 3): the colour of what is all around
 - backdrop = "colour" (one of colour | softbox): what a shiny surface mirrors where no shape is in the way. "colour": the one colour "environment". "softbox": a photo studio that is not there: a round soft light straight above, walls in "environment" that get darker downwards, and a dark floor. It is no lamp and costs next to nothing: it only shows in reflections, as the long highlight on a car or a bottle. A panorama in "around" takes its place
-- softbox = 3 (0 to 30) [only when backdrop is softbox]: for "softbox": how bright the soft light above is
-- softboxSize = 0.45 (0 to 1) [only when backdrop is softbox]: for "softbox": how large the soft light above is: 0 a small lamp, 1 most of the ceiling
+- softbox = 3 (0 to 30) [takes no wire] [only when backdrop is softbox]: for "softbox": how bright the soft light above is
+- softboxSize = 0.45 (0 to 1) [takes no wire] [only when backdrop is softbox]: for "softbox": how large the soft light above is: 0 a small lamp, 1 most of the ceiling
 - ambient = 0.2 (0 to 3): soft light from all around, so the dark side is not black
 - ground = [0.36,0.3,0.27] (a list of 3) [only when ambientFrom is sky]: for "ambient from" on sky: the colour of the light from below, as it comes off a floor
 - fresnel = 0.5 (0 to 3): how strongly the surface mirrors what is around it where it turns away from you, at its rim
@@ -56,7 +56,7 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 - pointShadows = 0 (0 to 1): how dark the shadows are that points cast, on each other and on every other surface in this Shade: grains, dust, a flock. They come from the first Light, so wire one in; how soft they are is its "softness". The points come from every Render Points this Shade lights
 - shadowRoom = 100 (5 to 1000): for "point shadows": how far from the middle of the canvas points still cast a shadow, in % of its height. Smaller is sharper
 - glassShadow = "solid" (one of solid | clear) [only when glass is real]: the shadow of clear shapes of the world. "clear": light goes through them, as much as "clear" says, and takes on their colour, deeper where they are thicker (see "reach"). It goes straight on, so it draws no bright lines. "solid": they cast the shadow of something closed, as older graphs do. A surface that takes "clear" from a map stays solid
-- glassCaustics = 0 (0 to 4) [only when glassShadow is clear]: how much of the light that clear shapes of the world bend together is shown: the bright spots and lines in the shadow of glass, and next to it. 0 is none, 1 is as much as there is. The light of the first Light is followed from the lamp through the glass (see "index") to where it lands on the shapes of the world. It needs "glass shadow" on clear and a Light
+- glassCaustics = 0 (0 to 4) [takes no wire] [only when glassShadow is clear]: how much of the light that clear shapes of the world bend together is shown: the bright spots and lines in the shadow of glass, and next to it. 0 is none, 1 is as much as there is. The light of the first Light is followed from the lamp through the glass (see "index") to where it lands on the shapes of the world. It needs "glass shadow" on clear and a Light
 - smokeDensity = 3 (0 to 200): how dark the shadow of the smoke is: the same number as "density" of the Volume Render that shows it
 - caustics = 0 (0 to 50): how much what is wired into "smoke" bends the light, as water and glass do: bright lines and spots in its shadow, where the light is drawn together. Wire the points of a fluid through a Points to Density into "smoke"; with "smoke" at 0 it bends the light without a shadow
 - reflections = 0 (0 to 1): how much of a mirror the surface is: the world shows in it, and where there is none the colour of "environment"

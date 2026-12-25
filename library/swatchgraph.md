@@ -6,7 +6,7 @@ A graph that falls: every row of the table is a disc with its label, joined by a
 ## In
 - pos (vector): where the hand is that takes hold, from 0 to 1 over the canvas: a finger of a Hand Tracker. Without it that is the mouse
 - press (mono): above 0.5 the hand holds on. Without it that is the button of the mouse
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but letters
 
 ## Out
 - out (color)
@@ -30,7 +30,7 @@ A graph that falls: every row of the table is a disc with its label, joined by a
 - bend = 0.6 (0 to 2): how far a wire bends or hangs
 - width = 1.5 (0 to 40): how wide the wires are, in pixels
 - labels = "on" (one of on | off): the label of every row, written on its disc
-- letters = 1.3 (0.3 to 20): the size of the labels, in % of the canvas height
+- letters = 1.3 (0.3 to 20) [takes no wire]: the size of the labels, in % of the canvas height
 - ink = [0.07,0.07,0.09] (a list of 3): the colour of the labels on light discs; on dark discs they are white
 - font = "ui-monospace, Consolas, monospace" (text): a font family as in CSS
 

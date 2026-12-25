@@ -21,6 +21,25 @@ const hex = (c) => '#' + c.map((x) => Math.round(Math.min(1, Math.max(0, x)) * 2
 const rgba = (c, a) => `rgba(${c.slice(0, 3).map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255)).join(',')},${Math.min(1, Math.max(0, a)).toFixed(3)})`;
 // The edge and the shadow of a card (Text "edge", "edge width", "edge opacity", "shadow"): CSS, or '' where there is none.
 // A low shadow is a hard line of 2 px just below the card; towards 1 it grows into a soft shadow that lifts it.
+// A part of a Text in a colour of its own: "bbops.live [#ddff75]●[/]". The colour is a hex colour; "[/]" (or the end of
+// the text) closes it. Only the page sees the parts: the letters, their points and their mask are read from it, so the
+// words stay the same everywhere and only their colour differs. A text without such a part is written as it always was.
+const PART = /\[(#[0-9a-fA-F]{3,8})\]([\s\S]*?)(?:\[\/\]|$)/g;
+export const hasParts = (text) => typeof text === 'string' && /\[#[0-9a-fA-F]{3,8}\]/.test(text);
+export const withoutParts = (text) => (hasParts(text) ? text.replace(PART, '$2') : text);
+function write(el, text) {
+  if (!hasParts(text)) { if (el.textContent !== text) el.textContent = text; delete el.dataset.parts; return; }
+  if (el.dataset.parts === text) return;
+  el.dataset.parts = text; el.textContent = '';
+  let at = 0;
+  for (const m of text.matchAll(PART)) {
+    if (m.index > at) el.append(text.slice(at, m.index));
+    const part = document.createElement('span'); part.style.color = m[1]; part.textContent = m[2]; el.append(part);
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) el.append(text.slice(at));
+}
+
 export function edgeOf(p) {
   const c = Array.isArray(p.edge) ? p.edge : [0.03, 0.035, 0.045], w = +p.edgewidth || 0, s = Math.min(1, Math.max(0, +p.shadow || 0));
   const line = w > 0 ? `${w}px solid ${rgba(c, p.edgeopacity ?? 0.25)}` : '';
@@ -48,7 +67,7 @@ function style(el, p, inPlace = true, cut = false, area = null, view = [pane.w, 
   });
   if (p.stretch !== 'normal' || el.style.fontStretch) el.style.fontStretch = (STRETCH[p.stretch] || 100) + '%';
   if (cut) el.style.fontVariantLigatures = p.per === 'letter' ? 'none' : '';
-  if (el.textContent !== p.text) el.textContent = p.text;
+  write(el, p.text);
   if (!el.isConnected) return; // (nothing to measure yet)
   if (!area) { setSize(el, p, ...view); return; }
   setSize(el, p, ...against(area, grow, view));
@@ -242,7 +261,7 @@ export function createDesign(texts, menus = []) {
     openField(t);
     if (carded(t)) { t.full = null; cards(t, view(), words, (text, q, i) => say(t, text, q, i)); if (many(t)) placeCards(t, view()); return; }
     if (many(t)) { t.full = null; labels({ ...t, got: t.got || { list: [] } }, view(), words, (text, q, i) => say(t, text, q, i)); return; }
-    if (t.el.firstElementChild) { t.el.textContent = ''; t.el.style.height = ''; } // (it was one for every point)
+    if (t.el.firstElementChild && !t.el.dataset.parts) { t.el.textContent = ''; t.el.style.height = ''; } // (it was one for every point; not the parts of a text in colours: write() made those)
     if (words || !t.full) t.full = { ...t.params, text: textOf(t) }; else t.full = { ...t.params, text: t.full.text };
     style(t.el, t.full, t.inPlace, !!t.grid, t.area, view(), t.grow); if (t.glide && t.area) { t.fonts = fontsIn; between(t, view()); }
   };

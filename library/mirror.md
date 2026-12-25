@@ -6,7 +6,7 @@ Mirrors the input across a line, or repeats it side by side ("tile"). "x" shows 
 ## In
 - source (any): what to mirror
 - mask (mono): where the node works: 1 is fully, 0 leaves the source as it was
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but spin
 
 ## Out
 - out (as its input)
@@ -18,7 +18,7 @@ Mirrors the input across a line, or repeats it side by side ("tile"). "x" shows 
 - flip = "no" (one of no | yes): mirror the other side
 - count = 3 (1 to 16): tile: how many times it is repeated across the canvas
 - segments = 6 (1 to 48) [only when mode is kaleido]: kaleido: how many mirrors around the point: 6 gives twelve wedges, six of them mirrored
-- spin = 0 (-180 to 180) [only when mode is kaleido]: kaleido: turns the mirrors around the point, in degrees. A key or a Drive on it turns the kaleidoscope
+- spin = 0 (-180 to 180) [takes no wire] [only when mode is kaleido]: kaleido: turns the mirrors around the point, in degrees. A key or a Drive on it turns the kaleidoscope
 
 ## Used in
 - recipe "An ink trail"

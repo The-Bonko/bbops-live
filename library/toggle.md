@@ -5,7 +5,6 @@ Flips between 0 and 1 each time something happens. Wire an age into "event" (the
 
 ## In
 - event (any): an age that falls back to 0 on an event (mode "event"), or a level (mode "level")
-- every slider with a number, as "p:<name>"
 
 ## Out
 - out (value)

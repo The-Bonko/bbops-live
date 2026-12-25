@@ -319,12 +319,18 @@ function draw(t) {
         else { if (!hover.rang.has(other)) { hover.rang.add(other); ping(other); other.vy -= .6; }
           for (let i = 0; i < 3; i++) pulse(p, q, r, w, (clk * .0005 + i / 3 + e) % 1, K, 1.3); }
       } else {
+        const rv = revealWire(A, B);
+        if (rv) { const fwd = rv.from === A, [p1, q1, p2, q2] = fwd ? [a, b, c, d] : [c, d, a, b]; wire(p1, q1, p2, q2, (SHELF[B.fam] || '#999') + '77', .8, [], 0, rv.frac); if (rv.frac > 0 && rv.frac < 1) { pulse(p1, q1, p2, q2, rv.frac, K, 2.6); pulse(p1, q1, p2, q2, rv.frac, L, 1.7); } return; }
         wire(a, b, c, d, (SHELF[B.fam] || '#999') + '55', .7, [], 0, grow(e));
         // now and then a pulse runs from the node into the example that uses it
         const cyc = clk * .00018 + e * 7, u = cyc % 1;
         if (Math.floor(cyc) % 5 === 0 && grow(e) >= 1) pulse(c, d, a, b, u, SHELF[B.fam] || '#999', 1.8 * clamp(s * 3, .7, 1.6) * (1 + beat));
       }
     });
+    if (travel) { const u = (performance.now() - travel.t0) / travel.leg, i = Math.floor(u);
+      if (i >= travel.path.length - 1) travel = null;
+      else { for (let j = 0; j <= i; j++) { const [a, b] = P(travel.path[j]), [c, d] = P(travel.path[j + 1]); wire(a, b, c, d, K, 1.4, [], 0, j < i ? 1 : u - i); }
+        const [a, b] = P(travel.path[i]), [c, d] = P(travel.path[i + 1]); pulse(a, b, c, d, u - i, K, 5); pulse(a, b, c, d, u - i, L, 3.4); } }
     // the name of each island: a small label with its colour, at the same size at every zoom
     if (lens === 'families') { g.font = '600 12px Inter,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; FAM.forEach((k, i) => {
       const a = i / FAM.length * Math.PI * 2 - Math.PI / 2, x = Math.cos(a) * 1560 * s + view.x, y = Math.sin(a) * 1030 * s + view.y, tw = g.measureText(k).width, w = tw + 30, h = 24;
@@ -333,28 +339,46 @@ function draw(t) {
   }
   if (tools.rain && lens !== 'swarm') rain();
 }
-// from the swarm to the register: a circle runs out from where you clicked (or the middle). Inside it the small notes
-// have become their cards, outside it they are still notes, and on its edge they turn over; fast, but seen
-const REVEAL_MS = 720, REVEAL_BAND = 160;
+// from the swarm to the register: the cards come up along the real wires. It starts at the node nearest to where you
+// scrolled or clicked (or the middle) and runs out over what is used with what, hop by hop, a little at random within a
+// hop, so the order is unexpected but always follows a link; a wire draws itself from the card that came up to the next
+const REVEAL_IN = 300;
 let reveal = null;
+function startReveal(ox, oy) {
+  const s = view.s, at = (it) => [(it.X ?? it.x) * s + view.x, (it.Y ?? it.y) * s + view.y], on = new Set(items);
+  let seed = null, best = 1e9; for (const it of items) { if (it.tier === 'c') continue; const [x, y] = at(it), d = Math.hypot(x - ox, y - oy); if (d < best) { best = d; seed = it; } }
+  const hop = new Map(); if (seed) { hop.set(seed, 0); let ring = [seed]; while (ring.length) { const next = []; for (const it of ring) for (const n of it.nb) if (on.has(n) && !hop.has(n)) { hop.set(n, hop.get(it) + 1); next.push(n); } ring = next; } }
+  const far = Math.max(0, ...hop.values()) + 1, step = clamp(1700 / far, 150, 340);
+  items.forEach((it) => { const h = hop.get(it); it.rt = h != null ? h * step + Math.random() * step * .7 : far * step + Math.random() * 500; it.rk = .55; it.el.style.opacity = '0'; });
+  reveal = { t0: performance.now(), end: Math.max(...items.map((i) => i.rt)) + REVEAL_IN };
+}
 function drawReveal() {
-  const s = view.s, q = Math.min(1, (performance.now() - reveal.t0) / REVEAL_MS), e = 1 - (1 - q) ** 3, front = e * reveal.R;
+  const s = view.s, now = performance.now() - reveal.t0, q = Math.min(1, now / reveal.end);
   f.clearRect(0, 0, W, H);
   if (q >= 1) { reveal = null; items.forEach((it) => { it.el.style.opacity = ''; it.rk = 1; }); return; }
-  // the dust goes as the circle passes it
-  f.fillStyle = '#08090B80'; dust.forEach((p) => { const x = p.x * s + view.x, y = p.y * s + view.y; if (Math.hypot(x - reveal.ox, y - reveal.oy) > front) f.fillRect(x, y, 1.6, 1.6); });
+  f.globalAlpha = 1 - q; f.fillStyle = '#08090B80'; dust.forEach((p) => f.fillRect(p.x * s + view.x, p.y * s + view.y, 1.6, 1.6)); f.globalAlpha = 1;
   items.forEach((it) => {
-    const x = (it.X ?? it.x) * s + view.x, y = (it.Y ?? it.y) * s + view.y, d = Math.hypot(x - reveal.ox, y - reveal.oy);
-    const k = clamp((front - d) / REVEAL_BAND, 0, 1), kk = k * k * (3 - 2 * k);
+    const x = (it.X ?? it.x) * s + view.x, y = (it.Y ?? it.y) * s + view.y, k = clamp((now - it.rt) / REVEAL_IN, 0, 1), kk = k * k * (3 - 2 * k);
     it.el.style.opacity = kk >= .999 ? '' : kk.toFixed(3); it.rk = .55 + .45 * (1 + 2.2 * (kk - 1) ** 3 + 1.2 * (kk - 1) ** 2);   // (a slight overshoot as it lands)
     if (kk >= .999) return;
     const rr = (it.tier === 'a' ? 8 : it.tier === 'b' ? 5 : 3.4) * clamp(s * 3, .9, 2.2), w = rr * (it.demo ? 3 : 2.6), h = rr * 1.7, c = it.demo ? (GROUP[it.ex.g] || L) : SHELF[it.fam] || '#999';
     f.globalAlpha = 1 - kk; f.fillStyle = it.demo ? K : '#FBF8FA'; f.strokeStyle = '#08090B55'; f.lineWidth = 1;
     f.beginPath(); f.roundRect(x - w / 2, y - h / 2, w, h, Math.min(3, h / 3)); f.fill(); f.stroke();
-    f.fillStyle = c; f.fillRect(x - w / 2 + .5, y - h / 2 + .5, Math.max(1.5, w * .16), h - 1);
+    f.fillStyle = c; f.fillRect(x - w / 2 + .5, y - h / 2 + .5, Math.max(1.5, w * .16), h - 1); f.globalAlpha = 1;
   });
-  // the edge of the circle, thin and soft
-  f.globalAlpha = .18 * (1 - q); f.strokeStyle = '#08090B'; f.lineWidth = 1.2; f.beginPath(); f.arc(reveal.ox, reveal.oy, Math.max(1, front - REVEAL_BAND * .5), 0, 7); f.stroke(); f.globalAlpha = 1;
+}
+// a wire while the cards come up: from the end that came up first to the other, with a mark at its tip; null when it is simply there
+function revealWire(A, B) {
+  if (!reveal) return null; const now = performance.now() - reveal.t0, first = A.rt <= B.rt ? A : B, last = first === A ? B : A;
+  return { from: first, frac: clamp((now - first.rt - REVEAL_IN * .5) / Math.max(120, last.rt - first.rt), 0, 1) };
+}
+// a route from one node to another along the wires: a mark runs over them, hop by hop (route.js, when you go on to a node)
+let travel = null;
+function travelTo(a, b) {
+  if (!a || !b || a === b) return; const prev = new Map([[a, null]]); let ring = [a];
+  for (let d = 0; d < 4 && ring.length && !prev.has(b); d++) { const next = []; for (const it of ring) for (const n of it.nb) if (!prev.has(n) && items.includes(n)) { prev.set(n, it); next.push(n); } ring = next; }
+  if (!prev.has(b)) return; const path = []; for (let p = b; p; p = prev.get(p)) path.unshift(p);
+  travel = { path, t0: performance.now(), leg: 320 };
 }
 function drawSwarm() {
   const s = view.s; f.fillStyle = 'rgba(236,226,235,.3)'; f.globalCompositeOperation = 'destination-out'; f.fillRect(0, 0, W, H); f.globalCompositeOperation = 'source-over';
@@ -516,7 +540,7 @@ function setLens(l, first) {
   if (lens === 'swarm') { dust = []; for (let i = 0; i < 1400; i++) dust.push({ x: (Math.random() - .5) * 3600, y: (Math.random() - .5) * 2400, vx: 0, vy: 0 }); items.forEach((i) => { i.vx = (Math.random() - .5) * 6; i.vy = (Math.random() - .5) * 6; }); hint.classList.add('on'); camTo({ x: W / 2, y: H / 2, s: clamp(H / 2300, .18, .7) }, first ? 1600 : 900, first); }
   else {
     hint.classList.remove('on');
-    if (from === 'swarm') { const o = ptr.on && ptr.x > 0 ? [ptr.x, ptr.y] : [W / 2, H / 2]; reveal = { t0: performance.now(), ox: o[0], oy: o[1], R: Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => Math.hypot(x - o[0], y - o[1]))) + REVEAL_BAND }; }
+    if (from === 'swarm') startReveal(ptr.on && ptr.x > 0 ? ptr.x : W / 2, ptr.on && ptr.x > 0 ? ptr.y : H / 2);
     else { reveal = null; items.forEach((i) => { i.el.style.opacity = ''; i.rk = 1; }); f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fx.width, fx.height); }
     if (from === 'swarm') items.forEach((i) => { i.vx *= .2; i.vy *= .2; });
     fitSoon(lens === 'free' ? 6000 : 4000);
@@ -656,5 +680,5 @@ Promise.all([fetch('data.json').then((r) => r.json()), fetch(STUDIO + 'thumbs-ba
 // what route.js (from a node to a demo) may see and do of this page
 window.bbHomeApi = { get items() { return items; }, get reserve() { return reserve; }, get byKey() { return byKey; }, get edges() { return edges; }, get view() { return view; }, get W() { return W; }, get H() { return H; },
   get cam() { return cam; }, set cam(v) { cam = v; }, get follow() { return follow; }, set follow(v) { follow = v; },
-  world, camTo, openDemo, click, leaveFam, esc, SHELF, exSmall, exPic, LIBRARY, clamp };
+  world, camTo, openDemo, click, leaveFam, travelTo, esc, SHELF, exSmall, exPic, LIBRARY, clamp };
 }

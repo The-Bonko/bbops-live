@@ -5,7 +5,7 @@ Sees depth in a flat picture: an Image, a Film In, a Camera In or anything else.
 
 ## In
 - source (color): the picture to look at
-- every slider with a number, as "p:<name>"
+- no slider takes a wire
 
 ## Out
 - out (mono) "nearness"
@@ -15,8 +15,8 @@ Sees depth in a flat picture: an Image, a Film In, a Camera In or anything else.
 - quality = "auto" (one of auto | fast | small | normal | fine): how large the picture is that the model sees; larger shows finer shapes and takes longer. "auto" starts at normal and goes down when the computer cannot keep up; in a render it is always normal
 - weights = "full" (one of full | light): which file of the model: "full" is 50 MB, "light" is 19 MB and a little less precise, for a web page
 - range = "steady" (one of steady | each picture): what counts as the nearest and the furthest. "steady" keeps the same measure for the whole film, so the depth does not pump; "each picture" always uses all of 0 to 1
-- rate = 30 (1 to 60): how many times per second at most, live; the rest of the video card is for the picture. A render does every picture
-- smooth = 0 (0 to 2): lets the depth glide, in seconds: less flicker, and it lags behind what moves
+- rate = 30 (1 to 60) [takes no wire]: how many times per second at most, live; the rest of the video card is for the picture. A render does every picture
+- smooth = 0 (0 to 2) [takes no wire]: lets the depth glide, in seconds: less flicker, and it lags behind what moves
 - sync = "no" (one of no | yes): for "picture": wait for the depth, so both are of the same moment. Live the picture then runs as fast as the depth does
 
 ## Used in

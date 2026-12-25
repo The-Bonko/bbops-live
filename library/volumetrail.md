@@ -5,7 +5,7 @@ A moving shape leaves the way it went behind as a solid, in real 3D: wire a shap
 
 ## In
 - shape (volume): the shape that moves: it is added to the trail at every step
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but room
 
 ## Out
 - out (volume)
@@ -14,7 +14,7 @@ A moving shape leaves the way it went behind as a solid, in real 3D: wire a shap
 - fade = 0.02 (0 to 2): how much thinner the old part gets every step, in % of the canvas height: 0 keeps it for ever
 - join = 4 (0 to 100): how round the shape flows into its trail, in pixels
 - resolution = "96" (one of 48 | 64 | 96 | 128 | 192): how many cells the box of the trail has each way: more is sharper and heavier
-- room = 90 (10 to 400): how large the box is that holds the trail, in % of the canvas height: what goes out of it is cut off
+- room = 90 (10 to 400) [takes no wire]: how large the box is that holds the trail, in % of the canvas height: what goes out of it is cut off
 
 ## Used in
 - example "Trail: a ball that draws a knot in the air"

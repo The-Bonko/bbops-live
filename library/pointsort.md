@@ -5,7 +5,7 @@ Puts the points in another order. They stay where they are: only their row chang
 
 ## In
 - points (points): the points to put in another order
-- every slider with a number, as "p:<name>"
+- no slider takes a wire
 
 ## Out
 - out (points)
@@ -13,7 +13,7 @@ Puts the points in another order. They stay where they are: only their row chang
 ## Sliders (name = start value, range)
 - order = "centre" (one of forward | backward | centre | edges | random | left to right | top to bottom | from a place | by name): who comes first: as they came, the last, the middle one, the two ends, by chance, the point most to the left, the highest, the one nearest to a place, or the one with the lowest number under a name
 - name = "word" (text): for "by name": the name of that number. A Text gives "word", "line", "place" and "advance" (how wide the letter is), a Curves to Points "along" and "path"
-- px = 50 (0 to 100): for "from a place": the place, in % of the canvas width
-- py = 50 (0 to 100): for "from a place": the place, in % of the canvas height
-- seed = 1 (0 to 99): for "random": another seed, another order (the same as in a Stagger with that seed)
+- px = 50 (0 to 100) [takes no wire]: for "from a place": the place, in % of the canvas width
+- py = 50 (0 to 100) [takes no wire]: for "from a place": the place, in % of the canvas height
+- seed = 1 (0 to 99) [takes no wire]: for "random": another seed, another order (the same as in a Stagger with that seed)
 - flip = "off" (one of off | on): the other way around: right to left, the furthest first, the highest number first

@@ -5,7 +5,7 @@ Your own shape, written as a distance: a few lines of WGSL that say how far a pl
 
 ## In
 - volume (volume): optional: a volume the code can ask with prev(q) (its distance) and prevDensity(q). Behind a Block Begin that is what the block held one step ago
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but gloss, rough, metal, clear
 
 ## Out
 - out (volume)
@@ -21,10 +21,10 @@ Your own shape, written as a distance: a few lines of WGSL that say how far a pl
 - roll = 0 (-180 to 180): in the plane of the canvas, in degrees
 - careful = 1 (0.2 to 1): makes a ray take smaller steps: lower it when the shape shows holes or rings, which happens when your distance is larger than the true one (after bending or stretching q)
 - material = "none" (one of none | clay | soft plastic | chrome | glass | own): what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them
-- gloss = 0.6 (0 to 3) [only when material is own]: for "own": how strong its highlight is
-- rough = 0.4 (0.05 to 1) [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
-- metal = 0 (0 to 1) [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
-- clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass
+- gloss = 0.6 (0 to 3) [takes no wire] [only when material is own]: for "own": how strong its highlight is
+- rough = 0.4 (0.05 to 1) [takes no wire] [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
+- metal = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
+- clear = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how far you look through it, as through glass
 
 ## Used in
 - example "Mushrooms: a shape written as code"

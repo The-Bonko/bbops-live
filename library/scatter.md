@@ -5,13 +5,13 @@ Spreads points at random where the mask is: many where it is 1, none where it is
 
 ## In
 - mask (mono): where points may fall: a Shape, the letters of a Text, a Noise
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but count
 
 ## Out
 - out (points)
 
 ## Sliders (name = start value, range)
-- count = 3000 (1 to 1048576): how many points try to find a place
+- count = 3000 (1 to 1048576) [takes no wire]: how many points try to find a place
 - size = 2 (0.5 to 100): radius of a point, in pixels
 - colour = [1,1,1] (a list of 3): the colour of every point
 - seed = 1 (0 to 99): another seed, other places

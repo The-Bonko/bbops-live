@@ -187,7 +187,7 @@ export const BALLMAZE = {
     small: { v: 12, min: 2, max: 200, soft: [4, 40], help: 'the radius of the smallest ball, in pixels' },
     large: { v: 20, min: 2, max: 200, soft: [4, 60], help: 'the radius of the largest ball, in pixels' },
     weight: { v: 1, min: -4, max: 6, soft: [0, 2], help: 'how hard they fall' },
-    spin: { v: 12, min: -360, max: 360, soft: [-60, 60], help: 'how fast the maze turns, in degrees a second' },
+    spin: { v: 12, min: -360, max: 360, soft: [-60, 60], port: false, help: 'how fast the maze turns, in degrees a second. It is built into the maze, so it takes no wire' },
     stretch: { v: 0, min: 0, max: 1, help: 'how far the wires give: 0 is rods, more is springs' },
     bounce: { v: 0.2, min: 0, max: 1, help: 'how much they bounce off each other' },
     grab: { v: 40, min: 0, max: 1000, soft: [0, 200], help: 'how large the hand is that takes hold, in pixels: 0 is none' },

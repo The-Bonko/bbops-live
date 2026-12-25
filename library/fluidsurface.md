@@ -22,7 +22,7 @@ Makes one liquid skin out of points: water, paint, goo. Any points will do, stan
 ## Sliders (name = start value, range)
 - size = 1.5 (0.1 to 20): how large the ball around every point is, in sizes of the point. Larger closes the holes between points that lie apart, and those holes are what flickers
 - smooth = 30 (0 to 200): how far the balls melt into each other, in pixels: about the size of a ball. 0 shows the loose balls
-- join = 60 (1 to 1000): how far apart in depth two parts may lie and still be one skin, in pixels
+- join = 60 (1 to 1000): how far apart in depth two parts may lie and still be one skin, in pixels. Keep it larger than a ball: below that every ball is a skin of its own, with a dark rim, and a high "smooth" makes flat blocks of them
 - gloss = 0.8 (0 to 5): how strong the shine of the lamps is
 - fresnel = 0.8 (0 to 3): how strongly it mirrors what is around it at its rim
 - clear = 0.85 (0 to 1): how much of the picture in "behind" you see through it; it needs a wire into "behind"

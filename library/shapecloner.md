@@ -8,7 +8,7 @@ Puts one shape on many points and lets a wave run through them: every copy opens
 - shape (color): a shape of your own in the place of the one below: the square in the middle of this picture lies on every point. Put a Point Value in it and it differs per copy
 - time (value): the seconds the wave counts on: the clock when nothing is wired in, or the seconds since a click or a kick
 - camera (camera): a Camera to look through; without one you look straight from the front
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but count, width, height
 
 ## Out
 - out (color)
@@ -17,7 +17,7 @@ Puts one shape on many points and lets a wave run through them: every copy opens
 ## Sliders (name = start value, range)
 - form = "star" (one of star | circle | lamp | ring | box | polygon | cross): what stands on every point, and how it changes: a star opens, a box gets round, a ring thin, a lamp stays as it is; with something in "shape" that is it
 - pattern = "hex" (one of grid | hex | rings | disc | line | random): how the copies lie
-- count = 150 (1 to 20000): about how many copies there are: a grid and rings are filled up to a whole number
+- count = 150 (1 to 20000) [takes no wire]: about how many copies there are: a grid and rings are filled up to a whole number
 - size = 1 (0 to 10): how large they are: at 1 they just touch
 - tempo = 2 (0.05 to 600): how many seconds the wave takes to go through all of them
 - overlap = 0.35 (0 to 1): how many move at the same time: 0 is one after another, 1 all at once
@@ -29,8 +29,8 @@ Puts one shape on many points and lets a wave run through them: every copy opens
 - order = "from the middle" (one of from the middle | from a place | in a direction | one by one | random): who goes first
 - direction = 0 (-180 to 180): for "in a direction": which way it runs, in degrees: 0 from left to right, 90 from top to bottom
 - ease = "smooth" (one of linear | smooth | ease out | overshoot | bounce): how a copy changes: at one speed, softly, fast at first, past the end and back, or with a few bounces
-- width = 150 (1 to 400): how wide the pattern is, in % of the canvas height
-- height = 84 (1 to 400): how high the pattern is, in % of the canvas height
+- width = 150 (1 to 400) [takes no wire]: how wide the pattern is, in % of the canvas height
+- height = 84 (1 to 400) [takes no wire]: how high the pattern is, in % of the canvas height
 
 ## Presets
 - Bloom: {"form":"star","pattern":"rings","count":127,"width":90,"height":90,"tempo":2.2,"overlap":0.4,"order":"from the middle","turn":90,"grow":1.15,"ease":"overshoot"}

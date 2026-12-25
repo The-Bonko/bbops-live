@@ -5,7 +5,7 @@ Numbers as bars, sharp at every size, with a name under each and its number on t
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but letters
 
 ## Out
 - out (color)
@@ -21,7 +21,7 @@ Numbers as bars, sharp at every size, with a name under each and its number on t
 - colour = [0.87,1,0.46] (a list of 3): the colour of the chart
 - say = "{value}" (text): what stands at every number: {value}, {value:1} with one digit, {share:0}%, or any column by its name. Empty: nothing
 - names = "{label}" (text): what stands on the axis under every row. Empty: nothing
-- letters = 4.5 (1 to 30): the size of the letters, in % of the height
+- letters = 4.5 (1 to 30) [takes no wire]: the size of the letters, in % of the height
 - ink = [1,1,1] (a list of 3): the colour of the letters
 - x = 50 (0 to 100): centre, in % of the width
 - y = 50 (0 to 100): centre, in % of the height

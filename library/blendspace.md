@@ -5,7 +5,7 @@ States as points on a plane, and where "pos" is, a weight for each: together alw
 
 ## In
 - pos (vector): where on the plane, 0 to 1 (y downwards: the "pos" of a Pointer). It replaces x and y
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but soft
 
 ## Out
 - state (value)
@@ -27,7 +27,7 @@ States as points on a plane, and where "pos" is, a weight for each: together alw
 - x = 0.5 (0 to 1): where on the plane, from left to right
 - y = 0.5 (0 to 1): where on the plane, from top to bottom
 - method = "triangles" (one of triangles | reach | nearest): who has a weight: "triangles" the three points around the place, "reach" every point as far as its circle goes, "nearest" the closest point
-- soft = 1 (0 to 1) [only when places is live]: how gradually one point goes over into the next: 1 all the way, 0 at once
+- soft = 1 (0 to 1) [takes no wire] [only when places is live]: how gradually one point goes over into the next: 1 all the way, 0 at once
 - wander = 0 (0 to 1) [only when places is live]: how far the points drift around their places by themselves. They never touch, however high it is. 0 is still and costs nothing
 - speed = 0.35 (0 to 4) [only when places is live]: how fast they drift
 - push = 0 (0 to 4) [only when places is live]: how much faster they go while "pos" moves: with a Pointer, while the mouse does

@@ -173,7 +173,7 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
     if (old) clearTimeout(old.closing);
     return { ...l, state: 'loading', message: '', missing: 0, busy: false, sig: '', last: 0, runs: 0, ms: 0, perSecond: 0, size: null, fresh: true, en: null,
       now: same && !offline ? old.state : nothing(l.many), before: null, step: NaN, told: -1, news: 0, table: new Float32Array(TRACK_GRID[0] * TRACK_GRID[1] * 4),
-      matte: l.mask ? new Float32Array(TRACK_MASK * TRACK_MASK * 4) : null, matteTold: -1, matteNews: 0, speed: null, answered: 0, gap: 0 };
+      matte: l.mask ? new Float32Array(TRACK_MASK * TRACK_MASK * 4) : null, matteTold: -1, matteNews: 0, speed: null, answered: 0, gap: 0, reading: false, queued: 0, readMs: 0 };
   });
   const stop = onModels(() => items.forEach((x) => { if (x.state !== 'on') load(x); else check(x); }));
   const view = () => `${pane.w}x${pane.h}`, shape = () => pane.w / pane.h;
@@ -206,10 +206,12 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
   const check = async (x) => { x.missing = (await modelState(x.tracks, 'full').catch(() => ({ bytes: 0 }))).bytes; };
 
   // The picture that is in the feed, looked at: what is found in it, in order.
-  async function look(x, live) {
+  // read(): when the picture is back from the video card, before the model looks at it.
+  async function look(x, live, read = null) {
     const k = x.side / Math.max(pane.w, pane.h), w = Math.max(1, Math.round(pane.w * k)), h = Math.max(1, Math.round(pane.h * k));
     // (only the part the picture fills: a phone held upright fills less than half of the square)
-    const { data } = await backend.readLater(x.feed, h, w);
+    const t0 = performance.now(), { data } = await backend.readLater(x.feed, h, w);
+    x.readMs = performance.now() - t0; read?.();
     if (dead || backend.lost) return null;
     const { found, ms, mask } = await x.en.look({ data, side: w, w, h, many: live && phone && x.tracks === 'hand' ? 1 : x.many, live });
     if (dead || backend.lost) return null;
@@ -255,24 +257,28 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
       if (still && made && made.version === version && made.size === view() && step >= made.step && step <= made.step + 1) return;
       const now = performance.now();
       for (const x of items) {
-        if (x.state !== 'on' || x.busy || dead || (inView && !inView.has('m:' + x.id))) continue;
+        // On a phone the next picture is read back while the model still looks at the one before (the video card of a
+        // phone that also draws the paint can take longer to give it back than the model takes to look): one waits at most.
+        const taken = phone ? x.reading || x.queued > 1 : x.busy;
+        if (x.state !== 'on' || taken || dead || (inView && !inView.has('m:' + x.id))) continue;
         const sig = `${version} ${x.moves ? step + ' ' + pictures : ''} ${view()}`;
         if (sig === x.sig) continue;
         const rate = Math.max(1, opt[x.id + '_rate'] || 30), gap = 1000 / (phone ? Math.min(rate, PHONE_RATE) : rate) - 2, wait = gap - (now - x.last);
         if (wait > 0) { clearTimeout(waits); waits = setTimeout(changed, wait + 1); continue; }
         const since = x.last ? (now - x.last) / 1000 : 1;
-        x.sig = sig; x.last = now; x.busy = true;
+        x.sig = sig; x.last = now; x.busy = true; x.reading = true; x.queued++;
         if (since < 1) x.perSecond += (1 / since - x.perSecond) * 0.1;
         feed(x.feed, step);
         // A picture that stands still is looked at by itself, and nothing glides.
         const runs = x.moves && playing();
-        look(x, runs).then((found) => {
+        let read = false;
+        look(x, runs, () => { read = true; x.reading = false; if (!dead) changed(); }).then((found) => {
           if (!found || byHand) return; // (a step made by hand goes its own way)
           const was = x.now;
           x.now = follow(runs ? x.now : nothing(x.many), found, ways(x, Math.min(since, 1), at * DT));
           x.fresh = true; show(x, x.now);
           if (phone && runs) speedOf(x, was, performance.now());
-        }).catch((e) => fail(x, e)).finally(() => { x.busy = false; if (!dead) changed(); });
+        }).catch((e) => fail(x, e)).finally(() => { x.queued--; if (!read) x.reading = false; x.busy = x.queued > 0; if (!dead) changed(); });
       }
     },
     // What is in the picture of exactly this step, there before this is done. whole: a step of the simulation, and not a moment in between.
@@ -300,7 +306,7 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
     loaded: () => Promise.all(items.map((x) => x.loading)),
     saved: async () => {}, // (nothing of it is kept)
     get problems() { return items.filter((x) => x.message).map((x) => [x.id, x.message]); },
-    status: () => items.map((x) => ({ node: x.id, state: x.state, missing: x.missing, size: x.size, ms: x.ms, perSecond: x.perSecond, quality: x.quality, found: x.now.filter((s) => s.seen).length, looks: x.runs, shown: x.news, phone })),
+    status: () => items.map((x) => ({ node: x.id, state: x.state, missing: x.missing, size: x.size, ms: x.ms, perSecond: x.perSecond, quality: x.quality, found: x.now.filter((s) => s.seen).length, looks: x.runs, shown: x.news, readMs: x.readMs, phone })),
     destroy() {
       if (dead) return;
       dead = true; stop(); clearTimeout(waits);

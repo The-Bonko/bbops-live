@@ -310,10 +310,11 @@ export const CURVE_NODES = {
       y: { v: 0, min: -100, max: 100, help: 'move, in % of the canvas height' },
       turn: { v: 0, min: -3600, max: 3600, soft: [-180, 180], help: 'degrees' },
       scale: { v: 1, min: 0, max: 20, soft: [0, 5], help: '2 is twice as large' },
+      stretch: { late: true, v: 1, min: 0.05, max: 5, soft: [0.25, 4], help: 'how much taller than wide, on top of "scale": 2 makes it twice as high and no wider' },
     },
     curves: { out: (c) => {
       const s = c.in('curves'), [w, h] = c.view, how = c.choice('around');
-      const go = (list, m) => transform(list, placing(m.x, m.y, c.num('turn'), c.num('scale'), c.num('x') * 0.01 * w, c.num('y') * 0.01 * h));
+      const go = (list, m) => transform(list, placing(m.x, m.y, c.num('turn'), c.num('scale'), c.num('x') * 0.01 * w, c.num('y') * 0.01 * h, c.num('stretch') ?? 1));
       return how === 'each shape' ? s.flatMap((q) => go([q], bounds([q]))) : go(s, how === 'all' ? bounds(s) : { x: w / 2, y: h / 2 });
     } },
     out: none,

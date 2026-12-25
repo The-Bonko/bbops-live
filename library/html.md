@@ -8,7 +8,7 @@ A piece of HTML and CSS of your own, on the page as real HTML: sharp, selectable
 - b (value): a number: {b} in the text, var(--b) in the CSS
 - c (value): a number: {c} in the text, var(--c) in the CSS
 - d (value): a number: {d} in the text, var(--d) in the CSS
-- every slider with a number, as "p:<name>"
+- no slider takes a wire
 
 ## Out
 - out (mono) "mask"
@@ -17,10 +17,10 @@ A piece of HTML and CSS of your own, on the page as real HTML: sharp, selectable
 ## Sliders (name = start value, range)
 - html = "<div class=\"card\">\n  <h2>Open today</h2>\n  <p>until {a=17}:00</p>\n  <button data-input=\"more\">More</button>\n</div>" (text): the HTML of the block. {a} writes the number on "a"; data-input="name" on an element gives a click or what is typed under that name
 - css = ".card {\n  padding: 1.2em 1.6em;\n  border-radius: 1em;\n  background: var(--live-ground, #15171a);\n  color: var(--live-ink, #f2f2ee);\n}\nh2 { margin: 0 0 0.2em; font-size: 2em; }\np { margin: 0 0 0.8em; }\nbutton {\n  font: inherit; border: 0; border-radius: 2em;\n  padding: 0.4em 1.2em;\n  background: var(--live-accent, #ddff75);\n  color: #111;\n}" (text): the CSS of the block. It holds only inside this block. var(--a) to var(--d) are the numbers on the wires, var(--t) the seconds, var(--live-…) the style of the project, var(--u) 1% of the canvas height. 1em is "size"
-- size = 2.2 (0.5 to 20): how large 1em is, in % of the canvas height: everything in em grows with the canvas
-- x = 50 (0 to 100): in % of the canvas width
-- y = 50 (0 to 100): in % of the canvas height
-- width = 40 (2 to 100): how wide the block is, in % of the canvas width; its height is what its HTML needs
+- size = 2.2 (0.5 to 20) [takes no wire]: how large 1em is, in % of the canvas height: everything in em grows with the canvas
+- x = 50 (0 to 100) [takes no wire]: in % of the canvas width
+- y = 50 (0 to 100) [takes no wire]: in % of the canvas height
+- width = 40 (2 to 100) [takes no wire]: how wide the block is, in % of the canvas width; its height is what its HTML needs
 - anchor = "middle" (one of middle | top left | top | bottom): which point of the block stands at x and y
 - page = "auto" (one of auto | always | never): whether the real HTML can be seen. "auto": yes, unless "look" is read (then you see the effect on it). It always stays on the page for clicks and for a screen reader
 

@@ -7,7 +7,7 @@ Every point comes out as it was a moment before: the first as it is now, the nex
 - points (points): the points that follow themselves: the letters of a Text after a Point Style, copies, the points of a block
 - picture (mono): for "order: from a picture": where it is dark a point is first, where it is 1 last
 - place (vector): for "order: from a place": that place, 0 to 1 over the canvas, as the "pos" or the "pressed at" of a Pointer gives it. It takes the place of px and py
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but runup
 
 ## Out
 - out (points)
@@ -26,7 +26,7 @@ Every point comes out as it was a moment before: the first as it is now, the nex
 - follow = "exact" (one of exact | spring): "exact": each point is just where it was. "spring": each point goes after that place on a spring, so it shoots past and swings back
 - time = 0.4 (0.05 to 5): for "spring": about how many seconds a point takes to get there
 - bounce = 0.5 (0 to 1): for "spring": 0 arrives without swinging, 1 swings for a long time
-- runup = 0 (0 to 3) [only when follow is spring]: for "spring": a run-up. A point first goes a little the other way before it leaves, as a jumper bends the knees: 0 is none, 1 is about half its size
+- runup = 0 (0 to 3) [takes no wire] [only when follow is spring]: for "spring": a run-up. A point first goes a little the other way before it leaves, as a jumper bends the knees: 0 is none, 1 is about half its size
 - speed = "as it came" (one of as it came | of the spring) [only when follow is spring]: for "spring": the speed the points carry on. "of the spring" is how fast each one flies now, for a Render Type with "squash" or for streaks behind it
 - vary = 0 (0 to 1): how much every point has a character of its own: its own tempo, its own start (and its own spring), the same every time for the same "seed"
 

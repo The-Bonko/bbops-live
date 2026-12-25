@@ -5,15 +5,15 @@ A simulation that was worked out somewhere else, played back from a file: a .bbc
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but start, speed
 
 ## Out
 - out (points)
 
 ## Sliders (name = start value, range)
 - src = "" (text): the address of a .bbcache, or choose a file
-- start = 0 (-3600 to 3600): the second of the timeline at which the cache begins. Before it the first picture stands still
-- speed = 1 (-8 to 8): 1 is as it was written, 0.5 half as fast, 0 holds it still. Between two pictures of the file the points go in a straight line
+- start = 0 (-3600 to 3600) [takes no wire]: the second of the timeline at which the cache begins. Before it the first picture stands still
+- speed = 1 (-8 to 8) [takes no wire]: 1 is as it was written, 0.5 half as fast, 0 holds it still. Between two pictures of the file the points go in a straight line
 - end = "hold" (one of hold | loop | swing): after the last picture: stay on it, start again, or run back and forth
 - x = 50 (-100 to 200): the middle, in % of the canvas width
 - y = 50 (-100 to 200): the middle, in % of the canvas height

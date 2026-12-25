@@ -5,7 +5,7 @@ Makes every point a small lamp, for as many points as you like: sparks, embers, 
 
 ## In
 - points (points): the points that shine: each in its own colour. A point of size 0 gives no light
-- every slider with a number, as "p:<name>"
+- the sliders intensity, reach, as "p:<name>"
 
 ## Out
 - out (volume)
@@ -16,9 +16,9 @@ Makes every point a small lamp, for as many points as you like: sparks, embers, 
 - size = "no" (one of no | counts): "counts": a larger point is a brighter lamp, by its size
 - most = "512" (one of 128 | 512 | 2048): how many points are looked at, from the first: every cell of the box asks all of them every step, so twice as many is twice the work
 - resolution = "24" (one of 16 | 24 | 32 | 48): how many cells the box has each way. Light is soft, so a few are enough; twice the number is eight times the work
-- width = 100 (5 to 400): how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
-- height = 100 (5 to 400): how high the box is, in % of the canvas height
-- depth = 100 (5 to 400): how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
+- width = 100 (5 to 400) [takes no wire]: how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
+- height = 100 (5 to 400) [takes no wire]: how high the box is, in % of the canvas height
+- depth = 100 (5 to 400) [takes no wire]: how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
 
 ## Used in
 - recipe "Sparks that light a word"

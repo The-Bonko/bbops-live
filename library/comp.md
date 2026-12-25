@@ -5,7 +5,7 @@ Shows another comp of this project, as it is there: change that comp and every n
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but start
 
 ## Out
 - out (color)
@@ -13,7 +13,7 @@ Shows another comp of this project, as it is there: change that comp and every n
 
 ## Sliders (name = start value, range)
 - memory = "restart" (one of restart | resume | continue | freeze): What it does while nobody sees it (behind a Scenes that shows another scene). restart: it stands still, gives its memory back and starts again when it comes back. resume: it stands still, keeps its memory and goes on where it was. continue: it goes on working unseen. freeze: it stands still and keeps its last picture as well, ready to show at once.
-- start = 0 (0 to 600): seconds it waits, after it came into view, before its own time begins. Until then it shows nothing. Give twelve buttons twelve numbers and they come in one after another
+- start = 0 (0 to 600) [takes no wire]: seconds it waits, after it came into view, before its own time begins. Until then it shows nothing. Give twelve buttons twelve numbers and they come in one after another
 - in = "" (text): the mask of a Layout node it stands in. Every place and size of this node is then a part of that mask instead of the canvas. "canvas" is no mask
 - fit = "fill" (one of fill | contain | cover): "fill": the comp gets the size of the mask as its canvas, so a Layout, a Text or smoke in it sets itself out for that size. "contain" and "cover" keep the comp in its own format (or that of the canvas) and scale its picture: all of it, or as large as fills the mask
 - x = 50 (0 to 100): centre, in % of the width of the mask

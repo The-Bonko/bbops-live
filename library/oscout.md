@@ -5,7 +5,6 @@ Sends an OSC message every time "source" fires (see Toggle), with the number of 
 
 ## In
 - source (any): an age that falls back to 0 on an event, or a level
-- every slider with a number, as "p:<name>"
 
 ## Out
 - out (value)

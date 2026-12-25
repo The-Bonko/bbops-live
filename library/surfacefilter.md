@@ -6,7 +6,7 @@ Blurs, grows or shrinks a mask over the surface of a shape, in space: it follows
 ## In
 - volume (volume): the shape it lies on: a Mesh In, a Shape 3D, an Extrude, a Volume Combine
 - source (volume): for "from: source": where it starts, inside this volume (a Shape 3D, Points to Volume of points that walk)
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but width, height, depth
 
 ## Out
 - out (volume)
@@ -24,6 +24,6 @@ Blurs, grows or shrinks a mask over the surface of a shape, in space: it follows
 - seed = 0 (0 to 1000): another throw of the spots
 - resolution = "target" (one of target | 64 | 96 | 128 | 192 | 256): how many cells the box has each way. "target" follows the target of the project: Web 128, Desktop 192, Render 256. A cell is the finest a streak can be; twice as many is eight times the work
 - box = "fit" (one of fit | by hand): "fit" puts the box around the shape that comes in, every picture: what lies a canvas-width and a half around the middle of the canvas. "by hand": the box below. A shape that goes on and on (a floor) makes the box as big as that space: weather the object, not the floor
-- width = 100 (5 to 400): how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
-- height = 100 (5 to 400): how high the box is, in % of the canvas height
-- depth = 100 (5 to 400): how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
+- width = 100 (5 to 400) [takes no wire]: how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
+- height = 100 (5 to 400) [takes no wire]: how high the box is, in % of the canvas height
+- depth = 100 (5 to 400) [takes no wire]: how deep the box is, in % of the canvas height: half in front of the canvas and half behind it

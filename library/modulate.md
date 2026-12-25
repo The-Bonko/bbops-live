@@ -5,7 +5,7 @@ A number that moves by a rule, between "from" and "to": choose what it listens t
 
 ## In
 - value (any): for the source "value": the number it listens to
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but beats
 
 ## Out
 - out (value)
@@ -19,7 +19,7 @@ A number that moves by a rule, between "from" and "to": choose what it listens t
 - to = 1 (-1000 to 1000): the number at its furthest. For "spin": from "from" to "to" is what it goes on by in one round
 - tempo = "every" (one of every | beats | fit): every: one round in so many seconds. beats: one round in so many beats, of the tempo of the Conductor (120 a minute without one). fit: so many rounds in the length of the timeline, so a loop closes without a seam
 - every = 2 (0.05 to 600): seconds for one round; for "random" the seconds from one number to the next, for "repeat" from one push to the next
-- beats = 4 (0.0625 to 256): beats for one round; for "random" the beats from one number to the next
+- beats = 4 (0.0625 to 256) [takes no wire]: beats for one round; for "random" the beats from one number to the next
 - times = 2 (1 to 600): rounds in the length of the timeline; for "random" how many numbers
 - phase = 0 (0 to 1): where in its round it starts
 - width = 0.5 (0 to 1): the part of a round that it is there

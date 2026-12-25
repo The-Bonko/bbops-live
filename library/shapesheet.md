@@ -6,14 +6,14 @@ Makes a closed skin of points out of a flat shape: a front and a back that are s
 ## In
 - distance (mono): the shape, as the distance to its edge in pixels, below 0 inside
 - colour (color): a picture that gives every point its colour
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but columns, rows
 
 ## Out
 - out (points)
 
 ## Sliders (name = start value, range)
-- columns = 160 (8 to 512): how many points are beside each other. More follows thin letters and small wrinkles better, and costs more
-- rows = 90 (8 to 512): how many points are below each other, on each side
+- columns = 160 (8 to 512) [takes no wire]: how many points are beside each other. More follows thin letters and small wrinkles better, and costs more
+- rows = 90 (8 to 512) [takes no wire]: how many points are below each other, on each side
 - width = 100 (1 to 400): the part of the canvas it looks at, in % of its width. A smaller part has finer points
 - height = 100 (1 to 400): the part of the canvas it looks at, in % of its height
 - x = 50 (-50 to 150): the middle of that part, in % of the canvas width

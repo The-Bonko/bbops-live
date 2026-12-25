@@ -5,7 +5,7 @@ Lets every point take something from the points within "reach" of it. Between Po
 
 ## In
 - points (points): the points that look at each other
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but deal
 
 ## Out
 - out (points)
@@ -22,7 +22,7 @@ Lets every point take something from the points within "reach" of it. Between Po
 - kinds = "off" (one of off | 2 | 3 | 4 | 5 | 6 | 8 | 12 | 16): particle life: the points are of this many kinds, and every kind follows or flees every other kind by a rule dealt by chance. One kind chases another that runs from it, a third gathers around both: cells, worms and swarms come of it. The kind of a point is a number from 0 to 1 that it carries (see "kind"), cut in this many parts
 - kind = "kind" (text): the name of the number that says of which kind a point is: write it with a Point Attribute on "random" in front of the Points Begin. A Ramp on the same number colours the kinds
 - pull = 400 (0 to 8000) [only when kinds is 2 or 3 or 4 or 5 or 6 or 8 or 12 or 16]: how hard the kinds pull at and push each other
-- deal = 1 (0 to 99) [only when kinds is 2 or 3 or 4 or 5 or 6 or 8 or 12 or 16]: deals the rules again: every number is another little world
+- deal = 1 (0 to 99) [takes no wire] [only when kinds is 2 or 3 or 4 or 5 or 6 or 8 or 12 or 16]: deals the rules again: every number is another little world
 - rules = "" (text): the rules written out instead of dealt: a line a kind, with for every kind a number from -1 (it flees from it) to 1 (it follows it), such as "1 0.5 -1" for the first of three. A number left out is dealt by chance; empty deals them all. The home of bbops.live writes them from how often families of nodes are used together
 - rate = 4 (0 to 60): for "share": how fast a point takes the number over, between Points Begin and Points End. Outside of them it takes it over at once
 

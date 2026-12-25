@@ -11,6 +11,7 @@
 - "Trails of light": Every point of a Points block draws the way it has come.
 - "A picture that breaks into pieces": Shards of a Cellular Noise blow away one after another and fly back.
 - "Glass that breaks and falls": A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.
+- "Points that gather round the mouse": A few thousand points drift in a curl of noise (the "noise" of the Point Force), and its "pull" draws them to the place of the Pointer; "push" is …
 
 ## Nodes (inputs -> outputs)
 - pointsbegin: Points Begin (source, mask, colour -> out points). The start of a block for points: points that remember where they are.
@@ -33,6 +34,7 @@
 - piecepoints: Piece Points (points -> out points). One point for every piece: its first, middle or last row, so you can draw a letter on one point of a Letter Points, or hang something at the end of …
 - letterpoints: Letter Points (letters, shape -> out points). Fills every letter of a Text with points that carry the number of the letter ("piece"), for a Hold Shape that keeps each letter whole between Points …
 - renderlines: Render Lines (points, camera -> out color, surface surface). Draws points as lines that run through them, from each point to the next.
+- pointplace: Point Place (points, places -> out points). Puts every point where the point of "places" with the same row stands; its size, colour and the rest stay its own.
 - swatchgraph: Swatch Graph (pos, press -> out color, points points). A graph that falls: every row of the table is a disc with its label, joined by a soft wire to the row that "to" names (counted from 1, 0 is none).
 - fallingboxes: Falling Boxes (pos, press -> out color, points points). Boxes that fall, tumble and pile up, and in Play you can take one with the mouse and throw it.
 

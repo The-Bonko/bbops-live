@@ -5,7 +5,7 @@ Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it beco
 
 ## In
 - distance (mono): the flat shape: how far each place is from its edge, in pixels, negative inside. A mask (a Text, a picture) is turned into a distance first
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but gloss, rough, metal, clear
 
 ## Out
 - out (volume)
@@ -25,10 +25,10 @@ Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it beco
 - edge = "cells" (one of cells | smooth): for a mask: how its edge runs. "smooth" follows it between the cells, so round letters have no steps and no lines on their sides; "cells" goes from cell to cell, as older graphs do
 - colour = [0.8,0.8,0.8] (a list of 3): the colour of this shape. A Volume Surface gives it in "surface" and "color", and it shows in mirrors, through glass and in bounced light
 - material = "none" (one of none | clay | soft plastic | chrome | glass | own): what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them
-- gloss = 0.6 (0 to 3) [only when material is own]: for "own": how strong its highlight is
-- rough = 0.4 (0.05 to 1) [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
-- metal = 0 (0 to 1) [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
-- clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass
+- gloss = 0.6 (0 to 3) [takes no wire] [only when material is own]: for "own": how strong its highlight is
+- rough = 0.4 (0.05 to 1) [takes no wire] [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
+- metal = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
+- clear = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how far you look through it, as through glass
 - glow = 0 (0 to 50): how much light the shape gives of itself, in its own colour: it shines in the dark, and through the "bounce" of a Shade that has it in its "world" it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"edge":"smooth","x":50,"y":50,"turn":0,"tilt":0,"roll":0,"scale":1}
