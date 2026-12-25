@@ -19,7 +19,7 @@ const GRID = { show: { mode: ['grid'] } }, RING = { show: { mode: ['ring'] } }, 
 // One copy: its middle "ci" (from the middle of the pattern), its number "h"; "turnBack" brings a place into its space.
 // mul: a factor in front of the size (0 leaves the copy out without a branch around it)
 const copy = (c, turnBack = '', mul = '') => `    var s: f32 = ${mul}max(1.0 + ${c.u('varySize')} * spbyte(h, 0u), 0.05)${c.wired('falloff') ? ` * clamp(${c.in('falloff', 'piv.xy + ci.xy')}.x, 0.0, 4.0)` : ''};
-    var l: vec3f = q - ci;
+    var l: vec3f = q - ci${c.has('varyPlace') ? ` - spdir(sph(h + 13u)) * (${c.u('varyPlace')} * ${UNIT} * (0.5 + 0.5 * spbyte(h, 3u)))` : ''};
 ${turnBack}${c.has('varyTurn') ? `    l = spturn(l, spdir(sph(h + 7u)), radians(${c.u('varyTurn')}) * spbyte(h, 1u));\n` : ''}    if (s > 0.02) {
       let src: vec3f = piv + l / s;
       let d: f32 = ${c.vol('volume')}(src).x * s;
@@ -64,11 +64,15 @@ ${copy(c, along ? (flat ? '    l = vec3f(l.x * cos(a) + l.y * sin(a), l.y * cos(
 ${copy(c, '    l = l * flip;\n')}  }
 `;
   } else {
+    // "endless": along those axes there is no first and no last cell (the idea of the cells of blobs in "Mana Battery", BSD).
+    const endless = c.choice('endless'), free = (ax) => endless !== 'off' && endless.includes(ax), open = endless !== 'off';
     t += `  let gap: vec3f = max(vec3f(${c.u('gapX')}, ${c.u('gapY')}, ${c.u('gapZ')}) * ${UNIT}, vec3f(0.001));
-  let n: vec3f = max(floor(vec3f(${c.u('columns')}, ${c.u('rows')}, ${c.u('layers')}) + 0.5), vec3f(1.0));
+  let n: vec3f = max(floor(vec3f(${free('x') ? '1.0' : c.u('columns')}, ${free('y') ? '1.0' : c.u('rows')}, ${free('z') ? '1.0' : c.u('layers')}) + 0.5), vec3f(1.0));
   let u: vec3f = q / gap + (n - 1.0) * 0.5;
-  let i0: vec3f = clamp(floor(u + 0.5), vec3f(0.0), n - 1.0);
-  let i1: vec3f = clamp(i0 + sign(u - i0), vec3f(0.0), n - 1.0);
+${open ? `  let lo: vec3f = vec3f(${['x', 'y', 'z'].map((ax) => (free(ax) ? '-100000.0' : '0.0')).join(', ')});
+  let hi: vec3f = n - 1.0 - lo;
+` : ''}  let i0: vec3f = clamp(floor(u + 0.5), ${open ? 'lo, hi' : 'vec3f(0.0), n - 1.0'});
+  let i1: vec3f = clamp(i0 + sign(u - i0), ${open ? 'lo, hi' : 'vec3f(0.0), n - 1.0'});
   let same: vec3f = vec3f(1.0) - abs(sign(i1 - i0));
   let many: i32 = min(8, i32(U.view.x) + 8);
   for (var k: i32 = 0; k < many; k++) {
@@ -101,6 +105,7 @@ export const volumeRepeat = {
     gapX: { ...GRID, label: 'gap x', v: 30, min: 0.1, max: 400, soft: [5, 100], help: 'how far the copies are apart from left to right, in % of the canvas height' },
     gapY: { ...GRID, label: 'gap y', v: 30, min: 0.1, max: 400, soft: [5, 100], help: 'the same from top to bottom' },
     gapZ: { ...GRID, label: 'gap z', v: 30, min: 0.1, max: 400, soft: [5, 100], help: 'the same from front to back' },
+    endless: { ...GRID, late: true, v: 'off', choice: ['off', 'x', 'xz', 'xy', 'xyz'], help: 'along which axes the grid never ends: "xz" is a floor of copies to the horizon, "xyz" fills all of space. The count along such an axis is not used. It costs the same as a few copies: a place only asks the cells nearest to it. Every cell keeps its own number for "vary" and for the row "id"' },
     count: { ...RING, v: 8, min: 1, max: 200, soft: [2, 24], step: 1, help: 'how many copies round the ring' },
     radius: { ...RING, v: 30, min: 0, max: 400, soft: [0, 100], help: 'how large the ring is, in % of the canvas height' },
     plane: { ...RING, v: 'flat', choice: ['flat', 'upright'], help: '"flat": a ring in the canvas, as a clock. "upright": a ring that lies down, as a carousel' },
@@ -110,6 +115,7 @@ export const volumeRepeat = {
     ...PLACE,
     varySize: { ...VARY, label: 'vary size', v: 0, min: 0, max: 1, help: 'how much the size differs from copy to copy' },
     varyTurn: { ...VARY, label: 'vary turn', v: 0, wakes: true, min: 0, max: 360, soft: [0, 180], help: 'how far every copy is turned its own way, in degrees' },
+    varyPlace: { ...VARY, late: true, label: 'vary place', v: 0, wakes: true, min: 0, max: 200, soft: [0, 30], help: 'how far every copy is moved from its place, each its own way, in % of the canvas height. Keep it well below the gap, or a copy is cut off where its cell ends' },
     varyColour: { ...VARY, label: 'vary color', v: 0, wakes: true, min: 0, max: 1, help: 'how much of "tint" every copy gets: each its own share. The shape needs a colour of its own' },
     tint: { ...VARY, v: [0.231, 0.357, 1], help: 'the colour for "vary color"' },
     seed: { ...VARY, v: 0, min: 0, max: 1000, step: 1, help: 'another number is another variation' },

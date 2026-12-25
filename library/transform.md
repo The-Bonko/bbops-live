@@ -1,7 +1,7 @@
 # transform: Transform
 Shelf: Filter
 
-Moves, turns and scales the input around the middle of the canvas. A volume (a Shape 3D, an Extrude, a Mesh In) too: then it moves, turns and scales it in space, around the middle of the canvas, and has "z", "spin" and "tilt" besides. And Points: every point goes along, with its home, its speed and its turn, and "z", "spin" and "tilt" move and turn them in space (a tilt of 90 lays a flat grid down on the floor).
+Moves, turns and scales the input around the middle of the canvas. A volume (a Shape 3D, an Extrude, a Mesh In) too: then it moves, turns and scales it in space, around the middle of the canvas, and has "z", "spin" and "tilt" besides. And Points: every point goes along, with its home, its speed and its turn, and "z", "spin" and "tilt" move and turn them in space (a tilt of 90 lays a flat grid down on the floor). And curves (an SVG In, a Draw): they stay lines, so nothing gets soft, and "around" says which middle they turn around (Curve Transform).
 
 ## In
 - source (any): what to move
@@ -14,11 +14,12 @@ Moves, turns and scales the input around the middle of the canvas. A volume (a S
 ## Sliders (name = start value, range)
 - x = 0 (-100 to 100): move, in % of the canvas width
 - y = 0 (-100 to 100): move, in % of the canvas height
-- turn = 0 (-180 to 180): degrees. A volume: in the plane of the canvas
+- turn = 0 (-3600 to 3600): degrees. A volume: in the plane of the canvas
 - scale = 1 (0.05 to 5): 2 is twice as large
 - z = 0 (-400 to 400): a volume or points: move towards you (above 0) or away, in % of the canvas height
 - spin = 0 (-180 to 180): a volume or points: turn around the upright axis, in degrees
 - tilt = 0 (-180 to 180): a volume or points: tilt forwards or backwards, in degrees
+- around = "canvas" (one of canvas | all | each shape): curves: the middle they turn and scale around: that of the canvas, of everything together, or each shape its own
 
 ## Used in
 - recipe "Type around a cylinder"

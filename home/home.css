@@ -99,7 +99,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 #bar.search input{width:170px;padding:8px 12px;border-radius:99px;background:#ECE2EBcc;border:1px solid #08090B33}
 /* the families: a colour card with a knob that springs to a family */
 /* the families: a colour card with a knob that springs to a family; it grows with the screen */
-#fams{left:18px;top:50%;transform:translateY(-50%);width:40px;height:clamp(264px,46vh,540px);cursor:pointer;touch-action:none;outline:0}
+#fams{left:2px;top:50%;transform:translateY(-50%);width:40px;height:clamp(264px,46vh,540px);cursor:pointer;touch-action:none;outline:0}
 #fams .strip{position:absolute;left:16px;top:0;width:8px;height:100%;border-radius:4px;box-shadow:inset 0 0 0 1px #08090B26}
 #fams .knob{position:absolute;left:0;top:-20px;width:40px;height:40px;border-radius:50%;background:#FBF8FA;box-shadow:0 0 0 1.5px #08090B,0 4px 14px #08090B30;opacity:0;transition:opacity .2s;pointer-events:none}
 #fams .knob i{position:absolute;inset:8px;border-radius:50%;background:var(--k)}
@@ -210,3 +210,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 #route .rx span{font-size:11px}
 #route .rn{padding:7px 12px 7px 10px;font-size:13px}
 }
+/* a node with its card open (route.js, a computer): the node itself grows and says what it does; the card beside it only adds */
+#stage .w.routed{z-index:21}
+#stage .w.routed .s{display:block!important;-webkit-line-clamp:unset;max-height:none;overflow:visible;margin:0;padding:2px 9px 9px;background:none;font-size:9px;font-weight:400;line-height:1.45;color:#3a343c}
+#route.slim{padding-top:6px}
+#route.slim .rc{position:absolute;top:4px;right:4px}
+#route.slim h4:first-of-type{margin-top:4px;padding-right:30px}

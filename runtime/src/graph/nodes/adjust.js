@@ -8,10 +8,13 @@ import { ON } from '../perpoint.js';
 import { unitPct } from '../box.js';
 import { NONE, floodPass } from '../nodes.js'; // (used inside functions only: nodes.js is not done when this file loads)
 
+// A Remap that moves a range, or one that does what Levels did (fronts.js).
+const RANGE = { as: ['range'] }, LEVELS = { as: ['levels'] };
+
 export const ADJUST = {
   math: {
     perPoint: {},
-    group: 'Adjust', title: 'Math', also: ['Modulo', 'Mod', 'Remainder', 'Arithmetic', 'Multiply', 'Add', 'Subtract', 'Divide'],
+    group: 'Adjust', title: 'Math', also: ['Modulo', 'Mod', 'Remainder', 'Arithmetic', 'Multiply', 'Add', 'Subtract', 'Divide', 'Min', 'Max', 'Pow', 'Power', 'Minimum', 'Maximum'],
     help: 'Combines two fields. With nothing wired into b it uses the number. "brighten" is a × (1 + b), "cut" is a × (1 − b), "mod" is what is left of a after the whole times b: with b = 3 a count runs 0, 1, 2, 0, 1, 2. Wire into c and d as well and the same operation goes on with them, so three Adds in a row are one.',
     in: [{ name: 'a' }, { name: 'b', default: (c) => `vec4f(${c.u('value')})`, help: 'the number below when nothing is wired in' },
       { name: 'c', help: 'a third one, combined in the same way (optional)' }, { name: 'd', help: 'a fourth one (optional)' }],
@@ -44,14 +47,18 @@ export const ADJUST = {
 `).join('') + '  return r;';
     } },
   },
+  // Since 25 December it is in the library as a Blend on "mix" (fronts.js): this is its engine, hidden.
   mix: {
+    hidden: true,
     group: 'Combine', title: 'Mix', also: ['Lerp', 'Crossfade', 'Interpolate', 'Matte', 'Key'], help: 'Blends from a to b. "by" says how far, per place; without it the amount does.',
     in: [{ name: 'a' }, { name: 'b' }, { name: 'by', type: 'mono', default: (c) => `vec4f(${c.u('amount')})` }],
     types: { out: { widest: ['a', 'b'] } },
     params: { amount: { v: 0.5, min: 0, max: 1, help: 'how far towards b, when nothing is wired into "by"' } },
     out: { out: (c) => `  return mix(${c.in('a')}, ${c.in('b')}, clamp(${c.in('by')}.x, 0.0, 1.0));` },
   },
+  // Since 25 December it is in the library as a Remap on "levels" (fronts.js): this is its engine, hidden.
   levels: {
+    hidden: true,
     perPoint: {},
     group: 'Adjust', title: 'Levels', help: 'Stretches the values between low and high to 0…1, then bends them with gamma. Of a picture it changes the colour and leaves the coverage alone.',
     in: [{ name: 'source' }],
@@ -167,17 +174,23 @@ ${curve === 'filmic' && linear ? '  let y: vec3f = filmCurve(x);' : curve === 'f
   },
   remap: {
     perPoint: {},
-    group: 'Adjust', title: 'Remap', also: ['Range Mapper', 'Map range', 'Fit range', 'Rescale', 'Normalize'],
+    group: 'Adjust', title: 'Remap', also: ['Range Mapper', 'Map range', 'Fit range', 'Rescale', 'Normalize', 'Levels', 'Gamma', 'Input levels', 'Black point', 'White point'],
     help: 'Moves a range of values to another: "from low" becomes "to low" and "from high" becomes "to high", with everything between in proportion. ' +
-      'With limit "clamp" nothing leaves the new range. Of a picture it changes the colour and leaves the coverage alone.',
+      'With limit "clamp" nothing leaves the new range. Of a picture it changes the colour and leaves the coverage alone. ' +
+      'With "as" on "levels" it stretches the values between "low" and "high" to 0…1 and bends them with "gamma" (Levels).',
     in: [{ name: 'source' }],
     types: { out: { from: 'source' } },
     params: {
-      fromLow: { v: 0, min: -2, max: 2, help: 'this value becomes "to low"' },
-      fromHigh: { v: 1, min: -2, max: 2, help: 'this value becomes "to high"' },
-      toLow: { v: 0, min: -2, max: 2, help: 'where "from low" ends up' },
-      toHigh: { v: 1, min: -2, max: 2, help: 'where "from high" ends up' },
-      limit: { v: 'clamp', choice: ['clamp', 'none'], help: 'clamp keeps the result between "to low" and "to high"' },
+      fromLow: { show: RANGE, v: 0, min: -2, max: 2, help: 'this value becomes "to low"' },
+      fromHigh: { show: RANGE, v: 1, min: -2, max: 2, help: 'this value becomes "to high"' },
+      toLow: { show: RANGE, v: 0, min: -2, max: 2, help: 'where "from low" ends up' },
+      toHigh: { show: RANGE, v: 1, min: -2, max: 2, help: 'where "from high" ends up' },
+      limit: { show: RANGE, v: 'clamp', choice: ['clamp', 'none'], help: 'clamp keeps the result between "to low" and "to high"' },
+      // "levels" is the Levels (fronts.js), with "low", "high" and "gamma".
+      as: { v: 'range', choice: ['range', 'levels'], help: '"range": from one range to another. "levels": the values between low and high stretched to 0…1 and bent with gamma' },
+      low: { show: LEVELS, when: LEVELS, v: 0, min: 0, max: 1, help: 'levels: this value becomes 0' },
+      high: { show: LEVELS, when: LEVELS, v: 1, min: 0, max: 1, help: 'levels: this value becomes 1' },
+      gamma: { show: LEVELS, when: LEVELS, v: 1, min: 0.1, max: 5, help: 'levels: above 1 keeps only the peaks' },
     },
     out: { out: (c) => {
       const raw = `(v - vec4f(${c.u('fromLow')})) / den`;
@@ -205,15 +218,19 @@ ${straight(c, 's', 'v')}  let r: vec4f = clamp(v, vec4f(min(${c.u('low')}, ${c.u
   },
   function: {
     perPoint: {},
-    group: 'Adjust', title: 'Function',
+    group: 'Adjust', title: 'Function', also: ['Floor', 'Ceil', 'Ceiling', 'Fract', 'Fraction', 'Abs', 'Absolute', 'Sign', 'Round', 'Step', 'Smoothstep', 'Sqrt', 'Square root', 'Sine', 'Cosine', 'Exp', 'Unary', 'Math function', 'Compare', 'Threshold', 'Key', 'Matte', 'Mask from brightness', 'Cutoff', 'Above', 'Below'],
     help: 'A simple function of every value. "low" and "high" are what the function needs: the edge of step, the two edges of smoothstep, ' +
-      'the frequency (cycles per 1.0) and phase (in cycles) of sin and cos, which come out between 0 and 1. The others ignore them.',
+      'the frequency (cycles per 1.0) and phase (in cycles) of sin and cos, which come out between 0 and 1. The others ignore them. ' +
+      '"above" and "below" are a threshold (Compare): 1 where a value is above (or below) "value" and 0 elsewhere, with an edge as wide as "softness".',
     in: [{ name: 'source' }],
     types: { out: { from: 'source' } },
     params: {
-      mode: { v: 'abs', choice: ['abs', 'floor', 'ceil', 'round', 'fract', 'sqrt', 'square', 'sign', 'sin', 'cos', 'step', 'smoothstep', 'exp'] },
+      // "above" and "below" are the Compare (fronts.js), with "value" and "softness".
+      mode: { v: 'abs', choice: ['abs', 'floor', 'ceil', 'round', 'fract', 'sqrt', 'square', 'sign', 'sin', 'cos', 'step', 'smoothstep', 'exp', 'above', 'below'] },
       low: { show: { mode: ['step', 'smoothstep', 'sin', 'cos', 'exp'] }, v: 0.5, min: -5, max: 5, help: 'step: the edge. smoothstep: where it starts. sin, cos: the frequency. exp: times what (-3 is a decay that is near 0 at 1)' },
       high: { show: { mode: ['smoothstep', 'sin', 'cos'] }, v: 1, min: -5, max: 5, help: 'smoothstep: where it ends. sin, cos: the phase' },
+      value: { show: { mode: ['above', 'below'] }, when: { mode: ['above', 'below'] }, v: 0.5, min: -2, max: 2, help: 'above, below: the value to compare with' },
+      softness: { show: { mode: ['above', 'below'] }, when: { mode: ['above', 'below'] }, v: 0, min: 0, max: 1, help: 'above, below: the width of the edge; 0 is hard' },
     },
     out: { out: (c) => {
       const lo = c.u('low'), hi = c.u('high');
@@ -264,7 +281,9 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
 ${straight(c, 's', 'v')}  let r: vec4f = (v - vec4f(${c.u('pivot')})) * ${c.u('amount')} + vec4f(${c.u('pivot')});
   return ${covered(c, 's', 'r')};` },
   },
+  // Since 25 December it is in the library as a Function on "above" or "below" (fronts.js): this is its engine, hidden.
   compare: {
+    hidden: true,
     perPoint: {},
     group: 'Adjust', title: 'Compare', also: ['Threshold', 'Key', 'Matte', 'Mask from brightness', 'Cutoff', 'Above', 'Below'],
     help: 'Gives 1 where a value is above (or below) "value" and 0 elsewhere: a threshold. "softness" makes the edge gradual instead of hard. Of a picture it works on the colour and leaves the coverage alone.',
@@ -384,13 +403,14 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
   return ${c.typeOf('source') === 'color' ? 'vec4f(vec3f(s.a) - s.rgb, s.a)' : 'vec4f(1.0) - s'};` },
   },
   blend: {
-    group: 'Combine', title: 'Blend', also: ['Composite', 'Over', 'Add', 'Multiply', 'Screen', 'Layer', 'Merge', 'Comp', 'Darken', 'Min'],
+    group: 'Combine', title: 'Blend', also: ['Composite', 'Over', 'Add', 'Multiply', 'Screen', 'Layer', 'Merge', 'Comp', 'Darken', 'Min', 'Mix', 'Lerp', 'Crossfade', 'Interpolate'],
     help: 'Lays b on top of a. "over" covers, "add" adds light, "multiply" darkens, "screen" brightens, "max" keeps the brightest, "pigment" mixes them as paint: blue and yellow give green, at amount 1 in equal parts. "min" keeps the darkest of the two, as ink that does not cover ink: feed a Blend in min back through a Feedback and a moving mark leaves a trail. ' +
-      '"mask" says where b counts, the amount how much.',
-    in: [{ name: 'a', help: 'below' }, { name: 'b', help: 'on top' }, { name: 'mask', type: 'mono', label: 'mask', default: 'vec4f(1.0)', help: 'where b counts' }],
+      '"mask" says where b counts, the amount how much. "mix" goes from a to b in proportion (Mix): at amount 0.5 half of each, coverage and all; "mask" then says how far, per place, in the place of the amount.',
+    in: [{ name: 'a', help: 'below' }, { name: 'b', help: 'on top' }, { name: 'mask', type: 'mono', label: 'mask', default: 'vec4f(1.0)', help: 'where b counts; for "mix": how far from a to b, per place' }],
     types: { out: { widest: ['a', 'b'] } },
     params: {
-      mode: { v: 'over', choice: Object.keys(BLEND) },
+      // "mix" is the Mix (fronts.js), with "mask" as its "by".
+      mode: { v: 'over', choice: [...Object.keys(BLEND), 'mix'] },
       amount: { v: 1, min: 0, max: 1, help: 'how much of b' },
     },
     out: { out: (c) => { if (c.choice('mode') === 'pigment') c.lib('pigment'); return `  let a: vec4f = ${c.in('a')};
@@ -400,20 +420,23 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
   return ${BLEND[c.choice('mode')] || BLEND.over};`; } },
   },
   transform: {
-    group: 'Filter', title: 'Transform', gizmo: { kind: 'transform' }, also: ['Move', 'Rotate', 'Scale', 'Translate', 'Offset', 'Transform points', 'Move points', 'Tilt', 'Lay flat'],
+    group: 'Filter', title: 'Transform', gizmo: { kind: 'transform' }, also: ['Move', 'Rotate', 'Scale', 'Translate', 'Offset', 'Transform points', 'Move points', 'Tilt', 'Lay flat', 'Curve Transform', 'Move curves', 'Transform curves'],
     help: 'Moves, turns and scales the input around the middle of the canvas. A volume (a Shape 3D, an Extrude, a Mesh In) too: then it moves, turns and scales it in space, ' +
-      'around the middle of the canvas, and has "z", "spin" and "tilt" besides. And Points: every point goes along, with its home, its speed and its turn, and "z", "spin" and "tilt" move and turn them in space (a tilt of 90 lays a flat grid down on the floor).',
-    in: [{ name: 'source', takes: ['volume', 'points'] }],
+      'around the middle of the canvas, and has "z", "spin" and "tilt" besides. And Points: every point goes along, with its home, its speed and its turn, and "z", "spin" and "tilt" move and turn them in space (a tilt of 90 lays a flat grid down on the floor). ' +
+      'And curves (an SVG In, a Draw): they stay lines, so nothing gets soft, and "around" says which middle they turn around (Curve Transform).',
+    // With curves in it the engine is the Curve Transform (fronts.js).
+    in: [{ name: 'source', takes: ['volume', 'points', 'curves'] }],
     types: { out: { from: 'source' } },
     params: {
       x: { v: 0, min: -100, max: 100, help: 'move, in % of the canvas width' },
       y: { v: 0, min: -100, max: 100, help: 'move, in % of the canvas height' },
-      turn: { v: 0, min: -180, max: 180, help: 'degrees. A volume: in the plane of the canvas' },
+      turn: { v: 0, min: -3600, max: 3600, soft: [-180, 180], help: 'degrees. A volume: in the plane of the canvas' },
       scale: { v: 1, min: 0.05, max: 5, help: '2 is twice as large' },
       // (only with a volume or points; they exist once they are set, so a flat Transform keeps its kernel: voltransform.js, pointtransform.js)
       z: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -400, max: 400, soft: [-100, 100], help: 'a volume or points: move towards you (above 0) or away, in % of the canvas height' },
       spin: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume or points: turn around the upright axis, in degrees' },
       tilt: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume or points: tilt forwards or backwards, in degrees' },
+      around: { onType: ['curves'], v: 'canvas', choice: ['canvas', 'all', 'each shape'], help: 'curves: the middle they turn and scale around: that of the canvas, of everything together, or each shape its own' },
     },
     out: { out: (c) => `  let mid: vec2f = U.grid * 0.5;
   let v: vec2f = p - mid - vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid;

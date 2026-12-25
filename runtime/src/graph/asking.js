@@ -6,7 +6,7 @@ import { wordsOf, STOP, alike } from './catalogue.js';
 // Words that say almost nothing about which node is meant in a question to an agent.
 const PLAIN = new Set('get use show give gives just also all every each other very much many more less new way look looks there then them its their than so if but not no only about over after before same'.split(' '));
 // Where a word of the question stands in a node, and how much that says: its name, its other names, its text.
-const FIELDS = [['title', 3], ['also', 2.6], ['first', 1.2], ['topics', 0.8], ['help', 0.7], ['params', 0.6]];
+const FIELDS = [['title', 3], ['also', 2.6], ['first', 1.2], ['uses', 0.8], ['topics', 0.8], ['help', 0.7], ['params', 0.6]];
 
 // What everyday things are made of here, for a question that names the thing and not the technique: the words after
 // it are added to the question at half weight. Kept broad on purpose (things, materials, movements), not a list of
@@ -42,8 +42,8 @@ export function wordScorer(entries, library) {
   const bags = pool.filter((e) => e.kind === 'node').map((e) => {
     const d = library[e.type] || {}, [first, ...more] = (e.help || '').split(/(?<=\.)\s/);
     const params = Object.entries(d.params || {}).filter(([, p]) => !p.hidden).flatMap(([k, p]) => [k, p.label || '', ...(p.choice || []).map(String)]);
-    const words = { title: wordsOf(`${e.title} ${e.type}`), also: wordsOf(e.also.join(' ')), first: wordsOf(first || ''), topics: wordsOf(e.topics.join(' ')), help: wordsOf(more.join(' ')), params: wordsOf(params.join(' ')) };
-    return { e, words, name: wordsOf(e.title).filter((w) => !STOP.has(w)), all: new Set(Object.values(words).flat()) };
+    const words = { title: wordsOf(`${e.title} ${e.type}`), also: wordsOf(e.also.join(' ')), uses: wordsOf((d.uses || []).join(' ')), first: wordsOf(first || ''), topics: wordsOf(e.topics.join(' ')), help: wordsOf(more.join(' ')), params: wordsOf(params.join(' ')) };
+    return { e, words, name: wordsOf(e.title).filter((w) => !STOP.has(w)), others: e.also.map((a) => wordsOf(a).filter((w) => !STOP.has(w))).filter((a) => a.length && a.join('').length >= 5), all: new Set(Object.values(words).flat()) };
   });
   const fits = (w, h) => (h === w ? 1 : w.length >= 4 && h.startsWith(w) ? 0.9 : alike(w, h));
   const rare = new Map();
@@ -69,7 +69,9 @@ export function wordScorer(entries, library) {
       });
       // A node whose whole name stands in the question is meant more than one that only shares its words.
       const named = b.name.length && b.name.every((h) => words.some((w) => fits(w, h) >= 0.9));
-      return { entry: b.e, score: score / total + (named ? 0.3 : 0) };
+      // So is one that the question calls by another of its names ("gyroid", "murmuration"), a little less.
+      const called = !named && b.others.some((a) => a.every((h) => words.some((w) => fits(w, h) >= 0.9)));
+      return { entry: b.e, score: score / total + (named ? 0.3 : called ? 0.1 : 0) };
     }).filter((x) => x.score > 0.2).sort((a, b) => b.score - a.score);
   }
 

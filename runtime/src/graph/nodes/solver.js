@@ -5,6 +5,9 @@ import { DISTANCE_CHOICES } from '../arrival.js';
 import { VOLUME_END } from '../volumeblock.js';
 import { NODES } from '../nodes.js'; // (used inside functions only: nodes.js is not done when this file loads)
 
+// A Time Filter on a plain number that follows or springs is a Follow (fronts.js): what it has then and what it has not.
+const NUMBER = { value: { as: ['follow', 'spring'] } };
+
 
 // "steady" on a Time Filter: what was kept is held within the smallest and largest of what comes in around the place
 // (3 by 3 cells), then it follows with "rise". Noise that flickers stays within that box and is smoothed; an edge that moves
@@ -241,24 +244,27 @@ export const SOLVER = {
     },
   },
   timefilter: {
-    group: 'Simulate', title: 'Time Filter', also: ['Spring', 'Overshoot', 'Bounce', 'Change', 'Difference', 'Motion detect', 'Time Blend', 'Lag', 'Smooth in time', 'Temporal', 'Peak hold', 'Attack Release', 'Freeze', 'Hold'],
+    group: 'Simulate', title: 'Time Filter', also: ['Spring', 'Overshoot', 'Bounce', 'Change', 'Difference', 'Motion detect', 'Time Blend', 'Lag', 'Smooth in time', 'Temporal', 'Peak hold', 'Attack Release', 'Freeze', 'Hold', 'Follow', 'Smooth', 'Ease', 'Easing', 'Smooth damp', 'Glide', 'Filter'],
     help: 'Smooths a picture or a number over time: every place follows what comes in with a delay. "rise" is the seconds it takes to follow upwards, "fall" downwards ' +
       '(a short rise and a long fall holds peaks). Where "hold" is above 0.5 the place stands still. 0 follows at once. ' +
-      'With "as" on "spring" every place goes to what comes in as on a spring: it shoots past and swings back. On "change" it gives what differs from a moment ago: only what moves shows.',
+      'With "as" on "spring" every place goes to what comes in as on a spring: it shoots past and swings back. On "change" it gives what differs from a moment ago: only what moves shows. ' +
+      'A plain number (the "hover" of a Button, a Value) it follows as one number (Follow), in about "time" seconds.',
     in: [
       { name: 'source', help: 'what to follow' },
       { name: 'hold', type: 'mono', label: 'mask', default: 'vec4f(0.0)', help: 'where it freezes: above 0.5 a place keeps what it has' },
     ],
     types: { out: { from: 'source' } },
     mask: true,
+    // A plain number that it follows or springs after is one number: its engine is the Follow (fronts.js), with "time".
     params: {
-      grid: { v: 'full', choice: ['fine', 'full', 'half'], help: 'how fine it remembers: "half" is coarser and cheaper' },
-      rise: { v: 0.3, min: 0, max: 10, help: 'seconds to follow a rise' },
-      fall: { v: 0.3, min: 0, max: 10, help: 'seconds to follow a fall' },
-      between: BETWEEN,
+      grid: { v: 'full', choice: ['fine', 'full', 'half'], offType: NUMBER, help: 'how fine it remembers: "half" is coarser and cheaper' },
+      rise: { v: 0.3, min: 0, max: 10, offType: NUMBER, help: 'seconds to follow a rise' },
+      fall: { v: 0.3, min: 0, max: 10, offType: NUMBER, help: 'seconds to follow a fall' },
+      between: { ...BETWEEN, offType: NUMBER },
       as: { v: 'follow', choice: ['follow', 'spring', 'change', 'steady'], help: '"follow" goes after what comes in, smoothly. "spring" goes after it as on a spring, in the time of "rise": it shoots past and swings back ("bounce"). "change" gives how much a place differs from what it was a moment ago ("rise" and "fall" are how long that moment is): what stands still is black. ' +
         '"steady" calms a picture that flickers or crawls (noisy steps, a dither, a grain that moves) without the smear of "follow": what it kept is held within what comes in around each place, so what moves follows at once and only the noise is smoothed ("rise" is how long it smooths; it asks the input nine times)' },
       bounce: { show: { as: ['spring'] }, when: { as: ['spring'] }, port: true, late: true, v: 0.5, min: 0, max: 1, help: 'for "spring": how far it shoots past. 0 arrives without swinging, 1 keeps swinging for a long time' },
+      time: { onType: NUMBER, v: 0.5, min: 0.05, max: 5, help: 'a plain number: about how many seconds it takes to get there' },
     },
     state: {
       blends: true, prec: 'f32', scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,

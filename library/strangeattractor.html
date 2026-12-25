@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strange Attractor, a points node · bbops live library</title>
+<meta name="description" content="Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, and…">
+<link rel="canonical" href="https://bbops.live/library/strangeattractor.html">
+<link rel="alternate" type="text/markdown" href="strangeattractor.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Strange Attractor, a points node">
+<meta property="og:description" content="Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, and…">
+<meta property="og:url" content="https://bbops.live/library/strangeattractor.html">
+<meta property="og:image" content="https://bbops.live/library/share/strangeattractor.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Strange Attractor, a points node","item":"https://bbops.live/library/strangeattractor.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-motion.html">Motion</a>, <a href="topic-particles.html">Particles</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Strange Attractor</h1>
+<p class="lead">Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, and wherever it starts it ends up on the same shape. <code>system</code> is which formulas (Thomas, Lorenz, Aizawa, Halvorsen), <code>size</code> how large the shape is and <code>shape</code> changes how tangled it is. Many points (a Point Pattern on <code>random 3d</code>) and a Camera show it as a cloud of threads. It sets the speed of the points: put Point Force or Point Collide behind it to push them off their orbit, or give it a <code>lag</code> so the forces before it keep counting.</p>
+<figure class="live" data-graph="graphs/strangeattractor.json">
+  <img src="pics/strangeattractor.webp" alt="What Strange Attractor makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=strangeattractor">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points that fly the orbit</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where it works, read at the place of each point: 1 is fully, 0 not at all</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-system"><td><code>system</code></td><td><code>thomas</code></td><td><code>thomas</code> <code>lorenz</code> <code>aizawa</code> <code>halvorsen</code></td><td><code>thomas</code>: a soft knot of loops, the same on every axis. <code>lorenz</code>: the butterfly, two wings it hops between. <code>aizawa</code>: a ball with a tube through it. <code>halvorsen</code>: three arms that wind around each other</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>28</td><td>0.5 to 2000</td><td>how many pixels one unit of the formulas is: larger makes the whole shape larger. A good start: Thomas 28, Lorenz 10, Aizawa 140, Halvorsen 18</td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>1</td><td>-10 to 10</td><td>how fast the points go along the orbit: 1 is a calm pace for every system; negative flies it backwards, and then the points leave it</td></tr>
+<tr id="p-damp"><td><code>damp</code></td><td>0.19</td><td>0.02 to 0.5</td><td>for <code>thomas</code>: low is tangled and fills space, near 0.21 it closes into a few clean loops <small>(only when {&quot;system&quot;:[&quot;thomas&quot;]})</small></td></tr>
+<tr id="p-rho"><td><code>rho</code></td><td>28</td><td>10 to 80</td><td>for <code>lorenz</code>: 28 is the butterfly; lower settles into one wing, higher makes it wilder <small>(only when {&quot;system&quot;:[&quot;lorenz&quot;]})</small></td></tr>
+<tr id="p-alpha"><td><code>alpha</code></td><td>0.95</td><td>0.5 to 1.1</td><td>for <code>aizawa</code>: how far the tube reaches out of the ball <small>(only when {&quot;system&quot;:[&quot;aizawa&quot;]})</small></td></tr>
+<tr id="p-arm"><td><code>arm</code></td><td>1.89</td><td>1.2 to 2.4</td><td>for <code>halvorsen</code>: lower gives longer, wilder arms; higher draws them in <small>(only when {&quot;system&quot;:[&quot;halvorsen&quot;]})</small></td></tr>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-100 to 200</td><td>the middle of the shape, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>-100 to 200</td><td>the middle of the shape, in % of the canvas height</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>0</td><td>-1000 to 1000</td><td>the middle of the shape towards you, in % of the canvas height</td></tr>
+<tr id="p-lag"><td><code>lag</code></td><td>0</td><td>0 to 10</td><td>how many seconds a point takes to fall into the speed of the orbit: 0 at once (the speed is the orbit, whatever came before), more is lazier, so pushes of the nodes before it last a while</td></tr>
+</tbody></table>
+<h3>Weight</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-weight"><td><code>weight</code></td><td>1</td><td>0 to 1</td><td>how much this node counts: 1 is fully, 0 is off; with a mask the two are multiplied</td></tr>
+<tr id="p-maskat"><td><code>maskat</code></td><td><code>place</code></td><td><code>place</code> <code>home</code> <code>its number</code> <code>the rest of its number</code></td><td>where a point reads the mask: where it is now, or at its home (where it was made or born), so a point that was let go stays let go wherever it flies. <code>its number</code> needs no mask: a number of the point itself says how much it counts, such as the <code>t</code> of a Stagger inside the block, so points are let go one after another; <code>the rest of its number</code> is 1 minus that, for the node that holds the others</td></tr>
+<tr id="p-maskname"><td><code>maskname</code></td><td><code>t</code></td><td></td><td>for <code>its number</code>: the name of the number, as a Stagger or a Point Attribute writes it</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/attractor"><a href="example-attractor.html" title="Attractor: forty thousand points on one tangled orbit"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-attractor.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Attractor</b><small>Forty thousand points on one tangled orbit</small></a></li></ul>
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a> <a href="pointblend.html">Point Blend</a> <a href="gridroute.html">Grid Route</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="strangeattractor.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

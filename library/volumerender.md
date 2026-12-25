@@ -41,12 +41,13 @@ Shows smoke: the density of a volume, lit by lamps that shine into it and weaken
 - steps = "64" (one of 32 | 64 | 128 | 256): how many steps a ray takes through the box. Too few shows layers in the smoke
 - lightGrid = "48" (one of 32 | 48 | 64 | 96 | 128): how many cells the box has each way for the light in the smoke: more gives sharper shadows, and eight times the work for twice the number
 - dither = "off" (one of off | on | settle): "on" starts every ray a little further than its neighbour, so the layers that too few steps leave in thin smoke become a fine grain. A Glow or a Depth of Field behind it takes the grain away. "settle" does the same, and a picture that stands still (the timeline is paused) loses that grain within a second: it is drawn again and again, and the pictures are added up. While it plays, and in a Render, it is as "on"
+- grain = "white" (one of white | blue) [only when dither is on or settle]: the grain of "dither": "blue" spreads it evenly, so it is finer and settles in fewer pictures; "white" clumps a little, as older graphs have it
 - grid = "full" (one of fine | full | half): how fine the smoke is worked out; "fine" is twice as fine as the grid of the canvas (four times the work)
 - width = 100 (5 to 400): how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells
 - height = 100 (5 to 400): how high the box is, in % of the canvas height
 - depth = 100 (5 to 400): how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
 
-Always write these in a new graph, as the studio does (the start values above are for older graphs): {"tone":"film","dither":"settle"}
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"tone":"film","dither":"settle","grain":"blue"}
 
 ## Used in
 - recipe "Sparks in smoke"

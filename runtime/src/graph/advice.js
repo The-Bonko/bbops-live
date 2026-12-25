@@ -67,7 +67,7 @@ export function meant(name, names) {
 
 const round = (v) => +(+v).toFixed(3);
 
-const layoutsIn = (g, library) => Object.values(g?.nodes || {}).flatMap((n) => (n?.graph ? layoutsIn(n.graph, library) : n?.type === 'layout' && !n.bypass ? [{ rows: n.params?.rows ?? library.layout.params.rows.v, tall: n.params?.tall ?? '' }] : []));
+const layoutsIn = (g, library) => Object.values(g?.nodes || {}).flatMap((n) => (n?.graph ? layoutsIn(n.graph, library) : n?.type === 'layout' && !n.bypass ? [{ rows: n.params?.rows ?? library.layout.params.rows.v, tall: n.params?.tall ?? '', tablet: n.params?.tablet ?? '' }] : []));
 
 export function advise(root, library) {
   const found = [], layouts = layoutsIn(root, library);

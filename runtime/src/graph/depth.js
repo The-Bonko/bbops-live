@@ -146,9 +146,12 @@ ${cam ? `${VIEW_PARTS.slice(1).map((r) => `  let ${r}: vec4f = ${c.in(r, 'U.grid
 };
 
 // The blur of a lens goes evenly with the difference in nearness to what is sharp.
-const nearness = (c) => (isDepth(c) ? `${ends(c)}  let lens: vec4f = ${LENS(c)};
-  let n: f32 = clamp((lens.x * U.cell / max(${c.in('depth')}.x, 0.001) - farOff) / max(nearBy - farOff, 0.0001), 0.0, 1.0);
-` : `  let n: f32 = clamp(${c.in('depth')}.x, 0.0, 1.0);\n`);
+const nearness = (c, at) => (isDepth(c) ? `${ends(c)}  let lens: vec4f = ${LENS(c)};
+  let n: f32 = clamp((lens.x * U.cell / max(${c.in('depth', at)}.x, 0.001) - farOff) / max(nearBy - farOff, 0.0001), 0.0, 1.0);
+` : `  let n: f32 = clamp(${c.in('depth', at)}.x, 0.0, 1.0);\n`);
+// What is sharp: the slider "focus", or with "focus on" on centre the nearness of what is in the middle of the picture, as
+// a camera that focuses by itself. (worked out in every cell: one look at the depth, and no step of its own to keep it)
+const focusOf = (c) => (c.choice('focusOn') === 'centre' ? `${c.fn('focusAt', 'f32', () => `${nearness(c, 'U.grid * 0.5')}  return n;`)}(p)` : c.u('focus'));
 const bright = (c, s) => `(1.0 + ${c.u('highlights')} * 8.0 * pow(clamp(max(${s}.r, max(${s}.g, ${s}.b)), 0.0, 1.0), 6.0))`;
 const TILE = 8, PART = 2; // the side of a tile, and of the small tiles in it, in cells
 const depthOfField = {
@@ -159,6 +162,7 @@ const depthOfField = {
   types: { out: 'color', sharp: { type: 'mono', label: 'mask' } },
   params: {
     focus: { v: 0.8, min: 0, max: 1, help: 'what is sharp: 1 is the nearest place, 0 the furthest' },
+    focusOn: { label: 'focus on', v: 'value', choice: ['value', 'centre'], help: '"value": what "focus" says. "centre": what is in the middle of the picture is sharp, as a camera that focuses by itself: turn the camera and the focus follows what you look at. "focus" does nothing then' },
     blur: { v: 60, min: 0, max: 300, soft: [0, 150], px: true, help: 'how wide the blur is, in pixels, at a place as far out of focus as near and far are apart' },
     sharp: { v: 0.05, min: 0, max: 1, soft: [0, 0.5], help: 'how deep the part is that stays sharp around the focus' },
     highlights: { v: 0, min: 0, max: 2, help: 'lets bright spots grow into discs of light' },
@@ -171,7 +175,7 @@ const depthOfField = {
     steps: [
       { to: 'c', full: 'one', body: (c) => `  return ${c.in('source')};` },
       // How blurry a place is, as a radius in pixels of the picture, and its nearness.
-      { to: 'd', full: 'one', body: (c) => `${nearness(c)}  let off: f32 = max(abs(n - ${c.u('focus')}) - ${c.u('sharp')} * 0.5, 0.0);
+      { to: 'd', full: 'one', body: (c) => `${nearness(c)}  let off: f32 = max(abs(n - ${focusOf(c)}) - ${c.u('sharp')} * 0.5, 0.0);
   return vec4f(off * ${c.u('blur')} * U.cell * U.render.y / U.view.y, n, 0.0, 0.0);` },
       // The widest blur that reaches a tile of the picture. Nothing is looked for further away than that.
       // (first in small tiles, then those together: few large tiles that each look at a thousand pixels keep a video card waiting)
@@ -186,9 +190,9 @@ const depthOfField = {
     ],
   },
   out: { out: (c) => `  return ${c.grid}At(p);`,
-    sharp: (c) => `${nearness(c)}  return vec4f(1.0 - smoothstep(0.0, 0.1, abs(n - ${c.u('focus')}) - ${c.u('sharp')} * 0.5));` },
+    sharp: (c) => `${nearness(c)}  return vec4f(1.0 - smoothstep(0.0, 0.1, abs(n - ${focusOf(c)}) - ${c.u('sharp')} * 0.5));` },
 };
-const widest = (c) => `max(${c.u('focus')}, 1.0 - ${c.u('focus')}) * ${c.u('blur')} * U.cell * U.render.y / U.view.y`;
+const widest = (c) => `max(${focusOf(c)}, 1.0 - ${focusOf(c)}) * ${c.u('blur')} * U.cell * U.render.y / U.view.y`;
 // How large a tile is in pixels of the picture, and how many there are.
 const TILES = `  let tile: vec2f = U.render / U.grid * ${TILE}.0;
   let tiles: vec2i = vec2i(ceil(U.grid / ${TILE}.0));
@@ -337,7 +341,7 @@ ${k < 2 ? `  return vec4f(acc.rgb, ${PACK('acc.a / max(more.x, 0.00001)', 'more.
     // nothing is near, or it lies in front, the blur itself goes on.
     var seen: vec4f = acc / max(more.x, 0.00001) * 0.0001;
     var much: f32 = 0.0001;
-    if (here.y > ${c.u('focus')}) { for (var y: i32 = -4; y <= 4; y++) { for (var x: i32 = -4; x <= 4; x++) {
+    if (here.y > ${focusOf(c)}) { for (var y: i32 = -4; y <= 4; y++) { for (var x: i32 = -4; x <= 4; x++) {
       let at: vec2i = t0 + vec2i(x, y);
       if (at.x < 0 || at.y < 0 || at.x > tl.x || at.y > tl.y) { continue; }
       let v: vec4f = ${c.grid}_uRaw(at);

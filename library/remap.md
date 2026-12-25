@@ -1,7 +1,7 @@
 # remap: Remap
 Shelf: Adjust
 
-Moves a range of values to another: "from low" becomes "to low" and "from high" becomes "to high", with everything between in proportion. With limit "clamp" nothing leaves the new range. Of a picture it changes the colour and leaves the coverage alone. It takes Points as well: then it works on one number of every point ("on"), and "to" says where the answer goes. And it takes a volume: then it works on one row of it at every place in space ("on"), and "to" says which row gets the answer.
+Moves a range of values to another: "from low" becomes "to low" and "from high" becomes "to high", with everything between in proportion. With limit "clamp" nothing leaves the new range. Of a picture it changes the colour and leaves the coverage alone. With "as" on "levels" it stretches the values between "low" and "high" to 0…1 and bends them with "gamma" (Levels). It takes Points as well: then it works on one number of every point ("on"), and "to" says where the answer goes. And it takes a volume: then it works on one row of it at every place in space ("on"), and "to" says which row gets the answer.
 
 ## In
 - source (any): the values to move
@@ -25,6 +25,10 @@ Moves a range of values to another: "from low" becomes "to low" and "from high" 
 - toLow = 0 (-2 to 2): where "from low" ends up
 - toHigh = 1 (-2 to 2): where "from high" ends up
 - limit = "clamp" (one of clamp | none): clamp keeps the result between "to low" and "to high"
+- as = "range" (one of range | levels): "range": from one range to another. "levels": the values between low and high stretched to 0…1 and bent with gamma
+- low = 0 (0 to 1) [only when as is levels]: levels: this value becomes 0
+- high = 1 (0 to 1) [only when as is levels]: levels: this value becomes 1
+- gamma = 1 (0.1 to 5) [only when as is levels]: levels: above 1 keeps only the peaks
 
 ## Used in
 - recipe "Dry mud"

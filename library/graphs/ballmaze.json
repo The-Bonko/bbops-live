@@ -1,1 +1,0 @@
-{"title":"Ball Maze","open":"ballmaze","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"ballmaze","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

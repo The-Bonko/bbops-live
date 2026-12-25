@@ -681,26 +681,45 @@ q.pos.y = q.pos.y - floor(q.pos.y / U.grid.y) * U.grid.y;` } },
   attractor: {
     title: 'Attractor: forty thousand points on one tangled orbit',
     ledger: { technique: 'points on a formula', ground: 'lavender', composition: 'object', motion: 'orbit', input: 'none' },
-    // Every point gets its speed from where it is, by three short formulas (the Point Code between Points Begin and Points
-    // End), and all of them end up on the same shape: the attractor of Thomas. A Camera turns around it. The code names
-    // Lorenz as another one to try; "damp" changes how tangled it is.
+    // Every point gets its speed from where it is, by three short formulas (the Strange Attractor between Points Begin and
+    // Points End), and all of them end up on the same shape: the attractor of Thomas. A Camera turns around it. Try the
+    // other systems (Lorenz with size 10); "damp" changes how tangled it is.
     graph: {
       format: 2, detail: 'fine', ground: '#ece2eb',
       nodes: {
         p: { type: 'pattern', params: { pattern: 'random 3d', count: 40000, width: 60, height: 60, depth: 60, size: 1.2, colour: [0.231, 0.357, 1] } },
         b: { type: 'pointsbegin', block: 'e', params: { number: 'as source', life: 0, stagger: 0 } },
-        c: { type: 'pointcode', title: 'Thomas attractor', params: { code: `let s: f32 = {size 28 5 150} / U.cell;
-let c: vec3f = (q.pos - vec3f(U.grid * 0.5, 0.0)) / s;
-let ease: f32 = {damp 0.19 0.05 0.4};
-// Thomas: every axis swings on the next one. Try Lorenz: vec3f(10.0 * (c.y - c.x), c.x * (28.0 - c.z) - c.y, c.x * c.y - 2.667 * c.z) with size 12
-let v: vec3f = vec3f(sin(c.y) - ease * c.x, sin(c.z) - ease * c.y, sin(c.x) - ease * c.z);
-q.vel = v * {speed 2.5 0 8} * s * U.cell;` } },
+        c: { type: 'strangeattractor', params: { system: 'thomas', size: 28, damp: 0.19, speed: 1 } },
         e: { type: 'pointsend', params: { drag: 0, fade: 0 } },
         l: { type: 'lfo', params: { shape: 'saw', speed: 0.03, min: -180, max: 180 } }, v: { type: 'cameraview', params: { tilt: 15, distance: 260 } },
         r: { type: 'renderpoints', version: 2, params: { blend: 'over' } }, o: { type: 'output' },
       },
       wires: [w('p', 'out', 'b', 'source'), w('b', 'out', 'c', 'points'), w('c', 'out', 'e', 'points'), w('e', 'out', 'r', 'points'), w('l', 'out', 'v', 'p:turn'), w('v', 'out', 'r', 'camera'), w('r', 'out', 'o', 'source')],
     },
+  },
+  swarm: {
+    title: 'Swarm: points that are pulled onto a ring and drift over it',
+    short: 'Swarm', added: '2026-12-25',
+    ledger: { technique: 'points pulled to a volume', ground: 'lavender', composition: 'object', motion: 'swarm', input: 'none' },
+    // A Point Force with a Shape 3D in its "volume" pulls twenty thousand points onto the skin of a ring; "hold" takes away
+    // their swing through it, and its curl noise keeps them drifting over it as a swarm. A Camera turns around it.
+    graph: {
+      format: 2, detail: 'fine', ground: '#ece2eb',
+      nodes: {
+        p: { type: 'pattern', params: { pattern: 'random 3d', count: 20000, width: 90, height: 90, depth: 90, size: 1.4, colour: [0.231, 0.357, 1] } },
+        s: { type: 'shape3d', params: { shape: 'torus', width: 52, depth: 12, tilt: 60 } },
+        b: { type: 'pointsbegin', block: 'e', params: { number: 'as source', life: 0, stagger: 0 } },
+        f: { type: 'pointforce', params: { y: 0, attract: 2500, hold: 8, noise: 'curl', push: 350 } },
+        e: { type: 'pointsend', params: { drag: 0.6, fade: 0 } },
+        l: { type: 'lfo', params: { shape: 'saw', speed: 0.03, min: -180, max: 180 } }, v: { type: 'cameraview', params: { tilt: 15, distance: 260 } },
+        r: { type: 'renderpoints', version: 2, params: { blend: 'over' } }, o: { type: 'output' },
+      },
+      wires: [w('p', 'out', 'b', 'source'), w('b', 'out', 'f', 'points'), w('s', 'out', 'f', 'volume'), w('f', 'out', 'e', 'points'), w('e', 'out', 'r', 'points'), w('l', 'out', 'v', 'p:turn'), w('v', 'out', 'r', 'camera'), w('r', 'out', 'o', 'source')],
+    },
+    tips: [
+      { at: 's', text: 'The shape that pulls: try a box, or wire an Extrude of a word or a Mesh In in its place.' },
+      { at: 'f', text: 'Attract is the pull (negative pushes away), hold stops the swing, push is the drift of the noise.' },
+    ],
   },
   rainwindow: {
     title: 'Rain on a window: drops run, the glass mists over',

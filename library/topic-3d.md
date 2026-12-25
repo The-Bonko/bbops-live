@@ -14,6 +14,7 @@
 - "Sparks in smoke": A cloud with no lamp at all: the sparks that drift through it are its light.
 - "One solid, two letters": One block that is an A from the front and a B from the side.
 - "A flock of points": Points on a ball in space, carried along by a stream.
+- "Blocks in the light": Thick tiles that each tip their own way.
 - "Hair that swings": Every point of the ball is a lock of hair.
 - "Lines that flow": Out of every point of a ball a line goes along with a noise in space, and a Shade lights them as threads.
 - "A landscape of points": A grid of points that a noise lifts, drawn as one closed surface in the light.
@@ -40,6 +41,7 @@
 - fluidsurface: Fluid Surface (points, behind, camera, light, around -> out color, surface surface, depth mono, normal color, thickness mono, mask mono). Makes one liquid skin out of points: water, paint, goo.
 - screento3d: Screen to 3D (pos, camera, depth -> x value, y value, z value, hit value). Where a place on the screen lies in space: a ray from the Camera through "pos", and where it lands.
 - depthtopoints: Depth to Points (depth, source, mask -> out points). Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera.
+- strangeattractor: Strange Attractor (points, mask -> out points). Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, …
 - shapesheet: Shape to Sheet (distance, colour -> out points). Makes a closed skin of points out of a flat shape: a front and a back that are sewn together along the edge.
 - rendersheet: Render Sheet (points, picture, camera -> out color, surface surface, depth mono, normal color). Draws a grid of points as one closed surface with a picture on it.
 - fluid3d: Fluid 3D (source, world -> out points). Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.
@@ -57,6 +59,7 @@
 - surfacefilter: Surface Filter (volume, source -> out volume). Blurs, grows or shrinks a mask over the surface of a shape, in space: it follows the shape round its edges and never bleeds through a thin wall.
 - surfaceflow: Surface Flow (volume, source -> out volume). What "from" makes wet runs down over the surface of a shape, in streaks, and dries: rust streaks under edges, rain down a statue, paint that drips.
 - timevolume: Time Volume (source -> out volume). Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.
+- pointspheres: Point Spheres (points -> out volume). Every point becomes a ball, as a solid: exact and sharp at any distance, and thousands cost about what a few do.
 - shape3d: Shape 3D (nothing -> out volume). A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.
 - extrude: Extrude (distance -> out volume). Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - cloud: Cloud (volume -> out volume). Fills a volume with smoke that stands still: thick inside, with a soft edge that a noise in space makes billow.
@@ -65,7 +68,7 @@
 - volumedamage: Volume Damage (volume, mask -> out volume). Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn.
 - volumedeform: Volume Deform (volume -> out volume). Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water ("warp").
 - volumeslice: Volume Slice (volume -> out mono, distance mono). A flat cut through a volume, as a picture: "out" is 1 inside the volume, "distance" is how far every place of the cut is from the surface, in …
-- volumesurface: Volume Surface (volume, camera -> out color, depth mono, normal color, mask mono, surface surface, color color, layer mono). Shows the surface of a volume: one ray per cell walks to it.
+- volumesurface: Volume Surface (volume, camera -> out color, depth mono, normal color, mask mono, glow color, surface surface, color color, layer mono). Shows the surface of a volume: one ray per cell walks to it.
 - pointstovolume: Points to Volume (points -> out volume). Makes a volume out of points, kept in a box of cells.
 - smoke3d: Smoke 3D (source, world -> out volume). Smoke that moves in space: it wells up in the volume wired into "source" (a Shape 3D, letters from an Extrude, Points to Volume), rises, curls and …
 - volumedetail: Volume Detail (volume -> out volume). Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about.
@@ -102,7 +105,8 @@
 - "Cloth: a striped cloth that falls over a ball, on lilac": shape3d, volumecombine, cameraview, colour, stripes, mix, cloth
 - "Hair that swings, and the mouse combs it": lfo, pointer, pattern, shape3d, hair, kernel, lens
 - "Threads that flow through a noise": pattern, strands, cameraview, pointstyle, renderlines
-- "Attractor: forty thousand points on one tangled orbit": pattern, pointsbegin, pointcode, pointsend, lfo, cameraview, renderpoints
+- "Attractor: forty thousand points on one tangled orbit": pattern, pointsbegin, strangeattractor, pointsend, lfo, cameraview, renderpoints
+- "Swarm: points that are pulled onto a ring and drift over it": pattern, shape3d, pointsbegin, pointforce, pointsend, lfo, cameraview, renderpoints
 - "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
 - "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
 - "Time Volume: a cube of time, its sides the edges of the picture": colour, shape, mix, text, blend, timevolume, volumesurface, cameraview, lightsrc
@@ -113,6 +117,13 @@
 - "Volume Pillars: a field of columns that rises and falls with a noise": cameraview, volumesurface, lightsrc, shade, noise, ramp, volumepillars
 - "Glow: shapes that light the shapes around them": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Dispersion: a gem that splits light into a rainbow": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade, kernel, lens
+- "Soft spray: a ball eaten by folded gyroid noise, turned with the mouse": shape3d, volumenoise, pointer, cameraview, volumesurface, shade, lightsrc
+- "Cornell Box: a room lit by one lamp in its ceiling": shape3d, volumecombine, cameraview, volumesurface, shade
+- "Exact shapes: seven solids, each with a material of its own, under one lamp": shape3d, volumecombine, cameraview, volumesurface, shade, depthoffield
+- "Endless: one block repeated to the horizon, each cell its own size, turn and colour": shape3d, volumerepeat, cameraview, volumesurface, lightsrc, shade, blend
+- "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
+- "Softbox: a cube with round edges in a studio that is not there": shape3d, cameraview, volumesurface, shade
+- "Flask: a drink that stays level in a swinging flask of glass": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Motion blur: a camera that sweeps past": text, extrude, shape3d, volumecombine, cameraview, volumesurface, shade, cameramotion, vectorblur
 - "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Lava lamp: a word in goop": text, extrude, pattern, pointnoise, pointstovolume, volumecombine, volumedeform, cameraview, studiolook

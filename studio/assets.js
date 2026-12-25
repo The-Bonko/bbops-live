@@ -6,14 +6,20 @@
 // fonts in the project. What a project names but cannot find is listed, with a way to choose it again; "Find in a
 // folder" links every missing file that has the same name.
 //
-//   const assets = createAssets({ bar, get, base, put, open, embed, saveAs, name });
+//   const assets = createAssets({ bar, get, base, put, open, embed, saveAs, name, whole });
+//     whole()    Export for web keeps every node (else only those of the work)
 //   assets.check(quiet)    list the files; quiet: only when some are missing
 //   assets.pack()          save the project as a .live.zip
+//   assets.exportWeb()     save it as a folder for a site of your own (webexport.js)
 //   assets.openPackage(file)
 //   assets.link(files)     link every missing file that has the name of one of these again
 
 import { isLocal, keepFile, localName, readFile, hasFile } from '../runtime/src/core/files.js';
 import { ASSETS, PACKAGE, PROJECT_FILE, assetsIn, kindOf, readPackage, swap, typeOf, zip } from '../runtime/src/core/package.js';
+import { webFiles } from './webexport.js';
+import { NODES } from '../runtime/src/graph/nodes.js';
+import { compileGraph, compiledLibrary } from '../runtime/src/graph/compile.js';
+import * as fronts from '../runtime/src/graph/fronts.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const ACCEPT = { video: 'video/*', audio: 'audio/*', font: '.woff2,.woff,.ttf,.otf', lottie: '.json,.lottie', image: 'image/*' };
@@ -23,7 +29,7 @@ const dataUrl = (blob) => new Promise((done, no) => { const r = new FileReader()
 
 // get(): the project file as it would be saved; base(): the address its relative addresses are read from;
 // put(project): the project with other files in it, as one step to undo; open(project, name): a project to open.
-export function createAssets({ bar, get, base, put, open, embed, saveAs, name }) {
+export function createAssets({ bar, get, base, put, open, embed, saveAs, name, whole = () => false }) {
   let said = '', list = null;
   const where = (v) => (isLocal(v) ? 'in this browser' : v.startsWith(ASSETS) ? 'in the package' : 'by address');
   const address = (v) => new URL(v, base()).href;
@@ -62,6 +68,7 @@ export function createAssets({ bar, get, base, put, open, embed, saveAs, name })
       onclick: async () => {
         const n = await link(await choose('', true, true)); said = `${n} of ${missing.length} missing file${missing.length === 1 ? '' : 's'} linked again.`; await check();
       } }));
+    out.push(el('button', { type: 'button', textContent: 'Export for web…', title: 'The project, its files and the runtime as a folder that plays on a site of your own, with a README on how to put it in a page and change it from there', onclick: () => exportWeb() }));
     out.push(el('button', { type: 'button', textContent: 'Package…', title: 'Save the project with all its files in one .live.zip, for another computer, a kiosk or a Player', onclick: () => pack() }));
     out.push(el('button', { type: 'button', textContent: '✕', title: 'Close', onclick: () => { bar.hidden = true; said = ''; } }));
     bar.classList.toggle('wrong', missing.length > 0);
@@ -79,9 +86,9 @@ export function createAssets({ bar, get, base, put, open, embed, saveAs, name })
     return list;
   }
 
-  async function pack() {
+  // The project with every file it uses under assets/: { text, files: [{ name, blob, was }], gone: [names not found] }.
+  async function collect() {
     const project = get(), found = assetsIn(project), map = new Map(), taken = new Set(), files = [], gone = [];
-    said = 'Packing…'; list = list || []; await draw();
     for (const v of found) {
       let blob; try { blob = await read(v); if (!blob || (!isLocal(v) && blob.size === 0)) throw new Error('empty'); } catch { gone.push(nameOf(v)); continue; }
       let file = nameOf(v).replace(/[\\/:*?"<>|]+/g, '-') || 'file';
@@ -91,11 +98,36 @@ export function createAssets({ bar, get, base, put, open, embed, saveAs, name })
     }
     const { page, ...rest } = project; // (the page of the studio is no part of a package)
     const text = JSON.stringify(swap(rest, map), null, 1) + '\n';
+    return { text, files, gone };
+  }
+
+  async function pack() {
+    said = 'Packing…'; list = list || []; await draw();
+    const { text, files, gone } = await collect();
     const manifest = { kind: PACKAGE, version: 1, made: new Date().toISOString(), assets: files.map((f) => ({ path: f.name, was: isLocal(f.was) ? 'kept in a browser' : f.was, size: f.blob.size })), missing: gone };
     const blob = await zip([{ name: PROJECT_FILE, blob: new Blob([text], { type: 'application/json' }) }, { name: 'manifest.json', blob: new Blob([JSON.stringify(manifest, null, 1)]) }, ...files]);
     const fileName = (name() || 'project') + '.live.zip';
     try { await saveAs(blob, fileName); } catch (e) { if (e.name === 'AbortError') { said = ''; bar.hidden = true; return null; } said = 'Could not save the package: ' + e.message; await check(); return null; }
     said = `Packed: ${fileName}, ${sizeOf(blob.size)}, ${files.length} file${files.length === 1 ? '' : 's'}` + (gone.length ? `. Not in it, because they are missing: ${gone.join(', ')}` : '.');
+    await check();
+    return blob;
+  }
+
+  // Export for web (webexport.js): the project, its files and the runtime, as a folder in a .zip that plays on a site.
+  async function exportWeb() {
+    said = 'Exporting for the web…'; list = list || []; await draw();
+    const folder = name() || 'project', fileName = folder + '-web.zip';
+    let blob, files, gone, lean = null;
+    try {
+      const got = await collect(); files = got.files; gone = got.gone;
+      const read = async (path) => { const r = await fetch(new URL('../' + path, import.meta.url)); return r.ok ? r.blob() : null; };
+      // (only the nodes of the work, as this library proves: webexport.js)
+      const slim = whole() ? null : { NODES, compile: compileGraph, fronts, also: [compiledLibrary()] };
+      const made = await webFiles({ read, project: got.text, assets: files, name: folder, slim }); lean = made.slim;
+      blob = await zip(made);
+      await saveAs(blob, fileName);
+    } catch (e) { if (e.name === 'AbortError') { said = ''; bar.hidden = true; return null; } said = 'Could not export: ' + e.message; await check(); return null; }
+    said = `Exported: ${fileName}, ${sizeOf(blob.size)}${lean ? `, with only the ${lean.nodes} nodes this work uses` : whole() ? ', with every node' : ''}. Unpack it on a web server and open ${folder}/index.html; README.txt says how to put it in a page of your own` + (gone.length ? `. Not in it, because they are missing: ${gone.join(', ')}` : '.');
     await check();
     return blob;
   }
@@ -113,5 +145,5 @@ export function createAssets({ bar, get, base, put, open, embed, saveAs, name })
     open(swap(project, map), file.name.replace(/\.live\.zip$|\.zip$/i, '') + '.live.json');
   }
 
-  return { check, pack, openPackage, link, get list() { return list; } };
+  return { check, pack, exportWeb, openPackage, link, get list() { return list; } };
 }

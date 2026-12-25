@@ -15,7 +15,6 @@
 <url><loc>https://bbops.live/library/colour.html</loc></url>
 <url><loc>https://bbops.live/library/time.html</loc></url>
 <url><loc>https://bbops.live/library/lfo.html</loc></url>
-<url><loc>https://bbops.live/library/wander.html</loc></url>
 <url><loc>https://bbops.live/library/envelope.html</loc></url>
 <url><loc>https://bbops.live/library/position.html</loc></url>
 <url><loc>https://bbops.live/library/checkerboard.html</loc></url>
@@ -26,20 +25,17 @@
 <url><loc>https://bbops.live/library/keys.html</loc></url>
 <url><loc>https://bbops.live/library/modulate.html</loc></url>
 <url><loc>https://bbops.live/library/standingwave.html</loc></url>
-<url><loc>https://bbops.live/library/cellstagger.html</loc></url>
 <url><loc>https://bbops.live/library/cracks.html</loc></url>
 <url><loc>https://bbops.live/library/conductor.html</loc></url>
 <url><loc>https://bbops.live/library/canvas.html</loc></url>
 <url><loc>https://bbops.live/library/html.html</loc></url>
 <url><loc>https://bbops.live/library/math.html</loc></url>
-<url><loc>https://bbops.live/library/levels.html</loc></url>
 <url><loc>https://bbops.live/library/tonemap.html</loc></url>
 <url><loc>https://bbops.live/library/remap.html</loc></url>
 <url><loc>https://bbops.live/library/clamp.html</loc></url>
 <url><loc>https://bbops.live/library/function.html</loc></url>
 <url><loc>https://bbops.live/library/hsv.html</loc></url>
 <url><loc>https://bbops.live/library/contrast.html</loc></url>
-<url><loc>https://bbops.live/library/compare.html</loc></url>
 <url><loc>https://bbops.live/library/quantize.html</loc></url>
 <url><loc>https://bbops.live/library/falloff.html</loc></url>
 <url><loc>https://bbops.live/library/light.html</loc></url>
@@ -82,7 +78,6 @@
 <url><loc>https://bbops.live/library/inkdrop.html</loc></url>
 <url><loc>https://bbops.live/library/inkcomb.html</loc></url>
 <url><loc>https://bbops.live/library/colorregions.html</loc></url>
-<url><loc>https://bbops.live/library/mix.html</loc></url>
 <url><loc>https://bbops.live/library/blend.html</loc></url>
 <url><loc>https://bbops.live/library/sdfblend.html</loc></url>
 <url><loc>https://bbops.live/library/depthcomposite.html</loc></url>
@@ -102,7 +97,6 @@
 <url><loc>https://bbops.live/library/trace.html</loc></url>
 <url><loc>https://bbops.live/library/lottiein.html</loc></url>
 <url><loc>https://bbops.live/library/curvestyle.html</loc></url>
-<url><loc>https://bbops.live/library/curvetransform.html</loc></url>
 <url><loc>https://bbops.live/library/curveduplicate.html</loc></url>
 <url><loc>https://bbops.live/library/curvehit.html</loc></url>
 <url><loc>https://bbops.live/library/curvetrim.html</loc></url>
@@ -112,6 +106,7 @@
 <url><loc>https://bbops.live/library/rasterize.html</loc></url>
 <url><loc>https://bbops.live/library/pointstocurves.html</loc></url>
 <url><loc>https://bbops.live/library/curvestopoints.html</loc></url>
+<url><loc>https://bbops.live/library/draw.html</loc></url>
 <url><loc>https://bbops.live/library/pattern.html</loc></url>
 <url><loc>https://bbops.live/library/edgepoints.html</loc></url>
 <url><loc>https://bbops.live/library/scatter.html</loc></url>
@@ -152,13 +147,12 @@
 <url><loc>https://bbops.live/library/pointneighbours.html</loc></url>
 <url><loc>https://bbops.live/library/pointrelax.html</loc></url>
 <url><loc>https://bbops.live/library/pointcells.html</loc></url>
-<url><loc>https://bbops.live/library/pointswitch.html</loc></url>
+<url><loc>https://bbops.live/library/strangeattractor.html</loc></url>
 <url><loc>https://bbops.live/library/circlepack.html</loc></url>
 <url><loc>https://bbops.live/library/shapesheet.html</loc></url>
 <url><loc>https://bbops.live/library/pointtrail.html</loc></url>
 <url><loc>https://bbops.live/library/links.html</loc></url>
 <url><loc>https://bbops.live/library/linklines.html</loc></url>
-<url><loc>https://bbops.live/library/holdshape.html</loc></url>
 <url><loc>https://bbops.live/library/pointrelease.html</loc></url>
 <url><loc>https://bbops.live/library/piecepoints.html</loc></url>
 <url><loc>https://bbops.live/library/pointmerge.html</loc></url>
@@ -192,6 +186,7 @@
 <url><loc>https://bbops.live/library/surfacefilter.html</loc></url>
 <url><loc>https://bbops.live/library/surfaceflow.html</loc></url>
 <url><loc>https://bbops.live/library/timevolume.html</loc></url>
+<url><loc>https://bbops.live/library/pointspheres.html</loc></url>
 <url><loc>https://bbops.live/library/shape3d.html</loc></url>
 <url><loc>https://bbops.live/library/extrude.html</loc></url>
 <url><loc>https://bbops.live/library/cloud.html</loc></url>
@@ -211,7 +206,6 @@
 <url><loc>https://bbops.live/library/pressure.html</loc></url>
 <url><loc>https://bbops.live/library/smoke.html</loc></url>
 <url><loc>https://bbops.live/library/timefilter.html</loc></url>
-<url><loc>https://bbops.live/library/follow.html</loc></url>
 <url><loc>https://bbops.live/library/toggle.html</loc></url>
 <url><loc>https://bbops.live/library/counter.html</loc></url>
 <url><loc>https://bbops.live/library/accumulate.html</loc></url>
@@ -244,6 +238,8 @@
 <url><loc>https://bbops.live/library/notes.html</loc></url>
 <url><loc>https://bbops.live/library/spectrum.html</loc></url>
 <url><loc>https://bbops.live/library/idlepointer.html</loc></url>
+<url><loc>https://bbops.live/library/oscin.html</loc></url>
+<url><loc>https://bbops.live/library/oscout.html</loc></url>
 <url><loc>https://bbops.live/library/pagerole.html</loc></url>
 <url><loc>https://bbops.live/library/eventout.html</loc></url>
 <url><loc>https://bbops.live/library/pagein.html</loc></url>
@@ -285,7 +281,6 @@
 <url><loc>https://bbops.live/library/lens.html</loc></url>
 <url><loc>https://bbops.live/library/dropshadow.html</loc></url>
 <url><loc>https://bbops.live/library/swatchgraph.html</loc></url>
-<url><loc>https://bbops.live/library/ballmaze.html</loc></url>
 <url><loc>https://bbops.live/library/fallingboxes.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-letters-that-drift-apart.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-letters-one-after-another.html</loc></url>
@@ -464,6 +459,7 @@
 <url><loc>https://bbops.live/library/example-life.html</loc></url>
 <url><loc>https://bbops.live/library/example-veins.html</loc></url>
 <url><loc>https://bbops.live/library/example-attractor.html</loc></url>
+<url><loc>https://bbops.live/library/example-swarm.html</loc></url>
 <url><loc>https://bbops.live/library/example-rainwindow.html</loc></url>
 <url><loc>https://bbops.live/library/example-hologram.html</loc></url>
 <url><loc>https://bbops.live/library/example-foilcard.html</loc></url>
@@ -474,10 +470,13 @@
 <url><loc>https://bbops.live/library/example-layouts.html</loc></url>
 <url><loc>https://bbops.live/library/example-louder.html</loc></url>
 <url><loc>https://bbops.live/library/example-tilewall.html</loc></url>
+<url><loc>https://bbops.live/library/example-feather.html</loc></url>
 <url><loc>https://bbops.live/library/example-infopanel.html</loc></url>
 <url><loc>https://bbops.live/library/example-htmlmelt.html</loc></url>
 <url><loc>https://bbops.live/library/example-timecube.html</loc></url>
 <url><loc>https://bbops.live/library/example-slitfinish.html</loc></url>
+<url><loc>https://bbops.live/library/example-drawnline.html</loc></url>
+<url><loc>https://bbops.live/library/example-shuffle.html</loc></url>
 <url><loc>https://bbops.live/library/example-shatter.html</loc></url>
 <url><loc>https://bbops.live/library/example-room.html</loc></url>
 <url><loc>https://bbops.live/library/example-gyroidcoral.html</loc></url>
@@ -486,6 +485,13 @@
 <url><loc>https://bbops.live/library/example-pillars.html</loc></url>
 <url><loc>https://bbops.live/library/example-lanterns.html</loc></url>
 <url><loc>https://bbops.live/library/example-gem.html</loc></url>
+<url><loc>https://bbops.live/library/example-spray.html</loc></url>
+<url><loc>https://bbops.live/library/example-cornell.html</loc></url>
+<url><loc>https://bbops.live/library/example-exactshapes.html</loc></url>
+<url><loc>https://bbops.live/library/example-endless.html</loc></url>
+<url><loc>https://bbops.live/library/example-marbles.html</loc></url>
+<url><loc>https://bbops.live/library/example-softbox.html</loc></url>
+<url><loc>https://bbops.live/library/example-flask.html</loc></url>
 <url><loc>https://bbops.live/library/example-engraved.html</loc></url>
 <url><loc>https://bbops.live/library/example-grooves.html</loc></url>
 <url><loc>https://bbops.live/library/example-maze.html</loc></url>

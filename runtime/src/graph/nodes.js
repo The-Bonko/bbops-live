@@ -201,6 +201,8 @@ import { htmlNode } from './html.js';
 import { ORDER_NODES } from './order.js';
 import { followCurveNode } from './followcurve.js';
 import { textOnCurveNode } from './textoncurve.js';
+import { drawNode } from './draw.js';
+import { oscInNode, oscOutNode } from './osc.js';
 import { elasticNode } from './elastic.js';
 import { CONDUCTOR } from './conductor.js';
 import { LINE } from './delay.js';
@@ -220,6 +222,9 @@ import { pointRelaxNode } from './pointrelax.js';
 import { pointNeighboursNode } from './pointneighbours.js';
 import { circlePackNode } from './circlepack.js';
 import { pointCellsNode } from './pointcells.js';
+import { pointSpheresNode } from './pointspheres.js';
+import { shuffleNode } from './shuffle.js';
+import { strangeAttractorNode } from './strangeattractor.js';
 import { pointSwitchNode } from './pointswitch.js';
 import { pointTrailNode } from './pointtrail.js';
 import { linksNode, linkLinesNode } from './links.js';
@@ -1361,7 +1366,7 @@ Object.assign(NODES, AUDIO_NODES);
 Object.assign(NODES, { brush: brushNode, wetpaint: wetPaintNode, growth: growthNode });
 // Nodes made of other nodes (see recipes.js).
 Object.assign(NODES, RECIPE_NODES, { conductor: CONDUCTOR });
-for (const [type, list] of Object.entries(PRESETS)) NODES[type].presets = list;
+for (const [type, list] of Object.entries(PRESETS)) if (NODES[type]) NODES[type].presets = list; // (a slim library has only some: tools/slim.mjs)
 Object.assign(NODES, floorNodes); // only the studio puts these in, for the moment
 
 // A pyramid of grids for Light Spread and Glow: grid 0 is the node's own grid, every next one ("d1", "d2" ...)
@@ -1715,7 +1720,10 @@ NODES.holdtogether = holdTogetherNode;
 NODES.pointgrab = pointGrabNode;
 NODES.pointneighbours = pointNeighboursNode; // (a flock, and a number that spreads from point to point: pointneighbours.js, near.js)
 NODES.pointrelax = pointRelaxNode; // (points that keep their distance, with the neighbour grid: pointrelax.js, near.js)
+NODES.pointspheres = pointSpheresNode; // (every point an exact ball, with the neighbour grid: pointspheres.js)
 NODES.pointcells = pointCellsNode; // (cells from your own points: pointcells.js)
+NODES.shuffle = shuffleNode; // (the channels of a wire in another order: shuffle.js)
+NODES.strangeattractor = strangeAttractorNode; // (points on one tangled orbit: strangeattractor.js)
 NODES.pointswitch = pointSwitchNode; // (one of four sets of points by a number: pointswitch.js)
 NODES.circlepack = circlePackNode; // (circles that grow until they touch: circlepack.js, near.js)
 NODES.shapesheet = shapeSheetNode; // (a flat shape as a closed skin: shapesheet.js)
@@ -1751,6 +1759,11 @@ Object.assign(NODES, ORDER_NODES);
 NODES.followcurve = followCurveNode;
 // The lines of a Text along curves (see textoncurve.js).
 NODES.textoncurve = textOnCurveNode;
+// Curves drawn by hand with the pen of the studio (see draw.js).
+NODES.draw = drawNode;
+// Numbers over OSC through the bridge tools/oscbridge.mjs, in and out (see osc.js).
+NODES.oscin = oscInNode;
+NODES.oscout = oscOutNode;
 // A picture as a sheet of rubber (see elastic.js).
 NODES.elastic = elasticNode;
 // A time of its own for every point (see stagger.js).
@@ -1797,10 +1810,10 @@ const HELP = {
   shape: [{}, { shape: 'which shape it draws: a filled circle or box, or only the line of a ring or a line' }],
   text: [{}, { text: 'the words; a new line starts a new line', align: 'how the lines stand against each other' }],
   image: [{}, { fit: '"cover" fills the canvas, "contain" shows all of the picture, "stretch" ignores its proportions' }],
-  lfo: [{}, { shape: 'the way up and down: a smooth sine, straight lines, a jump, a slow rise and a fall at once (or the other way round), a bouncing ball, or a triangle with soft ends' }],
+  lfo: [{}, { shape: 'the way up and down: a smooth sine, straight lines, a jump, a slow rise and a fall at once (or the other way round), a bouncing ball, a triangle with soft ends, or "wander": a smooth random drift that never repeats (the Wander of before)' }],
   math: [{ a: 'the first number or picture' }, {}],
   levels: [{ source: 'the values to stretch' }, {}], remap: [{ source: 'the values to move' }, {}], clamp: [{ source: 'the values to keep in' }, {}],
-  function: [{ source: 'the values it works on' }, { mode: 'which function' }],
+  function: [{ source: 'the values it works on' }, { mode: 'which function; "above" and "below" give 1 where the values are above or below "value" (the Compare of before)' }],
   hsv: [{ source: 'the picture to colour' }, {}], contrast: [{ source: 'the picture or the values to change' }, {}],
   compare: [{ source: 'the values to compare' }, { mode: 'gives 1 above the value, or below it' }],
   quantize: [{ source: 'the values to round' }, { rounding: 'to the nearest step, always down, or always up' }],
@@ -1813,7 +1826,7 @@ const HELP = {
   mirror: [{ source: 'what to mirror' }, { mode: 'mirror left and right, up and down, both, or repeat it side by side' }],
   crop: [{ source: 'what to cut' }, {}], polar: [{ source: 'what to bend' }, { mode: 'a rectangle into a ring, or a ring into a rectangle' }],
   mix: [{ a: 'what you see at 0', b: 'what you see at 1', by: 'how far from a to b, per place; it takes the place of the amount' }, {}],
-  blend: [{}, { mode: 'how b comes on top of a' }],
+  blend: [{}, { mode: 'how b comes on top of a; "mix" fades from a to b by the amount, or per place by what is wired into "mask" (the Mix of before)' }],
   sdfblend: [{ a: 'the first distance field', b: 'the second distance field' }, { mode: 'both shapes, only where they overlap, a without b, or both with a rounded join' }],
   curvestyle: [{}, { fill: 'keep the fill there was, give it a colour, or take it off', line: 'keep the line there was, give it a colour and a width, or take it off', corners: 'how two pieces of a line meet' }],
   curvetransform: [{}, { around: 'the middle it turns and scales around' }],
@@ -1839,6 +1852,7 @@ const HELP = {
 };
 for (const [type, [inputs, params]] of Object.entries(HELP)) {
   const d = NODES[type];
+  if (!d) continue; // (a slim library has only some: tools/slim.mjs)
   if (d.in) d.in = d.in.map((i) => (!i.help && inputs[i.name] ? { ...i, help: inputs[i.name] } : i));
   for (const [k, help] of Object.entries(params)) if (!d.params[k].help) d.params[k] = { ...d.params[k], help };
 }
@@ -1847,7 +1861,7 @@ for (const [type, [inputs, params]] of Object.entries(HELP)) {
 for (const [type, uses] of Object.entries(USES)) if (NODES[type]) NODES[type].uses ||= uses;
 
 // One node stands for these now; they still do its work (fronts.js).
-for (const type of ENGINES) NODES[type].hidden = true;
+for (const type of ENGINES) if (NODES[type]) NODES[type].hidden = true;
 
 // The seed of a Point Noise counts for "random" as well.
 NODES.pointnoise.params.seed.show = { type: [...NODES.pointnoise.params.seed.show.type, 'random'] };
@@ -1886,7 +1900,7 @@ export function describe() {
       state: !!(d.state || d.pool), sink: !!d.sink, moves: d.moves || !!d.state,
       begin: !!d.begin, end: !!d.end, pair: d.pair || null, pool: !!d.pool, event: !!d.event,
       net: !!d.net, hidden: !!d.hidden, inside: d.inside || null, grow: d.grow || null, given: d.given || null, ...(d.style ? { style: d.style } : {}), presets: d.presets || null, together: d.together || null,
-      ...(d.perState ? { perState: d.perState } : null),
+      ...(d.perState ? { perState: d.perState } : null), ...(d.outBy ? { outBy: d.outBy } : null), // outBy: what it gives by the type of its first input (fronts.js)
       ...(d.topics ? { topics: d.topics } : null), ...(d.after ? { after: d.after } : null), ...(d.icon ? { icon: d.icon } : null), // (its place in the library, said by the node itself: catalogue.js, studio/follow.js, studio/icons.js)
     };
   }

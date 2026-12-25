@@ -36,7 +36,7 @@
 - curvehit: Curve Hit (curves -> out curves, hover value, down value, click value, which value, chosen value). Curves that feel the pointer: the bars of a chart, the icons of a menu, a line on a map.
 - screento3d: Screen to 3D (pos, camera, depth -> x value, y value, z value, hit value). Where a place on the screen lies in space: a ray from the Camera through "pos", and where it lands.
 - pointgrab: Point Grab (points, pos, press, camera -> out points). Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.
-- follow: Follow (source -> out as its input). A number that follows the number coming in, with a delay.
+- timefilter: Time Filter (source, hold, mask -> out as its input). Smooths a picture or a number over time: every place follows what comes in with a delay.
 - toggle: Toggle (event -> out value). Flips between 0 and 1 each time something happens.
 - counter: Counter (event, reset -> out value). Counts events: "add" is added each time something happens in "event" (see Toggle).
 - hold: Hold (source, event -> out value). Keeps a number until it is time for a new one.
@@ -64,6 +64,8 @@
 - notes: Notes (audio -> out mono, c value, cs value, d value, ds value, e value, f value, fs value, g value, gs value, a value, as value, b value, root value, minor value, age value). Which notes sound in the music, whatever their octave: "c", "cs" (C sharp) and so on to "b" are 0 to 1, the strongest of the moment is 1.
 - spectrum: Spectrum (audio -> out mono). The sound as a field: from left to right the frequencies (low to high, as the ear hears them), from top to bottom the last seconds, now at the top.
 - idlepointer: Idle Pointer (nothing -> pos vector, x value, y value, down value, idle value, velocity vector, points points). The mouse or a finger, and while nobody touches the canvas a hand of its own: after "after" seconds without a touch it wanders slowly over the …
+- oscin: OSC In (nothing -> out value, age value). A number that comes in over OSC, such as a fader of TouchOSC or a sensor.
+- oscout: OSC Out (source -> out value). Sends an OSC message every time "source" fires (see Toggle), with the number of times it fired: to TouchDesigner, Max, a light desk.
 - pagerole: Page Role (nothing -> out mono, age value). The elements of a web page that have a role, as a mask: 1 inside, 0 outside.
 - eventout: Event Out (source -> out value). Tells the page when something happens: every time "source" fires (see Toggle), the document gets the event "bbops-live:event" with { name, count, …
 - pagein: Page In (nothing -> length value, out value, age value). A number that the page gives, the counterpart of Event Out: an HTML menu, the back button of the browser or the buttons of a kiosk.
@@ -106,5 +108,6 @@
 - "HTML: a poster of your own HTML that melts under the pointer": noise, ramp, html, pointer, warp, mix
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Dispersion: a gem that splits light into a rainbow": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade, kernel, lens
+- "Soft spray: a ball eaten by folded gyroid noise, turned with the mouse": shape3d, volumenoise, pointer, cameraview, volumesurface, shade, lightsrc
 - "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer": text, scatter, pointer, screento3d, shape3d, volumecombine, fluid3d, cameraview, fluidsurface

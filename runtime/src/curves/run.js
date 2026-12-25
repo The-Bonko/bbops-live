@@ -33,10 +33,12 @@ export function resolveDistances(graph) {
   const isRaster = (id) => nodes[id]?.type === 'rasterize';
   for (const w of graph?.wires || []) if (w.from[1] === 'distance' && isRaster(w.from[0])) asks.add(w.from[0]);
   if (graph?.viewOut === 'distance' && isRaster(graph.view)) asks.add(graph.view);
+  const soft = new Set(Object.keys(nodes).filter((id) => isRaster(id) && nodes[id].params?.edge === 'feather')); // (a feather is worked out from the distance)
+  for (const id of soft) asks.add(id);
   if (!asks.size) return graph;
   const out = { ...graph, nodes: { ...nodes }, wires: [...(graph.wires || [])] };
   for (const id of asks) {
-    out.nodes[id + '_sdf'] = { type: 'monosdf', x: nodes[id].x, y: nodes[id].y, params: { grid: nodes[id].params?.grid || 'half' } };
+    out.nodes[id + '_sdf'] = { type: 'monosdf', x: nodes[id].x, y: nodes[id].y, params: { grid: nodes[id].params?.grid || 'half', ...(soft.has(id) ? { edge: 'smooth' } : {}) } };
     out.wires.push({ from: [id, 'mask'], to: [id + '_sdf', 'source'] }, { from: [id + '_sdf', 'out'], to: [id, 'sdf'] });
   }
   return out;
@@ -111,7 +113,9 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
   const stepAt = (time) => { const at = time / DT, step = Math.round(at); return env.between && Math.abs(at - step) > 1e-4 ? at : step; };
   const keyed = (id, k, time) => { const track = tracks.get(`${id}_${k}`); return track ? valueAt(track, stepAt(time), bounds(id, k)) : null; };
   const bounds = (id, k) => nodes[id].limits?.[k] || limitsOf(NODES[nodes[id].type].params[k], (q) => plain(id, q));
-  const word = (id, k, time) => keyed(id, k, time) ?? nodes[id].params?.[k] ?? NODES[nodes[id].type].params[k].v;
+  // A text the page changes while it runs (a param with "dom": the path of a Draw that the pen writes): id_k -> text.
+  const words = new Map();
+  const word = (id, k, time) => keyed(id, k, time) ?? words.get(`${id}_${k}`) ?? nodes[id].params?.[k] ?? NODES[nodes[id].type].params[k].v;
   // A Delay line (graph/delay.js) in plain code: what came into it at every step, as the kernels keep it in a grid.
   // rings: line -> { first, last: the steps it knows, cells: a ring of four numbers per step }.
   const rings = new Map(), lines = [...known].filter((id) => nodes[id].type === 'delayline');
@@ -197,7 +201,7 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
     // Everything the result depends on, as one line of text.
     const key = () => {
       const k = [env.view, files.get(id)?.version || traced.get(id)?.version || 0];
-      for (const [name, p] of Object.entries(def.params || {})) if (p.choice) { if (tracks.has(`${id}_${name}`)) k.push(c.choice(name)); } else if (typeof p.v !== 'string') k.push(Array.isArray(p.v) ? c.colour(name) : c.num(name));
+      for (const [name, p] of Object.entries(def.params || {})) if (p.choice) { if (tracks.has(`${id}_${name}`)) k.push(c.choice(name)); } else if (typeof p.v === 'string') { if (p.dom && words.has(`${id}_${name}`)) k.push(JSON.stringify(words.get(`${id}_${name}`))); } else k.push(Array.isArray(p.v) ? c.colour(name) : c.num(name));
       for (const i of def.traces ? [] : def.in || []) k.push(i.type === 'curves' ? into(i.name, still(i.name)).v : i.type === 'points' ? c.points(i.name).v : c.vec(i.name));
       if (def.clocked?.(c)) k.push(time);
       if (c.memory) k.push(c.memory.v);
@@ -228,19 +232,23 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
   const reaching = (id, time = env.time) => { const w = wired.get(id + '.curves'); return nodes[id].bypass || !w ? EMPTY : curves(w.from[0], time); };
 
   // ------------------------------------------------------------ to the GPU
-  // Drawn in software (willReadFrequently), so the same curves do not become other pixels on another video card.
+  // Live, the canvas is one of the video card: sending it is then a copy on the card, 0.3 ms instead of 12 for a thousand moving
+  // shapes at 1080p (tools/vectorcost.mjs). The edges may then differ in the last bit from one video card to another.
+  // An offline render draws in software (willReadFrequently), so the same curves become the same pixels on every card.
   let canvas = null, ctx = null, said = '', inked = [0, 0, 0, 0]; // inked: the part of the canvas that may have something on it
   const sent = new Map(); // node -> what the GPU holds of it
+  let cost = { paint: 0, send: 0, sheets: 0 }; // of the last update, in ms on the main thread: drawing on the canvas, and sending it
   const longs = new Map(); // node -> how long its paths are
   // Gives the part it drew in. Only that part is cleared and sent: most curves are small, and sending is what they cost.
-  function paint(shapes, w, h) {
+  // soft: the sigma of a feather of each shape, in CSS pixels (0: sharp).
+  function paint(shapes, w, h, soft = 0) {
     canvas ||= document.createElement('canvas');
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; inked = [0, 0, 0, 0]; }
-    ctx ||= canvas.getContext('2d', { willReadFrequently: true });
+    ctx ||= canvas.getContext('2d', { willReadFrequently: !env.live });
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(...inked);
     ctx.setTransform(w / env.view[0], 0, 0, h / env.view[1], 0, 0);
-    draw(ctx, shapes);
-    return inked = touched(shapes, w / env.view[0], h / env.view[1], w, h);
+    draw(ctx, shapes, soft * w / env.view[0]);
+    return inked = touched(shapes, w / env.view[0], h / env.view[1], w, h, soft * 3);
   }
   const rows = points.length ? new Float32Array(POINTS_W * POINT_ROWS * 4) : null;
   // A mistake in one node must not stop the picture: say it once and keep what was there.
@@ -260,6 +268,7 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
   }
   return {
     values,
+    get cost() { return cost; }, // (tools/vectorcost.mjs)
     get problems() { return [...problems, ...notes]; },
     // Who tells what is known of the points wired into a node: (id, input) => { v, list, size } (a Grid Route asks).
     known(f) { asks = f; },
@@ -277,6 +286,9 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
     forget(all = true) { sent.clear(); if (all) { rings.clear(); memory.clear(); for (const t of held.values()) t.rewind(); } },
     // A Table: its points now (foot: those on its axis), its rows while it runs, and how many there are.
     table: (id, foot) => (env ? safely(id, () => tableAt(id, foot)) : null) || { v: '', list: [], gap: 0 },
+    // A text that changes while it runs (a param with "dom" of a curves node, such as the path of a Draw).
+    isWord: (key) => { const at = key.lastIndexOf('_'), id = key.slice(0, at), n = nodes[id], p = n && NODES[n.type]?.params?.[key.slice(at + 1)]; return !!(known.has(id) && p?.dom && typeof p.v === 'string'); },
+    setWord(key, text) { words.set(key, String(text)); },
     isTable: (key) => named.has(key),
     setTable(key, text) { for (const t of named.get(key)) t.set(text); },
     counts: () => [...[...held.keys()].map((id) => [id + '_n', env ? Math.max(0, tableAt(id).list.length) : -1]),
@@ -287,16 +299,18 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
     // now: { time, view, pointer, marks, levels, scrollVel }; w, h: the size of the picture in pixels.
     // inView: with a Scenes, what is in view; the others keep what they had.
     update(now, backend, w, h, inView = null) {
-      env = now; tick++;
+      env = now; tick++; cost = { paint: 0, send: 0, sheets: 0 };
       if (env.live) for (const [id, f] of files) if (f.src && f.asked && !f.busy && held.has(id) && values[id + '_every'] > 0 && Date.now() - f.asked >= Math.max(2, values[id + '_every']) * 1000) far(id, f.src, f.then);
       if (lines.length || memos.length) remember();
       const on = (id) => !inView || inView.has('c:' + id);
       for (const id of sheets.filter(on)) safely(id, () => {
-        const r = reaching(id), k = `${r.v} ${w} ${h} ${env.view}`;
+        const r = reaching(id), soft = nodes[id].params?.edge === 'feather each' ? Math.max(context(id, env.time).c.num('feather'), 0) * 0.5 : 0; // (sigma: half the feather, as in a Blur)
+        const k = `${r.v} ${w} ${h} ${env.view} ${soft}`;
         const was = sent.get(id);
         if (was?.k === k) return;
-        const box = paint(r.shapes, w, h), size = `${w} ${h}`;
+        const t0 = performance.now(), box = paint(r.shapes, w, h, soft), size = `${w} ${h}`, t1 = performance.now();
         backend.uploadSheet('sheet_' + id, canvas, w, h, was?.size === size ? around(was.box, box) : null);
+        cost.paint += t1 - t0; cost.send += performance.now() - t1; cost.sheets++;
         sent.set(id, { k, box, size });
       });
       for (const id of points.filter(on)) safely(id, () => {

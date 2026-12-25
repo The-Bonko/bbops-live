@@ -50,6 +50,37 @@ export function peek(shapes, width) {
   return shapes.map((s) => ({ ...s, fill: s.fill && [s.fill[0], s.fill[1], s.fill[2], (s.fill[3] ?? 1) * 0.08],
     line: { colour: solid(s.line?.colour || s.fill), width, cap: 'round', join: 'round' } }));
 }
+// The soft edge of a Rasterize ("edge": feather), learnt from the Rive Renderer: the edge is not blurred, its cover is worked
+// out from the distance to the path. Across a straight edge a Gaussian blur of the shape is the normal distribution, Phi(-d / sigma),
+// half covered on the edge; here it is that for every place, so it costs the same for every width. The colour outside the shape
+// is the one on its nearest edge: a step back along the slope of the distance to just inside and a little
+// further, in a fan of thirteen, so that where two edges are as near (the ridges of the distance) both are found and mixed. Corners round off a little
+// more, and lines thinner than the feather stay brighter, than under a true blur. It is the outline of all shapes together that
+// is feathered: where two shapes touch, the line between them stays sharp. "mask" stays the sharp shape: the distance is worked out from it.
+function feathered(c) {
+  const sheet = c.sheet();
+  if (!c.wired('sdf')) return `  return ${sheet}At(p);`;
+  const d = (o) => `${c.in('sdf', o)}.x`;
+  return `  let sigma: f32 = max(${c.u('feather')} * 0.5, 0.5);
+  let dt: f32 = ${d('p')} / U.cell;
+  let g: vec2f = vec2f(${d('p + vec2f(1.5, 0.0)')} - ${d('p - vec2f(1.5, 0.0)')}, ${d('p + vec2f(0.0, 1.5)')} - ${d('p - vec2f(0.0, 1.5)')});
+  let glen: f32 = length(g);
+  let n: vec2f = select(vec2f(0.0), g / max(glen, 0.000001), glen > 0.000001);
+  let r: f32 = select(0.0, dt * 1.2 + 1.5, dt > -1.5);
+  var sum: vec4f = vec4f(0.0);
+  var most: f32 = 0.0;
+  for (var k: i32 = -6; k <= 6; k++) {
+    let t: f32 = f32(k) * 0.15;
+    let m: vec2f = vec2f(n.x * cos(t) - n.y * sin(t), n.x * sin(t) + n.y * cos(t));
+    let s: vec4f = ${sheet}At(p - m * r);
+    sum = sum + s;
+    most = max(most, s.a);
+  }
+  let x: f32 = clamp(-dt / sigma, -8.0, 8.0);
+  let cover: f32 = 0.5 + 0.5 * tanh(0.7978846 * (x + 0.044715 * x * x * x));
+  let a: f32 = most * cover;
+  return vec4f(sum.rgb / max(sum.a, 0.0001) * a, a);`;
+}
 const onPaths = (shapes, f) => shapes.map((s) => ({ ...s, paths: s.paths.flatMap(f) }));
 
 // The Shape node as lines: its second output. A ring and a line are a single line with a thickness.
@@ -267,7 +298,9 @@ export const CURVE_NODES = {
       line: { keep: s.line, colour: { colour: [...c.colour('linecolour'), c.num('linealpha')], width: c.num('width'), cap: c.choice('ends'), join: c.choice('corners') } }[c.choice('line')] || null })) },
     out: none,
   },
+  // Since 25 December it is in the library as a Transform with curves in it (fronts.js): this is its engine, hidden.
   curvetransform: {
+    hidden: true,
     group: 'Curves', title: 'Curve Transform', also: ['Move', 'Rotate', 'Scale'], gizmo: { kind: 'transform' },
     help: 'Moves, turns and scales curves. They stay lines, so nothing gets soft. "around" says which middle they turn around: that of the canvas, of everything together, or each shape its own.',
     in: [CURVES], types: { out: 'curves' },
@@ -437,14 +470,22 @@ export const CURVE_NODES = {
     out: none,
   },
   rasterize: {
-    group: 'Curves', title: 'Rasterize', also: ['Curves to picture', 'Draw curves', 'Vector to raster', 'Curves to SDF'],
+    group: 'Curves', title: 'Rasterize', also: ['Curves to picture', 'Draw curves', 'Vector to raster', 'Curves to SDF', 'Feather', 'Soft edge', 'Feathered edge', 'Ink bleed', 'Wet edge', 'Paper cut', 'Flat shapes'],
     help: 'Draws curves as a picture, at the full sharpness of the canvas or of the render: from here on every other node works on them. "out" is the picture with its colours, "mask" is where it is, ' +
       '"distance" is how far every place is from the edge, in pixels, negative inside. Do moving and scaling before this node: curves stay sharp, a picture does not.',
     in: [CURVES],
     types: { out: 'color', mask: { type: 'mono', label: 'mask' }, distance: { type: 'mono', label: 'distance' } },
-    params: { grid: { tab: 'Advanced', v: 'half', choice: ['full', 'half', 'quarter'], help: 'for "distance" only: how fine it is worked out' } },
+    params: {
+      grid: { tab: 'Advanced', v: 'half', choice: ['full', 'half', 'quarter'], help: 'for "distance" and "feather": how fine the distance to the edge is worked out' },
+      edge: { late: true, v: 'sharp', choice: ['sharp', 'feather', 'feather each'], fixed: true,
+        help: '"sharp" draws the edge as it is. "feather" makes the outline of all shapes together soft, from the distance to the path itself, not by blurring the picture: ' +
+          'as wide as you like for the same cost, half covered on the edge, and the colours of the shapes stay theirs to the end; where two shapes touch, that line stays sharp, and "mask" stays the sharp shape. ' +
+          '"feather each" makes every shape soft by itself, also where it lies over another one, as the Rive Renderer does: a Gaussian of each shape, drawn on the canvas, so a wide feather over many shapes costs more. "mask" is soft too' },
+      feather: { late: true, when: { edge: ['feather', 'feather each'] }, port: true, v: 12, min: 0, max: 300, soft: [0, 60], px: true,
+        help: 'feather: how soft the edge is, in pixels. On a straight edge it is the same as a Blur with this radius; thin lines and points stay brighter than under a Blur' },
+    },
     out: {
-      out: (c) => `  return ${c.sheet()}At(p);`,
+      out: (c) => (c.choice('edge') === 'feather' ? feathered(c) : `  return ${c.sheet()}At(p);`),
       mask: (c) => `  return vec4f(${c.sheet()}At(p).a);`,
       // A Mono to SDF of its own does the work (put there by resolveDistances in run.js, when someone asks).
       distance: (c) => `  return ${c.wired('sdf') ? c.in('sdf') : 'vec4f(1000000.0)'};`,

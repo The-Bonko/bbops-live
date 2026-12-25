@@ -57,14 +57,19 @@ export function settingsOf(node, def, canvas) {
   const file = String(v('file')), ratio = isVector(file) ? 1 : int(parseInt(v('pixels'), 10), 1, 8);
   // "fine": how many pixels are drawn along each side of a pixel of the file, as far as that fits.
   const side = Math.max(int(w, 16, 8192), int(h, 16, 8192)) * ratio, asked = isVector(file) ? 1 : Math.round(Math.sqrt(+v('samples') || 1));
-  const fine = Math.max(1, Math.min(asked, Math.floor(LARGEST / side)));
   const blur = isVector(file) ? 0 : parseInt(v('motionblur'), 10) || 0;
+  // With motion blur every picture in between is shifted by another part of a pixel (jitter), so those pictures are the
+  // samples of a smooth edge as well: only what they do not cover yet is drawn larger. 16 samples with a blur of 16 cost
+  // the 16 pictures of the blur, not 16 times their pixels as well.
+  const shared = blur > 1 && asked > 1 ? Math.max(1, Math.ceil(Math.sqrt((asked * asked) / blur))) : asked;
+  const fine = Math.max(1, Math.min(shared, Math.floor(LARGEST / side)));
   const from = int(v('from'), 1, 1e6), to = Math.max(from, int(v('to'), 1, 1e6));
   return {
     w: int(w, 16, 8192), h: int(h, 16, 8192), ratio, file, from, to, fps: +v('fps') === 30 ? 30 : 60,
     sound: def.params.sound ? String(v('sound')) : 'on',
     quality: String(v('quality')), alpha: file !== 'mp4' && v('background') === 'transparent', name: String(v('name') || '').trim(),
-    fine, fewer: fine < asked, // fewer: not as many samples as asked
+    fine, fewer: fine < shared, // fewer: not as many samples as asked
+    jitter: blur > 1 && asked > 1, // the pictures in between are shifted by a part of a pixel each (see shoot)
     passes: isVector(file) ? 1 : int(parseInt(v('passes'), 10), 1, 4096), // (only a project at target Render with paths of light draws them)
     blur, shutter: isStill(file) ? Math.min(60, Math.max(0, +v('exposure'))) : Math.min(1, Math.max(0, +v('shutter'))),
     own: f !== 'canvas', // the Output has a format of its own
@@ -101,7 +106,7 @@ const FILM = { high: [18, 0.1], medium: [24, 0.05], low: [30, 0.025] };
 const WEBM = { high: 16, medium: 26, low: 36 }; // VP9's quantizer, 0 to 63
 
 // The graph on a page of its own, out of sight, ready to be stepped.
-export async function openStage({ graph, output, w, h, ratio = 1, quality = 'auto', backend = 'auto', models, comps, look, seed, previews = false, chunk = 0 }) {
+export async function openStage({ graph, output, w, h, ratio = 1, quality = 'auto', backend = 'auto', models, comps, look, seed, previews = false, chunk = 0, jitter = false }) {
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
   Object.assign(host.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', overflow: 'hidden', opacity: '0', pointerEvents: 'none', zIndex: '-1' });
@@ -119,7 +124,7 @@ export async function openStage({ graph, output, w, h, ratio = 1, quality = 'aut
     if (g.camera === undefined && ['cameraview', 'cameramix'].includes(g.nodes[g.view]?.type)) g.camera = g.view;
     delete g.view; delete g.viewOut; // a render is the Output, whatever the display flag is on
     if (output) g.output = output;
-    const live = await win.bbopsMount({ graph: g, quality, backend, offline: true, pixelRatio: ratio, models, comps, look, style: look, seed, previews, chunk }); // (style: so the fields that follow its names get its values, as on a page)
+    const live = await win.bbopsMount({ graph: g, quality, backend, offline: true, pixelRatio: ratio, models, comps, look, style: look, seed, previews, chunk, jitter }); // (style: so the fields that follow its names get its values, as on a page)
     // A kernel with a mistake in it is not a computer without a video card: say which node it is.
     if (live.st.wrong.length) throw Object.assign(new Error(live.st.wrong.map((w) => `${w.node}: ${w.message}`).join('\n')), { wrong: live.st.wrong });
     if (live.backend === 'none') throw new Error('no WebGPU and no WebGL2 for the render' + (live.st.tried.length ? ': ' + live.st.tried.join('; ') : ''));
@@ -199,7 +204,7 @@ export async function render(job, { store, progress = () => {}, stopped = () => 
   const { first, every, count } = framesOf(job, job.frame);
   const [cw, ch] = pixelsOf(job);
   const fine = job.fine || 1, blur = !vector && job.blur > 1;
-  const stage = await openStage({ ...job, ratio: job.ratio * fine, quality: job.target || 'auto' });
+  const stage = await openStage({ ...job, ratio: job.ratio * fine, quality: job.target || 'auto', jitter: !!job.jitter && blur });
   // A canvas in memory, not one of the video card: the picture is then copied off the page's canvas
   // at once. A canvas of the video card may put that off until the page's picture is gone, and the
   // file is then empty (seen now and then, with nothing in the console).
@@ -245,7 +250,16 @@ export async function render(job, { store, progress = () => {}, stopped = () => 
     stage.live.shutter?.(alone);
     if (!mixer) { await draw(steps, grab); return !stopped() || passes < 2; }
     const moments = blur ? momentsOf(job, frame) : [0];
-    if (moments.length === 1) { await draw(steps, mix); if (passes > 1 && stopped()) return false; }
+    // jitter: the k-th picture of a frame is shifted by the k-th place of a sequence that fills a pixel evenly (R2), in
+    // pixels of the stage; the simulation steps without it.
+    const shift = (k) => stage.live.jitter?.(jittered ? ((0.5 + k * 0.7548776662) % 1) - 0.5 : 0, jittered ? ((0.5 + k * 0.5698402910) % 1) - 0.5 : 0);
+    const jittered = !!job.jitter && blur && !!stage.live.jitter;
+    if (moments.length === 1 && jittered) {
+      // (the first picture of a film has no time before it: the same moment, shifted as often as the others are drawn)
+      await stage.live.step(steps);
+      for (let k = 0; k < job.blur; k++) { if (stopped()) { shift(0); return false; } shift(k); await stage.live.between(1, mix, Math.ceil(passes / job.blur)); }
+      shift(0);
+    } else if (moments.length === 1) { await draw(steps, mix); if (passes > 1 && stopped()) return false; }
     else {
       // Every picture in between smears over its own part of the time the shutter is open, up to the next one: so all
       // of them together are one unbroken smear, and few of them are enough.
@@ -254,7 +268,8 @@ export async function render(job, { store, progress = () => {}, stopped = () => 
       if (steps > back) await stage.live.step(steps - back);
       while (back--) {
         await stage.live.step(1, null, true);
-        for (; j < moments.length && moments[j] >= back; j++) { if (stopped()) return false; await stage.live.between(1 - (moments[j] - back), mix, Math.ceil(passes / moments.length)); }
+        for (; j < moments.length && moments[j] >= back; j++) { if (stopped()) { shift(0); return false; } shift(j); await stage.live.between(1 - (moments[j] - back), mix, Math.ceil(passes / moments.length)); }
+        shift(0); // (the next step is simulated as it is)
       }
     }
     mixer.finish(ctx);

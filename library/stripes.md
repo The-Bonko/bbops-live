@@ -40,5 +40,5 @@ Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of stran
 - example "Poster wall: pull a poster off, and the next one hangs there"
 - example "Cloth: a striped cloth that falls over a ball, on lilac"
 - example "Tiles: a wall that turns over into another picture"
+- example "Shuffle: three masks packed in one picture, the channels swapped round"
 - example "A photo engraved in lines"
-- example "Music as the grooves of a record"

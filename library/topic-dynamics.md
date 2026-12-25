@@ -15,7 +15,7 @@
 ## Nodes (inputs -> outputs)
 - pointsbegin: Points Begin (source, mask, colour -> out points). The start of a block for points: points that remember where they are.
 - pointsend: Points End (points -> out points). The end of a block for points.
-- pointforce: Point Force (points, force, mask -> out points). Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), …
+- pointforce: Point Force (points, force, mask, volume -> out points). Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), …
 - pointcollide: Point Collide (points, distance, mask, volume -> out points). Keeps points out of a shape, or inside it, between Points Begin and Points End.
 - pointtarget: Point Target (points, target, mask -> out points). Brings every point to a place of its own, between Points Begin and Points End.
 - rendertype: Render Type (points, type, move, camera -> out color, mask mono). Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.
@@ -29,13 +29,11 @@
 - pointrelax: Point Relax (points, distance, volume -> out points). Keeps points apart: every point moves away from the points that are closer to it than "distance".
 - links: Links (points -> out points). Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its nearest neighbours.
 - linklines: Link Lines (points, links -> out points). Draws the links of a Links node between points as they are now: for every link a row of points along a curve from one point to the other, which a …
-- holdshape: Hold Shape (points -> out points). Keeps the points of a piece in the shape they were born in, between Points Begin and Points End, so a box, a brick or a letter made of points falls, …
 - pointrelease: Point Release (points -> out points). Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: "time" after "after" seconds, one after …
 - piecepoints: Piece Points (points -> out points). One point for every piece: its first, middle or last row, so you can draw a letter on one point of a Letter Points, or hang something at the end of …
 - letterpoints: Letter Points (letters, shape -> out points). Fills every letter of a Text with points that carry the number of the letter ("piece"), for a Hold Shape that keeps each letter whole between Points …
 - renderlines: Render Lines (points, camera -> out color, surface surface). Draws points as lines that run through them, from each point to the next.
 - swatchgraph: Swatch Graph (pos, press -> out color, points points). A graph that falls: every row of the table is a disc with its label, joined by a soft wire to the row that "to" names (counted from 1, 0 is none).
-- ballmaze: Ball Maze (pos, press -> out color, points points). Balls in a round maze that turns: they roll along its walls, fall through its gaps and hang on each other on thin wires.
 - fallingboxes: Falling Boxes (pos, press -> out color, points points). Boxes that fall, tumble and pile up, and in Play you can take one with the mouse and throw it.
 
 ## Examples (larger; the nodes in them)
@@ -43,11 +41,11 @@
 - "Points with memory: a crowd that makes room": pattern, pointsbegin, pointfield, pointforce, pointer, shape, lfo, math, distance
 - "Kinetic type: letters that let go and come back": text, lfo, pointsbegin, pointforce, pointtarget, pointsend, math, rendertype
 - "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again": audioin, beat, math, pattern, pointsbegin, stagger, pointforce, pointtarget, pointsend
+- "Type your name: letters that fill the screen": text, stagger, rendertype
 - "Points that draw the way they have come, in ink": pattern, pointsbegin, pointforce, pointsend, pointtrail, renderlines
 - "Letters full of balls: they bump into each other": text, monosdf, pattern3d, pointsbegin, lfo, pointforce, pointrelax, pointsend, renderpoints
 - "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
-- "Balls in a round maze that turns": ballmaze, colour, blend
 - "Boxes that fall, tumble and stack up": fallingboxes, colour, blend
 - "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointrelease, pointcollide
 - "A mobile: discs that hang from one hook": swatchgraph, colour, blend

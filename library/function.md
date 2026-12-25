@@ -1,7 +1,7 @@
 # function: Function
 Shelf: Adjust
 
-A simple function of every value. "low" and "high" are what the function needs: the edge of step, the two edges of smoothstep, the frequency (cycles per 1.0) and phase (in cycles) of sin and cos, which come out between 0 and 1. The others ignore them. It takes Points as well: then it works on one number of every point ("on"), and "to" says where the answer goes. And it takes a volume: then it works on one row of it at every place in space ("on"), and "to" says which row gets the answer.
+A simple function of every value. "low" and "high" are what the function needs: the edge of step, the two edges of smoothstep, the frequency (cycles per 1.0) and phase (in cycles) of sin and cos, which come out between 0 and 1. The others ignore them. "above" and "below" are a threshold (Compare): 1 where a value is above (or below) "value" and 0 elsewhere, with an edge as wide as "softness". It takes Points as well: then it works on one number of every point ("on"), and "to" says where the answer goes. And it takes a volume: then it works on one row of it at every place in space ("on"), and "to" says which row gets the answer.
 
 ## In
 - source (any): the values it works on
@@ -20,10 +20,13 @@ A simple function of every value. "low" and "high" are what the function needs: 
 - to = "same" (one of same | a | b | c | d | name | colour | opacity | size | turn | push x | push y | push height | speed): Points: where the answer goes. "same" puts it back where it came from. "colour" gives the point that colour, "size" and "opacity" make it that many times as large or as opaque, "turn" turns it (1 is a full circle), "push x", "push y" and "push height" move it, "speed" sets how fast it goes (only inside a block, and it keeps its direction). "a" to "d" and "name" keep it as a number for the nodes after this one; inside a block "b" counts the lives of a point
 - toname = "value" (text): for "to: name": the name the number gets; a Point Style or another Adjust node reads it by that name
 - tounit = 100 (-4000 to 4000) [only when to is push x or push y or push height or speed]: how many pixels 1 becomes for "to" (for "speed": pixels per second)
-- mode = "abs" (one of abs | floor | ceil | round | fract | sqrt | square | sign | sin | cos | step | smoothstep | exp): which function
+- mode = "abs" (one of abs | floor | ceil | round | fract | sqrt | square | sign | sin | cos | step | smoothstep | exp | above | below): which function; "above" and "below" give 1 where the values are above or below "value" (the Compare of before)
 - low = 0.5 (-5 to 5): step: the edge. smoothstep: where it starts. sin, cos: the frequency. exp: times what (-3 is a decay that is near 0 at 1)
 - high = 1 (-5 to 5): smoothstep: where it ends. sin, cos: the phase
+- value = 0.5 (-2 to 2) [only when mode is above or below]: above, below: the value to compare with
+- softness = 0 (0 to 1) [only when mode is above or below]: above, below: the width of the edge; 0 is hard
 
 ## Used in
+- example "Shuffle: three masks packed in one picture, the channels swapped round"
 - example "Melting grid: one ball, repeated"
 - example "Coral from blocks: the same growth, built open"

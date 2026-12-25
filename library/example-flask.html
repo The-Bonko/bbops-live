@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flask: a drink that stays level in a swinging flask of glass · bbops live library</title>
+<meta name="description" content="Flask: a drink that stays level in a swinging flask of glass: an example made in bbops live, with Shape 3D, Volume Combine, Camera, Volume Surface.">
+<link rel="canonical" href="https://bbops.live/library/example-flask.html">
+<link rel="alternate" type="text/markdown" href="example-flask.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Flask: a drink that stays level in a swinging flask of glass">
+<meta property="og:description" content="Flask: a drink that stays level in a swinging flask of glass: an example made in bbops live, with Shape 3D, Volume Combine, Camera, Volume Surface.">
+<meta property="og:url" content="https://bbops.live/library/example-flask.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-flask.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Flask: a drink that stays level in a swinging flask of glass","item":"https://bbops.live/library/example-flask.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-light.html">Light</a></p>
+<h1>Flask: a drink that stays level in a swinging flask of glass</h1>
+<p class="lead">A drink that stays level in a swinging flask of glass. A demo of 10 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-flask.json">
+  <img src="pics/example-flask.webp" alt="Flask: a drink that stays level in a swinging flask of glass" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fflask">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Shape 3D</b> A shape inside a shape. Each has its own &quot;index&quot; (tab Material), so the ray through them knows what it is in: it bends at every face between the two and takes the colour of the drink by how far it goes through it.</li><li><b>Shape 3D</b> The flask swings on an expression on its x. The drink follows a moment later and does not turn with it: its flat top stays level.</li><li><b>Shade</b> Tab Rays, &quot;rays&quot; on exact: needed for shapes in shapes. &quot;reach&quot; is how far light gets through a colour.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 20 1266 720" style="width:max(100%, 785px)" role="img" aria-label="The graph: 11 nodes"><g class="wires"><path data-a="floor" data-b="all" d="M212 60C256 60 256 220 300 220" stroke="#5FE0D0"/><path data-a="flask" data-b="all" d="M212 220C256 220 256 220 300 220" stroke="#5FE0D0"/><path data-a="neck" data-b="all" d="M212 380C256 380 256 220 300 220" stroke="#5FE0D0"/><path data-a="drink" data-b="all" d="M212 540C256 540 256 220 300 220" stroke="#5FE0D0"/><path data-a="bar" data-b="all" d="M212 700C256 700 256 220 300 220" stroke="#5FE0D0"/><path data-a="all" data-b="v" d="M472 220C516 220 516 220 560 220" stroke="#5FE0D0"/><path data-a="c" data-b="v" d="M472 540C516 540 516 220 560 220" stroke="#B9A3FF"/><path data-a="v" data-b="h" d="M732 220C776 220 776 220 820 220" stroke="#E8C9A0"/><path data-a="all" data-b="h" d="M472 220C646 220 646 220 820 220" stroke="#5FE0D0"/><path data-a="l" data-b="h" d="M732 540C776 540 776 220 820 220" stroke="#FFB347"/><path data-a="h" data-b="o" d="M992 220C1036 220 1036 220 1080 220" stroke="#F08AD2"/></g><a href="shape3d.html"><g class="gn" data-id="floor" transform="translate(40 40)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="shape3d.html"><g class="gn" data-id="flask" transform="translate(40 200)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="shape3d.html"><g class="gn" data-id="neck" transform="translate(40 360)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="shape3d.html"><g class="gn" data-id="drink" transform="translate(40 520)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="shape3d.html"><g class="gn" data-id="bar" transform="translate(40 680)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="volumecombine.html"><g class="gn" data-id="all" transform="translate(300 200)"><title>Volume Combine: Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Combine</text></g></a><a href="cameraview.html"><g class="gn" data-id="c" transform="translate(300 520)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="volumesurface.html"><g class="gn" data-id="v" transform="translate(560 200)"><title>Volume Surface: Shows the surface of a volume: one ray per cell walks to it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Surface</text></g></a><a href="lightsrc.html"><g class="gn" data-id="l" transform="translate(560 520)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="shade.html"><g class="gn" data-id="h" transform="translate(820 200)"><title>Shade: Lights what has depth.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Shade</text></g></a><g class="gn" data-id="o" transform="translate(1080 200)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 354)"><path class="stem" d="M28 152 L28 166"/><rect width="200" height="152" rx="3"/><text x="10" y="22">A shape inside a shape. Each</text><text x="10" y="39">has its own &quot;index&quot; (tab</text><text x="10" y="56">Material), so the ray through</text><text x="10" y="73">them knows what it is in: it</text><text x="10" y="90">bends at every face between</text><text x="10" y="107">the two and takes the colour</text><text x="10" y="124">of the drink by how far it</text><text x="10" y="141">goes through it.</text></g><g class="note" transform="translate(26 85)"><path class="stem" d="M28 101 L28 115"/><rect width="200" height="101" rx="3"/><text x="10" y="22">The flask swings on an</text><text x="10" y="39">expression on its x. The drink</text><text x="10" y="56">follows a moment later and</text><text x="10" y="73">does not turn with it: its</text><text x="10" y="90">flat top stays level.</text></g><g class="note" transform="translate(806 102)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Tab Rays, &quot;rays&quot; on exact:</text><text x="10" y="39">needed for shapes in shapes.</text><text x="10" y="56">&quot;reach&quot; is how far light gets</text><text x="10" y="73">through a colour.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="shape3d.html">Shape 3D</a> <small>× 5</small><span>A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</span></li><li><a href="volumecombine.html">Volume Combine</a><span>Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the…</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="volumesurface.html">Volume Surface</a><span>Shows the surface of a volume: one ray per cell walks to it.</span></li><li><a href="lightsrc.html">Light</a><span>A lamp.</span></li><li><a href="shade.html">Shade</a><span>Lights what has depth.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-flask.json">graphs/example-flask.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-flask.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

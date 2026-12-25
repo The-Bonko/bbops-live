@@ -23,4 +23,5 @@ Spreads points at random where the mask is: many where it is 1, none where it is
 - example "Routes: the shortest ways over the hills"
 - example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Letters packed with circles that just touch"
+- example "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact"
 - example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"

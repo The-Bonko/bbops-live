@@ -15,6 +15,7 @@ Blurs what is out of focus, as a camera lens does: "focus" says which distance i
 
 ## Sliders (name = start value, range)
 - focus = 0.8 (0 to 1): what is sharp: 1 is the nearest place, 0 the furthest
+- focusOn = "value" (one of value | centre): "value": what "focus" says. "centre": what is in the middle of the picture is sharp, as a camera that focuses by itself: turn the camera and the focus follows what you look at. "focus" does nothing then
 - blur = 60 (0 to 300): how wide the blur is, in pixels, at a place as far out of focus as near and far are apart
 - sharp = 0.05 (0 to 1): how deep the part is that stays sharp around the focus
 - highlights = 0 (0 to 2): lets bright spots grow into discs of light
@@ -25,3 +26,4 @@ Blurs what is out of focus, as a camera lens does: "focus" says which distance i
 
 ## Used in
 - example "Depth of Field: a focus that travels down a row"
+- example "Exact shapes: seven solids, each with a material of its own, under one lamp"

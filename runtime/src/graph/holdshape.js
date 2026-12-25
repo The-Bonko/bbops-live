@@ -74,7 +74,9 @@ ${each(c, `    let h: vec2f = ${c.pts('points')}(u32(k)).home.xy - rest.xy;
   return vec4f(mid, atan2(across, along + 0.0000001));`;
 }
 
+// Since 25 December it is in the library as a Hold Together on "shape" (fronts.js): this is its engine, hidden.
 export const holdShapeNode = {
+  hidden: true,
   restarts: () => true,
   group: 'Points', title: 'Hold Shape', also: ['Rigid body', 'RBD', 'Shape matching', 'Box', 'Boxes', 'Crates', 'Blocks', 'Bricks', 'Letters that fall', 'Polygons', 'Pieces', 'Soft body', 'Jelly', 'Dynamics', '2D dynamics', 'Physics', 'Box2D'],
   help: 'Keeps the points of a piece in the shape they were born in, between Points Begin and Points End, so a box, a brick or a letter made of points falls, tumbles and lies on others as one thing. Put it last in the block, behind the Point Forces and the Point Relax that keeps the pieces apart. ' +

@@ -24,3 +24,4 @@ An SVG file as curves, with its own fills and lines: a logo, an icon, a drawing.
 ## Used in
 - example "Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece"
 - example "Curve Hit: a bell on a sign that feels the pointer, and rings"
+- example "Curves: soft edges that are worked out from the path, not blurred"

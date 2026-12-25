@@ -19,6 +19,7 @@ One solid, many times: in a grid, round a ring, or mirrored. Nothing is copied, 
 - gapX = 30 (0.1 to 400): how far the copies are apart from left to right, in % of the canvas height
 - gapY = 30 (0.1 to 400): the same from top to bottom
 - gapZ = 30 (0.1 to 400): the same from front to back
+- endless = "off" (one of off | x | xz | xy | xyz): along which axes the grid never ends: "xz" is a floor of copies to the horizon, "xyz" fills all of space. The count along such an axis is not used. It costs the same as a few copies: a place only asks the cells nearest to it. Every cell keeps its own number for "vary" and for the row "id"
 - count = 8 (1 to 200): how many copies round the ring
 - radius = 30 (0 to 400): how large the ring is, in % of the canvas height
 - plane = "flat" (one of flat | upright): "flat": a ring in the canvas, as a clock. "upright": a ring that lies down, as a carousel
@@ -30,10 +31,12 @@ One solid, many times: in a grid, round a ring, or mirrored. Nothing is copied, 
 - z = 0 (-400 to 400): the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas
 - varySize = 0 (0 to 1): how much the size differs from copy to copy
 - varyTurn = 0 (0 to 360): how far every copy is turned its own way, in degrees
+- varyPlace = 0 (0 to 200): how far every copy is moved from its place, each its own way, in % of the canvas height. Keep it well below the gap, or a copy is cut off where its cell ends
 - varyColour = 0 (0 to 1): how much of "tint" every copy gets: each its own share. The shape needs a colour of its own
 - tint = [0.231,0.357,1] (a list of 3): the colour for "vary color"
 - seed = 0 (0 to 1000): another number is another variation
 
 ## Used in
+- example "Endless: one block repeated to the horizon, each cell its own size, turn and colour"
 - example "Melting grid: one ball, repeated"
 - example "Mushrooms: a shape written as code"

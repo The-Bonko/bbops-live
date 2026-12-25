@@ -69,6 +69,9 @@ function zs() {
     else if (searchSet) { if (searchSet.has(i)) { z = 1.45; on = true; } else { z = .6; dim = true; } }
     else if (fam) { if (i.fam === fam) { z = 1.45; on = true; } else { z = .5; dim = true; } }
     else if (hier) { if (hier.has(i)) { z = i === hier.root ? (view.s > .8 ? 1.3 : 1.9) : 1.35; on = true; } else z = .65; }
+    // (a node with its card open, on a computer, grows until it reads well and says what it does itself: route.js adds the rest beside it)
+    const routed = !!(hier && hier.routed && i === hier.root); if (routed) z = Math.min(4, Math.max(z, 250 / ((i.tier === 'a' ? i.bw : 150) * view.s)));
+    i.el.classList.toggle('routed', routed);
     if (i.lifted) { if (dim) { i.zLow = z; z = 1.45; } else { i.lifted = false; i.el.classList.remove('lift'); } }
     i.zt = z; i.dimmed = dim; i.el.classList.toggle('dim', dim); anyDim ||= dim; i.el.classList.toggle('on', on); i.el.classList.toggle('open', i === open);
   });
@@ -199,6 +202,20 @@ function swarm(t) {
 // ---- colour: wet paint behind everything (paint.js, after the Wet Paint node): only the pointer paints; the paint creeps, mixes as pigment, dries with a dark edge and pales again ----
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const PAINT = ['#B5E04A', '#FF7A55', '#6F80F0', '#B07ED6', '#4FB8F0'].map(rgb), PAPER = rgb(LAV);
+// parallax: the colour behind everything answers a zoom or a pan of the tree a little, and settles back, so it reads as
+// lying further away. Only its canvases move (a CSS transform); a stroke of the pointer is mapped into them.
+const par = { x: 0, y: 0, z: 0, vx: null, vy: 0, vs: 0, list: [], n: 0, k: 1.06 };
+function parallax() {
+  if (par.n-- <= 0) { par.n = 60; const bgc = $('bg'); par.list = [...stage.children].filter((c) => c.tagName === 'CANVAS' && c !== bgc && c.compareDocumentPosition(bgc) & Node.DOCUMENT_POSITION_FOLLOWING); }
+  if (par.vx == null || lens === 'swarm') { par.vx = view.x; par.vy = view.y; par.vs = view.s; }
+  const ds = Math.log(view.s / par.vs), dx = view.x - par.vx, dy = view.y - par.vy;
+  par.vx = view.x; par.vy = view.y; par.vs = view.s;
+  par.x = clamp((par.x + dx * .06) * .955, -W * .014, W * .014); par.y = clamp((par.y + dy * .06) * .955, -H * .014, H * .014); par.z = clamp((par.z + ds * .1) * .955, -.03, .03);
+  const k = par.k * Math.exp(par.z), tr = Math.abs(par.x) + Math.abs(par.y) + Math.abs(par.z) < .01 ? `scale(${par.k})` : `translate(${par.x.toFixed(2)}px,${par.y.toFixed(2)}px) scale(${k.toFixed(4)})`;
+  par.scale = k; for (const c of par.list) if (c.style.transform !== tr) c.style.transform = tr;
+}
+// where a point of the screen lies in the background canvases, which parallax has moved a little
+const inPar = (x, y) => { const k = par.scale || 1; return [(x - W / 2 - par.x) / k + W / 2, (y - H / 2 - par.y) / k + H / 2]; };
 const inkNow = () => PAINT[Math.floor(performance.now() / 2500) % PAINT.length];
 
 // ---- rain: balls fall on the windows, and the windows give a little. A ball that has come to rest shrinks away and
@@ -263,7 +280,7 @@ function draw(t) {
     const mx = (X - (it.X ?? X)) * s, my = (Y - (it.Y ?? Y)) * s, sp = Math.hypot(mx, my), st = (it.st || 0) + (Math.min(.08, sp * .0045) - (it.st || 0)) * .25; it.st = st;
     const ux = sp ? Math.abs(mx) / sp : 0, uy = sp ? Math.abs(my) / sp : 0, sx = 1 + st * (ux - uy * .5), sy = 1 + st * (uy - ux * .5);
     it.X = X; it.Y = Y;
-    it.el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%) scale(${(it.z * sx).toFixed(3)},${(it.z * sy).toFixed(3)})`;
+    it.el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%) scale(${(it.z * sx * (it.rk ?? 1)).toFixed(3)},${(it.z * sy * (it.rk ?? 1)).toFixed(3)})`;
     // a node seen large gets the sharp picture of its page in the library (the small one stays if there is none)
     // an example starts with its small picture (224 wide, a few KB) and gets the large one only once it is seen larger than
     // that: the large ones of all examples at once were 3.7 MB, most of the weight of the home on a phone
@@ -283,7 +300,7 @@ function draw(t) {
   // a pulse: a small mark that runs along a wire, the way the picture flows (u from 0 to 1)
   const pulse = (a, b, c, d, u, col, rad) => { const m = (a + c) / 2, v = 1 - u, x = v * v * v * a + 3 * v * v * u * m + 3 * v * u * u * m + u * u * u * c, y = v * v * v * b + 3 * v * v * u * b + 3 * v * u * u * d + u * u * u * d; g.fillStyle = col; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
   f.setTransform(dp, 0, 0, dp, 0, 0);
-  if (lens === 'swarm') drawSwarm(); else f.clearRect(0, 0, W, H);
+  if (lens === 'swarm') drawSwarm(); else if (reveal) drawReveal(); else f.clearRect(0, 0, W, H);
   if (open) { drawGraph(wire, pulse, t, grow); placeCtrl(); }
   else if (lens !== 'swarm') {
     // "?": a wire from the words in the middle to every window, and pulses that run out along them
@@ -315,6 +332,29 @@ function draw(t) {
       g.fillStyle = SHELF[k]; g.beginPath(); g.arc(x - w / 2 + 13, y, 5, 0, 7); g.fill(); g.fillStyle = K; g.fillText(k, x - w / 2 + 22, y + .5); g.globalAlpha = 1; }); }
   }
   if (tools.rain && lens !== 'swarm') rain();
+}
+// from the swarm to the register: a circle runs out from where you clicked (or the middle). Inside it the small notes
+// have become their cards, outside it they are still notes, and on its edge they turn over; fast, but seen
+const REVEAL_MS = 720, REVEAL_BAND = 160;
+let reveal = null;
+function drawReveal() {
+  const s = view.s, q = Math.min(1, (performance.now() - reveal.t0) / REVEAL_MS), e = 1 - (1 - q) ** 3, front = e * reveal.R;
+  f.clearRect(0, 0, W, H);
+  if (q >= 1) { reveal = null; items.forEach((it) => { it.el.style.opacity = ''; it.rk = 1; }); return; }
+  // the dust goes as the circle passes it
+  f.fillStyle = '#08090B80'; dust.forEach((p) => { const x = p.x * s + view.x, y = p.y * s + view.y; if (Math.hypot(x - reveal.ox, y - reveal.oy) > front) f.fillRect(x, y, 1.6, 1.6); });
+  items.forEach((it) => {
+    const x = (it.X ?? it.x) * s + view.x, y = (it.Y ?? it.y) * s + view.y, d = Math.hypot(x - reveal.ox, y - reveal.oy);
+    const k = clamp((front - d) / REVEAL_BAND, 0, 1), kk = k * k * (3 - 2 * k);
+    it.el.style.opacity = kk >= .999 ? '' : kk.toFixed(3); it.rk = .55 + .45 * (1 + 2.2 * (kk - 1) ** 3 + 1.2 * (kk - 1) ** 2);   // (a slight overshoot as it lands)
+    if (kk >= .999) return;
+    const rr = (it.tier === 'a' ? 8 : it.tier === 'b' ? 5 : 3.4) * clamp(s * 3, .9, 2.2), w = rr * (it.demo ? 3 : 2.6), h = rr * 1.7, c = it.demo ? (GROUP[it.ex.g] || L) : SHELF[it.fam] || '#999';
+    f.globalAlpha = 1 - kk; f.fillStyle = it.demo ? K : '#FBF8FA'; f.strokeStyle = '#08090B55'; f.lineWidth = 1;
+    f.beginPath(); f.roundRect(x - w / 2, y - h / 2, w, h, Math.min(3, h / 3)); f.fill(); f.stroke();
+    f.fillStyle = c; f.fillRect(x - w / 2 + .5, y - h / 2 + .5, Math.max(1.5, w * .16), h - 1);
+  });
+  // the edge of the circle, thin and soft
+  f.globalAlpha = .18 * (1 - q); f.strokeStyle = '#08090B'; f.lineWidth = 1.2; f.beginPath(); f.arc(reveal.ox, reveal.oy, Math.max(1, front - REVEAL_BAND * .5), 0, 7); f.stroke(); f.globalAlpha = 1;
 }
 function drawSwarm() {
   const s = view.s; f.fillStyle = 'rgba(236,226,235,.3)'; f.globalCompositeOperation = 'destination-out'; f.fillRect(0, 0, W, H); f.globalCompositeOperation = 'source-over';
@@ -462,6 +502,7 @@ function loop(t) {
   clk += Math.min(50, t - (lastT || t)) * (1 + beat * .8); lastT = t;
   if (follow > t && !cam) fitStep();
   if (window.Backdrop) Backdrop.frame(PAPER);   // (also when off: a change lets the old picture go)
+  parallax();
   listen(); knobStep(); camStep(t); step(t); draw(t); requestAnimationFrame(loop);
 }
 
@@ -474,7 +515,9 @@ function setLens(l, first) {
   document.querySelectorAll('#bar [data-l]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === lens));
   if (lens === 'swarm') { dust = []; for (let i = 0; i < 1400; i++) dust.push({ x: (Math.random() - .5) * 3600, y: (Math.random() - .5) * 2400, vx: 0, vy: 0 }); items.forEach((i) => { i.vx = (Math.random() - .5) * 6; i.vy = (Math.random() - .5) * 6; }); hint.classList.add('on'); camTo({ x: W / 2, y: H / 2, s: clamp(H / 2300, .18, .7) }, first ? 1600 : 900, first); }
   else {
-    hint.classList.remove('on'); items.forEach((i) => { i.el.style.opacity = ''; }); f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fx.width, fx.height);
+    hint.classList.remove('on');
+    if (from === 'swarm') { const o = ptr.on && ptr.x > 0 ? [ptr.x, ptr.y] : [W / 2, H / 2]; reveal = { t0: performance.now(), ox: o[0], oy: o[1], R: Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => Math.hypot(x - o[0], y - o[1]))) + REVEAL_BAND }; }
+    else { reveal = null; items.forEach((i) => { i.el.style.opacity = ''; i.rk = 1; }); f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fx.width, fx.height); }
     if (from === 'swarm') items.forEach((i) => { i.vx *= .2; i.vy *= .2; });
     fitSoon(lens === 'free' ? 6000 : 4000);
   }
@@ -491,7 +534,9 @@ function setTool(k, v) {
 document.querySelectorAll('#bar [data-l]').forEach((b) => { b.onclick = () => setLens(b.dataset.l); });
 document.querySelectorAll('#bar [data-t]:not([data-t=search])').forEach((b) => { b.onclick = () => (b.dataset.t === 'paint' && window.Backdrop ? nextBackdrop() : setTool(b.dataset.t, !tools[b.dataset.t])); });
 // Colour steps through the backgrounds (backgrounds.js), and after the last one it is off
-function nextBackdrop() { const on = Backdrop.next(); setTool('paint', on); say(on ? Backdrop.label : 'Painting off', 1600); brushColour(); }
+// the brush passes over Patterns (orange, too loud) and Pastel waves (purple, too close to the blue of Silk)
+const SKIP_BG = new Set(['patterns', 'gradient']);
+function nextBackdrop() { let on = Backdrop.next(); for (let i = 0; on && SKIP_BG.has(Backdrop.list[Backdrop.now]?.key) && i < Backdrop.list.length; i++) on = Backdrop.next(); setTool('paint', on); say(on ? Backdrop.label : 'Painting off', 1600); brushColour(); }
 // the brush takes a house colour per background, so it reads as a small menu you step through
 const BRUSH = ['#DDFF75', '#FF5C33', '#3B5BFF', '#08090B', '#B07ED6', '#4FB8F0'];
 function brushColour() { const b = document.querySelector('#bar [data-t=paint]'); if (!b || !window.Backdrop) return; const c = BRUSH[(Backdrop.now || 0) % BRUSH.length]; b.style.setProperty('--brush', c); b.classList.toggle('darkbrush', ['#3B5BFF', '#08090B'].includes(c)); }
@@ -557,7 +602,7 @@ function click(it) {
   if (lens === 'swarm') { setLens('free'); return; }
   if (tools.rain && !it.demo) { hier = new Set(it.nb); hier.root = it; zs(); balls = []; rainCols = [SHELF[it.fam], L, K, SHELF[it.fam], LAV]; reheat(.8); say(`A new shower around ${it.n.t}`); return; }
   if (it.demo) { if (open !== it) openDemo(it); return; }
-  if (open) closeDemo(true); searchSet = null; hier = new Set(it.nb); hier.root = it; zs(); reheat(.6);
+  if (open) closeDemo(true); searchSet = null; hier = new Set(it.nb); hier.root = it; hier.routed = !!window.bbRoute && W > 600; zs(); reheat(.6);
   if (window.bbRoute) { bbRoute.show(it); return; }   // (route.js: a card with what it does, its examples and its neighbours; the tree stays where it is)
   const zs2 = Math.max(view.s, .7); camTo({ x: W / 2 - it.x * zs2, y: H / 2 - it.y * zs2, s: zs2 });
   say(`${it.n.t} · ${it.n.g} · in ${it.deg} examples`);
@@ -568,7 +613,7 @@ let downs = new Map(), moved = 0;
 const toWorld = (cx, cy) => { const r = stage.getBoundingClientRect(); return [cx - r.left, cy - r.top, (cx - r.left - view.x) / view.s, (cy - r.top - view.y) / view.s]; };
 stage.addEventListener('pointermove', (e) => {
   const [x, y, wx, wy] = toWorld(e.clientX, e.clientY); ptr.vx = x - ptr.x; ptr.vy = y - ptr.y;
-  if (tools.paint && ptr.on && window.Backdrop && downs.size < 2 && !e.target.closest('.ui')) { const sp = Math.hypot(ptr.vx, ptr.vy); if (sp > .5 && sp < 400) Backdrop.stroke(ptr.x, ptr.y, x, y, clamp(16 + sp * .9, 18, 60) * clamp(W / 1000, .4, 1), inkNow()); }   // (a finger on a phone paints a thinner line)
+  if (tools.paint && ptr.on && window.Backdrop && downs.size < 2 && !e.target.closest('.ui')) { const sp = Math.hypot(ptr.vx, ptr.vy); if (sp > .5 && sp < 400) Backdrop.stroke(...inPar(ptr.x, ptr.y), ...inPar(x, y), clamp(16 + sp * .9, 18, 60) * clamp(W / 1000, .4, 1), inkNow()); }   // (a finger on a phone paints a thinner line)
   Object.assign(ptr, { x, y, wx, wy, on: true });
 });
 stage.addEventListener('pointerleave', () => { ptr.on = false; });

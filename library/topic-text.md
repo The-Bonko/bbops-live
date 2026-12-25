@@ -14,6 +14,7 @@
 - "Lines from behind their edge": Every line comes up from below and is only seen inside its own line, as from behind an edge: "clip" of the Render Type is on "line".
 - "Letters that melt together": The letters come in from apart, one after another.
 - "Words that glitch apart": A Stagger in random order, with "together" on word, gives every word a moment of its own.
+- "One solid, two letters": One block that is an A from the front and a B from the side.
 - "Words along a shape that you pull": Every line of the Text goes round a shape of its own.
 - "Foil balloon letters": A word blown up as foil balloons, with folds along the seam.
 - "A splat capture that turns into another": Two Splat In: a wave of the Stagger takes every splat of the first to its row in the second, and the Render Points draws them sorted, back to front.
@@ -30,7 +31,6 @@
 - pointblend: Point Blend (points, target, mask -> out points). Goes from one set of points to another, point 1 to point 1: their place, and their size, colour and turn.
 - rendertype: Render Type (points, type, move, camera -> out color, mask mono). Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.
 - gridroute: Grid Route (starts, targets, walls -> out curves). Finds a way over a grid for every point, from its start to its target, in straight lines and without ever touching: a cell belongs to one point at a …
-- pointswitch: Point Switch (a, b, c, d -> out points). One of up to four sets of points, by a number: 0 is "a", 1 is "b", 2 is "c", 3 is "d", and past the last one it starts again, so a Counter on a tap …
 - piecepoints: Piece Points (points -> out points). One point for every piece: its first, middle or last row, so you can draw a letter on one point of a Letter Points, or hang something at the end of …
 - pointsort: Point Sort (points -> out points). Puts the points in another order.
 - pointmatch: Point Match (points, who -> out points). Says who goes where.
@@ -62,7 +62,9 @@
 - "Letters on cords, heavy and swinging": text, pointer, hangingletters
 - "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
+- "Drawn line: words that run along a line drawn with the pen": draw, text, textoncurve, rendertype
 - "Lava lamp: a word in goop": text, extrude, pattern, pointnoise, pointstovolume, volumecombine, volumedeform, cameraview, studiolook
+- "Word morph: one word becomes another": text, extrude, lfo, volumecombine, cameraview, studiolook
 - "Coral: it grows out of a letter": text, extrude, volumegrow, cameraview, studiolook
 - "Reaction: two substances that grow shells inside shells": shape3d, text, extrude, blockbegin, volumeblur, math, remap, blockend, volumedistance
 - "Meltdown: a word runs out into a puddle": text, extrude, shape3d, volumegrow, volumecombine, cameraview, studiolook

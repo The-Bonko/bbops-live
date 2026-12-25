@@ -38,9 +38,12 @@ const noiseFn = (c) => c.fn('vnoise_at', 'f32', () => {
   const moves = c.has('speed'), push = c.has('push');
   if (kind === 'gyroid') c.lib('gyroid'); else { c.lib('space'); c.lib('spaceone'); }
   const t = moves ? `U.time * ${c.u('speed')}` : '0.0';
-  const layer = kind === 'gyroid'
+  const billow = c.choice('type') === 'billow';
+  const layer0 = kind === 'gyroid'
     ? `(gnoise(at + vec3f(f32(k) * 3.17 + ${c.u('seed')} * 0.731, 0.0, ${t} * (1.0 + 0.5 * f32(k)))) * 2.0 - 1.0)`
     : `spone(at, ${t} * (1.0 + 0.5 * f32(k)), sph(u32(max(${c.u('seed')}, 0.0)) * 8u + u32(k)), ${moves})`;
+  // "billow": every layer folded at its middle (its size, not its sign), so the layers pile up into soft heaps with sharp valleys.
+  const layer = billow ? `(abs(${layer0}) * 2.0 - 1.0)` : layer0;
   return `  var q: vec3f = w3 - vec3f(U.grid * vec2f(${c.u('x')}, ${c.u('y')}) * 0.01, ${c.u('z')} * ${UNIT});
   q = vec3f(q.x / max(${c.u('stretchX')}, 0.05), -q.y / max(${c.u('stretchY')}, 0.05), q.z / max(${c.u('stretchZ')}, 0.05));
   q = q / (max(${c.u('scale')}, 0.01) * ${UNIT}) + vec3f(300.0);
@@ -65,17 +68,27 @@ const distance = (c) => {
   const walls = c.choice('fill') === 'walls';
   const n = `${noiseFn(c)}(p, w3)`;
   return `  let size: f32 = max(${c.u('scale')}, 0.01) * ${UNIT} * min(max(${c.u('stretchX')}, 0.05), min(max(${c.u('stretchY')}, 0.05), max(${c.u('stretchZ')}, 0.05)));
-  let rise: f32 = ${flt(steep)}${c.has('push') ? ` * (1.0 + abs(${c.u('push')}))` : ''} / max(${c.u('careful')}, 0.05);
+  let rise: f32 = ${flt(steep * (c.choice('type') === 'billow' ? 2 : 1))}${c.has('push') ? ` * (1.0 + abs(${c.u('push')}))` : ''} / max(${c.u('careful')}, 0.05);
   let v: f32 = ${n} - ${c.u('level')};
   var d: f32 = ${walls ? `(abs(v) - ${c.u('wall')})` : 'v'} * size / rise;
-${c.wired('inside') ? `  d = max(d, ${c.vol('inside')}(w3).x);\n` : ''}  return d;`;
+${c.wired('inside') ? (c.choice('mould') === 'carve' ? `  // "carve": the shape itself, eaten into by as much as the noise is high there, up to "depth" deep. (A soft square root:
+  // steep where the noise is low, so the edges of the holes stay sharp, yet never steeper than 2.5 for a ray.)
+  let high: f32 = clamp(0.5 * (v + ${c.u('level')}) + 0.5, 0.0, 1.0);
+  let deep: f32 = max(${c.u('depth')}, 0.0) * ${UNIT};
+  // (how steep: as the first layer, the one that moves the surface most. The finer ones are steeper still, but so weak that
+  // a ray that trusts the first one only oversteps them by a hair: "careful" and "dither" of the Volume Surface take that.)
+  // (the noise only ever eats into the shape, so the shape itself is no further than the eaten surface: a ray goes the
+  // whole way up to the shape in one step, and is only careful in the shell that the noise eats.)
+  let mould: f32 = ${c.vol('inside')}(w3).x;
+  d = max(mould, (mould + deep * (sqrt(high + 0.04) - 0.2) / 1.0198039) / (1.0 + deep * 1.25 * ${flt(STEEP[NOISE_OF[c.choice('noise')] || 'gyroid'] * (c.choice('type') === 'billow' ? 2 : 1))}${c.has('push') ? ` * (1.0 + abs(${c.u('push')}))` : ''} / max(${c.u('careful')}, 0.05) / size));
+` : `  d = max(d, ${c.vol('inside')}(w3).x);\n`) : ''}  return d;`;
 };
 const distFn = (c) => c.fn('vdist', 'f32', () => distance(c), ', w3: vec3f');
 const COLOUR = { tab: 'Look', wakes: true, late: true, label: 'color', v: [0.8, 0.8, 0.8], help: 'the colour of the solid. A Volume Surface gives it in "surface" and "color"' };
 
 export const volumeNoise = {
   group: 'Volume', title: 'Volume Noise', gizmo: { kind: 'space' },
-  also: ['Noise volume', 'Noise solid', 'Cave', 'Cavern', 'Gyroid', 'Sponge', 'Coral', 'Rock', 'Terrain 3D', 'Isosurface', 'TPMS', 'Fly through', 'Tunnel', 'Membrane'],
+  also: ['Noise volume', 'Noise solid', 'Cave', 'Cavern', 'Gyroid', 'Sponge', 'Sea sponge', 'Sculpture', 'Lattice', 'Porous', 'Foam', 'Coral', 'Rock', 'Terrain 3D', 'Isosurface', 'TPMS', 'Fly through', 'Tunnel', 'Membrane'],
   help: 'A solid made of a noise itself: every place where the noise is below "level" is rock, so there is no shape underneath and it never ends. ' +
     'Put a Camera inside it and fly through a cave, or wire a Shape 3D or an Extrude into "inside" for a coral, a sponge or a stone in that form. "walls" keeps only thin walls around the level, with open rooms on both sides. ' +
     '"gyroid" is waves that run into each other, "simplex" round lumps; "push" lets every finer layer follow the coarser ones, for folded rock. Behind it a Volume Surface and a Shade, and a Volume Displace or a Volume Combine (holes from a Volume Repeat) as for any solid. ' +
@@ -90,6 +103,9 @@ export const volumeNoise = {
     fill: { v: 'solid', choice: ['solid', 'walls'], help: '"solid": all that is below "level" is rock. "walls": only what is near "level", as thin walls with rooms on both sides (a sponge, bone, foam)' },
     scale: { v: 30, min: 1, max: 1000, soft: [5, 150], help: 'how large the coarsest layer is, in % of the canvas height' },
     layers: { v: '3', choice: ['1', '2', '3', '4', '5', '6'], help: 'how many layers, each half as large and half as strong as the one before it: more is rougher, and every one costs a noise per step of every ray' },
+    type: { late: true, v: 'smooth', choice: ['smooth', 'billow'], help: '"smooth": every layer as it is. "billow": every layer folded at its middle, so they pile up into soft heaps with sharp seams between them, as the Noise in 2D does; with "push" and many layers a gyroid becomes spray and foam' },
+    mould: { late: true, needs: 'inside', v: 'fill', choice: ['fill', 'carve'], help: 'what the shape in "inside" does. "fill": the noise only fills it, as a mould. "carve": the shape stays whole and the noise eats into its surface, as deep as "depth" where the noise is highest: a ball of spray, a stone worn into' },
+    depth: { late: true, when: { mould: ['carve'] }, v: 20, min: 0, max: 200, soft: [0, 60], help: 'for "carve": how deep the noise eats into the shape at most, in % of the canvas height' },
     level: { v: 0, min: -1, max: 1, help: 'where the surface lies in the noise: higher is more rock and narrower rooms, lower more air' },
     wall: { show: { fill: ['walls'] }, v: 0.08, min: 0.005, max: 1, soft: [0.01, 0.3], help: 'for "walls": how thick the walls are, in the units of the noise' },
     push: { wakes: true, late: true, v: 0, min: 0, max: 3, soft: [0, 1.5], help: 'every finer layer is pushed aside by what the layers before it add up to, so the fine ones follow the coarse ones: folded, flowing rock. 0 is off. It makes the noise steeper: lower "careful" when holes show' },

@@ -12,7 +12,7 @@
 
 import { baseOf, blockList, keyOf, pinOf, PINS, readLayout, solveLayout, tallOf, writeLayout } from '../runtime/src/graph/layout.js';
 import { PORT } from '../runtime/src/graph/types.js';
-import { HUG, STACKS, addDetail, dropMask, followMasks, freeName, landContent, landMask, maskAt, nameMask, px, restDetail, setDetail, shapeMask, solved, splitMask, stackMasks, toPlace, treeOf } from './maskedit.js';
+import { HUG, STACKS, secondOf, addDetail, dropMask, followMasks, freeName, landContent, landMask, maskAt, nameMask, px, restDetail, setDetail, shapeMask, solved, splitMask, stackMasks, toPlace, treeOf } from './maskedit.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs = {}, text = '') => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text) n.textContent = text; return n; };
@@ -36,20 +36,27 @@ export function createMasks(host, api) {
   let drag = null, barFor = '', barKey = '', under = '';
 
   const nodeOf = (id) => api.editor().graph.nodes[id];
-  const textsOf = (id) => { const n = nodeOf(id), d = api.editor().def(id).params, others = api.layouts().filter((l) => l.id !== api.editor().level.prefix + id).flatMap((l) => blockList(l.rows, l.tall)); return { rows: n.params?.rows ?? d.rows.v, tall: n.params?.tall ?? '', others }; };
-  const namesOf = (p) => blockList(p.rows, p.tall);
+  const textsOf = (id) => { const n = nodeOf(id), d = api.editor().def(id).params, others = api.layouts().filter((l) => l.id !== api.editor().level.prefix + id).flatMap((l) => blockList(l.rows, l.tall, l.tablet)); return { rows: n.params?.rows ?? d.rows.v, tall: n.params?.tall ?? '', tablet: n.params?.tablet ?? '', others }; };
+  const namesOf = (p) => blockList(p.rows, p.tall, p.tablet);
   const saidOf = (id, key) => { const p = textsOf(id), names = namesOf(p); return names.find((n) => keyOf(n) === key) || key; };
   const at = (e, f) => { const h = host.getBoundingClientRect(); return [(e.clientX - h.left - f.l) / f.k, (e.clientY - h.top - f.t) / f.k]; };
   const chosen = () => (shown && sel?.id === shown.id && shown.got.items.has(sel.key) ? sel.key : '');
 
   // ---- what is drawn
   // The Layout as it is in the picture now: its text from the graph, its numbers and what moves it from the page.
-  const layoutOf = (n) => { const v = (k) => n.node.params?.[k] ?? n.def.params[k]?.v; return { rows: v('rows'), tall: v('tall'), gap: v('gap'), pad: v('pad'), inset: v('inset'), ...(n.map ? null : api.now(n.id)) }; };
+  // With a tablet arrangement the page says where it is from 0 (first) by 0.5 (tablet) to 1 (tall): here "at" is how far
+  // it is from the first one to the one that is drawn, so it is 1 there (between two there are no borders to take).
+  // inTall (in shown, drag): false for the first arrangement, else the text of the one that is drawn, 'tall' or 'tablet'.
+  const layoutOf = (n) => {
+    const v = (k) => n.node.params?.[k] ?? n.def.params[k]?.v, second = n.second || 'tall', now = n.map ? null : api.now(n.id), mid = String(v('tablet') ?? '').trim();
+    const at = now && mid && typeof now.at === 'number' ? (second === 'tablet' ? 1 - Math.min(1, Math.abs(now.at - 0.5) * 2) : n.tall ? 1 - Math.min(1, (1 - now.at) * 2) : Math.min(1, now.at * 2)) : now?.at;
+    return { rows: v('rows'), tall: v('tall') ?? '', tablet: v('tablet') ?? '', toward: mid ? 'tablet' : 'tall', gap: v('gap'), pad: v('pad'), inset: v('inset'), ...now, ...(at === undefined ? null : { at }) };
+  };
   // The part of a mask that is on the canvas, or null: one that flows is over the edge for a while.
   const seen = ([x, y, w, h], [W, H]) => { const l = Math.max(0, x), t = Math.max(0, y), r = [l, t, Math.min(W, x + w) - l, Math.min(H, y + h) - t]; return r[2] > 0 && r[3] > 0 ? r : null; };
   function build(n, f) {
     const l = layoutOf(n), moving = !!l.move;
-    const inTall = !!(n.tall && tallOf(l.rows, l.tall)), got = solved(l, inTall, f.css, api.hug), text = textOf(l, inTall), own = !n.map;
+    const inTall = drawnOf(n, l), got = solved(l, inTall, f.css, api.hug), text = textOf(l, inTall), own = !n.map;
     shown = own ? { id: n.id, l, inTall, got, f } : null;
     const key = chosen(), used = own && api.taken(), shapes = [], parts = [], rect = (r, more = {}) => sv('rect', { x: f.l + r[0] * f.k, y: f.t + r[1] * f.k, width: Math.max(0, r[2] * f.k), height: Math.max(0, r[3] * f.k), ...more });
     if (own && !api.behind()) for (const [k, it] of got.items) if (!it.kind) { const r = seen(got.cells.get(k) || got.blocks.get(k), f.css); if (!r) continue; const hit = rect(r, { class: 'gmaskhit' }); hit.addEventListener('pointerdown', (e) => { if (take(e, k)) { e.preventDefault(); e.stopPropagation(); } }); parts.push(hit); }
@@ -78,9 +85,10 @@ export function createMasks(host, api) {
     return { shapes, handles: [], parts };
   }
   // The arrangement that is in the picture as a text with a line for each of its masks, and the borders as they stand in it.
-  const textOf = (l, inTall) => (inTall ? { key: 'tall', text: writeLayout(treeOf(l, true), { than: readLayout(l.rows).root.details.filter((d) => !d.first) }) } : { key: 'rows', text: l.rows });
+  const drawnOf = (n, l) => { const sec = n.second || 'tall'; return n.tall && tallOf(l.rows, l[sec] ?? '') ? sec : false; };
+  const textOf = (l, inTall) => (inTall ? { key: secondOf(inTall), text: writeLayout(treeOf(l, inTall), { than: readLayout(l.rows).root.details.filter((d) => !d.first) }) } : { key: 'rows', text: l.rows });
   const edgesOf = ({ text }, l, f) => (l.at > 0 && l.at < 1 ? [] : solveLayout(readLayout(text).root, f.css, l.gap, l.pad, api.hug, l.inset, l.move).edges);
-  const border = (n, f, i) => { const l = layoutOf(n), t = textOf(l, !!(n.tall && tallOf(l.rows, l.tall))); return { ...t, edge: edgesOf(t, l, f)[i] }; };
+  const border = (n, f, i) => { const l = layoutOf(n), t = textOf(l, drawnOf(n, l)); return { ...t, edge: edgesOf(t, l, f)[i] }; };
   // The corner that sizes it: across from the side it holds to.
   function gripOf(it, r) {
     const pin = it.detail ? it.pin : it.at?.pin || 'left top', q = pinOf(pin) || [0, 0], to = q.map((x) => (x > 0 ? -1 : 1));
@@ -95,7 +103,7 @@ export function createMasks(host, api) {
     if (!it || it.kind || drag?.moved) { bar.hidden = true; barFor = ''; return; }
     const stays = moving && !bar.hidden && barKey === key;
     barKey = key;
-    const { id, f, got } = shown, p = textsOf(id), sig = JSON.stringify([id, key, p.rows, p.tall, shown.inTall, nodeOf(id).params?.block]);
+    const { id, f, got } = shown, p = textsOf(id), sig = JSON.stringify([id, key, p.rows, p.tall, p.tablet, shown.inTall, nodeOf(id).params?.block]);
     bar.hidden = false;
     if (sig !== barFor && !bar.contains(document.activeElement)) { barFor = sig; fillBar(id, key, it); }
     if (stays) return;
@@ -149,7 +157,8 @@ export function createMasks(host, api) {
       }
     })(api.graph());
     word(node, 'block');
-    node.params = { ...node.params, rows: r.p.rows }; if (r.p.tall) node.params.tall = r.p.tall; else delete node.params.tall;
+    node.params = { ...node.params, rows: r.p.rows };
+    for (const sec of ['tall', 'tablet']) if (r.p[sec]) node.params[sec] = r.p[sec]; else delete node.params[sec];
     more?.(after);
     sel = r.key ? { id, key: r.key } : null; barFor = '';
     api.commit(); return true;
@@ -207,7 +216,7 @@ export function createMasks(host, api) {
     const r = d.grip ? sized(d, x, y, e.shiftKey) : setDetail(d.p, d.inTall, d.key, restDetail({ ...got, blocks: new Map(got.blocks).set(d.key, d.r) }, d.key, d.r[0] + x - d.from[0], d.r[1] + y - d.from[1], (l.inset / 100) * Math.min(...got.view), [x, y], 7 / d.f.k));
     if (!r) return;
     // As long as the masks are the same ones the picture goes along; else it waits until the hand lets go.
-    d.to = r; const which = d.inTall ? 'tall' : 'rows', same = String(namesOf(r.p)) === String(namesOf(d.p));
+    d.to = r; const which = d.inTall ? secondOf(d.inTall) : 'rows', same = String(namesOf(r.p)) === String(namesOf(d.p));
     if (same) { d.live = true; mark(d.f, null); ghost(null); api.live(d.id, which, r.p[which]); } else { const s = solved({ ...l, ...r.p }, d.inTall, d.got.view, api.hug); mark(d.f, s.blocks.get(r.key)); ghost(e, d.it.said, true); }
     d.same = same;
   }
@@ -223,7 +232,7 @@ export function createMasks(host, api) {
   function dropMaskAt(e, keep) {
     const d = drag; drag = null;
     if (!d.moved) { if (keep && !d.grip) { sel = sel?.id === d.id && sel.key === d.key ? null : { id: d.id, key: d.key }; api.redraw(); } return; }
-    const which = d.inTall ? 'tall' : 'rows';
+    const which = d.inTall ? secondOf(d.inTall) : 'rows';
     if (d.live) { api.live(d.id, which, keep && d.same ? d.to.p[which] : d.p[which]); if (keep && d.same) { sel = { id: d.id, key: d.to.key || d.key }; barFor = ''; api.done(d.id); api.redraw(); return; } }
     if (keep && d.to) apply(d.id, d.to); else { if (d.live) api.done(d.id); api.redraw(); }
   }

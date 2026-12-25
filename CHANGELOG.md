@@ -1,5 +1,39 @@
 # Changelog
 
+## 25 December 2026, afternoon
+
+**Exact light**
+- Shape 3D is hit exactly instead of stepped towards, and shapes can be lamps and have a material of their own in the paths of a Render. Examples: Exact shapes, Cornell Box.
+- Shapes inside shapes: glass in glass, with a mist inside the glass. Example: Flask.
+- Point Spheres: every point an exact ball. Example: Marbles.
+- A softbox as the backdrop of a Shade, and a superquadric Shape 3D. Example: Softbox.
+- Volume Repeat goes on without end and varies its place. Example: Endless.
+- Depth of Field can focus on the centre.
+
+**Particles and volumes**
+- Point Force pulls to a volume, and the new node Strange Attractor. Example: Swarm.
+- Volume Noise billows and carves. Example: Soft spray, turned with the pointer.
+
+**Curves**
+- Feather on Rasterize, learnt from Rive: soft edges for each shape. Example: Feather.
+
+**Speed**
+- Results that stand still are kept instead of drawn again.
+- Samples and motion blur share their pictures in a render; Pillars walk further; a blue grain for dither.
+
+**For the maker**
+- Export for web: one file with only the nodes of the work, or with all nodes as a choice.
+- Draw with a pen (example: Drawn line), Compare with an A/B wipe and the colour under the mouse.
+- OSC In and OSC Out.
+- A wall of formats, a value per screen, and a third screen on Layout: the tablet.
+
+**Library**
+- Ten nodes became a choice of another node (Follow, Point Switch, Shuffle, Curve Transform, Cell Stagger, Hold Shape, Compare, Levels, Mix, Wander). Old graphs still draw what they drew.
+- Shuffle puts the channels of a wire in another order. Example: Shuffle.
+
+**Home**
+- A node grows on click, calmer paint colours, and a little parallax behind the home when you zoom or pan.
+
 ## 25 December 2026
 
 **Light and glass**

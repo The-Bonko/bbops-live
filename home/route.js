@@ -33,11 +33,14 @@
     const { uses } = index(), used = (uses[it.n.k] || []).slice().sort(fewest), shown = used.slice(0, 3);
     const thumbs = shown.map((e) => `<button class="rx" data-k="${h.esc(e.k)}"><img alt="" src="${h.exSmall(e.ex.k)}" onerror="this.onerror=null;this.src='${h.exPic(e.ex.k)}'"><span>${h.esc(e.ex.t)}</span></button>`).join('');
     const near = used.length ? oftenWith(it.n.k) : kin(it);
-    card.innerHTML = `<div class="rh"><i style="background:${h.SHELF[it.fam] || '#999'}"></i><b>${h.esc(it.n.t)}</b><span>${h.esc(it.n.g)}</span><button class="rc" aria-label="Close">×</button></div>
-      <p>${h.esc(it.n.s || '')}</p>
+    // (on a computer the node itself has grown and says its name and what it does: the card only adds, so nothing is said twice)
+    const slim = !phone(); card.classList.toggle('slim', slim);
+    card.innerHTML = (slim ? `<button class="rc" aria-label="Close">×</button>` : `<div class="rh"><i style="background:${h.SHELF[it.fam] || '#999'}"></i><b>${h.esc(it.n.t)}</b><span>${h.esc(it.n.g)}</span><button class="rc" aria-label="Close">×</button></div>
+      <p>${h.esc(it.n.s || '')}</p>`) + `
       ${used.length ? `<h4>In ${used.length === 1 ? 'one example' : used.length + ' examples'}</h4><div class="rxs">${thumbs}</div>` : '<h4>No example uses it yet</h4>'}
       ${near.length ? `<h4>${used.length ? 'Often with' : 'See its kin at work'}</h4><div class="rns">${near.map(chip).join('')}</div>` : ''}
       <a class="rl" href="${h.LIBRARY}${encodeURIComponent(it.n.k)}.html">All about ${h.esc(it.n.t)} ↗</a>`;
+    card.setAttribute('aria-label', it.n.t);
     card.querySelector('.rc').onclick = () => { hide(); h.leaveFam(); };
     card.querySelectorAll('.rx').forEach((b) => { b.onclick = () => openEx(h.byKey[b.dataset.k] || h.reserve.find((r) => r.k === b.dataset.k)); });
     card.querySelectorAll('.rn').forEach((b) => { b.onclick = () => { const n = h.byKey[b.dataset.k]; if (n) h.click(n); }; });
@@ -52,15 +55,20 @@
     hide(true); h.openDemo(e);
   }
 
-  // the card beside the node (a computer) or along the bottom (a phone); the h.view only moves when the node would be out of sight
+  // the card beside the node (a computer) or along the bottom (a phone); the h.view only moves when the node would be out of sight.
+  // On a computer it follows the node as it is drawn (its size as it grows, its place as it breathes), top to top, so it
+  // never lies over it.
   function place() {
     if (!node || card.hidden) return;
-    const s = h.view.s, x = node.x * s + h.view.x, y = node.y * s + h.view.y;
     if (phone()) { card.style.left = card.style.top = ''; return; }
-    const cw = card.offsetWidth, ch = card.offsetHeight, r = 30 + node.bw * node.z * s / 2, right = x + r + cw + 16 < h.W;
-    card.style.left = Math.round(right ? x + r : Math.max(12, x - r - cw)) + 'px';
-    card.style.top = Math.round(h.clamp(y - ch / 2, 12, h.H - ch - 70)) + 'px';
+    const s = h.view.s, x = (node.X ?? node.x) * s + h.view.x, y = (node.Y ?? node.y) * s + h.view.y;
+    const w = node.el.offsetWidth * node.z * s, nh = node.el.offsetHeight * node.z * s, cw = card.offsetWidth, ch = card.offsetHeight, gap = 12;
+    const right = x + w / 2 + gap + cw + 12 < h.W || x - w / 2 - gap - cw < 12;
+    card.style.left = Math.round(right ? x + w / 2 + gap : x - w / 2 - gap - cw) + 'px';
+    card.style.top = Math.round(h.clamp(y - nh / 2, 12, h.H - ch - 70)) + 'px';
   }
+  let tracking = 0;
+  function track() { tracking = 0; if (!node || card.hidden) return; if (!raf) place(); tracking = requestAnimationFrame(track); }
   function keepInSight(it) {
     const s = h.view.s, x = it.x * s + h.view.x, y = it.y * s + h.view.y, bottom = phone() ? h.H - card.offsetHeight - 30 : h.H - 80;
     if (x > 30 && x < h.W - 30 && y > 70 && y < bottom) return;
@@ -97,7 +105,7 @@
     if (node === it && !card.hidden) return;
     node = it; render(it); card.hidden = false; card.classList.remove('on'); void card.offsetWidth; card.classList.add('on');
     h.follow = 0;   // (a fit to the screen that was still going on would zoom to the node and its examples: the tree stays as it is)
-    catchMoons(it); place(); keepInSight(it);
+    catchMoons(it); place(); keepInSight(it); if (!tracking) tracking = requestAnimationFrame(track);
     window.bbCount?.('node/' + it.n.k);
   }
   function hide(now) { if (!node) return; node = null; card.classList.remove('on'); card.hidden = true; letGo(now === true); }

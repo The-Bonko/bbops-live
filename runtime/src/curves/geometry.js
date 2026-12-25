@@ -284,27 +284,53 @@ export function morph(a, b, t, n) {
 const css = (c) => `rgba(${c.slice(0, 3).map((v) => Math.round(Math.min(Math.max(v, 0), 1) * 255)).join(',')},${Math.min(Math.max(c[3], 0), 1).toFixed(4)})`;
 // The one place where curves become a picture. ctx: a 2D canvas, with the transform
 // from CSS pixels already set. (Without a browser this is the function to replace.)
-export function draw(ctx, shapes) {
-  for (const s of shapes) {
-    ctx.beginPath();
-    for (const { p, closed } of s.paths) {
-      ctx.moveTo(p[0], p[1]);
-      for (let i = 2; i < p.length; i += 6) ctx.bezierCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]);
-      if (closed) ctx.closePath();
+// soft: a Gaussian of every shape by itself, its sigma in pixels of the picture (the feather of a Rasterize, "feather each").
+// A blur is a pass of its own on the canvas (about 0.3 ms each), so shapes of the same style that follow each other (the
+// copies of a Duplicate) are drawn sharp on a layer first and blurred together, once: where they overlap they are one shape.
+const layers = new WeakMap(); // canvas -> a canvas of the same size beside it
+function path(ctx, s) {
+  ctx.beginPath();
+  for (const { p, closed } of s.paths) {
+    ctx.moveTo(p[0], p[1]);
+    for (let i = 2; i < p.length; i += 6) ctx.bezierCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]);
+    if (closed) ctx.closePath();
+  }
+  if (s.fill && s.fill[3] > 0) { ctx.fillStyle = css(s.fill); ctx.fill(s.rule || 'nonzero'); }
+  if (s.line && s.line.width > 0 && s.line.colour[3] > 0) {
+    ctx.strokeStyle = css(s.line.colour); ctx.lineWidth = s.line.width; ctx.lineCap = s.line.cap || 'butt'; ctx.lineJoin = s.line.join || 'miter';
+    ctx.stroke();
+  }
+}
+const styleOf = (s) => [s.fill?.[3] > 0 ? css(s.fill) : '', s.rule || '', s.line?.width > 0 && s.line.colour[3] > 0 ? [css(s.line.colour), s.line.width.toFixed(2), s.line.cap, s.line.join].join(' ') : ''].join('|');
+export function draw(ctx, shapes, soft = 0) {
+  if (!(soft > 0.05)) { for (const s of shapes) path(ctx, s); return; }
+  const c = ctx.canvas, m = ctx.getTransform(), kx = Math.hypot(m.a, m.b), ky = Math.hypot(m.c, m.d);
+  for (let a = 0; a < shapes.length;) {
+    const k = styleOf(shapes[a]);
+    let b = a + 1;
+    while (b < shapes.length && styleOf(shapes[b]) === k) b++;
+    if (b - a === 1) { ctx.filter = `blur(${soft}px)`; path(ctx, shapes[a]); ctx.filter = 'none'; a = b; continue; }
+    let l = layers.get(c);
+    if (!l || l.canvas.width !== c.width || l.canvas.height !== c.height) {
+      const n = document.createElement('canvas'); n.width = c.width; n.height = c.height;
+      l = n.getContext('2d', { willReadFrequently: ctx.getContextAttributes?.().willReadFrequently }); layers.set(c, l);
     }
-    if (s.fill && s.fill[3] > 0) { ctx.fillStyle = css(s.fill); ctx.fill(s.rule || 'nonzero'); }
-    if (s.line && s.line.width > 0 && s.line.colour[3] > 0) {
-      ctx.strokeStyle = css(s.line.colour); ctx.lineWidth = s.line.width; ctx.lineCap = s.line.cap || 'butt'; ctx.lineJoin = s.line.join || 'miter';
-      ctx.stroke();
+    const run = shapes.slice(a, b), [x, y, w, h] = touched(run, kx, ky, c.width, c.height, 3 * soft / Math.max(kx, 0.0001));
+    if (w && h) {
+      l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(x, y, w, h); l.setTransform(m);
+      for (const s of run) path(l, s);
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${soft}px)`;
+      ctx.drawImage(l.canvas, x, y, w, h, x, y, w, h); ctx.restore();
     }
+    a = b;
   }
 }
 // The part of a picture of w by h pixels that draw() can touch, as whole pixels [x, y, w, h]: a little too large, never too
-// small. kx, ky: pixels of the picture for one of the curves.
-export function touched(shapes, kx, ky, w, h) {
+// small. kx, ky: pixels of the picture for one of the curves. more: how far a feather reaches beyond them, in their units.
+export function touched(shapes, kx, ky, w, h, more = 0) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const s of shapes) {
-    const m = s.line ? s.line.width * (!s.line.join || s.line.join === 'miter' ? 5 : 0.75) : 0; // (a miter reaches up to ten times half the width)
+    const m = more + (s.line ? s.line.width * (!s.line.join || s.line.join === 'miter' ? 5 : 0.75) : 0); // (a miter reaches up to ten times half the width)
     for (const { p } of s.paths) for (let i = 0; i < p.length; i += 2) { // (a bend stays between its four points)
       const x = p[i], y = p[i + 1];
       if (x - m < x0) x0 = x - m;

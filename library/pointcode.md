@@ -22,4 +22,3 @@ Your own lines of WGSL for every point, like a wrangle. Change q, the point: q.p
 ## Used in
 - example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
 - example "Veins: points that follow their own trail into veins"
-- example "Attractor: forty thousand points on one tangled orbit"

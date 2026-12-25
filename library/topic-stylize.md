@@ -8,6 +8,8 @@
 - "Something that follows the mouse": The place of the Pointer is the place of the Shape, and a Glow lies around it.
 - "Moves to the music": The bass the microphone hears makes the Shape grow.
 - "Outlines": Only the edges of a shape or a text, with a little glow.
+- "A button that reacts": The Button knows when the Pointer is on the Shape; the Follow turns that into a glide, and the glow comes up.
+- "A key that lights it up": As long as the space bar is down the glow comes up.
 - "A picture as letters": Every cell of the picture becomes a letter: dense where it is bright.
 - "A newspaper print": The darker a place, the larger the dot.
 - "A picture in two colours": Two or a few levels per colour, and a pattern that hides the steps.
@@ -43,5 +45,6 @@
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
 - "A word in the air as a hologram": text, pointer, holo, glow
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
+- "HTML: an info panel of your own HTML and CSS, on a living ground": noise, ramp, lfo, pagein, html, blur, colour, mix
 - "Slit Strip: one line of a picture, kept every step, as a picture of time": colour, shape, mix, text, blend, slitstrip
 - "Hatch: the coral drawn in crossing lines of ink": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade, hatch

@@ -333,7 +333,15 @@ export const panoramaAt = (c, input, d) => c.in(input, `vec2f(atan2(${d}.x, -${d
 // What a Shade sees all around in the direction d (in front of the camera): the panorama in "around", turned back
 // out of the camera so it stands still when the camera moves, or the colour "environment".
 export const aroundOf = (c, d) => (c.wired('around') ? `${c.fn('aroundAt', 'vec3f', () => `${c.wired('row0') ? `${VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('')}  let w: vec3f = normalize(row0.xyz * d.x + row1.xyz * d.y + row2.xyz * d.z + vec3f(0.0, 0.0, 0.000001));` : '  let w: vec3f = normalize(d + vec3f(0.0, 0.0, 0.000001));'}
-  return ${lightOf(c, `${panoramaAt(c, 'around', 'w')}.rgb`)};`, ', d: vec3f')}(p, ${d})` : lightOf(c, c.u('environment')));
+  return ${lightOf(c, `${panoramaAt(c, 'around', 'w')}.rgb`)};`, ', d: vec3f')}(p, ${d})` : softboxed(c) ? `${c.fn('softboxAt', 'vec3f', () => `${c.wired('row0') ? `${VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('')}  let w: vec3f = normalize(row0.xyz * d.x + row1.xyz * d.y + row2.xyz * d.z + vec3f(0.0, 0.0, 0.000001));` : '  let w: vec3f = normalize(d + vec3f(0.0, 0.0, 0.000001));'}
+  // A studio that is not there: a round softbox straight above, walls that get lighter upwards, a dark floor.
+  let up: f32 = -w.y;
+  let spread: f32 = cos(radians(mix(8.0, 70.0, clamp(${c.u('softboxSize')}, 0.0, 1.0))));
+  let box: f32 = smoothstep(spread - 0.04, spread + 0.04, up);
+  let wall: f32 = mix(0.04, 0.5, smoothstep(-0.05, 0.9, up)) * smoothstep(-0.12, 0.02, up) + 0.03;
+  return ${lightOf(c, c.u('environment'))} * wall + vec3f(max(${c.u('softbox')}, 0.0) * box);`, ', d: vec3f')}(p, ${d})` : lightOf(c, c.u('environment')));
+// "backdrop" on softbox (a choice of the Shade; a node without it has the colour).
+const softboxed = (c) => { try { return c.choice('backdrop') === 'softbox'; } catch { return false; } };
 
 // The soft light from all around on a surface that faces n (in front of the camera): the colour "environment", or with
 // "ambient from" on around the light of the half of the panorama it faces (aroundlight.js), turned back out of the camera.
@@ -485,6 +493,9 @@ export const shadeNode = (lampsOf) => ({
     film: { ...FILM, ...PLAIN },
     relief: { ...RELIEF, ...PLAIN },
     environment: { tab: 'Environment', v: [0.55, 0.7, 1.0], help: 'the colour of what is all around' },
+    backdrop: { tab: 'Environment', v: 'colour', choice: ['colour', 'softbox'], help: 'what a shiny surface mirrors where no shape is in the way. "colour": the one colour "environment". "softbox": a photo studio that is not there: a round soft light straight above, walls in "environment" that get darker downwards, and a dark floor. It is no lamp and costs next to nothing: it only shows in reflections, as the long highlight on a car or a bottle. A panorama in "around" takes its place' },
+    softbox: { tab: 'Environment', when: { backdrop: ['softbox'] }, late: true, v: 3, min: 0, max: 30, soft: [0, 8], help: 'for "softbox": how bright the soft light above is' },
+    softboxSize: { label: 'softbox size', tab: 'Environment', when: { backdrop: ['softbox'] }, late: true, v: 0.45, min: 0, max: 1, help: 'for "softbox": how large the soft light above is: 0 a small lamp, 1 most of the ceiling' },
     ambient: { tab: 'Environment', v: 0.2, min: 0, max: 3, help: 'soft light from all around, so the dark side is not black' },
     ground: { tab: 'Environment', when: { ambientFrom: ['sky'] }, v: [0.36, 0.3, 0.27], help: 'for "ambient from" on sky: the colour of the light from below, as it comes off a floor' },
     fresnel: { ...PLAIN, look: 'world', v: 0.5, min: 0, max: 3, help: 'how strongly the surface mirrors what is around it where it turns away from you, at its rim' },
@@ -495,6 +506,8 @@ export const shadeNode = (lampsOf) => ({
     reach: { ...REACH, ...PLAIN, needs: ['thickness', 'surface', 'world'], wakes: true, late: true, help: 'with a thickness, or "glass" on real: how thick it is, in pixels, where what is behind it has the colour of the surface; thinner is clearer, thicker is darker' },
     haze: { ...HAZE, ...PLAIN, needs: 'surface', help: 'how blurry what is behind a surface gets where it is thick, in pixels: frosted glass. 0 is clear. It blurs the other surfaces and the picture in "behind"' },
     shadows: { ...RAYS, v: 1, min: 0, max: 1, help: 'how dark the shadows are that the world casts. How soft they are is the "softness" of the Light, and a Light can be set to cast none' },
+    worldRays: { label: 'rays', tab: 'Rays', needs: 'world', v: 'walk', choice: ['walk', 'exact'], help: 'how the ray off a mirror and the ray through glass find what they meet. "walk" steps along the distance to the nearest shape. "exact" works out where the ray meets a shape, for a world of Shape 3D nodes and Point Spheres joined on union (as "rays" of a Volume Surface): sharp reflections at any distance, and many shapes cost less. In any other world it is "walk"' },
+    shadowRays: { label: 'shadow rays', tab: 'Rays', needs: 'world', v: 'walk', choice: ['walk', 'scan', 'exact'], help: '"exact", in a world of Shape 3D and Point Spheres nodes joined on union: four rays to the lamp that are each asked once where they meet a shape, hard and true to the shape; the edge of a wide lamp is fine grain instead of a smooth fade. It costs about what the walk does. how a ray to a lamp goes through the world. "walk" steps as far as the distance to the nearest shape says. "scan" is for a world whose distance says more than is true (a steep Volume Noise with "push", a fold, a Volume Code): a step is never longer than a set length that grows along the ray, another part of it in every pixel, so the rings such a world leaves in its shadows become fine grain. It takes more steps for the same reach, so a shadow from very far off can go missing at the Web target' },
     softShadows: { label: 'soft shadows', tab: 'Rays', needs: 'world', v: 'one ray', choice: ['one ray', 'whole lamp'], help: '"one ray" guesses the soft edge of a shadow from how near one ray passes a shape: fast, but where two shadows meet it shows a fold. "whole lamp" sends the rays of neighbouring pixels to different places on the lamp and takes their mean: a clean soft shadow, also while it plays, for one pass more; a picture that stands still gets cleaner yet. Not on the Web target' },
     pointShadows: { label: 'point shadows', tab: 'Rays', needs: ['surface', 'depth'], wakes: true, late: true, v: 0, min: 0, max: 1, help: 'how dark the shadows are that points cast, on each other and on every other surface in this Shade: grains, dust, a flock. They come from the first Light, so wire one in; how soft they are is its "softness". The points come from every Render Points this Shade lights' },
     shadowRoom: { label: 'shadow room', tab: 'Rays', needs: ['surface', 'depth'], wakes: true, late: true, v: 100, min: 5, max: 1000, soft: [20, 300], help: 'for "point shadows": how far from the middle of the canvas points still cast a shadow, in % of its height. Smaller is sharper' },
@@ -1192,7 +1205,7 @@ ${c.wired('softGlass') ? '    }\n' : ''}` : ''}${c.wired('behind') ? '' : `     
 // order, so the picture is the same to the bit. (A number of rounds the compiler does not know keeps it from writing a
 // loop out: "many" is 16 at least, so min(n, many) is n.)
 function rounds(c, { rays, list, ks, ores, films, deepens }) {
-  const many = list.length, R = rays.rounds, metal = ores ? 's.metal' : null;
+  const many = list.length, R = rays.rounds, metal = ores ? 's.metal' : null, nests = !!R.nests;
   const far = (k) => c.fn(`far${k}`, 'f32');
   // Is there a round for what lies under the clear surface, at the place it bends the view to?
   const below = many > 1 && !c.wired('back');
@@ -1203,7 +1216,7 @@ function rounds(c, { rays, list, ks, ores, films, deepens }) {
   const turn = c.fn('turn', 'vec4f', () => {
     let b = `  let lens: vec4f = ${LENS(c)};
 ${R.many}  var through: vec4f = vec4f(0.0);
-  var clear: f32 = 0.0;
+${nests ? '  var sunk: vec3f = vec3f(1.0); // what the shapes inside the clear one take from the ray through them\n' : ''}  var clear: f32 = 0.0;
 ${deepens ? '  var deep: f32 = -1.0;\n' : ''}  let at: vec3f = ${c.fn('spot', 'vec3f')}(p, s.far);
   let n: vec3f = s.n;
   let see: vec3f = normalize(vec3f(at.xy * -lens.z, max(lens.x - at.z, 0.01 * lens.x)));
@@ -1224,7 +1237,7 @@ ${ks.filter((k) => list[k].has('thru')).map((k) => `      if (k == ${k}) { reach
     if (kept.w >= 0.0) { through = ${alone && c.wired('behind') ? 'kept' : 'kept + through * (1.0 - clamp(kept.w, 0.0, 1.0))'}; } else {
 ` : '    {\n'}      // A ray that is bent into it, into the world.
       ask0 = true;
-${R.bend(deepens).replace(/^(?=.)/gm, '    ')}      o0 = o;
+${R.bend(deepens, true).replace(/^(?=.)/gm, '    ')}      o0 = o;
       w0 = d;
     }
   }
@@ -1279,7 +1292,7 @@ ${c.wired('fogAir') ? `      let seen: vec4f = ${R.shown('end', 'at2', 'n2', 'se
       ${rays.mirrors ? 'if (m == 1) { met0 = shown; } else { met1 = shown; }' : 'met0 = shown;'}
     }
   }
-${c.wired('moreGlass') ? `  if (met0.w > 0.0) { met0 = vec4f(met0.rgb${moreOf(c, 'moreGlass', 's.far')}, met0.w); }\n` : ''}${rays.mirrors && c.wired('more') ? `  if (met1.w > 0.0) { met1 = vec4f(met1.rgb${moreOf(c, 'more', 's.far')}, met1.w); }\n` : ''}  if (open) {
+${c.wired('moreGlass') && R.mistAt && deepens ? `  // (a mist in the clear shape takes this part of what is seen through it; what it sends instead is in the sum of the paths)\n  if (open && deep >= 0.0) { met0 = vec4f(met0.rgb * exp(-4.0 * ${R.mistAt()}(p, at, n) * deep), met0.w); }\n` : ''}${c.wired('moreGlass') ? `  if (met0.w > 0.0) { met0 = vec4f(met0.rgb${moreOf(c, 'moreGlass', 's.far')}, met0.w); }\n` : ''}${nests ? '  met0 = vec4f(met0.rgb * sunk, met0.w);\n' : ''}${rays.mirrors && c.wired('more') ? `  if (met1.w > 0.0) { met1 = vec4f(met1.rgb${moreOf(c, 'more', 's.far')}, met1.w); }\n` : ''}  if (open) {
     if (ask0) {
       // What another surface shows nearer than what the ray met stays.
       var next: f32 = ${GONE};
@@ -1291,7 +1304,7 @@ ${c.wired('behind') ? '' : `    // With nothing behind it a surface is closed, l
 `}  }
   let alb: vec3f = ${lightOf(c, 's.col.rgb / max(s.col.a, 0.0001)')};
 ${rimText(c, () => 'clear', 's.look.z')}`;
-    if (rays.mirrors) b += filmed(c, `  var around: vec3f = ${aroundOf(c, 'reflect(-see, n)')};
+    if (rays.mirrors) b += filmed(c, `${rimShut(c) ? openText(c) : ''}  var around: vec3f = ${aroundOf(c, 'reflect(-see, n)')}${rimShut(c) ? ' * unshut' : ''};
   if (mirror > 0.0) {
     ${soft ? 'if (held.w >= 0.0) { around = held.rgb; } else ' : ''}if (met1.w > 0.0) { around = met1.rgb; }
   }

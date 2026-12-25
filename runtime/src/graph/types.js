@@ -53,6 +53,12 @@ import { anyMerged, mergeFronts } from './fronts.js';
 export const PORT = 'p:';
 // Does an input take this type besides its own? ("takes": one type, or a list of them.)
 export const takesIt = (takes, t) => (Array.isArray(takes) ? takes.includes(t) : !!takes && takes === t);
+// "onType": a parameter of an engine that a node stands for (fronts.js), there only while the first input of the node carries
+// that type; "offType": not there while it does. A list of types, or { type: { choice: [values] } } for "and while it is set so".
+export function seenFor(p, type, val) {
+  const hit = (spec) => !!spec && (Array.isArray(spec) ? spec.includes(type) : Object.hasOwn(spec, type) && Object.entries(spec[type]).every(([k, vs]) => vs.includes(String(val(k)))));
+  return (!p.onType || hit(p.onType)) && !hit(p.offType);
+}
 export const portable = (p) => !!p && typeof p.v === 'number' && !p.choice && !p.code && (!p.dom || p.says) && !p.text && !p.out && !p.hidden && !p.file && p.wire !== false && (!p.when || p.port === true) && p.port !== false;
 
 // The Output of a graph that is shown and rendered: the one graph.output names, else the first.
@@ -227,15 +233,18 @@ export function inferTypes(graph, library) {
     const pts = takesIt(d.in[0]?.takes, 'points') && of(d.in[0].name)?.type === 'points';
     // … and with a volume wired in it gives a volume (pervolume.js): the ones that take both.
     const vol = !pts && Array.isArray(d.in[0]?.takes) && takesIt(d.in[0].takes, 'volume') && of(d.in[0].name)?.type === 'volume';
+    // A node that stands for others gives what their engine gives (fronts.js): a Stagger on cells is a mono ("outBy").
+    const by = d.outBy && d.in[0] && !n.bypass ? d.outBy[of(d.in[0].name)?.type]?.[port] : null;
     cut = false;
-    if (pts) res = { type: 'points' };
+    if (by) res = { type: by };
+    else if (pts) res = { type: 'points' };
     else if (vol) res = n.bypass ? of(d.in[0].name) : { type: 'volume' };
     else if (n.bypass && !d.sink && !bridge && d.in[0]?.aside) res = { type: d.outs?.[port]?.type || 'mono' };
     else if (n.bypass && !d.sink && !bridge) res = d.in[0] ? of(d.in[0].name) || { type: 'mono' } : { type: 'mono' };
     else {
       const spec = d.outs?.[port] || { type: n.type === 'conductor' ? 'value' : 'mono' }, t = spec.type;
       if (typeof t === 'string') res = { type: t, label: spec.label };
-      else if (t.param) res = { type: n.params?.[t.param] ?? d.params[t.param].v, label: spec.label };
+      else if (t.param) { const v = n.params?.[t.param] ?? d.params[t.param].v; res = t.else && !(v in RANK) ? of(t.else) || { type: 'mono' } : { type: v, label: spec.label }; } // (else: a choice that is no type gives what comes in: a Convert on "shuffle")
       else if (t.block) {
         // A Block Begin gives what its Block End holds; alone, what comes in.
         const e = nodes[n.block], s = e && library[e.type]?.end && !e.bypass ? out(n.block, 'out', path) : d.in[0] ? of(d.in[0].name) : null;

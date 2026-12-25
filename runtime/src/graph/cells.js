@@ -45,7 +45,9 @@ export const middle = (c, at = 'p') => `${part(c, 'centre', 'vec4f(0.5)', at)}.x
 export const edge = (c, at = 'p') => (c.wired('cell_distance') ? `${c.in('cell_distance', at)}.x / U.cell`
   : `max(abs(${at}.x - U.grid.x * 0.5) - U.grid.x * 0.5, abs(${at}.y - U.grid.y * 0.5) - U.grid.y * 0.5)`);
 
+// Since 25 December it is in the library as a Stagger with cells in it (fronts.js): this is its engine, hidden.
 export const cellStagger = {
+  hidden: true,
   moves: true,
   group: 'Generate', title: 'Cell Stagger', also: ['Time per tile', 'Delay per cell', 'Offset per cell', 'Cascade', 'Mosaic', 'Value per cell', 'Flood Fill'],
   help: 'Gives every cell of a pattern its own moment: one after another they go from 0 to 1. Wire it into the "amount" of a Cell Transform, and every tile moves in its turn; or use it as any mask. ' +

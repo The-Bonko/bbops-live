@@ -631,6 +631,17 @@ export function resolveLightMemory(graph, level = 'high', defs = null) {
     const ins = (n.type === 'null' ? [{ name: 'source' }] : (def.in || []).filter((i) => i.type === 'volume')).filter((i) => into(at, i.name));
     return ins.some((i) => glassWorld(at, i.name, seen));
   };
+  // ... or with a shape that is a metal (its "material" chrome, or its own with "metal"). For a Render: what such a shape
+  // mirrors, and what is seen through a shape of glass, gets the light of the shapes around it as any mirror and glass do.
+  const metalWorld = (id, input, seen = new Set()) => {
+    const at = into(id, input)?.from[0], n = nodes[at], def = n && defs?.[n.type];
+    if (!def || seen.has(at)) return false;
+    seen.add(at);
+    const m = n.params?.material;
+    if (!n.bypass && def.volume?.look && (m === 'chrome' || (m === 'own' && (n.params?.metal ?? 0) > 0))) return true;
+    const ins = (n.type === 'null' ? [{ name: 'source' }] : (def.in || []).filter((i) => i.type === 'volume')).filter((i) => into(at, i.name));
+    return ins.some((i) => metalWorld(at, i.name, seen));
+  };
   const out = { ...graph, nodes: { ...nodes }, wires: [...wires] };
   let any = false;
   for (const id of Object.keys(nodes)) {
@@ -679,7 +690,7 @@ export function resolveLightMemory(graph, level = 'high', defs = null) {
       join(kept, 'out', soft, 'kept'); join(soft, 'out', id, input);
     }
     // What a sharp mirror and clear glass show gets the light of the shapes around it too, per pixel (pathtrace.js).
-    if (level === 'ultra' && speaks(id, 'bounce')) for (const [part, input, G] of [...(mirror(id) ? [['sharp', 'more', '']] : []), ...(glass(id) ? [['pane', 'moreGlass', 'G']] : [])]) {
+    if (level === 'ultra' && speaks(id, 'bounce')) for (const [part, input, G] of [...(mirror(id) || metalWorld(id, 'world') ? [['sharp', 'more', '']] : []), ...(glass(id) || glassWorld(id, 'world') ? [['pane', 'moreGlass', 'G']] : [])]) {
       const sum = add('sum' + G, 'lightsum');
       join(id, part, sum, 'source'); join(eye, 'out', sum, 'eye'); join(sum, 'out', id, input);
     }

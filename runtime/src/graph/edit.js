@@ -316,6 +316,20 @@ export function writeParam(t, v) {
   if (node.style && JSON.stringify(params[param]) !== JSON.stringify(v)) letGo(node, param); // it followed a name of the style
   params[param] = v;
 }
+// A value of a slider on tall screens or tablets only (core/screens.js): node.screens.tall or .tablet, beside its
+// parameters. null takes it away, so the slider is the same as on the wide screen there again.
+export function writeScreen(t, screen, v) {
+  const { node, param } = t;
+  if (v === null || v === undefined) {
+    if (!node.screens?.[screen]) return;
+    delete node.screens[screen][param];
+    if (!Object.keys(node.screens[screen]).length) delete node.screens[screen];
+    if (!Object.keys(node.screens).length) delete node.screens;
+    return;
+  }
+  ((node.screens ||= {})[screen] ||= {})[param] = v;
+}
+export const writeTall = (t, v) => writeScreen(t, 'tall', v);
 // Put a node on one of its presets (presets.js), by name; null is its defaults. It writes the sliders once, as setParam does.
 export function applyPreset(at, id, name) {
   const d = def(at, id), preset = name === null ? null : d?.presets?.find((s) => s.name === name);

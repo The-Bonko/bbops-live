@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSC In, a input node · bbops live library</title>
+<meta name="description" content="A number that comes in over OSC, such as a fader of TouchOSC or a sensor.">
+<link rel="canonical" href="https://bbops.live/library/oscin.html">
+<link rel="alternate" type="text/markdown" href="oscin.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="OSC In, a input node">
+<meta property="og:description" content="A number that comes in over OSC, such as a fader of TouchOSC or a sensor.">
+<meta property="og:url" content="https://bbops.live/library/oscin.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"OSC In, a input node","item":"https://bbops.live/library/oscin.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-interaction.html">Interaction</a></p>
+<h1>OSC In</h1>
+<p class="lead">A number that comes in over OSC, such as a fader of TouchOSC or a sensor. A browser cannot hear OSC itself: start the bridge beside it with node tools/oscbridge.mjs, which hears OSC on UDP port 9000 and hands it to the page. <code>address</code> is the OSC address, such as /1/fader1; <code>argument</code> which of its numbers (0 is the first). Until something comes in it gives <code>value</code>, and a render never hears OSC: it gives <code>value</code> too. <code>age</code> is the seconds since a message came.</p>
+<p><a class="button" href="/studio/?open=oscin">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>out</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>age</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-address"><td><code>address</code></td><td><code>/fader</code></td><td></td><td>the OSC address it listens to, such as /1/fader1</td></tr>
+<tr id="p-argument"><td><code>argument</code></td><td>0</td><td>0 to 15</td><td>which number of the message: 0 is the first (an accelerometer sends x, y and z as 0, 1 and 2)</td></tr>
+<tr id="p-value"><td><code>value</code></td><td>0</td><td>-1000 to 1000</td><td>what it gives until a message comes</td></tr>
+</tbody></table>
+<h3>Bridge</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-bridge"><td><code>bridge</code></td><td><code>ws://localhost:9001</code></td><td></td><td>where tools/oscbridge.mjs listens for the page (a WebSocket address). Start it with node tools/oscbridge.mjs; it hears OSC on UDP port 9000 and sends to 127.0.0.1:9002</td></tr>
+</tbody></table>
+
+
+<h2>More for Interaction</h2><p class="near"><a href="envelope.html">Envelope</a> <a href="html.html">HTML</a> <a href="opticalflow.html">Optical Flow</a> <a href="inkdrop.html">Ink Drop</a> <a href="inkcomb.html">Ink Comb</a> <a href="curvehit.html">Curve Hit</a> <a href="screento3d.html">Screen to 3D</a> <a href="pointgrab.html">Point Grab</a> <a href="timefilter.html">Time Filter</a> <a href="toggle.html">Toggle</a> <a href="counter.html">Counter</a> <a href="hold.html">Hold</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="oscin.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

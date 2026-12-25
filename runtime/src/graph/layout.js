@@ -32,6 +32,8 @@
 //
 // A second arrangement for a tall screen says only what is different ("tall", see tallOf). Which of the two counts
 // follows from the shape of the canvas, or from a slider ("arrange"), and going from one to the other takes "glide" seconds.
+// A third one for a tablet ("tablet", in the same words, also against the first) lies between them: a screen that is
+// not tall but less wide than "tablet ratio" (or fewer pixels than "tablet width") has it. Without it there are two.
 //
 // Plain code, without a page: the runtime (createAreas), the kernels of a node in a block (nodes.js), the text
 // (design.js), the curves and the handles of the studio all use this file, so they always agree.
@@ -209,7 +211,7 @@ export function tallOf(rows, tall) {
 }
 // The blocks of a Layout in a fixed order: those of the first arrangement, then what only the tall one has. This is the
 // order of its points, and the place of every block in its numbers.
-export const blockList = (rows, tall) => { const seen = new Map(); for (const r of [readLayout(rows).root, tallOf(rows, tall)?.root]) if (r) for (const n of blocksOf(r)) if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n); return [...seen.values()].slice(0, MOST_BLOCKS); };
+export const blockList = (rows, tall, tablet = '') => { const seen = new Map(); for (const r of [readLayout(rows).root, tallOf(rows, tall)?.root, tablet ? tallOf(rows, tablet)?.root : null]) if (r) for (const n of blocksOf(r)) if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n); return [...seen.values()].slice(0, MOST_BLOCKS); };
 // A division as text again (the borders of a tall arrangement that says only a part are dragged: then all of it is written down).
 // than: the details of the first arrangement; those that are the same are left out. bare: a tall text that says only a few lines.
 const tidyNumber = (v) => String(+(+v).toFixed(2)), detailLine = (d) => {
@@ -360,7 +362,7 @@ function sizeIn(line, it, size) {
 // ---------------------------------------------------------------- material
 // The numbers of the blocks, as the kernels of the Layout read them: b0x, b0y, b0w, b0h … in pixels. Only as many as it has blocks.
 export const BLOCK_PARAMS = Object.fromEntries(Array.from({ length: MOST_BLOCKS }, (_, i) => ['x', 'y', 'w', 'h'].map((k) => [`b${i}${k}`, { v: 0, hidden: true, block: i }])).flat());
-const listOf = (get) => blockList(get('rows'), get('tall'));
+const listOf = (get) => blockList(get('rows'), get('tall'), get('tablet'));
 // Which of its blocks "block" says: a number, or -1 for all of them.
 export const pickedOf = (get) => { const n = keyOf(get('block')); return n ? listOf(get).findIndex((x) => x.toLowerCase() === n) : -1; };
 export const blockPoints = (get) => (get('block') ? 1 : Math.max(1, listOf(get).length));
@@ -400,9 +402,26 @@ export const anchorIn = (A, w, h, pin, x, y, shift) => {
 };
 
 // ---------------------------------------------------------------- which arrangement
-// l: { rows, tall, choose, ratio, narrow, arrange } of one Layout. 0 is the first arrangement, 1 the tall one, between them is between them.
+// l: { rows, tall, tablet, choose, ratio, narrow, tabletratio, tabletnarrow, arrange } of one Layout. 0 is the first
+// arrangement, 1 the tall one, between them is between them. With a tablet arrangement that one is 0.5: from the first
+// to the tall one the masks go by way of it.
 export const BY_SHAPE = 'by shape', BY_SLIDER = 'by slider';
-export const wantedOf = (l, view) => (l.choose === BY_SLIDER ? Math.min(1, Math.max(0, +l.arrange || 0)) : view[0] / view[1] < l.ratio || view[0] * screen.k < l.narrow ? 1 : 0);
+export const hasTablet = (l) => !!(l?.tablet && String(l.tablet).trim() && tallOf(l.rows, l.tablet));
+export const wantedOf = (l, view) => (l.choose === BY_SLIDER ? Math.min(1, Math.max(0, +l.arrange || 0)) : view[0] / view[1] < l.ratio || view[0] * screen.k < l.narrow ? 1
+  : hasTablet(l) && (view[0] / view[1] < (l.tabletratio ?? 1.6) || view[0] * screen.k < (l.tabletnarrow ?? 0)) ? 0.5 : 0);
+// The screen a value of wantedOf is: 'wide', 'tablet' or 'tall'.
+export const classOf = (v, tablet) => (tablet ? (v >= 0.75 ? 'tall' : v >= 0.25 ? 'tablet' : 'wide') : v >= 0.5 ? 'tall' : 'wide');
+// The easing from one arrangement to the next: with a tablet one, each half by itself.
+export const easeWay = (k, tablet) => (tablet ? (k <= 0.5 ? ease(k * 2) / 2 : 0.5 + ease(k * 2 - 1) / 2) : ease(k));
+// Which two arrangements a moment lies between: [from, to, how far], from the stops 0 (first), 0.5 (tablet) and 1 (tall).
+// What is not there is left out: without a tall one a tall screen keeps the tablet arrangement.
+export function between(k, first, tablet, tall) {
+  const stops = [[0, first], ...(tablet ? [[0.5, tablet]] : []), ...(tall ? [[1, tall]] : [])];
+  if (stops.length === 1) return [first, first, 0];
+  if (k >= stops[stops.length - 1][0]) return [stops[stops.length - 2][1], stops[stops.length - 1][1], 1];
+  for (let i = 1; i < stops.length; i++) if (k < stops[i][0] || i === stops.length - 1) { const [a, A] = stops[i - 1], [b, B] = stops[i]; return [A, B, Math.min(1, Math.max(0, (k - a) / (b - a)))]; }
+  return [first, first, 0];
+}
 
 // The blocks of several Layouts together. list: [{ id, rows, tall, gap, pad, inset, at }], at: how far it is towards the tall
 // arrangement, 0 to 1. Gives { all: Map(name -> { at: where it is, a, b: where it is in both, k, grow: the way it hugs its text in both }), wrong, own }. The first Layout with a name has it;
@@ -411,11 +430,13 @@ export function blocksFor(list, view, hug) {
   const all = new Map(), wrong = [], own = new Map();
   for (const l of list) {
     const mine = new Map(); own.set(l.id, mine);
-    const first = readLayout(l.rows), tall = tallOf(l.rows, l.tall), k = tall ? l.at || 0 : 0;
-    for (const m of [...first.wrong, ...(tall?.wrong || [])]) wrong.push([l.id, `A line is not understood: ${m}.`]);
+    const first = readLayout(l.rows), late = tallOf(l.rows, l.tall), mid = l.tablet ? tallOf(l.rows, l.tablet) : null;
+    for (const m of [...first.wrong, ...(late?.wrong || []), ...(mid?.wrong || [])]) wrong.push([l.id, `A line is not understood: ${m}.`]);
+    // (without a tablet arrangement this is the first and the tall one, as it always was)
+    const [one0, two0, k0] = mid ? between(l.at || 0, first, mid, late) : [first, late || first, late ? l.at || 0 : 0], k = k0, tall = two0 === one0 ? null : two0, start = one0;
     const asked = (name, ...a) => { const s = hug ? hug(name, ...a) : null; const m = `"${name}" hugs its text, but no Text stands in it.`; if (s === null && !wrong.some((x) => x[1] === m)) wrong.push([l.id, m]); return s; };
-    const A = solveLayout(first.root, view, l.gap, l.pad, asked, l.inset, l.move), B = tall ? solveLayout(tall.root, view, l.gap, l.pad, asked, l.inset, l.move) : A, one = A.blocks, two = B.blocks;
-    if (l.move?.flows && !streamOf((k >= 0.5 ? tall : first).root)) wrong.push([l.id, 'Nothing flows: only masks that are there more than once do, and they have to be below or beside each other.']);
+    const A = solveLayout(start.root, view, l.gap, l.pad, asked, l.inset, l.move), B = tall ? solveLayout(tall.root, view, l.gap, l.pad, asked, l.inset, l.move) : A, one = A.blocks, two = B.blocks;
+    if (l.move?.flows && !streamOf((k >= 0.5 && tall ? tall : start).root)) wrong.push([l.id, 'Nothing flows: only masks that are there more than once do, and they have to be below or beside each other.']);
     for (const name of new Set([...one.keys(), ...two.keys()])) {
       const a = one.get(name) || two.get(name), b = two.get(name) || a;
       const got = { a, b, k, grow: [(one.has(name) ? A : B).grown.get(name), (two.has(name) ? B : A).grown.get(name)], at: k <= 0 ? a : k >= 1 ? b : a.map((v, i) => v + (b[i] - v) * k), round: (k >= 0.5 ? B : A).rounds.get(name) || 0, age: (k >= 0.5 ? B : A).ages.get(name) || 0, move: l.move };
@@ -431,7 +452,7 @@ export function blocksFor(list, view, hug) {
 export function timesOf(name, layouts) {
   if (!name || /\s/.test(String(name).trim())) return 1; // ("card 2": only that one)
   const key = keyOf(name);
-  return Math.max(1, ...layouts.map((l) => blockList(l.rows, l.tall).filter((x) => baseOf(x) === key).length));
+  return Math.max(1, ...layouts.map((l) => blockList(l.rows, l.tall, l.tablet).filter((x) => baseOf(x) === key).length));
 }
 export const AGAIN = 'Again'; // the id of the third copy of n5 is n5Again3; the first is n5 itself
 const JOIN = { color: ['blend', 'a', 'b', { mode: 'over' }], mono: ['math', 'a', 'b', { op: 'max' }], distance: ['math', 'a', 'b', { op: 'min' }], curves: ['curvejoin', 'a', 'b', {}] };
@@ -443,7 +464,7 @@ const JOIN = { color: ['blend', 'a', 'b', { mode: 'over' }], mono: ['math', 'a',
 // paramsOf(node): the sliders of a node, those that a comp puts outside too.
 export function resolveRepeats(graph, library, paramsOf = (n) => library[n.type]?.params || {}) {
   const nodes = graph?.nodes || {}, valueOf = (n, k) => n.params?.[k] ?? library[n.type].params[k].v;
-  const layouts = Object.values(nodes).filter((n) => n.type === 'layout' && !n.bypass).map((n) => ({ rows: valueOf(n, 'rows'), tall: valueOf(n, 'tall') }));
+  const layouts = Object.values(nodes).filter((n) => n.type === 'layout' && !n.bypass).map((n) => ({ rows: valueOf(n, 'rows'), tall: valueOf(n, 'tall'), tablet: n.params?.tablet ?? '' }));
   if (!layouts.length) return graph;
   let out = null;
   for (const [id, n] of Object.entries(nodes)) {
@@ -524,7 +545,7 @@ export function resolveLayouts(graph) {
 // block where that block is. flip: the number that says the arrangement, when a wire does (resolveLayouts).
 const STEPS = 60, ease = (k) => k * k * (3 - 2 * k);
 export function createAreas(what) {
-  const texts = new Map(what.layouts.flatMap((l) => [[l.id + '_rows', l.rows], [l.id + '_tall', l.tall]]));
+  const texts = new Map(what.layouts.flatMap((l) => [[l.id + '_rows', l.rows], [l.id + '_tall', l.tall], [l.id + '_tablet', l.tablet || '']]));
   // Where every Layout is between its arrangements: on its way since step "since", from "from" to "to". What it is at a
   // step follows from these three, so the steps of one picture may be asked for in any order.
   const ways = new Map();
@@ -554,14 +575,15 @@ export function createAreas(what) {
     // said(id, name): what is wired into a slider of the Layout, null for nothing.
     apply({ frame = 0, still = false, view, num, said = () => null, keyed = () => false, put, design, letters = design }) {
       const list = what.layouts.map((l) => {
-        const of = (k) => +num(`${l.id}_${k}`) || 0, one = { id: l.id, rows: texts.get(l.id + '_rows'), tall: texts.get(l.id + '_tall'), gap: of('gap'), pad: of('pad'), inset: of('inset'), choose: l.choose, ratio: of('ratio'), narrow: of('narrow'), arrange: l.flip ? num(l.flip) : of('arrange') };
-        const to = wantedOf(one, view), glide = of('glide'), w = ways.get(l.id);
+        const of = (k) => +num(`${l.id}_${k}`) || 0, one = { id: l.id, rows: texts.get(l.id + '_rows'), tall: texts.get(l.id + '_tall'), tablet: texts.get(l.id + '_tablet'), gap: of('gap'), pad: of('pad'), inset: of('inset'), choose: l.choose, ratio: of('ratio'), narrow: of('narrow'), tabletratio: +(num(`${l.id}_tabletratio`) ?? 1.6), tabletnarrow: +(num(`${l.id}_tabletnarrow`) ?? 0), arrange: l.flip ? num(l.flip) : of('arrange') };
+        // (with a tablet arrangement "glide" is the time from one arrangement to the next: half the way)
+        const mid = hasTablet(one), to = wantedOf(one, view), glide = of('glide') * (mid ? 2 : 1), w = ways.get(l.id);
         // At the start, after a jump back, when it changes while the clock stands and with keys on the slider there is
         // nothing to glide: it is there. (Paused halfway it stays halfway.)
         if (!w || still && w.to !== to || frame < w.since - 12 || l.choose === BY_SLIDER && !l.flip && keyed(l.id + '_arrange')) ways.set(l.id, { from: to, to, since: frame, now: to, straight: true });
         else if (w.to !== to) ways.set(l.id, { from: along(w, frame, glide), to, since: frame });
         const v = ways.get(l.id), k = along(v, frame, glide);
-        v.now = k; one.at = v.straight ? k : ease(k);
+        v.now = k; one.at = v.straight ? k : easeWay(k, mid);
         const now = Object.fromEntries(MOVING.map((q) => { const own = num(`${l.id}_${q}`), s = l.says?.[q], got = s && said(l.id, q); return [q, got === null || got === undefined ? own : s.add ? (own ?? REST[q]) + got : got]; }));
         one.move = motionOf(now, frame / STEPS, keyed(l.id + '_flow') || !!l.says?.flow);
         return one;

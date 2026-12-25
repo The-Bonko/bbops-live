@@ -49,11 +49,13 @@ import { LAMP_WALK } from './lampwalk.js';
 import { volumeDeform } from './volumedeform.js';
 import { FINER } from '../core/dialect.js';
 import { fluid3dNode, shareOf } from './mpm.js';
+import { EXACT_LIBS, joinHit, joinLamp, joinMedium, lampable, shapeHit, shapeLamp } from './exact.js';
 
 export const VOLUME_ROWS = ['sdf', 'color', 'velocity', 'density', 'id', 'heat', 'own', 'ownb', 'frame', 'layer', 'look']; // layer: the mask of the surface nodes (surfacespace.js); look: the material of a shape (MATERIAL)
 export const VOLUME_LIBS = {
   volnone: `fn volNone(p: vec3f) -> vec4f { return vec4f(${NOTHING}); }\n`, // the distance to nothing
   volzero: 'fn volZero(p: vec3f) -> vec4f { return vec4f(0.0); }\n',
+  ...EXACT_LIBS, // where a ray meets a shape (exact.js)
 };
 // What a row is when no node makes it. sdf: kernel text for the distance at p.
 export const plainRow = (row, sdf) => (row === 'density' ? `  return vec4f(clamp(0.5 - ${sdf}, 0.0, 1.0));` : '  return vec4f(0.0);');
@@ -107,6 +109,14 @@ export const turnedTo = (c, u = c.u) => `  var q: vec3f = p - vec3f(U.grid * vec
 `;
 const local = (c) => `${turnedTo(c)}  let h: vec3f = vec3f(${c.u('width')}, ${c.u('height')}, ${c.u('depth')}) * 0.5 * ${UNIT};
 `;
+// ("superquadric" is added to SHAPES3D below it, so the list of kinds keeps its order)
+const SUPERQUADRIC = (c) => `  // A ball that turns into a box: the sum of the sides to the power k, 2 for a ball and 16 for a box with
+  // round edges (8 is the "L8" cube). Worked out against the largest side, so a far place does not overflow.
+  let k: f32 = 2.0 / (1.0 - 0.875 * clamp(${c.u('square')}, 0.0, 1.0));
+  let v: vec3f = abs(q) / max(h, vec3f(0.0001));
+  let m: f32 = max(max(v.x, max(v.y, v.z)), 0.000001);
+  let w: vec3f = v / m;
+  return vec4f((m * pow(pow(w.x, k) + pow(w.y, k) + pow(w.z, k), 1.0 / k) - 1.0) * min(h.x, min(h.y, h.z)));`;
 const SHAPES3D = {
   sphere: '  return vec4f(length(q) - h.x);',
   box: (c) => `  let r: f32 = clamp(${c.u('round')}, 0.0, 1.0) * min(h.x, min(h.y, h.z));
@@ -192,6 +202,7 @@ const SHAPES3D = {
   if (d.x < w) { return vec4f(hc - d.y); }
   return vec4f(length(d - vec2f(w, hc)));`,
 };
+SHAPES3D.superquadric = SUPERQUADRIC;
 export const PLACE = {
   x: { tab: 'Place', v: 50, min: -100, max: 200, soft: [0, 100], help: 'the middle, in % of the canvas width' },
   y: { tab: 'Place', v: 50, min: -100, max: 200, soft: [0, 100], help: 'the middle, in % of the canvas height' },
@@ -222,7 +233,10 @@ export const MATERIAL = {
 // until then nobody reads the row (glows, compile.js) and every kernel stays as it was.
 export const GLOW = { tab: 'Material', wakes: true, late: true, v: 0, min: 0, max: 50, soft: [0, 8], help: 'how much light the shape gives of itself, in its own colour: it shines in the dark, and through the "bounce" of a Shade that has it in its "world" it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light' };
 // sdf: the row "sdf" of the node; every distance it returns becomes the glow at that distance.
-export const glowRow = (sdf) => (c) => (c.has('glow') ? sdf(c).replace(/return vec4f\(([^;]*)\);/g, (_, d) => `{ let glowd: vec4f = vec4f(${d}); return vec4f(max(${c.u('glow')}, 0.0) * clamp(1.0 - glowd.x / 2.0, 0.0, 1.0)); }`) : '  return vec4f(0.0);');
+// "mist": how cloudy the inside of the shape is, for a path of a Render that goes through it when it is clear. It rides in
+// the same row, in y, and only once the graph speaks of it (misty, compile.js).
+export const MIST = { tab: 'Material', wakes: true, late: true, v: 0, min: 0, max: 1, help: 'how cloudy the inside of the shape is, for a shape that is clear (glass, or "own" with "clear"): 0 is clean glass, higher is a mist in it, in the colour of the shape, that light gets lost in: a ball of smoke in glass, milk, wax, jade. Only the paths of a Render follow it (target Render, paused); live the shape is plain glass' };
+export const glowRow = (sdf, mists = false) => (c) => (mists && c.has('mist') ? sdf(c).replace(/return vec4f\(([^;]*)\);/g, (_, d) => `{ let glowd: vec4f = vec4f(${d}); return vec4f(${c.has('glow') ? `max(${c.u('glow')}, 0.0) * clamp(1.0 - glowd.x / 2.0, 0.0, 1.0)` : '0.0'}, select(0.0, clamp(${c.u('mist')}, 0.0, 1.0), glowd.x < 0.5), 0.0, 0.0); }`) : c.has('glow') ? sdf(c).replace(/return vec4f\(([^;]*)\);/g, (_, d) => `{ let glowd: vec4f = vec4f(${d}); return vec4f(max(${c.u('glow')}, 0.0) * clamp(1.0 - glowd.x / 2.0, 0.0, 1.0)); }`) : '  return vec4f(0.0);');
 const num = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 export const ownLook = (c) => {
   const m = c.choice('material');
@@ -230,6 +244,11 @@ export const ownLook = (c) => {
   return MATERIALS[m] ? `  return vec4f(${MATERIALS[m].map(num).join(', ')});` : '  return vec4f(0.0);';
 };
 
+// What a ray gets into at the surface of this shape (exact.js): its colour, and its index (0: that of the Shade; below 0: not clear).
+const shapeMedium = (c) => {
+  const m = c.choice('material'), clear = m === 'own' ? `clamp(${c.u('clear')}, 0.0, 1.0)` : num(MATERIALS[m]?.[3] ?? 0);
+  return `  return vec4f(${c.has('colour') ? c.u('colour') : 'vec3f(1.0)'}, select(-1.0, ${c.has('ownIndex') ? `max(${c.u('ownIndex')}, 0.0)` : '0.0'}, ${clear} > 0.01));`;
+};
 const shape3d = {
   group: 'Volume', title: 'Shape 3D', gizmo: { kind: 'space' }, also: ['SDF', 'Sphere', 'Box', 'Capsule', 'Torus', 'Ring', 'Donut', 'Bagel', 'Cylinder', 'Cup', 'Glass', 'Bowl', 'Primitive', 'Solid', 'Cone', 'Pyramid', 'Octahedron', 'Diamond', 'Box frame', 'Chain link', 'Dome'],
   help: 'A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup. It is a distance to its surface at every place, so nothing is stored and it is sharp at every size. ' +
@@ -237,7 +256,7 @@ const shape3d = {
   in: [], types: { out: 'volume' },
   params: {
     shape: { tab: 'Shape', v: 'sphere', choice: Object.keys(SHAPES3D), help: 'which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth. ' +
-      'A cone, a round cone and a pyramid stand on their base ("top" makes a cone blunt); an octahedron and a cut sphere (a dome) are as wide as "width"; a frame is only the edges of a box; a link is a link of a chain that faces you' },
+      'A superquadric goes from a ball to a box with one slider ("square"). A cone, a round cone and a pyramid stand on their base ("top" makes a cone blunt); an octahedron and a cut sphere (a dome) are as wide as "width"; a frame is only the edges of a box; a link is a link of a chain that faces you' },
     ...PLACE,
     width: { tab: 'Place', v: 40, min: 0, max: 400, soft: [0, 100], help: 'in % of the canvas height' },
     height: { tab: 'Place', v: 40, min: 0, max: 400, soft: [0, 100], help: 'in % of the canvas height' },
@@ -246,16 +265,21 @@ const shape3d = {
     tilt: { tab: 'Place', v: 0, min: -180, max: 180, help: 'forwards or backwards, in degrees' },
     roll: { tab: 'Place', v: 0, min: -180, max: 180, help: 'in the plane of the canvas, in degrees' },
     round: { show: { shape: ['box'] }, tab: 'Shape', v: 0, min: 0, max: 1, help: 'rounds the corners and edges of a box' },
+    square: { show: { shape: ['superquadric'] }, when: { shape: ['superquadric'] }, tab: 'Shape', late: true, port: true, v: 0.86, min: 0, max: 1, help: 'for a superquadric: 0 is a ball, 1 a box, and in between a box whose faces bulge and whose edges are round all the way, as a pebble or the case of a phone' },
     wall: { show: { shape: ['cup', 'frame'] }, tab: 'Shape', late: true, wakes: true, v: 4, min: 0.1, max: 100, soft: [1, 20], help: 'for a cup: how thick its wall and bottom are; for a frame: how thick its bars are. In % of the canvas height' },
     top: { show: { shape: ['cone', 'round cone'] }, when: { shape: ['cone', 'round cone'] }, tab: 'Shape', late: true, port: true, v: 0, min: 0, max: 1, help: 'for a cone: how wide it is at the top, as a part of the bottom: 0 is a point, 1 as wide as below' },
     cut: { show: { shape: ['cut sphere'] }, when: { shape: ['cut sphere'] }, tab: 'Shape', late: true, port: true, v: 0.3, min: -1, max: 1, help: 'for a cut sphere, a dome: where its flat bottom lies, above the middle as a part of the radius: 0 is half a sphere, towards 1 a low cap, below 0 more than half' },
     colour: { tab: 'Shape', ...COLOUR },
     ...MATERIAL,
     glow: GLOW,
+    mist: MIST,
+    ownIndex: { label: 'index', tab: 'Material', wakes: true, late: true, v: 0, min: 0, max: 3, soft: [0, 2.5], help: 'for a clear shape inside or around another clear shape, as water in a glass: how strongly this one bends light (water 1.33, glass 1.5, diamond 2.4). 0: the "index" of the Shade. With it a ray through the shapes knows which one it is in: it bends at every face between two of them, and takes the colour of each by how far it goes through it. Let the water reach a little into the wall of the glass, so no air is between them. It needs a Shade with "rays" on exact and "glass" on real, and a world of Shape 3D nodes joined on union' },
   },
   out: { out: () => '' },
-  volume: { sdf: (c) => { const s = SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (typeof s === 'function' ? s(c) : s); }, color: ownColour, look: ownLook, heat: glowRow((c) => shape3d.volume.sdf(c)),
-    own: (c) => `${local(c)}  return vec4f(q, 1.0);`, frame: (c) => `${local(c)}  return vec4f(q, 1.0);`, id: shapeId },
+  volume: { sdf: (c) => { const s = SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (typeof s === 'function' ? s(c) : s); }, color: ownColour, look: ownLook, heat: glowRow((c) => shape3d.volume.sdf(c), true),
+    own: (c) => `${local(c)}  return vec4f(q, 1.0);`, frame: (c) => `${local(c)}  return vec4f(q, 1.0);`, id: shapeId,
+    // Where a ray meets it, and a place on it when it glows (exact.js).
+    hit: shapeHit, lamp: shapeLamp, medium: shapeMedium, lampable: (param) => lampable(String(param('shape'))) },
 };
 
 // An Extrude is put in space as a Shape 3D is, around the middle of the canvas its flat shape lies in. These numbers only
@@ -397,6 +421,8 @@ const volumeCombine = {
   out: { out: () => '' },
   volume: {
     through: 'a',
+    // A plain union of shapes that say where a ray meets them says so too (exact.js).
+    hit: joinHit, lamp: joinLamp, medium: joinMedium, exact: (param, on) => param('mode') === 'union' && on('a') !== false && on('b') !== false && (on('a') || on('b')) === true,
     sdf: (c) => {
       const a = `${c.vol('a')}(p).x`, b = `${c.vol('b')}(p).x`, full = c.choice('mode'), mode = hardMode(full);
       if (c.wired('a') && c.wired('b') && full !== mode) return softJoin(c, full, a, b);
@@ -891,11 +917,19 @@ const rows = (c) => (c.wired('row0') ? VIEW_PARTS.slice(1).map((k) => `  let ${k
 // nothing changed). While it plays, and in a Render, every picture stands on its own and is the same every time.
 // probe: one of the rays that say whether anything changed; it starts the same way every time.
 const SURFACE_SETTLES = 32;
+// The part a ray is shifted by, per cell (without its closing bracket). "white": a hash, every cell on its own, so cells
+// next to each other may get nearly the same part and the grain clumps. "blue": interleaved gradient noise, where
+// neighbours always differ, so the grain is finer, a Glow or a Depth of Field takes it away sooner and settle is clean
+// in fewer pictures.
+const GRAIN = (c) => (c.choice('grain') === 'blue' ? 'fract(52.9829189 * fract(dot(floor(p), vec2f(0.06711056, 0.00583715)))' : 'fract(sin(dot(floor(p), vec2f(12.9898, 78.233))) * 43758.5453');
+const GRAIN_PARAM = { tab: 'Quality', when: { dither: ['on', 'settle'] }, v: 'white', choice: ['white', 'blue'], help: 'the grain of "dither": "blue" spreads it evenly, so it is finer and settles in fewer pictures; "white" clumps a little, as older graphs have it' };
+// "rays" on exact, and a volume of shapes that say where a ray meets them: then nothing is walked.
+const exactly = (c) => c.choice('rays') === 'exact' && c.exact('volume');
 const surfaceSettles = (c) => c.choice('dither') === 'settle' && !asPicture(c);
 const march = (c, picture = false, probe = false) => {
   // (dents make the distance smaller than it is, so "near enough" would be cells away: there a ray goes on for longer, and gets twice the steps)
   const dented = c.dented('volume'), fine = picture || dented, sdf = c.vol('volume'), n = +c.choice('steps') * (dented ? 2 : 1);
-  const dither = !probe && c.choice('dither') !== 'off', settle = !probe && !picture && surfaceSettles(c);
+  const worked = exactly(c), scans = !worked && c.choice('rays') === 'scan', dither = !probe && !worked && c.choice('dither') !== 'off', settle = !probe && !picture && !worked && surfaceSettles(c);
   if (settle) { c.read(c.grid + '_n'); c.read(c.grid); }
   const seen = settle ? `  let seen: f32 = ${c.grid}_nRaw(vec2i(0, 0)).z;
   let before: vec4f = ${c.grid}Raw(c);
@@ -913,8 +947,35 @@ ${rows(c)}  // The ray in front of the camera: from the eye through this place o
   // (a number of rounds the compiler does not know, or the D3D compiler under WebGL2 writes the loop out)
   let many: i32 = min(${n}, i32(U.view.x) + ${n});
   var t: f32 = 0.02 * lens.x * lens.z;
-  var hit: f32 = 0.0;
-${dither ? `${seen}  let shift: f32 = fract(sin(dot(floor(p), vec2f(12.9898, 78.233))) * 43758.5453${settle ? ' + seen * 0.61803399' : ''});
+${worked ? `  // Shapes that say where a ray meets them (exact.js): asked once, nothing is walked.
+  let met: vec4f = ${c.volRay('volume', 'hit')}(o + d * t, d);
+  if (met.x < 0.0 || t + met.x > far) { return vec4f(0.0, 0.0, ${NOTHING}, 0.0); }
+  t = t + met.x;
+  let n: vec3f = met.yzw * select(1.0, -1.0, dot(met.yzw, d) > 0.0);
+  return vec4f(dot(row0.xyz, n), dot(row1.xyz, n), (lens.x - (ov.z + dv.z * t)) * U.cell, 1.0);` : `  var hit: f32 = 0.0;
+${scans ? `${settle ? seen : ''}  // "scan": the value is only trusted for its sign. Steps of a set length, short near the eye and long far off, every
+  // ray started at another part of a step; where one lands inside, the skin is found between it and the one before by halving.
+  // (The way of the "depth scan" shader of jt, MIT.)
+  let reach: f32 = max(${c.u('scanDepth')}, 1.0) * ${UNIT};
+  let first: f32 = max(t, lens.x - reach);
+  let span: f32 = max(lens.x + reach - first, 1.0);
+  let shift: f32 = ${probe ? '0.5' : `${GRAIN(c)}${settle ? ' + seen * 0.61803399' : ''})`};
+  var back: f32 = first;
+  t = first;
+  for (var k: i32 = 0; k < many; k++) {
+    let s: f32 = (f32(k) + shift) / f32(many);
+    t = first + span * s * (0.3 + 0.7 * s);
+    if (${sdf}(o + d * t).x < 0.0) { hit = 1.0; break; }
+    back = t;
+  }
+  if (hit < 0.5) { ${settle ? 'if (seen > 0.5) { return before; } ' : ''}return vec4f(0.0, 0.0, ${NOTHING}, 0.0); }
+  let halves: i32 = min(8, i32(U.view.x) + 8);
+  for (var k: i32 = 0; k < halves; k++) {
+    let mid: f32 = 0.5 * (back + t);
+    if (${sdf}(o + d * mid).x < 0.0) { t = mid; } else { back = mid; }
+  }
+  t = back;
+` : `${dither ? `${seen}  let shift: f32 = ${GRAIN(c)}${settle ? ' + seen * 0.61803399' : ''});
 ` : ''}  for (var k: i32 = 0; k < many; k++) {
     let gap: f32 = ${sdf}(o + d * t).x;
     if (gap < ${fine ? '0.005 + 0.00005 * t' : '0.03 + 0.0005 * t'}) { hit = 1.0; break; }
@@ -926,7 +987,7 @@ ${fine ? `  // Out of steps along a rim: near enough is a hit too.
 ` : ''}  if (hit < 0.5) { ${settle ? 'if (seen > 0.5) { return before; } ' : ''}return vec4f(0.0, 0.0, ${NOTHING}, 0.0); }
   // A distance that is not exact (letters from a grid, a rounded join) lets a ray step a little into the shape: back to its skin.
   for (var k: i32 = 0; k < 3; k++) { t = t + ${sdf}(o + d * t).x; }
-  let at: vec3f = o + d * t;
+`}  let at: vec3f = o + d * t;
 ${c.choice('normals') === 'soft' ? `  // (a volume kept in cells has a fold at every cell: read wider than a cell, the folds are gone)
   let wide: f32 = max(${c.u('soften')}, 0.35);
   let e: vec2f = vec2f(wide, -wide);` : '  let e: vec2f = vec2f(0.35, -0.35);'}
@@ -936,7 +997,7 @@ ${c.choice('normals') === 'soft' ? `  // (a volume kept in cells has a fold at e
 ${settle ? `  let fresh: vec4f = vec4f(dot(row0.xyz, n), dot(row1.xyz, n), (lens.x - (ov.z + dv.z * t)) * U.cell, 1.0);
   // Still: the nearest place any of the rays of this cell met.
   if (seen > 0.5 && before.w > 0.5 && before.z < fresh.z) { return before; }
-  return fresh;` : '  return vec4f(dot(row0.xyz, n), dot(row1.xyz, n), (lens.x - (ov.z + dv.z * t)) * U.cell, 1.0);'}`;
+  return fresh;` : '  return vec4f(dot(row0.xyz, n), dot(row1.xyz, n), (lens.x - (ov.z + dv.z * t)) * U.cell, 1.0);'}`}`;
 };
 const surfaceProbe = (c) => { const g = c.grid + '_k'; c.read(g); const fn = c.fn('probeMarch', 'vec4f', () => march(c, false, true));
   return `  if (c.y > 0) { return ${g}Raw(vec2i(c.x, 0)); }
@@ -945,6 +1006,34 @@ const surfaceCount = (c) => countBody(c).replace(`${SETTLES}.0`, `${SURFACE_SETT
 // On grid "picture" the rays go through the pixels of the image, and then two along each side of a pixel where the shape
 // ends, where one part of it stands in front of another and on a sharp fold. Everywhere else the four pixels around a
 // place lie in one plane, and what is between them is known without a ray.
+// The output "glow": light gathered along the ray. Every step adds more the nearer the ray passes a shape, so a shape has
+// a halo that is brightest along its outline and where shapes stand close together, in the colour of the shape it passes.
+// It is a walk of its own of 72 steps at most (half the distance at a time, never shorter than an eighth of the width), and only made when the output is wired.
+const glowAlong = (c) => { const sdf = c.vol('volume'), tint = c.tinted('volume');
+  return `  let lens: vec4f = ${LENS(c)};
+${rows(c)}  let sp: vec2f = (p - U.grid * 0.5) / max(lens.y, 0.0001);
+  var ov: vec3f = vec3f(sp, lens.x);
+  var dv: vec3f = vec3f(0.0, 0.0, -1.0);
+  if (lens.z > 0.5) { ov = vec3f(0.0, 0.0, lens.x); dv = normalize(vec3f(sp, -lens.x)); }
+  let o: vec3f = row0.xyz * (ov.x - row0.w) + row1.xyz * (ov.y - row1.w) + row2.xyz * (ov.z - row2.w) + vec3f(U.grid * 0.5, 0.0);
+  let d: vec3f = row0.xyz * dv.x + row1.xyz * dv.y + row2.xyz * dv.z;
+  let far: f32 = 2.0 * lens.x + 4.0 * (U.grid.x + U.grid.y);
+  let wide: f32 = max(${c.u('glowWidth')}, 0.5);
+  let many: i32 = min(72, i32(U.view.x) + 72);
+  var t: f32 = 0.02 * lens.x * lens.z;
+  var sum: vec3f = vec3f(0.0);
+  for (var k: i32 = 0; k < many; k++) {
+    let at: vec3f = o + d * t;
+    let gap: f32 = ${sdf}(at).x;
+    if (gap < 0.03 + 0.0005 * t) { break; }
+    let far1: f32 = max(0.5 * gap, 0.12 * wide);
+    let near: f32 = gap / wide;
+    sum = sum + ${tint ? `${c.vol('volume', 'color')}(at).rgb` : 'vec3f(1.0)'} * (far1 / wide / (1.0 + near * near * near * near));
+    t = t + far1;
+    if (t > far) { break; }
+  }
+  let light: vec3f = sum * (0.12 * ${c.u('glowAmount')});
+  return vec4f(light, clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0));`; };
 const asPicture = (c) => c.choice('grid') === 'picture';
 const ray = (c) => c.fn('ray', 'vec4f', () => march(c, true));
 // On the Web target the first rays go through one pixel of every two by two (halfRays): where the four around a place
@@ -1050,18 +1139,23 @@ const keptAt = (c) => (asPicture(c) ? c.fn('keptAt', 'vec4f', () => `  let last:
   let b: vec4f = mix(${c.grid}Raw(clamp(o + vec2i(0, 1), vec2i(0), last)), ${c.grid}Raw(clamp(o + vec2i(1, 1), vec2i(0), last)), t.x);
   return mix(a, b, t.y);`) : `${c.grid}At`);
 const volumeSurface = {
-  fresh: { grid: 'picture' }, // (with "edges" on smooth in a new Shade: no steps along the outline)
+  fresh: { grid: 'picture', grain: 'blue', rays: 'exact' }, // (with "edges" on smooth in a new Shade: no steps along the outline)
   group: 'Volume', title: 'Volume Surface', also: ['Raymarch', 'Sphere trace', 'Render volume', 'SDF render', '3D', 'Ray'],
   help: 'Shows the surface of a volume: one ray per cell walks to it. "out" is a plain grey look at it; Wire "surface" into a Shade to light it, with the colours of the shapes. "depth", "normal" and "mask" are its parts, and what a Depth Composite needs to put it between points. ' +
     'Wire a Camera in to look from another side; a Shade behind it uses the same camera.',
   in: [{ name: 'volume', type: 'volume', help: 'the volume to look at' },
     { name: 'camera', type: 'camera', help: 'a Camera (or a Camera Blend) to look through; without one you look straight from the front' }],
-  types: { out: 'color', depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, mask: { type: 'mono', label: 'mask' }, surface: 'surface', color: 'color', layer: { type: 'mono', label: 'mask' } },
+  types: { out: 'color', glow: { type: 'color', label: 'glow' }, depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, mask: { type: 'mono', label: 'mask' }, surface: 'surface', color: 'color', layer: { type: 'mono', label: 'mask' } },
   params: {
     steps: { v: '64', choice: ['32', '64', '128', '256'], help: 'how many steps a ray may take. Too few leaves holes along the rim of a shape and behind thin parts' },
     grid: { v: 'full', choice: ['picture', 'fine', 'full', 'half'], help: 'how fine the surface is worked out; "picture" goes with the pixels of the picture and looks closer along every edge, for a Shade with "edges" on smooth; "fine" is twice as fine as the grid of the canvas (four times the work)' },
     normals: { v: 'sharp', choice: ['sharp', 'soft'], help: 'how the surface finds which way it faces. "sharp" looks right at the place: best for shapes that are exact. "soft" looks a little around it: for a volume kept in cells (a Points to Volume, a Volume Cache), which otherwise shows its cells in the light' },
+    rays: { tab: 'Quality', v: 'walk', choice: ['walk', 'exact', 'scan'], help: '"scan" is for a volume whose value is no true distance (a steep Volume Noise, a Volume Code, a fold): the ray does not trust how far the value says it may go, it takes "steps" steps of a set length over "scan depth", short near the eye and long far off, each ray starting at another part of a step, and where it lands inside it finds the skin between two steps. No rings or holes from steps that were too long, a part thinner than a step can be missed and shows as grain: more "steps", or "dither" on settle. For the rest: how a ray finds the surface. "walk" takes steps as long as the distance to the nearest shape, up to "steps" of them. "exact" works out in one go where the ray meets a sphere, box, rounded box, capsule, cylinder or cone, and walks only the one shape it is near for the others: sharp at any distance, never a hole along a rim, and faster the more shapes there are. It works for Shape 3D nodes joined by a Volume Combine on union; any other volume is walked as before' },
+    scanDepth: { tab: 'Quality', label: 'scan depth', when: { rays: ['scan'] }, late: true, v: 120, min: 5, max: 2000, soft: [20, 400], help: 'for "scan": how far in front of and behind the middle of the scene the rays look, in % of the canvas height. As small as holds the shape: the steps are spread over it' },
+    glowWidth: { tab: 'Glow', label: 'glow width', late: true, outs: ['glow'], v: 12, min: 0.5, max: 400, soft: [2, 80], px: true, help: 'for the output "glow": how far from a shape its glow reaches, in pixels' },
+    glowAmount: { tab: 'Glow', label: 'glow amount', late: true, outs: ['glow'], v: 1, min: 0, max: 20, soft: [0, 4], help: 'for the output "glow": how bright it is' },
     dither: { tab: 'Quality', v: 'off', choice: ['off', 'on', 'settle'], help: '"on": every ray takes its steps a little shorter, by another part in every cell, so the rings and holes that too few steps leave (along a rim, in a shape with dents, far away) become a fine grain. "settle" does the same, and a picture that stands still (the timeline is paused) loses that grain within a second: it is drawn again, and every place keeps the nearest surface that was met. While it plays, and in a Render, it is as "on". On grid "picture" settle is as "on"' },
+    grain: GRAIN_PARAM,
     soften: { when: { normals: ['soft'] }, late: true, v: 6, min: 0.5, max: 60, soft: [1, 20], px: true, help: 'for "soft": how far around the place it looks, in pixels: about the size of a cell of the kept volume. More is smoother and rounds small detail off' },
   },
   refines: (params) => (params.dither === 'settle' && (params.grid || 'full') !== 'picture' ? SURFACE_SETTLES : 0), // pictures a paused graph draws again (compile.js)
@@ -1095,6 +1189,7 @@ const volumeSurface = {
   let m: vec2f = s.xy / max(s.w, 0.0001);
   return vec4f(s.xy, sqrt(max(1.0 - dot(m, m), 0.0)) * s.w, s.w);`,
     mask: (c) => `  return vec4f(${keptAt(c)}(p).w);`,
+    glow: (c) => `  return ${c.fn('glowAlong', 'vec4f', () => glowAlong(c))}(p);`,
     surface: () => '  return vec4f(0.0);', // all of it on one wire: see surfacerig.js
     // The colour of the shape that is seen here, light grey where it has none.
     color: (c) => (c.tinted('volume') ? `  let lens: vec4f = ${LENS(c)};
@@ -1323,7 +1418,7 @@ ${c.wired('depth') ? `  end = min(end, ${c.in('depth')}.x / U.cell / max(-dv.z, 
   let loss: f32 = ${LOSS(c)};
 ${dither ? `  // Every ray starts a part of a step further, another part for every cell of the picture: the layers that even steps
   // leave in thin smoke turn into a fine grain. The same pattern in every picture, so nothing flickers.
-  let shift: f32 = fract(sin(dot(floor(p), vec2f(12.9898, 78.233))) * 43758.5453${settle ? ` + ${c.grid}_nRaw(vec2i(0, 0)).z * 0.61803399` : ''});
+  let shift: f32 = ${GRAIN(c)}${settle ? ` + ${c.grid}_nRaw(vec2i(0, 0)).z * 0.61803399` : ''});
 ` : ''}
   var left: f32 = 1.0;
 ${what === 'lit' ? `  var sum: vec3f = vec3f(0.0);
@@ -1379,7 +1474,7 @@ export const volumeRenderNode = (lampsOf) => ({
   types: { out: 'color', smoke: 'color', depth: { type: 'mono', label: 'depth' } },
   refines: (params) => (params.dither === 'settle' && (params.show || 'lit') === 'lit' ? SETTLES : 0), // pictures a paused graph draws again (compile.js)
   // What a Volume Render made in the editor starts with: it adds up in light, as a Shade does. An older graph keeps what it had.
-  fresh: { tone: 'film', dither: 'settle' }, // a new one turns the layers of thin smoke into grain that settles while paused; an older graph keeps "off"
+  fresh: { tone: 'film', dither: 'settle', grain: 'blue' }, // a new one turns the layers of thin smoke into grain that settles while paused; an older graph keeps "off"
   onAsk: ['depth'], // the depth is a pass of its own: only made when something reads it
   params: {
     show: { v: 'lit', choice: ['lit', 'density'], help: '"lit" is smoke in the light; "density" shows only how much smoke there is, in white' },
@@ -1403,6 +1498,7 @@ export const volumeRenderNode = (lampsOf) => ({
     steps: { tab: 'Quality', v: '64', choice: ['32', '64', '128', '256'], help: 'how many steps a ray takes through the box. Too few shows layers in the smoke' },
     lightGrid: { label: 'light cells', tab: 'Quality', v: '48', choice: ['32', '48', '64', '96', '128'], help: 'how many cells the box has each way for the light in the smoke: more gives sharper shadows, and eight times the work for twice the number' },
     dither: { tab: 'Quality', v: 'off', choice: ['off', 'on', 'settle'], help: '"on" starts every ray a little further than its neighbour, so the layers that too few steps leave in thin smoke become a fine grain. A Glow or a Depth of Field behind it takes the grain away. "settle" does the same, and a picture that stands still (the timeline is paused) loses that grain within a second: it is drawn again and again, and the pictures are added up. While it plays, and in a Render, it is as "on"' },
+    grain: GRAIN_PARAM,
     grid: { tab: 'Quality', v: 'full', choice: ['fine', 'full', 'half'], help: 'how fine the smoke is worked out; "fine" is twice as fine as the grid of the canvas (four times the work)' },
     ...BOX,
   },

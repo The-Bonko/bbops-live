@@ -9,6 +9,21 @@ import { RIPPLE_CHOICES } from '../ripple.js';
 import { FLUID_POINTS } from '../mpm.js';
 import { cameraParts, SURFACE_TYPES, SURFACE_OUTS, sheetOf, pictureOfBalls, ballsZ, lendsStamp, cellOf, extOf, lendMore, ballsMore, lendLine, surfaceSteps, surfaceOut, dotPart } from '../shade.js';
 import { collideVolume } from '../volume.js';
+
+// Point Force with a wire into "volume": a pull to the shape in space. tod is the distance of the point to the skin (in
+// cells, negative inside), ton the way out of the shape there. Near the skin the pull fades, so a point comes to rest on
+// it instead of shaking across.
+const volumePull = (c) => {
+  const sdf = c.vol('volume');
+  const go = c.choice('aim') === 'inside' ? 'clamp(tod, 0.0, 1.0)' : 'clamp(tod, -1.0, 1.0)';
+  return `  let tod: f32 = ${sdf}(q.pos).x;
+  let tev: vec2f = vec2f(0.5, -0.5);
+  var ton: vec3f = vec3f(tev.x, tev.y, tev.y) * ${sdf}(q.pos + vec3f(tev.x, tev.y, tev.y)).x + vec3f(tev.y, tev.y, tev.x) * ${sdf}(q.pos + vec3f(tev.y, tev.y, tev.x)).x
+    + vec3f(tev.y, tev.x, tev.y) * ${sdf}(q.pos + vec3f(tev.y, tev.x, tev.y)).x + vec3f(tev.x, tev.x, tev.x) * ${sdf}(q.pos + vec3f(tev.x, tev.x, tev.x)).x;
+  ton = ton / max(length(ton), 0.000001); // out of the shape
+  acc = acc - ton * ${go} * ${sized(c, 'attract')}${c.has('range') ? ` * clamp(1.0 - abs(tod) / max(${c.u('range')}, 0.001), 0.0, 1.0)` : ''};
+`;
+};
 import { unitPct, sized } from '../box.js';
 import { STRETCH } from '../textfit.js';
 import { AXIS_STEPS, axisSplat, axisFrag, bent, pulled } from '../typeaxes.js';
@@ -850,20 +865,22 @@ ${c.born.waits ? `  if (q.life < -1.5) { return q; } // gone
   return q;` },
   },
   pointforce: {
-    group: 'Points', title: 'Point Force', also: ['Gravity', 'Wind', 'Push', 'Accelerate', 'Attract', 'Curl', 'Curl noise', 'Turbulence', 'Vortex', 'Warped curl', 'Spin', 'Orbit', 'Swirl', 'Whirlpool', 'Magnet', 'Repel', 'Explode', 'Burst', 'Explosion', 'Blast', 'Shockwave', 'Pull', 'Drag force'],
+    group: 'Points', title: 'Point Force', also: ['Swarm', 'Flock', 'Starlings', 'Murmuration', 'Shape attractor', 'Gravity', 'Wind', 'Push', 'Accelerate', 'Attract', 'Curl', 'Curl noise', 'Turbulence', 'Vortex', 'Warped curl', 'Spin', 'Orbit', 'Swirl', 'Whirlpool', 'Magnet', 'Repel', 'Explode', 'Burst', 'Explosion', 'Blast', 'Shockwave', 'Pull', 'Drag force'],
     help: 'Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), a pull towards a place (negative pushes away: a burst) and a spin around that place (an orbit, a whirlpool). ' +
       'The section Noise adds a noise in space, read at the place of each point (x, y and z), so points swirl without a picture wired in. It changes their speed, not their place. ' +
+      'With a shape wired into "volume" it pulls points to that shape in space (section Volume): a swarm around a logo, sparks that cling to a letter. ' +
       'One Point Force does all of these at once. A second one is only needed for another "mask", a second picture in "force", or a second place to pull to.',
     in: [
       { name: 'points', type: 'points', help: 'the points to push' },
       { name: 'force', type: 'vector', label: 'direction', help: 'a direction (x, y) per place, for example the "flow" of a Noise; scaled by "strength"' },
       WEIGHT_MASK,
+      { name: 'volume', type: 'volume', help: 'a shape in space that pulls the points to it: a Shape 3D, an Extrude, a Mesh In, a Volume Combine. See the section Volume' },
     ],
     types: { out: 'points' },
     params: {
       x: { v: 0, min: -2000, max: 2000, help: 'steady push to the right, in pixels per second, each second' },
       y: { v: 300, min: -2000, max: 2000, help: 'steady push downwards (gravity), in pixels per second, each second' },
-      unit: unitPct('"x", "y", "z", "strength", "pull", "spin" and "push"'),
+      unit: unitPct('"x", "y", "z", "strength", "pull", "spin", "push" and "attract"'),
       z: { v: 0, min: -2000, max: 2000, help: 'steady push towards you (depth, for a Camera)' },
       strength: { v: 200, min: 0, max: 4000, help: 'for "force": how hard a direction of length 1 pushes' },
       most: { wakes: true, late: true, v: 0, min: 0, max: 100000, soft: [0, 5000], help: 'for "force": it never pushes harder than this, so a fast mouse gives no blow; 0 is no limit' },
@@ -877,6 +894,10 @@ ${c.born.waits ? `  if (q.life < -1.5) { return q; } // gone
       push: { tab: 'Noise', show: { noise: SPACE_KINDS }, late: true, v: 200, min: 0, max: 8000, soft: [0, 1000], help: 'how hard the noise pushes, in pixels per second, each second; with more "drag" on the Points End the points follow it more closely' },
       ...spaceKnobs({ scale: 'nscale', speed: 'nspeed', layers: 'nlayers', warp: 'nwarp', stretch: 'nstretch', angle: 'nangle', evolve: 'nevolve', seed: 'nseed' },
         (kinds) => ({ noise: kinds }), 'Noise'),
+      attract: { tab: 'Volume', wired: 'volume', late: true, v: 800, min: -8000, max: 8000, soft: [-3000, 3000], help: 'for "volume": how hard points are pulled to the shape, in pixels per second, each second; negative pushes them away from it' },
+      aim: { tab: 'Volume', wired: 'volume', late: true, v: 'surface', choice: ['surface', 'inside'], help: 'for "volume": "surface" pulls points onto the skin of the shape, from outside and from inside, so they gather on it; "inside" pulls only the points outside it in and leaves those inside free, so they fill it' },
+      range: { tab: 'Volume', wired: 'volume', wakes: true, late: true, v: 0, min: 0, max: 4000, soft: [0, 600], px: true, help: 'for "volume": from this far away the pull fades out, in pixels, so only what comes near is caught; 0 pulls from everywhere' },
+      hold: { tab: 'Volume', wired: 'volume', wakes: true, late: true, v: 0, min: 0, max: 60, soft: [0, 20], help: 'for "volume": near the shape it takes away the speed towards it and away from it, so points stop swinging through it and drift over it instead (with a Noise or "spin" they swarm); 0 lets them swing' },
       as: { tab: 'Wind', v: 'push', choice: ['push', 'wind'], help: '"push" moves every point as hard. "wind" makes the pushes above the speed of the air, in pixels per second, and only presses on what stands across it: the side of a Hold Together on "sheet", or the way a point faces. Give the weight (gravity) a Point Force of its own then' },
       catch: { tab: 'Wind', when: { as: ['wind'] }, port: true, late: true, v: 6, min: 0, max: 60, soft: [0, 20], help: 'for "wind": how well it catches the wind: a sail 10, a net 1. It also slows down what falls flat, as a leaf' },
       ...WEIGHT,
@@ -895,8 +916,10 @@ ${c.wired('force') ? c.has('most') ? `  let blow: vec2f = ${c.in('force', 'q.pos
   acc = acc + vec3f(to / max(length(to), 1.0) * ${sized(c, 'pull')}, 0.0);
 `}${c.has('spin') ? `  acc = acc + vec3f(vec2f(to.y, -to.x) / max(length(to.xy), 1.0) * ${sized(c, 'spin')}, 0.0); // across the way to the place: around it
 ` : ''}${c.choice('noise') !== 'off' ? `  acc = acc + ${spacePush(c, { kind: 'noise', evolve: 'nevolve', layers: 'nlayers', scale: 'nscale', speed: 'nspeed', stretch: 'nstretch', angle: 'nangle', warp: 'nwarp', seed: 'nseed' })}(q.pos.xy, q.pos) * ${sized(c, 'push')};
-` : ''}${weighs(c)}${c.has('reach') ? `  let deep: f32 = max(${c.u('reach')}, 0.01) * 0.01 * U.grid.y;
+` : ''}${c.wired('volume') ? volumePull(c) : ''}${weighs(c)}${c.has('reach') ? `  let deep: f32 = max(${c.u('reach')}, 0.01) * 0.01 * U.grid.y;
   acc = acc * clamp(2.0 - 2.0 * abs(q.pos.z - ${c.has('pz') ? `${c.u('pz')} * 0.01 * U.grid.y` : '0.0'}) / deep, 0.0, 1.0);
+` : ''}${c.wired('volume') && c.has('hold') ? `  // Near the shape the speed across its skin dies away: points drift over it instead of swinging through.
+  q.vel = q.vel - ton * dot(q.vel, ton) * (1.0 - exp(-max(${c.u('hold')}, 0.0) * dt)) * exp(-abs(tod) / (0.03 * U.grid.y))${weighed(c) ? ' * w' : ''};
 ` : ''}${c.choice('as') === 'wind' ? `  // The air presses across the face, and drags a little along it: that is what makes a flag fly out.
   let face: vec3f = normalize(q.nrm + vec3f(0.0, 0.0, 0.0000001));
   let air: vec3f = acc - q.vel;
@@ -1331,7 +1354,9 @@ ${blurs(c) ? blurQuad(c) : ''}${lendsStamp(c) ? lendMore(c, pictureOfBalls(c)) :
     reads: (get, wired, speaks) => (speaks('facing') ? ['nrm'] : []),
     parts: { dot: dotPart }, lends: ['stamp'], // for pointshadow.js; and the picture its points lend their numbers to
   },
+  // Since 25 December it is in the library as a Time Filter on a plain number (fronts.js): this is its engine, hidden.
   follow: {
+    hidden: true,
     group: 'Simulate', title: 'Follow', also: ['Spring', 'Smooth', 'Lag', 'Ease', 'Filter', 'Easing', 'Bounce', 'Smooth damp', 'Glide'],
     help: 'A number that follows the number coming in, with a delay. A Vector works too: x and y each follow. "smooth" glides towards it, "spring" shoots past and swings back. ' +
       'Behind a square Oscillator a jump becomes a movement.',

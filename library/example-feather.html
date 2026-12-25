@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curves: soft edges that are worked out from the path, not blurred · bbops live library</title>
+<meta name="description" content="Curves: soft edges that are worked out from the path, not blurred: an example made in bbops live, with SVG In, Oscillator, Rasterize.">
+<link rel="canonical" href="https://bbops.live/library/example-feather.html">
+<link rel="alternate" type="text/markdown" href="example-feather.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Curves: soft edges that are worked out from the path, not blurred">
+<meta property="og:description" content="Curves: soft edges that are worked out from the path, not blurred: an example made in bbops live, with SVG In, Oscillator, Rasterize.">
+<meta property="og:url" content="https://bbops.live/library/example-feather.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-feather.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Curves: soft edges that are worked out from the path, not blurred","item":"https://bbops.live/library/example-feather.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-charts-and-icons.html">Charts and icons</a>, <a href="topic-noise.html">Noise</a></p>
+<h1>Curves: soft edges that are worked out from the path, not blurred</h1>
+<p class="lead">Soft edges that are worked out from the path, not blurred. A demo of 3 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-feather.json">
+  <img src="pics/example-feather.webp" alt="Curves: soft edges that are worked out from the path, not blurred" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Ffeather">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Rasterize</b> edge feather each: every shape soft by itself. Try feather: only the outline of the word, from the distance to its paths.</li><li><b>Oscillator</b> Breathes the feather between 0 and 60 pixels. Take it off and drag feather yourself.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -15 746 415" style="width:max(100%, 463px)" role="img" aria-label="The graph: 4 nodes"><g class="wires"><path data-a="sv" data-b="ra" d="M212 140C256 140 256 140 300 140" stroke="#FF7A45"/><path data-a="lf" data-b="ra" d="M212 360C256 360 256 140 300 140" stroke="#8FE08A"/><path data-a="ra" data-b="ou" d="M472 140C516 140 516 140 560 140" stroke="#F08AD2"/></g><a href="svgin.html"><g class="gn" data-id="sv" transform="translate(40 120)"><title>SVG In: An SVG file as curves, with its own fills and lines: a logo, an icon, a drawing.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#C59476"/><text x="14" y="25">SVG In</text></g></a><a href="lfo.html"><g class="gn" data-id="lf" transform="translate(40 340)"><title>Oscillator: A number that goes up and down between &quot;min&quot; and &quot;max&quot;, again and again.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Oscillator</text></g></a><a href="rasterize.html"><g class="gn" data-id="ra" transform="translate(300 120)"><title>Rasterize: Draws curves as a picture, at the full sharpness of the canvas or of the render: from here on every other node works…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#C59476"/><text x="14" y="25">Rasterize</text></g></a><g class="gn" data-id="ou" transform="translate(560 120)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(286 5)"><path class="stem" d="M28 101 L28 115"/><rect width="200" height="101" rx="3"/><text x="10" y="22">edge feather each: every shape</text><text x="10" y="39">soft by itself. Try feather:</text><text x="10" y="56">only the outline of the word,</text><text x="10" y="73">from the distance to its</text><text x="10" y="90">paths.</text></g><g class="note" transform="translate(26 259)"><path class="stem" d="M28 67 L28 81"/><rect width="200" height="67" rx="3"/><text x="10" y="22">Breathes the feather between 0</text><text x="10" y="39">and 60 pixels. Take it off and</text><text x="10" y="56">drag feather yourself.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="svgin.html">SVG In</a><span>An SVG file as curves, with its own fills and lines: a logo, an icon, a drawing.</span></li><li><a href="lfo.html">Oscillator</a><span>A number that goes up and down between &quot;min&quot; and &quot;max&quot;, again and again.</span></li><li><a href="rasterize.html">Rasterize</a><span>Draws curves as a picture, at the full sharpness of the canvas or of the render: from here on every other node works on them.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-feather.json">graphs/example-feather.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-feather.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

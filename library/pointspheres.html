@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Spheres, a volume node · bbops live library</title>
+<meta name="description" content="Every point becomes a ball, as a solid: exact and sharp at any distance, and thousands cost about what a few do.">
+<link rel="canonical" href="https://bbops.live/library/pointspheres.html">
+<link rel="alternate" type="text/markdown" href="pointspheres.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Point Spheres, a volume node">
+<meta property="og:description" content="Every point becomes a ball, as a solid: exact and sharp at any distance, and thousands cost about what a few do.">
+<meta property="og:url" content="https://bbops.live/library/pointspheres.html">
+<meta property="og:image" content="https://bbops.live/library/share/pointspheres.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Point Spheres, a volume node","item":"https://bbops.live/library/pointspheres.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-particles.html">Particles</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Point Spheres</h1>
+<p class="lead">Every point becomes a ball, as a solid: exact and sharp at any distance, and thousands cost about what a few do. Each ball is as large as its point (<code>scale</code> times its size, at most <code>largest</code>) and has the colour of its point. Behind it a Volume Surface (its <code>rays</code> on exact works out where a ray meets a ball) and a Shade; join it in a Volume Combine on union with a Shape 3D as the floor or as a lamp, and at target Render the balls are of glass or metal for the paths of light. Only points inside the box (tab Box) are drawn. Keep <code>largest</code> close to the size of the balls: space is cut into cells of twice that size, and a cell holds the eight balls that reach into it first, so balls much smaller than <code>largest</code>, or balls that lie through each other in heaps, can go missing. A Points to Volume melts points together instead.</p>
+<figure class="live" data-graph="graphs/pointspheres.json">
+  <img src="pics/pointspheres.webp" alt="What Point Spheres makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pointspheres">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points: each becomes a ball of its size, in its colour</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-scale"><td><code>scale</code></td><td>1</td><td>0.05 to 20</td><td>how large a ball is against the size of its point</td></tr>
+<tr id="p-largest"><td><code>largest</code></td><td>24</td><td>1 to 400</td><td>the radius of the largest ball, in pixels: a larger point is cut down to it. Space is cut into cells of twice this, so set it close to what the balls really are: much too large and a cell is full after eight balls, much too small and the balls stay small</td></tr>
+<tr id="p-tint"><td><code>tint</code></td><td><code>points</code></td><td><code>points</code> <code>one</code></td><td><code>points</code>: every ball has the colour of its point. <code>one</code>: they all have <code>color</code></td></tr>
+<tr id="p-colour"><td><code>colour</code><br><small>color</small></td><td><span class="swatch" style="background:rgb(204,204,204)"></span></td><td></td><td>for <code>one</code>: the colour of every ball <small>(only when {&quot;tint&quot;:[&quot;one&quot;]})</small></td></tr>
+</tbody></table>
+<h3>Box</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-cells"><td><code>cells</code></td><td><code>96</code></td><td><code>48</code> <code>96</code> <code>192</code></td><td>how many cells a ray may pass through the box before it gives up. More for a deep box of small balls; a ray that gives up leaves a hole far off</td></tr>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>5 to 400</td><td>how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>100</td><td>5 to 400</td><td>how high the box is, in % of the canvas height</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height: half in front of the canvas and half behind it</td></tr>
+</tbody></table>
+<h3>Material</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-material"><td><code>material</code></td><td><code>none</code></td><td><code>none</code> <code>clay</code> <code>soft plastic</code> <code>chrome</code> <code>glass</code> <code>own</code></td><td>what this shape is made of, for a Shade behind a Volume Surface. <code>none</code>: it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; <code>own</code> gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them</td></tr>
+<tr id="p-gloss"><td><code>gloss</code></td><td>0.6</td><td>0 to 3</td><td>for <code>own</code>: how strong its highlight is <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-rough"><td><code>rough</code></td><td>0.4</td><td>0.05 to 1</td><td>for <code>own</code>: how wide its highlight is: low is polished, high is dull <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-metal"><td><code>metal</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how much of a metal it is: it mirrors what is around it in its own colour <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-clear"><td><code>clear</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how far you look through it, as through glass <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/marbles"><a href="example-marbles.html" title="Marbles: seven hundred balls of glass on the points of a Scatter, each one exact"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="8" r="1.500"/><circle cx="14" cy="5.500" r="1.500"/><circle cx="18" cy="12" r="1.500"/><circle cx="9" cy="14" r="1.500"/><circle cx="15" cy="18" r="1.500"/><circle cx="5" cy="19" r="1.500"/></svg></i><img src="pics/example-marbles.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Marbles</b><small>Seven hundred balls of glass on the points of a Scatter, each one exact</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="pointspheres.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

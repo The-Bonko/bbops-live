@@ -11,7 +11,7 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 - out (volume)
 
 ## Sliders (name = start value, range)
-- shape = "sphere" (one of sphere | box | capsule | torus | cylinder | cup | cone | round cone | pyramid | octahedron | frame | link | cut sphere): which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth. A cone, a round cone and a pyramid stand on their base ("top" makes a cone blunt); an octahedron and a cut sphere (a dome) are as wide as "width"; a frame is only the edges of a box; a link is a link of a chain that faces you
+- shape = "sphere" (one of sphere | box | capsule | torus | cylinder | cup | cone | round cone | pyramid | octahedron | frame | link | cut sphere | superquadric): which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth. A superquadric goes from a ball to a box with one slider ("square"). A cone, a round cone and a pyramid stand on their base ("top" makes a cone blunt); an octahedron and a cut sphere (a dome) are as wide as "width"; a frame is only the edges of a box; a link is a link of a chain that faces you
 - x = 50 (-100 to 200): the middle, in % of the canvas width
 - y = 50 (-100 to 200): the middle, in % of the canvas height
 - z = 0 (-400 to 400): the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas
@@ -22,6 +22,7 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 - tilt = 0 (-180 to 180): forwards or backwards, in degrees
 - roll = 0 (-180 to 180): in the plane of the canvas, in degrees
 - round = 0 (0 to 1): rounds the corners and edges of a box
+- square = 0.86 (0 to 1) [only when shape is superquadric]: for a superquadric: 0 is a ball, 1 a box, and in between a box whose faces bulge and whose edges are round all the way, as a pebble or the case of a phone
 - wall = 4 (0.1 to 100): for a cup: how thick its wall and bottom are; for a frame: how thick its bars are. In % of the canvas height
 - top = 0 (0 to 1) [only when shape is cone or round cone]: for a cone: how wide it is at the top, as a part of the bottom: 0 is a point, 1 as wide as below
 - cut = 0.3 (-1 to 1) [only when shape is cut sphere]: for a cut sphere, a dome: where its flat bottom lies, above the middle as a part of the radius: 0 is half a sphere, towards 1 a low cap, below 0 more than half
@@ -32,6 +33,8 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 - metal = 0 (0 to 1) [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
 - clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass
 - glow = 0 (0 to 50): how much light the shape gives of itself, in its own colour: it shines in the dark, and through the "bounce" of a Shade that has it in its "world" it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light
+- mist = 0 (0 to 1): how cloudy the inside of the shape is, for a shape that is clear (glass, or "own" with "clear"): 0 is clean glass, higher is a mist in it, in the colour of the shape, that light gets lost in: a ball of smoke in glass, milk, wax, jade. Only the paths of a Render follow it (target Render, paused); live the shape is plain glass
+- ownIndex = 0 (0 to 3): for a clear shape inside or around another clear shape, as water in a glass: how strongly this one bends light (water 1.33, glass 1.5, diamond 2.4). 0: the "index" of the Shade. With it a ray through the shapes knows which one it is in: it bends at every face between two of them, and takes the colour of each by how far it goes through it. Let the water reach a little into the wall of the glass, so no air is between them. It needs a Shade with "rays" on exact and "glass" on real, and a world of Shape 3D nodes joined on union
 
 ## Used in
 - recipe "Dents on one side only"

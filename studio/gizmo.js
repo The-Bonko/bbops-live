@@ -30,6 +30,7 @@ import { shownComp } from '../runtime/src/graph/project.js';
 import { PORT } from '../runtime/src/graph/types.js';
 import { readPlaces } from '../runtime/src/graph/pixeltrackers.js';
 import { alongLine, dot, eyeOf, onPlane, plus, turned } from './view3d.js';
+import { anchorsOf, writePen } from '../runtime/src/graph/draw.js';
 export function createGizmos(host, api) {
   const svg = sv('svg', { class: 'gizmo' });
   host.append(svg);
@@ -59,6 +60,7 @@ export function createGizmos(host, api) {
 
   // Each kind: build(n, f) gives { lines: [...], handles: [{ name, x, y, cursor }] } and
   // move(n, f, name, p, start, e) gives the parameters to write for a pointer at p.
+  const penOpen = new Map(); // a Draw -> the path its next anchor goes on (-1: a new one)
   let taken = null; // a point of a Point Tracker in the hand: { id, i, x, y } in % of the canvas
   const KINDS = {
     // The points of a Point Tracker. While the picture moves they are not there (they would run behind it).
@@ -81,6 +83,76 @@ export function createGizmos(host, api) {
       drop(n) { const t = taken; taken = null; if (t) api.placeAt(t.id, t.x, t.y, t.i); },
       click: (n, f, p) => api.placeAt(n.id, (p[0] - f.l) / f.w * 100, (p[1] - f.t) / f.h * 100),
       gone: (n, name) => api.placeGone(n.id, +name.slice(1)),
+    },
+    // The pen of a Draw (graph/draw.js): its anchors and grips, and the canvas itself, where a click adds an anchor.
+    pen: {
+      // The path the next click goes on: the one it went on last, while it is open; else the last one, when that is open.
+      open(n, paths) {
+        const was = penOpen.get(n.id);
+        if (was === -1) return -1;
+        if (was >= 0 && paths[was] && !paths[was].closed) return was;
+        return paths.length && !paths[paths.length - 1].closed ? paths.length - 1 : -1;
+      },
+      build(n, f) {
+        const paths = anchorsOf(val(n, 'path')), at = (x, y) => [f.l + x / 100 * f.w, f.t + y / 100 * f.h], open = this.open(n, paths);
+        const shapes = [], handles = [], parts = [sv('rect', { x: f.l, y: f.t, width: f.w, height: f.h, class: "sheet pen" })];
+        paths.forEach(({ closed, pts }, k) => {
+          const d = pts.map((q, i) => (i ? `C ${at(pts[i - 1].ox, pts[i - 1].oy)} ${at(q.ix, q.iy)} ${at(q.x, q.y)}` : `M ${at(q.x, q.y)}`)).join(' ') + (closed ? ` C ${at(pts[pts.length - 1].ox, pts[pts.length - 1].oy)} ${at(pts[0].ix, pts[0].iy)} ${at(pts[0].x, pts[0].y)} Z` : '');
+          shapes.push(sv('path', { d, fill: 'none' }));
+          pts.forEach((q, i) => {
+            const a = at(q.x, q.y), first = i === 0 && k === open && pts.length > 2;
+            handles.push({ name: `a${k}.${i}`, at: a, cursor: first ? 'pointer' : 'move', title: first ? 'Click to close the path' : 'Anchor: drag to move it, double-click to take it away' });
+            for (const [side, gx, gy] of [['i', q.ix, q.iy], ['o', q.ox, q.oy]]) {
+              if (Math.hypot(gx - q.x, gy - q.y) < 1e-6) continue;
+              const g = at(gx, gy);
+              shapes.push(sv('line', { x1: a[0], y1: a[1], x2: g[0], y2: g[1] }));
+              handles.push({ name: `${side}${k}.${i}`, at: g, cursor: 'crosshair', title: 'Grip: drag to bend (Alt: this side only), double-click for a corner' });
+            }
+          });
+        });
+        return { shapes, parts, handles };
+      },
+      // A press on the first anchor of the open path closes it.
+      start(n, f, p, name) {
+        if (!name) return {};
+        const paths = anchorsOf(val(n, 'path')), [, k, i] = /^a(\d+)\.(\d+)$/.exec(name) || [];
+        if (k !== undefined && +i === 0 && +k === this.open(n, paths) && paths[k].pts.length > 2) {
+          paths[k].closed = true; penOpen.set(n.id, -1);
+          api.set(n.id, 'path', writePen(paths)); api.done(n.id);
+        }
+        return { paths };
+      },
+      move(n, f, name, p, s, e) {
+        const paths = anchorsOf(val(n, 'path')), [, side, k, i] = /^([aio])(\d+)\.(\d+)$/.exec(name) || [];
+        const q = paths[k]?.pts[i];
+        if (!q) return {};
+        const x = Math.min(110, Math.max(-10, (p[0] - f.l) / f.w * 100)), y = Math.min(110, Math.max(-10, (p[1] - f.t) / f.h * 100));
+        if (side === 'a') { const dx = x - q.x, dy = y - q.y; Object.assign(q, { x, y, ix: q.ix + dx, iy: q.iy + dy, ox: q.ox + dx, oy: q.oy + dy }); }
+        else {
+          const [mine, other] = side === 'o' ? ['o', 'i'] : ['i', 'o'];
+          q[mine + 'x'] = x; q[mine + 'y'] = y;
+          if (!e?.altKey) { q[other + 'x'] = 2 * q.x - x; q[other + 'y'] = 2 * q.y - y; }
+        }
+        return { path: writePen(paths) };
+      },
+      // A click on the canvas: an anchor on the open path, or the first of a new one (Shift, or none is open). Dragging
+      // on from there pulls out its grips.
+      click(n, f, p, e) {
+        const paths = anchorsOf(val(n, 'path')), x = (p[0] - f.l) / f.w * 100, y = (p[1] - f.t) / f.h * 100, pt = { x, y, ix: x, iy: y, ox: x, oy: y };
+        let k = e?.shiftKey ? -1 : this.open(n, paths);
+        if (k < 0) { paths.push({ closed: false, pts: [pt] }); k = paths.length - 1; } else paths[k].pts.push(pt);
+        penOpen.set(n.id, k);
+        api.set(n.id, 'path', writePen(paths)); api.done(n.id);
+        return { drag: `o${k}.${paths[k].pts.length - 1}` };
+      },
+      gone(n, name) {
+        const paths = anchorsOf(val(n, 'path')), [, side, k, i] = /^([aio])(\d+)\.(\d+)$/.exec(name) || [];
+        const path = paths[k];
+        if (!path) return;
+        if (side === 'a') { path.pts.splice(+i, 1); if (path.pts.length < 3) path.closed = false; if (!path.pts.length) { paths.splice(+k, 1); penOpen.delete(n.id); } }
+        else { const q = path.pts[i]; Object.assign(q, { ix: q.x, iy: q.y, ox: q.x, oy: q.y }); }
+        api.set(n.id, 'path', writePen(paths)); api.done(n.id);
+      },
     },
     box: {
       geo(n, f) {
@@ -612,7 +684,19 @@ export function createGizmos(host, api) {
     }
     for (const el of svg.querySelectorAll('[data-h]')) el.addEventListener('pointerdown', (e) => begin(e, n, kind, el.dataset.h));
     const sheet = svg.querySelector('.sheet'); // a click on the picture itself
-    if (sheet) sheet.addEventListener('pointerdown', (e) => { if (e.button !== 0 || e.altKey) return; e.preventDefault(); e.stopPropagation(); kind.click(n, f, pointer(e)); });
+    if (sheet) sheet.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.altKey) return;
+      e.preventDefault(); e.stopPropagation();
+      const r = kind.click(n, f, pointer(e), e);
+      if (!r?.drag) return;
+      // (the pen: what was clicked is drawn, and a drag from here pulls out the grips of the anchor it made)
+      draw();
+      const now = api.node();
+      if (now?.id !== n.id) return;
+      const p = pointer(e);
+      drag = { n: now, kind, name: r.drag, start: { ...kind.start(now, areaOf(now, F())), x: val(now, 'x'), y: val(now, 'y'), p }, id: now.id, moved: false, x0: e.clientX, y0: e.clientY };
+      svg.setPointerCapture?.(e.pointerId);
+    });
     const body = svg.querySelector('.body');
     if (body) body.addEventListener('dblclick', () => edit(n));
   }

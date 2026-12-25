@@ -42,7 +42,21 @@ export const mapAt = (c, input = 'source') => c.fn('mapAt', 'vec4f', () => {
   return sum / max(all, 0.0001);`;
 }, ', w: vec3f, m: vec3f');
 
+// "filter" on pixel: the texture as the whole pixel sees it. dx and dy are how far the world moves from this pixel to the
+// next one to the right and down. Where that is more than a cell of the texture, one place per pixel would skip over its
+// detail, and far off it would flicker as the camera moves: then four places spread over the pixel (a turned grid, as
+// the samples of a render) are averaged. Near by, where a pixel covers less than a cell, it is one place as before.
+// (Across an outline the next pixel lies on another thing far behind: so the spread is held to a few cells.)
+const mapPixel = (c) => c.fn('mapPixel', 'vec4f', () => `  let wide: f32 = max(length(dx), length(dy)) / max(${c.u('size')}, 0.001);
+  if (wide <= 1.0) { return ${mapAt(c)}(p, w, m); }
+  let hold: f32 = min(1.0, 8.0 / wide);
+  let a: vec3f = dx * hold;
+  let b: vec3f = dy * hold;
+  return (${mapAt(c)}(p, w - 0.125 * a - 0.375 * b, m) + ${mapAt(c)}(p, w + 0.375 * a - 0.125 * b, m)
+    + ${mapAt(c)}(p, w + 0.125 * a + 0.375 * b, m) + ${mapAt(c)}(p, w - 0.375 * a + 0.125 * b, m)) * 0.25;`, ', w: vec3f, m: vec3f, dx: vec3f, dy: vec3f');
+
 export const mapNode = {
+  fresh: { filter: 'pixel' }, // a new Map does not flicker far off; an older graph keeps one place per pixel
   version: 2, // 1: x and y counted from the middle, both in % of the height (oldMap in types.js brings it along)
   group: 'Light', title: 'Map', also: ['Triplanar', 'Texture', 'Texture mapping', 'Mapping', 'Projection', 'Project', 'UV', 'Wrap', 'Material', 'Skin', 'Sticker'], mask: false,
   help: 'Lays a texture on a surface, so it stays in place when the camera moves. Wire a texture into "source" (a Noise, Tiles, an Image), and the "surface" of a Volume Surface, a Render Points or a Fluid Surface into "surface". ' +
@@ -58,14 +72,18 @@ export const mapNode = {
     projection: { v: 'triplanar', choice: ['triplanar', 'front', 'top', 'side'], help: 'from where the texture is laid on it. "triplanar": from the front, the top and the side at once, each where the surface faces that way, so nothing is stretched. "front", "top" and "side": straight through from one side, for a picture or a logo; it stretches where the surface turns away' },
     size: { v: 1, min: 0.01, max: 100, soft: [0.1, 4], help: 'how large the texture is: at 1 as large as in the canvas, at 2 twice as large' },
     blend: { show: { projection: ['triplanar'] }, v: 4, min: 1, max: 64, soft: [1, 16], help: 'how the three sides run into each other: low is wide and soft, high is a sharp seam' },
+    filter: { tab: 'Quality', v: 'off', choice: ['off', 'pixel'], help: '"pixel": where one pixel covers more than a cell of the texture (far off, or a small "size"), four places of it are averaged, so a fine pattern does not flicker or shimmer as the camera or the shape moves. Up close it is the same as "off". It costs up to four times the texture there' },
     x: { tab: 'Place', v: 50, min: -1000, max: 1000, soft: [0, 100], help: 'where the middle of the texture lies, in % of the canvas width, as on a Shape 3D or out of a Screen to 3D: 50 is the middle (on the object: the middle of the shape)' },
     y: { tab: 'Place', v: 50, min: -1000, max: 1000, soft: [0, 100], help: 'the same from top to bottom, in % of the canvas height: 50 is the middle' },
     z: { tab: 'Place', v: 0, min: -1000, max: 1000, soft: [-100, 100], help: 'moves it towards you, in % of the canvas height' },
     counts: { tab: 'Place', show: { counts: ['middle'] }, v: 'edge', choice: ['edge', 'middle'], label: 'counts from', help: 'only on a Map of an older project. "middle": x and y count from the middle, both in % of the canvas height, as they did there. "edge": as on every other node, with 50 in the middle' },
   },
   out: { out: (c) => {
-    const flat = !c.wired('depth') && !c.wired('normal');
-    if (flat) return `  return ${mapAt(c)}(p, vec3f(p - U.grid * 0.5, 0.0), vec3f(0.0, 0.0, 1.0));`;
+    const flat = !c.wired('depth') && !c.wired('normal'), pixel = c.choice('filter') === 'pixel';
+    // tex: the texture at w, facing m; with "filter" on pixel spread over what the pixel covers (dx, dy: kernel text)
+    const tex = (w, m, dx, dy) => (pixel ? `${mapPixel(c)}(p, ${w}, ${m}, ${dx}, ${dy})` : `${mapAt(c)}(p, ${w}, ${m})`);
+    if (pixel) c.lib('cover');
+    if (flat) return `${pixel ? '  let e: f32 = pixelCells();\n' : ''}  return ${tex('vec3f(p - U.grid * 0.5, 0.0)', 'vec3f(0.0, 0.0, 1.0)', 'vec3f(e, 0.0, 0.0)', 'vec3f(0.0, e, 0.0)')};`;
     // Where the surface is in front of the camera, as a Shade works it out.
     const place = c.fn('place', 'vec3f', () => `  let lens: vec4f = ${LENS(c)};
   var far: f32 = ${c.wired('depth') ? `${c.in('depth', 'p')}.x / U.cell` : 'lens.x'};
@@ -73,20 +91,30 @@ export const mapNode = {
   return vec3f((p - U.grid * 0.5) / max(lens.y * mix(1.0, lens.x / max(far, 0.01 * lens.x), lens.z), 0.0001), lens.x - far);`);
     return `${c.wired('depth') ? `  if (${c.in('depth')}.x >= ${GONE}) { return vec4f(0.0); } // no surface here\n` : ''}${c.wired('own') ? `  let o: vec4f = ${c.in('own')};
   let on: vec4f = ${c.in('ownnormal')};
-  if (o.w > 0.5 && on.w > 0.5) {${c.wired('ownb') ? `
+  if (o.w > 0.5 && on.w > 0.5) {${pixel ? `
+    // (how far the space of the shape moves to the next pixel, where that pixel is on the shape too)
+    let oe: f32 = pixelCells();
+    let ox: vec4f = ${c.in('own', 'p + vec2f(oe, 0.0)')};
+    let oy: vec4f = ${c.in('own', 'p + vec2f(0.0, oe)')};
+    let odx: vec3f = select(vec3f(0.0), ox.xyz - o.xyz, ox.w > 0.5);
+    let ody: vec3f = select(vec3f(0.0), oy.xyz - o.xyz, oy.w > 0.5);` : ''}${c.wired('ownb') ? `
     // In a rounded join the texture of the other shape flows over, as its colour does.
     let ob: vec4f = ${c.in('ownb')};
     let obn: vec4f = ${c.in('ownbnormal')};
-    let mine: vec4f = ${mapAt(c)}(p, o.xyz, on.xyz);
-    if (ob.w > 0.0005 && obn.w > 0.5) { return mix(mine, ${mapAt(c)}(p, ob.xyz, obn.xyz), ob.w); }
-    return mine;` : ` return ${mapAt(c)}(p, o.xyz, on.xyz);`} } // in the space of the shape
+    let mine: vec4f = ${tex('o.xyz', 'on.xyz', 'odx', 'ody')};
+    if (ob.w > 0.0005 && obn.w > 0.5) { return mix(mine, ${tex('ob.xyz', 'obn.xyz', 'odx', 'ody')}, ob.w); }
+    return mine;` : ` return ${tex('o.xyz', 'on.xyz', 'odx', 'ody')};`} } // in the space of the shape
 ` : ''}  let at: vec3f = ${place}(p);
 ${c.wired('normal') ? `  let nv: vec4f = ${c.in('normal')};
   var n: vec3f = vec3f(0.0, 0.0, 1.0);
   if (nv.w > 0.001 && dot(nv.xyz, nv.xyz) > 0.000001) { n = normalize(nv.xyz); }
 ` : `${slopeText(place)}  let n: vec3f = ${SLOPE};
-`}${c.wired('row0') ? `  // Back out of the camera, into the world.
+`}${pixel ? `  // (how far the place moves to the next pixel, as the camera sees it)
+  let pe: f32 = pixelCells();
+  let ax: vec3f = ${place}(p + vec2f(pe, 0.0)) - at;
+  let ay: vec3f = ${place}(p + vec2f(0.0, pe)) - at;
+` : ''}${c.wired('row0') ? `  // Back out of the camera, into the world.
 ${VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('')}  let u: vec3f = at - vec3f(row0.w, row1.w, row2.w);
-  return ${mapAt(c)}(p, row0.xyz * u.x + row1.xyz * u.y + row2.xyz * u.z, row0.xyz * n.x + row1.xyz * n.y + row2.xyz * n.z);` : `  return ${mapAt(c)}(p, at, n);`}`;
+  return ${tex('row0.xyz * u.x + row1.xyz * u.y + row2.xyz * u.z', 'row0.xyz * n.x + row1.xyz * n.y + row2.xyz * n.z', 'row0.xyz * ax.x + row1.xyz * ax.y + row2.xyz * ax.z', 'row0.xyz * ay.x + row1.xyz * ay.y + row2.xyz * ay.z')};` : `  return ${tex('at', 'n', 'ax', 'ay')};`}`;
   } },
 };

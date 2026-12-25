@@ -1,7 +1,7 @@
 # lfo: Oscillator
 Shelf: Generate
 
-A number that goes up and down between "min" and "max", again and again. Wire it into a parameter (the dot beside a slider). It takes Points as well: then it runs for every point in its own time ("on": the number with the seconds, as a Stagger with "gives: seconds" writes them), and "to" says where the answer goes.
+A number that goes up and down between "min" and "max", again and again. Wire it into a parameter (the dot beside a slider). With "shape" on "wander" it wanders between them without ever repeating (Wander): noise over time, another "seed" another way. It takes Points as well: then it runs for every point in its own time ("on": the number with the seconds, as a Stagger with "gives: seconds" writes them), and "to" says where the answer goes.
 
 ## In
 - time (any): what it counts on, in seconds; the clock when nothing is wired in
@@ -17,12 +17,18 @@ A number that goes up and down between "min" and "max", again and again. Wire it
 - to = "size" (one of same | a | b | c | d | name | colour | opacity | size | turn | push x | push y | push height | speed): Points: where the answer goes. "same" puts it back where it came from. "colour" gives the point that colour, "size" and "opacity" make it that many times as large or as opaque, "turn" turns it (1 is a full circle), "push x", "push y" and "push height" move it, "speed" sets how fast it goes (only inside a block, and it keeps its direction). "a" to "d" and "name" keep it as a number for the nodes after this one; inside a block "b" counts the lives of a point
 - toname = "value" (text): for "to: name": the name the number gets; a Point Style or another Adjust node reads it by that name
 - tounit = 100 (-4000 to 4000) [only when to is push x or push y or push height or speed]: how many pixels 1 becomes for "to" (for "speed": pixels per second)
-- shape = "sine" (one of sine | triangle | square | saw | ramp | bounce | ease): the way up and down: a smooth sine, straight lines, a jump, a slow rise and a fall at once (or the other way round), a bouncing ball, or a triangle with soft ends
+- shape = "sine" (one of sine | triangle | square | saw | ramp | bounce | ease | wander): the way up and down: a smooth sine, straight lines, a jump, a slow rise and a fall at once (or the other way round), a bouncing ball, a triangle with soft ends, or "wander": a smooth random drift that never repeats (the Wander of before)
 - speed = 0.5 (0 to 10): rounds per second
 - min = 0 (-100 to 100): the lowest number it gives
 - max = 1 (-100 to 100): the highest number it gives
 - phase = 0 (0 to 1): where in its round it starts
 - width = 0.5 (0 to 1): for "square": the part of a round it is high
+- detail = 0.3 (0 to 1) [only when shape is wander]: for "wander": how much small, faster movement lies on top
+- seed = 1 (0 to 99) [only when shape is wander]: for "wander": another seed, another way
+- loop = "off" (one of off | on): for "wander": on, after a number of turns it comes back to where it began, without a seam
+- rounds = 6 (1 to 600) [only when shape is wander, loop is on]: for "wander": the turns after which it begins again
+- rest = "off" (one of off | on): for "wander": on, it stands still at every new number before it goes to the next: random numbers, one per turn
+- hold = 0.5 (0 to 1) [only when shape is wander, rest is on]: for "wander": the part of a turn that it stands still: 1 jumps from number to number
 
 ## Used in
 - recipe "Type around a cylinder"

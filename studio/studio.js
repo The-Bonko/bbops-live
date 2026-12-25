@@ -15,13 +15,14 @@
 import { readTable } from '../runtime/src/curves/table.js';
 import { token } from './tokens.js';
 import { createEditor } from './graph.js';
-import { PORT, portable, sinkOf, migrate } from '../runtime/src/graph/types.js';
+import { PORT, portable, sinkOf, migrate, seenFor } from '../runtime/src/graph/types.js';
 import { placeAll } from '../runtime/src/graph/chain.js';
 import { addressHandle, createFollow } from './ondisk.js';
 import { parseExpression } from '../runtime/src/graph/expr.js';
 import { defOf, flatten, insideOf, levelAt, ends, target, PATH, SEP } from '../runtime/src/graph/subnet.js';
 import { STATE, byPoint, canState, differing, differs, glides, nearest, stateable, MOST_STATES } from '../runtime/src/graph/states.js';
 import { camShown as isCamShown, levelOf, addNode as addNodeAt, connect as connectAt, setCamera as chooseCamera, goState, moveState, removeState, renameState, saveState, shapeWire, splitState, writeParam } from '../runtime/src/graph/edit.js';
+import { writeScreen } from '../runtime/src/graph/edit.js';
 import { DELAY_MOST, stepsOf } from '../runtime/src/graph/delay.js';
 import { advise } from '../runtime/src/graph/advice.js';
 import { softened } from '../runtime/src/graph/hints.js';
@@ -81,6 +82,9 @@ import { createSpot } from './now.js';
 import { createSpots } from './points.js';
 import { createReader } from './reader.js';
 import { createGizmos } from './gizmo.js';
+import { createCompare } from './compare.js';
+import { createWall } from './wall.js';
+import { screenByShape } from '../runtime/src/core/screens.js';
 import { createMasks } from './masks.js';
 import { MIX_SLOTS, blendCams, cameraFor } from './view3d.js';
 import { createRamp } from './ramp.js';
@@ -102,7 +106,7 @@ import { createKeep } from './keep.js';
 import { createAssets } from './assets.js';
 import { viewOf as canvasOf } from '../runtime/src/core/pane.js';
 import { hugOf } from '../runtime/src/graph/design.js';
-import { AGAIN, baseOf, blockList, blocksFor, blocksOf, keyOf, readLayout, screen, solveLayout, tallOf, timesOf, wantedOf } from '../runtime/src/graph/layout.js';
+import { AGAIN, baseOf, blockList, blocksFor, blocksOf, classOf, hasTablet, keyOf, readLayout, screen, solveLayout, tallOf, timesOf, wantedOf } from '../runtime/src/graph/layout.js';
 let studioTitle; // the title in the tab: that of studio/index.html, with ● while there are changes that are not saved
 
 let floats = null; // the panels that can float (float.js), made at the end
@@ -172,7 +176,9 @@ function proxyWanted(quality) {
   const b = S.page?.beyond;
   return !(S.clock.paused && b && !b.memory.length);
 }
-const say = (type, data) => (type === 'step' && letGo(), frame.contentWindow?.postMessage({ bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }, S.origin));
+// Everything the canvas is told; the wall of formats (wall.js) hears it too.
+const say = (type, data) => { if (type === 'step') letGo(); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
+let wallHear = null; // (the wall is made further down)
 
 // The studio's own empty canvas, and the graph last made on it.
 const STAGE = new URL('stage.html', location.href).pathname;
@@ -612,6 +618,7 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 
 function onStats(m) {
   if (!S.page) return;
+  { const t = screenNow(); if (tallWas !== null && t !== tallWas && editor?.selected) drawNodePanel(); tallWas = t; }
   const was = S.lastStats;
   S.lastStats = m;
   if (S.mode === 'graph' && JSON.stringify(m.models || []) !== JSON.stringify(was?.models || [])) { drawModels(); drawTracks(); if (editor?.selected && editor.def(editor.selected)?.gizmo?.kind === 'places' && !gizmos.busy) gizmos.draw(); }
@@ -1046,6 +1053,24 @@ frame.addEventListener('load', () => { try { frame.contentWindow.addEventListene
 $('b-project').onclick = () => { S.drawer = !S.drawer; S.styling = false; syncLayout(); };
 $('b-style').onclick = () => { S.styling = !S.styling; if (S.styling) S.drawer = false; syncLayout(); };
 for (const b of $('splitctl').children) b.onclick = (e) => { e.stopPropagation(); UI.side = b.dataset.side; keepUI(); syncLayout(); editor?.fit(); };
+// Compare (compare.js): a held picture beside the picture now, and the colour under the mouse.
+const compare = createCompare({ host: stage, over: $('gizmos'), frame: () => box.getBoundingClientRect(), grab: () => canvasNow(),
+  changed: () => { $('b-compare').classList.toggle('on', compare.held); $('b-pick').classList.toggle('on', compare.picking); } });
+$('b-compare').onclick = () => compare.toggle(); $('b-pick').onclick = () => compare.pick();
+// The wall (wall.js): the work live in 16:9, 9:16, 4:3 and 1:1, and in every Output with a format of its own.
+const wall = createWall({ host: stage, over: $('gizmos'), frame: () => box.getBoundingClientRect(), src: () => frame.src, formats: wallFormats,
+  choose: (t) => { wall.toggle(false); if (t.view) editor?.setView(t.view); else document.querySelector(`#sizes [data-size="${t.format}"]`)?.click(); },
+  changed: () => $('b-wall').classList.toggle('on', wall.open) });
+$('b-wall').onclick = () => wall.toggle();
+wallHear = (m) => wall.hear(m);
+function wallFormats() {
+  if (S.mode !== 'graph' || !S.graph || !S.page?.library) return [];
+  const list = [], shapes = [], near = (a) => shapes.some((b) => Math.abs(a / b - 1) < 0.02);
+  for (const id of outputIds()) { const s = settingsFor(id); if (!s.own || near(s.w / s.h)) continue; shapes.push(s.w / s.h); list.push({ label: `${outputLabel(id)} · ${s.w} × ${s.h}`, format: `${s.w}x${s.h}`, view: outputIds().length > 1 ? id : null }); }
+  // (wide and tall first: with an Output of its own there is room for four)
+  for (const [label, w, h] of [...SCREENS].sort((a, b) => WALL_FIRST.indexOf(a[0]) - WALL_FIRST.indexOf(b[0]))) if (!near(w / h)) { shapes.push(w / h); list.push({ label: `${label} · ${w} × ${h}`, format: `${w}x${h}`, view: null }); }
+  return list.slice(0, 4);
+}
 $('layouts').onclick = () => { UI.layout = UI.layout === 'split' ? 'behind' : 'split'; keepUI(); syncLayout(); editor?.fit(); };
 addEventListener('keydown', (e) => {
   if (S.mode !== 'graph' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
@@ -1053,6 +1078,9 @@ addEventListener('keydown', (e) => {
   if (key === 'p' && e.shiftKey) { if (!pinHere() && !editor?.selected) return; togglePin(); }
   else if (key === 'h') flip('graph'); else if (key === 'p') flip('thumbs'); else if (key === 'o') flip('map');
   else if (key === 'g') { if (!floorKey(e)) return; }
+  else if (key === 'c' && !e.target.isContentEditable) compare.toggle(e.shiftKey);
+  else if (key === 'e' && !e.target.isContentEditable) compare.pick();
+  else if (key === 's' && !e.shiftKey && !e.target.isContentEditable) wall.toggle();
   else if (key === 'u' && editor?.level.path.length && !e.target.closest?.('.graph')) editor.leave(); // also right after a click in the panel
   else return;
   e.preventDefault();
@@ -2049,10 +2077,18 @@ function layoutsNow() {
 // tells that while a mask is drawn over it (askMasks); before it did, they are at rest.
 let masksAsked = false;
 function askMasks(on) { if (on === masksAsked) return; masksAsked = on; if (!on) S.masksNow = null; say('masks', { on }); }
-const layoutsLive = () => layoutsNow().map((l) => ({ ...l, inTall: isTall(l) && !!tallOf(l.rows, l.tall), ...S.masksNow?.[l.id] }));
-// Which arrangement is in the picture: a wire that says it is only known by the picture itself.
-const isTall = (l, view = viewNow()) => !!l && (l.wired && l.choose === 'by slider' ? S.lastStats?.layouts?.[l.id] ?? 0 : wantedOf(l, view)) >= 0.5;
-const blockNames = () => [...new Set(layoutsNow().flatMap((l) => [readLayout(l.rows).root, tallOf(l.rows, l.tall)?.root].filter(Boolean).flatMap(blocksOf)))];
+// second: the text of the arrangement that is drawn when it is not the first one ("tall" or "tablet"); inTall is that
+// text while it is drawn, else false (studio/maskedit.js).
+const layoutsLive = () => layoutsNow().map((l) => { const c = screenOf(l), second = c === 'tablet' ? 'tablet' : 'tall'; return { ...l, second, inTall: c !== 'wide' && tallOf(l.rows, l[second]) ? second : false, ...S.masksNow?.[l.id] }; });
+// Which arrangement is in the picture, 'wide', 'tablet' or 'tall': a wire that says it is only known by the picture itself.
+const screenOf = (l, view = viewNow()) => (!l ? 'wide' : classOf(l.wired && l.choose === 'by slider' ? S.lastStats?.layouts?.[l.id] ?? 0 : wantedOf(l, view), hasTablet(l)));
+const atOf = (c) => ({ wide: 0, tablet: 0.5, tall: 1 })[c];
+// The screen the canvas is (core/screens.js): as the first Layout says, else by its shape (less wide than high is tall,
+// less than 1.6 times as wide a tablet). On a tall screen or a tablet a slider with a value of its own for it shows and
+// changes that one.
+const screenNow = () => { if (S.mode !== 'graph' || !S.graph || !S.page?.library) return 'wide'; const l = layoutsNow()[0]; return l ? screenOf(l) : classOf(screenByShape(viewNow(), true), true); };
+let tallWas = null; // (the panel is drawn again when the canvas becomes another screen)
+const blockNames = () => [...new Set(layoutsNow().flatMap((l) => [readLayout(l.rows).root, tallOf(l.rows, l.tall)?.root, l.tablet ? tallOf(l.rows, l.tablet)?.root : null].filter(Boolean).flatMap(blocksOf)))];
 // What "in" can say: a block that is there more than once as all of them, and each by itself.
 const timesNow = (name) => timesOf(name, layoutsNow());
 const placesNow = () => blockNames().filter((x) => x === x.trim() && !/ \d+$/.test(x)).flatMap((x) => { const n = timesNow(x); return n > 1 ? [x, ...Array.from({ length: n }, (_, i) => `${x} ${i + 1}`)] : [x]; });
@@ -2125,17 +2161,18 @@ function hugNow(name, axis, across, view) {
   return Math.max(...found.map((p) => hugOf(hugRuler, p, axis, across, view)));
 }
 // The blocks on three screens beside each other: only lines and names, so it costs nothing. A click takes that format.
-const SCREENS = [['16:9', 1920, 1080], ['1:1', 1080, 1080], ['9:16', 1080, 1920]];
+const SCREENS = [['16:9', 1920, 1080], ['4:3', 1440, 1080], ['1:1', 1080, 1080], ['9:16', 1080, 1920]];
+const WALL_FIRST = ['16:9', '9:16', '4:3', '1:1'];
 function layoutSketches(id) {
   const host = el('div', { className: 'sketches' });
   host.refresh = () => {
     const now = screen.k; screen.k = 1; // (each of these is shown at its own size)
-    const l = layoutsNow().find((x) => x.id === editor.level.prefix + id), first = l && readLayout(l.rows).root, second = l && tallOf(l.rows, l.tall)?.root;
+    const l = layoutsNow().find((x) => x.id === editor.level.prefix + id), first = l && readLayout(l.rows).root, second = l && tallOf(l.rows, l.tall)?.root, mid = l && hasTablet(l) && tallOf(l.rows, l.tablet).root;
     host.replaceChildren(...(l ? SCREENS : []).map(([name, w, h]) => {
-      const tall = second && isTall(l, [w, h]), high = 84, k = high / Math.max(w, h), safe = (t) => t.replace(/[<>&]/g, '');
-      const rects = [...solveLayout(tall ? second : first, [w, h], l.gap, l.pad, hugNow, l.inset).blocks].map(([n, r]) => { const [x, y, a, b] = r.map((v) => +(v * k).toFixed(1)), short = safe(n).slice(0, Math.max(0, Math.floor(a / 4.4)));
+      const c = screenOf(l, [w, h]), tree = c === 'tall' ? second || mid || first : c === 'tablet' ? mid || first : first, tall = tree !== first ? c : '', high = 84, k = high / Math.max(w, h), safe = (t) => t.replace(/[<>&]/g, '');
+      const rects = [...solveLayout(tree, [w, h], l.gap, l.pad, hugNow, l.inset).blocks].map(([n, r]) => { const [x, y, a, b] = r.map((v) => +(v * k).toFixed(1)), short = safe(n).slice(0, Math.max(0, Math.floor(a / 4.4)));
         return `<rect x="${x}" y="${y}" width="${a}" height="${b}" rx="1.5"><title>${safe(n)}</title></rect>` + (b > 9 && short.length > 1 ? `<text x="${x + a / 2}" y="${y + b / 2 + 3}">${short}</text>` : ''); }).join('');
-      return el('button', { type: 'button', title: `${name}${second ? (tall ? ', the tall arrangement' : ', the first arrangement') : ''}. Click for this format`, innerHTML: `<svg width="${w * k}" height="${h * k}" viewBox="0 0 ${w * k} ${h * k}">${rects}</svg><small>${name}${tall ? ' · tall' : ''}</small>`,
+      return el('button', { type: 'button', title: `${name}${second || mid ? (tall ? `, the ${tall} arrangement` : ', the first arrangement') : ''}. Click for this format`, innerHTML: `<svg width="${w * k}" height="${h * k}" viewBox="0 0 ${w * k} ${h * k}">${rects}</svg><small>${name}${tall ? ' · ' + tall : ''}</small>`,
         onclick: () => document.querySelector(`#sizes [data-size="${w}x${h}"]`)?.click() });
     }));
     screen.k = now;
@@ -2147,7 +2184,7 @@ function areaOf(node) {
   const name = node?.params?.in;
   if (!name || !S.page?.library?.layout) return null;
   // (what the page said, or for a moment what is known here: then without what a wire gives it)
-  const got = blocksFor(layoutsLive().map((l) => (S.masksNow?.[l.id] ? l : { ...l, at: +isTall(l), move: motionOf(l, frameNow() / 60, l.flows) })), viewNow(), hugNow).all.get(keyOf(name));
+  const got = blocksFor(layoutsLive().map((l) => (S.masksNow?.[l.id] ? l : { ...l, at: atOf(screenOf(l)), move: motionOf(l, frameNow() / 60, l.flows) })), viewNow(), hugNow).all.get(keyOf(name));
   return got ? { at: got.at, name, grow: got.grow[got.k] } : null;
 }
 // A new node follows the names of the project's style that its definition says ("style"), when the project has them.
@@ -2191,7 +2228,7 @@ const gizmos = createGizmos($('gizmos'), {
     // wired: the inputs that have a wire (a Light whose "pos" is wired is not dragged by hand)
     if (!def || editor.level.locked) return null;
     const wired = new Set(editor.graph.wires.filter((w) => w.to[0] === id && !w.add).map((w) => w.to[1]));
-    const found = def.gizmo ? { id, node: atNow(id, node), def } : promotedGizmo(id), n = found && { ...found, wired, area: areaOf(found.node), tall: found.node.type === 'layout' && isTall(layoutsNow().find((l) => l.id === editor.level.prefix + id)) };
+    const found = def.gizmo ? { id, node: atNow(id, node), def } : promotedGizmo(id), n = found && { ...found, wired, area: areaOf(found.node), ...(found.node.type === 'layout' ? (({ inTall, second }) => ({ tall: inTall, second }))(layoutsLive().find((l) => l.id === editor.level.prefix + id) || {}) : null) };
     return n && hand?.id === id ? { ...n, node: { ...n.node, params: { ...n.node.params, ...hand.values } } } : n;
   },
   view: viewOf, askMasks, masksNow: (n) => S.masksNow?.[editor.level.prefix + n.id],
@@ -2594,10 +2631,12 @@ function drawPanel(id, host, float) {
   // A parameter of a subnet is a parameter of a node inside it (or a knob of
   // its Input): tgt says where its value is kept and what the runtime calls it.
   const tgt = (k) => aim(id, k);
-  const val = (k, p) => { const t = tgt(k); return (t && keys.value(t)) ?? node.params?.[k] ?? p.v; };
+  const here = screenNow(); // (on a tall screen or a tablet a slider with a value of its own for it shows and changes that one)
+  const tallOn = (t) => !!t && here !== 'wide' && t.node.screens?.[here]?.[t.param] !== undefined;
+  const val = (k, p) => { const t = tgt(k); if (tallOn(t)) return t.node.screens[here][t.param]; return (t && keys.value(t)) ?? node.params?.[k] ?? p.v; };
   let preset = null; // the row with the presets, which follows the sliders
   const put = (k, v) => { write(k, v); preset?.show(); };
-  const write = (k, v) => { const t = tgt(k) || { node, param: k }; if (keys.awake(t) && (same(keys.value(t), v) || keys.write(t, v))) return; writeParam(t, v); if (k === STATE) keys.follow(true); };
+  const write = (k, v) => { const t = tgt(k) || { node, param: k }; if (tallOn(t)) { writeScreen(t, here, v); return; } if (keys.awake(t) && (same(keys.value(t), v) || keys.write(t, v))) return; writeParam(t, v); if (k === STATE) keys.follow(true); };
   // A choice: with keys the new word is a key at this time, else the kernels are built again with it.
   const choose = (k, v, build = true) => {
     const moves = !!keys.awake(tgt(k));
@@ -2655,7 +2694,7 @@ function drawPanel(id, host, float) {
     textContent: 'These keys count on what is wired into "time": 0:00 in the timeline is where that is 0, a click for instance. The slider shows the keys where the timeline stands.' }));
   // A parameter of an element on the page (a Text node) is live as well, but
   // only once the node takes part; until then it travels with the next build.
-  const blockNow = () => (node.type === 'layout' ? blockList(node.params?.rows ?? d.params.rows.v, node.params?.tall ?? '').join().toLowerCase() : '');
+  const blockNow = () => (node.type === 'layout' ? blockList(node.params?.rows ?? d.params.rows.v, node.params?.tall ?? '', node.params?.tablet ?? '').join().toLowerCase() : '');
   let blocksWere = blockNow();
   const columnsNow = () => (node.type === 'table' ? readTable(node.params?.rows ?? d.params.rows.v).columns.map((c) => c.kind + c.name).join() : '');
   let columnsWere = columnsNow();
@@ -2688,7 +2727,32 @@ function drawPanel(id, host, float) {
     if (node.type === 'conductor' && k === 'tempo') { sayTempo(); return; }
     // The seconds of a round follow from how often it fits, or from how many beats it takes.
     const round = node.type === 'modulate' && ['times', 'beats'].includes(k) ? { [tgt('every').key]: everyOf(node.params, seconds(), tempoAt(S.graph, level.path)) } : null;
-    if (key in S.page.values || S.building || round || ((p.dom || p.asset) && !editor.isIdle(id))) say('set', { params: { [key]: v, ...round } }); };
+    if (key in S.page.values || S.building || round || ((p.dom || p.asset) && !editor.isIdle(id))) say('set', { params: { [tallOn(tgt(k)) ? key + '@' + here : key]: v, ...round } }); };
+  // A value of its own on tall screens (core/screens.js), for a number or a colour that changes without a new build. On a
+  // tall canvas a small "tall" beside it gives it one (with the value it has now) or takes it away; on a wide canvas it
+  // says that it has one.
+  function tallMark(k, p) {
+    const t = tgt(k);
+    if (!t || level.locked || end || p.choice || p.text || p.code || p.file || keys.awake(t)) return null; // (keys go first: a value per screen would not be used)
+    const key = t.key || `${id}_${k}`, own = (c) => t.node.screens?.[c]?.[t.param];
+    if (!(key in S.page.values) && !p.dom) return null;
+    const shown = (v) => (Array.isArray(v) ? toHex(v) : String(tidy(+v)));
+    const WHO = { tall: ['tall screens', 'a phone held upright, 9:16', '9:16'], tablet: ['tablets', 'between wide and tall, 4:3', '4:3'] };
+    // On a wide canvas: a mark for each screen with a value of its own. On a tall one or a tablet: the mark of that one.
+    const marks = (here === 'wide' ? ['tablet', 'tall'].filter((c) => own(c) !== undefined) : [here]).map((c) => {
+      const has = own(c) !== undefined, mine = here === c, [them, like, format] = WHO[c];
+      return el('button', { type: 'button', className: 'tallmark' + (has ? ' on' : ''), textContent: c,
+        title: mine ? (has ? `Other on ${them}: ${shown(own(c))}. Click to make it the same as on the wide screen again` : `Give it a value of its own on ${them} (${like}): what you set now is only for them`)
+          : `Other on ${them}: ${shown(own(c))} (see it with ${format}, or All formats side by side)`,
+        onclick: () => {
+          if (!mine) return;
+          if (has) { writeScreen(t, c, null); say('set', { params: { [`${key}@${c}`]: null } }); } else { const v = val(k, p); writeScreen(t, c, Array.isArray(v) ? [...v] : v); say('set', { params: { [`${key}@${c}`]: v } }); }
+          pushHistory(); drawExport(); drawNodePanel();
+        } });
+    });
+    if (!marks.length) return null;
+    return marks.length === 1 ? marks[0] : el('span', {}, ...marks);
+  }
   // A subnet of your own has a name.
   if (node.type === 'subnet') {
     const name = el('input', { type: 'text', value: node.title || '', spellcheck: false, placeholder: 'Subnet' });
@@ -2779,6 +2843,8 @@ function drawPanel(id, host, float) {
     (!p.points || onPoints) &&
     // "volume", "picture": only while a volume goes into this node, or only while none does (a Cache)
     (!p.volume || onVolume || (p.pointsToo && onPoints)) && (!p.picture || !onVolume) &&
+    // "onType", "offType": only while a type goes into it, or only while it does not (a node that stands for others, fronts.js)
+    seenFor(p, editor.typeIn(id), (k) => val(k, d.params[k])) &&
     // "placed": only while it stands in a block of a Layout
     (!p.placed || val('in', d.params.in)) &&
     (!p.when || Object.entries(p.when).every(([k, vals]) => vals.includes(String(val(k, d.params[k]))))) &&
@@ -2890,7 +2956,7 @@ function drawPanel(id, host, float) {
       into.append(el('div', { className: 'param line' }, el('label', { textContent: p.label || k, title: p.help || k }), box), el('div', { className: 'buttons filepick' }, pick));
     } else if (p.blocks) {
       // The block of a Layout it stands in. One that is not there (any more) stays in the list, so nothing is lost.
-      const now = val(k, p), names = node.type === 'layout' ? blockList(node.params?.rows ?? d.params.rows.v, node.params?.tall ?? '') : placesNow(), known = names.find((x) => x.toLowerCase() === String(now).toLowerCase());
+      const now = val(k, p), names = node.type === 'layout' ? blockList(node.params?.rows ?? d.params.rows.v, node.params?.tall ?? '', node.params?.tablet ?? '') : placesNow(), known = names.find((x) => x.toLowerCase() === String(now).toLowerCase());
       const pick = el('select', {}, el('option', { value: '', textContent: typeof p.blocks === 'string' ? p.blocks : names.length || now ? 'canvas' : 'canvas (add a Layout for masks)' }), ...names.map((x) => el('option', { value: x, textContent: node.type === 'layout' ? x : placeName(x) })), ...(now && !known ? [el('option', { value: now, textContent: `${now} (not there)` })] : []));
       pick.value = known || now;
       pick.onchange = () => { put(k, pick.value); pushHistory(); sendGraph(); drawExport(); editor.draw(); drawNodePanel(); };
@@ -3037,6 +3103,7 @@ function drawPanel(id, host, float) {
         lastGroup.box.append(numRow); lastGroup.long = Math.max(lastGroup.long || 0, (p.label || k).length); lastGroup.box.style.setProperty('--least', `${80 + 6 * lastGroup.long}px`);
       } else into.append(numRow);
       made1 = numRow;
+      { const mark = tallMark(k, p); if (mark) numRow.append(mark); }
       if (!level.locked && !end && keys.keyable(p) && portable(p)) {
         const t = tgt(k), dr = t && !editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k && !w.add) && drives.of(t);
         if ((dr && !dr.add && !t.node.mute?.[t.param]) || (p.states && byPoint(node))) numRow.still();
@@ -3553,12 +3620,16 @@ const assets = createAssets({
   bar: $('assetbar'), get: () => preset(), base: () => new URL(S.url || STAGE, location.href).href,
   put: (p) => { takeFile(p); },
   open: (p, name) => { S.handle = null; applyPreset({ ...p, page: p.page || new URL(STAGE, location.href).href }, name); },
-  embed, name: () => (S.scene || (S.fileName || '').replace(/(\.live)?\.json$/i, '') || 'project').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'project',
+  embed, whole: () => !!UI.webWhole, name: () => (S.scene || (S.fileName || '').replace(/(\.live)?\.json$/i, '') || 'project').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'project',
   saveAs: async (blob, suggestedName) => {
     if (window.showSaveFilePicker) { const h = await showSaveFilePicker({ id: 'bbops-live-package', suggestedName, types: [{ description: 'bbops live package', accept: { 'application/zip': ['.zip'] } }] }); const w = await h.createWritable(); await w.write(blob); await w.close(); return; }
     const a = el('a', { href: URL.createObjectURL(blob), download: suggestedName }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   },
 });
+$('b-web').onclick = () => assets.exportWeb();
+// (with all nodes, or only those of the work: kept with the rest of the layout of the studio)
+$('c-webwhole').checked = !!UI.webWhole;
+$('c-webwhole').onchange = (e) => { UI.webWhole = e.target.checked; keepUI(); };
 $('g-assets').onclick = () => { if (!$('assetbar').hidden) $('assetbar').hidden = true; else assets.check(); };
 $('g-kept').onclick = () => { if (!$('keepbar').hidden && S.keptOpen) { S.keptOpen = false; drawKept(false); } else drawKept(true); };
 // On open: a word when the last time could not keep everything, or when an earlier version has more comps than this one.
@@ -3907,7 +3978,7 @@ floats = createFloats({
   changed: () => drawNodePanel(), // its button, and its place
 });
 floats.sync();
-window.studio = { S, preset, load, say, seek, context, sendGraph, applyPreset, renders, thumbs, keys, gizmos, sounds, motion, drives, keep, assets, rememberWork, get editor() { return editor; } };
+window.studio = { S, preset, load, say, seek, context, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, rememberWork, get editor() { return editor; } };
 
 // ------------------------------------------------------------------- start
 $('address').onsubmit = (e) => { e.preventDefault(); load($('url').value); };

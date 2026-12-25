@@ -492,6 +492,7 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .gizmo .gnote { fill: #fff; font-size: 12px; paint-order: stroke; stroke: rgba(10, 11, 14, 0.85); stroke-width: 4px; pointer-events: none; }
 .gizmo .spot { fill: rgba(20, 22, 27, 0.35); stroke: rgba(221, 255, 117, 0.75); stroke-width: 1.5; pointer-events: all; cursor: pointer; }
 .gizmo .sheet { fill: transparent; pointer-events: all; cursor: crosshair; }
+.gizmo.yield .sheet { pointer-events: none; } /* (a node over the picture can still be clicked) */
 .gizmo .spot:hover { fill: var(--accent); }
 .gizmo.yield .spot { pointer-events: none; }
 .gizmo-measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
@@ -575,6 +576,8 @@ input.pulls { cursor: ew-resize; } input.pulls:focus { cursor: text; } input.pul
 .drop2 .menu button { text-align: left; padding: 4px 10px; color: var(--text); background: none; }
 .drop2 .menu button:hover { background: var(--field); }
 .drop2 .menu button.on { background: var(--on); color: #fff; }
+.drop2 .menu .menucheck { display: flex; align-items: center; gap: 6px; padding: 2px 10px 6px 22px; font-size: 11px; color: var(--muted, var(--text)); opacity: 0.8; cursor: pointer; }
+.drop2 .menu .menucheck input { margin: 0; }
 .drop2 .menu.note { inset: calc(100% + 6px) 0 auto auto; place-content: normal; text-align: left; padding: 8px 12px; white-space: nowrap; }
 .drop2 .menu.note .status { white-space: nowrap; overflow: visible; margin: 0; }
 .dropbtn.light { padding: 1px 6px; color: var(--dim); font-size: 10.5px; background: rgba(16, 18, 22, 0.75); border-radius: 6px; }
@@ -1441,3 +1444,31 @@ body.floatwin { display: block; margin: 0; height: 100vh; overflow: hidden; back
 .seg.byhand .bhlabel { padding: 0 8px; font-size: 11px; opacity: 0.85; align-self: center; white-space: nowrap; }
 .seg.byhand button { color: var(--drive); }
 .seg.byhand button:disabled { opacity: 0.35; cursor: default; }
+
+/* Compare (compare.js): the held picture left of a line you drag, the picture now right of it; the colour under the mouse. */
+.compare-box { position: absolute; z-index: 2; pointer-events: none; }
+.compare-rail { position: absolute; z-index: 6; pointer-events: none; }
+.compare-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.compare-line { position: absolute; top: 0; bottom: 0; width: 14px; margin-left: -7px; cursor: ew-resize; pointer-events: auto; }
+.compare-line::after { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--accent); box-shadow: 0 0 0 1px rgba(10, 11, 14, 0.6); }
+.compare-tag { position: absolute; top: 8px; left: 8px; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: rgba(10, 11, 14, 0.75); color: #fff; }
+.compare-tag.now { left: auto; right: 8px; }
+.pick-readout { position: fixed; z-index: 50; pointer-events: none; padding: 6px 8px; border-radius: 6px; background: rgba(10, 11, 14, 0.88); color: #fff; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+.pick-row { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.pick-row i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.5); }
+.pick-row b { font-weight: 600; min-width: 3em; }
+
+/* The wall of formats (wall.js) */
+.wall { position: absolute; z-index: 2; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 14px; padding: 14px; box-sizing: border-box; background: var(--bg, #0a0b0e); pointer-events: none; }
+.wall.rail { z-index: 6; background: none; }
+.wall-tile { position: relative; display: flex; flex-direction: column; }
+.wall-tile iframe { flex: 1; width: 100%; border: 0; border-radius: 4px; background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); pointer-events: none; }
+.wall-gap { flex: 1; }
+.wall-tag { height: 22px; line-height: 22px; font: inherit; font-size: 12px; text-align: left; padding: 0; background: none; border: 0; color: inherit; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.wall-tag { pointer-events: auto; cursor: pointer; }
+button.wall-tag:hover { opacity: 1; color: var(--accent); }
+
+/* A value of its own on tall screens (core/screens.js) */
+.tallmark { margin-left: 4px; padding: 0 5px; height: 18px; font-size: 10px; line-height: 16px; border-radius: 3px; border: 1px solid var(--line, rgba(255, 255, 255, 0.2)); background: none; color: inherit; opacity: 0.55; cursor: pointer; }
+.tallmark:hover { opacity: 1; }
+.tallmark.on { opacity: 1; background: var(--accent); border-color: var(--accent); color: #0a0b0e; }

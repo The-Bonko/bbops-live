@@ -1,6 +1,6 @@
 # Showcase
 
-129 whole demos made in bbops live. Open one in the studio to take it apart.
+140 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -71,6 +71,7 @@
 - [Life: cells that are born and die by their neighbours](https://bbops.live/library/example-life.md): An example: 5 nodes.
 - [Veins: points that follow their own trail into veins](https://bbops.live/library/example-veins.md): An example: 7 nodes.
 - [Attractor: forty thousand points on one tangled orbit](https://bbops.live/library/example-attractor.md): An example: 7 nodes.
+- [Swarm: points that are pulled onto a ring and drift over it](https://bbops.live/library/example-swarm.md): An example: 8 nodes.
 - [Rain on a window: drops run, the glass mists over](https://bbops.live/library/example-rainwindow.md): An example: 3 nodes.
 - [A word in the air as a hologram](https://bbops.live/library/example-hologram.md): An example: 4 nodes.
 - [Foil letters that shine as the pointer moves over them](https://bbops.live/library/example-foilcard.md): An example: 4 nodes.
@@ -81,10 +82,13 @@
 - [Point Switch: a headline that sets itself anew on every tap](https://bbops.live/library/example-layouts.md): An example: 10 nodes.
 - [LOUDER: rows of type that swell with the music](https://bbops.live/library/example-louder.md): An example: 6 nodes.
 - [Tiles: a wall that turns over into another picture](https://bbops.live/library/example-tilewall.md): An example: 19 nodes.
+- [Curves: soft edges that are worked out from the path, not blurred](https://bbops.live/library/example-feather.md): An example: 3 nodes.
 - [HTML: an info panel of your own HTML and CSS, on a living ground](https://bbops.live/library/example-infopanel.md): An example: 8 nodes.
 - [HTML: a poster of your own HTML that melts under the pointer](https://bbops.live/library/example-htmlmelt.md): An example: 8 nodes.
 - [Time Volume: a cube of time, its sides the edges of the picture](https://bbops.live/library/example-timecube.md): An example: 17 nodes.
 - [Slit Strip: one line of a picture, kept every step, as a picture of time](https://bbops.live/library/example-slitfinish.md): An example: 13 nodes.
+- [Drawn line: words that run along a line drawn with the pen](https://bbops.live/library/example-drawnline.md): An example: 4 nodes.
+- [Shuffle: three masks packed in one picture, the channels swapped round](https://bbops.live/library/example-shuffle.md): An example: 6 nodes.
 - [Cracks: break through a palette of glass](https://bbops.live/library/example-shatter.md): An example: 48 nodes.
 - [Paths of light: a closed room, lit by one slot of sun](https://bbops.live/library/example-room.md): An example: 17 nodes.
 - [Volume Noise: a coral of gyroid walls inside a ball, lit from the sky](https://bbops.live/library/example-gyroidcoral.md): An example: 8 nodes.
@@ -93,6 +97,13 @@
 - [Volume Pillars: a field of columns that rises and falls with a noise](https://bbops.live/library/example-pillars.md): An example: 7 nodes.
 - [Glow: shapes that light the shapes around them](https://bbops.live/library/example-lanterns.md): An example: 13 nodes.
 - [Dispersion: a gem that splits light into a rainbow](https://bbops.live/library/example-gem.md): An example: 16 nodes.
+- [Soft spray: a ball eaten by folded gyroid noise, turned with the mouse](https://bbops.live/library/example-spray.md): An example: 7 nodes.
+- [Cornell Box: a room lit by one lamp in its ceiling](https://bbops.live/library/example-cornell.md): An example: 12 nodes.
+- [Exact shapes: seven solids, each with a material of its own, under one lamp](https://bbops.live/library/example-exactshapes.md): An example: 14 nodes.
+- [Endless: one block repeated to the horizon, each cell its own size, turn and colour](https://bbops.live/library/example-endless.md): An example: 7 nodes.
+- [Marbles: seven hundred balls of glass on the points of a Scatter, each one exact](https://bbops.live/library/example-marbles.md): An example: 8 nodes.
+- [Softbox: a cube with round edges in a studio that is not there](https://bbops.live/library/example-softbox.md): An example: 4 nodes.
+- [Flask: a drink that stays level in a swinging flask of glass](https://bbops.live/library/example-flask.md): An example: 10 nodes.
 - [A photo engraved in lines](https://bbops.live/library/example-engraved.md): An example: 5 nodes.
 - [Music as the grooves of a record](https://bbops.live/library/example-grooves.md): An example: 12 nodes.
 - [Balls in a round maze that turns](https://bbops.live/library/example-maze.md): An example: 3 nodes.

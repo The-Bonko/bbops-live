@@ -9,9 +9,10 @@
 const SETS = ['a', 'b', 'c', 'd'];
 
 export const pointSwitchNode = {
-  // Its place in the library, said here and not in the shared lists (catalogue.js, studio/follow.js, studio/icons.js).
-  topics: ['Text>pointblend', 'Particles>pointmatch'], after: ['pointdelay', 'rendertype', 'renderpoints'],
+  // Its drawing (the panel of an older graph that keeps it).
   icon: '<path d="M4 6h4M4 12h4M4 18h4"/><path d="M8 12h4l6-6M18 6h-3M18 6v3"/><circle cx="19" cy="18" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  // Since 25 December it is in the library as a Switch with points in it (fronts.js): this is its engine, hidden.
+  hidden: true,
   group: 'Points', title: 'Point Switch', also: ['Switch points', 'Layouts', 'Rearrange', 'Formation', 'Next layout', 'Select points', 'Choose points', 'Pick points', 'Arrangement', 'Morph between', 'Toggle layout'],
   help: 'One of up to four sets of points, by a number: 0 is "a", 1 is "b", 2 is "c", 3 is "d", and past the last one it starts again, so a Counter on a tap goes round. ' +
     'Every point takes the place, size, turn and colour of the point with its own number in the chosen set; which letter it is stays that of "a". Wire the same text in two or three Texts with another layout into the sets. ' +

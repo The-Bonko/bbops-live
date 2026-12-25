@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draw, a curves node · bbops live library</title>
+<meta name="description" content="Curves you draw yourself. Select the node and draw on the canvas: a click adds a corner, a click on the first anchor closes the path, Shift + click begins a…">
+<link rel="canonical" href="https://bbops.live/library/draw.html">
+<link rel="alternate" type="text/markdown" href="draw.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Draw, a curves node">
+<meta property="og:description" content="Curves you draw yourself. Select the node and draw on the canvas: a click adds a corner, a click on the first anchor closes the path, Shift + click begins a…">
+<meta property="og:url" content="https://bbops.live/library/draw.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-drawnline.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Draw, a curves node","item":"https://bbops.live/library/draw.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Curves node · <a href="topic-hair-and-lines.html">Hair and lines</a>, <a href="topic-charts-and-icons.html">Charts and icons</a></p>
+<h1>Draw</h1>
+<p class="lead">Curves you draw yourself. Select the node and draw on the canvas: a click adds a corner, a click on the first anchor closes the path, Shift + click begins a new one. Drag an anchor to move it and its round grip to bend it (Alt bends one side), double-click an anchor to take it away. Closed paths are filled with <code>colour</code>, open ones are a line of <code>width</code>. The drawing is SVG path data in <code>path</code>, in % of the canvas, so you can paste a path from another program.</p>
+<figure class="live" data-graph="graphs/draw.json">
+  <img src="pics/draw.webp" alt="What Draw makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=draw">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>out</b> <small>curves</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-path"><td><code>path</code></td><td><code></code></td><td></td><td>the drawing as SVG path data, x in % of the width of the canvas and y in % of its height. The pen on the canvas writes it</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>what closed paths are filled with, and the colour of the line of open ones</td></tr>
+<tr id="p-width"><td><code>width</code></td><td>3</td><td>0 to 100</td><td>how thick an open path is drawn, in pixels of the canvas. A Curve Style after this gives closed paths a line as well</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/drawnline"><a href="example-drawnline.html" title="Drawn line: words that run along a line drawn with the pen"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19c3-9 7-13 16-14"/><path d="M4 19l2-5 3 3z"/><circle cx="20" cy="5" r="1.5"/><path d="M11 9h5"/></svg></i><img src="pics/example-drawnline.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Drawn line</b><small>Words that run along a line drawn with the pen</small></a></li></ul>
+<h2>More for Hair and lines</h2><p class="near"><a href="shade.html">Shade</a> <a href="pointstocurves.html">Points to Curves</a> <a href="curvestopoints.html">Curves to Points</a> <a href="route.html">Route</a> <a href="strands.html">Strands</a> <a href="holdtogether.html">Hold Together</a> <a href="pointtrail.html">Point Trail</a> <a href="piecepoints.html">Piece Points</a> <a href="renderlines.html">Render Lines</a> <a href="brush.html">Brush</a> <a href="hair.html">Hair</a> <a href="hangingletters.html">Hanging Letters</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="draw.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

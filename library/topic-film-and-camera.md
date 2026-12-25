@@ -37,6 +37,7 @@
 - trackedlabels: Tracked Labels (points -> out color). Puts a box with words around everything a tracker found.
 
 ## Examples (larger; the nodes in them)
+- "Depth of Field: a focus that travels down a row": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade, lfo, depthoffield
 - "Live Depth: a new lamp in the picture of your camera": camerain, livedepth, depthtonormal, lightsrc, shade
 - "Live Depth: the picture of your camera as points in space": camerain, livedepth, depthtopoints, lfo, cameraview, renderpoints
 - "Hand Tracker: a light that you hold between your fingers": camerain, handtracker, renderlines, follow, shape, glow, blend
@@ -47,5 +48,6 @@
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
 - "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
+- "Exact shapes: seven solids, each with a material of its own, under one lamp": shape3d, volumecombine, cameraview, volumesurface, shade, depthoffield
 - "A photo engraved in lines": image, convert, invert, stripes, rampgen
 - "Motion blur: a camera that sweeps past": text, extrude, shape3d, volumecombine, cameraview, volumesurface, shade, cameramotion, vectorblur

@@ -1,10 +1,10 @@
 # stagger: Stagger
 Shelf: Points
 
-Gives every point its own moment: one after another they go from 0 to 1. It only writes that number, under a name ("t"); a Point Style behind it ("by: name") makes a size, a place, a turn or a colour of it. "length" is how long all of them take together, whatever their number, and "overlap" how much they run at the same time. It runs on the clock. Wire the "click" of a Pointer or a Button into "time" and it plays on every click; wire its "pressed at" into "place" as well, with "order: from a place", and every click sends a wave out from where you clicked. With "gives: seconds" it writes the seconds since the turn of each point: wire the points into the time of a Keys, an Oscillator or an Envelope and that one runs for every point in its own time.
+Gives every point its own moment: one after another they go from 0 to 1. It only writes that number, under a name ("t"); a Point Style behind it ("by: name") makes a size, a place, a turn or a colour of it. "length" is how long all of them take together, whatever their number, and "overlap" how much they run at the same time. It runs on the clock. Wire the "click" of a Pointer or a Button into "time" and it plays on every click; wire its "pressed at" into "place" as well, with "order: from a place", and every click sends a wave out from where you clicked. With "gives: seconds" it writes the seconds since the turn of each point: wire the points into the time of a Keys, an Oscillator or an Envelope and that one runs for every point in its own time. It takes the "cells" of a Tile Pattern, a Cellular Noise or a Cracks as well (Cell Stagger): then every cell goes in its turn and it gives a mono, for the "amount" of a Cell Transform; "gives: the picture" gives every cell the brightness of "picture" in its middle.
 
 ## In
-- points (points): the points that take turns: the letters of a Text, a Point Pattern, the points of a block
+- points (points): the points that take turns: the letters of a Text, a Point Pattern, the points of a block. Or the "cells" of a pattern: then every cell takes its turn
 - time (value): the seconds it counts on: the clock when nothing is wired in, or the seconds since a click
 - picture (mono): for "order: from a picture": where it is dark a point goes first, where it is 1 last
 - place (vector): for "order: from a place": that place, 0 to 1 over the canvas, as the "pos" or the "pressed at" of a Pointer gives it. It takes the place of px and py
@@ -30,7 +30,8 @@ Gives every point its own moment: one after another they go from 0 to 1. It only
 - rest = 1 (0 to 600): how many seconds it rests before it goes back, starts again or goes on
 - ease = "smooth" (one of linear | smooth | ease out | overshoot | bounce): how a point goes from 0 to 1: at one speed, softly, fast at first, past 1 and back, or with a few bounces
 - vary = 0 (0 to 1): how much every point has a character of its own: its own tempo, its own start (and its own spring), the same every time for the same "seed"
-- gives = "0 to 1" (one of 0 to 1 | seconds): what it writes: how far the point is, or the seconds since its turn (0 until then), for a node with a time
+- gives = "0 to 1" (one of 0 to 1 | seconds | the picture): what it writes: how far the point is, or the seconds since its turn (0 until then), for a node with a time. "the picture" is for cells: every cell the brightness of "picture" in its middle
+- mixed = 0.1 (0 to 1): cells: how much chance there is in the order: 0 goes exactly in turn, 1 is all by chance
 - name = "t" (text): the name of the number; a, b, c or d writes that number itself
 
 ## Used in

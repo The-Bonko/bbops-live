@@ -1,12 +1,13 @@
 # pointforce: Point Force
 Shelf: Points
 
-Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), a pull towards a place (negative pushes away: a burst) and a spin around that place (an orbit, a whirlpool). The section Noise adds a noise in space, read at the place of each point (x, y and z), so points swirl without a picture wired in. It changes their speed, not their place. One Point Force does all of these at once. A second one is only needed for another "mask", a second picture in "force", or a second place to pull to.
+Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), a pull towards a place (negative pushes away: a burst) and a spin around that place (an orbit, a whirlpool). The section Noise adds a noise in space, read at the place of each point (x, y and z), so points swirl without a picture wired in. It changes their speed, not their place. With a shape wired into "volume" it pulls points to that shape in space (section Volume): a swarm around a logo, sparks that cling to a letter. One Point Force does all of these at once. A second one is only needed for another "mask", a second picture in "force", or a second place to pull to.
 
 ## In
 - points (points): the points to push
 - force (vector) "direction": a direction (x, y) per place, for example the "flow" of a Noise; scaled by "strength"
 - mask (mono): where it works, read at the place of each point: 1 is fully, 0 not at all
+- volume (volume): a shape in space that pulls the points to it: a Shape 3D, an Extrude, a Mesh In, a Volume Combine. See the section Volume
 - every slider with a number, as "p:<name>"
 
 ## Out
@@ -15,7 +16,7 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 ## Sliders (name = start value, range)
 - x = 0 (-2000 to 2000): steady push to the right, in pixels per second, each second
 - y = 300 (-2000 to 2000): steady push downwards (gravity), in pixels per second, each second
-- unit = "pixels" (one of pixels | %): what "x", "y", "z", "strength", "pull", "spin" and "push" counts in: pixels, or % of the shorter side of the canvas (the height of a wide one, the width of a phone in portrait), so it looks the same on every canvas (1 is about 11 pixels on a canvas of 1920 by 1080)
+- unit = "pixels" (one of pixels | %): what "x", "y", "z", "strength", "pull", "spin", "push" and "attract" counts in: pixels, or % of the shorter side of the canvas (the height of a wide one, the width of a phone in portrait), so it looks the same on every canvas (1 is about 11 pixels on a canvas of 1920 by 1080)
 - z = 0 (-2000 to 2000): steady push towards you (depth, for a Camera)
 - strength = 200 (0 to 4000): for "force": how hard a direction of length 1 pushes
 - most = 0 (0 to 100000): for "force": it never pushes harder than this, so a fast mouse gives no blow; 0 is no limit
@@ -35,6 +36,10 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 - nangle = 0 (-180 to 180): for "stretch": which way, in degrees (0 is sideways, 90 is down)
 - nevolve = "morph" (one of morph | flow): how it changes in time: "morph" becomes another pattern, "flow" turns its swirls where they are
 - nseed = 1 (0 to 99): another seed is another pattern
+- attract = 800 (-8000 to 8000): for "volume": how hard points are pulled to the shape, in pixels per second, each second; negative pushes them away from it
+- aim = "surface" (one of surface | inside): for "volume": "surface" pulls points onto the skin of the shape, from outside and from inside, so they gather on it; "inside" pulls only the points outside it in and leaves those inside free, so they fill it
+- range = 0 (0 to 4000): for "volume": from this far away the pull fades out, in pixels, so only what comes near is caught; 0 pulls from everywhere
+- hold = 0 (0 to 60): for "volume": near the shape it takes away the speed towards it and away from it, so points stop swinging through it and drift over it instead (with a Noise or "spin" they swarm); 0 lets them swing
 - as = "push" (one of push | wind): "push" moves every point as hard. "wind" makes the pushes above the speed of the air, in pixels per second, and only presses on what stands across it: the side of a Hold Together on "sheet", or the way a point faces. Give the weight (gravity) a Point Force of its own then
 - catch = 6 (0 to 60) [only when as is wind]: for "wind": how well it catches the wind: a sail 10, a net 1. It also slows down what falls flat, as a leaf
 - weight = 1 (0 to 1): how much this node counts: 1 is fully, 0 is off; with a mask the two are multiplied

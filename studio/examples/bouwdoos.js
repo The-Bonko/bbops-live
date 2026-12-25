@@ -183,6 +183,28 @@ export const EXAMPLES = {
       wires: [w('sv', 'out', 'ro', 'curves'), w('lf', 'out', 'ro', 'p:turn'), w('ro', 'out', 'hi', 'curves'), w('hi', 'out', 'ra', 'curves'), w('ra', 'out', 'ou', 'source')],
     },
   },
+  feather: {
+    title: 'Curves: soft edges that are worked out from the path, not blurred',
+    short: 'Feather', added: '2026-12-25',
+    ledger: { technique: 'feathered vectors', ground: 'lavender', composition: 'wordmark', motion: 'breathing edge', input: 'none' },
+    // The same word as above, with "edge" on feather each in the Rasterize: every circle and bar gets a soft edge of its own,
+    // also where it lies over another one, as in the Rive Renderer. An Oscillator lets the feather breathe between sharp and
+    // very soft. "feather" instead softens only the outline of the whole word, worked out from the distance to its paths.
+    graph: {
+      format: 2, ground: '#ece2eb',
+      nodes: {
+        sv: { type: 'svgin', x: 40, y: 120, params: { src: BBOPS, size: 100 } },
+        lf: { type: 'lfo', x: 40, y: 340, params: { shape: 'sine', speed: 0.2, min: 0, max: 60 } },
+        ra: { type: 'rasterize', x: 300, y: 120, params: { grid: 'full', edge: 'feather each', feather: 20 }, ports: ['feather'] },
+        ou: { type: 'output', x: 560, y: 120 },
+      },
+      wires: [w('sv', 'out', 'ra', 'curves'), w('lf', 'out', 'ra', 'p:feather'), w('ra', 'out', 'ou', 'source')],
+    },
+    tips: [
+      { at: 'ra', text: 'edge feather each: every shape soft by itself. Try feather: only the outline of the word, from the distance to its paths.' },
+      { at: 'lf', text: 'Breathes the feather between 0 and 60 pixels. Take it off and drag feather yourself.' },
+    ],
+  },
   worlds: {
     title: 'Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile',
     ledger: { technique: 'blend space of comps', ground: 'four grounds', composition: 'full-bleed', motion: 'tile by tile', input: 'pointer' },
@@ -420,3 +442,46 @@ EXAMPLES.slitfinish = (() => {
     ],
   };
 })();
+
+// Draw (graph/draw.js): a line drawn with the pen, and words that run along it.
+EXAMPLES.drawnline = {
+  title: 'Drawn line: words that run along a line drawn with the pen',
+  short: 'Drawn line', added: '2026-12-25',
+  ledger: { technique: 'type along a hand-drawn path', ground: 'lime', composition: 'one line', motion: 'run along', input: 'pen' },
+  graph: { format: 2, detail: 'fine', ground: '#ddff75',
+    nodes: {
+      d: { type: 'draw', x: 40, y: 40, params: { path: 'M 6 56 C 11 50 16 44 22 44 C 33 44 39 64 50 64 C 61 64 67 44 78 44 C 84 44 89 50 94 56', colour: INK, width: 2 } },
+      t: { type: 'text', x: 40, y: 220, params: { text: 'DRAWN BY HAND · DRAWN BY HAND · DRAWN BY HAND · ', font: HOUSE_FONT, size: 5, weight: 900, colour: INK } },
+      c: { type: 'textoncurve', x: 300, y: 120, params: { repeat: 'again', fit: 'spread', gap: 1, speed: 5, lift: 1.5 } },
+      r: { type: 'rendertype', x: 560, y: 120, params: { grid: 'fine' } },
+      o: { type: 'output', x: 820, y: 120 },
+    },
+    wires: [w('t', 'points', 'c', 'points'), w('d', 'out', 'c', 'curves'), w('c', 'out', 'r', 'points'), w('r', 'out', 'o', 'source')] },
+  tips: [
+    { at: 'd', text: 'Select the Draw and draw on the canvas: a click adds an anchor, a drag pulls out its grips, Shift + click begins a new line.' },
+    { at: 'c', text: 'Text on Curve sets the words along the drawn line; speed lets them run along it.' },
+  ],
+};
+
+// Shuffle (graph/shuffle.js): three masks packed in one picture, and their channels put in another order.
+EXAMPLES.shuffle = {
+  title: 'Shuffle: three masks packed in one picture, the channels swapped round',
+  short: 'Shuffle', added: '2026-12-25',
+  ledger: { technique: 'channel swizzle', ground: 'dark', composition: 'full frame', motion: 'drift', input: 'none' },
+  graph: { format: 2, detail: 'fine',
+    nodes: {
+      s: { type: 'stripes', x: 40, y: 40 },
+      n: { type: 'noise', x: 40, y: 200 },
+      k: { type: 'checkerboard', x: 40, y: 360 },
+      f: { type: 'function', x: 300, y: 200, params: { mode: 'step', low: 0.5 } },
+      j: { type: 'join', x: 560, y: 200 },
+      h: { type: 'shuffle', x: 820, y: 200, params: { r: 'b', b: 'r' } },
+      o: { type: 'output', x: 1080, y: 200 },
+    },
+    wires: [w('s', 'out', 'j', 'r'), w('n', 'out', 'f', 'source'), w('f', 'out', 'j', 'g'), w('k', 'out', 'j', 'b'), w('j', 'out', 'h', 'source'), w('h', 'out', 'o', 'source')] },
+  tips: [
+    { at: 'j', text: 'Channel Join packs three masks into one picture: stripes in red, the noise cut hard in green, a checkerboard in blue.' },
+    { at: 'h', text: 'Shuffle says per channel where it comes from. Red from blue and blue from red swaps them; coverage from green makes the noise the mask.' },
+    { at: 'f', text: 'Floor, ceil, fract, abs, sign and step are modes of Function; min, max, power and mod are operations of Math.' },
+  ],
+};

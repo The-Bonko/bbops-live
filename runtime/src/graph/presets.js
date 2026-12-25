@@ -223,10 +223,11 @@ export const SMALL = {
     { name: 'Fills the canvas', help: 'as large as the box allows', params: { fit: 'box', weight: 800 } },
   ],
   stagger: [
+    // Two for points (letters) and two for cells (a Cellular or Cells wired into "points").
     { name: 'Typewriter', help: 'one letter after another, each at once', params: { length: 0.05, overlap: 0, ease: 'linear' } },
     { name: 'Word by word', help: 'the words of a Text come one after another', params: { together: 'word', length: 0.8, overlap: 0.4, ease: 'ease out' } },
-    { name: 'From the middle', help: 'starts in the centre and runs to both ends', params: { order: 'centre', length: 1.2, overlap: 0.8 } },
-    { name: 'In and out', help: 'comes, waits, goes back and starts again', params: { then: 'back and again', length: 1.5, rest: 1 } },
+    { name: 'Left to right', help: 'cells: a wave over the canvas', params: { order: 'in a direction', mixed: 0.15 } },
+    { name: 'Mosaic', help: 'cells: every cell takes the brightness of the picture in its middle', params: { gives: 'the picture' } },
   ],
   pointarrange: [
     { name: 'Staircase', help: 'every next point a step lower', params: { across: 0, down: 60, unit: 'pixels' } },

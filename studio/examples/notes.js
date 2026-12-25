@@ -304,7 +304,7 @@ export const NOTES = {
     { at: 't', text: 'Fade is how long a trail stays: longer keeps more veins.' },
   ],
   attractor: [
-    { at: 'c', text: 'Damp changes how tangled the orbit is. The code names another formula to try.' },
+    { at: 'c', text: 'System picks the formulas, damp changes how tangled the orbit is. Lorenz wants size 10.' },
   ],
   neighbours: [
     { at: 't', text: 'Type your own word: every letter gets a piece of the canvas.' },

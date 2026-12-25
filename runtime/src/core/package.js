@@ -11,7 +11,7 @@
 //   assetsIn(value)            [the texts in it that name a file], each once
 //   swap(value, map)           a copy with those texts changed (map: text → new text)
 //   rebase(value, base)        assets/… made into addresses beside base
-//   zip([{ name, blob }])      a Blob of a .zip (stored as it is; the project text is packed smaller)
+//   zip([{ name, blob, pack }]) a Blob of a .zip (stored as it is; the project text, and an entry with pack: true, packed smaller)
 //   unzip(blob)                Map(name → Blob)
 //   readPackage(blob)          { project, files: Map(path → Blob), manifest }
 
@@ -60,8 +60,8 @@ export async function zip(entries) {
   const parts = [], central = [], words = new TextEncoder();
   let at = 0;
   const stamp = (() => { const d = new Date(); return [((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xffff, (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xffff]; })();
-  for (const { name, blob } of entries) {
-    const title = words.encode(name), crc = await crcOf(blob), small = /\.json$/i.test(name) && blob.size > 1024;
+  for (const { name, blob, pack } of entries) {
+    const title = words.encode(name), crc = await crcOf(blob), small = (pack ?? /\.json$/i.test(name)) && blob.size > 1024;
     const data = small ? await packed(blob) : blob, how = small ? 8 : 0;
     if (at + data.size > 0xfffffff0) throw new Error('a package of more than 4 GB cannot be made');
     const head = new DataView(new ArrayBuffer(30));

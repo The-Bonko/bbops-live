@@ -22,7 +22,8 @@ export const OUTPUT = {
         help: 'Pixels of the file per unit of the format. 1920 x 1080 at 2x is 3840 x 2160 (4K): the same picture with the same simulation, drawn sharper.' },
       samples: { v: '1', choice: ['1', '4', '9', '16'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'mp4', 'webm'] },
         help: 'How many times every pixel of the file is worked out. 1 is the picture as the canvas draws it; more are averaged into one, so edges, thin lines and small dots come out smoother. ' +
-          'It does not change the simulation or the size of the file. It takes that many times the pixels, so 16 is slow, and at a large format fewer may fit (the line above the button says how many).' },
+          'It does not change the simulation or the size of the file. It takes that many times the pixels, so 16 is slow, and at a large format fewer may fit (the line above the button says how many). ' +
+          'With "motion blur" on, every picture in between is shifted by another part of a pixel and counts as a sample too: 16 samples with a blur of 16 cost about as much as the blur alone.' },
       passes: { label: 'light passes', v: '16', choice: ['1', '4', '16', '64', '256', '1024'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'mp4', 'webm'] },
         help: 'For a project with target Render and a Shade with "bounce" or "matte": how many times the light of every picture is worked out and averaged. Each time follows 8 new paths of light per place, from shape to shape. ' +
           '4 is a quick look with a soft filter over it; 64 and more is the light as it is, without a filter, and takes that many times as long. The same number gives the same file. Other targets and other projects render as they did.' },

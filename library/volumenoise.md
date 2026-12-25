@@ -15,6 +15,9 @@ A solid made of a noise itself: every place where the noise is below "level" is 
 - fill = "solid" (one of solid | walls): "solid": all that is below "level" is rock. "walls": only what is near "level", as thin walls with rooms on both sides (a sponge, bone, foam)
 - scale = 30 (1 to 1000): how large the coarsest layer is, in % of the canvas height
 - layers = "3" (one of 1 | 2 | 3 | 4 | 5 | 6): how many layers, each half as large and half as strong as the one before it: more is rougher, and every one costs a noise per step of every ray
+- type = "smooth" (one of smooth | billow): "smooth": every layer as it is. "billow": every layer folded at its middle, so they pile up into soft heaps with sharp seams between them, as the Noise in 2D does; with "push" and many layers a gyroid becomes spray and foam
+- mould = "fill" (one of fill | carve): what the shape in "inside" does. "fill": the noise only fills it, as a mould. "carve": the shape stays whole and the noise eats into its surface, as deep as "depth" where the noise is highest: a ball of spray, a stone worn into
+- depth = 20 (0 to 200) [only when mould is carve]: for "carve": how deep the noise eats into the shape at most, in % of the canvas height
 - level = 0 (-1 to 1): where the surface lies in the noise: higher is more rock and narrower rooms, lower more air
 - wall = 0.08 (0.005 to 1): for "walls": how thick the walls are, in the units of the noise
 - push = 0 (0 to 3): every finer layer is pushed aside by what the layers before it add up to, so the fine ones follow the coarse ones: folded, flowing rock. 0 is off. It makes the noise steeper: lower "careful" when holes show
@@ -38,3 +41,4 @@ A solid made of a noise itself: every place where the noise is below "level" is 
 ## Used in
 - example "Volume Noise: a coral of gyroid walls inside a ball, lit from the sky"
 - example "Hatch: the coral drawn in crossing lines of ink"
+- example "Soft spray: a ball eaten by folded gyroid noise, turned with the mouse"

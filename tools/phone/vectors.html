@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bbops live: what moving curves cost on this device</title>
+<link rel="icon" href="data:,">
+<style>
+  html { background: #08090b; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
+  body { margin: 0; padding: 16px; max-width: 560px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { color: #aab; margin: 6px 0; }
+  button { font: inherit; font-weight: 600; padding: 16px 20px; border: 0; border-radius: 12px; background: #c8f03c; color: #08090b; width: 100%; margin: 12px 0; }
+  button:disabled { opacity: .5; }
+  pre { background: #14161a; padding: 12px; border-radius: 8px; white-space: pre-wrap; word-break: break-word; font-size: 14px; position: relative; z-index: 2; }
+  #stage { position: fixed; inset: 0; z-index: 1; display: none; }
+  #stage canvas { width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<h1>Moving curves on this device</h1>
+<p>Draws 100, 1000 and 5000 shapes that all move, at the size of this screen, then 1000 with a feather of 4 and of 60 pixels, 40 pictures each. It writes how long drawing the shapes, sending them to the video card and the whole picture take, in ms. About a minute. Keep the screen on until it says "Done", then press "Copy result" and paste it into the chat.</p>
+<button id="go">Start the measurement</button>
+<button id="copy" style="background:#2a2d34;color:#fff" disabled>Copy result</button>
+<pre id="out">Not started.</pre>
+<div id="stage"></div>
+<script type="module">
+  // The same graphs as tools/vectorcost.mjs (tools/phone/vectorcost.js), mounted one after another in a layer that fills the
+  // screen, with the fixed step (run). ?frames=80 measures longer, ?backend=webgl2 asks for WebGL2, ?q=high the quality of a computer.
+  import { mount } from '../../runtime/src/core/live.js';
+  import { CASES, measure } from './vectorcost.js';
+  const q = new URLSearchParams(location.search), FRAMES = +(q.get('frames') || 40), BACKEND = q.get('backend') || 'auto', QUALITY = q.get('q') || 'auto';
+  const out = document.getElementById('out'), go = document.getElementById('go'), copy = document.getElementById('copy'), stage = document.getElementById('stage');
+  const lines = [], show = () => { out.textContent = lines.join('\n'); };
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(out.textContent); copy.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNode(out); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Select and copy by hand'; } };
+  go.onclick = async () => {
+    go.disabled = true; lines.length = 0;
+    let awake = null; try { awake = await Promise.race([navigator.wakeLock?.request('screen'), new Promise((r) => setTimeout(r, 1000))]); } catch {} // (a browser that waits for a gesture does not hold it up)
+    lines.push(`${navigator.userAgent}`, `screen ${innerWidth} x ${innerHeight} at ${devicePixelRatio}`); show();
+    stage.style.display = 'block';
+    for (const [name, graph] of CASES) {
+      let live = null;
+      try {
+        live = await mount({ graph, into: stage, backend: BACKEND, quality: QUALITY, paused: true, governor: false });
+        await live.run(3);
+        const m = await measure(live, FRAMES, stage.querySelector('canvas') || document.querySelector('canvas'));
+        lines.push(`${name} at ${m.w} x ${m.h} on ${live.st.backend}: draw ${m.paint.toFixed(1)} ms, send ${m.send.toFixed(1)} ms, picture ${m.frame.toFixed(1)} ms`);
+      } catch (e) { lines.push(`${name}: ${e.message}`); }
+      live?.destroy?.(); show();
+    }
+    stage.style.display = 'none'; lines.push('Done'); show();
+    copy.disabled = false; go.disabled = false; awake?.release?.();
+  };
+</script>
+</body>
+</html>

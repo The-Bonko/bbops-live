@@ -12,6 +12,9 @@ import { countPieces } from '../letters.js';
 import { STRETCH } from '../textfit.js';
 import { tileAt, cellAt, cellMore } from '../nodes.js'; // (used inside functions only: nodes.js is not done when this file loads)
 
+// An Oscillator that wanders is a Wander (fronts.js).
+const WANDER = { shape: ['wander'] };
+
 export const GENERATE = {
   shape: {
     version: 2, // 1: every edge was 1 CSS pixel wide, 2 or 3 pixels of a sharp screen (migrate() gives it "edges: soft")
@@ -331,17 +334,25 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
   // counts on the clock, or on what is wired into "time" (a Time, a Follow).
   lfo: {
     moves: true, perPoint: PER_TIME,
-    group: 'Generate', title: 'Oscillator', also: ['LFO', 'Wave', 'Sine', 'Triangle', 'Square', 'Saw', 'Cycle', 'Loop', 'Period', 'Back and forth', 'Swing'],
-    help: 'A number that goes up and down between "min" and "max", again and again. Wire it into a parameter (the dot beside a slider).',
+    group: 'Generate', title: 'Oscillator', also: ['LFO', 'Wave', 'Sine', 'Triangle', 'Square', 'Saw', 'Cycle', 'Loop', 'Period', 'Back and forth', 'Swing', 'Wander', 'Value Noise', 'Random', 'Drift', 'Jitter', 'Noise over time'],
+    help: 'A number that goes up and down between "min" and "max", again and again. Wire it into a parameter (the dot beside a slider). ' +
+      'With "shape" on "wander" it wanders between them without ever repeating (Wander): noise over time, another "seed" another way.',
     in: [{ name: 'time', help: 'what it counts on, in seconds; the clock when nothing is wired in' }],
     types: { out: 'value' },
     params: {
-      shape: { v: 'sine', choice: ['sine', 'triangle', 'square', 'saw', 'ramp', 'bounce', 'ease'] },
+      // "wander" is the Wander (fronts.js), with the sliders below; not for every point.
+      shape: { v: 'sine', choice: ['sine', 'triangle', 'square', 'saw', 'ramp', 'bounce', 'ease', 'wander'] },
       speed: { v: 0.5, min: 0, max: 10, help: 'rounds per second' },
       min: { v: 0, min: -100, max: 100, help: 'the lowest number it gives' },
       max: { v: 1, min: -100, max: 100, help: 'the highest number it gives' },
       phase: { v: 0, min: 0, max: 1, help: 'where in its round it starts' },
       width: { show: { shape: ['square'] }, v: 0.5, min: 0, max: 1, help: 'for "square": the part of a round it is high' },
+      detail: { show: WANDER, when: WANDER, v: 0.3, min: 0, max: 1, help: 'for "wander": how much small, faster movement lies on top' },
+      seed: { show: WANDER, when: WANDER, v: 1, min: 0, max: 99, step: 1, help: 'for "wander": another seed, another way' },
+      loop: { show: WANDER, v: 'off', choice: ['off', 'on'], help: 'for "wander": on, after a number of turns it comes back to where it began, without a seam' },
+      rounds: { show: { ...WANDER, loop: ['on'] }, when: { ...WANDER, loop: ['on'] }, port: true, v: 6, min: 1, max: 600, step: 1, help: 'for "wander": the turns after which it begins again' },
+      rest: { show: WANDER, v: 'off', choice: ['off', 'on'], help: 'for "wander": on, it stands still at every new number before it goes to the next: random numbers, one per turn' },
+      hold: { show: { ...WANDER, rest: ['on'] }, when: { ...WANDER, rest: ['on'] }, port: true, v: 0.5, min: 0, max: 1, help: 'for "wander": the part of a turn that it stands still: 1 jumps from number to number' },
     },
     out: { out: (c) => {
       const t = c.wired('time') ? `${c.in('time', 'U.grid * 0.5')}.x` : 'U.time';
@@ -351,7 +362,9 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
   return vec4f(mix(${c.u('min')}, ${c.u('max')}, ${w}));`;
     } },
   },
+  // Since 25 December it is in the library as an Oscillator on "wander" (fronts.js): this is its engine, hidden.
   wander: {
+    hidden: true,
     moves: true,
     group: 'Generate', title: 'Wander', also: ['Value Noise', 'Random', 'Noise', 'Drift', 'Jitter'],
     help: 'A number that wanders between "min" and "max" without ever repeating: noise over time. Another "seed" wanders another way.',

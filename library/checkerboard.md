@@ -14,3 +14,6 @@ A checkerboard of 0 and 1, turned around the middle of the canvas. "edge" soften
 - size = 80 (4 to 800): the width of a square
 - turn = 0 (-180 to 180): degrees
 - edge = 1 (0 to 40): how soft the edges are
+
+## Used in
+- example "Shuffle: three masks packed in one picture, the channels swapped round"

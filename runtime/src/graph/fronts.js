@@ -6,6 +6,8 @@
 // twice and an older graph that named the engine gives the same kernels to the letter. mergeFronts() is for those older
 // graphs: it turns the engine into the node of the library (called by migrate() in types.js).
 
+import { inferTypes } from './types.js';
+
 const PORT = 'p:';
 const SPACE = { sphere: 'sphere', 'grid 3d': 'grid', helix: 'helix', 'random 3d': 'random', ball: 'ball', cylinder: 'cylinder' };
 export const IN_SPACE = Object.keys(SPACE);
@@ -28,6 +30,30 @@ export const FRONTS = {
   transform: (n, lib, ask) => (ask?.into('source') === 'points' ? { type: 'pointtransform' } : null),
   pointer: (n, lib, ask) => (ask && ['glow', 'motion'].some(ask.reads) && !['pos', 'x', 'y', 'down', 'click', 'release', 'speed', 'inside'].some(ask.reads) ? { type: 'cursor' } : null),
 };
+// The round of 25 December (plan/tight-nodes-25-dec-2026.md): one node where two did nearly the same. These go first
+// (compile.js, right after the subnets open), so every later step sees the engine an older graph had in its place.
+export const EARLY = {
+  // A Time Filter on a plain number is a Follow, as long as it follows ("follow" or "spring") and that choice does not move.
+  timefilter: (n, lib, ask) => { const as = word(n, 'as', lib); return ask?.into('source') === 'value' && ['follow', 'spring'].includes(as) && still(n, 'as') ? { type: 'follow', params: { mode: as === 'spring' ? 'spring' : 'smooth' } } : null; },
+  switch: (n, lib, ask) => (['a', 'b', 'c', 'd'].some((k) => ask?.into(k) === 'points') ? { type: 'pointswitch' } : null),
+  convert: (n, lib) => (word(n, 'to', lib) === 'shuffle' ? { type: 'shuffle' } : null),
+  stagger: (n, lib, ask) => (ask?.into('points') === 'cells' ? { type: 'cellstagger', ins: { points: 'cells' }, params: cellWords(n, lib) } : null),
+  holdtogether: (n, lib) => (word(n, 'as', lib) === 'shape' ? { type: 'holdshape' } : null),
+  function: (n, lib) => (['above', 'below'].includes(word(n, 'mode', lib)) ? { type: 'compare' } : null),
+  remap: (n, lib) => (word(n, 'as', lib) === 'levels' ? { type: 'levels' } : null),
+  blend: (n, lib) => (word(n, 'mode', lib) === 'mix' ? { type: 'mix', ins: { mask: 'by' } } : null),
+  lfo: (n, lib, ask) => (word(n, 'shape', lib) === 'wander' && ask?.into('time') !== 'points' ? { type: 'wander' } : null),
+  // A Transform with curves in it moves the curves (Curve Transform).
+  transform: (n, lib, ask) => (ask?.into('source') === 'curves' ? { type: 'curvetransform', ins: { source: 'curves' } } : null),
+};
+// A choice that no key, drive or state moves.
+const still = (n, k) => !n.keys?.[k]?.length && !n.drives?.[k] && !n.states?.some((s) => s.params?.[k] !== undefined);
+// What a Stagger on cells cannot do goes to what a Cell Stagger does by itself.
+function cellWords(n, lib) {
+  const c = lib.cellstagger.params, out = {};
+  for (const k of ['order', 'then', 'gives']) if (!c[k].choice.includes(word(n, k, lib))) out[k] = c[k].v;
+  return out;
+}
 
 // An Adjust node with a volume in its first input works on a row of that volume (pervolume.js): the engine is the
 // same node under "vol" + its name.
@@ -35,14 +61,15 @@ export const ON_VOLUME = 'vol';
 const onVolume = (n, library, ask) => { const d = library[n.type], first = d?.in?.[0]; return library[ON_VOLUME + n.type] && Array.isArray(first?.takes) && ask.into(first.name) === 'volume' ? { type: ON_VOLUME + n.type } : null; };
 
 // The same graph with the engines in it.
-export function resolveFronts(graph, library, inferTypes) {
-  if (!graph || !Object.values(graph.nodes || {}).some((n) => FRONTS[n.type] || library[ON_VOLUME + n.type])) return graph;
+export function resolveFronts(graph, library, inferTypes, early) {
+  const table = early ? EARLY : FRONTS;
+  if (!graph || !Object.values(graph.nodes || {}).some((n) => table[n.type] || (!early && library[ON_VOLUME + n.type]))) return graph;
   const wires = graph.wires || [], types = inferTypes(graph, library), names = new Map(), nodes = { ...graph.nodes };
   let viewOut = graph.viewOut;
   for (const [id, n] of Object.entries(graph.nodes)) {
     const ask = { node: (k) => graph.nodes[k], into: (input) => types.into(id, input)?.type, reads: (out) => wires.some((w) => w.from[0] === id && w.from[1] === out) || (graph.view === id && graph.viewOut === out) };
     // (a choice with keys: the node itself only says which of its versions counts, and those are nodes of their own here)
-    const to = !n.versions && (FRONTS[n.type]?.(n, library, ask) || onVolume(n, library, ask));
+    const to = !n.versions && (table[n.type]?.(n, library, ask) || (!early && onVolume(n, library, ask)));
     if (!to) continue;
     const from = library[n.type], d = library[to.type], params = { ...n.params, ...to.params };
     // A slider that starts at another number in the engine keeps the one of the library.
@@ -64,8 +91,9 @@ export function resolveFronts(graph, library, inferTypes) {
 }
 
 // ------------------------------------------------------------------ older graphs
-// engine: the node of the library it is now. set: what that node gets; words: its choices by their name there; ins, outs:
-// its ports by their name there; not: a node that stays what it was, because the library has nothing that does the same.
+// engine: the node of the library it is now. set: what that node gets; words: its choices by their name there; rename: its
+// sliders by their name there (with their keys, drives, states and wires); ins, outs: its ports by their name there; not: a
+// node that stays what it was, because the library has nothing that does the same.
 const MERGED = {
   pattern3d: { type: 'pattern', words: { pattern: Object.fromEntries(Object.entries(SPACE).map(([a, b]) => [b, a])) } },
   // Its own noise was another sum than those of a Point Noise.
@@ -77,9 +105,27 @@ const MERGED = {
   volumecache: { type: 'cache', ins: { volume: 'source' }, not: (n, g, id) => !(g.wires || []).some((w) => w.to[0] === id && w.to[1] === 'volume') },
   cursor: { type: 'pointer' },
   sound: { type: 'audiohub', set: { from: 'page' } },
+  // The round of 25 December. A Follow of a field or a Vector gives the number in the middle of it, which a Time Filter
+  // does not: that one stays a Follow, and so does one whose "mode" moves.
+  follow: { type: 'timefilter', rename: { mode: 'as' }, words: { mode: { smooth: 'follow' } }, not: (n, g, id, lib) => !still(n, 'mode') || inferTypes(g, lib).into(id, 'source')?.type !== 'value' },
+  pointswitch: { type: 'switch', not: (n, g, id) => !(g.wires || []).some((w) => w.to[0] === id && w.to[1] === 'a') },
+  shuffle: { type: 'convert', set: { to: 'shuffle' } },
+  curvetransform: { type: 'transform', ins: { curves: 'source' } },
+  cellstagger: { type: 'stagger', ins: { cells: 'points' }, not: (n, g, id) => !(g.wires || []).some((w) => w.to[0] === id && w.to[1] === 'cells') },
+  holdshape: { type: 'holdtogether', set: { as: 'shape' } },
+  compare: { type: 'function' },
+  levels: { type: 'remap', set: { as: 'levels' } },
+  mix: { type: 'blend', set: { mode: 'mix' }, ins: { by: 'mask' } },
+  wander: { type: 'lfo', set: { shape: 'wander' } },
 };
 export const ENGINES = Object.keys(MERGED);
-const old = (g, id, library) => { const n = g.nodes[id], m = n && Object.hasOwn(MERGED, n.type) && MERGED[n.type]; return m && library[m.type] && library[n.type]?.hidden && !m.not?.(n, g, id) ? m : null; };
+// Every engine a node of the library can become, and the reverse for older graphs: a library that holds only the nodes
+// of one work (tools/slim.mjs) keeps them together. (FRONTS above says which, by what the node is set to.)
+export const ENGINES_OF = { blockend: ['volblockend'], blockbegin: ['volblockbegin'], transform: ['pointtransform'] };
+for (const [engine, { type }] of Object.entries(MERGED)) (ENGINES_OF[type] ||= []).push(engine);
+// (one whose states hold a slider that the library node cannot hold in a state, where the engine could, stays as it was)
+const stated = (n, m, library) => n.states?.some((s) => Object.keys(s.params || {}).some((k) => { const p = library[m.type].params[m.rename?.[k] || k], was = library[n.type].params[k]; return !p || (!was?.choice && !was?.when && (p.choice || p.when)); }));
+const old = (g, id, library) => { const n = g.nodes[id], m = n && Object.hasOwn(MERGED, n.type) && MERGED[n.type]; return m && library[m.type] && library[n.type]?.hidden && !m.not?.(n, g, id, library) && !stated(n, m, library) ? m : null; };
 export const anyMerged = (g, library) => Object.entries(g?.nodes || {}).some(([id, n]) => old(g, id, library) || (n?.graph && anyMerged(n.graph, library)));
 
 // refs: what the subnet around this graph shows outside of it, by node and parameter.
@@ -89,15 +135,20 @@ export function mergeFronts(g, library) {
     const m = old(g, id, library);
     if (!m) continue;
     const was = library[n.type], now = library[m.type], params = {};
-    const say = (k, v) => (typeof v === 'string' && m.words?.[k]?.[v]) || v;
+    const say = (k, v) => (typeof v === 'string' && m.words?.[k]?.[v]) || v, to = (k) => m.rename?.[k] || k;
     for (const [k, p] of Object.entries(was.params)) {
       if (m.drop?.includes(k) || p.hidden) continue;
       const v = say(k, n.params?.[k] ?? p.v);
-      if (n.params?.[k] !== undefined || JSON.stringify(v) !== JSON.stringify(now.params[k]?.v)) params[k] = v;
+      if (n.params?.[k] !== undefined || JSON.stringify(v) !== JSON.stringify(now.params[to(k)]?.v)) params[to(k)] = v;
     }
     const more = Object.fromEntries(Object.entries(n.params || {}).filter(([k]) => !was.params[k])); // the slider of its states
     n.params = { ...params, ...more, ...m.set };
-    for (const s of n.states || []) for (const k of Object.keys(s.params || {})) if (m.drop?.includes(k)) delete s.params[k]; else s.params[k] = say(k, s.params[k]);
+    for (const s of n.states || []) for (const k of Object.keys(s.params || {})) if (m.drop?.includes(k)) delete s.params[k]; else if (to(k) === k) s.params[k] = say(k, s.params[k]); else { s.params[to(k)] = say(k, s.params[k]); delete s.params[k]; }
+    if (m.rename) {
+      for (const l of ['keys', 'after', 'drives', 'mute']) if (n[l]) n[l] = Object.fromEntries(Object.entries(n[l]).map(([k, v]) => [to(k), v]));
+      if (n.ports) n.ports = n.ports.map(to);
+      for (const w of g.wires || []) if (w.to[0] === id && w.to[1].startsWith(PORT)) w.to[1] = PORT + to(w.to[1].slice(PORT.length));
+    }
     n.type = m.type;
     n.version = now.version || 1;
     if (m.drop) {

@@ -44,7 +44,14 @@ ${round ? `      let e: vec2f = vec2f(length(o.xz) - r + edge, abs(o.y) - hgt * 
     }
   }
   let inside: bool = min(home.x, home.y) >= 0.0 && max(home.x, home.y) <= n - 1.0;
-  let cap: f32 = select(${FAR}, max(cs, -q.y - tall), inside);
+  // A pillar outside the nine is outside the block of three by three cells, and stands back from the edge of its own cell:
+  // so it is at least a cell plus the way to the nearest side of this cell plus that gap away (a ray goes from cell to cell
+  // in fewer steps, and needs nine reads less often).
+  let inCell: vec2f = vec2f(q.x, -q.z) / cs + vec2f(n * 0.5) - home;
+  let side: f32 = min(min(inCell.x, 1.0 - inCell.x), min(inCell.y, 1.0 - inCell.y));
+  let held: f32 = cs * (1.0 + side + 0.5 * (1.0 - clamp(${c.u('fill')}, 0.05, 1.0)));
+  // (above the tallest a pillar can be, or below the floor they stand on, a ray may go straight to that plane)
+  let cap: f32 = select(${FAR}, max(held, max(-q.y - tall, q.y)), inside);
   return vec4f(min(best, cap), won, 0.0);`;
 }, ', w3: vec3f');
 

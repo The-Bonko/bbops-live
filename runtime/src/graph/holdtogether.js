@@ -31,13 +31,14 @@ const at = (g, row) => `${g}Raw(vec2i((${row}) % ${ACROSS}, (${row}) / ${ACROSS}
 export const holdTogetherNode = {
   // Its rest lengths and pins are those of the canvas the points were born on: on a canvas of another size it starts again.
   restarts: () => true,
-  group: 'Points', title: 'Hold Together', also: ['Hair', 'Rope', 'Cord', 'Chain', 'Cloth', 'Constraint', 'Distance constraint', 'Dynamics', 'Tail', 'Pendulum', 'Swing', 'Vellum', 'Wire', 'Fabric', 'Sheet', 'Flag', 'Curtain', 'Banner', 'Net', 'Trampoline', 'Balloon', 'Inflate', 'Pressure', 'Soft body'],
+  group: 'Points', title: 'Hold Together', also: ['Hair', 'Rope', 'Cord', 'Chain', 'Cloth', 'Constraint', 'Distance constraint', 'Dynamics', 'Tail', 'Pendulum', 'Swing', 'Vellum', 'Wire', 'Fabric', 'Sheet', 'Flag', 'Curtain', 'Banner', 'Net', 'Trampoline', 'Balloon', 'Inflate', 'Pressure', 'Soft body', 'Hold Shape', 'Rigid body', 'RBD', 'Shape matching', 'Boxes that fall', 'Bricks', 'Jelly'],
   help: 'Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair or a cord. Put it last in the block, behind the Point Forces that pull at it. ' +
     'The points come from a Strands (or a Curves to Points), with "number" of the Points Begin on "as source" and "life" on 0. ' +
     '"stiff" brings a strand back to the shape it was made in: 0 is a loose cord, 1 is a wire. Wire the same Strands into "shape" as well when it moves: the roots then stay on it. Wire a volume into "volume" and the strands lie over it. ' +
     'With "as" on "sheet" the points hold together both ways, as cloth: use the points of a Point Pattern on "grid", say in "pins" where it hangs, and draw it with a Render Sheet. ' +
     'With "sides" on "two" it is a balloon: use the points of a Shape to Sheet. "pieces" on "collide" then keeps loose pieces, such as letters, out of each other. ' +
-    'With "as" on "links" any two points that a Links node pairs keep their length: wire the Links into "links". "ties" makes them rods or ropes, "stretch" makes them springs, and a large point weighs more than a small one.',
+    'With "as" on "links" any two points that a Links node pairs keep their length: wire the Links into "links". "ties" makes them rods or ropes, "stretch" makes them springs, and a large point weighs more than a small one. ' +
+    'With "as" on "shape" every piece keeps the shape it was born in (Hold Shape), so a box, a brick or a letter of points falls and tumbles as one thing: its points carry the same number "piece" (or "id"), and "stiff" at 1 is a rigid body, lower is jelly.',
   uses: ['hair that swings when a head turns or the wind blows', 'letters or lamps that hang on cords', 'a tail or a tentacle that drags behind', 'a flag, a curtain or a net'],
   in: [
     { name: 'points', type: 'points', help: 'the points of the strands, after everything that pulls at them' },
@@ -49,7 +50,8 @@ export const holdTogetherNode = {
   types: { out: 'points', hangs: 'value' }, mask: false,
   names: (get, speaks) => (get('as') === 'sheet' && speaks('breaks') ? [{ name: 'loose', slot: 'c' }] : []),
   params: {
-    as: { v: 'strands', choice: ['strands', 'sheet', 'links'], fixed: true, help: '"strands": every point holds on to the one before it, as hair or a cord. "sheet": the points are a grid and hold on to all of their neighbours, as cloth. "links": the pairs of a Links node, wired into "links", as the threads of a graph or a mobile' },
+    // "shape" is the Hold Shape (holdshape.js), its engine (fronts.js).
+    as: { v: 'strands', choice: ['strands', 'sheet', 'links', 'shape'], fixed: true, help: '"strands": every point holds on to the one before it, as hair or a cord. "sheet": the points are a grid and hold on to all of their neighbours, as cloth. "links": the pairs of a Links node, wired into "links", as the threads of a graph or a mobile. "shape": every piece keeps the shape it was born in, as a box or a letter that falls' },
     ties: { show: LINKED, v: 'rods', choice: ['rods', 'ropes'], help: 'for "links": "rods" keep their length both ways, "ropes" only keep them from going further apart' },
     anchor: { show: LINKED, v: 'none', choice: ['none', 'first', 'last'], help: 'for "links": a point that stays where it was born, as the hook of a mobile' },
     sides: { show: SHEET, v: 'one', choice: ['one', 'two'], fixed: true, help: 'for a sheet: "two" is a closed skin: the first half of the points is the front and the second half the back, and where both start in the same place they are sewn together. A Shape to Sheet makes such points' },
@@ -68,7 +70,8 @@ export const holdTogetherNode = {
     columns: { show: SHEET, v: 0, min: 0, max: 4096, step: 1, port: false, late: true, when: SHEET, help: 'for a sheet: how many points are beside each other. 0 finds it by itself: the columns of a Point Pattern, the points of a strand' },
     wide: { when: SHEET, late: true, v: 0, hidden: true }, // the same, filled in by the runtime
     root: { show: STRANDS, v: 'fixed', choice: ['fixed', 'free'], help: '"fixed" keeps the first point of every strand in its place, "free" lets it go with the forces: the rest drags behind it' },
-    margin: { v: 3, min: -50, max: 200, soft: [0, 20], px: true, help: 'for "volume": how far they stay from it, in pixels' },
+    most: { show: { as: ['shape'] }, when: { as: ['shape'] }, v: '64', choice: ['16', '64', '256', '1024'], help: 'for "shape": how many points the largest piece has; more costs more. Behind that many a piece is cut off' },
+    margin: { show: { as: ['strands', 'sheet', 'links'] }, v: 3, min: -50, max: 200, soft: [0, 20], px: true, help: 'for "volume": how far they stay from it, in pixels' },
     longest: { show: STRANDS, v: '64', choice: ['8', '16', '32', '64', '128'], help: 'how many points the longest strand has; more costs a little more. Behind the last one points are loose' },
   },
   laid: (get) => (get('as') === 'sheet' ? get('columns') : null),

@@ -1,0 +1,1 @@
+{"title":"Draw","open":"draw","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"draw","params":{}},"out":{"type":"output"},"ra":{"type":"rasterize"}},"wires":[{"from":["n","out"],"to":["ra","curves"]},{"from":["ra","out"],"to":["out","source"]}]}}

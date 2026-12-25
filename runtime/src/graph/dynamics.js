@@ -171,7 +171,10 @@ const BALLS = `label, colour, to
 +, #0A1A9E, 6
 +, #E8582B, 0`;
 
+// One scene rather than a block for many (25 December): it is hidden from the library, and the example "Ball maze" holds it.
+// It runs as it did, and an older graph keeps it.
 export const BALLMAZE = {
+  hidden: true,
   moves: true,
   group: 'Recipes', title: 'Ball Maze', also: ['Maze', 'Labyrinth', 'Ball labyrinth', 'Tilt maze', 'Rolling balls', 'Physics', '2D dynamics', 'Circle maze', 'Pinball'],
   help: 'Balls in a round maze that turns: they roll along its walls, fall through its gaps and hang on each other on thin wires. In Play take one with the mouse and throw it. ' +

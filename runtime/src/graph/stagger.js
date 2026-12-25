@@ -111,16 +111,19 @@ ${['centre', 'edges'].includes(order) ? middle : ''}  let o: f32 = ${{
 
 export const staggerNode = {
   counts: 'points', moves: true,
-  group: 'Points', title: 'Stagger', also: ['Delay per point', 'Sequence', 'Cascade', 'One after another', 'Offset', 'Type Motion', 'Time per point', 'Reveal', 'Typewriter', 'Delay per letter', 'Ripple', 'Wave from a click'],
+  group: 'Points', title: 'Stagger', also: ['Delay per point', 'Sequence', 'Cascade', 'One after another', 'Offset', 'Type Motion', 'Time per point', 'Reveal', 'Typewriter', 'Delay per letter', 'Ripple', 'Wave from a click', 'Cell Stagger', 'Time per tile', 'Delay per cell', 'Offset per cell', 'Mosaic', 'Value per cell'],
   help: 'Gives every point its own moment: one after another they go from 0 to 1. It only writes that number, under a name ("t"); a Point Style behind it ("by: name") makes a size, a place, a turn or a colour of it. ' +
     '"length" is how long all of them take together, whatever their number, and "overlap" how much they run at the same time. ' +
     'It runs on the clock. Wire the "click" of a Pointer or a Button into "time" and it plays on every click; wire its "pressed at" into "place" as well, with "order: from a place", and every click sends a wave out from where you clicked. ' +
-    'With "gives: seconds" it writes the seconds since the turn of each point: wire the points into the time of a Keys, an Oscillator or an Envelope and that one runs for every point in its own time.',
-  in: [{ name: 'points', type: 'points', help: 'the points that take turns: the letters of a Text, a Point Pattern, the points of a block' },
+    'With "gives: seconds" it writes the seconds since the turn of each point: wire the points into the time of a Keys, an Oscillator or an Envelope and that one runs for every point in its own time. ' +
+    'It takes the "cells" of a Tile Pattern, a Cellular Noise or a Cracks as well (Cell Stagger): then every cell goes in its turn and it gives a mono, for the "amount" of a Cell Transform; "gives: the picture" gives every cell the brightness of "picture" in its middle.',
+  // With cells in it the engine is the Cell Stagger (cells.js, fronts.js).
+  in: [{ name: 'points', type: 'points', takes: ['cells'], help: 'the points that take turns: the letters of a Text, a Point Pattern, the points of a block. Or the "cells" of a pattern: then every cell takes its turn' },
     { name: 'time', type: 'value', help: 'the seconds it counts on: the clock when nothing is wired in, or the seconds since a click' },
     { name: 'picture', type: 'mono', help: 'for "order: from a picture": where it is dark a point goes first, where it is 1 last' },
     { name: 'place', type: 'vector', help: 'for "order: from a place": that place, 0 to 1 over the canvas, as the "pos" or the "pressed at" of a Pointer gives it. It takes the place of px and py' }],
   types: { out: 'points' },
+  outBy: { cells: { out: 'mono' } },
   params: {
     order: { v: 'forward', choice: [...ONE_BY_ONE, 'from a place', 'in a direction', 'from a picture'], help: 'who goes first: the first point (a Point Sort in front of this node says which one that is), the last, the middle one, the two ends, by chance (everyone gets a turn of its own), the points near a place, the points on one side, or the points where a picture is dark' },
     together: { show: { order: ONE_BY_ONE }, v: 'each point', choice: ['each point', 'word', 'line', 'name'], help: 'which points take their turn together: none, the letters of a word or of a line of a Text, or the points with the same number under a name' },
@@ -138,7 +141,8 @@ export const staggerNode = {
     rest: { show: { then: LOOPS }, v: 1, min: 0, max: 600, soft: [0, 10], help: 'how many seconds it rests before it goes back, starts again or goes on' },
     ease: { show: { gives: ['0 to 1'] }, v: 'smooth', choice: Object.keys(EASE), help: 'how a point goes from 0 to 1: at one speed, softly, fast at first, past 1 and back, or with a few bounces' },
     ...VARY,
-    gives: { v: '0 to 1', choice: ['0 to 1', 'seconds'], help: 'what it writes: how far the point is, or the seconds since its turn (0 until then), for a node with a time' },
+    gives: { v: '0 to 1', choice: ['0 to 1', 'seconds', 'the picture'], help: 'what it writes: how far the point is, or the seconds since its turn (0 until then), for a node with a time. "the picture" is for cells: every cell the brightness of "picture" in its middle' },
+    mixed: { onType: ['cells'], show: { order: ['from a place', 'in a direction', 'from a picture'] }, v: 0.1, min: 0, max: 1, help: 'cells: how much chance there is in the order: 0 goes exactly in turn, 1 is all by chance' },
     name: { v: 't', code: true, line: true, help: 'the name of the number; a, b, c or d writes that number itself' },
     n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
     m: { v: 1, hidden: true }, // how many words or lines they make, also
@@ -173,3 +177,5 @@ ${on ? `  q.${c.slot(stepOf(c.choice('name')))} = turnNo;\n` : ''}  q.${c.slot(c
   return q;`;
   } },
 };
+// What only points have.
+for (const k of ['together', 'group', 'groups', 'seed', 'vary', 'name']) if (staggerNode.params[k]) staggerNode.params[k] = { ...staggerNode.params[k], offType: ['cells'] };

@@ -8,20 +8,24 @@ import { BY_SHAPE, BY_SLIDER, BLOCK_PARAMS, blockPoints, LAYOUT_OUT } from '../l
 import { INPUTS as CUE_INPUTS, MOST_STATES } from '../director.js';
 import { MOST_POINTS, MOST_NUMBERS, PLACE_PARAMS, liveKernel, pointsOf, readNumbers, placeOf } from '../blendspace.js';
 import { VOLUME_NODES } from '../volume.js';
+import { shuffleNode } from '../shuffle.js';
 import { blendFn } from '../nodes.js'; // (used inside functions only: nodes.js is not done when this file loads)
 
 export const CONVERT = {
   convert: {
     keeps: true,
     group: 'Utility', title: 'Convert',
-    also: ['Mono', 'Mono to RGB', 'Mono to RGBA', 'RGB to Mono', 'Mono to Vector', 'Vector to Mono', 'RGB to UV', 'UV to RGB', 'Channel Extract'],
+    also: ['Mono', 'Mono to RGB', 'Mono to RGBA', 'RGB to Mono', 'Mono to Vector', 'Vector to Mono', 'RGB to UV', 'UV to RGB', 'Channel Extract', 'Shuffle', 'Swizzle', 'Channel Shuffle', 'Swap channels', 'Reorder channels', 'Swap red and blue', 'BGR', 'Alpha from red', 'xy to yx'],
     help: 'Turns one type into another. To mono: the brightness of a picture, or x of a direction; "channel" picks one channel instead. ' +
-      'To vector: (x, x) from a number, red and green from a picture. To color: white with that coverage from a number, (x, y, 0) from a direction.',
+      'To vector: (x, x) from a number, red and green from a picture. To color: white with that coverage from a number, (x, y, 0) from a direction. ' +
+      '"shuffle" keeps the type and puts the four channels in another order, or sets one to 0 or 1 (a swizzle): blue from red and red from blue swaps them, x from y and y from x turns a vector a quarter.',
     in: [{ name: 'source' }],
-    types: { out: { param: 'to' } },
+    // "shuffle" is the Shuffle node (shuffle.js), the engine of this one (fronts.js): it gives what comes in.
+    types: { out: { param: 'to', else: 'source' } },
     params: {
-      to: { v: 'mono', choice: ['mono', 'vector', 'color'] },
-      channel: { tab: 'Advanced', v: 'auto', choice: ['auto', 'red', 'green', 'blue', 'alpha', 'length'], help: 'to mono: this channel instead of the brightness (red and green are x and y of a direction)' },
+      to: { v: 'mono', choice: ['mono', 'vector', 'color', 'shuffle'], help: 'the type it turns into; "shuffle" keeps the type and puts the channels in another order' },
+      channel: { tab: 'Advanced', v: 'auto', choice: ['auto', 'red', 'green', 'blue', 'alpha', 'length'], show: { to: ['mono', 'vector', 'color'] }, help: 'to mono: this channel instead of the brightness (red and green are x and y of a direction)' },
+      ...Object.fromEntries(Object.entries(shuffleNode.params).map(([k, p]) => [k, { ...p, show: { to: ['shuffle'] }, when: { to: ['shuffle'] } }])),
     },
     out: { out: (c) => {
       const to = c.choice('to'), ch = c.choice('channel');
@@ -70,11 +74,14 @@ export const CONVERT = {
   },
   switch: {
     keeps: true,
-    group: 'Utility', title: 'Switch', also: ['Select', 'Choose', 'Pick', 'Index', 'Toggle between'],
-    help: 'Passes one of its inputs on: 0 is a, 1 is b, 2 is c, 3 is d. Only the chosen one is worked out.',
-    in: [{ name: 'a' }, { name: 'b' }, { name: 'c' }, { name: 'd' }],
+    group: 'Utility', title: 'Switch', also: ['Select', 'Choose', 'Pick', 'Index', 'Toggle between', 'Point Switch', 'Switch points'],
+    help: 'Passes one of its inputs on: 0 is a, 1 is b, 2 is c, 3 is d. Only the chosen one is worked out. ' +
+      'It takes sets of points as well (Point Switch): then "a" says how many points come out, and past "d" the count goes round again.',
+    // With points in "a" it is a Point Switch (pointswitch.js), its engine (fronts.js).
+    in: [{ name: 'a', takes: ['points'] }, { name: 'b', takes: ['points'] }, { name: 'c', takes: ['points'] }, { name: 'd', takes: ['points'] }],
     types: { out: { widest: ['a', 'b', 'c', 'd'] } },
-    params: { pick: { v: 0, min: 0, max: 3, step: 1, help: 'which input' } },
+    outBy: { points: { out: 'points' } },
+    params: { pick: { v: 0, min: 0, max: 1000, soft: [0, 3], step: 1, help: 'which input; of points, past "d" it goes round again' } },
     out: { out: (c) => `  let k: f32 = ${c.u('pick')};
   if (k < 0.5) { return ${c.in('a')}; }
   if (k < 1.5) { return ${c.in('b')}; }
@@ -274,7 +281,7 @@ export const CONVERT = {
       'A mask can be smaller than its place, and a detail lies over the others, held to a corner of a mask or of the canvas at a fixed distance: a logo, a link, a small animation. ' +
       'A name that is there more than once is repeated: what stands in "card" shows in every card, and in the panel of that node each copy can get values of its own. ' +
       'The masks can move (Motion): they push each other aside, or flow through the picture, and always share the space between them. The output "field" is what pushes them, as a picture: light where they grow. So particles, light, letters and colours can answer to it too. ' +
-      'A second arrangement for a tall screen says only what is different there: choose a tall format and drag. The masks glide from one to the other. ' +
+      'A second arrangement for a tall screen says only what is different there: choose a tall format and drag. The masks glide from one to the other. A third one for a tablet lies between them ("tablet"): choose a 4:3 format and drag. ' +
       'The masks are material as well: the output "mask" is 1 inside them (what smoke goes around, where particles may fall), "points" is a point in the middle of each, as large as fits, with its "width" and "height" in pixels beside it, and "x", "y", "width" and "height" fit the sliders of a Shape or a Light. "about" says which mask they are of. ' +
       'It is all kept as text, one mask a line, for exact numbers and for copying.',
     types: { mask: { type: 'mono', label: 'mask' }, points: 'points', x: 'value', y: 'value', width: 'value', height: 'value', field: 'mono' },
@@ -285,10 +292,13 @@ export const CONVERT = {
       inset: { v: 3, min: 0, max: 40, soft: [0, 15], wire: false, onLine: 'detail', help: 'how far a detail stays from its corner, in % of the shorter side of the canvas. One that you drag somewhere else keeps its own distance, in pixels' },
       block: { label: 'about', v: '', text: true, fixed: true, wire: false, blocks: 'all masks', help: 'which mask the outputs are about: also the button Output of a mask on the canvas. "all masks": the mask and the points are of every one, and x, y, width and height of the first' },
       tall: { tab: 'As text', v: '', text: true, lines: true, asset: true, help: 'the arrangement for a tall screen: only what is different. "menu 0.6" gives a mask another size. "column" alone turns the whole. "column" with masks in it is a new division; a mask without a size keeps its own, and one you do not name comes last. Empty: one arrangement for every screen' },
+      tablet: { tab: 'As text', v: '', text: true, lines: true, asset: true, late: true, help: 'a third arrangement, for a tablet: between the first one and the tall one, in the same words as "tall" (only what is different from the first). A screen that is not tall but less wide than "tablet ratio" has it; the masks go by way of it from wide to tall. Empty: no tablet arrangement' },
       choose: { tab: 'Tall', v: BY_SHAPE, choice: [BY_SHAPE, BY_SLIDER], fixed: true, help: '"by shape": the tall arrangement comes by itself on a tall screen. "by slider": the slider "arrange" says it, so a click, keys or a Director can' },
       ratio: { tab: 'Tall', when: { choose: [BY_SHAPE] }, v: 1, min: 0.2, max: 4, wire: false, help: 'the width of the screen divided by its height: below this the tall arrangement counts. 1 is a square' },
       narrow: { tab: 'Tall', when: { choose: [BY_SHAPE] }, v: 0, min: 0, max: 4000, soft: [0, 1200], wire: false, help: 'a screen of fewer pixels wide than this has the tall arrangement as well, whatever its shape. 0 is off' },
-      arrange: { tab: 'Tall', when: { choose: [BY_SLIDER] }, port: true, v: 0, min: 0, max: 1, help: '0 is the first arrangement, 1 the tall one, and between them the masks are on their way. A wire switches it in the middle: a Toggle, or the "state" of a Director' },
+      tabletratio: { tab: 'Tall', label: 'tablet ratio', when: { choose: [BY_SHAPE] }, late: true, v: 1.6, min: 0.2, max: 4, wire: false, help: 'with a tablet arrangement: a screen that is not tall, but whose width divided by its height is below this, has the tablet one. 1.33 is 4:3, 1.78 is 16:9' },
+      tabletnarrow: { tab: 'Tall', label: 'tablet width', when: { choose: [BY_SHAPE] }, late: true, v: 0, min: 0, max: 4000, soft: [0, 1600], wire: false, help: 'with a tablet arrangement: a screen of fewer pixels wide than this has it as well, when it is not tall. 0 is off' },
+      arrange: { tab: 'Tall', when: { choose: [BY_SLIDER] }, port: true, v: 0, min: 0, max: 1, help: '0 is the first arrangement, 1 the tall one, and between them the masks are on their way; with a tablet arrangement that one is 0.5. A wire switches it in the middle: a Toggle, or the "state" of a Director' },
       glide: { tab: 'Tall', v: 0.6, min: 0, max: 10, soft: [0, 3], wire: false, help: 'the seconds the masks take from one arrangement to the other. Keys on "arrange" set their own pace' },
       flow: { tab: 'Motion', wakes: true, v: 0, min: -10000, max: 10000, soft: [0, 10], help: 'how many masks have gone by: the ones that repeat go round, one out while the next comes in, and it comes back as another one (Vary gives it other values). A grid goes by its rows. For keys, a wire or a Drive' },
       speed: { tab: 'Motion', wakes: true, v: 0, min: -10, max: 10, soft: [-1, 1], wire: false, help: 'the same by itself: how many go by in a second. Below 0 the other way' },

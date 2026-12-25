@@ -3,6 +3,7 @@
 //
 //   const { base, close } = await serve();      base is http://127.0.0.1:<port>
 //   const BASE = await ownBase();                BASE if it is set, else such a server
+//   serve(ROOT, { '/sw.js': text })              … that answers these paths with this text instead of the file
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -13,7 +14,7 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.onnx': 'application/octet-stream' };
 
-export function serve(root = ROOT) {
+export function serve(root = ROOT, swap = {}) {
   root = resolve(root); // ("C:/a/b" and "C:\a\b" are the same folder: what is asked for is compared with it below)
   const server = createServer(async (req, res) => {
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -21,7 +22,7 @@ export function serve(root = ROOT) {
     const file = normalize(join(root, path));
     if (!file.startsWith(root) || file.slice(root.length).split(sep).some((p) => p.startsWith('.') && p.length > 1)) { res.writeHead(404); return res.end(); }
     try {
-      const body = await readFile(file);
+      const body = path in swap ? Buffer.from(swap[path]) : await readFile(file);
       res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'Content-Length': body.length });
       res.end(body);
     } catch { res.writeHead(404); res.end(); }

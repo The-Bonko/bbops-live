@@ -1,14 +1,17 @@
 // bbops live studio: what a hand does to the masks of a Layout, as another text (runtime/src/graph/layout.js).
 //
-// Plain code without a page. p is { rows, tall } of a Layout, inTall says that its tall arrangement is the one in the
-// picture. Every change gives { p, key, map }, or null when it cannot be done:
+// Plain code without a page. p is { rows, tall, tablet } of a Layout; inTall says which arrangement is in the picture:
+// false the first, true or 'tall' the tall one, 'tablet' the one for a tablet. Every change gives { p, key, map }, or null
+// when it cannot be done:
 //
-//   p      the new { rows, tall }
+//   p      the new { rows, tall, tablet }
 //   key    the mask that is chosen after it
 //   map    every mask there was -> what it is called now (a repeat has a number, and that is its place in the text)
 //
-// What is moved or sized while the tall arrangement shows is written into "tall" alone. What is added, taken away or gets
-// another name does so in both, so the two always have the same masks.
+// What is moved or sized while the tall (or tablet) arrangement shows is written into that text alone. What is taken away
+// or gets another name does so in all three, so they always have the same masks. A new mask is split off in the first
+// text, in the one that shows, and in every other one that has a division of its own with that mask in it, so it lies
+// beside its neighbour there too.
 
 import { baseOf, blockList, blocksOf, keyOf, parseLayout, readLayout, solveLayout, tallOf, writeLayout } from '../runtime/src/graph/layout.js';
 
@@ -17,11 +20,15 @@ const group = (kind, size, items) => ({ kind, name: '', n: 1, size, min: 0, max:
 const each = (n, f, up = null) => { f(n, up); for (const q of [...n.items]) each(q, f, n); };
 const flowOf = (root) => { const out = []; each(root, (n) => { if (n.name) out.push(n); }); return out; };
 const own = (root) => (root.details || []).filter((d) => !d.first); // (a detail in a repeat is there once in the text)
-export const treeOf = (p, inTall) => (inTall && tallOf(p.rows, p.tall)?.root) || readLayout(p.rows).root;
+// The text of the second arrangement that inTall names.
+export const secondOf = (inTall) => (inTall === 'tablet' ? 'tablet' : 'tall');
+const SECONDS = ['tall', 'tablet'];
+export const treeOf = (p, inTall) => (inTall && tallOf(p.rows, p[secondOf(inTall)] ?? '')?.root) || readLayout(p.rows).root;
+const namesIn = (p) => blockList(p.rows, p.tall ?? '', p.tablet ?? '');
 export const goodMask = (s) => /^[a-z_][\w-]*$/i.test(s) && !/^(min|max|hug|at|in|row|column|grid|detail|left|right|top|bottom|middle)$/i.test(s);
 // A name that is not there yet: "mask", "mask2", or "logo", "logo2" when one is asked for.
 export function freeName(p, wish = 'mask', more = []) {
-  const taken = new Set([...blockList(p.rows, p.tall), ...more].map(baseOf)), stem = goodMask(wish) ? wish : 'mask';
+  const taken = new Set([...namesIn(p), ...more].map(baseOf)), stem = goodMask(wish) ? wish : 'mask';
   for (let i = 1; ; i++) { const n = i > 1 ? stem + i : stem; if (!taken.has(n.toLowerCase())) return n; }
 }
 
@@ -43,9 +50,9 @@ function change(p, inTall, work) {
     if (typeof d.on === 'string') d.within = now.find((n) => key(n) === (count.has(d.on) ? d.on : d.alias))?.said || '';
     else d.within = !d.on || !now.includes(d.on) ? '' : count.get(key(d.on)) > 1 ? `${d.on.said} ${/ (\d+)$/.exec(d.on.name)?.[1] || 1}` : d.on.said;
   }
-  const text = writeLayout(root, inTall ? { than: own(readLayout(p.rows).root) } : {}), bad = (t) => parseLayout(t).wrong.length;
-  if (bad(text) > bad(inTall ? p.tall : p.rows)) return null;
-  const next = inTall ? { ...p, tall: text } : { ...p, rows: text }, map = new Map(now.filter((n) => n.was).map((n) => [n.was, keyOf(n.name)]));
+  const which = inTall ? secondOf(inTall) : 'rows', text = writeLayout(root, inTall ? { than: own(readLayout(p.rows).root) } : {}), bad = (t) => parseLayout(t).wrong.length;
+  if (bad(text) > bad(p[which] ?? '')) return null;
+  const next = { ...p, [which]: text }, map = new Map(now.filter((n) => n.was).map((n) => [n.was, keyOf(n.name)]));
   const details = own(treeOf(next, inTall)), called = (d) => details.find((x) => keyOf(x.said) === keyOf(d.said))?.name || '';
   for (const d of own(root)) if (d.was) map.set(d.was, keyOf(called(d)));
   return { p: next, map, key: !got ? '' : keyOf(got.detail ? called(got) : got.name) };
@@ -103,12 +110,15 @@ function put(root, at, one, side) {
 }
 
 // ---------------------------------------------------------------- what a hand can do
-const same = (p) => new Map(blockList(p.rows, p.tall).map((n) => [keyOf(n), keyOf(n)]));
+const same = (p) => new Map(namesIn(p).map((n) => [keyOf(n), keyOf(n)]));
+// A second text that is a division of its own (not only a few lines) and has this mask in it.
+const divides = (text, key) => { const t = parseLayout(text || ''); let has = false; if (t.root.items.length) each(t.root, (n) => { if (n.name && keyOf(n.name) === keyOf(key)) has = true; }); return has; };
 // An empty mask beside this one.
 export function splitMask(p, inTall, key, side) {
   const name = freeName(p), one = (q, tall) => change(q, tall, (find, root) => { const at = find(key); return at && !at.detail ? put(root, at, fresh(name), side) : false; });
-  const a = one(p, false);
-  return inTall && p.tall ? then(a || { p, key, map: same(p) }, (q) => one(q, true)) || a : a;
+  let r = one(p, false);
+  for (const sec of SECONDS) if (p[sec] && (inTall && secondOf(inTall) === sec || divides(p[sec], key))) r = then(r || { p, key, map: same(p) }, (q) => one(q, sec)) || r;
+  return r;
 }
 // To the side of another mask, or (side "swap") in its place, and that one in its own.
 export const moveMask = (p, inTall, key, to, side) => change(p, inTall, (find, root) => {
@@ -130,7 +140,7 @@ export const shapeMask = (p, inTall, key, at) => change(p, inTall, (find) => {
 // Away with it. Its details go to the canvas, so nothing in them is lost.
 export function dropMask(p, key) {
   const r = change(p, false, (find, root) => { const it = find(key); if (!it) return false; take(root, it); return null; });
-  return r && { ...r, p: { ...r.p, tall: inText(p.tall, key, (it, l) => l.splice(l.indexOf(it), 1)) } };
+  return r && { ...r, p: { ...r.p, ...Object.fromEntries(SECONDS.filter((sec) => p[sec] !== undefined).map((sec) => [sec, inText(p[sec], key, (it, l) => l.splice(l.indexOf(it), 1))])) } };
 }
 // Another name. One that is there already makes it a repeat of that mask.
 export function nameMask(p, key, name) {
@@ -141,9 +151,13 @@ export function nameMask(p, key, name) {
     it.said = it.name = name; return it;
   });
   if (!r) return null;
-  const t = parseLayout(inText(p.tall, key, (it) => { it.said = it.name = name; }));
-  for (const d of t.details) if (keyOf(d.inside) === keyOf(key)) d.inside = name;
-  return { ...r, p: { ...r.p, tall: p.tall.trim() ? asGiven(t) : p.tall } };
+  const named = (text) => {
+    if (!text?.trim()) return text;
+    const t = parseLayout(inText(text, key, (it) => { it.said = it.name = name; }));
+    for (const d of t.details) if (keyOf(d.inside) === keyOf(key)) d.inside = name;
+    return asGiven(t);
+  };
+  return { ...r, p: { ...r.p, ...Object.fromEntries(SECONDS.filter((sec) => p[sec] !== undefined).map((sec) => [sec, named(p[sec])])) } };
 }
 
 // ---- details
@@ -176,10 +190,12 @@ export function toPlace(p, key) {
 // l: { rows, tall, gap, pad, inset, move, at }. solved: every mask in pixels of the canvas (solveLayout), with the canvas itself
 // (view). With "move" the masks are where they are at this moment (flowing.js), and with "at" between 0 and 1 they are on
 // their way from one arrangement to the other: then there are no borders to take.
+// (l.toward: on the first arrangement, which second one it is on its way to; 'tall' when it is not said)
 export function solved(l, inTall, view, hug) {
   const of = (tall) => solveLayout(treeOf(l, tall), view, l.gap, l.pad, hug, l.inset, l.move), got = { ...of(inTall), view }, k = inTall ? 1 - l.at : l.at;
-  if (!(k > 0 && k < 1) || !tallOf(l.rows, l.tall)) return got;
-  const from = of(!inTall).blocks, mix = (m) => new Map([...m].map(([name, r]) => [name, from.has(name) ? r.map((v, i) => v + (from.get(name)[i] - v) * k) : r]));
+  const other = inTall ? false : l.toward || 'tall';
+  if (!(k > 0 && k < 1) || !tallOf(l.rows, l[secondOf(inTall || other)] ?? '')) return got;
+  const from = of(other).blocks, mix = (m) => new Map([...m].map(([name, r]) => [name, from.has(name) ? r.map((v, i) => v + (from.get(name)[i] - v) * k) : r]));
   return { ...got, blocks: mix(got.blocks), cells: new Map(), edges: [] };
 }
 const inside = (r, x, y) => !!r && x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
@@ -230,7 +246,7 @@ export const STACKS = {
 // name; the others make place for the new ones. What does not fit in comes after it. For the tall arrangement only the
 // masks there are take part.
 export function stackMasks(p, inTall, name, used) {
-  const [rows, tall] = STACKS[name], T = readLayout(rows).root, now = readLayout(p.rows).root, list = blockList(p.rows, p.tall), saidOf = (key) => list.find((n) => baseOf(n) === key).replace(/ \d+$/, '');
+  const [rows, tall] = STACKS[name], T = readLayout(rows).root, now = readLayout(p.rows).root, list = namesIn(p), saidOf = (key) => list.find((n) => baseOf(n) === key).replace(/ \d+$/, '');
   const slots = [...new Set(blocksOf(T).map(baseOf))], all = [...new Set(flowOf(now).map((n) => baseOf(n.name)))].filter((n) => inTall || used.includes(n)), keep = new Map(slots.filter((s) => all.includes(s)).map((s) => [s, s])), left = all.filter((n) => !keep.has(n));
   for (const s of slots) if (!keep.has(s) && left.length) keep.set(s, left.shift());
   if (inTall) {
@@ -238,7 +254,7 @@ export function stackMasks(p, inTall, name, used) {
     (function walk(n) { n.items.forEach(walk); n.items = n.items.filter((q) => (q.kind ? q.items.length : keep.has(baseOf(q.name)))); })(T);
     if (!T.items.length) return null;
     for (const n of flowOf(T)) n.said = saidOf(keep.get(baseOf(n.name)));
-    tidy(T); return { p: { ...p, tall: writeLayout(T) }, key: '', map: same(p) };
+    tidy(T); return { p: { ...p, [secondOf(inTall)]: writeLayout(T) }, key: '', map: same(p) };
   }
   const old = own(now).filter((d) => used.includes(baseOf(d.name))), taken = [...[...keep.values()].map(saidOf), ...old.map((d) => d.said), ...left.map(saidOf)];
   const called = new Map(); for (const s of slots) { const n = keep.has(s) ? saidOf(keep.get(s)) : freeName({ rows: '', tall: '' }, s, taken); called.set(s, n); if (!keep.has(s)) taken.push(n); }
@@ -246,7 +262,8 @@ export function stackMasks(p, inTall, name, used) {
   for (const n of left) T.items.push(fresh(saidOf(n)));
   const flow = new Set(flowOf(T).map((n) => keyOf(n.said)));
   for (const d of old) { d.within = flow.has(baseOf(d.within)) ? d.within.replace(/ \d+$/, '') : ''; T.details.push(d); }
-  const next = { ...p, rows: writeLayout(T), tall: tall.replace(/^( +)([a-z]+)/gm, (_, far, s) => far + (called.get(s) || s)) }, names = blockList(next.rows, next.tall).map(keyOf);
+  // (a tablet arrangement stays as it is: it names the masks of the work, and those keep their names)
+  const next = { ...p, rows: writeLayout(T), tall: tall.replace(/^( +)([a-z]+)/gm, (_, far, s) => far + (called.get(s) || s)) }, names = namesIn(next).map(keyOf);
   return { p: next, key: '', map: new Map(list.map(keyOf).filter((k) => names.includes(baseOf(k))).map((k) => [k, names.includes(k) ? k : baseOf(k)])) };
 }
 

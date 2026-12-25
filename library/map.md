@@ -18,10 +18,13 @@ Lays a texture on a surface, so it stays in place when the camera moves. Wire a 
 - projection = "triplanar" (one of triplanar | front | top | side): from where the texture is laid on it. "triplanar": from the front, the top and the side at once, each where the surface faces that way, so nothing is stretched. "front", "top" and "side": straight through from one side, for a picture or a logo; it stretches where the surface turns away
 - size = 1 (0.01 to 100): how large the texture is: at 1 as large as in the canvas, at 2 twice as large
 - blend = 4 (1 to 64): how the three sides run into each other: low is wide and soft, high is a sharp seam
+- filter = "off" (one of off | pixel): "pixel": where one pixel covers more than a cell of the texture (far off, or a small "size"), four places of it are averaged, so a fine pattern does not flicker or shimmer as the camera or the shape moves. Up close it is the same as "off". It costs up to four times the texture there
 - x = 50 (-1000 to 1000): where the middle of the texture lies, in % of the canvas width, as on a Shape 3D or out of a Screen to 3D: 50 is the middle (on the object: the middle of the shape)
 - y = 50 (-1000 to 1000): the same from top to bottom, in % of the canvas height: 50 is the middle
 - z = 0 (-1000 to 1000): moves it towards you, in % of the canvas height
 - counts = "edge" (one of edge | middle): only on a Map of an older project. "middle": x and y count from the middle, both in % of the canvas height, as they did there. "edge": as on every other node, with 50 in the middle
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"filter":"pixel"}
 
 ## Used in
 - example "Displace: a ball becomes a rock, in three steps"

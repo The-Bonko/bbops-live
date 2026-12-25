@@ -1,44 +1,25 @@
 # Motion
 
 ## Recipes (small graphs to begin from)
-- "Letters one after another": The Stagger gives every letter its own moment; the Point Style says where it comes from.
 - "Delay per letter on the mouse": The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so the word follows like a tail.
 - "Spin, then grow": The Stagger gives every letter its own time, with a character of its own ("vary").
-- "Ripple from the click": A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first, the wave runs out from there …
 - "Every third line the other way": The Point Attribute gives every third line -1 and the others 1, under the name "dir".
-- "Type around a cylinder": The picture of the Text lies on a sheet of points rolled into a drum (Point Pattern on "cylinder"), and a Transform turns it round.
-- "Type on a ribbon in space": The same drum of points wound three times (Point Pattern on "cylinder", "wind" 3) is a ribbon that rises; the Text runs along it, with a plain back, …
-- "Letters on a helix in space": A Point Pattern on "helix" gives points in space, and the letters of the Text stand on them (its points go into "type" of the Render Type).
-- "Real letters round a drum": One point for every letter round a drum (Point Pattern on "cylinder", one row), and the Render Type on "lies: in its plane": every letter lies on …
-- "A morph that wipes through": A Volume Combine on "morph" goes from a bar to a ring, but only inside its "mask": a hidden ball that an Oscillator moves from left to right and back.
 - "Rings of tiles": A Tile Pattern on "polar": rings around the middle, each cut in wedges.
-- "Lines from behind their edge": Every line comes up from below and is only seen inside its own line, as from behind an edge: "clip" of the Render Type is on "line".
-- "Words that glitch apart": A Stagger in random order, with "together" on word, gives every word a moment of its own.
-- "One solid, two letters": One block that is an A from the front and a B from the side.
 - "A skeleton of light": The Body Tracker gives your joints as points in the order of the lines of a body, and a Render Lines draws them.
 - "A trail behind the mouse": A dot at the Pointer, and a Trail that remembers where it was.
 - "Something that breathes": An Oscillator drives the size of a Shape.
 - "Tiles that turn over": A picture lies on the tiles of a Tile Pattern.
-- "Blocks in the light": Thick tiles that each tip their own way.
 - "Hair that swings": Every point of the ball is a lock of hair.
-- "Shapes that open one after another": One Shape on every point.
 - "Gears that turn": Two Shapes with 18 and 12 teeth.
-- "A button that reacts": The Button knows when the Pointer is on the Shape; the Follow turns that into a glide, and the glow comes up.
 - "A countdown": "moment" of the Time is when it is zero: a time such as 18:00, or a day and a time.
 - "A number in a text": The number on the wire stands where the text says {a}.
-- "A click that changes it": A click turns the Toggle over, the Follow makes a glide of it, and the wire says from which size to which.
-- "Scroll turns it": How far the page is scrolled, 0 to 1, becomes a turn.
-- "A key that lights it up": As long as the space bar is down the glow comes up.
-- "A wall of words that sways": The rows slide to and fro, the lower ones further than the upper ones, as rows at different depths.
 
 ## Nodes (inputs -> outputs)
 - time: Time (nothing -> out value, day value, left value). Seconds since the start.
 - lfo: Oscillator (time -> out value). A number that goes up and down between "min" and "max", again and again.
-- wander: Wander (time -> out value). A number that wanders between "min" and "max" without ever repeating: noise over time.
 - envelope: Envelope (age -> out value). Shapes the seconds since something happened into a pulse: it rises in "attack" seconds, stays for "hold", and dies away in "release".
 - keys: Keys (time -> out value). A number that follows keys, as a node: one animation for as many sliders as you like.
 - modulate: Modulate (value -> out value). A number that moves by a rule, between "from" and "to": choose what it listens to (the clock, a click, the pointer, the sound, the wheel, any …
-- cellstagger: Cell Stagger (cells, time, place, picture -> out mono). Gives every cell of a pattern its own moment: one after another they go from 0 to 1.
 - conductor: Conductor (time -> out value). One place for the movement and the main sliders of a piece.
 - celltransform: Cell Transform (source, cells, amount, back, mask -> out color, normal color, side mono). Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over like a card with a thickness …
 - curvetrim: Curve Trim (curves, points -> out curves). Keeps a part of every path, measured along its length: wire an Oscillator into "end" and a line draws itself.
@@ -47,6 +28,7 @@
 - pointblend: Point Blend (points, target, mask -> out points). Goes from one set of points to another, point 1 to point 1: their place, and their size, colour and turn.
 - gridroute: Grid Route (starts, targets, walls -> out curves). Finds a way over a grid for every point, from its start to its target, in straight lines and without ever touching: a cell belongs to one point at a …
 - holdtogether: Hold Together (points, shape, volume, mask, links -> out points, hangs value). Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair …
+- strangeattractor: Strange Attractor (points, mask -> out points). Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, …
 - pointtrail: Point Trail (points -> out points). Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as "seconds".
 - followcurve: Follow Curve (points, curves, time -> out points). Takes every point along a curve: the first point along the first path, the second along the second.
 - stagger: Stagger (points, time, picture, place -> out points). Gives every point its own moment: one after another they go from 0 to 1.
@@ -54,7 +36,6 @@
 - phases: Phases (points, time -> out points, p1 value, p2 value, p3 value, p4 value). One time becomes a few movements after each other.
 - trail: Trail (source, flow, drive, mask -> out as its input). Remembers what came in and lets it fade.
 - timefilter: Time Filter (source, hold, mask -> out as its input). Smooths a picture or a number over time: every place follows what comes in with a delay.
-- follow: Follow (source -> out as its input). A number that follows the number coming in, with a delay.
 - accumulate: Accumulate (source, reset -> out value). Adds up the number at "source" over time: 90 at the source is 90 more after every second.
 - drag: Drag (area -> x value, y value, held value, tap value, speed value). A number you move by hand: dragging moves "x" and "y" as far as the pointer moves (times "gain"), letting go throws it on, and it slows down over …
 - scenes: Scenes (scene0, scene1, scene2, scene3, scene4, scene5, scene6, scene7, pattern -> out color, now value, age0 value, age1 value, age2 value, age3 value, age4 value, age5 value, age6 value, age7 value). Shows one scene out of up to 8 and goes to another with a cut, a fade or a wipe: "pick" is the number of the scene.
@@ -71,34 +52,19 @@
 ## Examples (larger; the nodes in them)
 - "Menu: a bar that goes to three scenes": menu, scenes, box, blend, colour, shape, mix
 - "Feedback in a block: a square that repeats itself into a tunnel": time, math, shape, blockbegin, transform, mix, blockend, rampgen
-- "Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece": svgin, lfo, curvetransform, curvehit, rasterize
-- "Any screen: a title that fills every format": text, stagger, pointstyle, rendertype
 - "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches": time, math, text, switch, pattern, shape, pointcode, rampgen, livingpaint
 - "Kinetic type: three arrangements of one word, without keys": text, stagger, pointarrange, rendertype, renderpoints, cursor, trail, key, kernel
 - "Stretch and squeeze: a width for every letter": text, pointattribute, rampgen, stagger, lfo, rendertype
-- "Depth of Field: a focus that travels down a row": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade, lfo, depthoffield
-- "Hand Tracker: a light that you hold between your fingers": camerain, handtracker, renderlines, follow, shape, glow, blend
 - "Blend Space: one word between five styles, with a block that is a joystick": pointer, layout, follow, blendspace, text, rendertype, shape, colour, mix
 - "Blend Space: one ring between five materials": pointer, blendspace, colour, shape3d, volumesurface, cameraview, lightsrc, shade, blend
 - "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile": pointer, blendspace, comp, tiles, scenes
 - "Charts: a poster with one big number, and the week in bars beside it": time, math, text, barchart, blend
-- "Curve Hit: a bell on a sign that feels the pointer, and rings": svgin, curvestyle, curvehit, lfo, math, curvetransform, rasterize, toggle, follow
-- "Type your name: letters that fill the screen": text, stagger, rendertype
 - "Countdown: digits that stretch on every tick": time, math, text, stagger, rendertype
 - "Letters as foil balloons: pull at them": text, lfo, balloon
 - "Hair that swings, and the mouse combs it": lfo, pointer, pattern, shape3d, hair, kernel, lens
 - "Veins: points that follow their own trail into veins": pattern, pointsbegin, pointcode, pointsend, pointfield, trail, rampgen
-- "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
-- "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
 - "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
-- "HTML: an info panel of your own HTML and CSS, on a living ground": noise, ramp, lfo, pagein, html, blur, colour, mix
-- "Word morph: one word becomes another": text, extrude, lfo, volumecombine, cameraview, studiolook
-- "Mushrooms: a shape written as code": volumecode, volumerepeat, lfo, cameraview, studiolook
-- "Trail: a ball that draws a knot in the air": lfo, shape3d, volumetrail, remap, rampgen, cameraview, studiolook
 - "Squeeze: balloon letters that swell and press each other out of shape": text, lfo, balloon
 - "Cache: two galaxies, worked out once": cachein, time, cameraview, renderpoints, colour, math
-- "Type drum: a band of words that turns in space": text, pattern, lfo, transform, cameraview, rendersheet, subin
-- "Type coil: a ribbon of words that winds up in space": text, pattern, lfo, transform, cameraview, rendersheet, subin
 - "Type bands: lines of words that swell one after another": text, stagger, lfo, rendertype, subin
-- "Type cascade: letters that drop in one after another": text, stagger, pointstyle, rendertype, subin

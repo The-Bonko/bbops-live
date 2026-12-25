@@ -29,4 +29,5 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Words around a blob"
 - recipe "Words along a shape that you pull"
 - example "Rubber: rings of words that you pull open"
+- example "Drawn line: words that run along a line drawn with the pen"
 - example "Type rays: words that stream out from the middle"

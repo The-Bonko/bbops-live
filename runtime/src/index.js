@@ -15,6 +15,9 @@
 // With reduced motion (prefers-reduced-motion), or when the device cannot
 // keep up, it becomes a still image that still follows the layout.
 
+import { connectOsc, oscName } from './core/osc.js';
+import { createScreens } from './core/screens.js';
+import { createStill } from './core/still.js';
 import { linesAgain, noteLines } from './graph/textoncurve.js';
 import { pane } from './core/pane.js';
 import { DT, P_COUNT, compile, packCommon } from './core/dialect.js';
@@ -261,7 +264,7 @@ async function mountNow(options) {
     const seed = (options.fresh || options.seed === 'new') && !options.offline ? anySeed() : seedOf(options.seed); // the seed of the project (graph/vary.js)
     if (seed) options = { ...options, seed, graph: { ...options.graph, seed }, comps: options.comps?.map((c) => ({ ...c, graph: { ...c.graph, seed } })) };
     showComps(options.comps); // (the knobs of the comps that Comp nodes show are numbers of those nodes)
-    try { feature = compileGraph(options.graph, { previews: !!options.previews, meters: !!options.previews, floor: !!options.floor && !options.offline, awake: options.awake, level: levelOf(options), proxy: options.proxy ?? !options.offline }); } catch (e) { throw Object.assign(new Error('bbops live: ' + e.message), { nodes: e.nodes }); }
+    try { feature = compileGraph(options.graph, { previews: !!options.previews, meters: !!options.previews, floor: !!options.floor && !options.offline, awake: options.awake, level: levelOf(options), proxy: options.proxy ?? !options.offline, jitter: !!options.offline && !!options.jitter }); } catch (e) { throw Object.assign(new Error('bbops live: ' + e.message), { nodes: e.nodes }); }
   } else {
     feature = typeof options.feature === 'object' ? options.feature : features[options.feature || 'flow'];
     if (!feature) throw new Error(`bbops live: no feature "${options.feature}" (there is ${Object.keys(features).join(', ')})`);
@@ -432,6 +435,12 @@ async function mountNow(options) {
     canvas.style.width = zoomed ? '100%' : w + 'px'; canvas.style.height = zoomed ? '100%' : h + 'px';
   };
   st.backend = backend.name; st.adapter = backend.adapterName;
+  // Held results that stand still are kept (core/still.js): not with comps, whose backends take turns; ?reuse=0 or
+  // reuse: false works everything out again, as before.
+  // The numbers given with set() since this mount: a mount again by the governor (the Web level) takes them along, as
+  // the page's own options do not have them.
+  const given = {};
+  const still = !instances && options.reuse !== false && qs.get('reuse') !== '0' ? createStill(backend, prog) : null;
   st.activeN = st.targetN = backend.N;
 
   const off = [];
@@ -449,6 +458,16 @@ async function mountNow(options) {
   const input = heldInput || earlyInput; earlyInput?.waitOne();
   if (!input.recording) input.play(takeNow);
   if (!options.offline && feature.inputs?.some((e) => e.midi)) input.enableMidi();
+  // OSC In and OSC Out (graph/osc.js): one connection to each bridge they name, never in a render (core/osc.js).
+  const oscLinks = new Map();
+  if (!options.offline) {
+    const heard = (address, args) => {
+      const list = args.length ? args : [1];
+      list.forEach((v, i) => input.give(oscName(address, i), typeof v === 'boolean' ? +v : typeof v === 'number' || typeof v === 'string' ? v : 0));
+      schedule();
+    };
+    for (const url of new Set([...(feature.inputs || []).filter((e) => e.osc).map((e) => e.osc), ...(feature.events || []).filter((e) => e.osc).map((e) => e.osc)])) oscLinks.set(url, connectOsc(url, heard));
+  }
   let inputHanded = false;
   let scene = { lamp: null, sources: [] };
   let pulses = input.pulses, levels = input.audio.level, lastItems = [];
@@ -622,6 +641,16 @@ async function mountNow(options) {
   const areas = feature.areas ? createAreas(feature.areas) : null;
   const spreadBlocks = (frame, page = false) => areas?.apply({ frame, still: (st.paused || st.still) && !manual, view: [pane.w, pane.h], design: page ? design : null, letters: design, keyed: (k) => tracks.has(k), num: (k) => (tracks.has(k) ? valueAt(tracks.get(k), frame, bounds(k)) : opt[k]), said: said(frame),
     put: (k, v) => { opt[k] = v; if (curves?.has(k)) setParam(curves.values, k, v); } });
+  // A value per screen (core/screens.js): sliders that are other on a tall screen, after the Layouts.
+  let screenAt = 0;
+  // (a graph without such sliders yet still says which Layout counts: a value set live goes by it)
+  const firstLayout = feature.areas?.layouts?.[0], screenInfo = feature.screens ?? (firstLayout ? { list: [], layout: firstLayout.id, ...(firstLayout.tablet ? { mid: true } : null) } : null);
+  const screens = createScreens(screenInfo, {
+    put: (k, v) => { if (design?.has(k)) { if (design.get(k) !== v) design.set(k, v); return; } if (k in opt) opt[k] = v; if (curves?.has(k)) setParam(curves.values, k, v); },
+    base: (k) => (design?.has(k) ? design.get(k) : opt[k]),
+    keyed: (k) => (tracks.has(k) ? valueAt(tracks.get(k), screenAt, bounds(k)) : designTracks.has(k) ? valueAt(designTracks.get(k), screenAt, bounds(k)) : null),
+  });
+  const screensAt = (frame) => { if (!screens.size) return; screenAt = frame; const l = screenInfo?.layout; screens.apply({ frame, still: (st.paused || st.still) && !manual, view: [pane.w, pane.h], layoutNow: l ? areas?.now?.[l] : undefined }); };
   // A copy whose mask went by and came back is the next one: Vary gives it the values of that one (graph/flowing.js).
   const renew = createRenewal(feature, areas, (more) => give(more, true));
   // "min" and "max" of what stands in a block count in pixels of the page (graph/layout.js).
@@ -655,6 +684,7 @@ async function mountNow(options) {
     // A Text with states (graph/states.js): the sliders that differ, for where it is along them now. Keys on such a slider go first.
     for (const [k, m] of mixed) { if (designTracks.has(k)) continue; const v = m.space ? spread(m, frame) : mixAt(m.list, design.get(m.by), m); if (v !== null && String(design.get(k)) !== String(v)) design.set(k, v); }
     if (areas && designTracks.size) spreadBlocks(frame, true); // (a block that hugs a Text with keys)
+    screensAt(frame);
   }
   // The numbers of the Page In nodes at a step: what the page gave last, or the slider.
   // now: the moment that is drawn, when that is before "time" (a picture without a step): what came since came just now.
@@ -832,6 +862,7 @@ async function mountNow(options) {
     if (directors && curves) { const last = at + (dt > 0 ? Math.max(steps - 1, 0) : 0); inputsAt(last); directors.at(last); }
     htmls?.update({ value: said(at + (dt > 0 ? Math.max(steps - 1, 0) : 0)), word: (name) => input.wordAt(name, st.frame * DT), time: (at + (dt > 0 ? Math.max(steps - 1, 0) : 0)) * DT, w: rw, h: rh, live: !offline });
     curves?.update({ live: !offline, word: (name) => input.wordAt(name, st.frame * DT), director: (id) => [opt[id + '_now'], opt[id + '_at']], time: (at + (dt > 0 ? Math.max(steps - 1, 0) : 0)) * DT, between: moved, view: [pane.w, pane.h], pointer: input.pointer, marks, levels, scrollVel: input.scrollVel, page, still: (st.paused || st.still) && !manual, scenes: views?.[views.length - 1].numbers }, backend, rw, rh, inView);
+    if (curves) st.curvesCost = curves.cost; // (what drawing and sending the curves took, in ms)
     for (const [k, v] of curves?.counts() || []) opt[k] = v; // how many rows the Tables have
     if (feature.linesAgain?.length && linesAgain(feature.linesAgain, curves, opt)) for (const k of feature.counted || []) opt[k.key] = k.count(opt);
     if (menus) design.places((id, name) => orders?.known(id, name)); // (the points a Menu stands on)
@@ -883,6 +914,7 @@ async function mountNow(options) {
       directors?.at(at + (dt > 0 ? s : 0));
       modes?.at(at + (dt > 0 ? s : 0));
       spreadBlocks(at + (dt > 0 ? s : 0)); // (a Director can say the arrangement)
+      screensAt(at + (dt > 0 ? s : 0));
       renew?.();
       if (view) Object.assign(opt, view.numbers);
       for (const k of feature.counted || []) opt[k.key] = k.count(opt);
@@ -908,7 +940,8 @@ async function mountNow(options) {
     // HTML letters on points: the picture waits for their numbers. With every picture still on its way this one is left out.
     let hold = null;
     if (present === true && type?.wants(inView)) { hold = type.take(); if (!hold) present = false; }
-    backend.frame({ ...(hold ? { hold: hold.i } : null), params, run: feature.plan({ steps, present, o: opt, inspect: tilesAcross ? -1 : st.inspect, views, feed }), gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh });
+    const keeps = still && present === true && !feed && !tilesAcross ? { same: (id, items) => still.same(id, items, (k) => params[Math.min(k, params.length - 1)], `${rw}x${rh},${st.gridW}x${st.gridH},${n},${opt.iters},${opt.scale}`, (p) => backend.waits(p)), wrote: (items) => still.wrote(items) } : still ? { same: () => false, wrote: (items) => still.wrote(items) } : null;
+    backend.frame({ ...(hold ? { hold: hold.i } : null), params, run: feature.plan({ steps, present, o: opt, inspect: tilesAcross ? -1 : st.inspect, views, feed, still: keeps }), gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh });
     if (hold) type.sent(hold, inView, manual); else if (present) fitCanvas();
     // The watch grids hold numbers once they were written for a picture of this graph; before that they hold zeros
     // (a pass that is still being built is left out of the run as well).
@@ -939,6 +972,7 @@ async function mountNow(options) {
           if (was === undefined || n <= was) continue; // the first look, or a restart
           for (let k = 0; k < Math.min(n - was, 8); k++) {
             document.dispatchEvent(new CustomEvent('bbops-live:event', { detail: { name: ev.name, count: was + k + 1, value: was + k + 1 } }));
+            if (ev.osc) oscLinks.get(ev.osc)?.send(ev.name, was + k + 1); // (an OSC Out)
           }
         }
       } catch { /* the graph was replaced while looking */ }
@@ -989,8 +1023,9 @@ async function mountNow(options) {
       const was = pageOptions, scale = opt.scale;
       setTimeout(() => {
         if (current !== api) return;
-        mount({ ...was, keep: true, _scale: scale, stale: () => current !== api })
-          .then((next) => { if (next && next !== api && next.st) next.st.frame = Math.max(next.st.frame, st.frame); }) // (the clock goes on where it was, as the studio does after a change)
+        mount({ ...was, params: { ...was.params, ...given }, keep: true, _scale: scale, stale: () => current !== api })
+          // (the clock goes on where it was, as the studio does after a change; numbers that came while it was built go along too)
+          .then((next) => { if (next && next !== api && next.st) { next.st.frame = Math.max(next.st.frame, st.frame); if (Object.keys(given).length) next.set({ ...given }, true); } })
           .catch(() => {});
       }, 0);
     } else if (backend.N && st.targetN > gov.floor) {
@@ -1193,6 +1228,11 @@ async function mountNow(options) {
   // Values into the running picture, each where it lives. (api.set first sees to the copies and the seed.)
   function give(params, quiet = false) {
     for (const [k, v] of Object.entries(params)) {
+      // A value on a tall screen or a tablet ("key@tall", "key@tablet"; null: the same as the others again), and the
+      // value of the others.
+      if (k.endsWith('@tall')) { screens.tall(k.slice(0, -5), v); redraw = true; continue; }
+      if (k.endsWith('@tablet')) { screens.tablet(k.slice(0, -7), v); redraw = true; continue; }
+      if (screens.has(k)) screens.base(k, v);
       if (k.startsWith('comp:')) { const [, id, ...key] = k.split(':'); instances?.give(id, key.join(':'), v); continue; } // in a comp that Comp nodes show
       delays?.give(k, v);
       if (films?.has(k)) { films.load(k, String(v)); continue; }
@@ -1202,7 +1242,8 @@ async function mountNow(options) {
       if (audio?.has(k)) { audio.load(k, String(v)); continue; }
       if (curves?.isFile(k)) { curves.load(k, String(v), () => { redraw = true; schedule(); }); continue; }
       if (clocks?.has(k)) { clocks.set(k, v); redraw = true; continue; }
-      if (curves?.isTable(k)) { curves.setTable(k, v); continue; } // (its numbers glide to these, on the clock)
+      if (curves?.isTable(k)) { curves.setTable(k, v); continue; }
+      if (curves?.isWord(k)) { curves.setWord(k, v); redraw = true; continue; } // (the path of a Draw, as the pen writes it) // (its numbers glide to these, on the clock)
       if (curves?.has(k)) { setParam(curves.values, k, v); if (!(k in opt)) continue; }
       if (areas?.has(k)) { areas.set(k, v); continue; } // the blocks of a Layout
       if (htmls?.has(k)) { htmls.set(k, v); continue; } // the HTML and CSS of an HTML node
@@ -1212,7 +1253,7 @@ async function mountNow(options) {
       if (['particles', 'cell', 'scale', 'maxDpr'].includes(k)) console.warn(`bbops live: "${k}" needs a new mount()`);
       else if (design?.has(k)) design.set(k, v);
       else if (feature.image && k === feature.image.id + '_src') pictureLoad = loadPicture(feature.image.id, String(v));
-      else if (feature.inputs?.some((e) => e.key === k && !e.midi)) feature.inputs.find((e) => e.key === k && !e.midi).name = String(v);
+      else if (feature.inputs?.some((e) => e.key === k && !e.midi)) { const e = feature.inputs.find((q) => q.key === k && !q.midi); e.name = e.osc ? oscName(String(v), e.arg) : String(v); }
       else if (feature.inputs?.some((e) => e.midi && Object.values(e.keys).includes(k))) { const e = feature.inputs.find((q) => q.midi && Object.values(q.keys).includes(k)); e.cfg[k.slice(e.id.length + 1)] = v; }
       else if (feature.events?.some((e) => e.key === k)) feature.events.find((e) => e.key === k).name = String(v);
       else { setParam(opt, k, v, quiet); if (st.paused) { scenes?.touch(k); directors?.touch(k); } }
@@ -1228,6 +1269,7 @@ async function mountNow(options) {
     // Change numbers and colours of the feature while it runs. quiet: say nothing about a name it does not know.
     set(params, quiet = false) {
       depths?.touch();
+      Object.assign(given, params);
       if (input.recording) for (const [k, v] of Object.entries(params)) input.knob(k, v, st.frame, opt[k]);
       params = toAll(feature, params);
       give(params, quiet);
@@ -1366,6 +1408,9 @@ async function mountNow(options) {
     // in the pictures that follow. A film at 30 pictures a second has it open twice as long as the canvas; a picture
     // in between of a render with motion blur only for its own part of the time. null: as the canvas does.
     shutter(steps) { shutterOpen = steps === null || steps === undefined ? null : Math.max(0, +steps || 0); },
+    // For a render mounted with "jitter": shift the picture by x and y pixels for the next picture drawn (a sample of a smooth
+    // edge). Nothing is simulated with it: set it back to 0 before a step that the graph keeps.
+    jitter(x = 0, y = 0) { if (Array.isArray(opt.renderJitter)) opt.renderJitter = [+x || 0, +y || 0, 0]; },
     async refine(times, grab = null, from = 1) {
       if (dead || backend.lost || !st.settled || !feature.lightPasses?.length) return false;
       manual = true;
@@ -1559,6 +1604,7 @@ async function mountNow(options) {
     _done: () => backend.done(),
     _memory: () => (backend.memory?.() ?? 0) + (instances?.memory() || 0), // for the tests: bytes of the textures on the card
     _built: () => (backend.built?.() ?? 0) + (instances?.built() || 0), // … and the kernels that were built into programs or pipelines
+    _still: () => still?.stats || null, // how many held results were kept and how many worked out (core/still.js, tools/still.mjs)
     _fresh: () => (backend.fresh?.() ?? 0), // … and how many of those were not kept from a graph before (tools/rebuild.mjs)
     _buildMs: () => ({ ...backend.buildMs }), // … and how long the driver took over each (WebGL2; tools/buildtime.mjs)
     _instances: instances, // … and the comps that Comp nodes show
@@ -1581,6 +1627,7 @@ async function mountNow(options) {
     destroy() {
       if (dead) return;
       dead = true;
+      for (const l of oscLinks.values()) l.close();
       posterGone(true);
       clearInterval(watch);
       off.forEach((f) => f());
