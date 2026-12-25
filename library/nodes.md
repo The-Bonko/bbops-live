@@ -1,6 +1,6 @@
 # Nodes
 
-Every node of bbops live, 281 in all, by family. The small tools you look up by name, such as Math, Remap and Switch, are a plain list.
+Every node of bbops live, 282 in all, by family. The small tools you look up by name, such as Math, Remap and Switch, are a plain list.
 
 - [Camera Motion](https://bbops.live/library/cameramotion.md): Says for every place of a picture how fast it moves over the canvas because the camera moves, in pixels a second.
 - [Edge Flow](https://bbops.live/library/edgeflow.md): The direction along the lines of a picture, in every place: also in the even pieces between the edges, where a Slope…
@@ -260,6 +260,7 @@ Every node of bbops live, 281 in all, by family. The small tools you look up by 
 - [Subnet](https://bbops.live/library/subnet.md): A graph inside a node.
 - [Comp](https://bbops.live/library/comp.md): Shows another comp of this project, as it is there: change that comp and every node that shows it changes along.
 - [Output](https://bbops.live/library/output.md): What reaches the canvas: the picture as it comes in, colour with its coverage.
+- [Floor Shadow](https://bbops.live/library/floorshadow.md): The soft shadow of points on a floor under them or on a wall behind them, as a picture with its alpha.
 - [Weathering](https://bbops.live/library/weathering.md): Rust that starts at the edges of a shape and runs down it in streaks, lit.
 - [Studio Look](https://bbops.live/library/studiolook.md): Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seams where they meet and a soft shadow.
 - [Goop](https://bbops.live/library/goop.md): Melts points into one soft shape, lit in a studio: wire points into "points" (a Pattern, a Text to Points, the points…

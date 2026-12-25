@@ -51,6 +51,7 @@ It takes about a minute. Keep the screen on and do not touch it until it says "D
     ['Frames a second', (r) => fmt(r.fps, '', 0)],
     ['Slowest frame', (r) => fmt(r.slowest, ' ms', 0)],
     ['Hitches (> 50 ms)', (r) => (r.hitches == null ? '–' : String(r.hitches))],
+    ['… in the first 2 s', (r) => (r.early == null ? '–' : String(r.early))],
     ['JS memory', (r) => fmt(r.heap, ' MB', 0)],
     ['Backend', (r) => r.backend || '–'],
   ];
@@ -66,6 +67,8 @@ It takes about a minute. Keep the screen on and do not touch it until it says "D
     frame.style.width = innerWidth + 'px'; frame.style.height = innerHeight + 'px';
     const t0 = performance.now();
     frame.src = home.url + '?x=' + Date.now(); // (a new address each time: the page itself comes again, its files from the cache)
+    // ?backend=webgl2 on this page asks the graph home for that backend (to see on a computer what a phone gets)
+    const asked = new URLSearchParams(location.search).get('backend'); if (asked && home.key === 'graph') frame.src += '&backend=' + encodeURIComponent(asked);
     document.body.append(frame);
     const r = {};
     try {
@@ -89,6 +92,8 @@ It takes about a minute. Keep the screen on and do not touch it until it says "D
       r.fps = gaps.length / ((times[times.length - 1] - times[0]) / 1000);
       r.slowest = Math.max(...gaps);
       r.hitches = gaps.filter((g) => g > 50).length;
+      // when they came: at the start (still building, settling) or all along (each frame too heavy)
+      r.early = gaps.filter((g, i) => g > 50 && times[i + 1] - times[0] < 2000).length;
       const m = w.performance.memory || performance.memory;
       r.heap = m ? m.usedJSHeapSize / 1048576 : null;
       r.backend = home.key === 'graph' ? w.bbopsHome?.st?.backend : 'canvas';

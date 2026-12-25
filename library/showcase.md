@@ -1,6 +1,6 @@
 # Showcase
 
-140 whole demos made in bbops live. Open one in the studio to take it apart.
+141 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -82,6 +82,7 @@
 - [Point Switch: a headline that sets itself anew on every tap](https://bbops.live/library/example-layouts.md): An example: 10 nodes.
 - [LOUDER: rows of type that swell with the music](https://bbops.live/library/example-louder.md): An example: 6 nodes.
 - [Tiles: a wall that turns over into another picture](https://bbops.live/library/example-tilewall.md): An example: 19 nodes.
+- [Points: a soft shadow on the floor under them](https://bbops.live/library/example-floorshadow.md): An example: 8 nodes.
 - [Curves: soft edges that are worked out from the path, not blurred](https://bbops.live/library/example-feather.md): An example: 3 nodes.
 - [HTML: an info panel of your own HTML and CSS, on a living ground](https://bbops.live/library/example-infopanel.md): An example: 8 nodes.
 - [HTML: a poster of your own HTML that melts under the pointer](https://bbops.live/library/example-htmlmelt.md): An example: 8 nodes.

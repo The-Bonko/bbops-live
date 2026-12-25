@@ -1,5 +1,17 @@
 # Changelog
 
+## 25 December 2026, later
+
+**Shadows**
+- The soft shadow on the Web level now uses the whole lamp, as on desktop: no more lace-like lines under a sponge or a swarm. Choosing the fast one-ray shadow gives a warning.
+- A Shape 3D of size 0 is nothing, so it no longer leaves a spot.
+- Floor Shadow: a recipe for points that cast a shadow on the floor. Example: Floor Shadow.
+
+**On a phone**
+- WebGPU asks for any adapter when the fast one is not given, so more phones get WebGPU.
+- The phone page for the homes counts the hitches in the first two seconds and takes `?backend`.
+- The vectors page has its missing script and says when a script could not load.
+
 ## 25 December 2026, afternoon
 
 **Exact light**

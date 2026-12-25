@@ -24,6 +24,10 @@
 <button id="copy" style="background:#2a2d34;color:#fff" disabled>Copy result</button>
 <pre id="out">Not started.</pre>
 <div id="stage"></div>
+<script>
+  // When the module below cannot load (a file that is not on the site), the button would do nothing: say so instead.
+  setTimeout(() => { if (!document.getElementById('go').onclick) document.getElementById('out').textContent = 'The page could not load its scripts (tools/phone/vectorcost.js or the runtime). Reload, or tell Claude.'; }, 8000);
+</script>
 <script type="module">
   // The same graphs as tools/vectorcost.mjs (tools/phone/vectorcost.js), mounted one after another in a layer that fills the
   // screen, with the fixed step (run). ?frames=80 measures longer, ?backend=webgl2 asks for WebGL2, ?q=high the quality of a computer.

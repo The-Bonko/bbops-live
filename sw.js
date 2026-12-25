@@ -8,7 +8,7 @@
 // first time they are used, in a cache of their own that a new version keeps: their addresses carry their version.
 
 // FILES BEGIN (written by tools/offline.mjs)
-const VERSION = '96887212b4f4';
+const VERSION = '0b9dc18e4f22';
 const FILES = [
   "index.html",
   "runtime/demo/demo.js",
@@ -121,6 +121,7 @@ const FILES = [
   "runtime/src/graph/expr.js",
   "runtime/src/graph/finishing.js",
   "runtime/src/graph/floor.js",
+  "runtime/src/graph/floorshadow.js",
   "runtime/src/graph/flow.js",
   "runtime/src/graph/flowing.js",
   "runtime/src/graph/fluid.js",
@@ -322,6 +323,7 @@ const FILES = [
   "studio/demos/fit.webp",
   "studio/demos/flame.webp",
   "studio/demos/flask.webp",
+  "studio/demos/floorshadow.webp",
   "studio/demos/flowlines.webp",
   "studio/demos/focus.webp",
   "studio/demos/foilcard.webp",

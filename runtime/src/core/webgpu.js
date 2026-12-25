@@ -32,7 +32,8 @@ const running = new Set(); // what has to hear that the device is gone
 export function gpu() {
   return (shared ||= (async () => {
     if (!navigator.gpu) throw new Error('no WebGPU in this browser (or no secure context)');
-    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    // (a phone that gives no adapter for the fast card may give one when nothing is asked: Samsung Internet on an S24 said 'no WebGPU adapter')
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }) || await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error('no WebGPU adapter');
     const requiredFeatures = ['shader-f16', 'subgroups', 'timestamp-query'].filter((f) => adapter.features.has(f));
     // Without asking, a buffer holds 256 MB and a kernel sees 128 MB of it, whatever the card can do. The sums of points

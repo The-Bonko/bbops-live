@@ -74,6 +74,7 @@
 - volumedetail: Volume Detail (volume -> out volume). Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about.
 - volumerender: Volume Render (volume, behind, depth, glow, world, camera, light -> out color, smoke color, depth mono). Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.
 - cache: Cache (source -> out as its input). Keeps the result of everything before it in a grid, so the nodes after it do not work it out again and again.
+- floorshadow: Floor Shadow (points, camera -> out color). The soft shadow of points on a floor under them or on a wall behind them, as a picture with its alpha.
 - weathering: Weathering (volume, world, camera, light -> out color, surface surface, layer mono). Rust that starts at the edges of a shape and runs down it in streaks, lit.
 - studiolook: Studio Look (volume, camera, light -> out color, surface surface). Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seams where they meet and a soft shadow.
 - volumetrail: Volume Trail (shape -> out volume). A moving shape leaves the way it went behind as a solid, in real 3D: wire a shape that moves into "shape" (a Shape 3D or an Extrude with an LFO on …
@@ -109,6 +110,7 @@
 - "Swarm: points that are pulled onto a ring and drift over it": pattern, shape3d, pointsbegin, pointforce, pointsend, lfo, cameraview, renderpoints
 - "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
 - "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
+- "Points: a soft shadow on the floor under them": pattern, lfo, cameraview, renderpoints, floorshadow, colour, blend
 - "Time Volume: a cube of time, its sides the edges of the picture": colour, shape, mix, text, blend, timevolume, volumesurface, cameraview, lightsrc
 - "Paths of light: a closed room, lit by one slot of sun": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Volume Noise: a coral of gyroid walls inside a ball, lit from the sky": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade

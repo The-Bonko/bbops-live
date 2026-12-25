@@ -183,6 +183,34 @@ export const EXAMPLES = {
       wires: [w('sv', 'out', 'ro', 'curves'), w('lf', 'out', 'ro', 'p:turn'), w('ro', 'out', 'hi', 'curves'), w('hi', 'out', 'ra', 'curves'), w('ra', 'out', 'ou', 'source')],
     },
   },
+  floorshadow: {
+    title: 'Points: a soft shadow on the floor under them',
+    short: 'Floor shadow', added: '2026-12-25',
+    ledger: { technique: 'cast shadow of points', ground: 'paper', composition: 'object on a floor', motion: 'slow turn', input: 'none' },
+    // A ring of specks seen through a turning Camera. The Floor Shadow gets the same points and the same Camera: it lays
+    // every point on the floor along the light and draws it as a soft blot, larger and fainter the higher the point is.
+    // The Blend puts the shadow on the paper first and the specks over it.
+    graph: {
+      format: 2, detail: 'fine', ground: '#ece6dc',
+      nodes: {
+        p: { type: 'pattern', x: 40, y: 120, params: { pattern: 'helix', count: 5000, size: 2 } },
+        lf: { type: 'lfo', x: 40, y: 340, params: { shape: 'saw', speed: 0.05, min: -180, max: 180 } },
+        c: { type: 'cameraview', x: 300, y: 340, params: { tilt: -25 }, ports: ['turn'] },
+        r: { type: 'renderpoints', x: 560, y: 120, params: { shape: 'disc', blend: 'over', soft: 0.3, grid: 'picture' } },
+        fs: { type: 'floorshadow', x: 560, y: 340, params: { at: 34 } },
+        bg: { type: 'colour', x: 560, y: 520, params: { colour: [0.925, 0.902, 0.863] } },
+        m1: { type: 'blend', x: 820, y: 400, params: { mode: 'over' } },
+        m2: { type: 'blend', x: 1080, y: 200, params: { mode: 'over' } },
+        o: { type: 'output', x: 1340, y: 200 },
+      },
+      wires: [w('p', 'out', 'r', 'points'), w('p', 'out', 'fs', 'points'), w('lf', 'out', 'c', 'p:turn'), w('c', 'out', 'r', 'camera'), w('c', 'out', 'fs', 'camera'),
+        w('bg', 'out', 'm1', 'a'), w('fs', 'out', 'm1', 'b'), w('m1', 'out', 'm2', 'a'), w('r', 'out', 'm2', 'b'), w('m2', 'out', 'o', 'source')],
+    },
+    tips: [
+      { at: 'fs', text: 'Floor Shadow takes the same points and the same Camera as the Render Points. "at" is where the floor is; "elevation" makes the shadow long or short.' },
+      { at: 'm1', text: 'The shadow goes on the paper first, so the specks lie over it.' },
+    ],
+  },
   feather: {
     title: 'Curves: soft edges that are worked out from the path, not blurred',
     short: 'Feather', added: '2026-12-25',

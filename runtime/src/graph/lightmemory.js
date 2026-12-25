@@ -702,10 +702,23 @@ export function resolveLightMemory(graph, level = 'high', defs = null) {
 // the pass for its shadow rays ("lampEye"), and the picture goes to the Output as the mean over the passes (lightWhole). After
 // resolveLightMemory, which may have made the eye already. Not on the Web target: there every pass counts.
 export function resolveLampSum(graph, level = 'high') {
-  if (level !== 'ultra' && level !== 'high') return graph;
   const nodes = graph?.nodes || {}, wires = graph?.wires || [];
   const into = (id, input) => wires.find((w) => w.to[0] === id && w.to[1] === input);
   const out = { ...graph, nodes: { ...nodes }, wires: [...wires] };
+  if (level !== 'ultra' && level !== 'high') {
+    // On the Web target a Shade with "on the web" also gets the mean over a block of pixels: the soft shadow of the whole
+    // lamp from one ray per pixel, without the passes that make a picture that stands still cleaner yet.
+    let any = false;
+    for (const id of Object.keys(nodes)) {
+      const p = nodes[id].params || {};
+      if (nodes[id].type !== 'shade' || nodes[id].bypass || !into(id, 'world') || p.softShadows !== 'whole lamp' || p.softOnWeb !== 'on') continue;
+      const soft = `${id}_lampsoft`;
+      out.nodes[soft] = { type: 'lampsoft', x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id };
+      out.wires.push({ from: [id, 'lampDark'], to: [soft, 'source'] }, { from: [soft, 'out'], to: [id, 'lampSoft'] });
+      any = true;
+    }
+    return any ? out : graph;
+  }
   let first = null;
   for (const id of Object.keys(nodes)) {
     if (nodes[id].type !== 'shade' || nodes[id].bypass || !into(id, 'world')) continue;

@@ -12,6 +12,7 @@ import { fluidInside } from './fluid.js';
 import { keep, knobs, sketch } from './made.js';
 import { BALLOON, balloon } from './balloon.js';
 import { CLOTH, cloth } from './cloth.js';
+import { FLOORSHADOW, floorShadow } from './floorshadow.js';
 import { BALLMAZE, FALLINGBOXES, SWATCHGRAPH, ballMaze, fallingBoxes, swatchGraph } from './dynamics.js';
 import { HAIR, HANGINGLETTERS, hair, hangingLetters } from './hair.js';
 import { WEATHERING, weathering } from './weathering.js';
@@ -271,6 +272,6 @@ const trackedLabels = (params) => {
   });
 };
 
-export const RECIPE_NODES = { weathering: WEATHERING, studiolook: STUDIOLOOK, goop: GOOP, volumetrail: VOLUMETRAIL, grow: GROW, letterwalk: LETTERWALK, audiohub: AUDIOHUB, barchart: BARCHART, linechart: LINECHART, ringchart: RINGCHART, litpoints: LITPOINTS, sandplate: SANDPLATE, hair: HAIR, hangingletters: HANGINGLETTERS, cloth: CLOTH, balloon: BALLOON, trackedlabels: TRACKEDLABELS, shapecloner: SHAPECLONER, livingpaint: LIVINGPAINT, lens: LENS, dropshadow: DROPSHADOW, swatchgraph: SWATCHGRAPH, ballmaze: BALLMAZE, fallingboxes: FALLINGBOXES };
+export const RECIPE_NODES = { floorshadow: FLOORSHADOW, weathering: WEATHERING, studiolook: STUDIOLOOK, goop: GOOP, volumetrail: VOLUMETRAIL, grow: GROW, letterwalk: LETTERWALK, audiohub: AUDIOHUB, barchart: BARCHART, linechart: LINECHART, ringchart: RINGCHART, litpoints: LITPOINTS, sandplate: SANDPLATE, hair: HAIR, hangingletters: HANGINGLETTERS, cloth: CLOTH, balloon: BALLOON, trackedlabels: TRACKEDLABELS, shapecloner: SHAPECLONER, livingpaint: LIVINGPAINT, lens: LENS, dropshadow: DROPSHADOW, swatchgraph: SWATCHGRAPH, ballmaze: BALLMAZE, fallingboxes: FALLINGBOXES };
 // type -> (params) => the graph inside (insideOf in subnet.js)
-export const MADE = { weathering, studiolook: studioLook, goop: goopLook, volumetrail: volumeTrail, grow: growInside, letterwalk: letterWalk, audiohub: audioHub, barchart: barChart, linechart: lineChart, ringchart: ringChart, fluidsurface: fluidInside, litpoints: litPoints, sandplate: sandPlate, hair, hangingletters: hangingLetters, cloth, balloon, trackedlabels: trackedLabels, shapecloner: shapeCloner, livingpaint: livingPaint, lens, dropshadow: dropShadow, swatchgraph: swatchGraph, ballmaze: ballMaze, fallingboxes: fallingBoxes };
+export const MADE = { floorshadow: floorShadow, weathering, studiolook: studioLook, goop: goopLook, volumetrail: volumeTrail, grow: growInside, letterwalk: letterWalk, audiohub: audioHub, barchart: barChart, linechart: lineChart, ringchart: ringChart, fluidsurface: fluidInside, litpoints: litPoints, sandplate: sandPlate, hair, hangingletters: hangingLetters, cloth, balloon, trackedlabels: trackedLabels, shapecloner: shapeCloner, livingpaint: livingPaint, lens, dropshadow: dropShadow, swatchgraph: swatchGraph, ballmaze: ballMaze, fallingboxes: fallingBoxes };

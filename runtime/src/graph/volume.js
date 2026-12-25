@@ -254,6 +254,7 @@ const shape3d = {
   help: 'A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup. It is a distance to its surface at every place, so nothing is stored and it is sharp at every size. ' +
     'Look at it with a Volume Surface and a Shade, cut it with a Volume Slice, join it with a Volume Combine, or let points collide with it (Point Collide). Select it and drag the arrows in the picture to move it, also while a simulation runs.',
   in: [], types: { out: 'volume' },
+  fresh: { zero: 'nothing' },
   params: {
     shape: { tab: 'Shape', v: 'sphere', choice: Object.keys(SHAPES3D), help: 'which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth. ' +
       'A superquadric goes from a ball to a box with one slider ("square"). A cone, a round cone and a pyramid stand on their base ("top" makes a cone blunt); an octahedron and a cut sphere (a dome) are as wide as "width"; a frame is only the edges of a box; a link is a link of a chain that faces you' },
@@ -273,10 +274,13 @@ const shape3d = {
     ...MATERIAL,
     glow: GLOW,
     mist: MIST,
+    zero: { label: 'at size 0', tab: 'Place', late: true, hidden: true, fixed: true, v: 'a point', choice: ['a point', 'nothing'], help: 'what the shape is when "width", "height" and "depth" are all 0, such as a ball that grows from nothing: a point that still casts a little soft shadow, or nothing at all' },
     ownIndex: { label: 'index', tab: 'Material', wakes: true, late: true, v: 0, min: 0, max: 3, soft: [0, 2.5], help: 'for a clear shape inside or around another clear shape, as water in a glass: how strongly this one bends light (water 1.33, glass 1.5, diamond 2.4). 0: the "index" of the Shade. With it a ray through the shapes knows which one it is in: it bends at every face between two of them, and takes the colour of each by how far it goes through it. Let the water reach a little into the wall of the glass, so no air is between them. It needs a Shade with "rays" on exact and "glass" on real, and a world of Shape 3D nodes joined on union' },
   },
   out: { out: () => '' },
-  volume: { sdf: (c) => { const s = SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (typeof s === 'function' ? s(c) : s); }, color: ownColour, look: ownLook, heat: glowRow((c) => shape3d.volume.sdf(c), true),
+  // "at size 0" on nothing: a shape that is 0 wide, high and deep is far from everything, so it casts no shadow either (a
+  // point is near a ray to a lamp, and the soft shadow of one ray made a blot of it).
+  volume: { sdf: (c) => { const s = SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (c.choice('zero') === 'nothing' ? '  if (max(h.x, max(h.y, h.z)) <= 0.0) { return vec4f(1000000.0); }\n' : '') + (typeof s === 'function' ? s(c) : s); }, color: ownColour, look: ownLook, heat: glowRow((c) => shape3d.volume.sdf(c), true),
     own: (c) => `${local(c)}  return vec4f(q, 1.0);`, frame: (c) => `${local(c)}  return vec4f(q, 1.0);`, id: shapeId,
     // Where a ray meets it, and a place on it when it glows (exact.js).
     hit: shapeHit, lamp: shapeLamp, medium: shapeMedium, lampable: (param) => lampable(String(param('shape'))) },
