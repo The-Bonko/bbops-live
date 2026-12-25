@@ -2751,14 +2751,24 @@ function drawPanel(id, host, float) {
         if (!open) continue;
         const sect = el('input', { type: 'text', value: p.tab, spellcheck: false, placeholder: 'none: a main parameter, on top', onchange: (e) => editor.panel.set(p.name, { tab: e.target.value.trim() }) });
         sect.setAttribute('list', 'endtabs');
-        block.append(el('div', { className: 'endmore' }, el('label', { textContent: 'section' }), sect,
-          el('label', { textContent: 'help' }), el('input', { type: 'text', value: p.help, placeholder: 'what it does, in a few words', onchange: (e) => editor.panel.set(p.name, { help: e.target.value.trim() }) })));
+        const more = [el('label', { textContent: 'section' }), sect,
+          el('label', { textContent: 'help' }), el('input', { type: 'text', value: p.help, placeholder: 'what it does, in a few words', onchange: (e) => editor.panel.set(p.name, { help: e.target.value.trim() }) })];
+        // At the top of a comp this is what a page publishes: the words on its panel, a switch, or not on it at all.
+        if (!level.owner) {
+          more.push(el('label', { textContent: 'label' }), el('input', { type: 'text', value: p.label, placeholder: p.name, title: 'The words on the panel of a page, instead of the name', onchange: (e) => editor.panel.set(p.name, { label: e.target.value.trim() }) }));
+          if (p.knob) more.push(el('label', { textContent: 'switch' }), el('input', { type: 'checkbox', checked: p.as === 'toggle', title: 'A switch on the panel: 0 or 1', onchange: (e) => editor.panel.set(p.name, { as: e.target.checked ? 'toggle' : '' }) }));
+          more.push(el('label', { textContent: 'on the panel' }), el('input', { type: 'checkbox', checked: !p.hide, title: 'Shown on the panel of the Player and of a page', onchange: (e) => editor.panel.set(p.name, { hide: !e.target.checked }) }));
+        }
+        block.append(el('div', { className: 'endmore' }, ...more));
       }
       block.append(words);
     } else if (knobs.length) block.append(el('h3', { className: 'endhead', textContent: 'Parameters of the subnet · name, min, max, default' }), ...knobs.map((k) => row(k, true)));
-    if (node.type === 'subin' && node.presets?.length) block.append(el('h3', { className: 'endhead', textContent: 'Presets of the subnet' }), ...node.presets.map((s) => el('div', { className: 'endrow' },
+    const top = node.type === 'subin' && !level.owner && !level.locked && shown.length;
+    if (node.type === 'subin' && (node.presets?.length || top)) block.append(el('h3', { className: 'endhead', textContent: top ? 'Looks · presets on the panel of a page' : 'Presets of the subnet' }), ...(node.presets || []).map((s) => el('div', { className: 'endrow' },
       el('input', { type: 'text', value: s.name, spellcheck: false, title: 'The name of this preset', onchange: (e) => { editor.panel.preset(s.name, e.target.value); drawNodePanel(); } }),
-      el('button', { type: 'button', className: 'undo', textContent: '×', title: 'Take this preset away', onclick: () => editor.panel.preset(s.name, null) }))));
+      ...(top ? [el('button', { type: 'button', className: 'endmove', textContent: 'use', title: 'Set the published parameters to this look', onclick: () => { editor.panel.use(s.name); sendGraph(); drawNodePanel(); } })] : []),
+      el('button', { type: 'button', className: 'undo', textContent: '×', title: 'Take this preset away', onclick: () => editor.panel.preset(s.name, null) }))),
+      ...(top ? [el('div', { className: 'buttons' }, el('button', { type: 'button', textContent: 'Keep as a look', title: 'Keep how the published parameters stand now as a look on the panel', onclick: () => { editor.panel.save(''); drawNodePanel(); } }))] : []));
   }
   // One section per mechanism when the node names them (tab), so a node with
   // many parameters stays readable; with many rows there is a filter as well.
@@ -3053,11 +3063,13 @@ function drawPanel(id, host, float) {
     }
     // At the top of a comp, in a project with more comps: the arrow puts a parameter outside the comp, where every Comp node that shows it has its own value
     // (a number as a knob of its Input node, a colour, a text or a choice by its name).
-    else if (!level.owner && !level.locked && !end && made[0] && (portable(p) || !((p.file && !/^(image|video)/.test(p.file)) || p.out || p.hidden || p.code || p.wire === false)) && node.type !== 'comp' && project().comps.length > 1) {
-      const out = editor.promoted(id, k), name = compOf(project(), S.comp)?.name || 'this comp';
+    // With one comp it publishes: the parameter stands on the panel of the Player and of a page (published.js).
+    else if (!level.owner && !level.locked && !end && made[0] && (portable(p) || !((p.file && !/^(image|video)/.test(p.file)) || p.out || p.hidden || p.code || p.wire === false)) && node.type !== 'comp' && !['subin', 'subout'].includes(node.type)) {
+      const out = editor.promoted(id, k), name = compOf(project(), S.comp)?.name || 'this comp', more = project().comps.length > 1;
       made[0].classList.add('canout'); made[0].classList.toggle('isout', out);
       made[0].append(el('button', { type: 'button', className: 'toout', textContent: '↗', onclick: () => editor.promote(id, k),
-        title: out ? `A parameter of ${name}: every Comp node that shows it sets its own value. Click to take it back in.` : `Make this a parameter of ${name}: every Comp node that shows it then sets its own value` }));
+        title: more ? (out ? `A parameter of ${name}: every Comp node that shows it sets its own value, and it is on the panel of a page. Click to take it back in.` : `Make this a parameter of ${name}: every Comp node that shows it then sets its own value, and a page shows it on its panel`)
+          : out ? 'Published: on the panel of the Player and of a page, for a client. Click to take it back in.' : 'Publish: show this on the panel of the Player and of a page, for a client' }));
     }
   }
   // An Output is also a render: what it will make, and the button that makes it.
@@ -3244,6 +3256,7 @@ function keepCanvas() {
 // The style of the project (style.js, runtime/src/graph/style.js). What follows a name is written in every comp; the
 // picture takes it as it takes a slider, also in the comps that are shown in this one.
 function restyle(style, done) {
+  const cssMoved = (style?.css || '') !== (project().style?.css || ''); // (the HTML nodes take it when they are built)
   if (style !== project().style) S.project = setStyle(project(), style);
   for (const c of S.project.comps) {
     const here = c.id === S.comp, params = {};
@@ -3255,7 +3268,7 @@ function restyle(style, done) {
     if (Object.keys(params).length) say('set', { params });
   }
   clearTimeout(exportLater);
-  if (done) { pushHistory(); drawExport(); drawNodePanel(); if (S.mode === 'graph' && JSON.stringify(S.project.comps.map((c) => c.graph)).includes('"type":"stylemode"')) sendGraph(); } else { exportLater = setTimeout(drawExport, 250); gizmos.draw(); }
+  if (done) { pushHistory(); drawExport(); drawNodePanel(); if (S.mode === 'graph' && (cssMoved || JSON.stringify(S.project.comps.map((c) => c.graph)).includes('"type":"stylemode"'))) sendGraph(); } else { exportLater = setTimeout(drawExport, 250); gizmos.draw(); }
 }
 const seedBox = createSeed($('seedmenu'), { get: () => S.project || {}, put(seed, fresh) { S.project = setSeed(project(), seed, fresh); pushHistory(); drawExport(); if (S.mode === 'graph') sendGraph(); } });
 function drawSeed() { $('d-seed').hidden = S.mode !== 'graph'; $('t-seed').textContent = S.project?.seed ? `Seed ${S.project.seed}` : 'Seed'; seedBox.draw(); }

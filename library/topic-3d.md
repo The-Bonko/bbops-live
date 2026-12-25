@@ -1,6 +1,10 @@
 # 3D
 
 ## Recipes (small graphs to begin from)
+- "Type around a cylinder": The picture of the Text lies on a sheet of points rolled into a drum (Point Pattern on "cylinder"), and a Transform turns it round.
+- "Type on a ribbon in space": The same drum of points wound three times (Point Pattern on "cylinder", "wind" 3) is a ribbon that rises; the Text runs along it, with a plain back, …
+- "Letters on a helix in space": A Point Pattern on "helix" gives points in space, and the letters of the Text stand on them (its points go into "type" of the Render Type).
+- "Real letters round a drum": One point for every letter round a drum (Point Pattern on "cylinder", one row), and the Render Type on "lies: in its plane": every letter lies on …
 - "Solid letters in 3D": The Extrude gives the letters a thickness, a Camera looks at them from the side and a lamp lights them.
 - "A bottle from its outline": Two flat shapes joined make the outline of a bottle.
 - "Dents on one side only": A second, hidden ball is the "mask" of the Volume Displace: inside it the dents are whole, outside they fade over "feather".
@@ -41,6 +45,9 @@
 - fluid3d: Fluid 3D (source, world -> out points). Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.
 - meshin: Mesh In (nothing -> out volume). A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.
 - volumecode: Volume Code (volume -> out volume). Your own shape, written as a distance: a few lines of WGSL that say how far a place is from its surface.
+- volumenoise: Volume Noise (inside -> out volume). A solid made of a noise itself: every place where the noise is below "level" is rock, so there is no shape underneath and it never ends.
+- volumefold: Volume Fold (volume -> out volume). Folds space into itself before the shape is asked: mirrored, moved, turned and made larger, again and again, so one ball becomes a crystal, a box a …
+- volumepillars: Volume Pillars (height, color -> out volume). A field of pillars standing on the floor, one per cell of a grid, each as high as "height" is bright at its cell: a photo becomes a city of columns, …
 - volumerepeat: Volume Repeat (volume, falloff -> out volume). One solid, many times: in a grid, round a ring, or mirrored.
 - volumeblur: Volume Blur (volume, mask -> out volume). One row of a volume becomes the mean of what lies around each place.
 - volumemeasure: Volume Measure (volume, from -> out volume). What a shape is like at each place, as a number from 0 to 1 in its row "density": whether it faces up (snow), is an edge or a fold, lies in a hollow …
@@ -98,7 +105,14 @@
 - "Attractor: forty thousand points on one tangled orbit": pattern, pointsbegin, pointcode, pointsend, lfo, cameraview, renderpoints
 - "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
 - "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
+- "Time Volume: a cube of time, its sides the edges of the picture": colour, shape, mix, text, blend, timevolume, volumesurface, cameraview, lightsrc
 - "Paths of light: a closed room, lit by one slot of sun": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Volume Noise: a coral of gyroid walls inside a ball, lit from the sky": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Hatch: the coral drawn in crossing lines of ink": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade, hatch
+- "Volume Fold: a ball and a ring folded into a crystal that slowly unfolds": shape3d, volumecombine, volumefold, cameraview, volumesurface, lightsrc, shade
+- "Volume Pillars: a field of columns that rises and falls with a noise": cameraview, volumesurface, lightsrc, shade, noise, ramp, volumepillars
+- "Glow: shapes that light the shapes around them": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Dispersion: a gem that splits light into a rainbow": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade, kernel, lens
 - "Motion blur: a camera that sweeps past": text, extrude, shape3d, volumecombine, cameraview, volumesurface, shade, cameramotion, vectorblur
 - "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Lava lamp: a word in goop": text, extrude, pattern, pointnoise, pointstovolume, volumecombine, volumedeform, cameraview, studiolook
@@ -118,3 +132,5 @@
 - "Splats: a glazed ring blown to dust": splatin, pointsbegin, pointforce, pointtarget, pointsend, cameraview, renderpoints
 - "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer": text, scatter, pointer, screento3d, shape3d, volumecombine, fluid3d, cameraview, fluidsurface
 - "Cache: two galaxies, worked out once": cachein, time, cameraview, renderpoints, colour, math
+- "Type drum: a band of words that turns in space": text, pattern, lfo, transform, cameraview, rendersheet, subin
+- "Type coil: a ribbon of words that winds up in space": text, pattern, lfo, transform, cameraview, rendersheet, subin

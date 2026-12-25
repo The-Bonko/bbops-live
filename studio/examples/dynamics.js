@@ -170,7 +170,7 @@ export const EXAMPLES = {
         v1: { type: 'volumecombine', x: 560, y: 180 },
         cv: { type: 'cameraview', x: 560, y: 480, params: { turn: -50, tilt: -14, distance: 230, fog: 0 }, keys: { turn: [{ f: 0, v: -50, to: 'smooth' }, { f: 120, v: 50, to: 'smooth' }, { f: 240, v: -50 }] } },
         s1: { type: 'volumesurface', x: 820, y: 80, params: { grid: 'picture', steps: '128' } },
-        s2: { type: 'shade', x: 1080, y: 180, params: { edges: 'smooth', tone: 'film', environment: [0.9, 0.86, 0.95], ambient: 0.5 } },
+        s2: { type: 'shade', x: 1080, y: 180, params: { softShadows: 'whole lamp', edges: 'smooth', tone: 'film', environment: [0.9, 0.86, 0.95], ambient: 0.5 } },
         m1: { type: 'cameramotion', x: 1080, y: 480 },
         b1: { type: 'vectorblur', x: 1340, y: 180, params: { shutter: 2, samples: '32' } },
         n7: { type: 'output', x: 1600, y: 180 },

@@ -15,6 +15,7 @@ Pushes the surface of a solid in and out: with a noise in space a ball becomes a
 ## Sliders (name = start value, range)
 - amount = 30 (-1000 to 1000): how far the surface goes out and in at most, in pixels. With "height" it only goes out, and below 0 it only goes in. Much of it on a small "scale" is steep, and costs more steps
 - scale = 30 (1 to 400): how large the dents are, in % of the canvas height
+- noise = "simplex" (one of simplex | gyroid): "simplex": round dents and bumps, a rock or a ball of clay. "gyroid": waves that run into each other, as the walls of a sponge or a coral
 - layers = "1" (one of 1 | 2 | 3): how many noises on top of each other, each half as large and half as deep: more is rougher and costs more
 - speed = 0 (0 to 10): how fast the dents change where they are: 0 stands still
 - projection = "triplanar" (one of triplanar | front | top | side): from where the height is laid on it, as in a Map. "triplanar": from the front, the top and the side at once, each where the shape faces that way. "front", "top" and "side": straight through from one side, for a picture, a logo or letters; that is cheaper too

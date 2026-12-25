@@ -44,5 +44,5 @@ Draws points as a picture: every point a dot of its own size and colour. "add" s
 - recipe "Particle life"
 - recipe "A picture in dots"
 - recipe "A flock of points"
+- recipe "Burst from the click"
 - recipe "A splat capture that turns into another"
-- recipe "Shapes that open one after another"

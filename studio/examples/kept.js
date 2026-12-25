@@ -784,7 +784,7 @@ q.vel = v * {speed 2.5 0 8} * s * U.cell;` } },
         vs: { type: 'volumesurface', params: { grid: 'picture', steps: '128' } },
         cam: { type: 'cameraview', params: { distance: 260, tilt: -10 }, drives: { turn: { source: 'time', shape: 'expression', expr: '35 * sin(t * 0.25) - 30' } } },
         l: { type: 'lightsrc', params: { x: 30, y: -10, height: 80, radius: 140, intensity: 1.4, softness: 0.5 } },
-        sh: { type: 'shade', params: { edges: 'smooth', tone: 'film' } }, o: { type: 'output' },
+        sh: { type: 'shade', params: { softShadows: 'whole lamp', edges: 'smooth', tone: 'film' } }, o: { type: 'output' },
       },
       wires: [{ ...w('lx', 'out', 't', 'p:x'), range: [22, 78] }, { ...w('ly', 'out', 't', 'p:y'), range: [25, 75] }, w('t', 'out', 'tv', 'source'), w('tv', 'out', 'vs', 'volume'), w('cam', 'out', 'vs', 'camera'), w('vs', 'surface', 'sh', 'surface'), w('tv', 'out', 'sh', 'world'), w('l', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
     },
@@ -847,6 +847,84 @@ q.vel = v * {speed 2.5 0 8} * s * U.cell;` } },
     title: 'Empty',
     graph: { format: 2, ground: '#ece2eb', nodes: { n1: { type: 'output', x: 520, y: 120 } }, wires: [] },
   },
+};
+
+// Paint in the air, over the picture of your camera instead of on paper: the same graph as handpaint, and the paint
+// lies over you where Living Paint says "painted". "over" is gouache on a mirror: the paint covers you, lit as it is.
+// "into" is the other way round: the paper covers you, and every stroke opens a window onto you, in the colour of its paint.
+function overCamera(how) {
+  const g = JSON.parse(JSON.stringify(EXAMPLES.handpaint.graph)), at = (id, x, y, n) => (g.nodes[id] = { x, y, ...n });
+  if (how === 'over') at('you', 1600, -160, { type: 'blend', name: 'the paint over you' });
+  else {
+    // (half a multiply and a little screen: you take the colour of the paint and stay light, also in a dark room)
+    at('tint', 1600, -480, { type: 'blend', name: 'you, in the colour of the paint', params: { mode: 'multiply', amount: 0.55 } });
+    at('lift', 1600, -320, { type: 'blend', name: 'and lighter', params: { mode: 'screen', amount: 0.4 } });
+    at('you', 1600, -160, { type: 'blend', name: 'where it is painted, you' });
+  }
+  g.wires = g.wires.filter((x) => !(x.to[0] === 'b1' && x.to[1] === 'a'));
+  if (how === 'over') g.wires.push(w('cam', 'out', 'you', 'a'), w('lp', 'out', 'you', 'b'));
+  else g.wires.push(w('cam', 'out', 'tint', 'a'), w('lp', 'out', 'tint', 'b'), w('tint', 'out', 'lift', 'a'), w('lp', 'out', 'lift', 'b'), w('lp', 'out', 'you', 'a'), w('lift', 'out', 'you', 'b'));
+  g.wires.push(w('lp', 'painted', 'you', 'mask'), w('you', 'out', 'b1', 'a'));
+  return g;
+}
+EXAMPLES.selfpaint = {
+  title: 'Hand Tracker: paint over yourself with your fingers',
+  short: 'Paint over yourself', added: '2026-12-24',
+  ledger: { technique: 'hand tracker paints over the camera', ground: 'photo', composition: 'full-bleed', motion: 'paint', input: 'camera' },
+  // As "Paint in the air", but the paint lies on the picture of your camera: you see yourself, and paint over yourself.
+  // "painted" of the Living Paint is the mask of the Blend, so the paint covers you where it is, and fades off you again.
+  graph: overCamera('over'),
+  tips: [
+    { at: 'cam', text: 'Allow the camera and stretch out a finger: it paints on you. A fist lifts the brushes.' },
+    { at: 'you', text: 'The Blend lays the paint over your camera, with "painted" of the Living Paint as its mask.' },
+    { at: 'lp', text: 'Fade is how long a stroke stays on you before you come back.' },
+  ],
+};
+EXAMPLES.paintwindow = {
+  title: 'Hand Tracker: paint yourself onto the paper',
+  short: 'Paint yourself in', added: '2026-12-24',
+  ledger: { technique: 'hand tracker paints windows onto the camera', ground: 'paper', composition: 'full-bleed', motion: 'paint', input: 'camera' },
+  // The other way round: the paper covers you, and every stroke opens it onto you, in the colour of its paint (half a
+  // Blend "multiply", then a little "screen" so you stay light). When the paint fades the paper closes again.
+  graph: overCamera('into'),
+  tips: [
+    { at: 'cam', text: 'Allow the camera and paint with a fingertip: where you paint, you appear.' },
+    { at: 'tint', text: 'Amount is how much you take the colour of the paint: 0 shows you as you are.' },
+    { at: 'lift', text: 'Screen makes you lighter, for a dark room.' },
+    { at: 'area', text: 'The round button changes the palette, and so the colour you appear in.' },
+  ],
+};
+
+const LAYOUT = { weight: 900, leading: 0.86, colour: [0.086, 0.086, 0.1] }; // (the three Texts of "layouts")
+EXAMPLES.layouts = {
+  title: 'Point Switch: a headline that sets itself anew on every tap',
+  short: 'Next layout', added: '2026-12-24',
+  ledger: { technique: 'three layouts of one text, switched by a tap', ground: 'paper', composition: 'headline', motion: 'fly', input: 'tap' },
+  // Three Texts with the same words in three layouts. A tap counts on, the Point Switch takes the next layout, and the
+  // Point Delay lets every letter fly there on a spring of its own, one after another. Without code.
+  graph: {
+    format: 2, detail: 'fine',
+    nodes: {
+      t1: { type: 'text', x: 40, y: 40, name: 'stacked left', params: { text: 'TYPE\nIN\nMOTION', ...LAYOUT, align: 'left', fit: 'box', width: 84, height: 80, x: 7, y: 50 } },
+      t2: { type: 'text', x: 40, y: 300, name: 'one line', params: { text: 'TYPE IN MOTION', ...LAYOUT, align: 'center', fit: 'width', width: 90, x: 50, y: 50 } },
+      t3: { type: 'text', x: 40, y: 560, name: 'stacked in the middle', params: { text: 'TYPE\nIN\nMOTION', ...LAYOUT, align: 'center', fit: 'box', width: 60, height: 70, x: 50, y: 50 } },
+      p: { type: 'pointer', x: 40, y: 820 },
+      n: { type: 'counter', x: 300, y: 820, name: 'taps', params: { end: 'free' } },
+      sw: { type: 'pointswitch', x: 300, y: 300 },
+      d: { type: 'pointdelay', x: 560, y: 300, params: { step: 70, follow: 'spring', time: 0.45, bounce: 0.55 } },
+      ty: { type: 'rendertype', x: 820, y: 300 },
+      gr: { type: 'colour', x: 820, y: 40, params: { colour: [0.937, 0.925, 0.894] } },
+      bl: { type: 'blend', x: 1080, y: 300, params: { mode: 'over' } },
+      o: { type: 'output', x: 1340, y: 300 },
+    },
+    wires: [w('t1', 'points', 'sw', 'a'), w('t2', 'points', 'sw', 'b'), w('t3', 'points', 'sw', 'c'), w('p', 'click', 'n', 'event'), w('n', 'out', 'sw', 'p:pick'),
+      w('sw', 'out', 'd', 'points'), w('d', 'out', 'ty', 'points'), w('gr', 'out', 'bl', 'a'), w('ty', 'out', 'bl', 'b'), w('bl', 'out', 'o', 'source')],
+  },
+  tips: [
+    { at: 'sw', text: 'Tap in Play: the Counter counts on and the Point Switch takes the next Text. Past the last one it starts again.' },
+    { at: 'd', text: 'Step is how many milliseconds each next letter leaves later; Bounce is how far it shoots past.' },
+    { at: 't3', text: 'Change a layout here: the same words, another size, place or alignment. A fourth Text goes into "d".' },
+  ],
 };
 
 // What needs other examples (any group): run once all are in.

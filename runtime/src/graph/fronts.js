@@ -7,7 +7,7 @@
 // graphs: it turns the engine into the node of the library (called by migrate() in types.js).
 
 const PORT = 'p:';
-const SPACE = { sphere: 'sphere', 'grid 3d': 'grid', helix: 'helix', 'random 3d': 'random', ball: 'ball' };
+const SPACE = { sphere: 'sphere', 'grid 3d': 'grid', helix: 'helix', 'random 3d': 'random', ball: 'ball', cylinder: 'cylinder' };
 export const IN_SPACE = Object.keys(SPACE);
 const word = (n, k, library) => String(n.params?.[k] ?? library[n.type]?.params[k]?.v);
 

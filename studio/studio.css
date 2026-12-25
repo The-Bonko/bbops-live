@@ -1241,6 +1241,7 @@ canvas.ruler { outline: 0; }
 .styleedit { margin: 6px 0 10px; padding: 8px; background: var(--field); border-radius: var(--r-control); }
 .param.line:has(.styledrop) { grid-template-columns: 72px 1fr 18px; } .styledrop { padding: 0; background: none; color: var(--dim); }
 .stylepresets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stylecss { width: 100%; min-height: 7em; resize: vertical; font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--field, rgba(255,255,255,0.04)); color: inherit; border: 1px solid var(--line, rgba(255,255,255,0.12)); border-radius: 6px; padding: 6px 8px; }
 .stylepresets button { display: grid; gap: 5px; padding: 6px; }
 .chips { display: flex; border-radius: 4px; overflow: hidden; } .chips i { flex: 1; height: 16px; }
 .param.canstyle:not(.num) { grid-template-columns: 72px 1fr 74px 14px; } .param.canstyle.canmove:not(.num) { grid-template-columns: 72px 1fr 74px 43px 14px; }

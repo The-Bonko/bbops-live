@@ -72,7 +72,7 @@ export const EXAMPLES = {
         s2: { type: 'volumesurface', x: 820, y: 280, params: { steps: '128', grid: 'picture' } },
         g1: { type: 'surface', x: 1080, y: 60, params: { clear: 0.92, rough: 0.3, fresnel: 0.8, refraction: 0, reach: 60 } },
         l1: { type: 'lightsrc', x: 1080, y: 660, params: { x: 30, y: -10, height: 120, radius: 220, colour: [1.0, 0.98, 0.94], intensity: 2.4, softness: 0.15 } },
-        n5: { type: 'shade', x: 1340, y: 280, params: { reflections: 0.05, matte: 0.8, bounce: 1, denoise: 1, edges: 'smooth', tone: 'film', glass: 'real', glassShadow: 'clear', index: 1.5, environment: [0.9, 0.95, 0.8], ambient: 0.5 } },
+        n5: { type: 'shade', x: 1340, y: 280, params: { softShadows: 'whole lamp', reflections: 0.05, matte: 0.8, bounce: 1, denoise: 1, edges: 'smooth', tone: 'film', glass: 'real', glassShadow: 'clear', index: 1.5, environment: [0.9, 0.95, 0.8], ambient: 0.5 } },
         n6: { type: 'output', x: 1600, y: 280 },
       },
       wires: [w('t1', 'out', 'e1', 'distance'), w('t2', 'out', 'e2', 'distance'), w('e2', 'out', 'v1', 'a'), w('f1', 'out', 'v1', 'b'), w('v1', 'out', 'v2', 'a'), w('e1', 'out', 'v2', 'b'),

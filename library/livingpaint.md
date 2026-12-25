@@ -1,7 +1,7 @@
 # livingpaint: Living Paint
 Shelf: Recipes
 
-A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio). The paint flows, mixes as pigment, dries, fades, and branches can grow out of it. Wire points of your own into "points" (a Hand Tracker, a simulation) and they paint in the place of the swarm. Wire letters or a Shape into "stencil" and the swarm only paints in there. Inside are a Brush or two, a Wet Paint, a Growth and a Light Cast: press I to see them, and "Make editable" to change more.
+A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio). The paint flows, mixes as pigment, dries, fades, and branches can grow out of it. Wire points of your own into "points" (a Hand Tracker, a simulation) and they paint in the place of the swarm. Wire letters or a Shape into "stencil" and the swarm only paints in there. "painted" is 1 where there is paint, wet or dry: with it as the mask of a Blend the paint lies over a picture of your own, such as your camera, instead of on paper. Inside are a Brush or two, a Wet Paint, a Growth and a Light Cast: press I to see them, and "Make editable" to change more.
 
 ## In
 - points (points): points that paint in the place of the swarm, each with its own size and colour
@@ -13,6 +13,7 @@ A canvas that never stands still: a swarm of brushes paints on it, and so does t
 - out (color)
 - height (mono)
 - wet (mono) "mask"
+- painted (mono) "mask"
 
 ## Sliders (name = start value, range)
 - who = "a swarm and the mouse" (one of a swarm and the mouse | a swarm, and the mouse drags | a swarm | the mouse): who paints. "The mouse drags": it takes along what is still wet, with a clean brush
@@ -42,3 +43,5 @@ A canvas that never stands still: a swarm of brushes paints on it, and so does t
 - recipe "Paint with your hand in front of the camera"
 - example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
+- example "Hand Tracker: paint over yourself with your fingers"
+- example "Hand Tracker: paint yourself onto the paper"

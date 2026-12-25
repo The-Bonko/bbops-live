@@ -9,6 +9,8 @@
 - "Something that follows the mouse": The place of the Pointer is the place of the Shape, and a Glow lies around it.
 - "A trail behind the mouse": A dot at the Pointer, and a Trail that remembers where it was.
 - "A floor that falls where you click": Every tile is a point in a Points block.
+- "Burst from the click": A click starts the Envelope, and its blow goes into "pull" of the Point Force as a negative number, at the place you clicked: the points fly away …
+- "Letters that bounce off a shape": Every letter of the Text is a point that falls.
 - "Sand on a plate": Choose a sound file in the Audio In: every chord draws its own figure in the sand and every kick throws it up.
 - "Hair that swings": Every point of the ball is a lock of hair.
 - "Letters on cords": Every letter hangs on a cord and swings in the wind.
@@ -27,6 +29,7 @@
 
 ## Nodes (inputs -> outputs)
 - envelope: Envelope (age -> out value). Shapes the seconds since something happened into a pulse: it rises in "attack" seconds, stays for "hold", and dies away in "release".
+- html: HTML (a, b, c, d -> out mono, look color). A piece of HTML and CSS of your own, on the page as real HTML: sharp, selectable and read by a screen reader.
 - opticalflow: Optical Flow (source -> flow vector, mask mono). Says for every place of a film or a camera which way the picture moves there and how fast, in pixels a second.
 - inkdrop: Ink Drop (source, mask -> out color). A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin ring around the new one, as …
 - inkcomb: Ink Comb (source, mask -> out as its input). The pointer pulls colour along the way it moves, most on its own line and less further away, as a stylus pulled through ink on water.
@@ -45,7 +48,7 @@
 - scroll: Scroll (nothing -> page value, wheel value, speed value). "page" is how far a page that scrolls has been scrolled, 0 to 1.
 - button: Button (area -> hover value, down value, click value, on value). An area that feels the pointer, as a button.
 - pointbuttons: Point Buttons (points, area -> out points, chosen value, click value). Makes a button of every point: one node for three buttons or thirty.
-- menu: Menu (places -> out points, mask mono, chosen value, scene value, opened value, click value). A menu: a list of choices, some with choices folded in under them.
+- menu: Menu (places -> out points, mask mono, chosen value, scene value, opened value, switches value, click value). A menu: a list of choices, some with choices folded in under them.
 - midiin: MIDI In (nothing -> out value, gate value, age value). One knob, fader, button or key of a MIDI device, from 0 to 1.
 - mididevice: MIDI Device (nothing -> k0 value, k1 value, k2 value, k3 value, k4 value, k5 value, k6 value, k7 value, k8 value, k9 value, k10 value, k11 value, k12 value, k13 value, k14 value, k15 value, last value, velocity value, bend value, touch value, gate value, age value). A whole MIDI controller in one node.
 - drag: Drag (area -> x value, y value, held value, tap value, speed value). A number you move by hand: dragging moves "x" and "y" as far as the pointer moves (times "gain"), letting go throws it on, and it slows down over …
@@ -67,7 +70,7 @@
 - page: Page (nothing -> the picture). What a graph that is a whole web page tells search engines and the apps a link is shared in: the title, a sentence about the page, a picture for a …
 - audiohub: Audio Hub (nothing -> level value, bass value, mid value, high value, hit value, phase value, tempo value, audio audio). A sound and the numbers you use most of it, at once: "level" how loud it is, "bass", "mid" and "high" three parts of it, "hit" the seconds since the …
 - cloth: Cloth (picture, gust, volume, camera, pos, press, around -> out color, points points, hangs value, depth mono). A piece of cloth with your picture on it: it hangs from pins, moves in the wind, and in Play you can take hold of it with the mouse and pull.
-- livingpaint: Living Paint (points, stencil, flow -> out color, height mono, wet mono). A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio).
+- livingpaint: Living Paint (points, stencil, flow -> out color, height mono, wet mono, painted mono). A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio).
 - lens: Lens (picture, under -> out color, lens mono). Shows what a picture is made of, in a round window under the mouse: the field that drives it, a mask, the flow of a smoke.
 
 ## Examples (larger; the nodes in them)
@@ -96,7 +99,12 @@
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
 - "A word in the air as a hologram": text, pointer, holo, glow
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
+- "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
+- "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
+- "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
+- "HTML: a poster of your own HTML that melts under the pointer": noise, ramp, html, pointer, warp, mix
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
+- "Dispersion: a gem that splits light into a rainbow": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade, kernel, lens
 - "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer": text, scatter, pointer, screento3d, shape3d, volumecombine, fluid3d, cameraview, fluidsurface

@@ -5,6 +5,8 @@
 - "It spreads from point to point": A Point Attribute gives one point in every few hundred a 1 under the name "hot".
 - "Particle life": Four kinds of points, and every kind follows or flees every other by a rule dealt by chance ("kinds" of the Point Neighbours).
 - "A floor that falls where you click": Every tile is a point in a Points block.
+- "Burst from the click": A click starts the Envelope, and its blow goes into "pull" of the Point Force as a negative number, at the place you clicked: the points fly away …
+- "Letters that bounce off a shape": Every letter of the Text is a point that falls.
 - "Letters that break where you click": The letters themselves cut into pieces: Cells to Points keeps every cell of the Cellular Noise that has any part in a letter, and Render Cells draws …
 - "Trails of light": Every point of a Points block draws the way it has come.
 - "A picture that breaks into pieces": Shards of a Cellular Noise blow away one after another and fly back.
@@ -16,7 +18,7 @@
 - pointforce: Point Force (points, force, mask -> out points). Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), …
 - pointcollide: Point Collide (points, distance, mask, volume -> out points). Keeps points out of a shape, or inside it, between Points Begin and Points End.
 - pointtarget: Point Target (points, target, mask -> out points). Brings every point to a place of its own, between Points Begin and Points End.
-- rendertype: Render Type (points, type, move -> out color, mask mono). Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.
+- rendertype: Render Type (points, type, move, camera -> out color, mask mono). Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.
 - renderpoints: Render Points (points, stamp, camera -> out color, surface surface, depth mono, normal color, thickness mono, motion vector, id mono). Draws points as a picture: every point a dot of its own size and colour.
 - cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
 - cellpoints: Cells to Points (cells, colour, mask -> out points). Gives every cell of a pattern a point in its middle, as large as the cell.
@@ -52,3 +54,5 @@
 - "The library as a graph that falls: groups and their nodes": swatchgraph, colour, blend
 - "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointrelease, pointcollide, pointrelax
 - "Motion blur: points in a curl": pattern3d, pointsbegin, pointforce, pointsend, pointstyle, cameraview, renderpoints
+- "Type fall: words that drop to the floor and can be thrown": text, pointsbegin, pointforce, pointgrab, pointrelax, pointcollide, pointsend, rendertype, subin
+- "Type burst: a word that bursts open on the beat and springs back": text, pointsbegin, lfo, pointforce, pointtarget, pointsend, rendertype, subin

@@ -1023,8 +1023,11 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     list: () => edit.panelOf(here),
     set: (name, patch) => { if (edit.setShown(here, name, patch)) changed(false); },
     move: (name, step) => { if (edit.moveShown(here, name, step)) changed(false); },
-    drop: (name) => { const r = owner?.refs?.find((x) => x.name === name); if (r) promote(r.node, r.param); },
+    drop: (name) => { const r = (owner || ends(here.g).inn)?.refs?.find((x) => x.name === name); if (r) promote(r.node, r.param); },
     preset: (name, to) => { if (edit.setPreset(here, name, to)) changed(false); else draw(); },
+    // At the top of a comp: the looks of the panel a page shows (published.js).
+    save: (name, now) => { const made = edit.savePanelPreset(here, name, now); if (made) changed(false); return made; },
+    use: (name) => { if (edit.usePanelPreset(here, name)) changed(false); },
   };
   // Keep how a subnet of your own stands now as a preset of it.
   function savePreset(id, name, now) { const made = edit.savePreset(here, id, name, now); if (made) changed(false); return made; }

@@ -53,7 +53,7 @@ export function studioLook(params) {
     g.put('look', 3, 1, 'volumesurface', { params: { steps: '256', grid: w('detail') === 'fine' ? 'fine' : 'picture', ...(w('smooth') === 'soft' ? { normals: 'soft' } : null) } }); g.wire('all', 'look', 'volume'); g.wire(['in', 'camera'], 'look', 'camera');
     g.put('box', 3, 2.4, 'studiolight', { params: { kind: w('studio') } }); g.knob('mirror', 'box', 'intensity');
     g.put('lamp', 3, 3.6, 'lightsrc', { params: { x: -5, y: -60, height: 15, radius: 320, colour: [1.0, 0.97, 0.92] } }); g.wire(['in', 'light'], 'lamp', 'lights'); g.knob('strength', 'lamp', 'intensity'); g.knob('softness', 'lamp');
-    g.put('shade', 4, 1, 'shade', { params: { edges: 'smooth', tone: 'film', gloss: 0.4, rough: 0.45, environment: [0.95, 0.93, 0.96], occlusionReach: 40, ambientFrom: 'around', denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } });
+    g.put('shade', 4, 1, 'shade', { params: { edges: 'smooth', tone: 'film', gloss: 0.4, rough: 0.45, environment: [0.95, 0.93, 0.96], occlusionReach: 40, ambientFrom: 'around', softShadows: 'whole lamp', denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } });
     g.wire(['look', 'surface'], 'shade', 'surface'); g.wire('all', 'shade', 'world'); g.wire('box', 'shade', 'around'); g.wire(['lamp', 'light'], 'shade', 'light');
     g.knob('fill', 'shade', 'ambient'); g.knob('occlusion', 'shade'); g.knob('bounce', 'shade');
     g.put('cove', 5, 1, 'kernel', { params: { code: coveCode(w('ground')) } }); g.wire('shade', 'cove', 'a'); g.wire(['look', 'depth'], 'cove', 'b');

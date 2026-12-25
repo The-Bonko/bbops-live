@@ -13,6 +13,7 @@ A menu: a list of choices, some with choices folded in under them. It is on the 
 - chosen (value)
 - scene (value)
 - opened (value)
+- switches (value)
 - click (value)
 
 ## Sliders (name = start value, range)
@@ -44,6 +45,9 @@ A menu: a list of choices, some with choices folded in under them. It is on the 
 - corners = 7 (0 to 60): how round the corners of that ground are, in pixels
 - glide = 0.25 (0 to 5): the seconds "hover", "open" and "on" take to get there, on the page and as numbers
 - show = 1 (0 to 1): how visible the words themselves are. At 0 your own drawing is left, and the links still work
+- look = "words" (one of words | buttons): "buttons": every choice is a round button, filled with "chosen colour" while it is chosen or a switch of it is on (the words keep their own colour, so they stay readable on any colour). A choice with an icon then shows only its icon; its name and sentence come up beside it under the pointer
+- narrow = "off" (one of off | one button): "one button": on a canvas narrower than "below" only the chosen head is left, and every tap goes on to the next one, with its name and sentence beside it for a moment. A phone, or a kiosk screen that stands upright
+- below = 600 (0 to 4000): for "narrow": the width of the canvas, in pixels, below which the menu is one button
 
 ## Used in
 - example "Menu: a bar that goes to three scenes"

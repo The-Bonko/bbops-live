@@ -1,6 +1,6 @@
 # Techniques
 
-89 recipes that show how something is made: a few more nodes, each with its graph.
+96 recipes that show how something is made: a few more nodes, each with its graph.
 
 - [Letters that drift apart](https://bbops.live/library/recipe-letters-that-drift-apart.md): Every letter is a point, and a stream in space carries it away.
 - [Letters one after another](https://bbops.live/library/recipe-letters-one-after-another.md): The Stagger gives every letter its own moment; the Point Style says where it comes from.
@@ -11,6 +11,10 @@
 - [Text that wobbles](https://bbops.live/library/recipe-text-that-wobbles.md): The flow of a Noise pushes the picture of the text aside.
 - [Text that glows](https://bbops.live/library/recipe-text-that-glows.md): The letters are lime on a deep blue (Mix, by the shape of the text), and only what is brighter than "threshold" of the…
 - [Text made of dust](https://bbops.live/library/recipe-text-made-of-dust.md): Points lie on the letters, and a noise makes them restless.
+- [Type around a cylinder](https://bbops.live/library/recipe-type-around-a-cylinder.md): The picture of the Text lies on a sheet of points rolled into a drum (Point Pattern on "cylinder"), and a Transform…
+- [Type on a ribbon in space](https://bbops.live/library/recipe-type-on-a-ribbon-in-space.md): The same drum of points wound three times (Point Pattern on "cylinder", "wind" 3) is a ribbon that rises; the Text…
+- [Letters on a helix in space](https://bbops.live/library/recipe-letters-on-a-helix-in-space.md): A Point Pattern on "helix" gives points in space, and the letters of the Text stand on them (its points go into "type"…
+- [Real letters round a drum](https://bbops.live/library/recipe-real-letters-round-a-drum.md): One point for every letter round a drum (Point Pattern on "cylinder", one row), and the Render Type on "lies: in its…
 - [Solid letters in 3D](https://bbops.live/library/recipe-solid-letters-in-3d.md): The Extrude gives the letters a thickness, a Camera looks at them from the side and a lamp lights them.
 - [A bottle from its outline](https://bbops.live/library/recipe-a-bottle-from-its-outline.md): Two flat shapes joined make the outline of a bottle.
 - [Dents on one side only](https://bbops.live/library/recipe-dents-on-one-side-only.md): A second, hidden ball is the "mask" of the Volume Displace: inside it the dents are whole, outside they fade over…
@@ -41,6 +45,7 @@
 - [Cracks that grow where you click](https://bbops.live/library/recipe-cracks-that-grow-where-you-click.md): A click starts the Envelope, and that is the "progress" of the Cracks.
 - [Something that follows the mouse](https://bbops.live/library/recipe-something-that-follows-the-mouse.md): The place of the Pointer is the place of the Shape, and a Glow lies around it.
 - [A trail behind the mouse](https://bbops.live/library/recipe-a-trail-behind-the-mouse.md): A dot at the Pointer, and a Trail that remembers where it was.
+- [An ink trail](https://bbops.live/library/recipe-an-ink-trail.md): Two Wanders move a dot of ink over paper.
 - [Moves to the music](https://bbops.live/library/recipe-moves-to-the-music.md): The bass the microphone hears makes the Shape grow.
 - [A picture in dots](https://bbops.live/library/recipe-a-picture-in-dots.md): Ink dots lie where the photo is light, and the Contrast leaves its grey ground out.
 - [Outlines](https://bbops.live/library/recipe-outlines.md): Only the edges of a shape or a text, with a little glow.
@@ -53,6 +58,8 @@
 - [A mosaic](https://bbops.live/library/recipe-a-mosaic.md): Every cell of a Cellular Noise takes the colour the picture has in its middle.
 - [Glass that follows its points](https://bbops.live/library/recipe-glass-that-follows-its-points.md): Points that wander, and a Point Cells that gives each of them the part of the canvas nearest to it.
 - [A floor that falls where you click](https://bbops.live/library/recipe-a-floor-that-falls-where-you-click.md): Every tile is a point in a Points block.
+- [Burst from the click](https://bbops.live/library/recipe-burst-from-the-click.md): A click starts the Envelope, and its blow goes into "pull" of the Point Force as a negative number, at the place you…
+- [Letters that bounce off a shape](https://bbops.live/library/recipe-letters-that-bounce-off-a-shape.md): Every letter of the Text is a point that falls.
 - [Sand on a plate](https://bbops.live/library/recipe-sand-on-a-plate.md): Choose a sound file in the Audio In: every chord draws its own figure in the sand and every kick throws it up.
 - [Hair that swings](https://bbops.live/library/recipe-hair-that-swings.md): Every point of the ball is a lock of hair.
 - [Lines that flow](https://bbops.live/library/recipe-lines-that-flow.md): Out of every point of a ball a line goes along with a noise in space, and a Shade lights them as threads.

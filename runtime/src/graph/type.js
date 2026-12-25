@@ -23,6 +23,7 @@ import { pane } from '../core/pane.js';
 import { POINTS_W, TEXELS } from '../curves/nodes.js';
 import { stretchWord } from './textfit.js';
 import { bake, stepsBetween } from './typeaxes.js';
+import { PAGE_ROWS } from './lines.js';
 
 export const TYPE_ROWS = 4; // rows of 256 points that can be read back
 // From here on the letters are only drawn (measured in the trial of step 0; the number for a phone is a guess).
@@ -30,6 +31,55 @@ const MOST = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)'
 // Cards are one element each, like a letter, but far fewer change per picture: a phone shows as many as a computer
 // (the graph home has 305; the home in code shows as many on a phone at 57 frames a second).
 const MOST_CARDS = 1000;
+// How a card of a Text looks while it is small on the screen ("detail" of a Render Type): its name, or a dot. The card
+// keeps its box (so it turns and grows around the same middle); what is left of it stands in the middle of that box.
+const LEVELS = `.bbops-live-type .bbops-live-card[data-lv]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;overflow:visible!important;pointer-events:none!important}
+.bbops-live-type .bbops-live-card[data-lv]>*{position:absolute;left:50%;top:50%;width:max-content;background:var(--bbops-fill,#fff);border-radius:.5em;overflow:hidden;pointer-events:auto;white-space:nowrap;padding:.25em .55em;font-size:.9em}
+.bbops-live-type .bbops-live-card[data-lv=label]>*{border:var(--bbops-edge,0);box-shadow:var(--bbops-drop,none)}
+.bbops-live-type .bbops-live-card[data-lv] .bbops-live-pic,.bbops-live-type .bbops-live-card[data-lv] .bbops-live-sentence{display:none!important}
+.bbops-live-type .bbops-live-card[data-lv] .bbops-live-title{display:inline!important;padding:0!important}
+.bbops-live-type .bbops-live-card[data-lv] .bbops-live-band{display:inline-block!important;width:.55em!important;height:.55em!important;border-radius:50%;margin-right:.4em;vertical-align:.05em}
+.bbops-live-type .bbops-live-card[data-lv=dot]>*{padding:0;width:1em;height:1em;border-radius:50%;font-size:1em}
+.bbops-live-type .bbops-live-card[data-lv=dot] .bbops-live-title{display:none!important}
+.bbops-live-type .bbops-live-card[data-lv=dot] .bbops-live-band{width:100%!important;height:100%!important;margin:0}`;
+const PAGE_MOST = PAGE_ROWS * POINTS_W; // points of a Render Lines that are drawn on the page
+// The lines through the points of a Render Lines (lines.js PAGE_ROW: per point x, y, width, line; and its colour), with
+// canvas 2D: k pixels per CSS pixel. A point of width 0, or one on another line, ends the line before it.
+export function strokeLines(ctx, L, data, n, time, k) {
+  const at = (i, r) => (((i % POINTS_W) + Math.floor(i / POINTS_W) * 2 * POINTS_W) + r * POINTS_W) * 4;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalCompositeOperation = L.add ? 'lighter' : 'source-over';
+  const dashed = L.pattern !== 'solid', run = (L.speed || 0) * time;
+  let first = 0;
+  const stroke = (a, b) => { // the line from point a to point b
+    if (b - a < 1) return;
+    const o = at(a, 0), c = at(a, 1), alpha = Math.min(1, Math.max(0, data[c + 3])) * L.gain;
+    if (!(alpha > 0)) return;
+    const wide = Math.max(0.5, data[o + 2] * ((L.start + L.end) / 2 || 1)), col = [0, 1, 2].map((j) => Math.round(Math.min(1, Math.max(0, data[c + j] / Math.max(data[c + 3], 1e-6))) * 255));
+    ctx.beginPath();
+    // through the middles between the points, with the points as handles: a smooth line, also from few points
+    const x = (i) => data[at(i, 0)] * k, y = (i) => data[at(i, 0) + 1] * k;
+    ctx.moveTo(x(a), y(a));
+    for (let i = a + 1; i < b; i++) ctx.quadraticCurveTo(x(i), y(i), (x(i) + x(i + 1)) / 2, (y(i) + y(i + 1)) / 2);
+    ctx.lineTo(x(b), y(b));
+    if (L.closed) ctx.closePath();
+    ctx.lineWidth = wide * k; ctx.strokeStyle = `rgb(${col})`;
+    // "pulse": a soft line, with brighter dashes that run along it; "dash": only the dashes
+    const shift = (run + (L.offset || 0) + (L.vary ? L.vary * 997 * ((data[o + 3] * 0.6180339) % 1) : 0)) * k;
+    if (dashed) {
+      if (L.pattern === 'pulse' && L.rest > 0) { ctx.setLineDash([]); ctx.globalAlpha = alpha * L.rest; ctx.stroke(); }
+      ctx.setLineDash([Math.max(0.001, L.dash * k), Math.max(0, L.gap * k)]); ctx.lineDashOffset = -shift;
+    } else ctx.setLineDash([]);
+    ctx.globalAlpha = alpha; ctx.stroke();
+  };
+  for (let i = 1; i <= n; i++) {
+    const end = i === n || !(data[at(i, 0) + 2] > 0) || data[at(i, 0) + 3] !== data[at(i - 1, 0) + 3];
+    if (!end) continue;
+    stroke(first, i - 1);
+    first = data[at(i, 0) + 2] > 0 || i === n ? i : i + 1;
+  }
+  ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.globalCompositeOperation = 'source-over';
+}
 const ROOM = 4e6;  // texels a sheet may take for letters that are finer than the Text
 const RING = 4;   // pictures on their way
 const REST = 30;  // pictures without a change before the letters count as at rest
@@ -102,17 +152,19 @@ function besides(el, list, extra) {
 
 // list: the Render Types of a graph ("type" in compile.js): [{ id, text, grid, pivot, html, count }].
 // later(f): do f right before the next picture of the browser.
-export function createType(list, { backend, opt, sharp = 1, most = 4096, missed, fit = () => {} }) {
+export function createType(list, { backend, opt, sharp = 1, most = 4096, missed, fit = () => {}, clock = () => 0 }) {
   const layer = document.createElement('div');
   layer.className = 'bbops-live-type';
+  if (list.some((t) => t.detail) && !document.getElementById('bbops-live-levels')) document.head.append(Object.assign(document.createElement('style'), { id: 'bbops-live-levels', textContent: LEVELS }));
   layer.setAttribute('aria-hidden', 'true');
   Object.assign(layer.style, { position: pane.position(), inset: '0', overflow: 'hidden', pointerEvents: 'none', userSelect: 'none', zIndex: '0' });
   pane.lay(layer); pane.host().append(layer);
   const fine = new Set(list.filter((t) => t.fine).map((t) => t.text)); // Texts whose letters become larger than they are ("grid" of a Render Type)
   const nodes = list.filter((t) => t.html).map((t) => {
-    const el = document.createElement('div');
+    // (the lines of a Render Lines on the page: one canvas, under the letters and cards)
+    const el = document.createElement(t.lines ? 'canvas' : 'div');
     el.dataset.liveType = t.id; el.style.display = 'none';
-    layer.append(el);
+    if (t.lines) { Object.assign(el.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%' }); layer.prepend(el); } else layer.append(el);
     return { ...t, el, spans: [], last: null, layout: null, n: 0, still: 0, moving: false };
   });
   // A weight or a width per letter: a picture and a table of their own, made again when the font or one of the ends changes.
@@ -134,7 +186,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   // Over the limit the real letters are left out. That is said once, in the console (as a note, since it is a limit and no fault): left unsaid, a page that works on a
   // computer shows drawn letters (or no cards at all) on a phone, and nothing tells why.
   const told = new Set();
-  const showing = (t, inView) => { const n = many(t); const lay = layouts.get(t.text), most = lay?.list[0]?.card ? MOST_CARDS : MOST;
+  const showing = (t, inView) => { if (t.lines) { const n = many(t); return n > 0 && n <= PAGE_MOST && (!inView || inView.has(t.id)); } const n = many(t); const lay = layouts.get(t.text), most = lay?.list[0]?.card ? MOST_CARDS : MOST;
     if (n > most && !told.has(t.id)) { told.add(t.id); console.info(`bbops live: Render Type (${t.id}) has ${n} ${lay?.list[0]?.card ? 'cards' : 'letters'}, more than the ${most} that are put on the page as real HTML here${lay?.list[0]?.card ? ', so none of them shows' : ', so they are drawn in the picture instead'}`); }
     return n > 0 && n <= most && !!lay?.list.length && (!inView || inView.has(t.id)); };
   const hide = (t) => { if (t.el.style.display !== 'none') t.el.style.display = 'none'; t.last = null; };
@@ -170,24 +222,57 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       probe.remove();
     }
     t.spans.forEach((e, i) => { const [x, y, down] = t.middle[i]; e.style.transformOrigin = `${x}px ${y + down}px`; });
-    t.layout = layout; t.n = n; t.last = null; t.moving = false; t.still = 0;
+    t.layout = layout; t.n = n; t.last = null; t.moving = false; t.still = 0; t.levels = [];
+  }
+  // "layer: page" of a Render Lines: its lines on a canvas of the page, at every pixel of the screen.
+  function pageLines(t, data, n, time) {
+    const c = t.el, k = Math.min(devicePixelRatio || 1, 3), w = Math.round(pane.cssW * k), h = Math.round(pane.cssH * k);
+    if (c.style.display) c.style.display = '';
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const ctx = c.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
+    strokeLines(ctx, t.lines, data, n, time, k);
+    t.last = data; t.n = n; t.time = time;
+  }
+  // "detail: by size" (cards only): less of a card the smaller it is on the screen. wide: its width there, in CSS pixels.
+  // A name is never drawn smaller than it can be read, and a dot keeps one size, so both are scaled back up (inside the card).
+  // A name that would stick out of the picture is moved inside it (at, where its card is, in CSS pixels of the canvas).
+  function level(t, e, i, wide, grow, layout, at) {
+    const lv = wide < t.detail.dot ? 'dot' : wide < t.detail.label ? 'label' : '', size = parseFloat(layout.css.fontSize) || 16;
+    t.levels ??= []; t.wides ??= [];
+    const inner = e.firstElementChild;
+    if (t.levels[i] !== lv) { t.levels[i] = lv; if (lv) e.dataset.lv = lv; else delete e.dataset.lv; t.wides[i] = lv === 'label' && inner ? [inner.offsetWidth, inner.offsetHeight] : null; }
+    if (!inner) return;
+    const k = lv === 'dot' ? 7 / (size * grow) : lv === 'label' ? Math.max(1, 11 / (size * 0.9 * grow)) : 0;
+    let shift = '';
+    if (lv === 'label' && t.wides[i] && at) {
+      const m = 6, hw = (t.wides[i][0] * k * grow) / 2, hh = (t.wides[i][1] * k * grow) / 2, W = pane.cssW, H = pane.cssH;
+      const into = (v, h, most) => (2 * h + 2 * m > most ? 0 : Math.max(m + h - v, 0) - Math.max(v + h - (most - m), 0));
+      const dx = into(at[0], hw, W), dy = into(at[1], hh, H);
+      if (dx || dy) shift = `translate(${(dx / grow).toFixed(2)}px, ${(dy / grow).toFixed(2)}px) `;
+    }
+    const tf = k ? `${shift}translate(-50%, -50%) scale(${k.toFixed(4)})` : '';
+    if (inner.style.transform !== tf) inner.style.transform = tf;
   }
   const glow = (t, on) => { t.moving = on; for (const e of t.spans) e.style.willChange = on ? 'transform' : ''; };
   // Put the letters where the numbers of a picture say.
-  function set(t, { data, n, layout }) {
+  function set(t, { data, n, layout, time }) {
+    if (t.lines) { pageLines(t, data, n, time); return; }
     if (t.layout !== layout || t.n !== n || !t.last) dress(t, layout, n);
     const last = t.last; let moved = false;
     for (let i = 0; i < n; i++) {
-      const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * 2 * POINTS_W) * 4, p = o + POINTS_W * 4;
+      const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * (t.flat ? 3 : 2) * POINTS_W) * 4, p = o + POINTS_W * 4, f = p + POINTS_W * 4;
       const which = t.swaps ? Math.floor(data[p + 3] / 2) : 0, show = which ? which - 1 : i % layout.own, other = show !== t.shows[i];
       if (other) { t.shows[i] = show; t.middle[i] = t.middles[show]; t.spans[i].textContent = layout.list[show].text; t.spans[i].style.transformOrigin = `${t.middle[i][0]}px ${t.middle[i][1] + t.middle[i][2]}px`; }
-      const at = !other && last && [0, 1, 2, 3].every((k) => last[o + k] === data[o + k]), same = last && [0, 1, 2, 3].every((k) => last[p + k] === data[p + k]);
+      const at = !other && last && [0, 1, 2, 3].every((k) => last[o + k] === data[o + k] && (!t.flat || last[f + k] === data[f + k])), same = last && [0, 1, 2, 3].every((k) => last[p + k] === data[p + k]);
       const e = t.spans[i], [x, y] = t.middle[i];
       if (!at) {
         moved = true;
         const grow = data[o + 3];
         e.style.visibility = grow > 0 ? '' : 'hidden';
-        if (grow > 0) e.style.transform = `translate(${(data[o] - x).toFixed(3)}px,${(data[o + 1] - y).toFixed(3)}px)` + (data[o + 2] ? ` rotate(${data[o + 2].toFixed(5)}rad)` : '') + (Math.abs(grow - 1) > 1e-4 ? ` scale(${grow.toFixed(5)})` : '');
+        // (a letter that lies in its plane: the way across it and down it, as they are seen, make a matrix)
+        if (grow > 0 && t.flat) e.style.transform = `translate(${(data[o] - x).toFixed(3)}px,${(data[o + 1] - y).toFixed(3)}px) matrix(${[0, 1, 2, 3].map((k) => (data[f + k] * grow).toFixed(5)).join(',')},0,0)`;
+        else if (grow > 0) e.style.transform = `translate(${(data[o] - x).toFixed(3)}px,${(data[o + 1] - y).toFixed(3)}px)` + (data[o + 2] ? ` rotate(${data[o + 2].toFixed(5)}rad)` : '') + (Math.abs(grow - 1) > 1e-4 ? ` scale(${grow.toFixed(5)})` : '');        if (t.detail && grow > 0 && layout.list[show].card) level(t, e, i, layout.list[show].half * 2 * grow, grow, layout, [data[o], data[o + 1]]);
       }
       if (!same) {
         const a = Math.min(1, Math.max(0, data[p + 3] - which * 2)), c = [0, 1, 2].map((k) => Math.round(Math.min(1, Math.max(0, a > 0 ? data[p + k] / a : 0)) * 255));
@@ -243,11 +328,11 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     take() { const s = slots.find((x) => x.state === 'free'); if (!s) waits = true; return s || null; },
     // That picture went to the GPU: ask for its numbers. byHand: the caller waits for them (settle).
     sent(s, inView, byHand) {
-      const mine = age, on = nodes.filter((t) => showing(t, inView));
+      const mine = age, on = nodes.filter((t) => showing(t, inView)), time = clock();
       s.state = 'busy'; s.order = ++order; s.got = new Map(); s.page = [pane.cssW, pane.cssH];
       const all = Promise.all(on.map(async (t) => {
-        const n = many(t), layout = layouts.get(t.text), { data } = await backend.readLater(t.grid, Math.ceil(n / POINTS_W) * 2);
-        s.got.set(t, { data, n, layout });
+        const n = many(t), layout = t.lines ? null : layouts.get(t.text), { data } = await backend.readLater(t.grid, Math.ceil(n / POINTS_W) * (t.flat ? 3 : 2));
+        s.got.set(t, { data, n, layout, time });
       })).then(() => {
         if (dead || mine !== age) return;
         s.state = 'ready';
@@ -261,15 +346,17 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     again() { if (!shown) return false; backend.show(shown.i); fit(...shown.page); return true; },
     // The letters as they stand on the page, drawn into a picture: k pixels of it per CSS pixel.
     draw(ctx, k) {
+      for (const t of nodes) if (t.lines && shown && t.last && t.el.style.display !== 'none') { ctx.save(); strokeLines(ctx, t.lines, t.last, t.n, t.time, k); ctx.restore(); }
       ctx.save();
-      for (const t of nodes) if (shown && t.last && t.el.style.display !== 'none') {
+      for (const t of nodes) if (!t.lines && shown && t.last && t.el.style.display !== 'none') {
         canvasFont(ctx, getComputedStyle(t.el));
         const data = t.last, { list } = t.layout;
         for (let i = 0; i < t.n; i++) {
-          const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * 2 * POINTS_W) * 4, p = o + POINTS_W * 4, grow = data[o + 3], a = Math.min(1, Math.max(0, data[p + 3] - (t.swaps ? Math.floor(data[p + 3] / 2) * 2 : 0)));
+          const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * (t.flat ? 3 : 2) * POINTS_W) * 4, p = o + POINTS_W * 4, f = p + POINTS_W * 4, grow = data[o + 3], a = Math.min(1, Math.max(0, data[p + 3] - (t.swaps ? Math.floor(data[p + 3] / 2) * 2 : 0)));
           if (!(grow > 0) || !(a > 0)) continue;
           const { text, base, half } = list[t.shows[i]], down = t.pivot === 'baseline' ? base : 0, c = Math.cos(data[o + 2]) * grow * k, s = Math.sin(data[o + 2]) * grow * k;
-          ctx.setTransform(c, s, -s, c, data[o] * k, (data[o + 1] + down) * k);
+          if (t.flat) ctx.setTransform(data[f] * grow * k, data[f + 1] * grow * k, data[f + 2] * grow * k, data[f + 3] * grow * k, data[o] * k, (data[o + 1] + down) * k);
+          else ctx.setTransform(c, s, -s, c, data[o] * k, (data[o + 1] + down) * k);
           ctx.globalAlpha = a; ctx.fillStyle = t.spans[i].style.color;
           ctx.fillText(text, -half, base - down);
         }

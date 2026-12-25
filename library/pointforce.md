@@ -1,7 +1,7 @@
 # pointforce: Point Force
 Shelf: Points
 
-Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), and a pull towards a place. The section Noise adds a noise in space, read at the place of each point (x, y and z), so points swirl without a picture wired in. It changes their speed, not their place. One Point Force does all of these at once. A second one is only needed for another "mask", a second picture in "force", or a second place to pull to.
+Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), a pull towards a place (negative pushes away: a burst) and a spin around that place (an orbit, a whirlpool). The section Noise adds a noise in space, read at the place of each point (x, y and z), so points swirl without a picture wired in. It changes their speed, not their place. One Point Force does all of these at once. A second one is only needed for another "mask", a second picture in "force", or a second place to pull to.
 
 ## In
 - points (points): the points to push
@@ -15,13 +15,14 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 ## Sliders (name = start value, range)
 - x = 0 (-2000 to 2000): steady push to the right, in pixels per second, each second
 - y = 300 (-2000 to 2000): steady push downwards (gravity), in pixels per second, each second
-- unit = "pixels" (one of pixels | %): what "x", "y", "z", "strength", "pull" and "push" counts in: pixels, or % of the shorter side of the canvas (the height of a wide one, the width of a phone in portrait), so it looks the same on every canvas (1 is about 11 pixels on a canvas of 1920 by 1080)
+- unit = "pixels" (one of pixels | %): what "x", "y", "z", "strength", "pull", "spin" and "push" counts in: pixels, or % of the shorter side of the canvas (the height of a wide one, the width of a phone in portrait), so it looks the same on every canvas (1 is about 11 pixels on a canvas of 1920 by 1080)
 - z = 0 (-2000 to 2000): steady push towards you (depth, for a Camera)
 - strength = 200 (0 to 4000): for "force": how hard a direction of length 1 pushes
 - most = 0 (0 to 100000): for "force": it never pushes harder than this, so a fast mouse gives no blow; 0 is no limit
 - pull = 0 (-4000 to 4000): how hard points are pulled towards the place below; negative pushes them away
 - px = 50 (0 to 100): the place, in % of the canvas width
 - py = 50 (0 to 100): the place, in % of the canvas height
+- spin = 0 (-4000 to 4000): how hard points are turned around the place above, across the way to it: positive turns clockwise as you see it, negative the other way. With some "pull" as well they orbit it, with drag on the Points End they settle into a whirlpool; a Falloff in "mask" keeps it near the place
 - pz = 0 (-1000 to 1000): the place, towards you, in % of the canvas height. Until this is set or wired the pull works across the canvas only and leaves the depth of a point alone
 - reach = 10 (0.1 to 1000): how far this force works towards you and away from you, in % of the canvas height, around the depth of the place above. A mask is flat and counts at every depth; with this a floor can throw what lies on it and leave what is in the air alone. Until this is set or wired it works at every depth
 - noise = "off" (one of off | curl | turbulent | vortex | warped curl): "curl" swirls and keeps the points spread, "turbulent" draws them together into strands, "vortex" is separate eddies with calm between them, "warped curl" is folded streams and long threads
@@ -43,6 +44,8 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 ## Used in
 - recipe "Flock"
 - recipe "A floor that falls where you click"
+- recipe "Burst from the click"
+- recipe "Letters that bounce off a shape"
 - recipe "Letters that break where you click"
 - recipe "Trails of light"
 - recipe "A picture that breaks into pieces"
@@ -51,5 +54,3 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 - example "Points with memory: a crowd that makes room"
 - example "Kinetic type: letters that let go and come back"
 - example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"
-- example "Points that draw the way they have come, in ink"
-- example "Letters full of balls: they bump into each other"

@@ -161,6 +161,7 @@ const kernel = (c, at) => {
 // stands in "rows" now.
 export function createTable(text) {
   let typed = text, now = null, was = null, since = 0, turn = 0, shown = null;
+  const kept = [null, null]; // the last points, with and without foot: { v, out }, given again while nothing they depend on changed
   // Where the rows stand and how large they are, without the canvas: { key, u (along the axis), v (away from it), part, nums }.
   function solve(t, c) {
     const names = numbersOf(t), up = named(c.choice('up').trim(), names), across = c.choice('across').trim(), n = t.rows.length, first = t.columns.find((q) => q.kind === 'text')?.name;
@@ -187,10 +188,14 @@ export function createTable(text) {
         if (now !== null && !c.env.still && shown) { was = shown; since = time; } else was = null;
         now = text; turn++;
       }
-      const find = c.choice('find'), words = seeks(find) ? fillIn(find, { word: c.env.word || (() => undefined) }) : null;
-      const t = words === null ? readTable(text) : searched(readTable(text), words), across = c.choice('across').trim(), glide = c.num('glide');
+      const find = c.choice('find'), words = seeks(find) ? fillIn(find, { word: c.env.word || (() => undefined) }) : null, glide = c.num('glide');
       let k = was ? (glide > 0 ? (time - since) / glide : 1) : 1;
       if (k >= 1 || k < 0) { was = null; k = 1; }
+      // Everything the points depend on: the same line gives the same points, without reading the rows again (a home of
+      // 305 rows read and laid them out at every picture, the largest part of a frame on a phone).
+      const v = `${turn} ${was ? time : ''} ${c.key()}${foot ? ' axis' : ''}${words === null ? '' : ' ' + words}`;
+      if (kept[+foot]?.v === v) return kept[+foot].out;
+      const t = words === null ? readTable(text) : searched(readTable(text), words), across = c.choice('across').trim();
       const list = solve(t, c), n = list.length, names = numbersOf(t);
       if (was) {
         const old = new Map(was.map((r) => [r.key, r])), f = ease(k), mix = (a, b) => a + (b - a) * f;
@@ -217,9 +222,10 @@ export function createTable(text) {
         return { ...row, ...r.nums, x: foot ? q[0] : p[0], y: foot ? q[1] : p[1], at: p, foot: q, z: 0, row: i, share: r.part / whole, part: named(c.choice('up').trim(), names), colour: own || (paint === 'a colour each' ? EACH[i % EACH.length] : paint === 'first to last' ? one.map((v, j) => v + (last[j] - v) * u) : one), names, digits: t.columns };
       });
       const gap = n > 1 ? Math.min(...out.slice(1).map((r, i) => Math.hypot(r.foot[0] - out[i].foot[0], r.foot[1] - out[i].foot[1]))) : lay === 'down' ? h : w; // (the room each has along the axis)
-      return { v: `${turn} ${was ? time : ''} ${c.key()}${foot ? ' axis' : ''}${words === null ? '' : ' ' + words}`, list: out, gap, down: lay !== 'across' };
+      kept[+foot] = { v, out: { v, list: out, gap, down: lay !== 'across' } };
+      return kept[+foot].out;
     },
-    rewind() { was = null; shown = null; },
+    rewind() { was = null; shown = null; kept[0] = kept[1] = null; },
   };
 }
 // The points as texels, three for each: { n, rows } (rows of texels that hold something).

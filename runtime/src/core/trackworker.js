@@ -28,7 +28,7 @@ async function modelFor(many, live) {
   }
   return ready.get(key);
 }
-// data: the rows of a square grid, side places wide, of which the picture fills w x h from the corner.
+// data: rows side places wide (of a square grid, or just the picture), of which the picture fills w x h from the corner.
 async function look({ data, side, w, h, many, live }) {
   const model = await modelFor(many, live), t0 = performance.now(), px = new Uint8ClampedArray(w * h * 4);
   for (let y = 0, o = 0; y < h; y++) for (let x = 0, i = y * side * 4; x < w; x++, i += 4, o += 4) { px[o] = data[i] * 255; px[o + 1] = data[i + 1] * 255; px[o + 2] = data[i + 2] * 255; px[o + 3] = 255; }

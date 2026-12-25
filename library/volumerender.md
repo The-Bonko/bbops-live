@@ -46,7 +46,7 @@ Shows smoke: the density of a volume, lit by lamps that shine into it and weaken
 - height = 100 (5 to 400): how high the box is, in % of the canvas height
 - depth = 100 (5 to 400): how deep the box is, in % of the canvas height: half in front of the canvas and half behind it
 
-Always write these in a new graph, as the studio does (the start values above are for older graphs): {"tone":"film"}
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"tone":"film","dither":"settle"}
 
 ## Used in
 - recipe "Sparks in smoke"

@@ -43,6 +43,7 @@ import { resolveSurfaces } from './surfacerig.js';
 import { resolveCells } from './cells.js';
 import { K_MASK, K_LAMP, bilinear, P_COUNT, FEATURE_BASE, FINER } from '../core/dialect.js';
 import { NODES, LIBS, describe, autoMask } from './nodes.js';
+import { writtenBy as writers } from './writers.js';
 import { inferTypes, migrate, outdated, PORT, portable, sinkOf } from './types.js';
 import { createDesign } from './design.js';
 import { menuOf, resolveMenus } from './menu.js';
@@ -95,6 +96,7 @@ import { FLUID_POINTS as POOL_ROOM } from './mpm.js';
 import { splatGrid, splatBandsGrid, splatAngles } from './splatin.js';
 import { cacheGrid } from '../core/cachefile.js';
 import { atlasOf, atlasReader, plainRow, resolveCombines, resolveExtrudes, resolveHeights } from './volume.js';
+import { resolvePillars } from './volumepillars.js';
 const warned = new Set(); // wires into a slider without "p:" that were named in the console already
 
 const QUALITY = {
@@ -394,6 +396,8 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
   graph = resolveExtrudes(graph, (g) => inferTypes(g, LIBRARY));
   // The height of a Volume Displace is kept, and softened, before a ray looks at it.
   graph = resolveHeights(graph);
+  // What a Volume Pillars reads is kept once per cell.
+  graph = resolvePillars(graph);
   // A Wave that is simulated takes the seed and the cost of its Distance, and remembers its surface.
   graph = resolveRipples(graph);
   // A Distance with the method "fast" holds its result instead of remembering one.
@@ -512,6 +516,7 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
   const alphabets = new Map(); // the letters a Letter Swap brings along -> where they begin in the list of all of them
   const hits = [];             // Curve Hit nodes of which a kernel reads a number: the runtime fills it in
   const sheets = [], feeds = []; // Rasterize and Curves to Points nodes that take part: the runtime uploads what they read
+  const pictured = []; // HTML nodes whose "look" is read (html.js draws and uploads it)
   // Keys nodes that count on a wire: node -> the place of its track in the table the runtime uploads (tracks.js).
   const tables = new Map();
   for (const [id, n] of Object.entries(nodes)) if (NODES[n.type]?.table && wired.has(id + '.time') && !n.bypass) {
@@ -582,7 +587,7 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
     if (map[n]) return map[n];
     if (SLOTS.includes(n)) return n;
     if (BESIDE.includes(n) && besideOf(id, new Set(), true)) throw fail(`${title(id)}: a point only keeps the "${n}" of its letter while it is the same row: set "number" of the Points Begin to "as source"`, id);
-    throw fail(`${title(id)}: these points carry no number called "${n}"` + (Object.keys(map).length ? ` (there are: ${Object.keys(map).join(', ')}, and a, b, c, d)` : ' (use a, b, c or d, or give one a name with a Point Attribute)'), id);
+    throw fail(`${title(id)}: these points carry no number called "${n}"` + (Object.keys(map).length ? ` (there are: ${Object.keys(map).join(', ')}, and a, b, c, d)` : ' (use a, b, c or d, or give one a name with a Point Attribute)') + writers(NODES, n), id);
   };
   // Do the points of a node have the rows of the points that come in (a Points Begin with its number "as source")?
   const follows = (id) => !!NODES[nodes[id].type].follows?.(param(id));
@@ -1133,7 +1138,7 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
       // The number of that name on the points that come in, or null when they have none.
       given: (name) => { const from = wired.get(id + '.' + pointsIn(id)); return (from && namesOf(from[0])[name]) || null; },
       // What the runtime uploads for a bridge from Curves: the drawn picture, or the rows of points.
-      sheet() { const g = 'sheet_' + id; if (!sheets.includes(id)) sheets.push(id); now().reads.add(g); return g; },
+      sheet() { const g = 'sheet_' + id, list = nodes[id].type === 'html' ? pictured : sheets; if (!list.includes(id)) list.push(id); now().reads.add(g); return g; }, // (an HTML node draws its own: html.js)
       hit() { if (!hits.includes(id)) hits.push(id); return 'U.' + id; },
       rows() { const g = grid(id); if (!feeds.includes(id)) feeds.push(id); now().reads.add(g); return g; },
       // The points wired into an input, as the name of a function of the row
@@ -1171,6 +1176,14 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
         if (types.out(from[0], from[1]).type !== 'volume') throw fail(`${title(id)}: "${name}" needs a volume (a Shape 3D, for example)`, id);
         return call(volume(from[0], from[1], row));
       },
+      // The rows "color" and "look" of that volume as one function: fn(p: vec3f, k: i32) -> vec4f, the colour for k 0 and
+      // the look for k 1. For who needs both at one place: called in a loop it stands in the kernel once, and a Volume
+      // Combine then asks only once which of its two shapes is there ("pair" below).
+      volPair(name) {
+        const from = wired.get(id + '.' + name);
+        if (!from) throw fail(`${title(id)}: "${name}" needs a volume`, id);
+        return call(volumePair(from[0], from[1]));
+      },
       // Has any shape in that volume a colour of its own? Without one nobody needs to read the row "color".
       tinted(name) {
         const seen = new Set(), look = (key) => {
@@ -1179,6 +1192,17 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
           seen.add(at);
           if (!n.bypass && ((typeof def.tinted === 'function' ? def.tinted(n) : def.tinted) || def.params?.colour?.wakes && speaks(at, 'colour'))) return true; // (tinted: it always has one, as a Mesh In)
           return (def.in || []).some((i) => (i.type === 'volume' || n.type === 'null') && look(at + '.' + i.name)); // (a Null is also the port of a subnet)
+        };
+        return look(id + '.' + name);
+      },
+      // Does any shape in that volume glow ("glow" of a Shape 3D and others, its row "heat")? Without one nobody reads that row.
+      glows(name) {
+        const seen = new Set(), look = (key) => {
+          const at = wired.get(key)?.[0], n = nodes[at], def = n && NODES[n.type];
+          if (!def || seen.has(at)) return false;
+          seen.add(at);
+          if (!n.bypass && def.params?.glow && def.volume?.heat && speaks(at, 'glow')) return true;
+          return (def.in || []).some((i) => (i.type === 'volume' || n.type === 'null') && look(at + '.' + i.name));
         };
         return look(id + '.' + name);
       },
@@ -1476,6 +1500,27 @@ ${pick('lo', 'k')}${pick('hi', 'l')}  if (t == 0.0) { return lo; }
     });
   }
 
+  // The rows "color" and "look" of a volume as one function of a place and a number (0: color, 1: look). A node that makes
+  // neither hands on the pair of the volume it lets through; a node with a "pair" of its own (Volume Combine) writes what
+  // both rows share once; every other node answers with its two rows.
+  function volumePair(id, out) {
+    const given = isNull(id) && wired.get(id + '.source');
+    if (given && types.out(given[0], given[1]).type === 'volume') { used.add(nodes[id].like || id); return volumePair(given[0], given[1]); }
+    const node = nodes[id], def = node && NODES[node.type];
+    if (!def?.volume) throw fail(`${def?.title || id} gives no volume`, id);
+    const name = `n_${id}_${out}_pair`;
+    const rows = () => `  if (k == 0) { return ${call(volume(id, out, 'color'))}(p); }\n  return ${call(volume(id, out, 'look'))}(p);`;
+    const pass = (input) => { const from = input && wired.get(id + '.' + input); return from && types.out(from[0], from[1]).type === 'volume' ? `  return ${call(volumePair(from[0], from[1]))}(p, k);` : null; };
+    if (node.bypass) return emit(name, 'p: vec3f, k: i32', 'vec4f', () => pass((def.in || []).find((i) => i.type === 'volume')?.name) || '  return vec4f(0.0);');
+    if (node.versions) return emit(name, 'p: vec3f, k: i32', 'vec4f', rows); // (the rows say what is wrong with it)
+    used.add(node.like || id);
+    return emit(name, 'p: vec3f, k: i32', 'vec4f', () => {
+      makes.set(name, id);
+      if (def.volume.pair) { const c = context(id); try { return def.volume.pair(c); } catch (e) { if (e && !e.nodes) e.nodes = [node.like || id]; throw e; } }
+      return !def.volume.color && !def.volume.look && pass(def.volume.through) || rows();
+    });
+  }
+
   // ------------------------------------------------------------- the image
   // A graph may hold several Outputs (a landscape and a portrait, say): graph.output names the one
   // that is shown, the first one without it.
@@ -1605,6 +1650,9 @@ ${ks.slice(1).map((k, j) => `  more${j + 1} = ${POOL_PART[k]};\n`).join('')}  re
   // A Menu stands on the page, wired or not.
   const menus = Object.keys(nodes).filter((id) => nodes[id].type === 'menu' && !nodes[id].bypass && !nodes[id].twin);
   for (const id of menus) used.add(id);
+  // So does an HTML node (html.js).
+  const htmls = Object.keys(nodes).filter((id) => nodes[id].type === 'html' && !nodes[id].bypass && !nodes[id].twin);
+  for (const id of htmls) used.add(id);
   // A Style Mode works on every node, so nothing has to be wired to it.
   const modes = Object.keys(nodes).filter((id) => nodes[id].type === 'stylemode' && !nodes[id].bypass && !nodes[id].twin);
   for (const id of modes) { const from = nodes[id].amountFrom; if (from?.node) output(from.node, from.out); output(id, 'out'); buildSolvers(); }
@@ -1617,6 +1665,7 @@ ${ks.slice(1).map((k, j) => `  more${j + 1} = ${POOL_PART[k]};\n`).join('')}  re
   } };
   for (const id of onPage()) speak(id);
   for (const id of comps) speak(id);
+  for (const id of htmls) speak(id);
   // … and what moves the masks of a Layout.
   for (const id of Object.keys(nodes)) if (nodes[id].type === 'layout' && !nodes[id].bypass && nodes[id].says) speak(id);
 
@@ -1691,7 +1740,7 @@ ${ks.slice(1).map((k, j) => `  more${j + 1} = ${POOL_PART[k]};\n`).join('')}  re
     // spare: not when a node would have to hold a result for it, or a Text send its letters, which nobody asked for.
     const attempt = (make, spare = false) => {
       const scratch = { text: '', deps: new Set(), reads: new Set(), libs: new Set() };
-      const snap = { gives: new Map(gives), fns: fns.size, used: new Set(used), solvers: solvers.length, built, texts: texts.length, lettered: lettered.length, typed: typed.length, onPage: onPage().length, images: images.length, films: films.length, comps: comps.length, audios: audios.length, columns: columns.length, spectra: spectra.length, models: models.length, sheets: sheets.length, feeds: feeds.length, walks: walks.length, orders: orders.length, followers: followers.length, becomes: becomes.length, held: new Map(held), meshes: new Map(meshes) };
+      const snap = { gives: new Map(gives), fns: fns.size, used: new Set(used), solvers: solvers.length, built, texts: texts.length, lettered: lettered.length, typed: typed.length, onPage: onPage().length, images: images.length, films: films.length, comps: comps.length, audios: audios.length, columns: columns.length, spectra: spectra.length, models: models.length, sheets: sheets.length, pictured: pictured.length, feeds: feeds.length, walks: walks.length, orders: orders.length, followers: followers.length, becomes: becomes.length, held: new Map(held), meshes: new Map(meshes) };
       stack.push(scratch);
       try {
         scratch.libs.add('tile');
@@ -1708,7 +1757,7 @@ ${ks.slice(1).map((k, j) => `  more${j + 1} = ${POOL_PART[k]};\n`).join('')}  re
       } catch {
         [...fns.keys()].slice(snap.fns).forEach((k) => fns.delete(k));
         used.clear(); snap.used.forEach((u) => used.add(u));
-        solvers.length = snap.solvers; built = snap.built; texts.length = snap.texts; lettered.length = snap.lettered; typed.length = snap.typed; images.length = snap.images; films.length = snap.films; comps.length = snap.comps; audios.length = snap.audios; columns.length = snap.columns; spectra.length = snap.spectra; models.length = snap.models; sheets.length = snap.sheets; feeds.length = snap.feeds; walks.length = snap.walks; orders.length = snap.orders; followers.length = snap.followers; becomes.length = snap.becomes; meshes.clear(); for (const [k, v] of snap.meshes) meshes.set(k, v);
+        solvers.length = snap.solvers; built = snap.built; texts.length = snap.texts; lettered.length = snap.lettered; typed.length = snap.typed; images.length = snap.images; films.length = snap.films; comps.length = snap.comps; audios.length = snap.audios; columns.length = snap.columns; spectra.length = snap.spectra; models.length = snap.models; sheets.length = snap.sheets; pictured.length = snap.pictured; feeds.length = snap.feeds; walks.length = snap.walks; orders.length = snap.orders; followers.length = snap.followers; becomes.length = snap.becomes; meshes.clear(); for (const [k, v] of snap.meshes) meshes.set(k, v);
         held.clear(); snap.held.forEach((v, k) => held.set(k, v));
         gives.clear(); snap.gives.forEach((v, k) => gives.set(k, v));
         return null;
@@ -2238,7 +2287,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   }
   for (const id of Object.keys(nodes)) if (!nodes[id].like) for (const k of Object.keys(nodes[id].keys || {})) {
     const p = paramsOf(nodes[id])[k], track = trackOf(nodes[id], k) && liveTrack(nodes[id], k);
-    if (track && !isMuted(nodes[id], k) && keyable(p?.choice ? { ...p, steps: steps(NODES[nodes[id].type], k) } : p) && (p.dom ? onPage().includes(id) || menus.includes(id) : `${id}_${k}` in look || curves?.has(`${id}_${k}`) || curves?.picks(`${id}_${k}`))) tracks[`${id}_${k}`] = Array.isArray(p.v) ? plain(track) : track;
+    if (track && !isMuted(nodes[id], k) && keyable(p?.choice ? { ...p, steps: steps(NODES[nodes[id].type], k) } : p) && (p.dom ? onPage().includes(id) || menus.includes(id) || htmls.includes(id) : `${id}_${k}` in look || curves?.has(`${id}_${k}`) || curves?.picks(`${id}_${k}`))) tracks[`${id}_${k}`] = Array.isArray(p.v) ? plain(track) : track;
   }
 
   // The Text nodes that take part become real text on the page. Their letters
@@ -2268,10 +2317,18 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   (function walk(id) { if (!nodes[id] || shown.has(id)) return; shown.add(id); for (const w of graph.wires || []) if (w.to[0] === id) walk(w.from[0]); })(view || sink);
   const type = solvers.filter((id) => NODES[nodes[id].type].type && shown.has(id) && wired.has(id + '.points')).map((id) => {
     const letters = param(id)('letters');
-    return { id, text: besideOf((wired.get(id + '.type') || wired.get(id + '.points'))[0]), grid: grid(id) + '_row', ...(param(id)('grid') === 'fine' ? { fine: true } : null), swaps: !!context(id).given(SWAP) || rowsTo((wired.get(id + '.type') || wired.get(id + '.points'))[0]).length > 0 || picks(context(id)), pivot: param(id)('pivot'),
+    return { id, text: besideOf((wired.get(id + '.type') || wired.get(id + '.points'))[0]), grid: grid(id) + '_row', ...(param(id)('grid') === 'fine' ? { fine: true } : null), ...(param(id)('lies') === 'in its plane' && param(id)('vary') === 'off' ? { flat: true } : null), swaps: !!context(id).given(SWAP) || rowsTo((wired.get(id + '.type') || wired.get(id + '.points'))[0]).length > 0 || picks(context(id)), pivot: param(id)('pivot'),
+      ...(param(id)('detail') === 'by size' ? { detail: { label: +param(id)('labelbelow') || 0, dot: +param(id)('dotbelow') || 0 } } : {}),
       ...(param(id)('vary') === 'off' ? {} : { vary: param(id)('vary'), ends: ['width0', 'width1'].map(param(id)) }),
-      html: param(id)('vary') === 'off' && (param(id)('clip') ?? 'off') === 'off' && !context(id).given('bend') && !context(id).given('fill') && !wired.has(id + '.move') && (letters === 'always' || (letters !== 'never' && inPlace.has(id))), count: (o) => pointCount(id, 'points', o) };
+      html: param(id)('vary') === 'off' && (param(id)('clip') ?? 'off') === 'off' && !context(id).given('bend') && !context(id).given('fill') && !context(id).has('squash') && !wired.has(id + '.move') && (letters === 'always' || (letters !== 'never' && inPlace.has(id))), count: (o) => pointCount(id, 'points', o) };
   });
+  // Render Lines on the page ("layer: page", lines.js): type.js draws their points there, in step with the letters.
+  for (const id of solvers) {
+    if (nodes[id].type !== 'renderlines' || param(id)('layer') !== 'page' || !shown.has(id) || !wired.has(id + '.points')) continue;
+    const p = param(id), num = (k) => +p(k);
+    type.push({ id, html: true, grid: grid(id), count: (o) => pointCount(id, 'points', o),
+      lines: { width: num('width'), start: num('start'), end: num('end'), closed: p('ends') === 'closed', pattern: p('pattern'), dash: num('dash'), gap: num('gap'), rest: num('rest'), speed: num('speed'), offset: num('offset'), vary: num('vary'), gain: num('gain'), add: p('blend') === 'add', soft: num('soft') } });
+  }
 
 
   const bars = menus.map((id) => ({ ...menuOf(id, param(id)('items'), nodes[id].scenes, param(id)('start')), params: Object.fromEntries(Object.entries(NODES.menu.params).filter(([, p]) => p.dom || p === NODES.menu.params.in).map(([k]) => [k, param(id)(k)])) }));
@@ -2530,6 +2587,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     attach: design.length || bars.length ? () => createDesign(design, bars) : null,
     onPage: design.map((t) => ({ id: t.id, inPlace: t.inPlace, letters: t.params.letters ?? null })), // every Text on the page, and whether its real letters stay on top (the check of a graph says when they do not)
     menus: bars.length ? bars : null, // the Menus (menu.js)
+    htmls: htmls.length ? htmls.map((id) => ({ id, sheet: pictured.includes(id), params: Object.fromEntries(Object.entries(NODES.html.params).filter(([, p]) => p.dom).map(([k]) => [k, param(id)(k)])) })) : null, // the HTML nodes (html.js)
     modes: modes.length ? modes.map((id) => ({ id, mode: String(param(id)('mode')), follow: param(id)('follow'), from: nodes[id].amountFrom || null })) : null, // the Style Modes (modes.js)
     // The picture an Image node shows: index.js loads it and tells the kernel its size.
     image: images.length ? { id: images[0], src: nodes[images[0]].params?.src || '' } : null,
@@ -2542,7 +2600,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       const layers = layersOf(graph, sink, NODES);
       return (opt, view, background) => svgText(layers, { view, background, shapesOf: (id) => curves?.shapes(id) || [], amountOf: (id) => opt[id + '_amount'] });
     },
-    sheets: [...sheets.map((id) => 'sheet_' + id), ...films.map((id) => 'film_' + id), ...typed.map((id) => 'type_' + id), ...comps.map((id) => 'comp_' + id)],
+    sheets: [...sheets.map((id) => 'sheet_' + id), ...pictured.map((id) => 'sheet_' + id), ...films.map((id) => 'film_' + id), ...typed.map((id) => 'type_' + id), ...comps.map((id) => 'comp_' + id)],
     // The Comp nodes, for instances.js: which comp each one shows, and the node as it is in the graph (its values for what that comp puts outside).
     comps: comps.map((id) => ({ id, texture: 'comp_' + id, comp: String(nodes[id].params?.comp ?? ''), memory: String(nodes[id].params?.memory ?? NODES.comp.params.memory.v), node: nodes[id], place: nodes[id].params?.in ? { fit: param(id)('fit'), pin: param(id)('pin') } : null })),
     // The Render Types that may put their letters on the page as real text (type.js).

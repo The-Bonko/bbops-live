@@ -13,12 +13,13 @@ export const LIVINGPAINT = {
   group: 'Recipes', title: 'Living Paint', also: ['Paint', 'Painting', 'Watercolour', 'Watercolor', 'Oil paint', 'Ink', 'Canvas', 'Aquarelle', 'Brush strokes', 'Fluid paint', 'Finger paint'],
   help: 'A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio). The paint flows, mixes as pigment, dries, fades, and branches can grow out of it. ' +
     'Wire points of your own into "points" (a Hand Tracker, a simulation) and they paint in the place of the swarm. Wire letters or a Shape into "stencil" and the swarm only paints in there. ' +
+    '"painted" is 1 where there is paint, wet or dry: with it as the mask of a Blend the paint lies over a picture of your own, such as your camera, instead of on paper. ' +
     'Inside are a Brush or two, a Wet Paint, a Growth and a Light Cast: press I to see them, and "Make editable" to change more.',
   uses: ['a wall in a museum that visitors paint on with their hands', 'a title that is painted, and pales again', 'a moving background with the look of paper and paint'],
   in: [{ name: 'points', type: 'points', help: 'points that paint in the place of the swarm, each with its own size and colour' },
     { name: 'stencil', type: 'mono', label: 'mask', help: 'where the swarm (or your points) can paint: letters, a Shape' },
     { name: 'flow', type: 'vector', label: 'flow', help: 'a stream that moves what is wet, in pixels per second: the "flow" of a Noise' }],
-  types: { out: 'color', height: 'mono', wet: { type: 'mono', label: 'mask' } },
+  types: { out: 'color', height: 'mono', wet: { type: 'mono', label: 'mask' }, painted: { type: 'mono', label: 'mask' } },
   // At most 16 sliders to be seen (CONCEPT.md): what is hidden still counts in a graph that has it, and "Make editable" shows it.
   // relief, shine and hairs follow "thick" as long as the graph says nothing about them (BYTHICK).
   params: {
@@ -50,7 +51,7 @@ export const LIVINGPAINT = {
     lasts: { hidden: true, show: { grows: KINDS }, tab: 'Growth', v: 9, min: 0, max: 600, soft: [0, 30], help: 'seconds before what grew dies again; 0 stays' },
     strong: { hidden: true, show: { grows: KINDS }, tab: 'Growth', v: 0.3, min: 0, max: 1, help: 'how much paint what grows lays down' },
   },
-  out: { out, height: out, wet: out },
+  out: { out, height: out, wet: out, painted: out },
   inside: 'made',
 };
 
@@ -113,7 +114,8 @@ export function livingPaint(params) {
     // Light from the top left that leaves flat paper the colour it has.
     g.put('light', 11, 0.4, 'lightcast', { params: { elevation: 50, intensity: 1, sky: 0.234, tint: [1, 1, 1], shadow: 0.5, rough: 0.28, occlusion: 0.5, reach: 6, grid: 'fine' } });
     g.wire(picture, 'light', 'source'); g.wire(height, 'light', 'height'); g.wire(['paint', 'wet'], 'light', 'gloss'); look('relief', 'light', 'depth'); look('shine', 'light', 'specular');
-    g.put('out', 12, 0.4, 'subout', { ports: [{ name: 'out' }, { name: 'height' }, { name: 'wet' }] }); g.wire('light', 'out', 'out'); g.wire(height, 'out', 'height'); g.wire(['paint', 'wet'], 'out', 'wet');
+    g.put('out', 12, 0.4, 'subout', { ports: [{ name: 'out' }, { name: 'height' }, { name: 'wet' }, { name: 'painted' }] }); g.wire('light', 'out', 'out'); g.wire(height, 'out', 'height'); g.wire(['paint', 'wet'], 'out', 'wet');
+    g.wire(['paint', 'painted'], 'out', 'painted'); // (where there is paint, wet or dry: lay "out" over a picture of your own with it)
     return { nodes: g.nodes, wires: g.wires };
   });
 }

@@ -42,3 +42,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 ## Used in
 - recipe "Words along a shape that you pull"
 - example "Rubber: rings of words that you pull open"
+- example "Type rays: words that stream out from the middle"

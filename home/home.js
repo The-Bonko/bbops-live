@@ -144,7 +144,7 @@ function step(t) {
   }
   if (!open && !fam && lens === 'free') edges.forEach(([A, B]) => { if (B.k === 'output') return; const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) + 1, k = (d - 280) * .001 * heat; A.vx += dx / d * k; A.vy += dy / d * k; B.vx -= dx / d * k * .5; B.vy -= dy / d * k * .5; });
   items.forEach((it) => {
-    if (it === drag || it === open || (hier && it === hier.root)) return;   // what you clicked stays where it is
+    if (it === drag || it === open || it.moon || (hier && it === hier.root)) return;   // what you clicked stays where it is (and its moons go round it: route.js)
     if (it.late > t) return;
     if (it.dimmed && lens !== 'pattern') { it.vx = it.vy = 0; return; }   // under the frost: still
     if (fam && !open && it.fam === fam && it.tx != null) { it.x += (it.tx - it.x) * .12; it.y += (it.ty - it.y) * .12; it.vx = it.vy = 0; return; }   // a picked family: straight into its grid
@@ -334,7 +334,7 @@ function drawSwarm() {
 // ---- an example opens: it stays where it is, grows to a third of the screen, and its own graph unfolds beside it ----
 function openDemo(it) {
   window.bbCount?.('example/' + it.k.replace(/^ex:/, ''));
-  closeDemo(true); open = it; follow = 0; searchSet = null; hier = null; fam = null; syncFam();
+  window.bbRoute?.hide(true); closeDemo(true); open = it; follow = 0; searchSet = null; hier = null; fam = null; syncFam();
   // the example large in the middle at the top, its graph below it from left to right, column by column in the order the
   // picture flows (how many wires lie before a node), so nothing overlaps and no wire crosses the example
   const gn = it.ex.gn.filter((n) => n[1] !== 'output');
@@ -498,7 +498,7 @@ function brushColour() { const b = document.querySelector('#bar [data-t=paint]')
 setTimeout(brushColour, 0);
 // families: a strip of swatches, and stepping from one to the next
 // out of a family (or a search, or a picked node) in place: the windows stay where they are and only grow back
-function leaveFam() { hier = null; searchSet = null; fam = null; syncFam(); zs(); lit(); items.forEach((i) => { if (lens !== 'pattern') i.tx = null; i.vx = i.vy = 0; }); heat = Math.min(heat, .05); }
+function leaveFam() { window.bbRoute?.hide(); hier = null; searchSet = null; fam = null; syncFam(); zs(); lit(); items.forEach((i) => { if (lens !== 'pattern') i.tx = null; i.vx = i.vy = 0; }); heat = Math.min(heat, .05); }
 function setFam(k) {
   if (open) closeDemo(true); if (lens === 'swarm') setLens('free', true); fam = k; searchSet = null; hier = null; syncFam(); zs(); if (lens !== 'pattern') targets(); reheat(.5);   // (a pattern keeps going; it does not start over)
   fitSoon();   // the family fills the screen (or, with none, everything)
@@ -557,7 +557,9 @@ function click(it) {
   if (lens === 'swarm') { setLens('free'); return; }
   if (tools.rain && !it.demo) { hier = new Set(it.nb); hier.root = it; zs(); balls = []; rainCols = [SHELF[it.fam], L, K, SHELF[it.fam], LAV]; reheat(.8); say(`A new shower around ${it.n.t}`); return; }
   if (it.demo) { if (open !== it) openDemo(it); return; }
-  if (open) closeDemo(true); searchSet = null; hier = new Set(it.nb); hier.root = it; zs(); reheat(.6); const zs2 = Math.max(view.s, .7); camTo({ x: W / 2 - it.x * zs2, y: H / 2 - it.y * zs2, s: zs2 });
+  if (open) closeDemo(true); searchSet = null; hier = new Set(it.nb); hier.root = it; zs(); reheat(.6);
+  if (window.bbRoute) { bbRoute.show(it); return; }   // (route.js: a card with what it does, its examples and its neighbours; the tree stays where it is)
+  const zs2 = Math.max(view.s, .7); camTo({ x: W / 2 - it.x * zs2, y: H / 2 - it.y * zs2, s: zs2 });
   say(`${it.n.t} · ${it.n.g} · in ${it.deg} examples`);
 }
 
@@ -566,19 +568,19 @@ let downs = new Map(), moved = 0;
 const toWorld = (cx, cy) => { const r = stage.getBoundingClientRect(); return [cx - r.left, cy - r.top, (cx - r.left - view.x) / view.s, (cy - r.top - view.y) / view.s]; };
 stage.addEventListener('pointermove', (e) => {
   const [x, y, wx, wy] = toWorld(e.clientX, e.clientY); ptr.vx = x - ptr.x; ptr.vy = y - ptr.y;
-  if (tools.paint && ptr.on && window.Backdrop && !e.target.closest('.ui')) { const sp = Math.hypot(ptr.vx, ptr.vy); if (sp > .5 && sp < 400) Backdrop.stroke(ptr.x, ptr.y, x, y, clamp(16 + sp * .9, 18, 60) * clamp(W / 1000, .4, 1), inkNow()); }   // (a finger on a phone paints a thinner line)
+  if (tools.paint && ptr.on && window.Backdrop && downs.size < 2 && !e.target.closest('.ui')) { const sp = Math.hypot(ptr.vx, ptr.vy); if (sp > .5 && sp < 400) Backdrop.stroke(ptr.x, ptr.y, x, y, clamp(16 + sp * .9, 18, 60) * clamp(W / 1000, .4, 1), inkNow()); }   // (a finger on a phone paints a thinner line)
   Object.assign(ptr, { x, y, wx, wy, on: true });
 });
 stage.addEventListener('pointerleave', () => { ptr.on = false; });
 stage.addEventListener('pointerdown', (e) => {
   if (e.target.closest('.ui,a')) return; try { stage.setPointerCapture(e.pointerId); } catch {}
   // with a background to paint, a drag on the ground paints and the tree stays; Shift, the right button or two fingers move it
-  downs.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: !(tools.paint && window.Backdrop) || e.shiftKey || e.button === 2 || e.pointerType === 'touch' }); moved = 0;
+  downs.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: !(tools.paint && window.Backdrop) || e.shiftKey || e.button === 2 }); moved = 0;
   const w = e.target.closest('.w'); drag = w ? items.find((i) => i.el === w) || null : null; stage.classList.add('drag');
 });
 stage.addEventListener('pointermove', (e) => {
   if (!downs.has(e.pointerId)) return; const p = downs.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy);
-  if (downs.size === 2) { const [a, b] = [...downs.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y); p.x = e.clientX; p.y = e.clientY; const [c, d] = [...downs.values()], d1 = Math.hypot(c.x - d.x, c.y - d.y), r = stage.getBoundingClientRect(); zoomAt(d1 / d0, (c.x + d.x) / 2 - r.left, (c.y + d.y) / 2 - r.top); if (lens === 'swarm') setLens('free'); return; }
+  if (downs.size === 2) { const [a, b] = [...downs.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y), m0x = (a.x + b.x) / 2, m0y = (a.y + b.y) / 2; p.x = e.clientX; p.y = e.clientY; const [c, d] = [...downs.values()], d1 = Math.hypot(c.x - d.x, c.y - d.y), r = stage.getBoundingClientRect(); if (lens === 'swarm') { setLens('free'); return; } cam = null; follow = 0; view.x += (c.x + d.x) / 2 - m0x; view.y += (c.y + d.y) / 2 - m0y; zoomAt(d1 / d0, (c.x + d.x) / 2 - r.left, (c.y + d.y) / 2 - r.top); return; }   // two fingers move and zoom the tree; one finger only paints when there is colour
   p.x = e.clientX; p.y = e.clientY;
   if (lens === 'swarm') return;   // in the swarm a finger stirs, it does not move the view
   if (drag && moved > 6 && !open) { drag.x += dx / view.s; drag.y += dy / view.s; drag.fvx = (drag.fvx || 0) * .5 + dx / view.s * .5; drag.fvy = (drag.fvy || 0) * .5 + dy / view.s * .5; drag.ft = performance.now(); reheat(.3); } else if ((!drag || open) && p.pan && moved > 10) { cam = null; follow = 0; view.x += dx; view.y += dy; }
@@ -606,4 +608,8 @@ bg.after(tint);
 if (new URLSearchParams(location.search).get('wm') === 'right') stage.classList.add('wmright');
 Promise.all([fetch('data.json').then((r) => r.json()), fetch(STUDIO + 'thumbs-baked.json').then((r) => r.json()).then((t) => t.pictures || {}).catch(() => ({}))])
   .then(build).catch((e) => { say('The register did not load', 0); console.error(e); });
+// what route.js (from a node to a demo) may see and do of this page
+window.bbHomeApi = { get items() { return items; }, get reserve() { return reserve; }, get byKey() { return byKey; }, get edges() { return edges; }, get view() { return view; }, get W() { return W; }, get H() { return H; },
+  get cam() { return cam; }, set cam(v) { cam = v; }, get follow() { return follow; }, set follow(v) { follow = v; },
+  world, camTo, openDemo, click, leaveFam, esc, SHELF, exSmall, exPic, LIBRARY, clamp };
 }

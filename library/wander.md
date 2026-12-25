@@ -20,3 +20,6 @@ A number that wanders between "min" and "max" without ever repeating: noise over
 - rounds = 6 (1 to 600) [only when loop is on]: the turns after which it begins again
 - rest = "off" (one of off | on): on: it stands still at every new number before it goes to the next: random numbers, one per turn
 - hold = 0.5 (0 to 1) [only when rest is on]: the part of a turn that it stands still: 1 jumps from number to number
+
+## Used in
+- recipe "An ink trail"

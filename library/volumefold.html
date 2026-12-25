@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume Fold, a volume node · bbops live library</title>
+<meta name="description" content="Folds space into itself before the shape is asked: mirrored, moved, turned and made larger, again and again, so one ball becomes a crystal, a box a fractal…">
+<link rel="canonical" href="https://bbops.live/library/volumefold.html">
+<link rel="alternate" type="text/markdown" href="volumefold.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Volume Fold, a volume node">
+<meta property="og:description" content="Folds space into itself before the shape is asked: mirrored, moved, turned and made larger, again and again, so one ball becomes a crystal, a box a fractal…">
+<meta property="og:url" content="https://bbops.live/library/volumefold.html">
+<meta property="og:image" content="https://bbops.live/library/share/volumefold.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Volume Fold, a volume node","item":"https://bbops.live/library/volumefold.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-3d.html">3D</a></p>
+<h1>Volume Fold</h1>
+<p class="lead">Folds space into itself before the shape is asked: mirrored, moved, turned and made larger, again and again, so one ball becomes a crystal, a box a fractal of rooms and a torus a knot of rings. Wire a Shape 3D or an Extrude into it and put it in the middle of the fold (<code>x</code>, <code>y</code>, <code>z</code>). <code>shift</code> and the turns are the same for every fold, so one slider changes all of it at once: drive them and it unfolds. Every fold costs a few lines per step of every ray, and stays sharp: behind it a Volume Surface and a Shade, as for any solid.</p>
+<figure class="live" data-graph="graphs/volumefold.json">
+  <img src="pics/volumefold.webp" alt="What Volume Fold makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=volumefold">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the solid that is folded: a ball, a box, a torus or a few of them in a Volume Combine</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-mirror"><td><code>mirror</code></td><td><code>box</code></td><td><code>box</code> <code>tetra</code> <code>kaleidoscope</code></td><td>how each fold mirrors. <code>box</code>: onto the positive side of every axis, as a crystal. <code>tetra</code>: over the three planes of a tetrahedron, a Sierpinski kind. <code>kaleidoscope</code>: in wedges around the upright axis, and up and down</td></tr>
+<tr id="p-folds"><td><code>folds</code></td><td>3</td><td>0 to 12</td><td>how often space is folded. Every fold doubles what you see, and costs a little per step of a ray</td></tr>
+<tr id="p-wedges"><td><code>wedges</code></td><td>6</td><td>1 to 24</td><td>for <code>kaleidoscope</code>: in how many wedges each fold cuts the turn around the upright axis</td></tr>
+<tr id="p-shiftx"><td><code>shiftX</code><br><small>shift x</small></td><td>12</td><td>-200 to 200</td><td>how far every fold moves the place to the right, in % of the canvas height: the space between the copies</td></tr>
+<tr id="p-shifty"><td><code>shiftY</code><br><small>shift y</small></td><td>12</td><td>-200 to 200</td><td>the same, upwards</td></tr>
+<tr id="p-shiftz"><td><code>shiftZ</code><br><small>shift z</small></td><td>12</td><td>-200 to 200</td><td>the same, towards you</td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>20</td><td>-180 to 180</td><td>how far every fold turns around the upright axis, in degrees</td></tr>
+<tr id="p-tilt"><td><code>tilt</code></td><td>10</td><td>-180 to 180</td><td>how far every fold turns forwards, in degrees</td></tr>
+<tr id="p-roll"><td><code>roll</code></td><td>0</td><td>-180 to 180</td><td>how far every fold turns in the plane of the canvas, in degrees</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>1.3</td><td>1 to 3</td><td>how much larger every fold makes the place, so each copy is smaller than the one before it: 1 keeps them all the same size</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas height</td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/foldcrystal"><a href="example-foldcrystal.html" title="Volume Fold: a ball and a ring folded into a crystal that slowly unfolds"><span class="pic"><i></i><img src="pics/example-foldcrystal.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Fold crystal</b><small>A ball and a ring folded into a crystal that slowly unfolds</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="volumefold.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

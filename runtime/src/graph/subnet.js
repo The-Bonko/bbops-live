@@ -88,8 +88,11 @@ function refParam(g, ref, library) {
   if (!p) return null;
   // When it shows hangs on choices and wires that are inside: the panel of the subnet does not have those.
   const { when, show, free, needs, points, per, row, tab, ...rest } = p, at = ref.tab ?? tab;
-  return { ...rest, ...(at ? { tab: at } : {}), ...(ref.help ? { help: ref.help } : {}), v: n.params?.[ref.param] ?? p.v, ref: [ref.node, ref.param] };
+  return { ...rest, ...(at ? { tab: at } : {}), ...(ref.help ? { help: ref.help } : {}), ...shownAs(ref), v: n.params?.[ref.param] ?? p.v, ref: [ref.node, ref.param] };
 }
+// How a knob or a ref stands on a panel, beside its section and help (published.js): "label", the words on the panel
+// instead of its name; "as", how a number is shown ('toggle' for 0 and 1); "hide", left off the panel of a page.
+const shownAs = (it) => ({ ...(it.label ? { label: it.label } : {}), ...(it.as ? { as: it.as } : {}), ...(it.hide ? { hide: true } : {}) });
 
 // The parameters a Comp node has on top of those of its type: the knobs of the comp it shows, and what else that comp
 // puts outside (a colour, a text, a choice). outside: [node, param] in the comp, key: its name in the built comp.
@@ -132,7 +135,7 @@ function bareDef(node, library) {
   if (node.type !== 'subnet') return d;
   const g = insideOf(node, library), { inn, outn } = ends(g);
   const params = {};
-  for (const k of inn?.knobs || []) params[k.name] = { v: k.v, min: k.min, max: k.max, help: k.help || '', ...(k.tab ? { tab: k.tab } : {}), ...(k.step ? { step: k.step } : {}), ...(k.soft ? { soft: k.soft } : {}), knob: true };
+  for (const k of inn?.knobs || []) params[k.name] = { v: k.v, min: k.min, max: k.max, help: k.help || '', ...(k.tab ? { tab: k.tab } : {}), ...(k.step ? { step: k.step } : {}), ...(k.soft ? { soft: k.soft } : {}), ...shownAs(k), knob: true };
   for (const r of node.refs || []) { const p = refParam(g, r, library); if (p) params[r.name] = p; }
   const place = (k) => { const i = inn?.order ? inn.order.indexOf(k) : -1; return i < 0 ? Infinity : i; }; // a new one goes last
   const shown = inn?.order ? Object.fromEntries(Object.entries(params).sort(([a], [b]) => (place(a) === place(b) ? 0 : place(a) - place(b)))) : params;

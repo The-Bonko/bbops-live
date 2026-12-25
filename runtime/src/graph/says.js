@@ -37,7 +37,7 @@ function plain(graph, id, seen = new Set()) {
 
 // The wires this is about: into a Text, into a knob of a comp (its parameters v_<name>, project.js), or into what moves
 // the masks of a Layout (flowing.js).
-const asked = (type, port) => (type === 'text' ? SAYS.includes(port) || port === PORT + 'row' : type === 'comp' ? port.startsWith(PORT + 'v_') : type === 'layout' && MOVED_BY.includes(port.replace(PORT, '')));
+const asked = (type, port) => (type === 'text' || type === 'html' ? SAYS.includes(port) || port === PORT + 'row' : type === 'comp' ? port.startsWith(PORT + 'v_') : type === 'layout' && MOVED_BY.includes(port.replace(PORT, '')));
 
 export function resolveSays(graph) {
   const nodes = graph?.nodes || {}, mine = (w) => asked(nodes[w.to[0]]?.type, w.to[1]);

@@ -19,7 +19,7 @@ import { SMALL } from './presets.js';
 // get, not how it is worked out. A word that says nothing by itself ("on") has a name here.
 const KINDS = {
   noise: {
-    basis: { value: ['soft blobs'], perlin: ['gradient'], simplex: ['opensimplex'], worley: ['voronoi', 'cells', 'cellular'] },
+    basis: { value: ['soft blobs'], perlin: ['gradient'], simplex: ['opensimplex'], worley: ['voronoi', 'cells', 'cellular'], gyroid: ['sponge', 'membrane', 'tpms'] },
     type: { ridged: ['ridges', 'veins', 'mountains', 'turbulence'], billow: ['puffy', 'valleys', 'turbulence'] },
     loop: { on: { name: 'loops in time', also: ['looping', 'seamless loop', 'cycle'] } },
   },
@@ -82,18 +82,23 @@ export const ELSEWHERE = [
   ['Attribute Wrangle', 'Houdini', 'pointcode', 'a Point Code'],
   ['Attribute Randomize', 'Houdini', 'pointattribute', 'a Point Attribute with "from: random"'],
   ['Copy to Points', 'Houdini', 'shapecloner', 'a Shape Cloner, or a Render Points with a stamp'],
+  ['Turbulent Displace', 'After Effects', 'warp', 'a Warp with a Noise in "by" (the recipe "Text that wobbles")'],
+  ['Displace TOP', 'TouchDesigner', 'warp', 'a Warp'],
   ['Bound', 'Houdini', 'pointmeasure', 'a Point Measure: the middle, the size and the corners of the points'],
   ['Fit Range', 'Houdini', 'remap', 'a Remap'],
   ['Modulo', 'Houdini', 'math', 'a Math with "op: mod", or a Point Attribute with "from: every" for every n-th point'],
 ];
 // What a question means in another tool: [{ name, tool, type, how }], best first. Only a whole name, or most of it, counts.
+// A name of another tool is a word of its own, so only that word or its plural counts, not a word that begins alike:
+// "bounce" is not Houdini's "Bound". Small words of a name ("to" in "Copy to Points") count as little as in the question.
+const sameName = (a, w) => a === w || a === w + 's' || a === w + 'es' || w === a + 's' || w === a + 'es';
 export function elsewhere(question, library) {
   const asked = wordsOf(question).filter((w) => !STOP.has(w));
   if (!asked.length) return [];
   return ELSEWHERE.filter(([, , type]) => library[type] && !library[type].hidden).map(([name, tool, type, how]) => {
-    const all = wordsOf(name), own = all.filter((w) => !['chop', 'sop', 'top'].includes(w)); // (the family of a TouchDesigner node may be left out)
-    const hit = own.filter((w) => asked.some((a) => alike(a, w))).length;
-    const whole = all.every((w) => asked.some((a) => alike(a, w))); // every word of the name, the family as well
+    const all = wordsOf(name).filter((w) => !STOP.has(w)), own = all.filter((w) => !['chop', 'sop', 'top'].includes(w)); // (the family of a TouchDesigner node may be left out)
+    const hit = own.filter((w) => asked.some((a) => sameName(a, w))).length;
+    const whole = all.every((w) => asked.some((a) => sameName(a, w))); // every word of the name, the family as well
     return { name, tool, type, how, whole, n: own.length && hit === own.length ? hit + (whole ? 1 : 0) : 0 };
   }).filter((x) => x.n).sort((a, b) => b.n - a.n);
 }

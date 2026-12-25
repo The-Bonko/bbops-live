@@ -14,7 +14,7 @@ const longOf = (c) => +c.choice('points');
 const strandsOf = (c) => ACROSS / longOf(c); // … in a row of the grid
 
 export const strandsNode = ({ spaceKnobs, spacePush, SPACE_KINDS }) => ({
-  group: 'Points', title: 'Strands', also: ['Hair', 'Fur', 'Grass', 'Flow lines', 'Streamlines', 'Fibres', 'Threads', 'Guides', 'Tentacles', 'Field lines'],
+  group: 'Points', title: 'Strands', also: ['Hair', 'Fur', 'Grass', 'Flow lines', 'Streamlines', 'Fibres', 'Threads', 'Guides', 'Tentacles', 'Field lines', 'Lines that grow', 'Grow lines'],
   help: 'Grows a strand out of every point: a row of points that starts along the way the point faces and bends with a noise in space, a direction you wire in, and gravity. Show it with Render Lines, which draws every strand as a line. ' +
     '"stiff" says how it takes them: 0 is a pure flow line that goes where the field goes, 1 is a wire that hardly bends, and hair is in between. Wire a volume into "volume" and the strands lie over it. ' +
     'It has no memory, so it can be scrubbed; for hair that swings put it in front of a Points block with a Hold Together. Every point carries "path" (which strand) and "along" (0 at the root, 1 at the tip) for a Point Style or a Ramp.',

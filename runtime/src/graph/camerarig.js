@@ -104,10 +104,11 @@ function rig(graph) {
   let wires = [...(graph.wires || [])];
   const forced = isCam(src[graph.view]) ? graph.view : null;
   // (front: one inside a recipe that measures the points as they lie, whatever you look through)
-  const rps = Object.keys(src).filter((id) => (src[id].type === 'renderpoints' && !src[id].front) || src[id].type === 'renderlines' || src[id].type === 'rendersheet');
   const camOf = (rp) => wires.find((w) => w.to[0] === rp && w.to[1] === 'camera');
+  // (a Render Type only with a Camera wired into it: one without keeps its letters in the canvas, also under the camera of the project)
+  const rps = Object.keys(src).filter((id) => (src[id].type === 'renderpoints' && !src[id].front) || src[id].type === 'renderlines' || src[id].type === 'rendersheet' || (src[id].type === 'rendertype' && camOf(id)));
   const active = isCam(src[graph.camera]) ? graph.camera : null;
-  const camFor = (rp) => forced || camOf(rp)?.from[0] || active;
+  const camFor = (rp) => (src[rp]?.type === 'rendertype' ? camOf(rp)?.from[0] : forced || camOf(rp)?.from[0] || active);
   // A Shade only needs a camera here when one is wired in, or when no Render Points is in front of it.
   // The floor of the studio (floor.js) asks for one of its own only when no Render Points can lend it one.
   const floor = src[FLOOR] && !rps.some((id) => wires.some((w) => w.to[0] === id && w.to[1] === 'points')) ? [FLOOR] : [];
@@ -171,6 +172,11 @@ function rig(graph) {
         const atw = (graph.wires || []).find((w) => w.to[0] === cam && w.to[1] === PORT + 'at');
         void atw; // a wire into the Blend's own "at" slider is read there (its "at" output carries it)
       }
+    }
+    // A Render Type whose letters lie in their plane: the Camera turns their normals and the down of the world along.
+    if (src[rp].type === 'rendertype' && src[rp].params?.lies === 'in its plane') {
+      nodes[id] = { ...nodes[id], params: { ...(nodes[id].params || {}), carries: 'letters' } };
+      nodes[rp] = { ...src[rp], params: { ...src[rp].params, seen: 'camera' } };
     }
     if (shade) { for (const p of VIEW_PARTS) wires.push({ from: [id, p], to: [rp, p] }); continue; }
     wires.push({ from: pointsWire.from, to: [id, 'points'] }, { from: [id, 'out'], to: [rp, 'points'] });

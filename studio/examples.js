@@ -10,6 +10,7 @@
 //   splats.js    Gaussian splat captures
 //   soft.js      soft bodies: balloons that press on each other, and jelly
 //   caches.js    simulations worked out somewhere else, played back from a file
+//   typeset.js   type in motion, each with a panel for a client
 // A file exports EXAMPLES, and after(EXAMPLES) when it needs examples of another file (that runs once all are in).
 // EXAMPLES holds every example, the retired ones too (tests and tools use them); SHOWN is what the studio lists.
 
@@ -25,10 +26,11 @@ import * as goop from './examples/goop.js';
 import * as splats from './examples/splats.js';
 import * as soft from './examples/soft.js';
 import * as caches from './examples/caches.js';
+import * as typeset from './examples/typeset.js';
 import { noted } from './examples/notes.js';
 import { SAVED } from './examples/saved.js';
 
-export const GROUPS = { kept, rubber, bouwdoos, solid, wet, measure, dynamics, goop, splats, soft, caches, retired };
+export const GROUPS = { kept, rubber, bouwdoos, solid, wet, measure, dynamics, goop, splats, soft, caches, typeset, retired };
 
 // The order they had in one file (the list sorts by date; Ask, Tab and the tools keep this order). New ones come after.
 const ORDER = ["start", "rings", "waves", "water", "routes", "routemenu", "menubar", "daynight", "menupoints", "scenes", "stream", "plume", "smoke", "feedback", "points", "sine", "bumps", "rough", "swirl", "curlsmoke", "letgo", "crowd", "landscape", "orbit", "spread", "buttons", "lamp", "balls", "liquid", "onelight", "rays", "matte", "gold", "marble", "stonerelief", "rock", "avocado", "rusted", "chipped", "twisted", "worn", "coin", "bounce", "settle", "caustics", "splash", "watersky", "waterfloor", "waterletters", "ember", "flame", "housefire", "beams", "solid", "ramp", "logo", "letterpoints", "kinetic", "stagger", "fit", "layout", "layoutsmoke", "layoutcomps", "planes", "livingpaint", "marbling", "ripples", "cloner", "posters", "cards", "space", "letterwalk", "arrangements", "weights", "focus", "relight", "cloud", "airmouse", "facelines", "tracklabels", "trackpin", "blendworlds", "spacetype", "spacematerial", "spacemotion", "worlds", "charts", "bell", "lottie", "chartsmoke", "guest", "countdown", "menu", "labels", "sandgold", "balloons", "roundballoon", "posterwall", "unveil", "soundscape", "hair", "flowlines", "hanging", "trails", "empty"];

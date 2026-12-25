@@ -1,5 +1,35 @@
 # Changelog
 
+## 25 December 2026
+
+**Light and glass**
+- Shapes can glow: a shape with `glow` gives light in its own colour and lights what is near it. Example: Lanterns.
+- Glass splits light into a rainbow with `dispersion` on the Shade, in its edges and in its caustics. Example: Gem.
+- Volume Render starts with a settled dither, so a still picture is clean sooner.
+
+**New shapes from shader techniques**
+- Volume Noise, Volume Fold and Volume Pillars, Hatch, sky light, kaleidoscope and eight new shapes. Examples: Gyroid coral, Hatched coral, Fold crystal, Pillars.
+
+**HTML and type**
+- The HTML node: your own HTML and CSS as real, sharp HTML, with a mask, a picture and fonts in its look. Examples: Info panel, Melting poster.
+- The words and links of HTML nodes are baked into a published page, so search engines read them.
+- Eight new type works on a cylinder and in space: Type drum, coil, bands, field, cascade, fall, rays and burst.
+
+**Time**
+- Slit Strip and Time Volume as a shell: the edges of the picture through time on its sides, rings of up to 128 moments. Examples: Time cube, Slit strip.
+
+**Cloth and paint**
+- A seam where cloth lies over itself, and a hand that holds cloth firmly in the middle and loosely around it.
+- Paint over yourself and Paint yourself in: painting in front of the camera.
+
+**On a phone**
+- Trackers look at 320 pixels, for one hand, 15 times a second, with points that glide in between.
+- On the graph home, cards no longer lie on each other, names stay on the screen, and Text cards have an edge and a shadow.
+- On the home with colour on, one finger paints and two fingers move and zoom.
+
+**Finding things**
+- Search reads the names of other tools better (Copy to Points, Displace TOP), and agent tools say what was meant when a slider is not there.
+
 ## 24 December 2026
 
 **On a phone**

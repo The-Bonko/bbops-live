@@ -55,6 +55,8 @@ export const pointDelayNode = {
     follow: { v: 'exact', choice: ['exact', 'spring'], help: '"exact": each point is just where it was. "spring": each point goes after that place on a spring, so it shoots past and swings back' },
     time: { show: { follow: ['spring'] }, v: 0.4, min: 0.05, max: 5, soft: [0.05, 2], help: 'for "spring": about how many seconds a point takes to get there' },
     bounce: { show: { follow: ['spring'] }, v: 0.5, min: 0, max: 1, help: 'for "spring": 0 arrives without swinging, 1 swings for a long time' },
+    runup: { when: { follow: ['spring'] }, wakes: true, late: true, v: 0, min: 0, max: 3, soft: [0, 1.5], help: 'for "spring": a run-up. A point first goes a little the other way before it leaves, as a jumper bends the knees: 0 is none, 1 is about half its size' },
+    speed: { when: { follow: ['spring'] }, late: true, v: 'as it came', choice: ['as it came', 'of the spring'], fixed: true, help: 'for "spring": the speed the points carry on. "of the spring" is how fast each one flies now, for a Render Type with "squash" or for streaks behind it' },
     ...VARY,
     n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
     m: { v: 1, hidden: true }, // how many words or lines they make, also
@@ -89,7 +91,15 @@ ${between(c, 1)}
   var goal: vec4f = a0;
   var turn: f32 = a2.x;
   if (a2.w < 0.5) { goal = vec4f(q.pos, q.size); turn = q.turn; }
-  else if (b2.w > 0.5) { goal = mix(a0, b0, t); turn = mix(a2.x, b2.x, t); }
+  else if (b2.w > 0.5) { goal = mix(a0, b0, t); turn = mix(a2.x, b2.x, t); }${c.has('runup') ? `
+  { // the run-up: a little away from where it is about to go, at most about half its size
+    let la: i32 = ka - 8;
+    var lead: vec4f = vec4f(q.pos, q.size);
+    if (la >= 0 && ${c.grid}Raw(vec2i(la * ${PARTS} + 2, row)).w > 0.5) { lead = ${c.grid}Raw(vec2i(la * ${PARTS}, row)); }
+    let ahead: vec3f = lead.xyz - goal.xyz;
+    let far: f32 = length(ahead);
+    goal = vec4f(goal.xyz - ahead / max(far, 0.0001) * min(far * 0.5, max(goal.w, 1.0) * 0.5) * ${c.u('runup')}, goal.w);
+  }` : ''}
   let sp: vec4f = ${c.grid}Raw(vec2i(${HISTORY * PARTS}, row));
   let sv: vec4f = ${c.grid}Raw(vec2i(${HISTORY * PARTS + 1}, row));
   let sr: vec4f = ${c.grid}Raw(vec2i(${HISTORY * PARTS + 2}, row));
@@ -123,7 +133,8 @@ ${between(c, 0)}
   q.pos = sp.xyz;
   q.size = max(sp.w, 0.0);
   q.turn = sr.x;
-  return q;` : `${lateOf(c)}
+${c.choice('speed') === 'of the spring' ? `  q.vel = ${c.grid}Raw(vec2i(${HISTORY * PARTS + 1}, row)).xyz; // how fast it flies now
+` : ''}  return q;` : `${lateOf(c)}
 ${between(c, 0)}
   let a2: vec4f = ${c.grid}Raw(vec2i(ka * ${PARTS} + 2, row));
   if (a2.w < 0.5) { return q; } // nothing there yet: as it is now

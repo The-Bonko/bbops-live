@@ -33,7 +33,7 @@ export function createStyle(host, io) {
         el('p', { className: 'hint', textContent: 'Colours, type and space with a name, for the whole project. Change a name here and everything that follows it changes along, in every comp. Begin with one of these:' }), begin));
       return;
     }
-    host.replaceChildren(modeBlock(style), ...['colours', 'type', 'boxes', 'sizes', 'times'].map((part) => partBlock(inMode(style), part)), fileBlock(style), el('section', { className: 'block' }, el('h2', { textContent: 'Other values' }), begin,
+    host.replaceChildren(modeBlock(style), ...['colours', 'type', 'boxes', 'sizes', 'times'].map((part) => partBlock(inMode(style), part)), cssBlock(style), fileBlock(style), el('section', { className: 'block' }, el('h2', { textContent: 'Other values' }), begin,
       el('div', { className: 'buttons' }, el('button', { type: 'button', textContent: 'No style', title: 'Take the style out of the project. Everything keeps the look it has now', onclick: () => { open = null; io.put(null, true); draw(true); } }))));
   }
   // The modes: which one counts now. What is changed while one is chosen goes into that mode only.
@@ -51,6 +51,14 @@ export function createStyle(host, io) {
   }
   // The way back to what the style itself says, for a name the mode differs in.
   const backRow = (part, name) => (differs(io.get(), part, name) ? [el('div', { className: 'buttons' }, el('button', { type: 'button', textContent: 'As in base', title: 'Let this mode say nothing of its own here', onclick: () => finish(setIn(io.get(), part, name, io.get()[part][name])) }))] : []);
+  // CSS that every HTML node of the project has before its own (runtime/src/graph/html.js): classes written once.
+  function cssBlock(style) {
+    const field = el('textarea', { className: 'stylecss', value: style.css || '', spellcheck: false, rows: 6, placeholder: '.card { padding: 1em; border-radius: 1em; background: var(--live-box-fill); }', ariaLabel: 'CSS for every HTML node' });
+    field.onkeydown = (e) => e.stopPropagation(); // (a key typed here is no shortcut)
+    field.onchange = () => { const { css: _was, ...rest } = io.get(); finish(field.value.trim() ? { ...rest, css: field.value } : rest); };
+    return el('section', { className: 'block' }, el('h2', { textContent: 'CSS' }), field,
+      el('p', { className: 'hint', textContent: 'Comes before the CSS of every HTML node, so a class written here once works in all of them. The colours, type and boxes above are there as var(--live-…).' }));
+  }
   function fileBlock(style) {
     const note = el('p', { className: 'hint', textContent: 'The Design Tokens format, made to carry a style from one design tool to another.' });
     const save = () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(toTokens(style), null, 2)], { type: 'application/json' })), download: 'style.tokens.json' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };

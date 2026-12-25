@@ -84,7 +84,6 @@ const held = (n, k) => !(trackOf(n, k) && !isMuted(n, k)) && !(driveOf(n, k) && 
 // ------------------------------------------------------------------ the names
 // What the hidden nodes are called, from the name of the node itself.
 const valueId = (id) => id + 'S', lerpId = (id, k) => id + 'S' + k, sumId = (id, k) => lerpId(id, k) + '_sum';
-export const watchName = valueId; // the number of "state" comes back by this name when a wire or a Drive moves it
 // How a slider of a node with states is called while it runs, or null when nothing is different about it:
 // key its number, track its keys, drive its Drive; state the state a change goes into. flat: the name of the node.
 export function stateTarget(n, k, flat, dom, at) {

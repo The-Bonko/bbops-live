@@ -30,4 +30,5 @@ Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, ve
 - example "Hair that swings, and the mouse combs it"
 - example "Life: cells that are born and die by their neighbours"
 - example "LOUDER: rows of type that swell with the music"
+- example "Dispersion: a gem that splits light into a rainbow"
 - example "Goop: balls that melt into each other"

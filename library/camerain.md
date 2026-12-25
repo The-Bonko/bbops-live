@@ -35,3 +35,5 @@ What the camera of this computer or phone sees, live. The browser asks for permi
 - example "Hand Tracker: a light that you hold between your fingers"
 - example "Face Tracker: lines of light on your face, brighter when you open your mouth"
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
+- example "Hand Tracker: paint over yourself with your fingers"
+- example "Hand Tracker: paint yourself onto the paper"

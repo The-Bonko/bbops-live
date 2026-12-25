@@ -24,7 +24,7 @@
 - wave: Wave 2D (distance, age -> front mono, trail mono). A wave that travels over a distance field, worked out ("calculate") or as a surface that moves like water ("simulate").
 - wetpaint: Wet Paint (paint, push, flow -> out color, height mono, wet mono, painted mono, layer color, loop color). Paper that remembers paint: what comes into "paint" is wet, creeps until the paper stops it, mixes as pigment (blue and yellow give green), and …
 - watersurface: Water Surface (under, push -> height mono, slope vector, light mono, out color). A thin film of water over the canvas: waves that run, bounce off the edges and fade.
-- livingpaint: Living Paint (points, stencil, flow -> out color, height mono, wet mono). A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio).
+- livingpaint: Living Paint (points, stencil, flow -> out color, height mono, wet mono, painted mono). A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio).
 
 ## Examples (larger; the nodes in them)
 - "Water: waves that meet and run through each other": shape, pointer, math, distance, wave, contourlines, ramp

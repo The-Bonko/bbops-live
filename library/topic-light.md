@@ -46,4 +46,9 @@
 - "Face Tracker: lines of light on your face, brighter when you open your mouth": camerain, facetracker, renderlines, glow, blend
 - "Sand, gold and glass on music": audioin, pointer, sandplate, studiolight, time, shape3d, volumesurface, surface, pattern3d
 - "A word in the air as a hologram": text, pointer, holo, glow
+- "Time Volume: a cube of time, its sides the edges of the picture": colour, shape, mix, text, blend, timevolume, volumesurface, cameraview, lightsrc
 - "Paths of light: a closed room, lit by one slot of sun": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Volume Noise: a coral of gyroid walls inside a ball, lit from the sky": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Volume Fold: a ball and a ring folded into a crystal that slowly unfolds": shape3d, volumecombine, volumefold, cameraview, volumesurface, lightsrc, shade
+- "Glow: shapes that light the shapes around them": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Dispersion: a gem that splits light into a rainbow": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade, kernel, lens

@@ -51,6 +51,12 @@ Real text on the canvas: drawn by the browser, so sharp at every size. "out" is 
 - band = "" (text): the column of colours (such as #85C4A8) for the band at the top of a card. Empty: no band
 - fill = [1,1,1] (a list of 3): the colour of a card
 - cardwidth = 8 (1 to 40): how wide a card is, in times the size of its letters
+- tier = "" (text): the column that says how much each card shows: "big" is a card that is wider (see "big width"), "label" is only its first line, with the band as a dot in front of it; any other word, or none, is an ordinary card. Empty: every card the same. Featured work beside the rest, or the many small things of a register beside the few that matter
+- bigwidth = 2 (1 to 6): for "tier": how many times as wide as the others a big card is
+- edge = [0.03,0.035,0.045] (a list of 3): the colour of the thin line around a card ("edge width") and of its shadow
+- edgewidth = 0 (0 to 8): how thick the line around a card is, in pixels. 0: no line. 1 with "edge opacity" at 0.25 is a quiet line that holds a light card apart from a light page
+- edgeopacity = 0.25 (0 to 1): how much of "edge" the line around a card shows: low lets the page through, so it stays a hairline
+- shadow = 0 (0 to 1): a shadow under every card, in the colour of "edge": 0 none; low is a hard line just below the card, as a sheet of paper on a table; higher lifts the card off the page, softer and further
 - foot = "" (text): a second text for every point of a Table, where it stands on the axis, such as {label}. It shifts the other way
 - colour = [1,1,1] (a list of 3): of the text itself
 - show = 1 (0 to 1): how visible the text itself is; at 0 only its shape is left for the graph
@@ -68,6 +74,6 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Text that wobbles"
 - recipe "Text that glows"
 - recipe "Text made of dust"
-- recipe "Solid letters in 3D"
-- recipe "Lines on their time"
-- recipe "Words around a blob"
+- recipe "Type around a cylinder"
+- recipe "Type on a ribbon in space"
+- recipe "Letters on a helix in space"

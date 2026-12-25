@@ -36,3 +36,4 @@ Gives a surface a look of its own, for a Shade that lights several surfaces toge
 - example "Glass: a glass b in front of an ink b, on lime"
 - example "Caustics: the light that one glass ring bends together, on orange"
 - example "Sand, gold and glass on music"
+- example "Dispersion: a gem that splits light into a rainbow"

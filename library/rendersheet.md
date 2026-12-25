@@ -23,6 +23,12 @@ Draws a grid of points as one closed surface with a picture on it. Wire its "sur
 - gain = 1 (0 to 10): brightness
 - grid = "picture" (one of picture | fine | full | half): how fine it is drawn: "picture" goes with the pixels of the picture, two cells along each side of one; "fine" is twice as fine as the grid of the canvas
 - columns = 0 (0 to 4096): how many points are beside each other in a row. 0 finds it by itself: the columns of a Point Pattern, or the points of a strand
+- fold = 0 (0 to 2): how dark the cloth gets where another part of it lies over it: the seam under a flap, the inside of a fold. 0 is none, 1 is as a fold looks, the shadow of the lamp comes on top of it. Until this is set or wired there is none. It needs the light of a Shade
+- smooth = "off" (one of off | on): "on" draws every square between four points as a curved patch through the points around it, cut in 4 by 4, so a tight fold or a pleat is a smooth curve and not a row of steps. It costs about four times the drawing of the sheet; the simulation stays as it is
 
 ## Used in
+- recipe "Type around a cylinder"
+- recipe "Type on a ribbon in space"
 - recipe "A landscape of points"
+- example "Type drum: a band of words that turns in space"
+- example "Type coil: a ribbon of words that winds up in space"

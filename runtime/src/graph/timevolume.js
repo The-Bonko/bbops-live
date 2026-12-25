@@ -15,7 +15,8 @@
 
 import { UNIT } from './box.js';
 import { turnedTo, PLACE } from './volume.js';
-import { ring, ringTile, RING_PARAMS } from './timefield.js';
+import { ring, ringTile, ringStep, RING_PARAMS } from './timefield.js';
+import { stripRead } from './slitstrip.js';
 
 const W = 'vec3f(0.2126, 0.7152, 0.0722)';
 
@@ -203,6 +204,48 @@ const keep = (x, r) => { x.read(`${x.grid}_jf`); const every = +x.choice('every'
   return vec4f(v.rgb, clamp(d, -64.0 * px, 64.0 * px));`;
 };
 
+// ------------------------------------------------------------------- the shell: a box whose faces show time
+// With "show" at shell the block is a plain box, and its faces carry the picture: in front the picture as it is now (as
+// sharp as the picture itself), at the back the oldest moment of the ring, and on the four sides the edges of the picture
+// through time. The edges are kept as a Slit Strip keeps its line (slitstrip.js): every step one column of the grid
+// "strips" is written with the four edges as they are now, so the sides have every step and the full sharpness of an edge,
+// for little memory, where the ring has a moment every "every" steps and small pictures. A cut shows the ring inside.
+// The rows of "strips": the left edge, the right edge (each "sh" long), the top edge, the bottom edge (each "sw").
+const shellOf = (c) => { const r = ring(c), every = +c.choice('every'); return { n: r.n * every, sw: r.w * 2, sh: r.h * 2, every, size: [r.n * every, (r.w + r.h) * 4] }; };
+const edges = (x, s) => `  let slot: i32 = i32(floor(U.frame)) % ${s.n};
+  if (U.frame > 0.5 && c.x != slot) { return ${x.grid}_stripsRaw(c); }
+  let y: i32 = c.y;
+  var q: vec2f = vec2f(0.5, (f32(y) + 0.5) / ${s.sh}.0 * U.grid.y);
+  if (y >= ${s.sh} && y < ${2 * s.sh}) { q = vec2f(U.grid.x - 0.5, (f32(y - ${s.sh}) + 0.5) / ${s.sh}.0 * U.grid.y); }
+  else if (y >= ${2 * s.sh} && y < ${2 * s.sh + s.sw}) { q = vec2f((f32(y - ${2 * s.sh}) + 0.5) / ${s.sw}.0 * U.grid.x, 0.5); }
+  else if (y >= ${2 * s.sh + s.sw}) { q = vec2f((f32(y - ${2 * s.sh + s.sw}) + 0.5) / ${s.sw}.0 * U.grid.x, U.grid.y - 0.5); }
+  return ${x.in('source', 'q')};`;
+// Kernel text: the colour of a place L on the shell (see ROOM): the face it lies on, or the ring inside.
+const shellColor = (c) => {
+  const r = ring(c), s = shellOf(c), g = `${c.grid}_strips`; c.read(g);
+  const read = stripRead(c, g, 'edge');
+  return `${ROOM(c)}  let d: vec3f = vec3f(U.grid * 0.5, deep * 0.5) - abs(L - vec3f(U.grid * 0.5, 0.0)); // how far inside each pair of faces
+  let side: f32 = min(d.x, d.y);
+  // (no integer select: WebGL2 has none)
+  if (d.z < side && d.z < 2.0 && L.z > 0.0) { return vec4f(${c.in('source', 'clamp(L.xy, vec2f(0.5), U.grid - 0.5)')}.rgb, 1.0); }
+  if (side < 2.0 && side < d.z) {
+    // How many steps back this depth is: as far as the ring reaches there (see then), counted from this step.
+    let t: f32 = clamp((deep * 0.5 - L.z) / deep, 0.0, 1.0);
+    let step: i32 = i32(floor(U.frame));
+    let tiles: i32 = step / ${s.every};
+    let back: f32 = min(t * f32(min(${r.n - 1}, tiles) * ${s.every}) + f32(step - tiles * ${s.every}), f32(min(${s.n - 1}, step)));
+    let s0: i32 = i32(floor(back));
+    let c0: i32 = ((step - s0) % ${s.n} + ${s.n}) % ${s.n};
+    let c1: i32 = ((step - s0 - 1) % ${s.n} + ${s.n}) % ${s.n};
+    var v: vec4f;
+    if (d.x < d.y) { v = ${read}(vec2f(back - f32(s0), L.y / U.grid.y), c0, c1, i32(select(0.0, ${s.sh}.0, L.x > U.grid.x * 0.5)), ${s.sh}); }
+    else { v = ${read}(vec2f(back - f32(s0), L.x / U.grid.x), c0, c1, i32(select(${2 * s.sh}.0, ${2 * s.sh + s.sw}.0, L.y > U.grid.y * 0.5)), ${s.sw}); }
+    return vec4f(v.rgb, 1.0);
+  }
+  return vec4f(${atTime(c)}(L.xy, L).rgb, 1.0);`;
+};
+const shell = (c) => c.choice('show') === 'shell';
+
 export const timeVolumeNode = {
   group: 'Volume', title: 'Time Volume', also: ['Time block', 'Space-time', 'Spacetime', 'Motion sculpture', 'Slit-scan 3D', 'Chronophotography', 'Time stack', 'Frames as volume', 'Video cube'],
   help: 'Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back. Something that moves becomes a solid of its way through time. ' +
@@ -213,9 +256,10 @@ export const timeVolumeNode = {
   types: { out: 'volume' },
   moves: true, gizmo: { kind: 'space' }, tinted: true, // (it always has the colours of its picture)
   params: {
+    show: { v: 'solid', choice: ['solid', 'shell'], help: 'solid: a solid where the picture is brighter than "threshold". shell: a box whose faces show the picture: now in front, the oldest moment at the back, and on the sides the edges of the picture through time, at every step and as sharp as the picture' },
     depth: { v: 120, min: 1, max: 600, soft: [10, 300], help: 'how deep the block is, in % of the canvas height: the oldest moment lies that far behind now' },
-    threshold: { v: 0.4, min: 0, max: 1, help: 'for a solid: where the picture is brighter than this, it is inside. It works on the moments kept from then on' },
-    bright: { v: 1, min: 0, max: 1, help: 'how much the brightness counts besides the alpha: 0 is only the alpha (every part of a picture with coverage is solid)' },
+    threshold: { when: { show: ['solid'] }, v: 0.4, min: 0, max: 1, help: 'for a solid: where the picture is brighter than this, it is inside. It works on the moments kept from then on' },
+    bright: { when: { show: ['solid'] }, v: 1, min: 0, max: 1, help: 'how much the brightness counts besides the alpha: 0 is only the alpha (every part of a picture with coverage is solid)' },
     cut: { tab: 'Cut', v: 0, min: 0, max: 1, help: 'takes away the front of the block, down to this part of the way back: 0 keeps it all, 0.5 cuts it through the middle' },
     slant: { tab: 'Cut', v: 0, min: -80, max: 80, help: 'leans the cut, in degrees: 0 is one moment, at a slant every place of the face is another moment (a slit-scan)' },
     spin: { tab: 'Cut', v: 0, min: -180, max: 180, help: 'which way the cut leans: 0 from left to right, 90 from top to bottom' },
@@ -224,7 +268,7 @@ export const timeVolumeNode = {
     tilt: { tab: 'Place', v: 0, min: -180, max: 180, help: 'forwards or backwards, in degrees' },
     roll: { tab: 'Place', v: 0, min: -180, max: 180, help: 'in the plane of the canvas, in degrees' },
     scale: { tab: 'Place', v: 1, min: 0.05, max: 10, soft: [0.2, 3], help: 'how large the whole block is: 0.5 is half as wide, high and deep' },
-    reach: { v: 3, min: 0.2, max: 4, help: 'how much of the guessed distance a ray may walk at once: 4 is all of it and fastest, lower misses fewer thin parts' },
+    reach: { when: { show: ['solid'] }, v: 3, min: 0.2, max: 4, help: 'how much of the guessed distance a ray may walk at once: 4 is all of it and fastest, lower misses fewer thin parts' },
     ...RING_PARAMS('Memory'),
   },
   state: {
@@ -233,20 +277,23 @@ export const timeVolumeNode = {
     // moment keeps its colour and how far each place is from the edge, so the edge of an old moment costs one read.
     steps: (c) => {
       const r = ring(c), tile = [r.w, r.h];
+      if (shell(c)) { const s = shellOf(c); return [{ to: 'strips', size: s.size, body: (x) => edges(x, s) }, { to: '', size: r.size, body: (x) => ringStep(x) }]; }
       return [{ to: 'jf', size: tile, body: (x) => seeds(x, r) }, ...JUMPS.map((j) => ({ to: 'jf', size: tile, body: (x) => jump(x, r, j) })),
         { to: '', size: r.size, body: (x) => keep(x, r) }];
     },
   },
   out: { out: () => '' },
   volume: {
-    density: (c) => `${ROOM(c)}${CUT(c)}  let e: vec3f = abs(L - vec3f(U.grid * 0.5, 0.0)) - vec3f(U.grid * 0.5, deep * 0.5);
+    density: (c) => shell(c) ? `${ROOM(c)}${CUT(c)}  let e: vec3f = abs(L - vec3f(U.grid * 0.5, 0.0)) - vec3f(U.grid * 0.5, deep * 0.5);
+  return vec4f(select(1.0, 0.0, cut > 0.0 || max(e.x, max(e.y, e.z)) > 0.0));` : `${ROOM(c)}${CUT(c)}  let e: vec3f = abs(L - vec3f(U.grid * 0.5, 0.0)) - vec3f(U.grid * 0.5, deep * 0.5);
   if (cut > 0.0 || max(e.x, max(e.y, e.z)) > 0.0) { return vec4f(0.0); }
   return vec4f(${atTime(c)}(L.xy, L).w);`,
-    color: (c) => `${ROOM(c)}  let v: vec4f = ${atTime(c)}(L.xy, L);
+    color: (c) => shell(c) ? shellColor(c) : `${ROOM(c)}  let v: vec4f = ${atTime(c)}(L.xy, L);
   return vec4f(v.rgb, 1.0);`,
     // Outside the box: the distance to it. Inside: the guess of morph, a little shorter than it says (the slope between
     // moments is a guess too), and never in front of the cut.
-    sdf: (c) => `${ROOM(c)}${CUT(c)}  let e: vec3f = abs(L - vec3f(U.grid * 0.5, 0.0)) - vec3f(U.grid * 0.5, deep * 0.5);
+    sdf: (c) => shell(c) ? `${ROOM(c)}${CUT(c)}  let e: vec3f = abs(L - vec3f(U.grid * 0.5, 0.0)) - vec3f(U.grid * 0.5, deep * 0.5);
+  return vec4f(max(length(max(e, vec3f(0.0))) + min(max(e.x, max(e.y, e.z)), 0.0), cut) * k);` : `${ROOM(c)}${CUT(c)}  let e: vec3f = abs(L - vec3f(U.grid * 0.5, 0.0)) - vec3f(U.grid * 0.5, deep * 0.5);
   let box: f32 = length(max(e, vec3f(0.0))) + min(max(e.x, max(e.y, e.z)), 0.0);
   // (also outside the box the cut counts: the part it took away casts no shadow, and a ray walks past it)
   if (box > 1.0) { return vec4f(max(box, cut) * k); }

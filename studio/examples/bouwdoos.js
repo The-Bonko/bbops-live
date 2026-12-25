@@ -276,3 +276,147 @@ export const EXAMPLES = {
     },
   },
 };
+
+// An info panel of your own HTML and CSS (runtime/src/graph/html.js) on a living ground: real HTML on the page, with a
+// shadow made of its mask, a bar that moves with a wire and buttons that give a number back to the graph.
+const PANEL_HTML = `<div class="panel">
+  <p class="kicker">Room {b=1} of 3</p>
+  <h1>Light and water</h1>
+  <p>Twelve works on how light moves through what flows. Free with your ticket.</p>
+  <div class="bar"><i></i></div>
+  <div class="rooms">
+    <button data-input="room" data-value="1">Room 1</button>
+    <button data-input="room" data-value="2">Room 2</button>
+    <button data-input="room" data-value="3">Room 3</button>
+  </div>
+</div>`;
+const PANEL_CSS = `.panel {
+  padding: 1.6em 1.8em;
+  border-radius: 1.2em;
+  background: #f4f1ea;
+  color: #08090b;
+  font-family: ${HOUSE_FONT};
+}
+.kicker { margin: 0; font-weight: 700; color: #3b5bff; }
+h1 { margin: 0.1em 0 0.3em; font-size: 2.6em; line-height: 1; font-stretch: 120%; }
+p { margin: 0 0 1em; line-height: 1.35; }
+.bar { height: 0.35em; border-radius: 1em; background: #08090b22; overflow: hidden; }
+.bar i { display: block; height: 100%; width: calc(var(--a) * 100%); background: #ff5c33; }
+.rooms { display: flex; gap: 0.5em; margin-top: 1.2em; }
+button { font: inherit; font-weight: 700; border: 0; border-radius: 2em; padding: 0.5em 1.1em; background: #08090b; color: #ddff75; cursor: pointer; }`;
+const panelGround = (nodes, wires) => {
+  Object.assign(nodes, {
+    n: { type: 'noise', x: 40, y: 40, params: { scale: 420, speed: 0.08 } },
+    r: { type: 'ramp', x: 300, y: 40, params: { low: BLUE, colour1: NIGHT, at1: 0.45, colour2: LILAC, at2: 0.8, high: LAV } },
+  });
+  wires.push(w('n', 'out', 'r', 'source'));
+  return 'r';
+};
+EXAMPLES.infopanel = (() => {
+  const nodes = {}, wires = [], ground = panelGround(nodes, wires);
+  Object.assign(nodes, {
+    lf: { type: 'lfo', x: 40, y: 300, name: 'the bar', params: { speed: 0.1 } },
+    pi: { type: 'pagein', x: 40, y: 440, name: 'which room', params: { name: 'room', value: 1 } },
+    h: { type: 'html', x: 300, y: 340, name: 'info panel', params: { html: PANEL_HTML, css: PANEL_CSS, x: 34, y: 50, width: 44, size: 2.1 } },
+    bl: { type: 'blur', x: 560, y: 340, name: 'shadow', params: { radius: 40 } },
+    k: { type: 'colour', x: 560, y: 200, params: { colour: INK } },
+    m: { type: 'mix', x: 820, y: 40, params: { amount: 0.55 } },
+    o: { type: 'output', x: 1080, y: 40 },
+  });
+  wires.push(w('lf', 'out', 'h', 'a'), w('pi', 'out', 'h', 'b'), w('h', 'out', 'bl', 'source'), w(ground, 'out', 'm', 'a'), w('k', 'out', 'm', 'b'), w('bl', 'out', 'm', 'by'), w('m', 'out', 'o', 'source'));
+  return {
+    title: 'HTML: an info panel of your own HTML and CSS, on a living ground',
+    short: 'Info panel', added: '2026-12-24',
+    ledger: { technique: 'own HTML and CSS as real text, its mask as a shadow', ground: 'blue noise', composition: 'panel left', motion: 'slow drift', input: 'click' },
+    graph: { format: 2, detail: 'fine', nodes, wires },
+    tips: [
+      { at: 'h', text: 'Write your own HTML and CSS here. {b} writes the number on b, var(--a) in the CSS is the number on a: here the width of the orange bar.' },
+      { at: 'pi', text: 'The buttons say data-input="room": a click gives its data-value to every Page In called room, and so back to the panel.' },
+      { at: 'bl', text: '"out" of the HTML is where its box stands: blurred, it is the shadow under the panel.' },
+    ],
+  };
+})();
+// The same kind of panel as a picture ("look"), bent by a Warp: what you see is the effect, the real HTML stays on the
+// page for clicks and a screen reader.
+EXAMPLES.htmlmelt = (() => {
+  const nodes = {}, wires = [], ground = panelGround(nodes, wires);
+  Object.assign(nodes, {
+    h: { type: 'html', x: 300, y: 340, name: 'poster', params: { html: '<div class="panel">\n  <p class="kicker">Tonight</p>\n  <h1>Everything melts</h1>\n  <p>Move the pointer over the poster.</p>\n</div>', css: PANEL_CSS, x: 50, y: 50, width: 46, size: 2.4 } },
+    p: { type: 'pointer', x: 300, y: 560 },
+    wn: { type: 'noise', x: 560, y: 560, params: { scale: 160, speed: 0.3 } },
+    wa: { type: 'warp', x: 560, y: 340, name: 'melt', params: { amount: 30 } },
+    wm: { type: 'warp', x: 560, y: 200, name: 'melt the mask too', params: { amount: 30 } },
+    m: { type: 'mix', x: 820, y: 40 },
+    o: { type: 'output', x: 1080, y: 40 },
+  });
+  wires.push(w('h', 'look', 'wa', 'source'), w('wn', 'out', 'wa', 'by'), { ...w('p', 'x', 'wa', 'p:amount'), range: [0, 140] }, w('h', 'out', 'wm', 'source'), w('wn', 'out', 'wm', 'by'), { ...w('p', 'x', 'wm', 'p:amount'), range: [0, 140] }, w(ground, 'out', 'm', 'a'), w('wa', 'out', 'm', 'b'), w('wm', 'out', 'm', 'by'), w('m', 'out', 'o', 'source'));
+  return {
+    title: 'HTML: a poster of your own HTML that melts under the pointer',
+    short: 'Melting poster', added: '2026-12-24',
+    ledger: { technique: 'own HTML as a picture, bent by a Warp', ground: 'blue noise', composition: 'centred poster', motion: 'melt', input: 'pointer' },
+    graph: { format: 2, detail: 'fine', nodes, wires },
+    tips: [
+      { at: 'h', text: '"look" is the HTML as a picture. While it is read the real HTML stays on the page, but you see the effect.' },
+      { at: 'wa', text: 'The pointer sets how far the Warp bends the poster: further to the right, more melt.' },
+    ],
+  };
+})();
+
+// A flat picture in the house colours where every shape crosses an edge of the canvas: an orange bar that swings up and
+// down (it crosses the left and the right edge), a blue disc that runs along the top, a lime disc along the right, and
+// the word TIME standing still in the middle. Gives the id of the last node.
+function edgePicture(nodes, wires) {
+  const last = flat(nodes, wires, 'p', LAV, [
+    [{ shape: 'box', width: 200, height: 16 }, ORANGE, { y: { source: 'time', shape: 'expression', expr: '50 + 40 * sin(t * 0.9)' } }],
+    [{ shape: 'circle', width: 44, height: 44, y: 18 }, BLUE, { x: { source: 'time', shape: 'expression', expr: '50 + 60 * sin(t * 0.55)' } }],
+    [{ shape: 'circle', width: 26, height: 26, x: 94 }, LIME, { y: { source: 'time', shape: 'expression', expr: '50 + 45 * sin(t * 1.3)' } }],
+  ]);
+  nodes.pt = { type: 'text', x: 1080, y: 160, params: { text: 'TIME', size: 30, weight: 900, font: HOUSE_FONT, colour: INK } };
+  nodes.pb = { type: 'blend', x: 1080, y: 40, params: { mode: 'over' } };
+  wires.push(w(last, 'out', 'pb', 'a'), w('pt', 'ink', 'pb', 'b'));
+  return 'pb';
+}
+// Time Volume as a shell: a box whose faces are time. In front the picture now, at the back the oldest moment, and on
+// the four sides the edges of the picture as they were at every step: what crossed an edge is drawn along the side.
+EXAMPLES.timecube = (() => {
+  const nodes = {}, wires = [], src = edgePicture(nodes, wires);
+  Object.assign(nodes, {
+    tv: { type: 'timevolume', x: 1340, y: 40, params: { show: 'shell', depth: 170, scale: 0.46, frames: '128', every: '6' } },
+    vs: { type: 'volumesurface', x: 1600, y: 40, params: { grid: 'picture', steps: '128' } },
+    cam: { type: 'cameraview', x: 1340, y: 220, params: { distance: 260, tilt: -22 }, drives: { turn: { source: 'time', shape: 'expression', expr: '-42 + 18 * sin(t * 0.21)' } } },
+    l: { type: 'lightsrc', x: 1600, y: 220, params: { x: 25, y: -20, height: 90, radius: 180, intensity: 1.2, softness: 0.6 } },
+    sh: { type: 'shade', x: 1860, y: 40, params: { edges: 'smooth', tone: 'film', matte: 1 } },
+    o: { type: 'output', x: 2120, y: 40 },
+  });
+  wires.push(w(src, 'out', 'tv', 'source'), w('tv', 'out', 'vs', 'volume'), w('cam', 'out', 'vs', 'camera'), w('vs', 'surface', 'sh', 'surface'), w('tv', 'out', 'sh', 'world'), w('l', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source'));
+  return {
+    title: 'Time Volume: a cube of time, its sides the edges of the picture',
+    short: 'Time cube', added: '2026-12-24',
+    ledger: { technique: 'time volume as a shell, edges kept every step', ground: 'ink', composition: 'centred', motion: 'orbit', input: 'none' },
+    graph: { format: 2, detail: 'fine', ground: '#08090b', nodes, wires },
+    tips: [
+      { at: 'tv', text: 'Show is shell: the front is now, the sides are the edges of the picture through time. Try a cut in the tab Cut to look inside.' },
+      { at: src, text: 'Everything that crosses an edge of this picture is drawn along a side of the cube. Wire a camera in instead.' },
+    ],
+  };
+})();
+// Slit Strip: the middle column of the same picture, kept every step and laid side by side. The bar that swings becomes
+// a wave, the disc that runs past is squeezed by its speed, the word that stands still becomes stripes.
+EXAMPLES.slitfinish = (() => {
+  const nodes = {}, wires = [], src = edgePicture(nodes, wires);
+  Object.assign(nodes, {
+    ss: { type: 'slitstrip', x: 1340, y: 40, params: { at: 0.5, length: '240' } },
+    o: { type: 'output', x: 1600, y: 40 },
+  });
+  wires.push(w(src, 'out', 'ss', 'source'), w('ss', 'out', 'o', 'source'));
+  return {
+    title: 'Slit Strip: one line of a picture, kept every step, as a picture of time',
+    short: 'Slit strip', added: '2026-12-24',
+    ledger: { technique: 'slit-scan of one column', ground: 'lavender', composition: 'full-bleed', motion: 'scroll', input: 'none' },
+    graph: { format: 2, detail: 'fine', ground: '#08090b', nodes, wires },
+    tips: [
+      { at: 'ss', text: 'At is where the line lies. Wire a Pointer into it, or set show to wipe to write the lines in place.' },
+      { at: src, text: 'Only what crosses the line is drawn: what stands still becomes stripes. Wire a camera in and walk past it.' },
+    ],
+  };
+})();

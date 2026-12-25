@@ -75,7 +75,7 @@
 <tr id="p-grid"><td><code>grid</code></td><td><code>full</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine it remembers: <code>half</code> is coarser and cheaper</td></tr>
 <tr id="p-rise"><td><code>rise</code></td><td>0.3</td><td>0 to 10</td><td>seconds to follow a rise</td></tr>
 <tr id="p-fall"><td><code>fall</code></td><td>0.3</td><td>0 to 10</td><td>seconds to follow a fall</td></tr>
-<tr id="p-as"><td><code>as</code></td><td><code>follow</code></td><td><code>follow</code> <code>spring</code> <code>change</code></td><td><code>follow</code> goes after what comes in, smoothly. <code>spring</code> goes after it as on a spring, in the time of <code>rise</code>: it shoots past and swings back (<code>bounce</code>). <code>change</code> gives how much a place differs from what it was a moment ago (<code>rise</code> and <code>fall</code> are how long that moment is): what stands still is black</td></tr>
+<tr id="p-as"><td><code>as</code></td><td><code>follow</code></td><td><code>follow</code> <code>spring</code> <code>change</code> <code>steady</code></td><td><code>follow</code> goes after what comes in, smoothly. <code>spring</code> goes after it as on a spring, in the time of <code>rise</code>: it shoots past and swings back (<code>bounce</code>). <code>change</code> gives how much a place differs from what it was a moment ago (<code>rise</code> and <code>fall</code> are how long that moment is): what stands still is black. <code>steady</code> calms a picture that flickers or crawls (noisy steps, a dither, a grain that moves) without the smear of <code>follow</code>: what it kept is held within what comes in around each place, so what moves follows at once and only the noise is smoothed (<code>rise</code> is how long it smooths; it asks the input nine times)</td></tr>
 <tr id="p-bounce"><td><code>bounce</code></td><td>0.5</td><td>0 to 1</td><td>for <code>spring</code>: how far it shoots past. 0 arrives without swinging, 1 keeps swinging for a long time <small>(only when {&quot;as&quot;:[&quot;spring&quot;]})</small></td></tr>
 </tbody></table>
 <h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
@@ -84,7 +84,7 @@
 
 
 <h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="wander.html">Wander</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="cellstagger.html">Cell Stagger</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a></p>
-<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes.js#L3116">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/solver.js#L243">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>
 </main>
 </div>

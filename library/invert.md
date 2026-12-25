@@ -28,5 +28,7 @@ One minus the input: what was 1 becomes 0. Of a picture it inverts the colour an
 - recipe "Glass that breaks and falls"
 - example "Points with memory: a picture that lets go"
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
+- example "Hand Tracker: paint over yourself with your fingers"
+- example "Hand Tracker: paint yourself onto the paper"
 - example "Cracks: break through a palette of glass"
 - example "A photo engraved in lines"

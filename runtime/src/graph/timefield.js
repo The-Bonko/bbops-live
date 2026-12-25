@@ -9,7 +9,8 @@
 // known beforehand: frames * detail ** 2 * 8 bytes at most. It is sharp enough for what a slit-scan does to a picture, not for
 // small letters: the field warps the picture, it does not give it back pixel for pixel.
 
-const FRAMES = ['8', '16', '24', '32', '48', '64'];
+const FRAMES = ['8', '16', '24', '32', '48', '64', '96', '128'];
+export const EVERY = ['1', '2', '3', '4', '6', '8', '12', '16'];
 const DETAIL = { low: 256, medium: 384, high: 512 };
 const ASPECT = { '16:9': [16, 9], '4:3': [4, 3], '1:1': [1, 1], '3:4': [3, 4], '9:16': [9, 16] };
 
@@ -31,8 +32,8 @@ const FIELDS = {
 
 // The ring of pictures, also for a Time Volume (timevolume.js): one tile a moment, written once every "every" steps.
 export const RING_PARAMS = (tab) => ({
-  frames: { tab, v: '24', choice: FRAMES, help: 'how many pictures it keeps' },
-  every: { tab, v: '2', choice: ['1', '2', '3', '4', '6'], help: 'a picture is kept every so many steps of 1/60 s: higher reaches further back with the same memory, but moves in jumps that are blended' },
+  frames: { tab, v: '24', choice: FRAMES, help: 'how many pictures it keeps. Above 64 a phone (the Web target) keeps 64, each further apart, so it reaches as far back' },
+  every: { tab, v: '2', choice: EVERY, help: 'a picture is kept every so many steps of 1/60 s: higher reaches further back with the same memory, but moves in jumps that are blended. 64 pictures every 16 steps reach 17 seconds back' },
   detail: { tab, v: 'medium', choice: Object.keys(DETAIL), help: 'the size of the kept pictures: low 256, medium 384, high 512 on the long side' },
   aspect: { tab, v: '16:9', choice: Object.keys(ASPECT), help: 'the shape of the kept pictures: choose the shape of your canvas, or they are stretched and softer' },
 });

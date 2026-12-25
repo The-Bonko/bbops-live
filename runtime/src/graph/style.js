@@ -91,7 +91,9 @@ export function readStyle(raw) {
   }
   if (Object.keys(modes).length) out.modes = modes;
   if (has(modes, raw.mode)) out.mode = raw.mode;
-  return PARTS.some((p) => Object.keys(out[p] || {}).length) ? out : null;
+  // CSS that every HTML node of the project has before its own (html.js): classes written once.
+  if (typeof raw.css === 'string' && raw.css.trim()) out.css = raw.css.slice(0, 64000);
+  return PARTS.some((p) => Object.keys(out[p] || {}).length) || out.css ? out : null;
 }
 const soundBox = (v) => Object.fromEntries(Object.entries(v || {}).filter(([f, x]) => (f === 'fill' || f === 'line' ? HEX.test(x) || goodName(x) : has(BOX_START, f) && Number.isFinite(x) && x >= 0)));
 // The style with what one of its modes says about it: the one that counts now, unless another is asked for ('' is none).

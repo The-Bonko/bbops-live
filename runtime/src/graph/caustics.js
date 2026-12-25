@@ -25,7 +25,7 @@ export const CAST_FIND = 64;
 const GROW = 0.4; // a patch that came together to less than this many cells of the map (from its middle to a corner) is drawn that large, so it is still seen
 
 export const glassCast = {
-  hidden: true, group: 'Utility', params: {}, title: 'Glass Cast', help: 'The light that glass bends together, as the lamp sees it.',
+  hidden: true, group: 'Utility', params: { split: { v: 'off', choice: ['off', 'on'], help: 'with "dispersion" on the Shade: the rays are three sets side by side, red, green and blue, each over all of the glass and each bent by its own index, so the light lands in a rainbow' } }, title: 'Glass Cast', help: 'The light that glass bends together, as the lamp sees it.',
   in: [{ name: 'rays' }, { name: 'find' }], types: { out: 'value', box: 'value' },
   hold: {
     prec: 'f16',
@@ -49,7 +49,12 @@ export const glassCast = {
   return vec4f(lo - 0.5, hi + 1.5) / ${CAST_FIND}.0;`; } },
       { to: 'l', prec: 'f32', size: [CAST_RAYS, CAST_RAYS], body: (c) => { c.read(c.grid + '_r'); return `  let box: vec4f = ${c.grid}_rRaw(vec2i(0));
   if (box.x >= box.z) { return vec4f(0.0, 0.0, 0.0, -1.0); }
-  return ${c.in('rays', `mix(box.xy, box.zw, (vec2f(c) + 0.5) / ${CAST_RAYS}.0) * ${CAST_RAYS}.0`)};`; } },
+${c.choice('split') === 'on' ? `  // Three sets of rays side by side, each over all of the box: the set goes to the Shade far to the right of the place.
+  let band: f32 = min(floor(f32(c.x) * 3.0 / ${CAST_RAYS}.0), 2.0);
+  let start: f32 = floor(band * ${CAST_RAYS}.0 / 3.0);
+  let width: f32 = floor((band + 1.0) * ${CAST_RAYS}.0 / 3.0) - start;
+  let u: vec2f = vec2f((f32(c.x) - start + 0.5) / width, (f32(c.y) + 0.5) / ${CAST_RAYS}.0);
+  return ${c.in('rays', `mix(box.xy, box.zw, u) * ${CAST_RAYS}.0 + vec2f(band * ${4 * CAST_RAYS}.0, 0.0)`)};` : `  return ${c.in('rays', `mix(box.xy, box.zw, (vec2f(c) + 0.5) / ${CAST_RAYS}.0) * ${CAST_RAYS}.0`)};`}`; } },
       { to: '', size: [CAST_MAP, CAST_MAP], count: (CAST_RAYS - 1) * (CAST_RAYS - 1), blend: () => 'add',
         splat: (c) => { c.read(c.grid + '_l'); c.read(c.grid + '_r'); return `  var s: Splat;
   s.pos = vec4f(0.0);
@@ -63,7 +68,8 @@ export const glassCast = {
   let rc: vec4f = ${c.grid}_lRaw(cell + vec2i(0, 1));
   let rd: vec4f = ${c.grid}_lRaw(cell + vec2i(1, 1));
   if (min(min(ra.w, rb.w), min(rc.w, rd.w)) < 0.0) { return s; }
-  // (rays that landed on shapes at different depths are no one patch)
+${c.choice('split') === 'on' ? `  if (floor(f32(cell.x) * 3.0 / ${CAST_RAYS}.0) != floor(f32(cell.x + 1) * 3.0 / ${CAST_RAYS}.0)) { return s; } // (no patch between two sets)
+` : ''}  // (rays that landed on shapes at different depths are no one patch)
   if (max(max(ra.z, rb.z), max(rc.z, rd.z)) - min(min(ra.z, rb.z), min(rc.z, rd.z)) > 0.02) { return s; }
   // In the map: the box, and half of it more on every side.
   let centre: vec2f = 0.5 * (box.xy + box.zw);
@@ -85,7 +91,7 @@ export const glassCast = {
   let db: vec2f = b - d;
   let de: vec2f = e - d;
   let area: f32 = 0.5 * (abs(ab.x * ae.y - ab.y * ae.x) + abs(db.x * de.y - db.y * de.x));
-  let was: f32 = 0.25 / ${CAST_RAYS * CAST_RAYS}.0;
+  let was: f32 = ${c.choice('split') === 'on' ? '0.75' : '0.25'} / ${CAST_RAYS * CAST_RAYS}.0;
   let gain: f32 = was / max(area, 0.0000000001);
   if (gain < 0.004) { return s; } // (spread that thin it is not seen, and it would cover half the map)
   var me: vec4f = ra;
@@ -126,7 +132,7 @@ export function resolveCaustics(graph) {
   const out = { ...graph, nodes: { ...nodes }, wires: [...wires] };
   for (const id of ids) {
     const cast = `${id}_cast`;
-    out.nodes[cast] = { type: 'glasscast', x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id };
+    out.nodes[cast] = { type: 'glasscast', x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id, ...(speaks(id, 'dispersion') ? { params: { split: 'on' } } : null) };
     out.wires.push({ from: [id, 'castRays'], to: [cast, 'rays'] }, { from: [id, 'castFind'], to: [cast, 'find'] }, { from: [cast, 'box'], to: [id, 'castBox'] }, { from: [cast, 'out'], to: [id, 'castMap'] });
   }
   return out;

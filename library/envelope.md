@@ -26,5 +26,6 @@ Shapes the seconds since something happened into a pulse: it rises in "attack" s
 
 ## Used in
 - recipe "Cracks that grow where you click"
+- recipe "Burst from the click"
 - recipe "Glass that breaks and falls"
 - example "Cracks: break through a palette of glass"

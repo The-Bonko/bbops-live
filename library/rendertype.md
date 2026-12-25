@@ -7,6 +7,7 @@ Draws the letters of a Text on their points: every letter stands where its point
 - points (points): the points that carry the letters
 - type (points): optional: the points of the Text whose letters to use. The first point gets the first letter, and they start again when there are more points than letters
 - move (vector) "direction": optional: pulls the letters themselves out of shape, how far in pixels at every place: "move" of an Elastic, or the "flow" of a Noise. They stay sharp, and it costs far less than pulling at their picture
+- camera (camera): optional: a Camera to look through. Every letter then stands where the Camera sees its point in space, larger when it is near and smaller far away, and the letters stay real text. Without one the letters lie in the canvas, as they always did
 - every slider with a number, as "p:<name>"
 
 ## Out
@@ -20,6 +21,7 @@ Draws the letters of a Text on their points: every letter stands where its point
 - clip = "off" (one of off | line): "line" shows a letter only inside the line it came from (where its point is at home): move the points down with a Point Style and a Stagger, and the line slides up from behind its own edge. Not together with a "fill" on the points
 - band = 2 (0.1 to 12) [only when clip is line]: how high the line is that a letter shows in, in times the size of its point: 2 is about the height of a line of text
 - above = [0.086,0.086,0.1] (a list of 3): for letters whose point has a number "fill": the colour of the part above the fill
+- squash = 0 (0 to 3): squash and stretch: a letter that flies gets longer along the way it goes and thinner across, as a ball in a cartoon does, and stands as it was when it stops. 0 is none, 1 makes a letter that flies 40 letter heights a second (or faster) twice as long. It goes by the speed of its point: a Point Delay with "speed: of the spring", or a simulation. The letters are then drawn in the picture
 - grid = "picture" (one of picture | fine): how fine the letters are drawn: "picture" goes with the pixels you see, "fine" is twice as sharp (four times the memory), for a node behind it that makes them larger or pulls them out, such as an Elastic, a Warp or a Transform
 - pick = "" (text): the name of a number of the point that says which letter it shows, or which word or line (see "per" of the Text): 0 is the first, below 0 none. So a simulation can hand out texts. Empty: in their order
 - stand = "on it" (one of on it | right of it | left of it | above it | below it | on its corner | inside it): where the letters stand at their point: in the middle of it, or beside it. A point with a "width" and a "height" (a block of a Layout) counts as that box, another one as a dot of its size. "inside it" makes them as large as fits in the box
@@ -32,6 +34,10 @@ Draws the letters of a Text on their points: every letter stands where its point
 - width1 = "extra expanded" (one of ultra condensed | extra condensed | condensed | semi condensed | normal | semi expanded | expanded | extra expanded | ultra expanded): the width of a letter at 1
 - room = 1 (0 to 2) [only when vary is weight or width or both]: how much the other letters of the line make room for a letter that gets wider: at 0 they stay where they are
 - line = "grows" (one of grows | keeps its length): a line whose letters get wider or narrower: it grows and shrinks with them (as far as "room" says), or it keeps its length, so a wide letter squeezes the others, as in a poster where every line is as wide as the page. It counts the letters, not the spaces between words
+- lies = "upright" (one of upright | in its plane): how a letter stands at its point: "upright" faces you, turned only by the turn of the point; "in its plane" lies in the plane of the point, across the normal it carries (a Point Pattern on "cylinder" or "sphere"; a Transform turns it along): seen from the side it is narrower, from behind it is mirrored. With a Camera wired in, as the Camera sees it. The letters stay real text
+- detail = "all" (one of all | by size): for the cards of a Text: "by size" shows less of a card the smaller it is on the screen, as a map does when you zoom out. Below "label below" only its name is left, below "dot below" a dot in the colour of its band. A register of hundreds of things stays calm from afar and is all there when you come near
+- labelbelow = 110 (0 to 2000): how wide a card has to be on the screen, in pixels, to show its picture and its sentence; narrower, it is only its name
+- dotbelow = 40 (0 to 2000): how wide a card has to be on the screen, in pixels, to show its name; narrower, it is a dot
 
 ## Used in
 - recipe "Letters that drift apart"
@@ -40,9 +46,9 @@ Draws the letters of a Text on their points: every letter stands where its point
 - recipe "Spin, then grow"
 - recipe "Ripple from the click"
 - recipe "Every third line the other way"
+- recipe "Letters on a helix in space"
+- recipe "Real letters round a drum"
 - recipe "Words around a blob"
 - recipe "Lines from behind their edge"
 - recipe "Letters that melt together"
 - recipe "Words that glitch apart"
-- recipe "Words along a shape that you pull"
-- recipe "Letters that break where you click"

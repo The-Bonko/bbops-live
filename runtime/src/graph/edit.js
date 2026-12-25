@@ -825,11 +825,14 @@ export function endPort(at, id, name, patch) {
   return true;
 }
 // ---------------------------------------------------------------- the panel of a subnet
-// What the subnet around this level shows as parameters, from top to bottom: [{ name, tab, help, knob }]. First what
-// has no section (the main parameters), then section by section. knob: a number; else it is a ref.
+// What the subnet around this level shows as parameters, from top to bottom: [{ name, tab, help, knob, label, as, hide }].
+// First what has no section (the main parameters), then section by section. knob: a number; else it is a ref. At the
+// top of a comp it is what its Input publishes (published.js): the panel of a page, and what a Comp node shows.
 export function panelOf(at) {
-  if (at.owner?.type !== 'subnet') return [];
-  const all = Object.entries(defOf({ ...at.owner, states: undefined }, at.library).params).map(([name, p]) => ({ name, tab: p.tab || '', help: p.help || '', knob: !!p.knob }));
+  const { inn } = ends(at.g);
+  const owner = at.owner?.type === 'subnet' ? { ...at.owner, states: undefined } : !at.owner && inn ? { type: 'subnet', graph: at.g, refs: inn.refs || [] } : null;
+  if (!owner) return [];
+  const all = Object.entries(defOf(owner, at.library).params).map(([name, p]) => ({ name, tab: p.tab || '', help: p.help || '', knob: !!p.knob, label: p.label || '', as: p.as || '', hide: !!p.hide }));
   return ['', ...new Set(all.map((p) => p.tab).filter(Boolean))].flatMap((tab) => all.filter((p) => p.tab === tab));
 }
 // A name that changed or went (to: null), in the order and in the presets.
@@ -837,15 +840,19 @@ function renamePanel(inn, name, to) {
   if (inn.order) inn.order = inn.order.flatMap((k) => (k === name ? (to ? [to] : []) : [k]));
   for (const s of inn.presets || []) if (name in s.params) { if (to) s.params[to] = s.params[name]; delete s.params[name]; }
 }
-const shownAs = (at, name) => ends(at.g).inn?.knobs?.find((k) => k.name === name) || at.owner?.refs?.find((r) => r.name === name);
-// Change how a parameter stands in that panel: { tab, help }. An empty tab puts it on top, with the main parameters.
-// name: another name, for a ref (a knob is a port as well: endPort).
-export function setShown(at, name, { tab, help, name: to }) {
+const shownAs = (at, name) => ends(at.g).inn?.knobs?.find((k) => k.name === name) || keeper(at)?.refs?.find((r) => r.name === name);
+// Change how a parameter stands in that panel: { tab, help, label, as, hide }. An empty tab puts it on top, with the main
+// parameters. label: the words on a panel instead of the name; as: 'toggle' for a number that is 0 or 1; hide: off the
+// panel of a page (published.js). name: another name, for a ref (a knob is a port as well: endPort).
+export function setShown(at, name, { tab, help, label, as, hide, name: to }) {
   const it = !at.locked && shownAs(at, name);
   if (!it) return false;
   const ref = !!it.param;
   if (tab !== undefined) { if (tab || ref) it.tab = tab; else delete it.tab; } // a ref without one has the section of the parameter inside
   if (help !== undefined) { if (help) it.help = help; else delete it.help; }
+  if (label !== undefined) { if (label && label !== it.name) it.label = label; else delete it.label; }
+  if (as !== undefined) { if (as === 'toggle') it.as = as; else delete it.as; }
+  if (hide !== undefined) { if (hide) it.hide = true; else delete it.hide; }
   if (ref && to !== undefined && to !== name) {
     it.name = safeName(to, endNames(at).filter((k) => k !== name), 'value');
     const { inn } = ends(at.g);
@@ -878,6 +885,33 @@ export function savePreset(at, id, name, now = {}) {
   const old = list.find((s) => s.name === name);
   if (old) old.params = params; else list.push({ name, params });
   return name;
+}
+// The same at the top of a comp: how what its Input publishes stands now, as a preset of the panel (published.js).
+// now: { name: value } for what is not the value written in the graph (keys). Gives the name.
+export function savePanelPreset(at, name, now = {}) {
+  const { inn } = ends(at.g), list = panelOf(at).filter((p) => !p.hide);
+  if (at.owner || !inn || at.locked || !list.length) return null;
+  const value = (p) => { if (p.knob) return inn.knobs.find((k) => k.name === p.name)?.v; const r = inn.refs.find((x) => x.name === p.name), n = at.g.nodes[r.node];
+    return n.params?.[r.param] ?? defOf(n, at.library)?.params?.[r.param]?.v; };
+  const params = Object.fromEntries(list.map((p) => [p.name, structuredClone(now[p.name] ?? value(p))]).filter(([, v]) => v !== undefined));
+  const presets = (inn.presets ||= []);
+  name = String(name ?? '').trim();
+  if (!name) { let i = presets.length + 1; while (presets.some((s) => s.name === 'Look ' + i)) i++; name = 'Look ' + i; }
+  const old = presets.find((s) => s.name === name);
+  if (old) old.params = params; else presets.push({ name, params });
+  return name;
+}
+// Write a preset of that panel into the graph, as a hand would: the knobs and the parameters its refs point at.
+export function usePanelPreset(at, name) {
+  const { inn } = ends(at.g), it = inn?.presets?.find((s) => s.name === name);
+  if (at.owner || !it || at.locked) return false;
+  for (const [k, v] of Object.entries(it.params)) {
+    const knob = inn.knobs?.find((x) => x.name === k);
+    if (knob) { knob.v = v; continue; }
+    const r = inn.refs?.find((x) => x.name === k), n = r && at.g.nodes[r.node];
+    if (n) n.params = { ...n.params, [r.param]: structuredClone(v) };
+  }
+  return true;
 }
 // Another name for a preset of the subnet with this inside, or null to take it away.
 export function setPreset(at, name, to) {

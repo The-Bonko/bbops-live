@@ -91,7 +91,7 @@ ${PLACE}  let soft: vec3f = ${sky()} * ${c.u('ambient')};
       got = got + left * ${softAt('n')} * (1.0 - min(much, 1.0));
       left = left * much;
     }
-    var here: vec3f = alb * lamps.lit * ${c.u('diffuse')};
+    var here: vec3f = alb * lamps.lit * ${c.u('diffuse')}${rays.kit.glows ? ` + ${rays.kit.emit('place')}` : ''};
     if (j == 0) {
       far = max(lens.x - at.z, 0.0001);
       if (sharp) { here = here + lamps.shine * ${c.u('gloss')} + ${sky()} * (pow(1.0 - clamp(dot(n, see), 0.0, 1.0), 5.0) * ${c.u('fresnel')}); }
@@ -165,10 +165,10 @@ ${CHANCE}    var d: vec3f = reflect(-see, h);
   return sum / f32(many);`, ', at: vec3f, n: vec3f, see: vec3f, rough: f32, many: i32, turn: f32'),
     // Through matte glass: into it, through the shape when it is one of the world, and out. next: from how far on
     // something else hides the world. miss: kernel text for what a ray sees that meets nothing.
-    milky: (miss) => c.fn('milkyPath', 'vec4f', () => `  let index: f32 = ${index()};
+    milky: (miss) => c.fn('milkyPath', 'vec4f', () => `${rays.kit.index0()}
   let into: vec3f = ${toWorld()}(p, vec4f(at - n * 1.5, 1.0));
   let body: bool = ${sdf('into')} < 0.0;
-${MANY.replace('let many', 'let steps')}${CHANCE}    var v: vec3f = refract(-see, h, 1.0 / index);
+${MANY.replace('let many', 'let steps')}${CHANCE}${rays.kit.spectral(seq(87, 0.3819660))}    var v: vec3f = refract(-see, h, 1.0 / index);
     if (dot(v, n) > -0.01) { v = refract(-see, n, 1.0 / index); }
     var d: vec3f = ${toWorld()}(p, vec4f(v, 0.0));
     var o: vec3f = into;
@@ -186,7 +186,7 @@ ${MANY.replace('let many', 'let steps')}${CHANCE}    var v: vec3f = refract(-see
       o = end + out2 * 1.5;
     }
     let met: vec4f = ${path()}(p, o, d, true, turn, k);
-    if (met.w > 0.0 && met.w < next) { sum = sum + vec4f(min(met.rgb, vec3f(8.0)), 1.0); }${miss ? ` else { sum = sum + ${miss}; }` : ''}
+    if (met.w > 0.0 && met.w < next) { sum = sum + ${rays.kit.banded('vec4f(min(met.rgb, vec3f(8.0)), 1.0)')}; }${miss ? ` else { sum = sum + ${rays.kit.banded(miss)}; }` : ''}
   }
   return sum / f32(many);`, ', at: vec3f, n: vec3f, see: vec3f, rough: f32, many: i32, next: f32, bend: f32, turn: f32'),
     // From shape to shape: paths all around, more of them where the surface faces. w: how much of them met something;

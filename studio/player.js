@@ -24,6 +24,9 @@ import { MODELS, installModel, modelState, inMB } from '../runtime/src/core/mode
 import { isPhone } from './phone.js';
 import { CAMERA_DEMOS, TOUCH_DEMOS, WIDE, NAMES, UPRIGHT } from './phonedemos.js';
 import { clipType, createClip, MOST_SECONDS } from './clip.js';
+import { controls } from './controls.js';
+import { published } from '../runtime/src/graph/published.js';
+import { describe } from '../runtime/src/graph/nodes.js';
 
 const q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -37,6 +40,7 @@ const P = {
   startedAt: Date.now(), playingSince: 0, mounts: 0, losses: 0, stalls: 0, tries: 0, timer: 0,
   wantFull: true, screen: null, errors: [], log: [],
   demo: '', format: undefined, into: undefined,
+  panel: null, values: null, // the panel of what the work publishes (controls.js), and the values a change that builds asked for
 };
 const note = (what) => {
   P.log.push({ at: new Date().toISOString(), what });
@@ -74,6 +78,7 @@ async function play() {
     if (P.into) opts.into = P.into;
     $('box').hidden = !P.into;
     if (q.get('backend')) opts.backend = q.get('backend');
+    if (P.values) opts.values = P.values;
     api = await mount(opts);
   } catch (e) {
     P.building = false; URL.revokeObjectURL(url);
@@ -92,10 +97,23 @@ async function play() {
   note(`playing ${P.name || 'the work'} on ${api.backend}${api.st.adapter ? ' (' + api.st.adapter + ')' : ''}`);
   P.tries = 0; P.playingSince = Date.now(); seen = { at: Date.now(), mark: '' };
   uncover();
+  showPanel(api);
   setTimeout(() => { if (P.api !== api) return; const p = api.problems(); if (p.length) toast(p[0].message); }, 4000);
   if (api.st.wrong.length) toast(`${api.st.wrong.length} node${api.st.wrong.length > 1 ? 's' : ''} could not be built here and ${api.st.wrong.length > 1 ? 'are' : 'is'} left out: ${api.st.wrong.map((w) => w.node).join(', ')}`);
   awake();
 }
+// What the work publishes, as a panel over the picture (?panel=0 leaves it off, ?panel=right puts it on the right, H hides it).
+// A change that builds plays the work again with the values of the panel in it; the panel stays.
+function showPanel(api) {
+  if (P.panel || q.get('panel') === '0' || !api.graph) return;
+  const panel = published(api.graph, describe());
+  if (!panel) return;
+  P.panel = controls({ panel, side: q.get('panel') === 'right' ? 'right' : 'left', title: P.name.replace(/\.live\.(json|zip)$/i, ''),
+    set: (params) => P.api?.set(params),
+    build: async (values) => { P.values = values; note('built again for the panel'); P.api?.destroy(); P.api = null; await play(); } });
+  if (P.panel) note(`panel with ${panel.controls.length} controls`);
+}
+function dropPanel() { P.panel?.destroy(); P.panel = null; P.values = null; }
 // The GPU took the device away: the runtime has removed the picture. Start again, as often as it takes.
 function onLost(backend) {
   P.losses++; P.api = null;
@@ -173,7 +191,7 @@ async function preflight(p, name, from, play) {
   return false;
 }
 async function go(work, name, from) {
-  P.work = work; P.name = name || ''; P.from = from; P.tries = 0;
+  dropPanel(); P.work = work; P.name = name || ''; P.from = from; P.tries = 0;
   if (from !== 'demo') { P.demo = ''; P.format = undefined; P.into = undefined; }
   document.title = (P.name ? P.name.replace(/\.live\.(json|zip)$|\.json$/i, '') + ' · ' : '') + 'bbops live Player';
   if (from !== 'address' && from !== 'last' && from !== 'demo') keepLast(work, P.name);
@@ -437,6 +455,7 @@ addEventListener('unhandledrejection', (e) => caught(e.reason?.message || e.reas
 // Hooks for tools/soak.mjs: what runs, and a lost GPU on purpose.
 window.bbopsPlayer = {
   state, openDemo, gallery, log: () => P.log.slice(), errors: () => P.errors.slice(),
+  api: () => P.api, panel: () => P.panel, // (for tools/controls.mjs)
   async loseGpu() {
     const api = P.api; if (!api) return false;
     if (api.backend === 'webgpu') { const { gpu } = await import('../runtime/src/core/webgpu.js'); (await gpu()).device.destroy(); return true; }
@@ -453,7 +472,7 @@ window.launchQueue?.setConsumer(async (params) => {
   const handle = params.files?.[0]; if (!handle) return;
   launched = true; const file = await handle.getFile(); await take(file, file.name, 'file');
 });
-$('hint').textContent = 'F full screen  ·  S screen  ·  O open  ·  I info  ·  R restart';
+$('hint').textContent = 'F full screen  ·  S screen  ·  O open  ·  I info  ·  R restart  ·  H panel';
 await pickKept();
 if (q.get('demo')) openDemo(q.get('demo'));
 else if (q.get('src')) fromAddress(q.get('src'));

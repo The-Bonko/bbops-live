@@ -19,6 +19,7 @@
 - dither: Dither (source, mask -> out color). Gives a picture only a few values per channel and hides the steps with a pattern: from 2 levels (black and white, or the two colours of "duotone") …
 - blur: Blur (source, drive, mask -> out as its input). Softens the input.
 - sharpedge: Sharp Edge (source, mask -> out mono). Cuts a soft mask at a level, with an edge one pixel of the screen wide: where it is above "level" it is 1, below it 0.
+- hatch: Hatch (source, mask -> out color). Draws a picture with lines of ink, as with a pen: the darker a place, the more layers of lines cross over it ("layers", up to four, each at its own …
 - ascii: ASCII (source, mask -> out color). Draws a picture as letters, one for every cell: a dense one where it is bright, an empty one where it is dark.
 - halftone: Halftone (source, mask -> out color). Prints a picture with dots, as a newspaper does: the darker a place, the larger the dot.
 - filmfinish: Film Finish (source, mask -> out color). Finishes a picture as film, a tape or an old screen would show it: grain, dust, a split of the colours, the wobble and colour bleed of a tape, …
@@ -27,6 +28,7 @@
 - wetglass: Wet Glass (source, wipe, water, mask -> out color, height mono, wet mono). Rain on a window in front of the picture: drops land and stay, and where enough water comes together a drop starts to run, each at a speed of its own.
 - holo: Holo (source, height, mask -> out color). Makes a picture a hologram.
 - timefield: Time Field (source, field, mask -> out color). Every place shows the picture from its own moment: the field says how far back, from now (0) to "depth" seconds ago (1).
+- slitstrip: Slit Strip (source, mask -> out color). Keeps one line of the picture every step and lays the lines side by side: along one way the picture is time, along the other the line.
 - contourlines: Contour Lines (source -> lines mono, level mono, distance mono). Draws the lines of a map: where the field has a round value (every 0.1, say), a line with a width in pixels.
 - vectorblur: Vector Blur (source, flow, mask -> out as its input). Smears a picture along a "flow": every place is drawn out over the way it moves while the shutter is open.
 - colorregions: Color Regions (source, mask -> out color). Snaps every place to the nearest pair of colours of a palette, so a blur between two colours becomes the edge between them, and nothing in between …
@@ -41,3 +43,5 @@
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
 - "A word in the air as a hologram": text, pointer, holo, glow
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
+- "Slit Strip: one line of a picture, kept every step, as a picture of time": colour, shape, mix, text, blend, slitstrip
+- "Hatch: the coral drawn in crossing lines of ink": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade, hatch

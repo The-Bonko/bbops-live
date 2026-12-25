@@ -27,11 +27,14 @@ export const pointCodeNode = {
     '@name is a number of the point by its name: @hover reads one, @wave = 0.5; makes one for the nodes after it. In a block a number is kept from step to step: begin with if (q.age <= dt) { @sum = 0.0; }. ' +
     'You also have i (the row number, from 0u), row (0 at the first point, 1 at the last), n (how many), t (seconds), dt (seconds per step, in a block), px (its place in pixels), k1 and k2 (the sliders), ' +
     'a and b (the pictures at the point), A(place) and B(place) for a picture at another place in cells, P(j) for the point of row j as it came in, and rnd(i, 1u, 2u) for a chance. ' +
+    'With points wired into "others": O(j) is its point of row j and On how many it has (a second set to look at: a crowd, targets, the points of another Text). ' +
+    'The visitor: U.pointer (where the mouse or finger is, in cells, as q.pos.xy), U.pointerVel (cells per second), U.pointerOn (1 while it is over the page), U.pointerDown (1 while pressed), U.pressAt and U.releaseAt (the second it went down and up: t - U.pressAt is how long ago), U.level, U.bass, U.mid and U.high (the sound, 0 to 1). ' +
     'Write every number with a point (2.0) and give every let and var a type: let x: f32 = … ' +
     'A number written as {name 40} becomes a slider with that name (eight at most); {name 40 0 200} gives it a range: every number somebody may want to move gets a name. As inputs for a wire they are "p:n1", "p:n2" ... in the order the code names them. Give the node a "title" that says what it does.',
   in: [{ name: 'points', type: 'points', help: 'the points your code runs on, one by one' },
     { name: 'a', help: 'a picture: "a" in your code is what it is at the point, A(place) what it is somewhere else' },
-    { name: 'b', help: 'a second picture: "b" and B(place)' }],
+    { name: 'b', help: 'a second picture: "b" and B(place)' },
+    { name: 'others', type: 'points', help: 'optional: a second set of points to look at, O(j) and On in your code (the code runs on "points", one by one)' }],
   types: { out: 'points' },
   params: {
     code: { v: 'q.pos.y = q.pos.y + sin(row * 6.2831853 + t) * 60.0 * k1 / U.cell;', code: true, help: 'the lines of WGSL that run for every point; q goes on to the next node by itself' },
@@ -59,8 +62,10 @@ export const pointCodeNode = {
     if (need('px')) pre += '  let px: vec2f = q.pos.xy * U.cell;\n';
     for (const k of ['k1', 'k2']) if (need(k)) pre += `  let ${k}: f32 = ${c.u(k)};\n`;
     for (const k of ['a', 'b']) if (need(k)) pre += `  let ${k}: vec4f = ${c.in(k, 'q.pos.xy')};\n`;
-    const calls = { A: () => c.inFn('a'), B: () => c.inFn('b'), P: () => c.pts('points') };
-    code = code.replace(/(^|[^.@\w])([ABP])\s*\(/g, (_, before, name) => `${before}${calls[name]()}(`);
+    const calls = { A: () => c.inFn('a'), B: () => c.inFn('b'), P: () => c.pts('points'), O: () => c.pts('others') };
+    const two = c.wired('others'); // (O and On only with points wired in: older code may use those names for itself)
+    if (two && need('On')) pre += `  let On: f32 = f32(${c.many('others')});\n`;
+    code = code.replace(two ? /(^|[^.@\w])([ABPO])\s*\(/g : /(^|[^.@\w])([ABP])\s*\(/g, (_, before, name) => `${before}${calls[name]()}(`);
     // Of a point (q.@hover, P(3u).@hover) a name is its place. By itself it is that of q; one that this code only
     // reads may also come from the table beside the letters of a Text.
     code = code.replace(/\.\s*@(\w+)/g, (_, name) => `.${c.slot(name)}`)

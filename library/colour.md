@@ -18,6 +18,7 @@ Always write these in a new graph, as the studio does (the start values above ar
 ## Used in
 - recipe "Text that glows"
 - recipe "Cracks that grow where you click"
+- recipe "An ink trail"
 - recipe "Tiles that turn over"
 - recipe "A poster you can pull off"
 - recipe "Ice that grows over a logo"
@@ -27,4 +28,3 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Routes: the shortest ways over the hills"
 - example "Menu: a bar that goes to three scenes"
 - example "Style: a whole page goes from day to night"
-- example "Smoke: light smoke that rises around two lime shapes, on deep green"

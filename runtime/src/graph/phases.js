@@ -69,7 +69,7 @@ fn phaseEase_${name.replace(/\s/g, '_')}(t: f32) -> f32 { return ${t}; }
 
 export const phasesNode = {
   counts: 'points', moves: true,
-  group: 'Points', title: 'Phases', also: ['Sequence', 'Sequencer', 'Timeline', 'Then', 'After that', 'Chain of moves', 'Steps', 'Stages', 'Spin then stretch', 'Choreography', 'Act'],
+  group: 'Points', title: 'Phases', also: ['Sequence', 'Sequencer', 'Timeline', 'Then', 'After that', 'Chain of moves', 'Steps', 'Stages', 'Spin then stretch', 'Choreography', 'Act', 'State', 'States', 'One state to another'],
   help: 'One time becomes a few movements after each other. Write them as "spin 0.6, stretch 0.4, rest 0.2": a name and a length, and an ease behind it if that one is to be another. Each goes from 0 to 1 in its own part of the time; "overlap" lets the next start before the one before it is done, and "rest" only waits. ' +
     'Of points it writes every phase as a number by its name, read from a number of each point: the "t" of a Stagger (with "of: the whole") or its seconds ("gives: seconds"), so every letter goes through the phases in its own time. A Point Style reads a phase by its name. ' +
     'Of one time, wired into "time" (a Keys, a Time, the "click" of a Pointer), it gives the first four phases as values.',

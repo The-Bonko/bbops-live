@@ -9,6 +9,8 @@
 - "A picture in dots": Ink dots lie where the photo is light, and the Contrast leaves its grey ground out.
 - "A flock of points": Points on a ball in space, carried along by a stream.
 - "A floor that falls where you click": Every tile is a point in a Points block.
+- "Burst from the click": A click starts the Envelope, and its blow goes into "pull" of the Point Force as a negative number, at the place you clicked: the points fly away …
+- "Letters that bounce off a shape": Every letter of the Text is a point that falls.
 - "Sand on a plate": Choose a sound file in the Audio In: every chord draws its own figure in the sand and every kick throws it up.
 - "Lines that flow": Out of every point of a ball a line goes along with a noise in space, and a Shade lights them as threads.
 - "A landscape of points": A grid of points that a noise lifts, drawn as one closed surface in the light.
@@ -50,6 +52,7 @@
 - pointgrab: Point Grab (points, pos, press, camera -> out points). Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.
 - pointrelax: Point Relax (points, distance, volume -> out points). Keeps points apart: every point moves away from the points that are closer to it than "distance".
 - pointcells: Point Cells (points -> out mono, id mono, distance mono, centre vector, colour color, cells cells). Cells from your own points: every place joins the point that is nearest, so each point gets a piece of the canvas, and the pieces move with the …
+- pointswitch: Point Switch (a, b, c, d -> out points). One of up to four sets of points, by a number: 0 is "a", 1 is "b", 2 is "c", 3 is "d", and past the last one it starts again, so a Counter on a tap …
 - circlepack: Circle Packing (points, distance -> out points). Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with circles of many …
 - pointtrail: Point Trail (points -> out points). Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as "seconds".
 - pointrelease: Point Release (points -> out points). Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: "time" after "after" seconds, one after …
@@ -57,7 +60,7 @@
 - pointmerge: Merge Points (points, more -> out points). Two sets of points as one: first all of "points", then all of "more".
 - renderlines: Render Lines (points, camera -> out color, surface surface). Draws points as lines that run through them, from each point to the next.
 - rendersheet: Render Sheet (points, picture, camera -> out color, surface surface, depth mono, normal color). Draws a grid of points as one closed surface with a picture on it.
-- pointcode: Point Code (points, a, b -> out points). Your own lines of WGSL for every point, like a wrangle.
+- pointcode: Point Code (points, a, b, others -> out points). Your own lines of WGSL for every point, like a wrangle.
 - pointsort: Point Sort (points -> out points). Puts the points in another order.
 - pointmatch: Point Match (points, who -> out points). Says who goes where.
 - brush: Brush (points -> out color, fresh color, push vector). Draws the way that points go, as strokes of a brush with hairs: thin where it is fast, and drier the further it goes.
@@ -83,6 +86,8 @@
 - "Neighbours: every letter has its own piece of ground": text, pointnoise, pointcells, rampgen, celltransform, rendertype, blend
 - "Veins: points that follow their own trail into veins": pattern, pointsbegin, pointcode, pointsend, pointfield, trail, rampgen
 - "Attractor: forty thousand points on one tangled orbit": pattern, pointsbegin, pointcode, pointsend, lfo, cameraview, renderpoints
+- "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
+- "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointrelease, pointcollide
 - "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointrelease, pointcollide, pointrelax
@@ -91,3 +96,5 @@
 - "Chrome drops: liquid metal": pattern, pointstyle, pointnoise, cameraview, goop
 - "Splats: a glazed ring blown to dust": splatin, pointsbegin, pointforce, pointtarget, pointsend, cameraview, renderpoints
 - "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer": text, scatter, pointer, screento3d, shape3d, volumecombine, fluid3d, cameraview, fluidsurface
+- "Type fall: words that drop to the floor and can be thrown": text, pointsbegin, pointforce, pointgrab, pointrelax, pointcollide, pointsend, rendertype, subin
+- "Type burst: a word that bursts open on the beat and springs back": text, pointsbegin, lfo, pointforce, pointtarget, pointsend, rendertype, subin

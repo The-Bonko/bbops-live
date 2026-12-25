@@ -25,7 +25,6 @@ export const SPECTRUM_MOST = 4; // Spectrum nodes in a graph
 // The audio wire: x the step of the file, y how many steps it has, z the gain, w the step counted on over the loops of
 // a file that loops (so it can be below 0, before the start), or HOLDS for one that holds.
 const HOLDS = -1000000;
-export const BAND_LEVEL = { low: LOW, high: HIGH }; // the preset "Level": a Band over everything
 export const NEVER = '1000000.0'; // an age: it has not happened (yet)
 // What a block gives, for each output: which columns it has.
 export const COLUMNS = { audioin: ['level'], band: ['out'], onset: ['hit', 'count'], beat: ['phase', 'beat', 'bar', 'hit', 'tempo'], sections: ['index', 'age', 'progress', 'energy'], notes: [...NOTES, 'root', 'minor', 'age'] };
@@ -151,7 +150,7 @@ ${cell(c.column(c.id, 'level'), 'a', { gain: true })});`,
   },
   beat: {
     moves: true,
-    group: 'Input', title: 'Beat', also: ['Tempo', 'BPM', 'Rhythm', 'Bar', 'Measure', 'Pulse', 'Downbeat', 'Count'],
+    group: 'Input', title: 'Beat', also: ['Tempo', 'BPM', 'Rhythm', 'Bar', 'Measure', 'Pulse', 'Downbeat', 'Count', 'Music', 'Rhythm of the music'],
     help: 'The beat of the music. "phase" goes from 0 to 1 within a beat, "beat" and "bar" count them from 0, "hit" is the seconds since the last beat (as the "click" of a Pointer) and "tempo" the beats in a minute. ' +
       'The tempo and the first beat are found in the file when it loads; when it is wrong, type the tempo, and move the beats with "nudge". Wire "tempo" into the tempo of a Conductor and every Drive in beats follows the music.',
     uses: ['a logo that pulses on every beat of a clip', 'scenes that change every four bars of a song'],

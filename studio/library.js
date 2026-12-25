@@ -21,7 +21,8 @@
 // A click only looks: the line at the bottom keeps that entry, with its picture. A double click, Enter or "Add" puts it
 // behind the selected node, wired to it when it fits; a drag puts it where you drop it (on a wire: in between).
 
-import { catalogue, search, TOPICS } from '../runtime/src/graph/catalogue.js';
+import { catalogue, search, TOPICS, wordsOf, STOP } from '../runtime/src/graph/catalogue.js';
+import { wordScorer } from '../runtime/src/graph/asking.js';
 import { iconOf } from './icons.js';
 import { shortOf } from './examples.js';
 import { DEMOS as PICTURED } from './demos/list.js';
@@ -53,7 +54,7 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
 
   function read() {
     pool = Object.fromEntries(editor()?.stock() || []);
-    all = catalogue(pool, [], Object.keys(pool).length ? starts() : []); byId = new Map(all.map((e) => [e.id, e]));
+    all = catalogue(pool, [], Object.keys(pool).length ? starts() : []); byId = new Map(all.map((e) => [e.id, e])); scorers.clear();
   }
   const inPlace = (e) => !place || place === ALL || (place === DEMOS ? e.kind === 'example' : e.topics.includes(place));
   const nodes = (ids) => ids.map((id) => byId.get(id)).filter(Boolean);
@@ -156,9 +157,20 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
     if (whole.length) out.push(head('Recipes'), ...whole.map((e) => rowOf(e)));
     return out;
   }
+  // A sentence is also scored word by word (asking.js): the nodes that fit it come after those that have every word,
+  // and stand by themselves when they fit it well, with the way to Ask below them.
+  const scorers = new Map();
+  const scored = (entries, q) => {
+    if (wordsOf(q).filter((w) => !STOP.has(w)).length < 2) return [];
+    const key = entries.length === all.length ? 'all' : place;
+    if (!scorers.has(key)) scorers.set(key, wordScorer(entries, pool));
+    return scorers.get(key)(q);
+  };
   function found(q) {
     const hits = (entries) => {
       const got = search(entries, pool, q), whole = got.filter((h) => h.entry.chain), parts = got.filter((h) => !h.entry.chain);
+      const have = new Set(parts.map((h) => h.entry.id));
+      parts.push(...scored(entries, q).filter((h) => !have.has(h.entry.id) && h.score >= (parts.length ? 0.35 : 0.6)).slice(0, 8).map((h) => ({ entry: h.entry, why: 'fits the question' })));
       if (!parts.length) return []; // only whole graphs answer it: that is a question, and Ask shows those with a film
       return [...parts.map(({ entry, why }) => rowOf(entry, { why })), ...(whole.length ? [head('Recipes and examples'), ...whole.slice(0, FEW).map(({ entry }) => rowOf(entry))] : [])];
     }, here = hits(all.filter(inPlace));

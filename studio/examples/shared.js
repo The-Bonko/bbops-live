@@ -39,43 +39,6 @@ export const GRAB = (at, axes) => {
   return { nodes, wires };
 };
 
-export const MENU_PARTS = (() => {
-  const nodes = {}, wires = [];
-  [25, 50, 75].forEach((x, i) => {
-    const k = `b${i}`;
-    Object.assign(nodes, {
-      [`${k}s`]: { type: 'shape', x: 360, y: 40 + i * 190, params: { shape: 'box', x, y: 50, width: 14, height: 14, round: 0, edge: 2 }, ports: ['width', 'height', 'round'] },
-      [`${k}h`]: { type: 'hotspot', x: 40, y: 40 + i * 190 },
-      [`${k}t`]: { type: 'toggle', x: 200, y: 40 + i * 190 },
-      [`${k}f`]: { type: 'follow', x: 200, y: 110 + i * 190, params: { mode: 'spring', time: 0.35, bounce: 0.6 } },
-      [`${k}g`]: { type: 'follow', x: 40, y: 110 + i * 190, params: { mode: 'smooth', time: 0.25 } },
-      [`${k}m`]: { type: 'math', x: 40, y: 150 + i * 190, params: { op: 'multiply', value: 5 } },
-      [`${k}a`]: { type: 'math', x: 200, y: 170 + i * 190, params: { op: 'add', value: 14 } },
-    });
-    wires.push(w(`${k}s`, 'out', `${k}h`, 'source'), w(`${k}h`, 'click', `${k}t`, 'event'), w(`${k}t`, 'out', `${k}f`, 'source'), w(`${k}f`, 'out', `${k}s`, 'p:round'),
-      w(`${k}h`, 'hover', `${k}g`, 'source'), w(`${k}g`, 'out', `${k}m`, 'a'), w(`${k}m`, 'out', `${k}a`, 'a'), w(`${k}a`, 'out', `${k}s`, 'p:width'), w(`${k}a`, 'out', `${k}s`, 'p:height'),
-      w(`${k}h`, 'click', 'ct', 'event'));
-  });
-  Object.assign(nodes, {
-    po: { type: 'pointer', x: 620, y: 40 },
-    dx: { type: 'math', x: 780, y: 40, params: { op: 'multiply', value: 100 } },
-    dy: { type: 'math', x: 780, y: 110, params: { op: 'multiply', value: 100 } },
-    dot: { type: 'shape', x: 940, y: 40, params: { width: 3, height: 3, edge: 2 }, ports: ['x', 'y'] },
-    ct: { type: 'counter', x: 620, y: 250, params: { end: 'free', max: 99 } },
-    eo: { type: 'eventout', x: 780, y: 250, params: { name: 'press' } },
-    a1: { type: 'math', x: 600, y: 420, params: { op: 'add' } },
-    a2: { type: 'math', x: 760, y: 420, params: { op: 'add' } },
-    a3: { type: 'math', x: 920, y: 420, params: { op: 'max' } },
-    ra: { type: 'ramp', x: 1080, y: 420, params: { low: [0.02, 0.02, 0.05], high: [1.0, 0.55, 0.25] } },
-    li: { type: 'light', x: 1240, y: 420 },
-    out: { type: 'output', x: 1400, y: 420 },
-  });
-  wires.push(w('po', 'x', 'dx', 'a'), w('po', 'y', 'dy', 'a'), w('dx', 'out', 'dot', 'p:x'), w('dy', 'out', 'dot', 'p:y'), w('ct', 'out', 'eo', 'source'),
-    w('b0s', 'out', 'a1', 'a'), w('b1s', 'out', 'a1', 'b'), w('a1', 'out', 'a2', 'a'), w('b2s', 'out', 'a2', 'b'), w('a2', 'out', 'a3', 'a'), w('dot', 'out', 'a3', 'b'),
-    w('a3', 'out', 'ra', 'source'), w('ra', 'out', 'li', 'source'), w('li', 'out', 'out', 'source'));
-  return { format: 2, nodes, wires };
-})();
-
 // The same, as a Button per area: a Shape for the area, a Button that holds the
 // Hotspot, the Toggle and the springs, and a range on the wires that drive the
 // sliders (hover 0 to 1 becomes a size of 14 to 19). The Pointer gives one pos.

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume Noise, a volume node · bbops live library</title>
+<meta name="description" content="A solid made of a noise itself: every place where the noise is below &quot;level&quot; is rock, so there is no shape underneath and it never ends.">
+<link rel="canonical" href="https://bbops.live/library/volumenoise.html">
+<link rel="alternate" type="text/markdown" href="volumenoise.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Volume Noise, a volume node">
+<meta property="og:description" content="A solid made of a noise itself: every place where the noise is below &quot;level&quot; is rock, so there is no shape underneath and it never ends.">
+<meta property="og:url" content="https://bbops.live/library/volumenoise.html">
+<meta property="og:image" content="https://bbops.live/library/share/volumenoise.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Volume Noise, a volume node","item":"https://bbops.live/library/volumenoise.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-3d.html">3D</a></p>
+<h1>Volume Noise</h1>
+<p class="lead">A solid made of a noise itself: every place where the noise is below <code>level</code> is rock, so there is no shape underneath and it never ends. Put a Camera inside it and fly through a cave, or wire a Shape 3D or an Extrude into <code>inside</code> for a coral, a sponge or a stone in that form. <code>walls</code> keeps only thin walls around the level, with open rooms on both sides. <code>gyroid</code> is waves that run into each other, <code>simplex</code> round lumps; <code>push</code> lets every finer layer follow the coarser ones, for folded rock. Behind it a Volume Surface and a Shade, and a Volume Displace or a Volume Combine (holes from a Volume Repeat) as for any solid. Many layers and a small <code>scale</code> are steep, and a ray then takes many steps: raise <code>steps</code> of the Volume Surface, and lower <code>careful</code> when holes show.</p>
+<figure class="live" data-graph="graphs/volumenoise.json">
+  <img src="pics/volumenoise.webp" alt="What Volume Noise makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=volumenoise">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>inside</b> <small>volume</small><span>optional: a solid the noise only fills, as a mould. Without it the noise fills all of space</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-noise"><td><code>noise</code></td><td><code>gyroid</code></td><td><code>gyroid</code> <code>simplex</code></td><td><code>gyroid</code>: waves that run into each other, the walls of a sponge, a membrane or a cave. <code>simplex</code>: round lumps, as a Volume Displace has</td></tr>
+<tr id="p-fill"><td><code>fill</code></td><td><code>solid</code></td><td><code>solid</code> <code>walls</code></td><td><code>solid</code>: all that is below <code>level</code> is rock. <code>walls</code>: only what is near <code>level</code>, as thin walls with rooms on both sides (a sponge, bone, foam)</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>30</td><td>1 to 1000</td><td>how large the coarsest layer is, in % of the canvas height</td></tr>
+<tr id="p-layers"><td><code>layers</code></td><td><code>3</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code> <code>5</code> <code>6</code></td><td>how many layers, each half as large and half as strong as the one before it: more is rougher, and every one costs a noise per step of every ray</td></tr>
+<tr id="p-level"><td><code>level</code></td><td>0</td><td>-1 to 1</td><td>where the surface lies in the noise: higher is more rock and narrower rooms, lower more air</td></tr>
+<tr id="p-wall"><td><code>wall</code></td><td>0.08</td><td>0.005 to 1</td><td>for <code>walls</code>: how thick the walls are, in the units of the noise</td></tr>
+<tr id="p-push"><td><code>push</code></td><td>0</td><td>0 to 3</td><td>every finer layer is pushed aside by what the layers before it add up to, so the fine ones follow the coarse ones: folded, flowing rock. 0 is off. It makes the noise steeper: lower <code>careful</code> when holes show</td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>0</td><td>0 to 10</td><td>how fast the rock changes where it is: 0 stands still</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 1000</td><td>another number is another rock</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>-100 to 200</td><td>the middle, in % of the canvas height</td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas</td></tr>
+<tr id="p-stretchx"><td><code>stretchX</code><br><small>stretch x</small></td><td>1</td><td>0.05 to 20</td><td>draws the pattern out from left to right: 3 is three times as long</td></tr>
+<tr id="p-stretchy"><td><code>stretchY</code><br><small>stretch y</small></td><td>1</td><td>0.05 to 20</td><td>the same up and down: below 1 gives layers of rock that lie flat</td></tr>
+<tr id="p-stretchz"><td><code>stretchZ</code><br><small>stretch z</small></td><td>1</td><td>0.05 to 20</td><td>the same from front to back: above 1 is a tunnel that runs into the distance</td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-careful"><td><code>careful</code></td><td>1</td><td>0.1 to 1</td><td>makes a ray take smaller steps: lower it when the solid shows holes or rings, which <code>push</code> and many layers can cause</td></tr>
+</tbody></table>
+<h3>Look</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-colour"><td><code>colour</code><br><small>color</small></td><td><span class="swatch" style="background:rgb(204,204,204)"></span></td><td></td><td>the colour of the solid. A Volume Surface gives it in <code>surface</code> and <code>color</code></td></tr>
+</tbody></table>
+<h3>Material</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-material"><td><code>material</code></td><td><code>none</code></td><td><code>none</code> <code>clay</code> <code>soft plastic</code> <code>chrome</code> <code>glass</code> <code>own</code></td><td>what this shape is made of, for a Shade behind a Volume Surface. <code>none</code>: it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; <code>own</code> gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them</td></tr>
+<tr id="p-gloss"><td><code>gloss</code></td><td>0.6</td><td>0 to 3</td><td>for <code>own</code>: how strong its highlight is <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-rough"><td><code>rough</code></td><td>0.4</td><td>0.05 to 1</td><td>for <code>own</code>: how wide its highlight is: low is polished, high is dull <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-metal"><td><code>metal</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how much of a metal it is: it mirrors what is around it in its own colour <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-clear"><td><code>clear</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how far you look through it, as through glass <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-glow"><td><code>glow</code></td><td>0</td><td>0 to 50</td><td>how much light the shape gives of itself, in its own colour: it shines in the dark, and through the <code>bounce</code> of a Shade that has it in its <code>world</code> it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/gyroidcoral"><a href="example-gyroidcoral.html" title="Volume Noise: a coral of gyroid walls inside a ball, lit from the sky"><span class="pic"><i></i><img src="pics/example-gyroidcoral.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Gyroid coral</b><small>A coral of gyroid walls inside a ball, lit from the sky</small></a></li><li class="tile" style="--c:#08090B" data-id="example/hatchedcoral"><a href="example-hatchedcoral.html" title="Hatch: the coral drawn in crossing lines of ink"><span class="pic"><i></i><img src="pics/example-hatchedcoral.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hatched coral</b><small>The coral drawn in crossing lines of ink</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="volumenoise.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

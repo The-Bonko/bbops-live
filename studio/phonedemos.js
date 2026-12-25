@@ -1,8 +1,8 @@
 // The demos a phone offers (studio/player.html): first the ones that use the camera, then ones that are light enough for
 // a phone and answer a finger. The names are those of studio/examples.js; the pictures lie in demos/.
 // Names of its own where the studio's is the name of a node.
-export const NAMES = { handpaint: 'Paint in the air' };
-export const CAMERA_DEMOS = ['facelines', 'handpaint', 'airmouse'];
+export const NAMES = { handpaint: 'Paint in the air', selfpaint: 'Paint over yourself', paintwindow: 'Paint yourself in' };
+export const CAMERA_DEMOS = ['facelines', 'selfpaint', 'handpaint', 'paintwindow', 'airmouse'];
 // These are compositions made for a wide screen, which a phone held upright would cut off: they play in a 16:9 frame.
 export const WIDE = new Set(['rings', 'waterletters', 'kinetic', 'louder', 'countdown', 'engraved', 'menubar', 'charts', 'tilewall', 'ballpit', 'lavalamp', 'maze', 'shatter', 'letters', 'circlepack', 'logo', 'foilcard', 'hologram', 'wordmorph']);
 // Some of those have a version of their own for a screen that is held upright: the same graph with a few numbers changed

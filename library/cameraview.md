@@ -25,6 +25,10 @@ A camera to look through, apart from the points: wire it into the "camera" input
 - lens = 200 (20 to 1000): for "free": a long lens (high) flattens, a short lens (low) is a wide angle
 
 ## Used in
+- recipe "Type around a cylinder"
+- recipe "Type on a ribbon in space"
+- recipe "Letters on a helix in space"
+- recipe "Real letters round a drum"
 - recipe "Solid letters in 3D"
 - recipe "A bottle from its outline"
 - recipe "Dents on one side only"
@@ -33,7 +37,3 @@ A camera to look through, apart from the points: wire it into the "camera" input
 - recipe "Sparks that light a word"
 - recipe "Sparks in smoke"
 - recipe "One solid, two letters"
-- recipe "A flock of points"
-- recipe "Lines that flow"
-- recipe "A landscape of points"
-- recipe "A splat capture that turns into another"

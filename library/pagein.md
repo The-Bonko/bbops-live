@@ -15,3 +15,6 @@ A number that the page gives, the counterpart of Event Out: an HTML menu, the ba
 ## Sliders (name = start value, range)
 - name = "scene" (text): the name the page uses
 - value = 0 (-1000 to 1000): what it gives until the page gives something
+
+## Used in
+- example "HTML: an info panel of your own HTML and CSS, on a living ground"

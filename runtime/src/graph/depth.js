@@ -109,7 +109,7 @@ const heightToNormal = {
 
 const MOST = 65536; // as many as a block of points holds
 const depthToPoints = {
-  group: 'Points', title: 'Depth to Points', also: ['Point cloud', 'Pointcloud', 'Unproject', 'Scan', 'Lidar', 'Depth to 3D'],
+  group: 'Points', title: 'Depth to Points', also: ['Point cloud', 'Pointcloud', 'Unproject', 'Scan', 'Lidar', 'Depth to 3D', 'Photo in 3D', 'Points from a photo'],
   help: 'Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera. Wire the picture into "source" for its colours. The points face the way the surface does. ' +
     'With the depth of a Render Points the points land where those stood, whatever Camera it was seen through.',
   in: [IN, { name: 'source', type: 'color', help: 'the colours of the points; a place that is empty gets no point. Nothing wired: white' },

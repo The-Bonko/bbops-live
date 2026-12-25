@@ -20,6 +20,7 @@ Blends from a to b. "by" says how far, per place; without it the amount does.
 - recipe "Datamosh"
 - recipe "You, in front of the words"
 - recipe "Cracks that grow where you click"
+- recipe "An ink trail"
 - recipe "A poster you can pull off"
 - recipe "Ice that grows over a logo"
 - recipe "Glass that breaks and falls"
@@ -27,4 +28,3 @@ Blends from a to b. "by" says how far, per place; without it the amount does.
 - example "Rubber: rings of words that you pull open"
 - example "Routes: the shortest ways over the hills"
 - example "Menu: a bar that goes to three scenes"
-- example "Style: a whole page goes from day to night"

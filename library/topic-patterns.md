@@ -6,6 +6,7 @@
 - "Engraved in lines": A Line Pattern with a picture wired in: the lines get thin where the picture is dark and go away at black, so the picture is engraved in lines.
 - "Cracks": A Cracks: old paint, rock or broken glass.
 - "Cracks that grow where you click": A click starts the Envelope, and that is the "progress" of the Cracks.
+- "An ink trail": Two Wanders move a dot of ink over paper.
 - "Kaleidoscope": A moving Noise, mirrored, cut into four flat colours by a Ramp.
 - "Recursive grid": A Tile Pattern that is cut in two again and again, more often where a slow Noise is bright.
 - "Tiles that turn over": A picture lies on the tiles of a Tile Pattern.

@@ -5,8 +5,6 @@
 export const CODE_SLIDERS = 8;
 // The node types with such sliders, and the first letter of the sliders that hold them.
 export const CODED = { volumecode: 'k', kernel: 'n', pointcode: 'n' };
-// The hidden sliders of such a type, for its params.
-export const codeSlots = (letter) => Object.fromEntries(Array.from({ length: CODE_SLIDERS }, (_, i) => [`${letter}${i + 1}`, { late: true, hidden: true, v: 0, min: -100000, max: 100000, help: 'a slider of your code' }]));
 export const isCodeSlot = (type, k) => !!CODED[type] && k.length === 2 && k[0] === CODED[type] && k[1] >= '1' && k[1] <= '8';
 const TOKEN = /\{\s*([A-Za-z_]\w*)\s+(-?\d+(?:\.\d+)?)(?:\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?))?\s*\}/g;
 

@@ -27,6 +27,7 @@ It is one of a pair: its Block Begin says which End it belongs to, with "block":
 
 ## Used in
 - recipe "Datamosh"
+- recipe "An ink trail"
 - example "Feedback in a block: a square that repeats itself into a tunnel"
 - example "Marbling: drops of ink that push each other into rings, combed by hand"
 - example "Life: cells that are born and die by their neighbours"

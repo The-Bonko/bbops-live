@@ -52,21 +52,21 @@ The way to work:
 7. Fold the work in one node, with the 3 to 6 sliders that matter on the outside.
 
 ## Topics
-- Text: 23 nodes, 20 recipes, 19 examples
-- Layout: 16 nodes, 0 recipes, 4 examples
-- Noise: 7 nodes, 21 recipes, 8 examples
-- Patterns: 18 nodes, 18 recipes, 9 examples
-- Motion: 35 nodes, 25 recipes, 27 examples
-- Particles: 39 nodes, 22 recipes, 25 examples
+- Text: 24 nodes, 20 recipes, 24 examples
+- Layout: 17 nodes, 0 recipes, 4 examples
+- Noise: 7 nodes, 22 recipes, 12 examples
+- Patterns: 18 nodes, 19 recipes, 9 examples
+- Motion: 35 nodes, 29 recipes, 33 examples
+- Particles: 40 nodes, 24 recipes, 29 examples
 - Water and smoke: 18 nodes, 4 recipes, 9 examples
-- Dynamics: 24 nodes, 8 recipes, 15 examples
+- Dynamics: 24 nodes, 10 recipes, 17 examples
 - Cloth: 9 nodes, 0 recipes, 0 examples
 - Hair and lines: 12 nodes, 0 recipes, 1 examples
-- 3D: 51 nodes, 16 recipes, 46 examples
-- Light: 18 nodes, 12 recipes, 12 examples
-- Film and camera: 21 nodes, 11 recipes, 10 examples
-- Charts and icons: 17 nodes, 4 recipes, 4 examples
-- Stylize: 18 nodes, 12 recipes, 6 examples
+- 3D: 54 nodes, 20 recipes, 55 examples
+- Light: 18 nodes, 12 recipes, 17 examples
+- Film and camera: 21 nodes, 11 recipes, 12 examples
+- Charts and icons: 17 nodes, 4 recipes, 5 examples
+- Stylize: 20 nodes, 12 recipes, 8 examples
 - Recipes: 24 nodes, 0 recipes, 0 examples
-- Interaction: 43 nodes, 23 recipes, 29 examples
-- Everything: 279 nodes by shelf
+- Interaction: 44 nodes, 25 recipes, 34 examples
+- Everything: 286 nodes by shelf

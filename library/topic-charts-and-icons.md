@@ -30,3 +30,4 @@
 - "Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece": svgin, lfo, curvetransform, curvehit, rasterize
 - "Charts: a poster with one big number, and the week in bars beside it": time, math, text, barchart, blend
 - "Curve Hit: a bell on a sign that feels the pointer, and rings": svgin, curvestyle, curvehit, lfo, math, curvetransform, rasterize, toggle, follow
+- "Type rays: words that stream out from the middle": shape, curveduplicate, text, textoncurve, rendertype, subin

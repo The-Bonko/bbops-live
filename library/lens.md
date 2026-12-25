@@ -27,4 +27,5 @@ Shows what a picture is made of, in a round window under the mouse: the field th
 - example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
 - example "Hair that swings, and the mouse combs it"
+- example "Dispersion: a gem that splits light into a rainbow"
 - example "Goop: balls that melt into each other"

@@ -689,9 +689,9 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
       gl.readPixels(0, 0, g.w, g.h, gl.RGBA, gl.FLOAT, data);
       return { w: g.w, h: g.h, data };
     },
-    // The same without holding up the work that goes on: the numbers come a moment later. rows: only the first ones.
-    async readLater(gridName, rows = 0) {
-      const g = grids[gridName], w = g.w, h = rows || g.h, data = new Float32Array(w * h * 4), buf = gl.createBuffer();
+    // The same without holding up the work that goes on: the numbers come a moment later. rows, cols: only the first ones.
+    async readLater(gridName, rows = 0, cols = 0) {
+      const g = grids[gridName], w = cols || g.w, h = rows || g.h, data = new Float32Array(w * h * 4), buf = gl.createBuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, g.fbo[g.cur]);
       gl.readBuffer(gl.COLOR_ATTACHMENT0);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf);

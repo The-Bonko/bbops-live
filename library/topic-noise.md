@@ -11,6 +11,7 @@
 - "Marble": A Noise is pushed aside by its own flow, so veins appear.
 - "Cracks that grow where you click": A click starts the Envelope, and that is the "progress" of the Cracks.
 - "Colours that flow": A slow Noise, mapped to the colours of a Ramp: night, lilac, lavender and lime.
+- "An ink trail": Two Wanders move a dot of ink over paper.
 - "Kaleidoscope": A moving Noise, mirrored, cut into four flat colours by a Ramp.
 - "Recursive grid": A Tile Pattern that is cut in two again and again, more often where a slow Noise is bright.
 - "A mosaic": Every cell of a Cellular Noise takes the colour the picture has in its middle.
@@ -37,7 +38,11 @@
 - "Living space: planes that make room for each other and for the mouse": layout, pointer, comp, noise, rampgen, mix, stripes, colour, blend
 - "Life: cells that are born and die by their neighbours": noise, blockbegin, kernel, blockend, rampgen
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
+- "HTML: an info panel of your own HTML and CSS, on a living ground": noise, ramp, lfo, pagein, html, blur, colour, mix
+- "HTML: a poster of your own HTML that melts under the pointer": noise, ramp, html, pointer, warp, mix
+- "Volume Pillars: a field of columns that rises and falls with a noise": cameraview, volumesurface, lightsrc, shade, noise, ramp, volumepillars
 - "Melting grid: one ball, repeated": shape3d, noise, function, remap, volumerepeat, cameraview, studiolook
 - "Coral from blocks: the same growth, built open": text, extrude, remap, rampgen, blockbegin, noise, function, math, volumecombine
 - "Drift: a letter that is carried off on a flow": text, extrude, noise, cache, blockbegin, volumeadvect, math, volumecombine, blockend
 - "Sponge: the same reaction from many specks": shape3d, blockbegin, volumeblur, math, remap, blockend, volumedistance, volumecombine, volumemeasure
+- "Type field: a wall of words in a slow current": text, pointnoise, rendertype, subin

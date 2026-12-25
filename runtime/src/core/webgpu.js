@@ -817,23 +817,23 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       return out;
     },
     // A whole 32-bit grid as floats (or its first rows): { w, h, data } with w * h * 4 numbers.
-    async readGrid(gridName, rows = 0) {
-      const g = grids[gridName], h = rows || g.h, half = prog.grids[gridName].prec === 'f16';
+    async readGrid(gridName, rows = 0, cols = 0) {
+      const g = grids[gridName], h = rows || g.h, w = cols || g.w, half = prog.grids[gridName].prec === 'f16';
       if (half && typeof Float16Array === 'undefined') return null; // an older browser: no way to read halves
-      const row = Math.ceil(g.w * (half ? 8 : 16) / 256) * 256;
+      const row = Math.ceil(w * (half ? 8 : 16) / 256) * 256;
       const rb = device.createBuffer({ size: row * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
       const enc = device.createCommandEncoder();
-      enc.copyTextureToBuffer({ texture: g.tex[g.cur] }, { buffer: rb, bytesPerRow: row }, [g.w, h]);
+      enc.copyTextureToBuffer({ texture: g.tex[g.cur] }, { buffer: rb, bytesPerRow: row }, [w, h]);
       device.queue.submit([enc.finish()]);
       await rb.mapAsync(GPUMapMode.READ);
       const raw = rb.getMappedRange().slice(0);
-      const all = half ? new Float16Array(raw) : new Float32Array(raw), data = new Float32Array(g.w * h * 4), per = row / (half ? 2 : 4);
-      for (let y = 0; y < h; y++) data.set(all.subarray(y * per, y * per + g.w * 4), y * g.w * 4);
+      const all = half ? new Float16Array(raw) : new Float32Array(raw), data = new Float32Array(w * h * 4), per = row / (half ? 2 : 4);
+      for (let y = 0; y < h; y++) data.set(all.subarray(y * per, y * per + w * 4), y * w * 4);
       rb.unmap(); rb.destroy();
-      return { w: g.w, h, data };
+      return { w, h, data };
     },
-    // The same without holding up the work that goes on (here reading never does). rows: only the first ones.
-    readLater: (gridName, rows) => api.readGrid(gridName, rows),
+    // The same without holding up the work that goes on (here reading never does). rows, cols: only the first ones.
+    readLater: (gridName, rows, cols) => api.readGrid(gridName, rows, cols),
     // Fill a grid with numbers read from a grid of the same size (readGrid).
     // Says whether it did.
     writeGrid(gridName, w, h, data) {

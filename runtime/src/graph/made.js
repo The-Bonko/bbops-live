@@ -5,7 +5,9 @@ import { PORT } from './types.js';
 const made = new Map();
 // The graph for a set of words, kept: the same words give the same graph.
 export const keep = (type, words, make) => { const key = type + words.join('|'); if (!made.has(key)) made.set(key, make()); return made.get(key); };
-export const knobs = (def) => Object.entries(def.params).filter(([, p]) => typeof p.v === 'number').map(([name, p]) => ({ name, v: p.v, min: p.min, max: p.max, help: p.help }));
+// (with the params of the node, a number that belongs to a choice that is off is left out: its inside does not read it)
+export const knobs = (def, params) => Object.entries(def.params).filter(([name, p]) => typeof p.v === 'number' && !(p.wakes && params && params[name] === undefined) &&
+  (!params || !p.when || Object.entries(p.when).every(([k, vals]) => vals.includes(String(params[k] ?? def.params[k]?.v))))).map(([name, p]) => ({ name, v: p.v, min: p.min, max: p.max, help: p.help }));
 // A Shape or a Box in a recipe keeps the edge it had (1 CSS pixel): what it draws mostly goes into a grid, a stamp or a
 // soft spot, and the pieces made with it stay as they were. ("edges" of a Shape: nodes.js.)
 const SOFT = ['shape', 'box', 'text'];

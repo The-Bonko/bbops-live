@@ -33,6 +33,7 @@ Draws points as lines that run through them, from each point to the next. The po
 - strands = "1" (one of 1 | 2 | 4 | 8 | 16 | 32): draws every line this many times, beside each other, for a lot of hair out of few points. The points are worked out once, so this is much cheaper than more points
 - spread = 12 (0 to 1000) [only when strands is 2 or 4 or 8 or 16 or 32]: for "strands": how far they lie apart, in pixels
 - clump = 0.6 (-1 to 1) [only when strands is 2 or 4 or 8 or 16 or 32]: for "strands": 1 brings them together at the end of the line, as a lock of wet hair; 0 keeps them apart all the way; below 0 they fan out
+- layer = "picture" (one of picture | page): "page" draws the lines on the page itself, over the picture and under real letters and cards, at every pixel of the screen: as sharp as text, also where the picture is worked out coarser (on a phone, or when a computer has to slow down). It draws them flat, without a camera, with "width", "pattern", "gain" and "blend" (over or add) as they are set, and for at most 8192 points. Wires, routes and diagrams beside cards
 
 ## Used in
 - recipe "A skeleton of light"

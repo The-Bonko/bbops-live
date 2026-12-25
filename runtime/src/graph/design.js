@@ -18,6 +18,15 @@ import { createBar, safeLink } from './menu.js';
 import { STRETCH, familyOf, fileOf, fontOf, onFont, setSize } from './textfit.js';
 
 const hex = (c) => '#' + c.map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('');
+const rgba = (c, a) => `rgba(${c.slice(0, 3).map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255)).join(',')},${Math.min(1, Math.max(0, a)).toFixed(3)})`;
+// The edge and the shadow of a card (Text "edge", "edge width", "edge opacity", "shadow"): CSS, or '' where there is none.
+// A low shadow is a hard line of 2 px just below the card; towards 1 it grows into a soft shadow that lifts it.
+export function edgeOf(p) {
+  const c = Array.isArray(p.edge) ? p.edge : [0.03, 0.035, 0.045], w = +p.edgewidth || 0, s = Math.min(1, Math.max(0, +p.shadow || 0));
+  const line = w > 0 ? `${w}px solid ${rgba(c, p.edgeopacity ?? 0.25)}` : '';
+  const drop = s > 0 ? `0 ${(2 + 14 * s * s).toFixed(1)}px ${(40 * s * s * s).toFixed(1)}px ${rgba(c, 0.08 + 0.12 * s)}` : '';
+  return { line, drop };
+}
 
 const rgb = (s) => { const n = parseInt(s.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
@@ -80,6 +89,8 @@ function labels(t, view, words, say) {
 // Text carries copies of them over its own points (type.js). Each card: a band, a picture, the first line as its title,
 // the other lines below it, and all of it a link when there is one.
 const HEXC = /^#[0-9a-f]{6}$/i;
+// The words a "tier" column may hold, and what each means.
+const TIERS = { big: 'big', hero: 'big', large: 'big', '1': 'big', label: 'label', small: 'label', name: 'label', '3': 'label' };
 function cards(t, view, words, say) {
   const { el, params: p } = t, rows = (t.got?.list || []).slice(0, MOST_LABELS);
   style(el, { ...p, text: el.textContent, fit: 'off' }, t.inPlace, !!t.grid, t.area, view, t.grow);
@@ -88,16 +99,34 @@ function cards(t, view, words, say) {
   if (!words) return;
   const col = (q, name) => { const k = String(name || '').trim(); return k && q[k] !== undefined && q[k] !== '' ? String(q[k]) : ''; };
   const made = rows.map((q, i) => {
-    const lines = say(p.text, q, i).split(/\n/), href = safeLink(col(q, p.link), location.href), pic = col(q, p.picture), band = col(q, p.band);
+    const lines = say(p.text, q, i).split(/\n/), href = safeLink(col(q, p.link), location.href), band = col(q, p.band);
+    // "tier": a big card is wider, a label is its first line with the band as a dot in front of it (and no picture)
+    const tier = TIERS[col(q, p.tier).toLowerCase()] || '', pic = tier === 'label' ? '' : col(q, p.picture);
     const e = document.createElement('div'), inner = document.createElement(href ? 'a' : 'div');
     e.className = 'bbops-live-card';
-    Object.assign(e.style, { width: p.cardwidth + 'em', boxSizing: 'border-box', background: hex(p.fill), color: typeof p.colour === 'string' ? p.colour : hex(p.colour), borderRadius: '0.5em', overflow: 'hidden', marginBottom: '0.6em', lineHeight: String(p.leading), pointerEvents: 'auto' });
+    if (tier) e.dataset.tier = tier;
+    e.style.setProperty('--bbops-fill', hex(p.fill));
+    // (a thin edge and a shadow, in the colour "edge": also set as variables, so a card drawn smaller as a label or a dot
+    // puts them on what is left of it: type.js)
+    const edge = edgeOf(p);
+    if (edge.line) { e.style.border = edge.line; e.style.setProperty('--bbops-edge', edge.line); }
+    if (edge.drop) { e.style.boxShadow = edge.drop; e.style.setProperty('--bbops-drop', edge.drop); }
+    Object.assign(e.style, { width: tier === 'label' ? 'max-content' : (tier === 'big' ? p.cardwidth * (+p.bigwidth || 2) : p.cardwidth) + 'em', maxWidth: tier === 'label' ? p.cardwidth + 'em' : '', boxSizing: 'border-box', background: hex(p.fill), color: typeof p.colour === 'string' ? p.colour : hex(p.colour), borderRadius: '0.5em', overflow: 'hidden', marginBottom: '0.6em', lineHeight: String(p.leading), pointerEvents: 'auto' });
     if (href) { inner.href = href; Object.assign(inner.style, { color: 'inherit', textDecoration: 'none' }); }
     inner.style.display = 'block';
-    if (HEXC.test(band)) { const b = document.createElement('div'); Object.assign(b.style, { height: '0.35em', background: band }); inner.append(b); }
-    if (pic) { const im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.loading = 'lazy'; im.src = pic; Object.assign(im.style, { display: 'block', width: '100%', aspectRatio: '16 / 9', objectFit: 'cover' }); inner.append(im); }
-    const head = document.createElement('div'); head.textContent = lines[0] || '\u2013'; Object.assign(head.style, { padding: '0.45em 0.6em 0.1em' }); inner.append(head);
-    if (lines.length > 1) { const body = document.createElement('div'); body.textContent = lines.slice(1).join(' '); Object.assign(body.style, { padding: '0 0.75em 0.6em', fontSize: '0.72em', fontWeight: '400', opacity: '0.8' }); inner.append(body); }
+    // (the parts have class names, so a Render Type can show less of a card while it is small on the screen: type.js)
+    if (tier === 'label') {
+      Object.assign(e.style, { marginBottom: '0.3em' });
+      Object.assign(inner.style, { padding: '0.3em 0.6em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' });
+      if (HEXC.test(band)) { const b = document.createElement('span'); b.className = 'bbops-live-band'; Object.assign(b.style, { display: 'inline-block', width: '0.55em', height: '0.55em', borderRadius: '50%', marginRight: '0.45em', verticalAlign: '0.05em', background: band }); inner.append(b); }
+      const head = document.createElement('span'); head.className = 'bbops-live-title'; head.textContent = lines[0] || '\u2013'; inner.append(head);
+      e.append(inner);
+      return e;
+    }
+    if (HEXC.test(band)) { const b = document.createElement('div'); b.className = 'bbops-live-band'; Object.assign(b.style, { height: '0.35em', background: band }); inner.append(b); }
+    if (pic) { const im = document.createElement('img'); im.className = 'bbops-live-pic'; im.alt = ''; im.decoding = 'async'; im.loading = 'lazy'; im.src = pic; Object.assign(im.style, { display: 'block', width: '100%', aspectRatio: '16 / 9', objectFit: 'cover' }); inner.append(im); }
+    const head = document.createElement('div'); head.className = 'bbops-live-title'; head.textContent = lines[0] || '\u2013'; Object.assign(head.style, { padding: '0.45em 0.6em 0.1em' }); inner.append(head);
+    if (lines.length > 1) { const body = document.createElement('div'); body.className = 'bbops-live-sentence'; body.textContent = lines.slice(1).join(' '); Object.assign(body.style, { padding: '0 0.75em 0.6em', fontSize: '0.72em', fontWeight: '400', opacity: '0.8' }); inner.append(body); }
     else head.style.paddingBottom = '0.45em';
     e.append(inner);
     return e;
@@ -228,7 +257,7 @@ export function createDesign(texts, menus = []) {
   return {
     items,
     // The Menus (menu.js): one of them, for createMenus. places(known): where their points are, when that changed.
-    bar(id) { const m = bars.find((x) => x.id === id); return { params: m.params, rects: m.bar.rects, boxes: m.bar.boxes, placed: !!m.places && m.places.length >= m.items.length, heard: m.bar.heard, paint: (s) => m.bar.paint(m.params, s) }; },
+    bar(id) { const m = bars.find((x) => x.id === id); return { params: m.params, rects: m.bar.rects, boxes: m.bar.boxes, placed: !!m.places && m.places.length >= m.items.length, compact: m.bar.compact, told: m.bar.told, heard: m.bar.heard, paint: (s) => m.bar.paint(m.params, s) }; },
     get bars() { return bars.length; },
     places(known) {
       for (const m of bars) {

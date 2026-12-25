@@ -33,9 +33,16 @@ A piece of cloth with your picture on it: it hangs from pins, moves in the wind,
 - way = 60 (-180 to 180): where the wind blows to, in degrees: 0 towards you, 90 to the right, 180 away from you
 - gusts = 1 (0 to 10): how hard the wind of "gust" is
 - stretch = 0 (0 to 1): how far it stretches: 0 is cloth, 1 is thin rubber
+- flick = 0.25 (0 to 10) [only when hand is held back, a tap flicks]: how hard a tap pushes the cloth: 0.25 sends a small wave, 1 makes the whole cloth billow
+- flicksize = 12 (1 to 200) [only when hand is held back, a tap flicks]: how large the place is that a tap pushes, in % of the canvas height
+- hand = "free" (one of free | held back | held back, a tap flicks): "held back": the hand can pull the cloth only so far from where it took hold ("reach"), more and more stiffly, and it lifts what it holds as far as "lift" says. "held back, a tap flicks": a short tap without dragging also pushes the cloth under the finger, so a wave runs through it. Both are for the mouse or a finger on the screen. "free" goes wherever the pointer goes ("pos" too), and lifts more the larger "grab" is
+- reach = 10 (0.5 to 100) [only when hand is held back or held back, a tap flicks]: how far the hand can pull the cloth from where it took hold, in % of the canvas: beyond it, it gives less and less
+- lift = 3 (-50 to 100) [only when hand is held back or held back, a tap flicks]: how far towards you what the hand holds comes, in % of the canvas height
 - wall = "on" (one of on | off): a wall behind it, that it hangs against and throws its shadow on
 - light = -125 (-180 to 180): where the light comes from, in degrees: 0 is from the right, -90 from above
 - shine = 0.12 (0 to 5): how much it shines: 0 is cotton, 1 is silk
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"handedge":1,"smooth":"on","fold":1.5}
 
 ## Presets
 - Poster: {}

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML, a generate node · bbops live library</title>
+<meta name="description" content="A piece of HTML and CSS of your own, on the page as real HTML: sharp, selectable and read by a screen reader.">
+<link rel="canonical" href="https://bbops.live/library/html.html">
+<link rel="alternate" type="text/markdown" href="html.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="HTML, a generate node">
+<meta property="og:description" content="A piece of HTML and CSS of your own, on the page as real HTML: sharp, selectable and read by a screen reader.">
+<meta property="og:url" content="https://bbops.live/library/html.html">
+<meta property="og:image" content="https://bbops.live/library/share/html.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"HTML, a generate node","item":"https://bbops.live/library/html.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Generate node · <a href="topic-layout.html">Layout</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>HTML</h1>
+<p class="lead">A piece of HTML and CSS of your own, on the page as real HTML: sharp, selectable and read by a screen reader. For what Text, Menu and Layout have no parameter for. Numbers come in on <code>a</code> to <code>d</code>: {a} in the text writes one ({a:0.0} with one digit, {a=17} says 17 until a wire gives one), var(--a) in the CSS is one, and var(--t) is the seconds and var(--u) 1% of the canvas height. Every block has the colours, fonts and sizes of the style of the project as variables (var(--live-accent), var(--live-body-font)), and the <code>css</code> of the style comes before its own CSS, so classes written there once work in every HTML node. An element with data-input=<code>name</code> gives 1 under that name when it is clicked (or what its data-value says), and a field with data-input gives what is typed: a Page In with that name hears it, and a Text with {name} writes it. <code>out</code> is where its elements stand (the boxes of the elements at the top of the block, with their round corners), for effects around it. <code>look</code> is the block as a picture, for effects on it: a Warp, a Blur, Cards. While <code>look</code> is read the real HTML stays on the page but cannot be seen (see <code>page</code>), so what you see is the effect. When a work with a Page node is published, the headings, words and links of the block are written into the page itself, so a search engine reads them before anything runs. In <code>look</code> the fonts of the page (its @font-face rules) and Anybody show, beside those of the computer, and pictures as data: addresses. No script runs and nothing moves by itself: &lt;script&gt;, on… attributes, frames, addresses outside the project, CSS animations and transitions are taken out; moving comes in on the wires.</p>
+<figure class="live" data-graph="graphs/html.json">
+  <img src="pics/html.webp" alt="What HTML makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=html">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-value" title="value wire"></i><b>a</b> <small>value</small><span>a number: {a} in the text, var(--a) in the CSS</span></li><li><i class="w w-value" title="value wire"></i><b>b</b> <small>value</small><span>a number: {b} in the text, var(--b) in the CSS</span></li><li><i class="w w-value" title="value wire"></i><b>c</b> <small>value</small><span>a number: {c} in the text, var(--c) in the CSS</span></li><li><i class="w w-value" title="value wire"></i><b>d</b> <small>value</small><span>a number: {d} in the text, var(--d) in the CSS</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li><li><i class="w w-color" title="color wire"></i><b>look</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<h3>HTML</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-html"><td><code>html</code></td><td><code>&lt;div class=&quot;card&quot;&gt;
+  &lt;h2&gt;Open today&lt;/h2&gt;
+  &lt;p&gt;until {a=17}:00&lt;/p&gt;
+  &lt;button data-input=&quot;more&quot;&gt;More&lt;/button&gt;
+&lt;/div&gt;</code></td><td></td><td>the HTML of the block. {a} writes the number on <code>a</code>; data-input=<code>name</code> on an element gives a click or what is typed under that name</td></tr>
+<tr id="p-css"><td><code>css</code></td><td><code>.card {
+  padding: 1.2em 1.6em;
+  border-radius: 1em;
+  background: var(--live-ground, #15171a);
+  color: var(--live-ink, #f2f2ee);
+}
+h2 { margin: 0 0 0.2em; font-size: 2em; }
+p { margin: 0 0 0.8em; }
+button {
+  font: inherit; border: 0; border-radius: 2em;
+  padding: 0.4em 1.2em;
+  background: var(--live-accent, #ddff75);
+  color: #111;
+}</code></td><td></td><td>the CSS of the block. It holds only inside this block. var(--a) to var(--d) are the numbers on the wires, var(--t) the seconds, var(--live-…) the style of the project, var(--u) 1% of the canvas height. 1em is <code>size</code></td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-size"><td><code>size</code></td><td>2.2</td><td>0.5 to 20</td><td>how large 1em is, in % of the canvas height: everything in em grows with the canvas</td></tr>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>0 to 100</td><td>in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>0 to 100</td><td>in % of the canvas height</td></tr>
+<tr id="p-width"><td><code>width</code></td><td>40</td><td>2 to 100</td><td>how wide the block is, in % of the canvas width; its height is what its HTML needs</td></tr>
+<tr id="p-anchor"><td><code>anchor</code></td><td><code>middle</code></td><td><code>middle</code> <code>top left</code> <code>top</code> <code>bottom</code></td><td>which point of the block stands at x and y</td></tr>
+<tr id="p-page"><td><code>page</code></td><td><code>auto</code></td><td><code>auto</code> <code>always</code> <code>never</code></td><td>whether the real HTML can be seen. <code>auto</code>: yes, unless <code>look</code> is read (then you see the effect on it). It always stays on the page for clicks and for a screen reader</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/infopanel"><a href="example-infopanel.html" title="HTML: an info panel of your own HTML and CSS, on a living ground"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/example-infopanel.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Info panel</b><small>An info panel of your own HTML and CSS, on a living ground</small></a></li><li class="tile" style="--c:#08090B" data-id="example/htmlmelt"><a href="example-htmlmelt.html" title="HTML: a poster of your own HTML that melts under the pointer"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/example-htmlmelt.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Melting poster</b><small>A poster of your own HTML that melts under the pointer</small></a></li></ul>
+<h2>More for Layout</h2><p class="near"><a href="shape.html">Shape</a> <a href="box.html">Box</a> <a href="text.html">Text</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="position.html">Position</a> <a href="canvas.html">Canvas</a> <a href="crop.html">Crop</a> <a href="pointmeasure.html">Point Measure</a> <a href="menu.html">Menu</a> <a href="page.html">Page</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="html.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

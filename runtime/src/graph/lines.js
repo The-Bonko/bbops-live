@@ -60,12 +60,14 @@ export const linesNode = {
     strands: { v: '1', choice: ['1', '2', '4', '8', '16', '32'], help: 'draws every line this many times, beside each other, for a lot of hair out of few points. The points are worked out once, so this is much cheaper than more points' },
     spread: { when: MANY, port: true, late: true, v: 12, min: 0, max: 1000, soft: [0, 60], px: true, help: 'for "strands": how far they lie apart, in pixels' },
     clump: { when: MANY, port: true, late: true, v: 0.6, min: -1, max: 1, help: 'for "strands": 1 brings them together at the end of the line, as a lock of wet hair; 0 keeps them apart all the way; below 0 they fan out' },
+    layer: { late: true, v: 'picture', choice: ['picture', 'page'], fixed: true, help: '"page" draws the lines on the page itself, over the picture and under real letters and cards, at every pixel of the screen: as sharp as text, also where the picture is worked out coarser (on a phone, or when a computer has to slow down). It draws them flat, without a camera, with "width", "pattern", "gain" and "blend" (over or add) as they are set, and for at most 8192 points. Wires, routes and diagrams beside cards' },
     n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
   },
   hold: {
     prec: 'f16',
     scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
     steps: (c) => {
+      if (onPage(c)) return [PAGE_ROW];
       if (c.choice('blend') === 'depth') return [...lengths(c), sorted(c, (k) => piece(k, 'depth'))];
       const draw = { to: '', count: 'points', blend: (k) => k.choice('blend'), splat: piece, frag: side, ...(manyOf(c) > 1 ? { per: manyOf(c) } : null), ...(c.choice('grid') === 'picture' ? { full: 'one', twice: true } : null) };
       if (!dashed(c)) return [draw];
@@ -74,9 +76,20 @@ export const linesNode = {
   },
   // What the names of the points may be, so a Points block keeps them.
   reads: () => ['id', 'u', 'path', 'along'],
-  out: { out: (c) => `  return ${c.grid}At(p);`, surface: () => '  return vec4f(0.0);' }, // (a Shade gets all of it through lineslight.js)
+  out: { out: (c) => (onPage(c) ? '  return vec4f(0.0);' : `  return ${c.grid}At(p);`), surface: () => '  return vec4f(0.0);' }, // (a Shade gets all of it through lineslight.js)
 };
 
+// "layer: page": the points go to the page (type.js draws them there, as a Render Type does its letters). Two rows of
+// the grid per 256 points: where it is, how wide (in pixels) and which line it is on; its colour.
+export const PAGE_ROWS = 32, onPage = (c) => c.choice('layer') === 'page';
+const PAGE_ROW = { to: '', prec: 'f32', size: [256, PAGE_ROWS * 2], body: (c) => {
+  const line = lineOf(c);
+  return `  let i: u32 = u32((c.y / 2) * 256 + c.x);
+  if (f32(i) + 0.5 > ${c.u('n')}) { return vec4f(0.0); }
+  let q: Point = ${c.pts('points')}(i);
+  if (c.y % 2 == 1) { return q.col; }
+  return vec4f(q.pos.xy * U.cell, q.size * U.cell * ${c.u('width')}, ${line ? `q.${line}` : '0.0'});`;
+} };
 export const manyOf = (c) => +c.choice('strands') || 1;
 // A picture of lines that are sorted by depth: see above.
 export const sorted = (c, splat, more = {}) => ({

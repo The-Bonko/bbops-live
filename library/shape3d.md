@@ -11,7 +11,7 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 - out (volume)
 
 ## Sliders (name = start value, range)
-- shape = "sphere" (one of sphere | box | capsule | torus | cylinder | cup): which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth
+- shape = "sphere" (one of sphere | box | capsule | torus | cylinder | cup | cone | round cone | pyramid | octahedron | frame | link | cut sphere): which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth. A cone, a round cone and a pyramid stand on their base ("top" makes a cone blunt); an octahedron and a cut sphere (a dome) are as wide as "width"; a frame is only the edges of a box; a link is a link of a chain that faces you
 - x = 50 (-100 to 200): the middle, in % of the canvas width
 - y = 50 (-100 to 200): the middle, in % of the canvas height
 - z = 0 (-400 to 400): the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas
@@ -22,13 +22,16 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 - tilt = 0 (-180 to 180): forwards or backwards, in degrees
 - roll = 0 (-180 to 180): in the plane of the canvas, in degrees
 - round = 0 (0 to 1): rounds the corners and edges of a box
-- wall = 4 (0.1 to 100): for a cup: how thick its wall and bottom are, in % of the canvas height
+- wall = 4 (0.1 to 100): for a cup: how thick its wall and bottom are; for a frame: how thick its bars are. In % of the canvas height
+- top = 0 (0 to 1) [only when shape is cone or round cone]: for a cone: how wide it is at the top, as a part of the bottom: 0 is a point, 1 as wide as below
+- cut = 0.3 (-1 to 1) [only when shape is cut sphere]: for a cut sphere, a dome: where its flat bottom lies, above the middle as a part of the radius: 0 is half a sphere, towards 1 a low cap, below 0 more than half
 - colour = [0.8,0.8,0.8] (a list of 3): the colour of this shape. A Volume Surface gives it in "surface" and "color", and it shows in mirrors, through glass and in bounced light
 - material = "none" (one of none | clay | soft plastic | chrome | glass | own): what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them
 - gloss = 0.6 (0 to 3) [only when material is own]: for "own": how strong its highlight is
 - rough = 0.4 (0.05 to 1) [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
 - metal = 0 (0 to 1) [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
 - clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass
+- glow = 0 (0 to 50): how much light the shape gives of itself, in its own colour: it shines in the dark, and through the "bounce" of a Shade that has it in its "world" it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light
 
 ## Used in
 - recipe "Dents on one side only"

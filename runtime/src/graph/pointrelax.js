@@ -36,7 +36,7 @@ const fine = (c) => flat(c) && (c.choice('pieces') === 'apart' || c.choice('apar
 const near = nearGrid({ key: 'n', count: 'points', slots: 8, flat, side: (c) => sideFor(c.room('points')), size: (c) => (fine(c) ? `(${reach(c)} * 0.5)` : reach(c)), place: (c, i) => { c.read(c.grid + first(c)); return at(c.grid + first(c), i); } });
 
 export const pointRelaxNode = {
-  group: 'Points', title: 'Point Relax', also: ['Relax', 'Separate', 'Spread', 'Push apart', 'Collide', 'Collision', 'Self collision', 'Neighbours', 'Neighbors', 'Balls', 'Ball pit', 'Heap', 'Pile', 'Pack', 'Circle packing', 'Crowd', 'Blue noise', 'Even', 'Distribute'],
+  group: 'Points', title: 'Point Relax', also: ['Relax', 'Separate', 'Spread', 'Push apart', 'Collide', 'Collision', 'Self collision', 'Neighbours', 'Neighbors', 'Balls', 'Ball pit', 'Heap', 'Pile', 'Pack', 'Circle packing', 'Crowd', 'Blue noise', 'Even', 'Distribute', 'Repel', 'Keep apart', 'Avoid each other'],
   help: 'Keeps points apart: every point moves away from the points that are closer to it than "distance". On its own it spreads a heap of points out evenly, in a few rounds. ' +
     'Between Points Begin and Points End the points bump into each other, as balls: with a Point Force that pulls them down and a Point Collide as the floor they lie in a heap. Put it behind the forces, and set "substeps" on the Points End to 4 or more for a heap that does not sink in. ' +
     'With "apart" on "size" every point keeps its own size free, so large and small points pack together.',
@@ -48,7 +48,7 @@ export const pointRelaxNode = {
   reads: (get) => (get('pieces') === 'apart' ? ['piece'] : []),
   params: {
     apart: { v: 'distance', choice: ['distance', 'size'], help: '"distance": every two points stay "distance" apart. "size": every point keeps its own size free, as a ball of that radius; "distance" is then the largest ball it counts' },
-    distance: { v: 24, min: 1, max: 400, soft: [2, 120], px: true, help: 'how far apart two points stay, in pixels. With "apart" on "size": the width of the largest ball' },
+    distance: { v: 24, min: 1, max: 1000, soft: [2, 120], px: true, help: 'how far apart two points stay, in pixels. With "apart" on "size": the width of the largest ball' },
     unit: unitPct('"distance" and "margin"'),
     strength: { v: 1, min: 0, max: 1, help: 'how much of an overlap is undone in a round: 1 is hard balls, less is soft' },
     bounce: { v: 0.3, min: 0, max: 1, help: 'between Points Begin and Points End: how much of the speed away from each other they keep: 0 is balls of clay, 1 is rubber, and makes a heap restless' },

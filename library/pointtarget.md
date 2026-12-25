@@ -31,6 +31,7 @@ Brings every point to a place of its own, between Points Begin and Points End. "
 
 ## Used in
 - recipe "A floor that falls where you click"
+- recipe "Burst from the click"
 - recipe "Letters that break where you click"
 - recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
@@ -40,3 +41,4 @@ Brings every point to a place of its own, between Points Begin and Points End. "
 - example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"
 - example "Cracks: break through a palette of glass"
 - example "Splats: a glazed ring blown to dust"
+- example "Type burst: a word that bursts open on the beat and springs back"

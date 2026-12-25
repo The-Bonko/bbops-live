@@ -4,7 +4,6 @@
 // A whole device also has "midi:last" (the last key struck, 0 to 1), "midi:velocity" (how hard), "midi:held" (how many keys are down).
 const num = (x, lo, hi) => Math.min(Math.max(Math.round(+x) || 0, lo), hi);
 const at = (channel) => { const ch = num(channel, 0, 16); return ch > 0 ? ch + ':' : ''; };
-export const MIDI_KINDS = ['cc', 'note', 'bend', 'touch', 'poly'];
 export const midiName = (kind, control, channel = 0) => {
   if (kind === 'bend' || kind === 'touch') return `midi:${kind}${num(channel, 0, 16) ? ':' + num(channel, 0, 16) : ''}`;
   const k = kind === 'note' || kind === 'poly' ? kind : 'cc';

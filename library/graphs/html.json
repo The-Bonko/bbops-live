@@ -1,0 +1,1 @@
+{"title":"HTML","open":"html","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"html","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

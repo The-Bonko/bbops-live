@@ -181,3 +181,32 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 #dothint.on{opacity:1;transform:translate(-50%,0)}
 #stage.dotmode #hint{display:none}
 @media (prefers-reduced-motion:reduce){#ring .chip,#stage.ringon #ring .chip{transition:opacity .15s}#dot.pop .core,#dot.pop .wave,#dot.call .wave{animation:none}}
+/* from a node to a demo (route.js): a card with what the node does, the examples that use it, and where to go next */
+#route{width:300px;z-index:22;background:#FBF8FA;border:1px solid #08090B26;border-radius:12px;box-shadow:0 10px 32px #08090B1f,0 1px 0 #08090B14;padding:12px 14px 12px;color:#08090B;font:13px/1.45 Inter,sans-serif;opacity:0;transform:translateY(6px) scale(.98);transform-origin:0 50%;transition:opacity .2s ease,transform .32s cubic-bezier(.34,1.4,.64,1)}
+#route.on{opacity:1;transform:none}
+#route[hidden]{display:none}
+#route .rh{display:flex;align-items:center;gap:8px}
+#route .rh i{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px #08090B33}
+#route .rh b{font:700 17px/1.15 Anybody,Inter,sans-serif;letter-spacing:-.01em}
+#route .rh span{font-size:11.5px;color:#6a626c}
+#route .rc{margin-left:auto;flex:none;width:28px;height:28px;border:0;border-radius:50%;background:none;font:20px/1 Inter,sans-serif;color:#08090B99;cursor:pointer}
+#route .rc:hover{background:#ECE2EB;color:#08090B}
+#route p{margin:6px 0 4px;color:#2a262c}
+#route h4{margin:10px 0 6px;font:600 10.5px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#6a626c}
+#route .rxs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#route .rx{padding:0;border:1px solid #08090B26;border-radius:6px;background:#08090B;overflow:hidden;cursor:pointer;text-align:left;display:flex;flex-direction:column;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s}
+#route .rx:hover,#route .rx:focus-visible{transform:translateY(-2px);box-shadow:0 4px 12px #08090B26}
+#route .rx img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+#route .rx span{display:block;background:#FBF8FA;padding:3px 5px 4px;font:600 10.5px/1.2 Anybody,Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#route .rns{display:flex;flex-wrap:wrap;gap:5px}
+#route .rn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border:1px solid #08090B26;border-radius:99px;background:#FBF8FA;font:500 12px Inter,sans-serif;color:#08090B;cursor:pointer;transition:background .15s}
+#route .rn:hover{background:#DDFF75}
+#route .rn i{width:8px;height:8px;border-radius:50%}
+#route .rl{display:inline-block;margin-top:10px;font-size:12px;color:#08090B;text-decoration:none;border-bottom:1px solid #08090B55}
+@media(max-width:600px){
+#route{left:8px!important;right:8px;top:auto!important;bottom:calc(64px + env(safe-area-inset-bottom));width:auto;max-height:52vh;overflow:auto;border-radius:16px;transform:translateY(24px);transform-origin:50% 100%;transition:opacity .2s ease,transform .38s cubic-bezier(.32,1.25,.6,1)}
+#route.on{transform:none}
+#route .rh b{font-size:18px}
+#route .rx span{font-size:11px}
+#route .rn{padding:7px 12px 7px 10px;font-size:13px}
+}

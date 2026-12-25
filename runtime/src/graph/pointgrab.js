@@ -27,6 +27,7 @@ export const pointGrabNode = {
   params: {
     radius: { v: 40, min: 1, max: 1000, soft: [5, 200], px: true, help: 'how far around the pointer it takes hold, in pixels' },
     lag: { v: 0.04, min: 0, max: 2, soft: [0, 0.5], help: 'about how many seconds they are behind the pointer: 0 is at once, more feels heavy' },
+    edge: { wakes: true, late: true, v: 0, min: 0, max: 1, help: 'how soft the edge of the hand is: 0 holds all it took as one stiff plate, 1 holds only the middle firmly and the rest ever more loosely, so cloth folds round the hand without a ring of small folds. Until this is set or wired it holds as one plate' },
     lift: { wakes: true, late: true, v: 0, min: -200, max: 200, soft: [-20, 60], help: 'how far towards you what you hold comes, in % of the canvas height. Until this is set or wired it keeps its depth' },
   },
   names: () => ['held'],
@@ -65,7 +66,8 @@ ${cam ? `  let row0: vec4f = ${c.in('row0', 'mid')};
   let part: f32 = 1.0 - exp(-dt / max(${c.u('lag')}, 0.0001));
   ${c.has('lift') ? `let rise: f32 = (${c.u('lift')} * 0.01 * U.grid.y - v.z) * (1.0 - exp(-dt / (0.1 + max(${c.u('lag')}, 0.0))));` : 'let rise: f32 = 0.0;'}
   let k1: f32 = max(lens.y * mix(1.0, lens.x / max(lens.x - v.z - rise, 0.01 * lens.x), lens.z), 0.0001);
-  let go: vec3f = vec3f(((hand + grip - mid) / k1 - v.xy) * part, rise);
+${c.has('edge') ? `  let gripped: f32 = pow(1.0 - smoothstep(1.0 - clamp(${c.u('edge')}, 0.0, 1.0), 1.0001, length(grip) / far), 3.0); // 1 in the middle, 0 at the edge
+` : ''}  let go: vec3f = vec3f(((hand + grip - mid) / k1 - v.xy) * part${c.has('edge') ? ' * gripped' : ''}, rise${c.has('edge') ? ' * gripped' : ''});
   // The Points End takes its drag off this and moves the point along it.
   q.vel = ${cam ? 'vec3f(row0.x * go.x + row1.x * go.y + row2.x * go.z, row0.y * go.x + row1.y * go.y + row2.y * go.z, row0.z * go.x + row1.z * go.y + row2.z * go.z)' : 'go'} / dt * U.cell * exp(${c.inBlock ? c.ofEnd('drag') : '0.0'} * dt);
   }

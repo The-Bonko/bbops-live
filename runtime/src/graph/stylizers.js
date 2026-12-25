@@ -166,7 +166,7 @@ const bayer = (bits, x, y) => {
 };
 
 export const dither = {
-  group: 'Adjust', title: 'Dither', also: ['Bayer', 'Ordered dither', 'Stipple', 'Posterize', 'Retro', 'Gameboy', '1-bit', 'Palette', 'Noise dither', 'Blue noise'],
+  group: 'Adjust', title: 'Dither', also: ['Bayer', 'Ordered dither', 'Stipple', 'Posterize', 'Retro', 'Gameboy', '1-bit', 'Palette', 'Noise dither', 'Blue noise', 'Pixelate', 'Mosaic', 'Chunky pixels', 'Pixel art'],
   help: 'Gives a picture only a few values per channel and hides the steps with a pattern: from 2 levels (black and white, or the two colours of "duotone") to 32. "bayer" is the regular pattern of old screens and prints, "noise" is grain, "gradient" a grain without clumps. ' +
     'Make "size" larger and every dot becomes a pixel of the old screen.',
   in: [{ name: 'source', type: 'color', help: 'the picture to dither' }],

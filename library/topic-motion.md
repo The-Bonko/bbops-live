@@ -6,6 +6,10 @@
 - "Spin, then grow": The Stagger gives every letter its own time, with a character of its own ("vary").
 - "Ripple from the click": A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first, the wave runs out from there …
 - "Every third line the other way": The Point Attribute gives every third line -1 and the others 1, under the name "dir".
+- "Type around a cylinder": The picture of the Text lies on a sheet of points rolled into a drum (Point Pattern on "cylinder"), and a Transform turns it round.
+- "Type on a ribbon in space": The same drum of points wound three times (Point Pattern on "cylinder", "wind" 3) is a ribbon that rises; the Text runs along it, with a plain back, …
+- "Letters on a helix in space": A Point Pattern on "helix" gives points in space, and the letters of the Text stand on them (its points go into "type" of the Render Type).
+- "Real letters round a drum": One point for every letter round a drum (Point Pattern on "cylinder", one row), and the Render Type on "lies: in its plane": every letter lies on …
 - "A morph that wipes through": A Volume Combine on "morph" goes from a bar to a ring, but only inside its "mask": a hidden ball that an Oscillator moves from left to right and back.
 - "Rings of tiles": A Tile Pattern on "polar": rings around the middle, each cut in wedges.
 - "Lines from behind their edge": Every line comes up from below and is only seen inside its own line, as from behind an edge: "clip" of the Render Type is on "line".
@@ -86,9 +90,15 @@
 - "Veins: points that follow their own trail into veins": pattern, pointsbegin, pointcode, pointsend, pointfield, trail, rampgen
 - "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
 - "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
+- "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
+- "HTML: an info panel of your own HTML and CSS, on a living ground": noise, ramp, lfo, pagein, html, blur, colour, mix
 - "Word morph: one word becomes another": text, extrude, lfo, volumecombine, cameraview, studiolook
 - "Mushrooms: a shape written as code": volumecode, volumerepeat, lfo, cameraview, studiolook
 - "Trail: a ball that draws a knot in the air": lfo, shape3d, volumetrail, remap, rampgen, cameraview, studiolook
 - "Squeeze: balloon letters that swell and press each other out of shape": text, lfo, balloon
 - "Cache: two galaxies, worked out once": cachein, time, cameraview, renderpoints, colour, math
+- "Type drum: a band of words that turns in space": text, pattern, lfo, transform, cameraview, rendersheet, subin
+- "Type coil: a ribbon of words that winds up in space": text, pattern, lfo, transform, cameraview, rendersheet, subin
+- "Type bands: lines of words that swell one after another": text, stagger, lfo, rendertype, subin
+- "Type cascade: letters that drop in one after another": text, stagger, pointstyle, rendertype, subin

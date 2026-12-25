@@ -13,6 +13,7 @@ It is one of a pair: give it "block": "<id of its Block End>" beside its "type",
 
 ## Used in
 - recipe "Datamosh"
+- recipe "An ink trail"
 - example "Feedback in a block: a square that repeats itself into a tunnel"
 - example "Marbling: drops of ink that push each other into rings, combed by hand"
 - example "Life: cells that are born and die by their neighbours"

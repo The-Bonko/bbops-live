@@ -92,8 +92,14 @@ const WHERE = {
 };
 
 // Cut in two, again and again. base, rest: where the tile is and how large, when no cut swings.
+// (a number nested in selects: the one of the list that r points at)
+const pick = (r, list) => list.slice(1).reduce((e, v, i) => `select(${e}, ${v}, ${r} == ${i + 1}u)`, list[0]);
 const split = (c, back) => {
   const turn = [c.has('phase') && c.u('phase'), c.has('speed') && `U.time * ${c.u('speed')}`].filter(Boolean).join(' + ');
+  // (how a cut swings: a wave, or "wander", two waves that never quite repeat)
+  const wave = (r) => (c.choice('path') === 'wander'
+    ? `(0.6 * sin(6.2831853 * (${r}${turn ? ` + fract(${turn})` : ''})) + 0.4 * sin(6.2831853 * (${r} * 1.7${turn ? ` + 1.618 * (${turn})` : ''}) + 1.3))`
+    : `sin(6.2831853 * (${r}${turn ? ` + fract(${turn})` : ''}))`);
   const more = c.wired('density') ? ` * clamp(${c.in('density', 'U.grid * 0.5 + vec2f(m.x * cs.x - m.y * cs.y, m.y * cs.x + m.x * cs.y)')}.x, 0.0, 1.0)` : '';
   return `${sides(c)}  let root: vec2f = floor(q / vec2f(w, h));
   var lo: vec2f = root * vec2f(w, h);
@@ -104,13 +110,13 @@ const split = (c, back) => {
   for (var k: i32 = 0; k < 10; k++) {
     let there: f32 = clamp(${c.u('levels')} - f32(k), 0.0, 1.0);
     let step: u32 = u32(k);
-    let wide: bool = rest.x > rest.y;
+${c.choice('cuts') === 'five' ? five(c, more, wave) : ''}    let wide: bool = rest.x > rest.y;
     if (there <= 0.0 || select(rest.y, rest.x, wide) < 2.0 * ${c.u('smallest')}) { break; }
     let m: vec2f = base + rest * 0.5;
     let open: f32 = clamp((select(${c.u('chance')}${more}, 1.0, k < 2) - rnd(key, step, 1u) * 0.999) * 20.0, 0.0, 1.0) * there;
     if (open <= 0.0) { break; }
     let at: f32 = 0.5 + (rnd(key, step, 2u) - 0.5) * 0.7 * ${c.u('uneven')};
-    let cut: f32 = 1.0 - (1.0 - at - min(at, 1.0 - at) * 0.9 * ${c.u('swing')} * sin(6.2831853 * (rnd(key, step, 3u)${turn ? ` + fract(${turn})` : ''}))) * open;
+    let cut: f32 = 1.0 - (1.0 - at - min(at, 1.0 - at) * 0.9 * ${c.u('swing')} * ${wave('rnd(key, step, 3u)')}) * open;
     let far: bool = select((q.y - lo.y) / size.y, (q.x - lo.x) / size.x, wide) >= cut;
     let part: f32 = select(cut, 1.0 - cut, far);
     let still: f32 = select(at, 1.0 - at, far);
@@ -128,6 +134,35 @@ const split = (c, back) => {
     if (far) { key = pcg(key ^ pcg(step + 71u)); }
   }
   return ${back};`;
+};
+
+// "five": a tile is cut in five at once, a tile in the middle and four around it like the blades of a windmill. The
+// four open from the sides: while a cut is not wholly there, the middle is the whole tile and keeps its number.
+const five = (c, more, wave) => {
+  const v = (r, x1, y1, x2, y2) => pick(r, [x1, '0.0', x2, x1, '0.0']) + ', ' + pick(r, [y1, '0.0', '0.0', y2, y1]) + ', ' + pick(r, [x2, x2, '1.0', '1.0', x1]) + ', ' + pick(r, [y2, y1, y2, '1.0', '1.0']);
+  return `    {
+    if (there <= 0.0 || min(rest.x, rest.y) < 3.0 * ${c.u('smallest')}) { break; }
+    let m: vec2f = base + rest * 0.5;
+    let open: f32 = clamp((select(${c.u('chance')}${more}, 1.0, k < 1) - rnd(key, step, 1u) * 0.999) * 20.0, 0.0, 1.0) * there;
+    if (open <= 0.0) { break; }
+    let mid: vec2f = vec2f(0.5) + (vec2f(rnd(key, step, 2u), rnd(key, step, 4u)) - vec2f(0.5)) * 0.4 * ${c.u('uneven')};
+    let halves: vec2f = vec2f(0.12) + vec2f(rnd(key, step, 6u), rnd(key, step, 7u)) * 0.14;
+    let still: vec4f = vec4f(mid - halves, mid + halves);
+    let sway: vec2f = vec2f(${wave('rnd(key, step, 3u)')}, ${wave('rnd(key, step, 8u)')}) * 0.1 * ${c.u('swing')};
+    let now: vec4f = mix(vec4f(0.0, 0.0, 1.0, 1.0), still + vec4f(sway, sway), open);
+    let u: vec2f = (q - lo) / size;
+    var r: u32 = 0u;
+    if (u.y < now.y && u.x < now.z) { r = 1u; } else if (u.x >= now.z && u.y < now.w) { r = 2u; } else if (u.y >= now.w && u.x >= now.x) { r = 3u; } else if (u.x < now.x && u.y >= now.y) { r = 4u; }
+    let a: vec4f = vec4f(${v('r', 'now.x', 'now.y', 'now.z', 'now.w')});
+    let b: vec4f = vec4f(${v('r', 'still.x', 'still.y', 'still.z', 'still.w')});
+    lo = lo + size * a.xy;
+    size = size * (a.zw - a.xy);
+    base = base + rest * b.xy;
+    rest = rest * (b.zw - b.xy);
+    if (r != 0u) { key = pcg(key ^ pcg(step * 5u + r + 71u)); }
+    continue;
+    }
+`;
 };
 
 const cellAt = (c) => { const l = c.choice('layout'); return c.fn('cellof', 'vec4f', () => place(c) + (l === 'split' ? split(c, 'vec4f(lo + size * 0.5, size * 0.5)') : WHERE[l](c))); };
@@ -206,6 +241,8 @@ export const TILE_PARAMS = {
   chance: { ...SPLIT, tab: 'Split', v: 0.8, min: 0, max: 1, help: 'how likely a tile is to be cut again after the first two cuts: low leaves large tiles among the small ones' },
   uneven: { ...SPLIT, tab: 'Split', v: 0.7, min: 0, max: 1, help: '0 cuts through the middle, 1 anywhere' },
   smallest: { ...SPLIT, tab: 'Split', v: 12, min: 2, max: 400, soft: [2, 100], px: true, help: 'a side that would become shorter than this is not cut' },
+  cuts: { ...SPLIT, tab: 'Split', v: 'two', choice: ['two', 'five'], help: '"two" cuts a tile in two, "five" at once in five: a tile in the middle and four around it, as the blades of a windmill' },
+  path: { ...SPLIT, tab: 'Motion', v: 'wave', choice: ['wave', 'wander'], help: 'how a cut swings: to and fro as a wave, or "wander", a path that never quite comes back the same' },
   swing: { ...SPLIT, tab: 'Motion', v: 0.5, min: 0, max: 1, help: 'how far the cuts go to and fro, each in its own time' },
   speed: { ...SPLIT, wakes: true, tab: 'Motion', v: 0, min: -3, max: 3, soft: [0, 1], help: 'how fast the cuts swing, in rounds per second: 0.25 is back where it began after 4 seconds, without a jump' },
   phase: { ...SPLIT, wakes: true, tab: 'Motion', v: 0, min: -100, max: 100, soft: [0, 1], help: 'where in their round the cuts are: 1 is all the way round. For keys or a wire' },

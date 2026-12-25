@@ -14,7 +14,7 @@ Keeps points apart: every point moves away from the points that are closer to it
 
 ## Sliders (name = start value, range)
 - apart = "distance" (one of distance | size): "distance": every two points stay "distance" apart. "size": every point keeps its own size free, as a ball of that radius; "distance" is then the largest ball it counts
-- distance = 24 (1 to 400): how far apart two points stay, in pixels. With "apart" on "size": the width of the largest ball
+- distance = 24 (1 to 1000): how far apart two points stay, in pixels. With "apart" on "size": the width of the largest ball
 - unit = "pixels" (one of pixels | %): what "distance" and "margin" counts in: pixels, or % of the shorter side of the canvas (the height of a wide one, the width of a phone in portrait), so it looks the same on every canvas (1 is about 11 pixels on a canvas of 1920 by 1080)
 - strength = 1 (0 to 1): how much of an overlap is undone in a round: 1 is hard balls, less is soft
 - bounce = 0.3 (0 to 1): between Points Begin and Points End: how much of the speed away from each other they keep: 0 is balls of clay, 1 is rubber, and makes a heap restless
@@ -30,3 +30,4 @@ Keeps points apart: every point moves away from the points that are closer to it
 - example "Letters full of balls: they bump into each other"
 - example "A photo that cracks and falls in a heap of shards"
 - example "A word that falls apart into letters"
+- example "Type fall: words that drop to the floor and can be thrown"

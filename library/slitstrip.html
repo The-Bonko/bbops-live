@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slit Strip, a filter node · bbops live library</title>
+<meta name="description" content="Keeps one line of the picture every step and lays the lines side by side: along one way the picture is time, along the other the line.">
+<link rel="canonical" href="https://bbops.live/library/slitstrip.html">
+<link rel="alternate" type="text/markdown" href="slitstrip.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Slit Strip, a filter node">
+<meta property="og:description" content="Keeps one line of the picture every step and lays the lines side by side: along one way the picture is time, along the other the line.">
+<meta property="og:url" content="https://bbops.live/library/slitstrip.html">
+<meta property="og:image" content="https://bbops.live/library/share/slitstrip.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Slit Strip, a filter node","item":"https://bbops.live/library/slitstrip.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Filter node · <a href="topic-stylize.html">Stylize</a></p>
+<h1>Slit Strip</h1>
+<p class="lead">Keeps one line of the picture every step and lays the lines side by side: along one way the picture is time, along the other the line. What stands still becomes stripes, and what passes the line is drawn as it passes, stretched or squeezed by its speed: a dancer, a face that turns, a train. It reaches back many seconds at the full sharpness of the line, for little memory. <code>scroll</code> moves the picture on, the newest line at one side; <code>wipe</code> writes the lines in place, like a scanner.</p>
+<figure class="live" data-graph="graphs/slitstrip.json">
+  <img src="pics/slitstrip.webp" alt="What Slit Strip makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=slitstrip">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>source</b> <small>color</small><span>the picture whose line is kept: a camera, a film, a moving Text</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where the node works: 1 is fully, 0 leaves the source as it was</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-slit"><td><code>slit</code></td><td><code>vertical</code></td><td><code>vertical</code> <code>horizontal</code></td><td>the way the line runs through the picture: vertical gives time from left to right, horizontal from top to bottom</td></tr>
+<tr id="p-at"><td><code>at</code></td><td>0.5</td><td>0 to 1</td><td>where the line lies, from the left (or top) edge, 0, to the right (or bottom) edge, 1. Wire a Pointer or an LFO in to let it walk</td></tr>
+<tr id="p-show"><td><code>show</code></td><td><code>scroll</code></td><td><code>scroll</code> <code>wipe</code></td><td>scroll: the picture moves on and the newest line is always at one side. wipe: every line stays where it was written, and the writing runs across and starts again</td></tr>
+<tr id="p-newest"><td><code>newest</code></td><td><code>end</code></td><td><code>end</code> <code>start</code></td><td>end: the newest line at the right (or the bottom), start: at the left (or the top)</td></tr>
+</tbody></table>
+<h3>Memory</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-length"><td><code>length</code></td><td><code>480</code></td><td><code>120</code> <code>240</code> <code>480</code> <code>960</code></td><td>how many lines it keeps: they fill the picture from one side to the other</td></tr>
+<tr id="p-every"><td><code>every</code></td><td><code>1</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code></td><td>a line is kept every so many steps of 1/60 s: higher reaches further back, slower</td></tr>
+<tr id="p-detail"><td><code>detail</code></td><td><code>medium</code></td><td><code>low</code> <code>medium</code> <code>high</code></td><td>how many pixels a line keeps: low 512, medium 1024, high 2048</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/slitfinish"><a href="example-slitfinish.html" title="Slit Strip: one line of a picture, kept every step, as a picture of time"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-slitfinish.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Slit strip</b><small>One line of a picture, kept every step, as a picture of time</small></a></li></ul>
+<h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="dither.html">Dither</a> <a href="blur.html">Blur</a> <a href="sharpedge.html">Sharp Edge</a> <a href="hatch.html">Hatch</a> <a href="ascii.html">ASCII</a> <a href="halftone.html">Halftone</a> <a href="filmfinish.html">Film Finish</a> <a href="pixelsort.html">Pixel Sort</a> <a href="pixelstretch.html">Pixel Stretch</a> <a href="wetglass.html">Wet Glass</a> <a href="holo.html">Holo</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="slitstrip.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

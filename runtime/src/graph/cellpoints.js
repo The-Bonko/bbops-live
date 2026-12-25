@@ -111,6 +111,18 @@ const atHome = (c) => c.wired('cell_distance');
 const homeAt = (c, at, own) => `${c.fn('homed', 'f32', () => { c.read(c.gridB); return `  let e: vec4f = ${c.gridB}Raw(clamp(vec2i(floor(p * U.cell * U.render / U.view)), vec2i(0), vec2i(U.render) - vec2i(1)));
   if (abs(e.y - own) > 0.00001) { return abs(e.x) + 1.0; }
   return e.x;`; }, ', own: f32')}(${at}, ${own})`;
+// On the Web target a piece that has left home reads that grid too, where the place lies on the canvas: the distance
+// mixed between the four pixels around it (it goes on smoothly over an edge), the number of the pixel it lies in. The
+// pattern itself is asked up to 29 times for a pixel beside a thick piece, by every piece whose square holds that pixel:
+// most of what Render Cells costs on a weak video card. An edge can lie half a pixel off. Beyond the canvas: the pattern.
+const keptOutside = (c, out) => c.fn('keptOutside', 'f32', () => { c.read(c.gridB); return `  let q: vec2f = p * U.cell * U.render / U.view;
+  if (q.x < 0.5 || q.y < 0.5 || q.x > U.render.x - 0.5 || q.y > U.render.y - 0.5) { return ${out}(p, own, gap); }
+  let last: vec2i = vec2i(U.render) - vec2i(1);
+  let o: vec2i = vec2i(floor(q - 0.5));
+  let t: vec2f = fract(q - 0.5);
+  let d: f32 = mix(mix(${c.gridB}Raw(min(o, last)).x, ${c.gridB}Raw(min(o + vec2i(1, 0), last)).x, t.x), mix(${c.gridB}Raw(min(o + vec2i(0, 1), last)).x, ${c.gridB}Raw(min(o + vec2i(1, 1), last)).x, t.x), t.y);
+  if (abs(${c.gridB}Raw(min(vec2i(floor(q)), last)).y - own) > 0.00001) { return abs(d) + 1.0 + gap; }
+  return d + gap;`; }, ', own: f32, gap: f32');
 // How much nearer than the circle around a card its eye can bring an edge: the eye is "eye" times that circle away.
 const EYE = (c) => `exp2(mix(6.0, 1.3, clamp(${c.u('perspective')}, 0.0, 1.0)))`;
 export const renderCells = {
@@ -172,7 +184,7 @@ export const renderCells = {
   return s;`;
       },
       frag: (c) => {
-        const out = outside(c);
+        const out = outside(c), walked = atHome(c) && c.level === 'low' ? keptOutside(c, out) : out;
         const card = c.fn('card', 'vec4f', () => `  let m: vec2f = more.xy;
   let id: f32 = fract(more.w) / 0.999;
   let axis: f32 = id * 6.2831853;
@@ -185,7 +197,7 @@ export const renderCells = {
   let eye: f32 = far1 * reach;
   let size: f32 = floor(more.w) / 16.0 * U.render.x * U.cell / U.view.x; // pixels of the picture in a grid cell of the card
   let v: vec2f = ${TURN('p', 'axis')};
-${slab(c, out, 'reach')}`, ', fw: f32, more: vec4f');
+${slab(c, walked, 'reach')}`, ', fw: f32, more: vec4f');
         const src = c.wired('source') ? c.in('source', 'at') : 'vec4f(1.0)';
         return `  var hit: vec4f = vec4f(0.0);
   // At home every pixel belongs to one piece, wholly (one that lies right on the edge to both): two soft edges next to each other would show as a line.

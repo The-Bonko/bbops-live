@@ -29,7 +29,7 @@ export const EXAMPLES = {
         c1: { type: 'cameraview', x: 1080, y: 420, params: { turn: 10, tilt: -16, distance: 230, zoom: 1.35, fog: 0 } },
         n3: { type: 'volumesurface', x: 1340, y: 80, params: { steps: '128', grid: 'fine', normals: 'soft', soften: 7 } },
         l1: { type: 'lightsrc', x: 1340, y: 460, params: { x: 30, y: -20, height: 110, radius: 240, colour: [1.0, 0.97, 0.92], intensity: 2.3, softness: 0.3 } },
-        n5: { type: 'shade', x: 1600, y: 80, params: { tone: 'film', gloss: 0.5, rough: 0.4, environment: [0.95, 0.9, 0.95], ambient: 0.6, bounce: 0.6, occlusion: 0.7, occlusionReach: 40, denoise: 1, matte: 1 } },
+        n5: { type: 'shade', x: 1600, y: 80, params: { softShadows: 'whole lamp', tone: 'film', gloss: 0.5, rough: 0.4, environment: [0.95, 0.9, 0.95], ambient: 0.6, bounce: 0.6, occlusion: 0.7, occlusionReach: 40, denoise: 1, matte: 1 } },
         // A studio has no horizon: far away the floor goes over into the colour of the backdrop.
         k1: { type: 'kernel', x: 1860, y: 80, params: { code: 'let h: f32 = U.grid.y * U.cell;\nlet away: f32 = smoothstep(2.5 * h, 7.0 * h, b.x);\nlet back: vec3f = vec3f(0.925, 0.886, 0.922);\nreturn vec4f(mix(back, a.rgb + back * (1.0 - a.a), 1.0 - away), 1.0);' } },
         lens: { type: 'lens', x: 2120, y: 80 },

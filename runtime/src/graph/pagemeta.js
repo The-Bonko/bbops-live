@@ -8,6 +8,7 @@
 //   - tools/pagebake.mjs when publishing: the same tags go into the HTML file itself, and the words and links of the
 //     graph (its Texts, and the rows of the Table a card Text reads) as plain HTML in the page, which the canvas covers
 //     once the graph runs. That is the version a crawler reads without running anything.
+import { htmlNode as NODES_HTML, staticHtml } from './html.js';
 
 export const pageNode = {
   group: 'Page', title: 'Page', mask: false,
@@ -112,6 +113,7 @@ export function contentHTML(project, { heading } = {}) {
   const out = [];
   if (heading) out.push(`<h1>${esc(heading)}</h1>`);
   for (const [id, n] of Object.entries(nodes)) {
+    if (n.type === 'html' && !n.bypass) { const h = staticHtml(n.params?.html ?? NODES_HTML.params.html.v); if (h) out.push(`<section>${h}</section>`); continue; } // (its own HTML: html.js)
     if (n.type !== 'text' || n.bypass || n.params?.field) continue;
     const text = String(n.params?.text ?? '');
     const src = into(id, 'data'), table = src && nodes[src]?.type === 'table' ? rowsOf(nodes[src].params?.rows) : null;

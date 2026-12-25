@@ -338,7 +338,7 @@ export const CURVE_NODES = {
   },
   curvehit: hitNode,
   curvetrim: {
-    group: 'Curves', title: 'Curve Trim', also: ['Draw on', 'Reveal', 'Write on', 'Path offset'],
+    group: 'Curves', title: 'Curve Trim', also: ['Draw on', 'Reveal', 'Write on', 'Path offset', 'Grow', 'Line that grows', 'Draws itself', 'Stroke animation'],
     help: 'Keeps a part of every path, measured along its length: wire an Oscillator into "end" and a line draws itself. "shift" moves that part along; on a closed path it goes round and round. ' +
       'Trim works on lines: give the curves a line with Curve Style (a fill closes the part straight across). ' +
       'With points in "points" that part is divided: every point gets a piece of it, as long as its number says and in its colour. A circle becomes a ring chart, a road on a map its stages.',

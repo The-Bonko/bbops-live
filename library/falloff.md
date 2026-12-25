@@ -44,4 +44,5 @@ Says where something counts: 1 inside a shape, fading to 0 over "reach". Drag th
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"ease":"smooth"}
 
 ## Used in
+- recipe "Burst from the click"
 - recipe "Shapes that answer the mouse"

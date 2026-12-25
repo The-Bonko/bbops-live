@@ -132,6 +132,31 @@ export const lightWhole = {
     ],
   },
 };
+// For "soft shadows: whole lamp" of a Shade: the shadow of its lamps per pixel (the part "lampDark": every pixel of a
+// block of four by four went to another place on the lamp), and here the mean over such a block, of the pixels that lie
+// on the same surface. Nothing is kept over time, so nothing trails.
+export const lampSoft = {
+  ...hidden, title: 'Lamp Soft', help: 'The soft shadow of the lamps of a Shade, as the mean over neighbouring pixels.', in: [{ name: 'source' }], types: { out: 'value' },
+  hold: {
+    prec: 'f32', scale: () => 1,
+    steps: [
+      { to: 'b', full: 'one', body: (c) => `  return ${c.in('source')};` },
+      { to: '', full: 'one', body: (c) => { c.read(c.gridB); return `  let mid: vec4f = ${c.gridB}Raw(c);
+  if (mid.w <= 0.0) { return mid; }
+  let last: vec2i = vec2i(U.render) - vec2i(1);
+  var sum: vec3f = vec3f(0.0);
+  var n: f32 = 0.0;
+  for (var j: i32 = -2; j < 2; j++) {
+    for (var i: i32 = -2; i < 2; i++) {
+      let o: vec4f = ${c.gridB}Raw(clamp(c + vec2i(i, j), vec2i(0), last));
+      if (o.w > 0.0 && abs(o.w - mid.w) <= 0.75 + 0.02 * mid.w) { sum = sum + o.rgb; n = n + 1.0; }
+    }
+  }
+  return vec4f(sum / max(n, 1.0), mid.w);`; } },
+    ],
+  },
+  out: { out: (c) => `  return ${c.grid}At(p);` },
+};
 export const lightFace = hold('Light Face', 'Where the surface of a Shade faces, and how far it is.', 'f32');
 export const lightRays = hold('Light Rays', 'What the rays of a Shade met.', 'f16');
 
@@ -573,7 +598,7 @@ const softer = (wide) => ({
 export const lightSoft = softer('60.0 * face.z');
 export const lightWide = softer('120.0'); // for light from all around, which has no sharp parts
 
-// Every Shade with a world that says something about "bounce", or about "matte" and mirrors it or is seen through. After the cameras.
+// Every Shade with a world that says something about "bounce", or about "matte" (or "dispersion") and mirrors it or is seen through. After the cameras.
 // level: the target; for a Render ('ultra') the eye is a lightPass.
 // defs: the library (compile.js hands it over). With it a Shade whose world holds a shape with a space of its own (the
 // row "own": a Shape 3D, an Extrude) finds that shape back by the place on the shape, so its light, and what a mirror or
@@ -595,12 +620,23 @@ export function resolveLightMemory(graph, level = 'high', defs = null) {
   const glass = (id) => clear(id) || wires.some((w) => w.to[0] === id && /^s\dlook$/.test(w.to[1]) && clear(w.from[0]));
   // A metal is a mirror too: by its own slider, or that of a surface.
   const mirror = (id) => speaks(id, 'reflections') || speaks(id, 'metal') || wires.some((w) => w.to[0] === id && /^s\dmetal$/.test(w.to[1]));
+  // A world with a shape of glass in it (its "material" glass, or its own with "clear"): only asked with "dispersion", so a
+  // matte Shade keeps the rays it had.
+  const glassWorld = (id, input, seen = new Set()) => {
+    const at = into(id, input)?.from[0], n = nodes[at], def = n && defs?.[n.type];
+    if (!def || seen.has(at)) return false;
+    seen.add(at);
+    const m = n.params?.material;
+    if (!n.bypass && def.volume?.look && (m === 'glass' || (m === 'own' && (n.params?.clear ?? 0) > 0))) return true;
+    const ins = (n.type === 'null' ? [{ name: 'source' }] : (def.in || []).filter((i) => i.type === 'volume')).filter((i) => into(at, i.name));
+    return ins.some((i) => glassWorld(at, i.name, seen));
+  };
   const out = { ...graph, nodes: { ...nodes }, wires: [...wires] };
   let any = false;
   for (const id of Object.keys(nodes)) {
-    if (nodes[id].type !== 'shade' || nodes[id].bypass || !into(id, 'world') || !(speaks(id, 'matte') || speaks(id, 'bounce'))) continue;
+    if (nodes[id].type !== 'shade' || nodes[id].bypass || !into(id, 'world') || !(speaks(id, 'matte') || speaks(id, 'bounce') || speaks(id, 'dispersion'))) continue;
     const matte = speaks(id, 'matte');
-    const ways = [...(matte && mirror(id) ? [['glint', 'soft', '']] : []), ...(matte && glass(id) ? [['glass', 'softGlass', 'G']] : []),
+    const ways = [...(matte && mirror(id) ? [['glint', 'soft', '']] : []), ...((matte && glass(id)) || (speaks(id, 'dispersion') && (glass(id) || glassWorld(id, 'world'))) ? [['glass', 'softGlass', 'G']] : []),
       ...(speaks(id, 'bounce') ? [['bounced', 'softBounce', 'B']] : [])];
     if (!ways.length) continue;
     any = true;
@@ -662,11 +698,15 @@ export function resolveLampSum(graph, level = 'high') {
   let first = null;
   for (const id of Object.keys(nodes)) {
     if (nodes[id].type !== 'shade' || nodes[id].bypass || !into(id, 'world')) continue;
+    // (at the Desktop target only a Shade that asks for it: an older graph keeps its kernels to the letter)
+    const whole = (nodes[id].params?.softShadows ?? 'one ray') === 'whole lamp';
+    if (level !== 'ultra' && !whole) continue;
     const add = (name, type) => { const key = `${id}_${name}`; out.nodes[key] = { type, x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id }; return key; };
     // (at the Desktop target the eye of the memory of light counts otherwise: there the count is a node of its own)
     let eye = level === 'ultra' ? into(id, 'eye')?.from[0] : null;
     if (!eye) { eye = add(level === 'ultra' ? 'eye' : 'still', level === 'ultra' ? 'lightpass' : 'lightstill'); for (const k of PARTS) { const w = into(id, k); if (w) out.wires.push({ from: [...w.from], to: [eye, k] }); } }
     out.wires.push({ from: [eye, 'out'], to: [id, 'lampEye'] });
+    if (whole) { const soft = add('lampsoft', 'lampsoft'); out.wires.push({ from: [id, 'lampDark'], to: [soft, 'source'] }, { from: [soft, 'out'], to: [id, 'lampSoft'] }); }
     first ??= eye;
   }
   if (!first) return graph;

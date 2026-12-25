@@ -23,4 +23,7 @@ Counts events: "add" is added each time something happens in "event" (see Toggle
 - recipe "The next text at every click"
 - example "Poster wall: pull a poster off, and the next one hangs there"
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
+- example "Hand Tracker: paint over yourself with your fingers"
+- example "Hand Tracker: paint yourself onto the paper"
+- example "Point Switch: a headline that sets itself anew on every tap"
 - example "Cracks: break through a palette of glass"

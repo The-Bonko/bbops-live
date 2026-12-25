@@ -25,3 +25,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Dry mud"
 - example "Light: cut shapes under a lamp that follows the pointer"
 - example "The music as a landscape of lines"
+- example "HTML: an info panel of your own HTML and CSS, on a living ground"

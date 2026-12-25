@@ -19,7 +19,7 @@ Soft noise between 0 and 1. It is fixed to the document, so it scrolls along wit
 - unit = "pixels" (one of pixels | %): what "scale" counts in. "%" is % of the canvas height: the pattern is then as large on every canvas, and it fits a volume, which counts that way too (14 is about 150 pixels on a canvas 1080 high)
 - speed = 0.2 (0 to 3): how fast the pattern changes where it is; 0 holds it still
 - detail = 0.5 (0 to 1): how much fine structure: how strong every next layer is against the one before it (roughness)
-- basis = "value" (one of value | perlin | simplex | worley): the noise underneath: "value" is soft blobs (smoothly blended, no lattice lines), "perlin" has more structure and no flat spots, "simplex" is rounder and without a grid in it, "worley" is cells (the distance to the nearest of scattered points)
+- basis = "value" (one of value | perlin | simplex | worley | gyroid): the noise underneath: "value" is soft blobs (smoothly blended, no lattice lines), "perlin" has more structure and no flat spots, "simplex" is rounder and without a grid in it, "worley" is cells (the distance to the nearest of scattered points), "gyroid" is waves that run into each other as the walls of a sponge or a membrane, with "ridged" thin walls and with "push" rock
 - type = "smooth" (one of smooth | ridged | billow): "ridged" makes sharp ridges, "billow" sharp valleys (cloud edges)
 - stretch = 1 (0.1 to 50): draws the pattern out along "angle": 4 is four times as long (wood, brushed metal, streaks)
 - angle = 0 (-180 to 180): turns the pattern around the middle of the canvas, in degrees; with "stretch" the way it is drawn out (0 is sideways, 90 is down)
@@ -31,6 +31,7 @@ Soft noise between 0 and 1. It is fixed to the document, so it scrolls along wit
 - layerX = 0 (-10000 to 10000): moves every next layer this much further to the right than the one before it, in pixels; with keys or a Drive the layers slide over each other
 - layerY = 0 (-10000 to 10000): the same, downwards
 - layerturn = 0 (-180 to 180): turns every next layer this much further, in degrees, around the middle of the canvas
+- push = 0 (0 to 3): every next layer is pushed aside by what the layers before it add up to, so the fine ones follow the coarse ones: folded rock, flowing cells. 0 is off
 - layerstretch = 1 (0.1 to 8): draws every next layer out this much more than the one before it: the coarse shapes stay round and the fine ones become fibres (below 1 they go the other way)
 - slice = "off" (one of off | on): the noise fills space, and this picture is one flat cut through it: "on" lets you move that cut with "z"
 - z = 0 (-4000 to 4000): for "slice": where the cut is, in pixels towards you. A Point Noise of the type "noise" with the same scale, speed and layers (and here the noise "value") reads the same space

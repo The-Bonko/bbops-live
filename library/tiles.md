@@ -30,6 +30,8 @@ Tiles in ten layouts: 1 inside a tile and 0 in the gaps. "split" cuts tiles in t
 - chance = 0.8 (0 to 1) [only when layout is split]: how likely a tile is to be cut again after the first two cuts: low leaves large tiles among the small ones
 - uneven = 0.7 (0 to 1) [only when layout is split]: 0 cuts through the middle, 1 anywhere
 - smallest = 12 (2 to 400) [only when layout is split]: a side that would become shorter than this is not cut
+- cuts = "two" (one of two | five) [only when layout is split]: "two" cuts a tile in two, "five" at once in five: a tile in the middle and four around it, as the blades of a windmill
+- path = "wave" (one of wave | wander) [only when layout is split]: how a cut swings: to and fro as a wave, or "wander", a path that never quite comes back the same
 - swing = 0.5 (0 to 1) [only when layout is split]: how far the cuts go to and fro, each in its own time
 - speed = 0 (-3 to 3) [only when layout is split]: how fast the cuts swing, in rounds per second: 0.25 is back where it began after 4 seconds, without a jump
 - phase = 0 (-100 to 100) [only when layout is split]: where in their round the cuts are: 1 is all the way round. For keys or a wire

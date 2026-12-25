@@ -7,12 +7,18 @@
 //   live                 whenever the model is free it takes the newest picture, and the newest answer counts until the next
 //   run(), step(),       before every step the picture of that very step is looked at, by itself and not as the next one
 //   between()            of a film, and the step waits for it. So an answer does not depend on what was seen before
+//
+// On a phone (phone: the Web level on a touch screen), live only: it looks at most PHONE_RATE times a second, a Hand
+// Tracker looks for one hand (with room for two it looks for the second in every picture in which it does not see one,
+// and that is most of what it costs), and in between the points glide on the way they went (glide()). What a step made
+// by hand finds is the same as anywhere (plan/phone-trackers-24-dec-2026.md).
 
 import { pane } from './pane.js';
 import { BODY_NUMBERS, EXPRESSIONS, FACE_NUMBERS, HAND_NUMBERS, JOINTS, PATHS, ROWS, TRACK_GRID, TRACK_MASK, TRACK_ROWS, TRACK_W } from '../graph/trackers.js';
 import { MODELS, TRACKER, inMB, modelBytes, modelState, onModels } from './models.js';
 
 const DT = 1 / 60, NEVER = -1e6;
+const PHONE_RATE = 15, GLIDE = 0.1; // (seconds at most that a point glides on, past the last answer)
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 
 // ------------------------------------------------------------- the engine
@@ -159,7 +165,7 @@ const kept = new Map(), KEPT_FOR = 4000;
 
 // ------------------------------------------------------------- for one graph
 // list: "trackers" of the graph (compile.js). The rest as for createDepths (depths.js).
-export function createTrackers(list, { opt, backend, feed, changed, offline, own, playing }) {
+export function createTrackers(list, { opt, backend, feed, changed, offline, own, playing, phone = false }) {
   const me = {}; // who uses an engine and what is kept of a node
   let dead = false, version = 0, pictures = 0, byHand = 0, made = null, waits = 0, at = 0;
   const items = list.map((l) => {
@@ -167,7 +173,7 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
     if (old) clearTimeout(old.closing);
     return { ...l, state: 'loading', message: '', missing: 0, busy: false, sig: '', last: 0, runs: 0, ms: 0, perSecond: 0, size: null, fresh: true, en: null,
       now: same && !offline ? old.state : nothing(l.many), before: null, step: NaN, told: -1, news: 0, table: new Float32Array(TRACK_GRID[0] * TRACK_GRID[1] * 4),
-      matte: l.mask ? new Float32Array(TRACK_MASK * TRACK_MASK * 4) : null, matteTold: -1, matteNews: 0 };
+      matte: l.mask ? new Float32Array(TRACK_MASK * TRACK_MASK * 4) : null, matteTold: -1, matteNews: 0, speed: null, answered: 0, gap: 0 };
   });
   const stop = onModels(() => items.forEach((x) => { if (x.state !== 'on') load(x); else check(x); }));
   const view = () => `${pane.w}x${pane.h}`, shape = () => pane.w / pane.h;
@@ -202,9 +208,10 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
   // The picture that is in the feed, looked at: what is found in it, in order.
   async function look(x, live) {
     const k = x.side / Math.max(pane.w, pane.h), w = Math.max(1, Math.round(pane.w * k)), h = Math.max(1, Math.round(pane.h * k));
-    const { data } = await backend.readLater(x.feed, h);
+    // (only the part the picture fills: a phone held upright fills less than half of the square)
+    const { data } = await backend.readLater(x.feed, h, w);
     if (dead || backend.lost) return null;
-    const { found, ms, mask } = await x.en.look({ data, side: x.side, w, h, many: x.many, live });
+    const { found, ms, mask } = await x.en.look({ data, side: w, w, h, many: live && phone && x.tracks === 'hand' ? 1 : x.many, live });
     if (dead || backend.lost) return null;
     if (x.matte && mask) { for (let i = 0; i < mask.length; i++) x.matte[i * 4] = mask[i]; x.matteNews++; }
     x.size = [w, h]; if (x.runs++) x.ms = ms; // (the first one also makes the model)
@@ -212,14 +219,31 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
   }
   const ways = (x, dt, time) => ({ dt, time, smooth: opt[x.id + '_smooth'], hold: opt[x.id + '_hold'], pinch: opt[x.id + '_pinch'], shape: shape(), tracks: x.tracks });
 
+  // How fast every point went from the answer before to this one, per millisecond, for glide().
+  function speedOf(x, was, now) {
+    const dt = now - x.answered;
+    x.speed = dt > 0 && dt < 500 ? x.now.map((s, i) => (s.seen && was[i]?.seen && s.places && was[i].places ? s.places.map((v, k) => (v - was[i].places[k]) / dt) : null)) : null;
+    x.gap = dt; x.answered = now;
+  }
+  // On a phone, right before a picture: the points where they would be by now, at the speed they had, for as long as one
+  // answer takes to the next and no more than GLIDE.
+  function glide(x, now) {
+    if (!x.speed || byHand || !playing()) return;
+    const ahead = Math.min(now - x.answered, x.gap, GLIDE * 1000);
+    if (!(ahead > 0)) return;
+    show(x, x.now.map((s, i) => (x.speed[i] ? { ...s, places: s.places.map((v, k) => v + x.speed[i][k] * ahead) } : s)));
+  }
+
   items.forEach(load);
   return {
     touch() { version++; },
     film() { pictures++; },
-    again() { for (const x of items) { x.fresh = true; x.sig = ''; x.step = NaN; x.now = nothing(x.many); show(x, x.now); if (x.matte) { x.matte.fill(0); x.matteNews++; } } }, // back at the start
+    again() { for (const x of items) { x.fresh = true; x.sig = ''; x.step = NaN; x.now = nothing(x.many); x.speed = null; show(x, x.now); if (x.matte) { x.matte.fill(0); x.matteNews++; } } }, // back at the start
     // Right before a frame: what is new goes to the video card.
     update() {
+      const now = phone ? performance.now() : 0;
       for (const x of items) {
+        if (phone) glide(x, now);
         if (x.told !== x.news) { x.told = x.news; backend.writeRows(x.grid, TRACK_GRID[1], x.table); }
         if (x.matte && x.matteTold !== x.matteNews) { x.matteTold = x.matteNews; backend.writeRows(x.mask, TRACK_MASK, x.matte); }
       }
@@ -234,7 +258,7 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
         if (x.state !== 'on' || x.busy || dead || (inView && !inView.has('m:' + x.id))) continue;
         const sig = `${version} ${x.moves ? step + ' ' + pictures : ''} ${view()}`;
         if (sig === x.sig) continue;
-        const gap = 1000 / Math.max(1, opt[x.id + '_rate'] || 30) - 2, wait = gap - (now - x.last);
+        const rate = Math.max(1, opt[x.id + '_rate'] || 30), gap = 1000 / (phone ? Math.min(rate, PHONE_RATE) : rate) - 2, wait = gap - (now - x.last);
         if (wait > 0) { clearTimeout(waits); waits = setTimeout(changed, wait + 1); continue; }
         const since = x.last ? (now - x.last) / 1000 : 1;
         x.sig = sig; x.last = now; x.busy = true;
@@ -244,14 +268,17 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
         const runs = x.moves && playing();
         look(x, runs).then((found) => {
           if (!found || byHand) return; // (a step made by hand goes its own way)
+          const was = x.now;
           x.now = follow(runs ? x.now : nothing(x.many), found, ways(x, Math.min(since, 1), at * DT));
           x.fresh = true; show(x, x.now);
+          if (phone && runs) speedOf(x, was, performance.now());
         }).catch((e) => fail(x, e)).finally(() => { x.busy = false; if (!dead) changed(); });
       }
     },
     // What is in the picture of exactly this step, there before this is done. whole: a step of the simulation, and not a moment in between.
     async exact(step, whole = true) {
       byHand++;
+      for (const x of items) x.speed = null;
       try { await this.make(step, whole); if (whole) made = { version, step, size: view() }; } finally { byHand--; }
     },
     async make(step, whole) {
@@ -273,7 +300,7 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
     loaded: () => Promise.all(items.map((x) => x.loading)),
     saved: async () => {}, // (nothing of it is kept)
     get problems() { return items.filter((x) => x.message).map((x) => [x.id, x.message]); },
-    status: () => items.map((x) => ({ node: x.id, state: x.state, missing: x.missing, size: x.size, ms: x.ms, perSecond: x.perSecond, quality: x.quality, found: x.now.filter((s) => s.seen).length })),
+    status: () => items.map((x) => ({ node: x.id, state: x.state, missing: x.missing, size: x.size, ms: x.ms, perSecond: x.perSecond, quality: x.quality, found: x.now.filter((s) => s.seen).length, looks: x.runs, shown: x.news, phone })),
     destroy() {
       if (dead) return;
       dead = true; stop(); clearTimeout(waits);

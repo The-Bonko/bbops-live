@@ -27,4 +27,5 @@ A number that follows the number coming in, with a delay. A Vector works too: x 
 - example "Hand Tracker: a light that you hold between your fingers"
 - example "Blend Space: one word between five styles, with a block that is a joystick"
 - example "Curve Hit: a bell on a sign that feels the pointer, and rings"
+- example "Dispersion: a gem that splits light into a rainbow"
 - example "Goop: balls that melt into each other"

@@ -8,7 +8,7 @@
 // The slots are files in the home folder (.bbops-gpu/slot-<n>), holding the pid of who has it; BBOPS_GPU_DIR puts them in another
 // folder (for an agent in a sandbox that cannot write in the home folder; all runs on one machine should use the same one). A slot
 // whose process is gone is taken over, so a run that was killed does not block the others.
-// BBOPS_GPU_SLOTS sets how many (1 when not set: two driver crashes on 21 Dec with 2 and 3).
+// BBOPS_GPU_SLOTS sets how many (1 when not set: two driver crashes on 21 Dec with 2 and 3). BBOPS_GPU_FIRST=1 goes before the others (below).
 //
 // Room for the rest of the machine (22 Dec 2026: a long benchmark made the whole PC stutter). A run that has a slot leaves
 // about a fifth of the GPU free, three ways:
@@ -31,7 +31,7 @@
 //     run of an older checkout gives no sign of life, so it is left alone and named once.
 // A tool that holds the GPU for minutes without asking its browser anything calls beat() itself.
 
-import { openSync, writeSync, closeSync, readFileSync, unlinkSync, mkdirSync, statSync, utimesSync } from 'node:fs';
+import { openSync, writeSync, closeSync, readFileSync, readdirSync, unlinkSync, mkdirSync, statSync, utimesSync } from 'node:fs';
 import { homedir, setPriority, constants } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -65,8 +65,8 @@ function watching() {
     process.exit(124);
   }, Math.min(5000, CALL)); watch.unref();
 }
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
 const named = new Set();
 function take(file, who) {
@@ -103,13 +103,20 @@ function release(file) {
 process.on('exit', () => { for (const f of [...held]) release(f); for (const pid of chromes) { try { process.kill(pid); } catch {} } }); // (its Chrome goes with it: a run that failed left one drawing)
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(130));
 
+// BBOPS_GPU_FIRST=1 (the agents of a round against code): while such a run waits it leaves a file first-<pid>, and every
+// other run lets it go first. It still takes one slot and leaves a fifth of the GPU free, as any run.
+const FIRST = process.env.BBOPS_GPU_FIRST === '1';
+const othersFirst = () => { try { return readdirSync(DIR).some((f) => { const m = /^first-(\d+)$/.exec(f); if (!m || +m[1] === process.pid) return false; if (alive(+m[1])) return true; try { unlinkSync(join(DIR, f)); } catch {} return false; }); } catch { return false; } };
 export async function gpuSlot(who = 'a tool') {
   mkdirSync(DIR, { recursive: true });
   let told = false;
+  const mine = join(DIR, `first-${process.pid}`);
+  if (FIRST) { try { closeSync(openSync(mine, 'w')); } catch {} }
+  const unmark = () => { if (FIRST) try { unlinkSync(mine); } catch {} };
   for (;;) {
-    for (let i = 0; i < SLOTS; i++) {
+    if (FIRST || !othersFirst()) for (let i = 0; i < SLOTS; i++) {
       const file = join(DIR, `slot-${i}`);
-      if (!held.has(file) && take(file, who)) { held.add(file); holder = who; last = wrote = Date.now(); watching(); lower(); return () => release(file); }
+      if (!held.has(file) && take(file, who)) { unmark(); held.add(file); holder = who; last = wrote = Date.now(); watching(); lower(); return () => release(file); }
     }
     if (!told) { console.log(`(${who}: waiting for the GPU, ${SLOTS} browser runs at a time on this machine)`); told = true; }
     await sleep(400 + Math.random() * 400);

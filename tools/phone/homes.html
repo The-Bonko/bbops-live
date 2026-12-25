@@ -58,7 +58,8 @@ It takes about a minute. Keep the screen on and do not touch it until it says "D
     const cols = ORDER.map(([k, v]) => ({ k, v, r: results[k + v] }));
     table.innerHTML = `<table><tr><th></th>${cols.map((c) => `<th>${c.k === 'code' ? 'Code' : 'Graph'}<br>${c.v === 1 ? '1st' : '2nd'}</th>`).join('')}</tr>` +
       ROWS.map(([label, f]) => `<tr><td>${label}</td>${cols.map((c) => `<td>${c.r ? (c.r.error ? (label === 'First picture' ? 'failed' : '') : f(c.r)) : ''}</td>`).join('')}</tr>`).join('') + '</table>' +
-      cols.filter((c) => c.r?.error).map((c) => `<p>${c.k} ${c.v}: ${c.r.error}</p>`).join('');
+      cols.filter((c) => c.r?.error).map((c) => `<p>${c.k} ${c.v}: ${c.r.error}</p>`).join('') +
+      [...new Set(cols.flatMap((c) => c.r?.tried || []))].map((t) => `<p>Passed over: ${t.replace(/[<&]/g, (ch) => (ch === '<' ? '&lt;' : '&amp;')).slice(0, 400)}</p>`).join('');
   }
   async function measure(home) {
     const frame = document.createElement('iframe');
@@ -91,6 +92,8 @@ It takes about a minute. Keep the screen on and do not touch it until it says "D
       const m = w.performance.memory || performance.memory;
       r.heap = m ? m.usedJSHeapSize / 1048576 : null;
       r.backend = home.key === 'graph' ? w.bbopsHome?.st?.backend : 'canvas';
+      // why a backend was passed over (WebGPU that would not start, and what it said)
+      if (home.key === 'graph') r.tried = (w.bbopsHome?.st?.tried || []).map(String);
     } catch (e) { r.error = e.message; }
     frame.remove();
     return r;

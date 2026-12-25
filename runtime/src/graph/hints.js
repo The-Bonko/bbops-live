@@ -13,6 +13,7 @@ import { defOf } from './subnet.js';
 import { AFTERS, DURATION, FPS, afterOf } from './tracks.js';
 import { isMuted } from './modulate.js';
 import { codeSliders } from './codesliders.js';
+import { htmlHints } from './html.js';
 
 const MANY = 3; // so many times the same is a repetition
 const PART = 3; // and a part is at least this many nodes of its own: less is quicker made than repeated
@@ -79,7 +80,7 @@ export function softened({ nodes = {}, wires = [] }, library) {
     const grid = n.params?.grid ?? library[n.type]?.params?.grid?.v;
     const cut = n.params?.between === 'smooth' && wires.some((w) => w.from[0] === id && nodes[w.to[0]]?.type === 'sharpedge'); // (read round and cut sharp again)
     if (KEEPS.includes(n.type) && grid !== 'fine' && !cut) { const from = sharpBefore(id); if (from) said.push([id, `keeps its picture on the grid of the canvas ("grid": "${grid}"), so what ${from} draws sharp is softer after it than on the screen. "grid": "fine" keeps it twice as fine, or put the sharp part after it, or read it "between": "smooth" and cut it with a Sharp Edge`]); }
-    if ((n.type === 'renderpoints' || n.type === 'renderlines') && (n.version || 1) >= 2 && grid !== 'picture') said.push([id, `draws on a grid ("grid": "${grid}"), softer than the screen. "picture" draws on the pixels you see`]);
+    if ((n.type === 'renderpoints' || n.type === 'renderlines') && (n.version || 1) >= 2 && grid !== 'picture' && n.params?.layer !== 'page') said.push([id, `draws on a grid ("grid": "${grid}"), softer than the screen. "picture" draws on the pixels you see`]);
   }
   return said;
 }
@@ -136,6 +137,7 @@ export function hintsOf(root, library) {
     for (const [id, message] of softened(g || {}, library)) say(id, message);
     for (const [id, message] of lagging(g || {}, library)) say(id, message);
     for (const [id, message] of ownCode(g || {}, library)) say(id, message);
+    for (const [id, message] of htmlHints(g || {})) say(id, message);
     for (const same of alike.values()) if (same.length >= MANY) say(same[0].id, `${same.map((s) => `${s.id}.${s.k}`).join(', ')} have the same keys. Put them once on a channel of a Conductor and wire that into all of them; a "delay" (seconds) on a wire lets one come after the other`);
     for (const { ids, size } of repeated(g || {})) say(ids[0], `${ids.join(', ')} are the ends of ${ids.length} parts that are built the same, of ${size} nodes each. Make it once: a comp, shown in a Layout that names its block ${ids.length} times, with what differs by a rule under "vary" (for curves: a Curve Duplicate)`);
   })(root, []);

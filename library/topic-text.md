@@ -28,8 +28,9 @@
 - edgepoints: Points on Edge (source -> out points). Puts points on the edge of a picture: where it crosses "level" (the outline of a Shape, of letters, a contour line of a Noise).
 - pointstyle: Point Style (points, drive -> out points). Reads one number of every point and makes a look of it.
 - pointblend: Point Blend (points, target, mask -> out points). Goes from one set of points to another, point 1 to point 1: their place, and their size, colour and turn.
-- rendertype: Render Type (points, type, move -> out color, mask mono). Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.
+- rendertype: Render Type (points, type, move, camera -> out color, mask mono). Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.
 - gridroute: Grid Route (starts, targets, walls -> out curves). Finds a way over a grid for every point, from its start to its target, in straight lines and without ever touching: a cell belongs to one point at a …
+- pointswitch: Point Switch (a, b, c, d -> out points). One of up to four sets of points, by a number: 0 is "a", 1 is "b", 2 is "c", 3 is "d", and past the last one it starts again, so a Counter on a tap …
 - piecepoints: Piece Points (points -> out points). One point for every piece: its first, middle or last row, so you can draw a letter on one point of a Letter Points, or hang something at the end of …
 - pointsort: Point Sort (points -> out points). Puts the points in another order.
 - pointmatch: Point Match (points, who -> out points). Says who goes where.
@@ -59,6 +60,7 @@
 - "Countdown: digits that stretch on every tick": time, math, text, stagger, rendertype
 - "Letters as foil balloons: pull at them": text, lfo, balloon
 - "Letters on cords, heavy and swinging": text, pointer, hangingletters
+- "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
 - "Lava lamp: a word in goop": text, extrude, pattern, pointnoise, pointstovolume, volumecombine, volumedeform, cameraview, studiolook
 - "Coral: it grows out of a letter": text, extrude, volumegrow, cameraview, studiolook
@@ -67,3 +69,7 @@
 - "Splats: a capture that becomes a word": splatin, stagger, pointblend, cameraview, renderpoints
 - "Squeeze: balloon letters that swell and press each other out of shape": text, lfo, balloon
 - "Heap: balloon letters that fall and lie on each other": text, balloon
+- "Type bands: lines of words that swell one after another": text, stagger, lfo, rendertype, subin
+- "Type field: a wall of words in a slow current": text, pointnoise, rendertype, subin
+- "Type cascade: letters that drop in one after another": text, stagger, pointstyle, rendertype, subin
+- "Type rays: words that stream out from the middle": shape, curveduplicate, text, textoncurve, rendertype, subin
