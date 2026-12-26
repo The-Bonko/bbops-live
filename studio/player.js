@@ -78,6 +78,7 @@ async function play() {
     if (P.into) opts.into = P.into;
     $('box').hidden = !P.into;
     if (q.get('backend')) opts.backend = q.get('backend');
+    if (q.get('looks') === 'serial') opts.trackerOverlap = false; // (tools/phone/camera.html: a tracker reads a picture only after the model looked at the one before)
     if (P.values) opts.values = P.values;
     api = await mount(opts);
   } catch (e) {
@@ -371,7 +372,7 @@ async function full() {
 }
 // Full screen needs a click or a key the first time (unless the browser allows it, as in --kiosk); after that it
 // stays. Esc leaves it, and then it waits for F.
-addEventListener('pointerdown', (e) => { if (P.wantFull && !document.fullscreenElement && $('screens').hidden && $('cover').hidden && $('demos').hidden && !e.target.closest?.('#phonebar, #clipsheet')) full(); }, true);
+addEventListener('pointerdown', (e) => { if (P.wantFull && !document.fullscreenElement && $('screens').hidden && $('cover').hidden && $('demos').hidden && !e.target.closest?.('#phonebar, #clipsheet, .bbc')) full(); }, true);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) P.wantFull = false; awake(); });
 
 // The screen stays on (Screen Wake Lock), also after the tab was away.

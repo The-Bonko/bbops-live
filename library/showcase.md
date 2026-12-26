@@ -1,6 +1,6 @@
 # Showcase
 
-143 whole demos made in bbops live. Open one in the studio to take it apart.
+148 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -90,6 +90,8 @@
 - [Slit Strip: one line of a picture, kept every step, as a picture of time](https://bbops.live/library/example-slitfinish.md): An example: 13 nodes.
 - [Drawn line: words that run along a line drawn with the pen](https://bbops.live/library/example-drawnline.md): An example: 4 nodes.
 - [Shuffle: three masks packed in one picture, the channels swapped round](https://bbops.live/library/example-shuffle.md): An example: 6 nodes.
+- [Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map](https://bbops.live/library/example-linkmap.md): An example: 14 nodes.
+- [Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to](https://bbops.live/library/example-owncards.md): An example: 13 nodes.
 - [Cracks: break through a palette of glass](https://bbops.live/library/example-shatter.md): An example: 48 nodes.
 - [Paths of light: a closed room, lit by one slot of sun](https://bbops.live/library/example-room.md): An example: 17 nodes.
 - [Volume Noise: a coral of gyroid walls inside a ball, lit from the sky](https://bbops.live/library/example-gyroidcoral.md): An example: 8 nodes.
@@ -99,6 +101,7 @@
 - [Glow: shapes that light the shapes around them](https://bbops.live/library/example-lanterns.md): An example: 13 nodes.
 - [Dispersion: a gem that splits light into a rainbow](https://bbops.live/library/example-gem.md): An example: 16 nodes.
 - [Soft spray: a ball eaten by folded gyroid noise, turned with the mouse](https://bbops.live/library/example-spray.md): An example: 7 nodes.
+- [Froth: a ball of bubble skins from worley cells, turned with the mouse](https://bbops.live/library/example-froth.md): An example: 7 nodes.
 - [Cornell Box: a room lit by one lamp in its ceiling](https://bbops.live/library/example-cornell.md): An example: 12 nodes.
 - [Exact shapes: seven solids, each with a material of its own, under one lamp](https://bbops.live/library/example-exactshapes.md): An example: 14 nodes.
 - [Endless: one block repeated to the horizon, each cell its own size, turn and colour](https://bbops.live/library/example-endless.md): An example: 7 nodes.
@@ -106,6 +109,7 @@
 - [Softbox: a cube with round edges in a studio that is not there](https://bbops.live/library/example-softbox.md): An example: 4 nodes.
 - [Flask: a drink that stays level in a swinging flask of glass](https://bbops.live/library/example-flask.md): An example: 10 nodes.
 - [Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender](https://bbops.live/library/example-halfhalf.md): An example: 14 nodes.
+- [Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender](https://bbops.live/library/example-paintbox.md): An example: 26 nodes.
 - [A photo engraved in lines](https://bbops.live/library/example-engraved.md): An example: 5 nodes.
 - [Music as the grooves of a record](https://bbops.live/library/example-grooves.md): An example: 12 nodes.
 - [Balls in a round maze that turns](https://bbops.live/library/example-maze.md): An example: 3 nodes.
@@ -143,5 +147,6 @@
 - [Type cascade: letters that drop in one after another](https://bbops.live/library/example-typecascade.md): An example: 5 nodes.
 - [Type fall: words that drop to the floor and can be thrown](https://bbops.live/library/example-typefall.md): An example: 9 nodes.
 - [Loose words: they rest, wake when touched, can be thrown and fall into order](https://bbops.live/library/example-loosewords.md): An example: 16 nodes.
+- [Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row](https://bbops.live/library/example-swatches.md): An example: 19 nodes.
 - [Type rays: words that stream out from the middle](https://bbops.live/library/example-typerays.md): An example: 6 nodes.
 - [Type burst: a word that bursts open on the beat and springs back](https://bbops.live/library/example-typeburst.md): An example: 8 nodes.

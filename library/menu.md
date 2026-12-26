@@ -53,3 +53,4 @@ A menu: a list of choices, some with choices folded in under them. It is on the 
 - example "Menu: a bar that goes to three scenes"
 - example "Style: a whole page goes from day to night"
 - example "Loose words: they rest, wake when touched, can be thrown and fall into order"
+- example "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row"

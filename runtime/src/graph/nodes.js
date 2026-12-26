@@ -210,6 +210,8 @@ import { RECIPE_NODES } from './recipes.js';
 import { USES } from './uses.js';
 import { arrangeNode } from './arrange.js';
 import { pointPlaceNode } from './pointplace.js';
+import { viewNode } from './view.js';
+import { linkFocusNode } from './linkfocus.js';
 import { ENGINES, IN_SPACE } from './fronts.js';
 import { BECOMES, SWAP, WALK_NODES, picked, picks, swapped } from './walk.js';
 import { routeNode } from './route.js';
@@ -1779,6 +1781,8 @@ NODES.cues = cuesNode; // (which row is now, by its time: cues.js)
 // Another arrangement of the same points (see arrange.js).
 NODES.pointarrange = arrangeNode;
 NODES.pointplace = pointPlaceNode; // (points onto the places of other points, a start worked out before: pointplace.js)
+NODES.view = viewNode; // (the view of a flat world: zoom at the pointer, drag, fit: view.js)
+NODES.linkfocus = linkFocusNode; // (what is pointed at and what it is linked to, as a number per point: linkfocus.js)
 // Letters that walk over a grid, and letters that change for a moment (see walk.js).
 Object.assign(NODES, WALK_NODES);
 // Volumes: shapes in space (see volume.js).

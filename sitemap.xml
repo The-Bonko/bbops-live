@@ -171,6 +171,7 @@
 <url><loc>https://bbops.live/library/cues.html</loc></url>
 <url><loc>https://bbops.live/library/pointarrange.html</loc></url>
 <url><loc>https://bbops.live/library/pointplace.html</loc></url>
+<url><loc>https://bbops.live/library/linkfocus.html</loc></url>
 <url><loc>https://bbops.live/library/letterswap.html</loc></url>
 <url><loc>https://bbops.live/library/fluid3d.html</loc></url>
 <url><loc>https://bbops.live/library/meshin.html</loc></url>
@@ -241,6 +242,7 @@
 <url><loc>https://bbops.live/library/idlepointer.html</loc></url>
 <url><loc>https://bbops.live/library/oscin.html</loc></url>
 <url><loc>https://bbops.live/library/oscout.html</loc></url>
+<url><loc>https://bbops.live/library/view.html</loc></url>
 <url><loc>https://bbops.live/library/pagerole.html</loc></url>
 <url><loc>https://bbops.live/library/eventout.html</loc></url>
 <url><loc>https://bbops.live/library/pagein.html</loc></url>
@@ -487,6 +489,8 @@
 <url><loc>https://bbops.live/library/example-slitfinish.html</loc></url>
 <url><loc>https://bbops.live/library/example-drawnline.html</loc></url>
 <url><loc>https://bbops.live/library/example-shuffle.html</loc></url>
+<url><loc>https://bbops.live/library/example-linkmap.html</loc></url>
+<url><loc>https://bbops.live/library/example-owncards.html</loc></url>
 <url><loc>https://bbops.live/library/example-shatter.html</loc></url>
 <url><loc>https://bbops.live/library/example-room.html</loc></url>
 <url><loc>https://bbops.live/library/example-gyroidcoral.html</loc></url>
@@ -496,6 +500,7 @@
 <url><loc>https://bbops.live/library/example-lanterns.html</loc></url>
 <url><loc>https://bbops.live/library/example-gem.html</loc></url>
 <url><loc>https://bbops.live/library/example-spray.html</loc></url>
+<url><loc>https://bbops.live/library/example-froth.html</loc></url>
 <url><loc>https://bbops.live/library/example-cornell.html</loc></url>
 <url><loc>https://bbops.live/library/example-exactshapes.html</loc></url>
 <url><loc>https://bbops.live/library/example-endless.html</loc></url>
@@ -503,6 +508,7 @@
 <url><loc>https://bbops.live/library/example-softbox.html</loc></url>
 <url><loc>https://bbops.live/library/example-flask.html</loc></url>
 <url><loc>https://bbops.live/library/example-halfhalf.html</loc></url>
+<url><loc>https://bbops.live/library/example-paintbox.html</loc></url>
 <url><loc>https://bbops.live/library/example-engraved.html</loc></url>
 <url><loc>https://bbops.live/library/example-grooves.html</loc></url>
 <url><loc>https://bbops.live/library/example-maze.html</loc></url>
@@ -540,6 +546,7 @@
 <url><loc>https://bbops.live/library/example-typecascade.html</loc></url>
 <url><loc>https://bbops.live/library/example-typefall.html</loc></url>
 <url><loc>https://bbops.live/library/example-loosewords.html</loc></url>
+<url><loc>https://bbops.live/library/example-swatches.html</loc></url>
 <url><loc>https://bbops.live/library/example-typerays.html</loc></url>
 <url><loc>https://bbops.live/library/example-typeburst.html</loc></url>
 <url><loc>https://bbops.live/library/topic-text.html</loc></url>

@@ -11,7 +11,7 @@ const out = { out: () => '  return vec4f(0.0);' };
 const word = (def, params, k) => { const p = def.params[k], v = params?.[k]; return v === undefined || (p.choice && !p.choice.includes(v)) ? p.v : v; };
 
 export const GOOP = {
-  group: 'Recipes', title: 'Goop', also: ['Metaballs', 'Blobs', 'Melt', 'Lava lamp', 'Slime', 'Liquid shape', 'Soft shapes', 'Womp', 'Smooth union'],
+  group: 'Recipes', title: 'Goop', also: ['Metaballs', 'Blobs', 'Melt', 'Lava lamp', 'Slime', 'Liquid shape', 'Soft shapes', 'Womp', 'Smooth union', 'Metaball'],
   help: 'Melts points into one soft shape, lit in a studio: wire points into "points" (a Pattern, a Text to Points, the points of a simulation). Every point is a ball as large as the point, and balls that come close flow into each other, with their colours. ' +
     '"smooth" says how far they melt. Inside are a Points to Volume ("as: goop") and a Studio Look: press I to see them, and "Make editable" to change more. "volume" gives the shape itself, for a Volume Combine with other shapes.',
   uses: ['a lava lamp of letters', 'the points of a fluid as one glossy blob', 'balls that melt on the beat'],

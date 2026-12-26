@@ -513,3 +513,73 @@ EXAMPLES.shuffle = {
     { at: 'f', text: 'Floor, ceil, fract, abs, sign and step are modes of Function; min, max, power and mod are operations of Math.' },
   ],
 };
+
+// View and Link Focus (graph/view.js, graph/linkfocus.js): a map of things with wires between them. The wheel zooms in at
+// the pointer, a drag on the ground moves the map, and the thing under the pointer lights up with what it is wired to.
+EXAMPLES.linkmap = {
+  title: 'Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map',
+  short: 'Link map', added: '2026-12-26',
+  ledger: { technique: 'focus along links in a view that zooms', ground: 'lavender', composition: 'ring', motion: 'answering', input: 'pointer' },
+  graph: { format: 2, detail: 'fine', ground: '#ece2eb',
+    nodes: {
+      ta: { type: 'table', x: 40, y: 40, params: { rows: 'label; l1; l2\nNoise; 2; 3\nRamp; 11; 0\nWarp; 4; 0\nBlur; 11; 0\nText; 6; 0\nPoints; 7; 8\nForce; 9; 0\nRelax; 9; 0\nRender; 10; 0\nGlow; 11; 0\nBlend; 12; 0\nOutput; 0; 0', lay: 'down' } },
+      tx: { type: 'text', x: 40, y: 220, params: { text: '{label}', font: HOUSE_FONT, size: 1.6, weight: 700, colour: INK, card: 'on', fill: [0.984, 0.973, 0.98], cardwidth: 9, edgewidth: 1, edgeopacity: 0.25, shadow: 0.3 } },
+      pa: { type: 'pattern', x: 300, y: 40, params: { pattern: 'circle', count: 12, width: 150, height: 150, size: 60, colour: INK } },
+      ln: { type: 'links', x: 300, y: 220, params: { join: 'columns', columns: 'l1, l2' } },
+      vw: { type: 'view', x: 560, y: 400, params: { start: 0.5, least: 0.2, most: 4 } },
+      po: { type: 'pointer', x: 560, y: 220, ports: ['zoom', 'viewx', 'viewy'] },
+      lf: { type: 'linkfocus', x: 560, y: 40, params: { reach: 2, falloff: 0.6, delay: 0.12 } },
+      vi: { type: 'transform', x: 820, y: 40, ports: ['x', 'y', 'scale'] },
+      f1: { type: 'pointstyle', x: 1080, y: 40, params: { by: 'name', name: 'focus', low: 0, high: 1, beyond: 'stop', size: 1.5, colour: ORANGE, tint: 1 } },
+      f2: { type: 'pointstyle', x: 1340, y: 40, params: { by: 'name', name: 'focus', low: 0, high: -1, beyond: 'stop', opacity: 0.25 } },
+      ll: { type: 'linklines', x: 1600, y: 220, params: { shape: 'wire', width: 1 } },
+      rn: { type: 'renderlines', x: 1860, y: 220, params: { width: 1, layer: 'page' } },
+      rt: { type: 'rendertype', x: 1600, y: 40, params: { scale: 0.15 } }, // (a point is as large as its card: 60 times 0.15 is the 9 of "cardwidth")
+      b: { type: 'blend', x: 2120, y: 40, params: { mode: 'over' } },
+      o: { type: 'output', x: 2380, y: 40 },
+    },
+    wires: [w('ta', 'points', 'tx', 'data'), w('ta', 'points', 'ln', 'points'), w('pa', 'out', 'lf', 'points'), w('ln', 'out', 'lf', 'links'), w('po', 'pos', 'lf', 'at'),
+      w('pa', 'out', 'vw', 'points'), ...['scale', 'x', 'y'].flatMap((k) => [w('vw', k, 'vi', 'p:' + k), w('vw', k, 'po', 'p:' + { scale: 'zoom', x: 'viewx', y: 'viewy' }[k])]),
+      w('lf', 'out', 'vi', 'source'), w('vi', 'out', 'f1', 'points'), w('f1', 'out', 'f2', 'points'), w('f2', 'out', 'll', 'points'), w('ln', 'out', 'll', 'links'), w('ll', 'out', 'rn', 'points'),
+      w('f2', 'out', 'rt', 'points'), w('tx', 'points', 'rt', 'type'), w('rn', 'out', 'b', 'a'), w('rt', 'out', 'b', 'b'), w('b', 'out', 'o', 'source')] },
+  tips: [
+    { at: 'lf', text: 'Link Focus writes a number "focus" on every point: 1 for the one under the pointer, less for every link further, below 0 for the rest. Two Point Styles read it: one makes what belongs together large and orange, one makes the rest pale.' },
+    { at: 'vw', text: 'View holds the part of the world that shows. Turn the wheel to zoom in at the pointer, drag the ground to move. Its scale, x and y go into the Transform, and into the Pointer so it points where the names are drawn.' },
+    { at: 'ln', text: 'Links reads the columns l1 and l2 of the Table: the rows each name is wired to.' },
+  ],
+};
+// "card html" and "card css" of a Text, and "numbers" of a Render Type: the same map, with cards written by hand. The
+// card says in its own CSS what it shows when it is small, and how it answers the number "focus" its point carries.
+EXAMPLES.owncards = {
+  title: 'Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to',
+  short: 'Own cards', added: '2026-12-26',
+  ledger: { technique: 'cards of your own HTML on points', ground: 'lavender', composition: 'ring', motion: 'answering', input: 'pointer' },
+  graph: { format: 2, detail: 'fine', ground: '#ece2eb',
+    nodes: {
+      ta: { type: 'table', x: 40, y: 40, params: { rows: 'label; says; band; l1; l2\nNoise; clouds and grain; #85C4A8; 2; 3\nRamp; numbers to colours; #E9A23B; 11; 0\nWarp; bends a picture; #85C4A8; 4; 0\nBlur; makes it soft; #B79AD8; 11; 0\nText; real letters; #E9A23B; 6; 0\nPoints; one for every letter; #6FA8DC; 7; 8\nForce; pushes them around; #6FA8DC; 9; 0\nRelax; keeps them apart; #6FA8DC; 9; 0\nRender; points to a picture; #B79AD8; 10; 0\nGlow; light around it; #B79AD8; 11; 0\nBlend; two pictures to one; #85C4A8; 12; 0\nOutput; to the screen; #E9A23B; 0; 0', lay: 'down' } },
+      tx: { type: 'text', x: 40, y: 220, params: { text: '{label}', font: HOUSE_FONT, size: 1.6, weight: 700, colour: INK, card: 'on', cardwidth: 9,
+        cardhtml: '<article class="card">\n  <h3>{label}</h3>\n  <p>{says}</p>\n</article>',
+        cardcss: '.card { background: #fbf8fa; border-radius: 0.5em; padding: 0.5em 0.7em; border-top: 0.3em solid {band};\n  box-shadow: 0 0.1em 0.5em #0002; opacity: calc(1 + 0.7 * min(var(--focus, 0), 0)); transition: opacity 0.25s, box-shadow 0.25s; }\n.card:hover { box-shadow: 0 0.3em 1.2em #0004; }\n.card h3 { margin: 0; font-size: 1em; }\n.card p { margin: 0.2em 0 0; font-size: 0.7em; font-weight: 400; }\n.card[data-level="name"] { padding: 0.25em 0.7em; border-radius: 1em; border: 0; border-left: 0.5em solid {band}; font-size: 12px; }\n.card[data-level="name"] p { display: none; }\n.card[data-level="dot"] { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: {band}; }\n.card[data-level="dot"] * { display: none; }' } },
+      pa: { type: 'pattern', x: 300, y: 40, params: { pattern: 'circle', count: 12, width: 150, height: 150, size: 60, colour: INK } },
+      ln: { type: 'links', x: 300, y: 220, params: { join: 'columns', columns: 'l1, l2' } },
+      vw: { type: 'view', x: 560, y: 400, params: { start: 0.5, least: 0.1, most: 4 } },
+      po: { type: 'pointer', x: 560, y: 220, ports: ['zoom', 'viewx', 'viewy'] },
+      lf: { type: 'linkfocus', x: 560, y: 40, params: { reach: 2, falloff: 0.6, delay: 0.12 } },
+      vi: { type: 'transform', x: 820, y: 40, ports: ['x', 'y', 'scale'] },
+      f2: { type: 'pointstyle', x: 1080, y: 220, params: { by: 'name', name: 'focus', low: 0, high: -1, beyond: 'stop', opacity: 0.25 } },
+      ll: { type: 'linklines', x: 1340, y: 220, params: { shape: 'wire', width: 1 } },
+      rn: { type: 'renderlines', x: 1600, y: 220, params: { width: 1, layer: 'page' } },
+      rt: { type: 'rendertype', x: 1340, y: 40, params: { scale: 0.15, detail: 'by size', labelbelow: 150, dotbelow: 60, numbers: 'focus' } },
+      b: { type: 'blend', x: 1860, y: 40, params: { mode: 'over' } },
+      o: { type: 'output', x: 2120, y: 40 },
+    },
+    wires: [w('ta', 'points', 'tx', 'data'), w('ta', 'points', 'ln', 'points'), w('pa', 'out', 'lf', 'points'), w('ln', 'out', 'lf', 'links'), w('po', 'pos', 'lf', 'at'),
+      w('pa', 'out', 'vw', 'points'), ...['scale', 'x', 'y'].flatMap((k) => [w('vw', k, 'vi', 'p:' + k), w('vw', k, 'po', 'p:' + { scale: 'zoom', x: 'viewx', y: 'viewy' }[k])]),
+      w('lf', 'out', 'vi', 'source'), w('vi', 'out', 'f2', 'points'), w('f2', 'out', 'll', 'points'), w('ln', 'out', 'll', 'links'), w('ll', 'out', 'rn', 'points'),
+      w('vi', 'out', 'rt', 'points'), w('tx', 'points', 'rt', 'type'), w('rn', 'out', 'b', 'a'), w('rt', 'out', 'b', 'b'), w('b', 'out', 'o', 'source')] },
+  tips: [
+    { at: 'tx', text: 'The card is written here, on the tab Card: "card html" is one card, with {label} and {says} from the Table, "card css" is how it looks. {band} in the CSS is the colour of the row.' },
+    { at: 'rt', text: 'Render Type carries a card on every point. It gives each card data-level (card, name or dot, by its width on the screen) and, by "numbers", the number "focus" of its point as var(--focus). Turn the wheel: the cards become names, then dots.' },
+    { at: 'lf', text: 'Link Focus writes "focus" on the points. The CSS of the card reads it: opacity: calc(1 + 0.7 * min(var(--focus, 0), 0)) lets the cards that do not belong step back, softly, by a transition.' },
+  ],
+};

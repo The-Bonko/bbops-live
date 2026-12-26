@@ -228,7 +228,7 @@ export function ballMaze(params) {
 
 export const FALLINGBOXES = {
   moves: true,
-  group: 'Recipes', title: 'Falling Boxes', also: ['Boxes', 'Crates', 'Blocks', 'Bricks', 'Rigid bodies', 'RBD', 'Stack', 'Pile', 'Tumble', 'Physics', '2D dynamics', 'Box2D', 'Jelly'],
+  group: 'Recipes', title: 'Falling Boxes', also: ['Boxes', 'Crates', 'Blocks', 'Bricks', 'Rigid bodies', 'RBD', 'Stack', 'Pile', 'Tumble', 'Physics', '2D dynamics', 'Box2D', 'Jelly', 'Bullet'],
   help: 'Boxes that fall, tumble and pile up, and in Play you can take one with the mouse and throw it. Every box is a square of points that a Hold Shape keeps in its shape, and a Point Relax keeps the boxes out of each other. ' +
     'Inside are a Point Pattern and a Point Code that lay out the boxes, a Points block with Point Force, Point Grab, Point Relax and Hold Shape, and a Render Points with square points: press I to see them.',
   uses: ['blocks that tumble down a screen and stack up', 'crates to throw around in a museum game', 'a wobbling heap of jelly'],

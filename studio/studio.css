@@ -831,7 +831,18 @@ circle.aim { fill: rgba(221, 255, 117, 0.18); stroke: var(--accent); stroke-widt
   border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
 }
 .filecol { flex-direction: column; align-items: stretch; gap: 3px; padding: 5px 6px 4px; }
-.filecol .scene { align-self: center; max-width: 150px; }
+/* Low: the name of the comp and the files on one line, the name of the project on one quiet line under them. */
+.filecol { flex-flow: row wrap; align-items: center; gap: 0 4px; padding: 2px 4px; }
+.filecol .comps .dropbtn { height: 24px; padding: 0 6px; font-size: 12px; }
+.filecol .filerow { gap: 0; flex-wrap: wrap; }
+.filecol .filerow button, .filecol .startfrom { height: 24px; padding: 0 6px; background: none; }
+.filecol .filerow .ico { width: 26px; }
+.filecol .filerow button:hover, .filecol .startfrom:hover { background: var(--field); }
+.filecol .filerow svg { width: 15px; height: 15px; }
+.filecol .scene { flex-basis: 100%; width: 0; min-width: 100%; max-width: none; padding: 0 4px 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; line-height: 1.3; }
+.gbar { align-items: flex-start; }
+.gbar .edit { padding: 2px; }
+.gbar .edit .ico { width: 28px; height: 24px; }
 .gbar > .vdiv { display: none; }
 .pill.main { gap: 6px; }
 .tabs button { font-weight: 600; color: var(--text); }
@@ -1469,10 +1480,12 @@ body.floatwin { display: block; margin: 0; height: 100vh; overflow: hidden; back
 button.wall-tag { pointer-events: auto; cursor: pointer; }
 button.wall-tag:hover { opacity: 1; color: var(--accent); }
 
-/* A value of its own on tall screens (core/screens.js) */
-.tallmark { margin-left: 4px; padding: 0 5px; height: 18px; font-size: 10px; line-height: 16px; border-radius: 3px; border: 1px solid var(--line, rgba(255, 255, 255, 0.2)); background: none; color: inherit; opacity: 0.55; cursor: pointer; }
-.tallmark:hover { opacity: 1; }
-.tallmark.on { opacity: 1; background: var(--accent); border-color: var(--accent); color: #0a0b0e; }
+/* A value of its own on tall screens or tablets (core/screens.js): a dot on the row, and the menu of a right click. */
+.tallmark { flex: none; width: 7px; height: 7px; margin-left: 4px; padding: 0; overflow: hidden; font-size: 0; border: 0; border-radius: 50%; background: var(--accent); cursor: pointer; }
+.rowmenu { position: fixed; z-index: 90; display: flex; flex-direction: column; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.rowmenu button { padding: 4px 10px; font-size: 12px; text-align: left; white-space: nowrap; background: none; border: 0; border-radius: 4px; }
+.rowmenu button:hover:not(:disabled) { background: var(--line); }
+.rowmenu button:disabled { color: var(--dim); cursor: default; }
 
 /* The Projects window (projects.js): a card per project folder, with its picture; over it, the strip plays. */
 .projects { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 45; width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 90px); overflow: auto;

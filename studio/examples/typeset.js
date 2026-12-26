@@ -244,6 +244,51 @@ export const EXAMPLES = {
     ],
   },
 
+  swatches: {
+    title: 'Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row',
+    short: 'Swatches', added: '2026-12-26',
+    ledger: { technique: 'cards with weight: heat, grab, glide and order', ground: 'blue', composition: 'scatter of cards', motion: 'throw and rest', input: 'drag' },
+    // A Table of colours, one card a row (its band is the colour), on six points in a block. Warm after a click, a slow
+    // stream drifts them; cold, the drag of the Points End is 18 and they come to a real rest. A Point Grab throws a card
+    // with the speed it had ("glide"), and the Point Relax lets it push the others aside. "In a row" in the Menu gives
+    // every card its place in one strip and turns the stream and the room between the cards off, so the order takes over.
+    graph: work({
+      ground: '#3b5bff',
+      nodes: {
+        d: ['table', { rows: 'label; hex\nLime; #DDFF75\nOrange; #FF5C33\nBlue; #3B5BFF\nLavender; #ECE2EB\nLilac; #C7A8DB\nInk; #08090B' }],
+        t: ['text', { text: '{label}\n{hex}', font: ANYBODY, size: 3.2, weight: 700, colour: INK, card: 'on', cardwidth: 7, band: 'hex', shadow: 0.35 }],
+        sp: ['pattern', { pattern: 'random', count: 6, width: 120, height: 50, y: 48, size: 9, seed: 3 }],
+        b: ['pointsbegin', { number: 'as source', life: 0, stagger: 0 }],
+        me: ['menu', { items: 'Loose\nIn a row', x: 50, y: 92, size: 3, look: 'buttons', colour: LIME, font: ANYBODY, weight: 600 }],
+        m: ['pointer'], a: ['math', { op: 'expression', expr: 'min(a, b)' }],
+        h: ['envelope', { attack: 0, hold: 0.4, release: 2.4, curve: 'exp' }],
+        s: ['math', { op: 'expression', expr: 'a * (1.0 - b)' }],
+        f: ['pointforce', { y: 0, noise: 'curl', push: 0, nscale: 420 }], p: ['pointforce', { y: 0, strength: 3, most: 3000 }],
+        g: ['pattern', { pattern: 'grid', columns: 6, rows: 1, width: 140, height: 10, y: 50 }],
+        k: ['pointtarget', { to: 'points', how: 'spring', stiffness: 120, damping: 22 }],
+        x: ['pointrelax', { apart: 'distance', distance: 240, strength: 0.4, bounce: 0 }],
+        pc: ['pointcollide', { edges: 'all', margin: 60, bounce: 0.3 }],
+        gb: ['pointgrab', { radius: 70, lag: 0.03, glide: 1.4 }],
+        e: ['pointsend', { drag: 1, fade: 0 }],
+        r: ['rendertype', { grid: 'fine', scale: 1.5, band: 7, breathe: 5, lean: 8, give: 0.1, lift: 0.08 }],
+      },
+      block: { b: 'e' },
+      wires: 'd.points>t.data sp.out>b.source t.points>r.type b.out>f.points f.out>p.points p.out>k.points k.out>x.points x.out>pc.points pc.out>gb.points gb.out>e.points e.out>r.points r.out>o.source '
+        + 'm.motion>p.force me.click>a.a m.click>a.b a.out>h.age h.out>s.a me.chosen>s.b s.out>f.p:push[0,160] h.out>e.p:drag[18,1] '
+        + 'g.out>k.target me.chosen>k.mask me.chosen>x.p:strength[0.4,0]',
+      panel: [['d', 'rows', { label: 'colours', tab: 'Cards' }], ['t', 'fill', { label: 'card', tab: 'Cards' }],
+        ['h', 'release', { label: 'awake for', tab: 'Feel', range: [0.5, 8] }], ['gb', 'glide', { tab: 'Feel', range: [0, 3] }], ['r', 'give', { tab: 'Feel', range: [0, 0.3] }]],
+      looks: [['Slippery', { glide: 3, release: 5 }], ['Heavy', { release: 0.8, glide: 0.3, give: 0.02 }]],
+    }),
+    tips: [
+      { at: 'd', text: 'One card for every row: the first line of the Text is its title, and the column "hex" is the colour of its band.' },
+      { at: 'h', text: 'The heat: a click warms it to 1, and over "release" it cools to 0 again.' },
+      { at: 'e', text: 'Cold, the drag is 18 and the cards lie still; warm, it is 1 and they drift.' },
+      { at: 'gb', text: 'Grab a card and throw it: "glide" is how long it slides on before the drag stops it.' },
+      { at: 'k', text: '"In a row": its mask is the choice of the Menu, which also turns the stream and the Point Relax off.' },
+    ],
+  },
+
   typerays: {
     title: 'Type rays: words that stream out from the middle',
     short: 'Type rays', added: '2026-12-24',

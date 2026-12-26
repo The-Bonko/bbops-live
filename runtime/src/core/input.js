@@ -121,14 +121,15 @@ export function createInput() {
   // apart (a Math with pow(1.35, -wheel) follows them: ln 1.35 is about 0.3).
   const touches = new Map();
   const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  let apart = 0;
+  let apart = 0, pinched = 0, givePinch = null;
   on(window, 'pointerdown', (e) => { if (e.pointerType !== 'touch') return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); apart = touches.size === 2 ? spread() : 0; }, { passive: true });
   on(window, 'pointermove', (e) => {
     if (!touches.has(e.pointerId)) return;
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (touches.size !== 2 || apart < 1) return;
     const now = spread(); if (now < 1) return;
-    marks.wheel -= Math.log(now / apart) / Math.log(1.35); apart = now;
+    const by = Math.log(now / apart) / Math.log(1.35); marks.wheel -= by; apart = now;
+    pinched -= by; givePinch?.(pinched); // (a View tells two fingers from the wheel by this: view.js)
   }, { passive: true });
   const lift = (e) => { touches.delete(e.pointerId); apart = touches.size === 2 ? spread() : 0; };
   on(window, 'pointerup', lift, { passive: true }); on(window, 'pointercancel', lift, { passive: true });
@@ -142,6 +143,7 @@ export function createInput() {
     giving.push([String(name), Number.isFinite(v) ? v : null, String(value)]); // (a word is for the Texts: no Page In counts with it)
   };
   on(document, 'bbops-live:input', (e) => { if (e.detail) give(e.detail.name, e.detail.value); });
+  givePinch = (v) => give('bbops-live:pinch', v);
   // What was given last at a time: { at, v, length }, or null. v: the last number, null when only words came. length: of the text.
   const pageAt = (name, time) => { const list = given.get(name), q = list?.findLast((x) => x.at <= time); return q ? { at: q.at, v: q.v ?? list.findLast((x) => x.at <= time && x.v !== null)?.v ?? null, length: [...q.s].length } : null; };
   // The same as a text, for {name} in a Text: undefined while nothing was given.

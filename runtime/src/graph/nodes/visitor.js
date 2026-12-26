@@ -14,13 +14,18 @@ import { STRETCH } from '../textfit.js';
 const VIEW = {
   zoom: { tab: 'View', wakes: true, late: true, v: 1, min: 0.01, max: 20, soft: [0.1, 4], help: 'the scale of a Transform the points are seen through behind their block: wire the same number in, so it pushes and grabs them where they are drawn, and "pos", "x" and "y" are in their world' },
   stretch: { tab: 'View', wakes: true, late: true, v: 1, min: 0.05, max: 5, soft: [0.25, 4], help: 'the "stretch" of that Transform, for a view that is taller than wide' },
+  viewx: { tab: 'View', label: 'view x', wakes: true, late: true, v: 0, min: -1000, max: 1000, soft: [-100, 100], help: 'the "x" of that Transform, in % of the canvas width: wire the "x" of a View in, for a view that is moved' },
+  viewy: { tab: 'View', label: 'view y', wakes: true, late: true, v: 0, min: -1000, max: 1000, soft: [-100, 100], help: 'the "y" of that Transform, in % of the canvas height' },
 };
-const viewed = (c) => c.has('zoom') || c.has('stretch');
+const moved = (c) => c.has('viewx') || c.has('viewy');
+const viewed = (c) => c.has('zoom') || c.has('stretch') || moved(c);
 const lens = (c) => `vec2f(${c.has('zoom') ? c.u('zoom') : '1.0'}, ${c.has('zoom') ? c.u('zoom') : '1.0'} * ${c.has('stretch') ? c.u('stretch') : '1.0'})`;
+// how far the view is moved, in parts of the canvas
+const pan = (c) => `vec2f(${c.has('viewx') ? c.u('viewx') : '0.0'}, ${c.has('viewy') ? c.u('viewy') : '0.0'}) * 0.01`;
 // 0 to 1 on the canvas, into the world behind the view
-const seen = (c, v) => (viewed(c) ? `(vec2f(0.5) + (${v} - vec2f(0.5)) / max(${lens(c)}, vec2f(0.0001)))` : `(${v})`);
+const seen = (c, v) => (viewed(c) ? `(vec2f(0.5) + (${v} - vec2f(0.5)${moved(c) ? ` - ${pan(c)}` : ''}) / max(${lens(c)}, vec2f(0.0001)))` : `(${v})`);
 // a place in the world, where it is drawn on the canvas
-const onScreen = (c) => (viewed(c) ? `(U.grid * 0.5 + (p - U.grid * 0.5) * ${lens(c)})` : 'p');
+const onScreen = (c) => (viewed(c) ? `(U.grid * 0.5${moved(c) ? ` + ${pan(c)} * U.grid` : ''} + (p - U.grid * 0.5) * ${lens(c)})` : 'p');
 
 export const VISITOR = {
   cursor: {

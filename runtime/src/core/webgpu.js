@@ -349,9 +349,10 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
     for (const [name, g] of Object.entries(prog.grids)) {
       const [w, h] = fullOf(g, rw, rh);
       if (!g.full || (grids[name].w === w && grids[name].h === h)) continue;
-      const t = texture({ size: [w, h], format: texFormat(name), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST });
+      // (twin: a pass both reads and writes it, a surface that settles on grid "picture": two of them, as alloc makes)
+      const tex = Array.from({ length: g.twin ? 2 : 1 }, () => texture({ size: [w, h], format: texFormat(name), usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST }));
       grids[name].tex.forEach(drop);
-      grids[name] = { tex: [t], view: [t.createView()], cur: 0, w, h };
+      grids[name] = { tex, view: tex.map((t) => t.createView()), cur: 0, w, h };
       groups.clear();
     }
   }

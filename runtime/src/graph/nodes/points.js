@@ -1,6 +1,6 @@
 // bbops live — the node library, part "points". runtime/src/graph/nodes.js puts the parts together.
 
-import { ringsOf, pointPattern, PLACE, GOLDEN, farOf, SPACE_KINDS, spaceKnobs, spacePush, shared, WEIGHT_MASK, WEIGHT, readsMask, weighs, weighed, hits, hitStart, hitWrite, canvasEdges, maskPlace, VARIES, STANDS, fineType, bendy, TYPE_ROW, typeRow, flatType, lieAxes, sweeping, clipped, stands, standing, NO_EVENT, MEMO, fires, PER_TIME, UNREACHED, WAVE, WAVE_KNOBS, HELD, WAVE_GOES, IS_HELD, HELD_SPAN } from '../nodekit.js';
+import { ringsOf, pointPattern, PLACE, GOLDEN, farOf, SPACE_KINDS, spaceKnobs, spacePush, shared, WEIGHT_MASK, WEIGHT, readsMask, weighs, weighed, hits, hitStart, hitWrite, canvasEdges, maskPlace, VARIES, STANDS, fineType, bendy, TYPE_ROW, typeRow, RANK_WIRE, flatType, lieAxes, sweeping, clipped, stands, standing, NO_EVENT, MEMO, fires, PER_TIME, UNREACHED, WAVE, WAVE_KNOBS, HELD, WAVE_GOES, IS_HELD, HELD_SPAN } from '../nodekit.js';
 import { FINER } from '../../core/dialect.js';
 import { MODULATE, WINDOW } from '../modulate.js';
 import { IN_SPACE } from '../fronts.js';
@@ -712,7 +712,7 @@ ${c.choice('projection') === 'flat' ? '' : `  let w: f32 = d - v.z;
   },
   pointsbegin: {
     begin: true, pair: 'pointsend',
-    group: 'Points', title: 'Points Begin', also: ['Particles', 'Simulation', 'Emit', 'Birth', 'Block', 'Memory'],
+    group: 'Points', title: 'Points Begin', also: ['Particles', 'Simulation', 'Emit', 'Birth', 'Block', 'Memory', 'POP', 'Particular', 'Trapcode', 'Niagara'],
     help: 'The start of a block for points: points that remember where they are. It gives every point as its Points End left it one step ago, so the nodes between the two (Point Force, Point Flow, Point Collide) change points that keep moving. ' +
       'A point is born from "source" (a Point Pattern, a Scatter, Points on Edge): on the first step, and again when its life is over. ' +
       'With "birth" on "rate" points come one after another, so many per second, and a point whose life is over waits for its turn. "mask" says where points may be born; "colour" gives a point the colour of a picture at the place where it is born, and it keeps that colour. Without its Points End it only passes the source on, and the node says so.',
@@ -865,7 +865,7 @@ ${c.born.waits ? `  if (q.life < -1.5) { return q; } // gone
   return q;` },
   },
   pointforce: {
-    group: 'Points', title: 'Point Force', also: ['Swarm', 'Flock', 'Starlings', 'Murmuration', 'Shape attractor', 'Gravity', 'Wind', 'Push', 'Accelerate', 'Attract', 'Curl', 'Curl noise', 'Turbulence', 'Vortex', 'Warped curl', 'Spin', 'Orbit', 'Swirl', 'Whirlpool', 'Magnet', 'Repel', 'Explode', 'Burst', 'Explosion', 'Blast', 'Shockwave', 'Pull', 'Drag force'],
+    group: 'Points', title: 'Point Force', also: ['Swarm', 'Flock', 'Starlings', 'Murmuration', 'Shape attractor', 'Gravity', 'Wind', 'Push', 'Accelerate', 'Attract', 'Curl', 'Curl noise', 'Turbulence', 'Vortex', 'Warped curl', 'Spin', 'Orbit', 'Swirl', 'Whirlpool', 'Magnet', 'Repel', 'Explode', 'Burst', 'Explosion', 'Blast', 'Shockwave', 'Pull', 'Drag force', 'POP Force'],
     help: 'Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point ("force"), a pull towards a place (negative pushes away: a burst) and a spin around that place (an orbit, a whirlpool). ' +
       'The section Noise adds a noise in space, read at the place of each point (x, y and z), so points swirl without a picture wired in. It changes their speed, not their place. ' +
       'With a shape wired into "volume" it pulls points to that shape in space (section Volume): a swarm around a logo, sparks that cling to a letter. ' +
@@ -1191,6 +1191,14 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
       dotbelow: { show: { detail: ['by size'] }, tab: 'Cards', label: 'dot below', late: true, dom: true, v: 40, min: 0, max: 2000, soft: [0, 200], help: 'how wide a card has to be on the screen, in pixels, to show its name; narrower, it is a dot' },
       namesize: { show: { detail: ['by size'] }, tab: 'Cards', label: 'name size', late: true, dom: true, v: 11, min: 2, max: 40, soft: [4, 20], help: 'the smallest a name is drawn, in CSS pixels: smaller cards keep their names this large. Lower lets more names fit beside each other on a small screen, as a map of a whole city has small names' },
       names: { show: { detail: ['by size'] }, tab: 'Cards', late: true, dom: true, v: 'on a card', choice: ['on a card', 'plain'], help: 'how a name looks: "on a card" keeps the fill, edge and shadow of its card; "plain" is only the words, with a soft edge in the fill colour so they stay readable over lines, as the names on a map. Plain names that lie over each other stay readable longer' },
+      budget: { show: { detail: ['by size'] }, tab: 'Cards', late: true, dom: true, v: 0, min: 0, max: 1000, soft: [0, 200], step: 1, help: 'the most whole cards on the screen at once; 0 is no limit. Of the cards that are large enough to be whole, only this many with the highest "rank" are, and the others stay a name. A world of hundreds of things then costs the page no more than one of forty, and what you zoom in on gets its cards, since only cards on the screen count' },
+      budgetnarrow: { show: { detail: ['by size'] }, tab: 'Cards', label: 'budget narrow', late: true, dom: true, v: 0, min: 0, max: 1000, soft: [0, 200], step: 1, help: 'the budget on a screen narrower than 640 pixels, such as a phone; 0 takes "budget"' },
+      clear: { show: { detail: ['by size'] }, tab: 'Cards', late: true, dom: true, v: 'off', choice: ['off', 'on'], help: 'for many cards close together: "on" lets no card or name lie over one that counts more ("rank"). The one that counts less steps down, a card to its name and a name to a dot, as the names on a map: from afar the most important are readable, and coming near brings up the rest' },
+      cardleast: { show: { detail: ['by size'] }, tab: 'Cards', label: 'card least', late: true, dom: true, v: 0, min: 0, max: 600, soft: [0, 200], help: 'with a budget or "clear": the cards that count most are drawn at least this wide, in pixels of the screen, also where their points are small, so an overview shows its most important things as cards. A row whose rank is 0 stays the size of its point. 0 leaves every card the size of its point' },
+      rank: { show: { detail: ['by size'] }, tab: 'Cards', late: true, v: '', code: true, line: true, wire: false, port: false, help: 'for a budget: the column of the rows of the Text that says how much a card counts (higher goes first), such as: weight. Without one the first rows go first. With "which rank: by a wire" several columns, with a comma between them: weight, core, wired' },
+      whichrank: { show: { detail: ['by size'] }, tab: 'Cards', label: 'which rank', late: true, v: 'the first', choice: ['the first', RANK_WIRE], help: 'which column of "rank" counts: the first, or the one "rank pick" says, so a Menu changes who gets a card: the most used in one order, the middle of every family in another' },
+      rankpick: { when: { whichrank: [RANK_WIRE] }, show: { whichrank: [RANK_WIRE] }, tab: 'Cards', label: 'rank pick', late: true, port: true, v: 0, min: 0, max: 7, soft: [0, 3], help: 'which column of "rank" counts, counted from 0; between two whole numbers a card counts for a part of each, so a change glides' },
+      numbers: { tab: 'Cards', late: true, v: '', code: true, line: true, wire: false, port: false, help: 'for cards with a "card html" of their own: the numbers of a point that its card gets as CSS variables, their names with a space between them (at most four), such as: focus heat. var(--focus) in the "card css" is then the number the point carries now, written in steps of 1/32. A Link Focus, a Point Value or a Falloff in front lights up, dims or opens a card without a kernel knowing about cards' },
       steady: { late: true, dom: true, v: 'off', choice: ['off', 'on'], help: 'for letters and cards on the page: "on" lets each one go half the way to its point at every picture, so it moves evenly where a slow screen shows one step of the simulation in one picture and two in the next (a phone at 45 frames a second). It is a picture behind, and comes to rest exactly where its point is' },
       breathe: { tab: 'Life', late: true, dom: true, v: 0, min: 0, max: 60, soft: [0, 20], help: 'for letters and cards on the page: how far each one sways on its own, slowly, in pixels: a register that lives while it stands still. Only drawn: the points stay where they are' },
       lean: { tab: 'Life', late: true, dom: true, v: 0, min: 0, max: 40, soft: [0, 12], help: 'how far a card leans towards the pointer when it comes near (within 220 pixels), in pixels' },
@@ -1202,7 +1210,7 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
     // "row" is what the page reads to put its own letters in the same place (type.js): per point x, y, turn, growth and its colour.
     hold: {
       prec: 'f16', scale: () => 1,
-      steps: (c) => (VARIES.includes(c.choice('vary')) ? [...AXIS_STEPS, { to: '', full: 'one', ...fineType(c), cols: bendy, count: 'points', blend: () => 'over', more: 4, splat: axisSplat, frag: axisFrag }, TYPE_ROW] : sweeping(c, [{
+      steps: (c) => (VARIES.includes(c.choice('vary')) ? [...AXIS_STEPS, { to: '', full: 'one', ...fineType(c), cols: bendy, count: 'points', blend: () => 'over', more: 4, splat: axisSplat, frag: axisFrag }, typeRow(c)] : sweeping(c, [{
         to: '', full: 'one', ...fineType(c), cols: bendy, count: 'points', blend: () => 'over', more: c.given('fill') || clipped(c) ? 4 : true,
         splat: (c, sweep = '') => {
           const t = c.type();
@@ -1572,7 +1580,7 @@ ${blurs(c) ? blurQuad(c) : ''}${lendsStamp(c) ? lendMore(c, pictureOfBalls(c)) :
   // A number that moves by a rule. What is inside depends on its source and shape (modulate.js).
   modulate: {
     moves: true,
-    group: 'Generate', title: 'Modulate', also: ['Drive', 'Signal', 'Animate', 'Behavior', 'LFO', 'Trigger', 'Loop', 'Ping-pong', 'Spin', 'Random', 'Expression', 'Pulse', 'Repeat'],
+    group: 'Generate', title: 'Modulate', also: ['Drive', 'Signal', 'Animate', 'Behavior', 'LFO', 'Trigger', 'Loop', 'Ping-pong', 'Spin', 'Random', 'Expression', 'Pulse', 'Repeat', 'CHOP'],
     help: 'A number that moves by a rule, between "from" and "to": choose what it listens to (the clock, a click, the pointer, the sound, the wheel, any number) and what it makes of that, or write it as an expression. ' +
       'Wire it into a slider. The ~ beside a slider makes the same thing without a node. Dive in to see the small nodes it is made of.',
     in: [{ name: 'value', help: 'for the source "value": the number it listens to' }],

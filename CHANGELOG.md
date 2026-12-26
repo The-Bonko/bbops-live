@@ -1,5 +1,29 @@
 # Changelog
 
+## 26 December 2026, evening
+
+**Home**
+- The graph home as a living system: everything is in it, a budget of cards keeps any card from lying over another, and both homes open on one landing. Search makes suggestions and knows other names for things.
+- View (fit, zoom at the pointer, pan) and Link Focus (the picked point and what it is linked to). The graph home fits every screen shape and lights up along its wires in the colours of the families. Example: Link map.
+- On a phone a card that moved less than half a pixel keeps its place, so the page spends far less time on the style of its cards.
+- Paint box and Swatches are on the home, with pictures.
+
+**Nodes and examples**
+- Text: a card of your own HTML and CSS. Render Type gives its level and the numbers of a point to the card as CSS variables. Example: Own cards.
+- Volume Surface: out of steps on `close`, `settle` on the grid picture, and stop on the skin, so a shape looks the same on every grid. Volume Noise: `worley` and `ridged`, `whole`, and a tight step limit that tells the Shade how far its skin is, so steep volumes get a whole shadow. Example: Froth.
+- Two demos of today's blocks: Paint box (pigments that mix, cover, material) and Swatches (heat, grab, glide, order).
+- A graph has room for 1952 slider places, where it had 832 (WebGL2 uses a uniform block when plain uniforms do not fit).
+
+**Studio and Player**
+- The file bar at the top left is one line, with the project name under it.
+- A value per screen is set with a right click on a parameter row.
+- The Player on a phone: the panel is a pill that opens as a light sheet at the bottom.
+
+**For agents and makers**
+- `check` finds a reserved word of WGSL or GLSL given to a value in a kernel.
+- Motion as craft: the start page gives a score, and `look` says whether a work comes in and moves on its own.
+- tools/phone/camera.html plays the paint demos both ways: reading while the model looks, and one at a time.
+
 ## 26 December 2026
 
 **Working together**

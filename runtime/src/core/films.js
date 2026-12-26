@@ -222,7 +222,8 @@ export function createFilms(list, { opt, backend, changed, offline, who = '', ro
     async exact(step, turn = 0) {
       for (const x of items) if (x.kind === 'film' && x.it) {
         await x.it.ready;
-        if (!known(x)) continue;
+        // (a film that is searching says it has no picture: it is waited for, not passed over)
+        if (!known(x) && !x.it.busy) continue;
         x.it.video.pause();
         const t = filmTime(step, numbers(x), x.end, x.it.video.duration);
         if (apart(x, t, turn)) { await x.it.ready; if (!known(x)) continue; x.it.video.pause(); }

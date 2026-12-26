@@ -36,6 +36,7 @@
 // step on what the End held, and "iterations" on the End runs it more often.
 
 import { oscName } from '../core/osc.js';
+import { PINCH } from './view.js';
 import { screensOf } from '../core/screens.js';
 import { resolveCameras, isCamera } from './camerarig.js';
 import { FLOOR, askFloor, isFloor, layFloor } from './floor.js';
@@ -43,6 +44,7 @@ import { resolveLights } from './lightrig.js';
 import { resolveFogAir } from './fog.js';
 import { resolveSurfaces } from './surfacerig.js';
 import { resolveCells } from './cells.js';
+import { cardNumbers, RANK_WIRE } from './nodekit.js';
 import { K_MASK, K_LAMP, bilinear, P_COUNT, FEATURE_BASE, FINER } from '../core/dialect.js';
 import { NODES, LIBS, describe, autoMask } from './nodes.js';
 import { writtenBy as writers } from './writers.js';
@@ -1311,6 +1313,7 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
       longer: (name) => dents(wired.get(id + '.' + name)?.[0], ['volumedeform', 'volumedamage']),
       // Does the distance of that volume say how much smaller it is than it could be (y and z of the row "sdf", volume.js)?
       leans: (name) => leans(wired.get(id + '.' + name)?.[0]),
+      told: (name) => leans(wired.get(id + '.' + name)?.[0]) && noisy(wired.get(id + '.' + name)?.[0]), // (a Volume Noise that says how far its skin really is)
       // Does a Smoke 3D in that volume keep a row of its own: "heat" (its "heat" is on) or "color" (its "colour" is on)?
       // Without one nobody needs to read that row. A node that keeps smoke says so itself ("keeps" in its definition) and
       // does not pass on what goes into it; the others pass on what they get.
@@ -1520,7 +1523,16 @@ ${pick('lo', 'k')}${pick('hi', 'l')}  if (t == 0.0) { return lo; }
     seen.add(from);
     const n = nodes[from], ins = n.type === 'null' ? ['source'] : (NODES[n.type]?.in || []).filter((i) => i.type === 'volume').map((i) => i.name), on = (k) => leans(wired.get(from + '.' + k)?.[0], seen);
     if (n.type === 'null' || n.bypass || n.type === 'voltransform') return !!ins.length && on(ins[0]); // (a Transform moves the distance it gets, as it is)
+    if (n.type === 'volumenoise') return param(from)('bound') === 'tight'; // (a noise is no distance: on "tight" it says about how far its skin is)
     return ['volumedisplace', 'volumedamage', 'volumedeform'].includes(n.type) || n.type === 'volumecombine' && param(from)('mode') === 'union' && ['a', 'b'].every((k) => wired.has(from + '.' + k)) && ['a', 'b'].map(on).some(Boolean); // (more than two are a chain of twos by now: resolveCombines)
+  }
+  // Is there a Volume Noise on "tight" anywhere in this volume? (The occlusion of a Shade then reads how far the world really is.)
+  function noisy(from, seen = new Set()) {
+    if (!from || seen.has(from)) return false;
+    seen.add(from);
+    const n = nodes[from];
+    if (n.type === 'volumenoise' && !n.bypass && param(from)('bound') === 'tight') return true;
+    return (n.type === 'null' ? ['source'] : (NODES[n.type]?.in || []).filter((i) => i.type === 'volume').map((i) => i.name)).some((k) => noisy(wired.get(from + '.' + k)?.[0], seen));
   }
   // One row of a volume: a function of a place in space (volume.js). A row the node does not make comes from the
   // volume wired into its "through" input, or is the plain answer.
@@ -2423,6 +2435,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     const letters = param(id)('letters');
     return { id, text: besideOf((wired.get(id + '.type') || wired.get(id + '.points'))[0]), grid: grid(id) + '_row', ...(param(id)('grid') === 'fine' ? { fine: true } : null), ...(param(id)('lies') === 'in its plane' && param(id)('vary') === 'off' ? { flat: true } : null), swaps: !!context(id).given(SWAP) || rowsTo((wired.get(id + '.type') || wired.get(id + '.points'))[0]).length > 0 || picks(context(id)), pivot: param(id)('pivot'),
       ...(param(id)('steady') === 'on' ? { steady: true } : {}),
+      ...(cardNumbers(param(id)('numbers')).length || param(id)('whichrank') === RANK_WIRE ? { vars: cardNumbers(param(id)('numbers')).slice(0, param(id)('whichrank') === RANK_WIRE ? 3 : 4) } : {}),
+      ...(param(id)('detail') === 'by size' && (+param(id)('budget') || +param(id)('budgetnarrow') || param(id)('clear') === 'on') ? { budget: { most: +param(id)('budget') || 0, narrow: +param(id)('budgetnarrow') || 0, by: cardNumbers(param(id)('rank')), pick: param(id)('whichrank') === RANK_WIRE, clear: param(id)('clear') === 'on', least: +param(id)('cardleast') || 0 } } : {}),
       ...(['breathe', 'lean', 'give', 'lift'].some((k) => +param(id)(k)) ? { life: Object.fromEntries(['breathe', 'lean', 'give', 'lift'].map((k) => [k, +param(id)(k) || 0])) } : {}),
       ...(param(id)('detail') === 'by size' ? { detail: { label: +param(id)('labelbelow') || 0, dot: +param(id)('dotbelow') || 0, name: +param(id)('namesize') || 11, plain: param(id)('names') === 'plain' } } : {}),
       ...(param(id)('vary') === 'off' ? {} : { vary: param(id)('vary'), ends: ['width0', 'width1'].map(param(id)) }),
@@ -2678,8 +2692,9 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     planes: (() => { const out = [...new Set([...used, ...spaced.keys()])].filter((id) => nodes[id]?.type === 'blendlive').map((id) => ({ id, points: String(param(id)('points')), numbers: String(param(id)('numbers') || '') })); return out.length ? out : null; })(),
     spaces: (() => { const out = [...used].filter((id) => ['blendspace', 'blendlive'].includes(nodes[id].type)).map((id) => ({ id: nodes[id].like || id, wrong: readPoints(param(id)('points')).wrong })).filter((d) => d.wrong.length); return out.length ? out : null; })(),
     // The Page In nodes: index.js fills their numbers with what the page gave.
-    inputs: [...used].filter((id) => ['pagein', 'midiin', 'mididevice', 'oscin'].includes(nodes[id].type)).map((id) => {
+    inputs: [...used].filter((id) => ['pagein', 'midiin', 'mididevice', 'oscin', 'view'].includes(nodes[id].type)).map((id) => {
       const t = nodes[id].type;
+      if (t === 'view') return { id, key: id + '_pinch', name: PINCH }; // (how far two fingers pinched, as a Page In: view.js)
       if (t === 'pagein') return { id, key: id + '_name', name: String(nodes[id].params?.name ?? NODES.pagein.params.name.v) };
       // An OSC In is a Page In whose name is its address (osc.js), with the bridge it comes through.
       if (t === 'oscin') { const p = (k) => nodes[id].params?.[k] ?? NODES.oscin.params[k].v; return { id, key: id + '_address', osc: String(p('bridge')), arg: Math.round(+p('argument') || 0), name: oscName(String(p('address')), Math.round(+p('argument') || 0)) }; }

@@ -51,6 +51,8 @@
 - "Points that draw the way they have come, in ink": pattern, pointsbegin, pointforce, pointsend, pointtrail, renderlines
 - "Letters full of balls: they bump into each other": text, monosdf, pattern3d, pointsbegin, lfo, pointforce, pointrelax, pointsend, renderpoints
 - "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
+- "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
+- "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Boxes that fall, tumble and stack up": fallingboxes, colour, blend
 - "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointrelease, pointcollide
@@ -60,4 +62,5 @@
 - "Motion blur: points in a curl": pattern3d, pointsbegin, pointforce, pointsend, pointstyle, cameraview, renderpoints
 - "Type fall: words that drop to the floor and can be thrown": text, pointsbegin, pointforce, pointgrab, pointrelax, pointcollide, pointsend, rendertype, subin
 - "Loose words: they rest, wake when touched, can be thrown and fall into order": text, pointsbegin, menu, pointer, math, envelope, pointforce, pattern, pointtarget
+- "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row": table, text, pattern, pointsbegin, menu, pointer, math, envelope, pointforce
 - "Type burst: a word that bursts open on the beat and springs back": text, pointsbegin, lfo, pointforce, pointtarget, pointsend, rendertype, subin

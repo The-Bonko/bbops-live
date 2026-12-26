@@ -31,12 +31,14 @@ export const pointGrabNode = {
     glide: { wakes: true, late: true, v: 0, min: 0, max: 10, soft: [0, 3], help: 'how many seconds what you let go flies on before the drag of the Points End slows it again (it comes back over that time): a card that is thrown glides through the others. Until this is set or wired it is slowed at once' },
     zoom: { tab: 'View', wakes: true, late: true, v: 1, min: 0.01, max: 20, soft: [0.1, 4], help: 'the scale of a Transform the points are seen through behind the block: wire the same number in, so it takes hold of them where they are drawn' },
     stretch: { tab: 'View', wakes: true, late: true, v: 1, min: 0.05, max: 5, soft: [0.25, 4], help: 'the "stretch" of that Transform, for a view that is taller than wide' },
+    viewx: { tab: 'View', label: 'view x', wakes: true, late: true, v: 0, min: -1000, max: 1000, soft: [-100, 100], help: 'the "x" of that Transform, in % of the canvas width: wire the "x" of a View in, for a view that is moved' },
+    viewy: { tab: 'View', label: 'view y', wakes: true, late: true, v: 0, min: -1000, max: 1000, soft: [-100, 100], help: 'the "y" of that Transform, in % of the canvas height' },
     lift: { wakes: true, late: true, v: 0, min: -200, max: 200, soft: [-20, 60], help: 'how far towards you what you hold comes, in % of the canvas height. Until this is set or wired it keeps its depth' },
   },
   names: () => ['held'],
   reads: () => ['held'],
   out: { out: (c) => {
-    const cam = c.wired('row0'), held = c.slot('held'), view = c.has('zoom') || c.has('stretch');
+    const cam = c.wired('row0'), held = c.slot('held'), pan = c.has('viewx') || c.has('viewy'), view = c.has('zoom') || c.has('stretch') || pan;
     return `  var q: Point = ${c.pts('points')}(i);
   let dt: f32 = ${c.dt};
   let runs: bool = q.size > 0.0 && q.life >= 0.0 && dt > 0.0;
@@ -61,7 +63,8 @@ ${cam ? `  let row0: vec4f = ${c.in('row0', 'mid')};
 ` : '  let v: vec3f = vec3f(q.pos.xy - mid, q.pos.z);\n'}  let lens: vec4f = ${LENS(c)};
   let k: f32 = max(lens.y * mix(1.0, lens.x / max(lens.x - v.z, 0.01 * lens.x), lens.z), 0.0001);
 ${view ? `  let seen: vec2f = vec2f(${c.has('zoom') ? c.u('zoom') : '1.0'}, ${c.has('zoom') ? c.u('zoom') : '1.0'} * ${c.has('stretch') ? c.u('stretch') : '1.0'}); // (the view behind the block)
-` : ''}  let off: vec2f = v.xy * k${view ? ' * seen' : ''} + mid - hand;
+${pan ? `  let moved: vec2f = vec2f(${c.has('viewx') ? c.u('viewx') : '0.0'}, ${c.has('viewy') ? c.u('viewy') : '0.0'}) * 0.01 * U.grid; // (how far the view is moved)
+` : ''}` : ''}  let off: vec2f = v.xy * k${view ? ' * seen' : ''} + mid${pan ? ' + moved' : ''} - hand;
   let far: f32 = max(${c.u('radius')}, 0.01);
   if (runs && down && q.${held} < 0.0005) {
     q.${held} = 0.001;
@@ -78,7 +81,7 @@ ${view ? `  let seen: vec2f = vec2f(${c.has('zoom') ? c.u('zoom') : '1.0'}, ${c.
   ${c.has('lift') ? `let rise: f32 = (${c.u('lift')} * 0.01 * U.grid.y - v.z) * (1.0 - exp(-dt / (0.1 + max(${c.u('lag')}, 0.0))));` : 'let rise: f32 = 0.0;'}
   let k1: f32 = max(lens.y * mix(1.0, lens.x / max(lens.x - v.z - rise, 0.01 * lens.x), lens.z), 0.0001);
 ${c.has('edge') ? `  let gripped: f32 = pow(1.0 - smoothstep(1.0 - clamp(${c.u('edge')}, 0.0, 1.0), 1.0001, length(grip) / far), 3.0); // 1 in the middle, 0 at the edge
-` : ''}  let go: vec3f = vec3f(((hand + grip - mid)${view ? ' / seen' : ''} / k1 - v.xy) * part${c.has('edge') ? ' * gripped' : ''}, rise${c.has('edge') ? ' * gripped' : ''});
+` : ''}  let go: vec3f = vec3f(((hand + grip - mid${pan ? ' - moved' : ''})${view ? ' / seen' : ''} / k1 - v.xy) * part${c.has('edge') ? ' * gripped' : ''}, rise${c.has('edge') ? ' * gripped' : ''});
   // The Points End takes its drag off this and moves the point along it.
   q.vel = ${cam ? 'vec3f(row0.x * go.x + row1.x * go.y + row2.x * go.z, row0.y * go.x + row1.y * go.y + row2.y * go.z, row0.z * go.x + row1.z * go.y + row2.z * go.z)' : 'go'} / dt * U.cell * exp(${c.inBlock ? c.ofEnd('drag') : '0.0'} * dt);
   }

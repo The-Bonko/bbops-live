@@ -48,6 +48,38 @@ const CSS = `
 .bbc button:hover{border-color:#6a6c72}.bbc button[aria-pressed=true]{background:#DDFF75;color:#08090b;border-color:#DDFF75}
 .bbc :focus-visible{outline:1px solid #DDFF75;outline-offset:1px}
 .bbc .busy{color:#a3a5ab;margin-top:4px}
+.bbc .fold{display:none}
+/* A phone: a small pill beside the picture, and on a tap a sheet of glass at the bottom that leaves the picture in view.
+   A page with something of its own at the bottom moves both up (--bbc-pill, --bbc-sheet). */
+@media (max-width:600px){
+  .bbc{top:auto;bottom:var(--bbc-sheet,12px);max-height:50%;width:auto;touch-action:pan-y;background:#08090b8f;
+    -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid #ffffff1c;border-radius:16px;
+    padding:2px 12px 10px;font-size:12px;box-shadow:0 4px 20px #0004}
+  .bbc.left,.bbc.right{left:8px;right:8px}
+  .bbc h2{display:none}
+  .bbc .fold{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0;border:0;background:none;color:#eceae4;font:600 13px Inter,system-ui,sans-serif;white-space:nowrap}
+  .bbc .fold::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#DDFF75}
+  .bbc .fold::after{content:"×";margin-left:auto;font-weight:400;font-size:18px;color:#c9cbd0}
+  .bbc.folded{bottom:var(--bbc-pill,12px);border-radius:19px;padding:0 14px;overflow:hidden}
+  .bbc.folded.left{right:auto}.bbc.folded.right{left:auto}
+  .bbc.folded>:not(.fold){display:none}
+  .bbc.folded .fold::after{content:none}
+  .bbc details{border-top-color:#ffffff1c}
+  .bbc summary{padding:8px 0}
+  .bbc .r{grid-template-columns:64px minmax(0,1fr) 36px;gap:8px;margin:0;min-height:34px}
+  .bbc .r.w{grid-template-columns:64px minmax(0,1fr)}
+  .bbc input[type=range]{height:34px}
+  .bbc input[type=range]::-webkit-slider-thumb{width:16px;height:16px;margin-top:-7px;border-radius:50%}
+  .bbc input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%}
+  .bbc input[type=range]::-webkit-slider-runnable-track{background:#ffffff40}
+  .bbc input[type=range]::-moz-range-track{background:#ffffff40}
+  .bbc input[type=checkbox]{width:18px;height:18px}
+  .bbc input[type=color]{height:28px;border-color:#ffffff26;border-radius:8px}
+  .bbc input[type=text],.bbc textarea,.bbc select{font-size:16px;min-height:30px;background:#ffffff14;border-color:#ffffff1c;border-radius:8px;padding:2px 8px}
+  .bbc .b{gap:6px;margin-top:8px}
+  .bbc button:not(.fold){min-height:32px;padding:0 12px;background:#ffffff14;border-color:#ffffff1c;border-radius:16px}
+  .bbc button[aria-pressed=true]:not(.fold){background:#DDFF75;border-color:#DDFF75}
+}
 `;
 
 const toHex = (c) => '#' + c.map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('');
@@ -116,6 +148,13 @@ export function controls({ panel, set = () => {}, build = null, into = document.
   };
 
   if (title) box.append(Object.assign(document.createElement('h2'), { textContent: title }));
+  // On a phone the panel starts as a pill and opens on a tap (the button is not shown on a wider screen).
+  const phone = matchMedia('(max-width:600px)');
+  const fold = Object.assign(document.createElement('button'), { type: 'button', className: 'fold' });
+  const folded = (on) => { box.classList.toggle('folded', on); fold.textContent = on ? 'Adjust' : title || 'Controls'; fold.setAttribute('aria-expanded', String(!on)); };
+  fold.onclick = () => folded(!box.classList.contains('folded'));
+  box.prepend(fold);
+  folded(phone.matches);
   const tabs = [...new Set(list.map((c) => c.tab))];
   for (const tab of tabs) {
     const rows = list.filter((c) => c.tab === tab).map(field);

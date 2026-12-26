@@ -60,7 +60,8 @@ for (const e of Object.values(SHOWN)) for (const g of [e.graph || e, ...Object.v
 // that is like them, and all of them stay in the library
 export const ON_HOME = new Set(['hair', 'smoke', 'caustics', 'rings', 'goop', 'waterletters', 'livingpaint', 'gold',
   'louder', 'kinetic', 'countdown', 'flowlines', 'engraved', 'soundscape', 'menubar', 'charts', 'tilewall', 'waterfloor',
-  'flame', 'posters', 'balloons', 'ballpit', 'hologram', 'timesculpture', 'rock', 'shatter', 'maze', 'lavalamp', 'meltdown', 'coral']);
+  'flame', 'posters', 'balloons', 'ballpit', 'hologram', 'timesculpture', 'rock', 'shatter', 'maze', 'lavalamp', 'meltdown', 'coral',
+  'paintbox', 'swatches']);
 export const SHORT = {
   rings: 'Rubber rings', water: 'Water', routes: 'Routes', menubar: 'Menu bar', daynight: 'Day and night', smoke: 'Smoke',
   feedback: 'Feedback', letgo: 'Let go', crowd: 'Crowd', lamp: 'Lamp', gold: 'Gold ring', rock: 'Rock', avocado: 'Mesh',

@@ -20,6 +20,8 @@ Takes hold of the points under the pointer when it goes down, between Points Beg
 - glide = 0 (0 to 10): how many seconds what you let go flies on before the drag of the Points End slows it again (it comes back over that time): a card that is thrown glides through the others. Until this is set or wired it is slowed at once
 - zoom = 1 (0.01 to 20): the scale of a Transform the points are seen through behind the block: wire the same number in, so it takes hold of them where they are drawn
 - stretch = 1 (0.05 to 5): the "stretch" of that Transform, for a view that is taller than wide
+- viewx = 0 (-1000 to 1000): the "x" of that Transform, in % of the canvas width: wire the "x" of a View in, for a view that is moved
+- viewy = 0 (-1000 to 1000): the "y" of that Transform, in % of the canvas height
 - lift = 0 (-200 to 200): how far towards you what you hold comes, in % of the canvas height. Until this is set or wired it keeps its depth
 
 ## Used in
@@ -27,3 +29,4 @@ Takes hold of the points under the pointer when it goes down, between Points Beg
 - example "A word that falls apart into letters"
 - example "Type fall: words that drop to the floor and can be thrown"
 - example "Loose words: they rest, wake when touched, can be thrown and fall into order"
+- example "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row"

@@ -15,6 +15,7 @@ import { letterRows, measure } from './letters.js';
 import { anchorIn, screen, within } from './layout.js';
 import { fillIn, holesOf } from './holes.js';
 import { createBar, safeLink } from './menu.js';
+import { cleanCss, cleanHtml } from './html.js';
 import { STRETCH, familyOf, fileOf, fontOf, onFont, setSize } from './textfit.js';
 
 const hex = (c) => '#' + c.map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('');
@@ -110,12 +111,54 @@ function labels(t, view, words, say) {
 const HEXC = /^#[0-9a-f]{6}$/i;
 // The words a "tier" column may hold, and what each means.
 const TIERS = { big: 'big', hero: 'big', large: 'big', '1': 'big', label: 'label', small: 'label', name: 'label', '3': 'label' };
+// "card html" and "card css" of a Text: a card of your own. The HTML is made safe once (html.js: no script, no address
+// outside the project) and copied for every row; {column} is filled in as text, never as HTML. An address with a hole
+// (href, src) is kept aside while the HTML is cleaned and checked when it is filled in. The CSS holds inside the cards of
+// this Text only (@scope), and {column} in it is a variable that every card sets for itself.
+const HOLE = /\{\s*([A-Za-z_][\w ]*?)\s*\}/g;
+const SHEETS = new Map(); // id of a Text -> its <style>
+const plainValue = (v) => String(v).replace(/[;{}<>\\]/g, '').replace(/url\s*\(/gi, '').slice(0, 200);
+function template(t) {
+  const p = t.params, key = p.cardhtml + '\u0000' + p.cardcss;
+  if (t.mould?.key === key) return t.mould;
+  const kept = String(p.cardhtml).replace(/\s(href|src)\s*=\s*("[^"]*\{[^"]*"|'[^']*\{[^']*')/gi, (m, k, v) => ` data-fill-${k.toLowerCase()}=${v}`);
+  const { el } = cleanHtml(kept), cols = [];
+  const css = cleanCss(p.cardcss).replace(HOLE, (m, k) => { if (!cols.includes(k)) cols.push(k); return `var(--row-${cols.indexOf(k)})`; });
+  let sheet = SHEETS.get(t.id);
+  if (!sheet) { sheet = document.createElement('style'); sheet.dataset.liveCards = t.id; document.head.append(sheet); SHEETS.set(t.id, sheet); }
+  sheet.textContent = `@scope ([data-card-of="${t.id}"]) {\n${css}\n}`;
+  return (t.mould = { key, el, cols });
+}
+function ownCards(t, rows, say) {
+  const { el, params: p } = t, m = template(t);
+  const made = rows.map((q, i) => {
+    const e = document.createElement('div'), fill = (s) => say(s, q, i);
+    e.className = 'bbops-live-card'; e.dataset.cardOf = t.id; e.liveRow = q; // (its row, for a Render Type that ranks its cards)
+    Object.assign(e.style, { width: p.cardwidth + 'em', boxSizing: 'border-box', marginBottom: '0.6em', lineHeight: String(p.leading), pointerEvents: 'none', color: typeof p.colour === 'string' ? p.colour : hex(p.colour) });
+    m.cols.forEach((k, j) => { const v = q[k]; if (v !== undefined && v !== '') e.style.setProperty('--row-' + j, plainValue(v)); });
+    e.append(...[...m.el.childNodes].map((n) => n.cloneNode(true)));
+    for (const x of e.children) if (!x.style.pointerEvents) x.style.pointerEvents = 'auto'; // (the pointer is on a card where something of it shows, not in the empty part of its box)
+    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.data.includes('{')) n.data = fill(n.data);
+    for (const x of e.querySelectorAll('*')) for (const a of [...x.attributes]) {
+      if (!a.value.includes('{')) continue;
+      const v = fill(a.value);
+      if (a.name === 'data-fill-href') { x.removeAttribute(a.name); const to = x.localName === 'a' ? safeLink(v.trim(), location.href) : null; if (to) x.setAttribute('href', to); }
+      else if (a.name === 'data-fill-src') { x.removeAttribute(a.name); if (x.localName === 'img' && (safeLink(v.trim(), location.href) || /^data:image\//i.test(v.trim()))) { x.setAttribute('src', v.trim()); x.decoding = 'async'; if (!x.hasAttribute('alt')) x.alt = ''; } }
+      else if (a.name === 'style') x.setAttribute('style', cleanCss(v));
+      else if (!a.name.startsWith('on')) x.setAttribute(a.name, v);
+    }
+    return e;
+  });
+  el.replaceChildren(...made);
+}
 function cards(t, view, words, say) {
   const { el, params: p } = t, rows = (t.got?.list || []).slice(0, MOST_LABELS);
   style(el, { ...p, text: el.textContent, fit: 'off' }, t.inPlace, !!t.grid, t.area, view, t.grow);
   Object.assign(el.style, { maxWidth: 'none', whiteSpace: 'normal', textAlign: 'left' });
   if (el.children.length !== rows.length || (el.firstChild && el.firstChild.nodeType === 3)) { el.textContent = ''; words = true; }
   if (!words) return;
+  if (String(p.cardhtml || '').trim()) { ownCards(t, rows, say); return; }
   const col = (q, name) => { const k = String(name || '').trim(); return k && q[k] !== undefined && q[k] !== '' ? String(q[k]) : ''; };
   const made = rows.map((q, i) => {
     const lines = say(p.text, q, i).split(/\n/), href = safeLink(col(q, p.link), location.href), band = col(q, p.band);

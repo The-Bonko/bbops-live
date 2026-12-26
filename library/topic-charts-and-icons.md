@@ -24,6 +24,7 @@
 - pointstocurves: Points to Curves (points -> out curves). Draws lines between points, as curves: a line through them in row order, a line for every path of a Curves to Points, pairs, or a web in which every …
 - draw: Draw (nothing -> out curves). Curves you draw yourself.
 - table: Table (nothing -> points points, axis points). Rows of numbers as points: one row is one point, and its columns are numbers with a name.
+- linkfocus: Link Focus (points, links, at, pick -> out points). Says for every point how near it is, along the links, to the point that is pointed at, as a number under the name "focus": 1 for that point itself, …
 - director: Director (a, b, c, d, e, f, g, h -> state value, age value, on0 value, on1 value, on2 value, on3 value, on4 value, on5 value, on6 value, on7 value). Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as "home > smoke …
 - comp: Comp (nothing -> out color, mask mono). Shows another comp of this project, as it is there: change that comp and every node that shows it changes along.
 - barchart: Bar Chart (nothing -> out color, points points). Numbers as bars, sharp at every size, with a name under each and its number on top.
@@ -40,6 +41,8 @@
 - "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
 - "Curves: soft edges that are worked out from the path, not blurred": svgin, lfo, rasterize
 - "Drawn line: words that run along a line drawn with the pen": draw, text, textoncurve, rendertype
+- "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
+- "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
 - "Type drum: a band of words that turns in space": text, pattern, lfo, transform, cameraview, rendersheet, subin
 - "Type coil: a ribbon of words that winds up in space": text, pattern, lfo, transform, cameraview, rendersheet, subin
 - "Type rays: words that stream out from the middle": shape, curveduplicate, text, textoncurve, rendertype, subin

@@ -33,6 +33,8 @@ The mouse or a finger as numbers. "x" and "y" run from 0 to 1 over the canvas (y
 - outside = "stays" (one of stays | to rest): what "pos" does when the pointer is outside: stay where it was, or go back to the middle (a Follow behind it makes that a glide)
 - zoom = 1 (0.01 to 20): the scale of a Transform the points are seen through behind their block: wire the same number in, so it pushes and grabs them where they are drawn, and "pos", "x" and "y" are in their world
 - stretch = 1 (0.05 to 5): the "stretch" of that Transform, for a view that is taller than wide
+- viewx = 0 (-1000 to 1000): the "x" of that Transform, in % of the canvas width: wire the "x" of a View in, for a view that is moved
+- viewy = 0 (-1000 to 1000): the "y" of that Transform, in % of the canvas height
 
 ## Used in
 - recipe "Delay per letter on the mouse"

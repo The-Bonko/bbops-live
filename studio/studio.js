@@ -2655,6 +2655,19 @@ function channelRows(id, node, locked) {
   fold.ontoggle = () => { openChannels.on = fold.open; placeFloat(); };
   return [fold, tools];
 }
+// The menu of a right click on a parameter row. A click outside, Escape or a second one takes it away.
+let rowMenuOff = null;
+function rowMenu(doc, x, y, items) {
+  rowMenuOff?.();
+  const box = el('div', { className: 'rowmenu' }, ...items.map((it) => el('button', { type: 'button', textContent: it.label, title: it.title, disabled: !it.mine, onclick: () => { rowMenuOff?.(); it.run(); } })));
+  const away = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !box.contains(e.target)) rowMenuOff?.(); };
+  rowMenuOff = () => { rowMenuOff = null; box.remove(); doc.removeEventListener('pointerdown', away, true); doc.removeEventListener('keydown', away, true); };
+  doc.body.append(box);
+  const w = doc.defaultView;
+  box.style.left = Math.max(4, Math.min(x, w.innerWidth - box.offsetWidth - 4)) + 'px';
+  box.style.top = Math.max(4, Math.min(y, w.innerHeight - box.offsetHeight - 4)) + 'px';
+  doc.addEventListener('pointerdown', away, true); doc.addEventListener('keydown', away, true);
+}
 function drawPanel(id, host, float) {
   let outInfo = null; // (an Output) writes the line that says what its render will be
   const node = S.mode === 'graph' && S.graph && editor && id && editor.graph.nodes[id], d = node && editor.def(id);
@@ -2762,30 +2775,38 @@ function drawPanel(id, host, float) {
     // The seconds of a round follow from how often it fits, or from how many beats it takes.
     const round = node.type === 'modulate' && ['times', 'beats'].includes(k) ? { [tgt('every').key]: everyOf(node.params, seconds(), tempoAt(S.graph, level.path)) } : null;
     if (key in S.page.values || S.building || round || ((p.dom || p.asset) && !editor.isIdle(id))) say('set', { params: { [tallOn(tgt(k)) ? key + '@' + here : key]: v, ...round } }); };
-  // A value of its own on tall screens (core/screens.js), for a number or a colour that changes without a new build. On a
-  // tall canvas a small "tall" beside it gives it one (with the value it has now) or takes it away; on a wide canvas it
-  // says that it has one.
-  function tallMark(k, p) {
+  // A value of its own on tall screens or tablets (core/screens.js), for a number or a colour that changes without a new
+  // build. It is given by a right click on the row, so the rows stay narrow; only a slider that has one shows a small dot
+  // (on the screen it is for, a click on the dot takes it away).
+  function screenItems(k, p) {
     const t = tgt(k);
-    if (!t || level.locked || end || p.choice || p.text || p.code || p.file || keys.awake(t)) return null; // (keys go first: a value per screen would not be used)
+    if (!t || level.locked || end || p.choice || p.text || p.code || p.file || keys.awake(t)) return []; // (keys go first: a value per screen would not be used)
     const key = t.key || `${id}_${k}`, own = (c) => t.node.screens?.[c]?.[t.param];
-    if (!(key in S.page.values) && !p.dom) return null;
+    if (!(key in S.page.values) && !p.dom) return [];
     const shown = (v) => (Array.isArray(v) ? toHex(v) : String(tidy(+v)));
     const WHO = { tall: ['tall screens', 'a phone held upright, 9:16', '9:16'], tablet: ['tablets', 'between wide and tall, 4:3', '4:3'] };
-    // On a wide canvas: a mark for each screen with a value of its own. On a tall one or a tablet: the mark of that one.
-    const marks = (here === 'wide' ? ['tablet', 'tall'].filter((c) => own(c) !== undefined) : [here]).map((c) => {
+    // On a wide canvas: each screen with a value of its own. On a tall one or a tablet: that one.
+    return (here === 'wide' ? ['tablet', 'tall'].filter((c) => own(c) !== undefined) : [here]).map((c) => {
       const has = own(c) !== undefined, mine = here === c, [them, like, format] = WHO[c];
-      return el('button', { type: 'button', className: 'tallmark' + (has ? ' on' : ''), textContent: c,
+      return { c, has, mine,
+        label: !mine ? `Other on ${them}: ${shown(own(c))} (see it on ${format})` : has ? `Same on ${them} as on the wide screen again` : `Own value for ${them}`,
         title: mine ? (has ? `Other on ${them}: ${shown(own(c))}. Click to make it the same as on the wide screen again` : `Give it a value of its own on ${them} (${like}): what you set now is only for them`)
           : `Other on ${them}: ${shown(own(c))} (see it with ${format}, or All formats side by side)`,
-        onclick: () => {
+        run: () => {
           if (!mine) return;
           if (has) { writeScreen(t, c, null); say('set', { params: { [`${key}@${c}`]: null } }); } else { const v = val(k, p); writeScreen(t, c, Array.isArray(v) ? [...v] : v); say('set', { params: { [`${key}@${c}`]: v } }); }
           pushHistory(); drawExport(); drawNodePanel();
-        } });
+        } };
     });
-    if (!marks.length) return null;
-    return marks.length === 1 ? marks[0] : el('span', {}, ...marks);
+  }
+  function screenValue(row, k, p) {
+    const items = screenItems(k, p);
+    for (const it of items) if (it.has) row.append(el('button', { type: 'button', className: 'tallmark on', textContent: it.c, title: it.title, ariaLabel: it.title, onclick: it.run }));
+    if (!items.length) return;
+    row.addEventListener('contextmenu', (e) => {
+      if (e.defaultPrevented || e.target === row.ownerDocument.activeElement) return; // (the diamond, and a field being typed in)
+      e.preventDefault(); rowMenu(row.ownerDocument, e.clientX, e.clientY, screenItems(k, p));
+    });
   }
   // A subnet of your own has a name.
   if (node.type === 'subnet') {
@@ -3137,7 +3158,7 @@ function drawPanel(id, host, float) {
         lastGroup.box.append(numRow); lastGroup.long = Math.max(lastGroup.long || 0, (p.label || k).length); lastGroup.box.style.setProperty('--least', `${80 + 6 * lastGroup.long}px`);
       } else into.append(numRow);
       made1 = numRow;
-      { const mark = tallMark(k, p); if (mark) numRow.append(mark); }
+      screenValue(numRow, k, p);
       if (!level.locked && !end && keys.keyable(p) && portable(p)) {
         const t = tgt(k), dr = t && !editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k && !w.add) && drives.of(t);
         if ((dr && !dr.add && !t.node.mute?.[t.param]) || (p.states && byPoint(node))) numRow.still();

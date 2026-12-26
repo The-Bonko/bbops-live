@@ -15,3 +15,4 @@ Two sets of points as one: first all of "points", then all of "more". Wire the f
 - example "Hand Tracker: paint over yourself with your fingers"
 - example "Hand Tracker: paint yourself onto the paper"
 - example "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender"
+- example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"

@@ -18,6 +18,7 @@ export const pointPlaceNode = {
     amount: { v: 1, min: 0, max: 1, help: 'how far the points go to their places: 1 there, 0 where they were' },
     depth: { v: 'keep', choice: ['keep', 'take'], help: 'their depth (z): kept as it was, or taken from the places as well' },
     home: { v: 'on', choice: ['on', 'off'], help: 'the place a point springs back to (a Point Target on "home", a Point Relax) goes along, or stays where it was' },
+    colour: { late: true, v: 'keep', choice: ['keep', 'take'], help: 'their colour: kept as it was, or taken from the places as well, row for row (their opacity stays their own). With "amount" at 0 that is all it does: the colours of a Table on points that stand somewhere else' },
     n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
   },
   topics: ['Particles>pointsbegin', 'Dynamics>pointsbegin', 'Layout'],
@@ -35,6 +36,6 @@ export const pointPlaceNode = {
   let to: vec3f = vec3f(o.pos.xy, ${z ? 'o.pos.z' : 'q.pos.z'});
   let by: vec3f = (to - q.pos) * ${c.u('amount')};
   q.pos = q.pos + by;
-${c.choice('home') === 'on' ? '  q.home = q.home + by;\n' : ''}  return q;`;
+${c.has('colour') && c.choice('colour') === 'take' ? '  q.col = vec4f(o.col.rgb, q.col.a);\n' : ''}${c.choice('home') === 'on' ? '  q.home = q.home + by;\n' : ''}  return q;`;
   } },
 };

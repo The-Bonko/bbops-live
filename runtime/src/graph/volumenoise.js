@@ -7,7 +7,8 @@
 //
 // The noise is a sum of layers in space, each half as large and half as strong as the one before it, every next one
 // turned so their waves do not line up. "gyroid" is the sum of sines of a triply periodic surface; "simplex" the round
-// noise of Volume Displace. With "push" every layer is moved by what the layers before it add up to, so the fine layers
+// noise of Volume Displace; "worley" cells: one point in every cell of a lattice, and the noise is how near the nearest
+// point is (high at a point, so "carve" eats round bubbles and "solid" leaves the froth between them). With "push" every layer is moved by what the layers before it add up to, so the fine layers
 // follow the coarse ones (the caves of Leon Denise are built that way).
 //
 // A noise is no distance. How far away the surface is at most is the value over how fast the noise can rise: for each
@@ -19,8 +20,27 @@
 import { UNIT } from './box.js';
 import { PLACE, MATERIAL, ownLook, plainRow, GYRO_STEEP, GYRO_TURN, GLOW, glowRow } from './volume.js';
 
-const STEEP = { gyroid: +GYRO_STEEP, simplex: 7.1 }; // how fast each noise of one layer rises at most, per unit
-const NOISE_OF = { gyroid: 'gyroid', simplex: 'simplex' };
+// How fast each noise of one layer rises at most, per unit. (worley: the distance to the nearest point never changes
+// faster than the place does, and it is laid over -1 to 1, so 2 and not a hair more.)
+const STEEP = { gyroid: +GYRO_STEEP, simplex: 7.1, worley: 2 };
+const NOISE_OF = { gyroid: 'gyroid', simplex: 'simplex', worley: 'worley' };
+// "billow" and "ridged" fold every layer at its middle: half the range, so twice as steep.
+const folds = (c) => (c.choice('type') === 'billow' || c.choice('type') === 'ridged' ? 2 : 1);
+// worley: 1 at the point of a cell, down to -1 a whole cell away from every point. The 27 cells around the place are
+// asked, which is exact for all that is nearer than a cell (further is -1 anyway). A point swings around the middle of
+// its cell, with the time when the noise moves: where it stands comes from a hash of whole numbers, the same on every card.
+const cellFn = (c) => c.fn('vcell_at', 'f32', () => `  let i: vec3i = vec3i(floor(q));
+  let f: vec3f = q - floor(q);
+  var best: f32 = 4.0;
+  let many: i32 = min(27, i32(U.view.x) + 27);
+  for (var k: i32 = 0; k < many; k++) {
+    let o: vec3i = vec3i(k % 3, (k / 3) % 3, k / 9) - vec3i(1);
+    let h: u32 = sph3(i + o, s);
+    let turn: vec3f = vec3f(f32(h & 1023u), f32((h >> 10u) & 1023u), f32((h >> 20u) & 1023u)) * 0.00613592315;
+    let to: vec3f = vec3f(o) + vec3f(0.5) + 0.45 * sin(turn + vec3f(t)) - f;
+    best = min(best, dot(to, to));
+  }
+  return 1.0 - 2.0 * min(sqrt(best), 1.0);`, ', q: vec3f, s: u32, t: f32');
 const flt = (v) => (Number.isInteger(v) ? v.toFixed(1) : v.toFixed(6));
 
 // The steepness of the whole sum, per unit of the first layer: the weights of the layers (so the sum stays within -1 and 1)
@@ -36,14 +56,16 @@ const steepOf = (kind, layers) => {
 const noiseFn = (c) => c.fn('vnoise_at', 'f32', () => {
   const kind = NOISE_OF[c.choice('noise')] || 'gyroid', layers = +c.choice('layers') || 3, total = 2 - 2 ** (1 - layers);
   const moves = c.has('speed'), push = c.has('push');
-  if (kind === 'gyroid') c.lib('gyroid'); else { c.lib('space'); c.lib('spaceone'); }
+  if (kind === 'gyroid') c.lib('gyroid'); else { c.lib('space'); if (kind === 'simplex') c.lib('spaceone'); }
   const t = moves ? `U.time * ${c.u('speed')}` : '0.0';
-  const billow = c.choice('type') === 'billow';
+  const billow = c.choice('type') === 'billow', ridged = c.choice('type') === 'ridged';
   const layer0 = kind === 'gyroid'
     ? `(gnoise(at + vec3f(f32(k) * 3.17 + ${c.u('seed')} * 0.731, 0.0, ${t} * (1.0 + 0.5 * f32(k)))) * 2.0 - 1.0)`
+    : kind === 'worley' ? `${cellFn(c)}(p, at, sph(u32(max(${c.u('seed')}, 0.0)) * 8u + u32(k)), ${t} * (1.0 + 0.5 * f32(k)))`
     : `spone(at, ${t} * (1.0 + 0.5 * f32(k)), sph(u32(max(${c.u('seed')}, 0.0)) * 8u + u32(k)), ${moves})`;
   // "billow": every layer folded at its middle (its size, not its sign), so the layers pile up into soft heaps with sharp valleys.
-  const layer = billow ? `(abs(${layer0}) * 2.0 - 1.0)` : layer0;
+  // "ridged": folded the other way, so the middle of every layer becomes a sharp ridge and the rest falls away from it.
+  const layer = billow ? `(abs(${layer0}) * 2.0 - 1.0)` : ridged ? `(1.0 - abs(${layer0}) * 2.0)` : layer0;
   return `  var q: vec3f = w3 - vec3f(U.grid * vec2f(${c.u('x')}, ${c.u('y')}) * 0.01, ${c.u('z')} * ${UNIT});
   q = vec3f(q.x / max(${c.u('stretchX')}, 0.05), -q.y / max(${c.u('stretchY')}, 0.05), q.z / max(${c.u('stretchZ')}, 0.05));
   q = q / (max(${c.u('scale')}, 0.01) * ${UNIT}) + vec3f(300.0);
@@ -54,7 +76,7 @@ const noiseFn = (c) => c.fn('vnoise_at', 'f32', () => {
   for (var k: i32 = 0; k < many; k++) {
     let at: vec3f = q${push ? ` + vec3f(sum * ${c.u('push')})` : ''};
     sum = sum + ${layer} * w;
-    q = ${kind === 'gyroid' ? GYRO_TURN('q') : 'q'} * 2.0;
+    q = ${kind === 'simplex' ? 'q' : GYRO_TURN('q')} * 2.0;
     w = w * 0.5;
   }
   return sum;`;
@@ -62,16 +84,26 @@ const noiseFn = (c) => c.fn('vnoise_at', 'f32', () => {
 
 // The distance in cells: the noise against "level", over how fast it may rise, in the size of the pattern. Stretched along an
 // axis the pattern rises slower there, so the smallest stretch counts. Inside a shape: the larger of the two.
-const distance = (c) => {
+// both: also about how far the skin really is ("real"), for a Shade that walks to a lamp through this noise. The value a
+// ray may walk by is the noise over the fastest it can rise anywhere, many times less than the distance, and read as a
+// distance it puts every place near the noise in a haze of shadow. "real" is the noise over how fast it rises on
+// average (USUAL: the root of the mean square of its slope, per layer; the layers add up as squares).
+const USUAL = { gyroid: 2.56, simplex: 2.5, worley: 2 };
+const usualOf = (c) => { const kind = NOISE_OF[c.choice('noise')] || 'gyroid', layers = +c.choice('layers') || 3;
+  return USUAL[kind] * folds(c) * Math.sqrt(layers) / (2 - 2 ** (1 - layers)); };
+const tells = (c) => c.choice('bound') === 'tight';
+const distance = (c, both = false) => {
   const kind = NOISE_OF[c.choice('noise')] || 'gyroid', layers = +c.choice('layers') || 3;
   const steep = steepOf(kind, layers);
+  const usual = `${flt(usualOf(c))}${c.has('push') ? ` * (1.0 + 0.5 * abs(${c.u('push')}))` : ''}`;
   const walls = c.choice('fill') === 'walls';
   const n = `${noiseFn(c)}(p, w3)`;
   return `  let size: f32 = max(${c.u('scale')}, 0.01) * ${UNIT} * min(max(${c.u('stretchX')}, 0.05), min(max(${c.u('stretchY')}, 0.05), max(${c.u('stretchZ')}, 0.05)));
-  let rise: f32 = ${flt(steep * (c.choice('type') === 'billow' ? 2 : 1))}${c.has('push') ? ` * (1.0 + abs(${c.u('push')}))` : ''} / max(${c.u('careful')}, 0.05);
+  let rise: f32 = ${flt(steep * folds(c))}${c.has('push') ? ` * (1.0 + abs(${c.u('push')}))` : ''} / max(${c.u('careful')}, 0.05);
   let v: f32 = ${n} - ${c.u('level')};
   var d: f32 = ${walls ? `(abs(v) - ${c.u('wall')})` : 'v'} * size / rise;
-${c.wired('inside') ? (c.choice('mould') === 'carve' ? `  // "carve": the shape itself, eaten into by as much as the noise is high there, up to "depth" deep. (A soft square root:
+${both ? `  var real: f32 = ${walls ? `(abs(v) - ${c.u('wall')})` : 'v'} * size / (${usual});
+` : ''}${c.wired('inside') ? (c.choice('mould') === 'carve' ? `  // "carve": the shape itself, eaten into by as much as the noise is high there, up to "depth" deep. (A soft square root:
   // steep where the noise is low, so the edges of the holes stay sharp, yet never steeper than 2.5 for a ray.)
   let high: f32 = clamp(0.5 * (v + ${c.u('level')}) + 0.5, 0.0, 1.0);
   let deep: f32 = max(${c.u('depth')}, 0.0) * ${UNIT};
@@ -80,18 +112,41 @@ ${c.wired('inside') ? (c.choice('mould') === 'carve' ? `  // "carve": the shape 
   // (the noise only ever eats into the shape, so the shape itself is no further than the eaten surface: a ray goes the
   // whole way up to the shape in one step, and is only careful in the shell that the noise eats.)
   let mould: f32 = ${c.vol('inside')}(w3).x;
-  d = max(mould, (mould + deep * (sqrt(high + 0.04) - 0.2) / 1.0198039) / (1.0 + deep * 1.25 * ${flt(STEEP[NOISE_OF[c.choice('noise')] || 'gyroid'] * (c.choice('type') === 'billow' ? 2 : 1))}${c.has('push') ? ` * (1.0 + abs(${c.u('push')}))` : ''} / max(${c.u('careful')}, 0.05) / size));
-` : `  d = max(d, ${c.vol('inside')}(w3).x);\n`) : ''}  return d;`;
+${c.choice('bound') === 'tight' ? `  // "step limit" on tight. Over a way s the shape comes at most s nearer and the noise falls at most "fall" times s, so
+  // the eaten skin is no nearer than the s where  -mould + s = eat * (sqrt(high + 0.04 - fall * s) - 0.2 - whole).
+  // That is a square equation in s, and its root is the step: long where the noise is high and the hole deep (up to
+  // 2.5 times the plain one), short at the skin. Inside the solid the same root with a minus: the same skin.
+  let eat: f32 = deep / 1.0198039;
+  let fall: f32 = 0.5 * ${flt(STEEP[NOISE_OF[c.choice('noise')] || 'gyroid'] * folds(c))}${c.has('push') ? ` * (1.0 + abs(${c.u('push')}))` : ''} / max(${c.u('careful')}, 0.05) / size;
+  let shore: f32 = max(-mould, 0.0) + ${c.has('whole') ? `(0.2 + 1.0198039 * ${c.u('whole')})` : '0.2'} * eat;
+  let both: f32 = 2.0 * shore + eat * eat * fall;
+  let rest: f32 = shore * shore - eat * eat * (high + 0.04);
+  d = max(mould, -2.0 * rest / max(both + sqrt(both * both + 4.0 * abs(rest)), 0.000001));
+` : `  d = max(mould, (mould + deep * ${c.has('whole') ? `((sqrt(high + 0.04) - 0.2) / 1.0198039 - ${c.u('whole')})` : '(sqrt(high + 0.04) - 0.2) / 1.0198039'}) / (1.0 + deep * 1.25 * ${flt(STEEP[NOISE_OF[c.choice('noise')] || 'gyroid'] * folds(c))}${c.has('push') ? ` * (1.0 + abs(${c.u('push')}))` : ''} / max(${c.u('careful')}, 0.05) / size));
+`}${both ? `  // How far really. Where the shape is "under" deep here, the skin lies where the noise is so high that it eats that
+  // deep: "wanted". From the side that is as far as the noise needs to get there at its usual slope; straight up or
+  // down it is as far as the value says. Both at once: as two slopes add up. Deeper than the noise can eat it is the shape.
+  let under: f32 = max(-mould, 0.0);
+  let wanted: f32 = ${c.has('whole') ? `${c.u('whole')} + ` : ''}under / max(deep, 0.0001);
+  let value: f32 = mould + deep * ((sqrt(high + 0.04) - 0.2) / 1.0198039${c.has('whole') ? ` - ${c.u('whole')}` : ''});
+  var aside: f32 = 1000000.0;
+  if (wanted < 1.0) { let top: f32 = 1.0198039 * wanted + 0.2; aside = 2.0 * abs(top * top - 0.04 - high) * size / (${usual}); }
+  real = min(max(mould, value * aside / sqrt(aside * aside + value * value + 0.000001)), mould + deep${c.has('whole') ? ` * max(1.0 - ${c.u('whole')}, 0.0)` : ''});
+` : ''}` : both ? `  let within: f32 = ${c.vol('inside')}(w3).x;
+  d = max(d, within);
+  real = max(real, within);
+` : `  d = max(d, ${c.vol('inside')}(w3).x);\n`) : ''}  return ${both ? 'vec2f(d, real)' : 'd'};`;
 };
 const distFn = (c) => c.fn('vdist', 'f32', () => distance(c), ', w3: vec3f');
+const bothFn = (c) => c.fn('vdist2', 'vec2f', () => distance(c, true), ', w3: vec3f');
 const COLOUR = { tab: 'Look', wakes: true, late: true, label: 'color', v: [0.8, 0.8, 0.8], help: 'the colour of the solid. A Volume Surface gives it in "surface" and "color"' };
 
 export const volumeNoise = {
-  group: 'Volume', title: 'Volume Noise', gizmo: { kind: 'space' },
-  also: ['Noise volume', 'Noise solid', 'Cave', 'Cavern', 'Gyroid', 'Sponge', 'Sea sponge', 'Sculpture', 'Lattice', 'Porous', 'Foam', 'Coral', 'Rock', 'Terrain 3D', 'Isosurface', 'TPMS', 'Fly through', 'Tunnel', 'Membrane'],
+  group: 'Volume', title: 'Volume Noise', gizmo: { kind: 'space' }, fresh: { bound: 'tight' },
+  also: ['Noise volume', 'Noise solid', 'Cave', 'Cavern', 'Gyroid', 'Sponge', 'Sea sponge', 'Sculpture', 'Lattice', 'Porous', 'Foam', 'Coral', 'Rock', 'Terrain 3D', 'Isosurface', 'TPMS', 'Fly through', 'Tunnel', 'Membrane', 'Worley 3D', 'Cellular 3D', 'Voronoi 3D', 'Cells', 'Bubbles', 'Froth', 'Swiss cheese', 'Pumice', 'Ridged', 'Ridges', 'Billow', 'Spray'],
   help: 'A solid made of a noise itself: every place where the noise is below "level" is rock, so there is no shape underneath and it never ends. ' +
     'Put a Camera inside it and fly through a cave, or wire a Shape 3D or an Extrude into "inside" for a coral, a sponge or a stone in that form. "walls" keeps only thin walls around the level, with open rooms on both sides. ' +
-    '"gyroid" is waves that run into each other, "simplex" round lumps; "push" lets every finer layer follow the coarser ones, for folded rock. Behind it a Volume Surface and a Shade, and a Volume Displace or a Volume Combine (holes from a Volume Repeat) as for any solid. ' +
+    '"gyroid" is waves that run into each other, "simplex" round lumps, "worley" round cells (bubbles, froth, a cheese with holes); "type" folds every layer into heaps (billow) or sharp ridges (ridged); "push" lets every finer layer follow the coarser ones, for folded rock. Behind it a Volume Surface and a Shade, and a Volume Displace or a Volume Combine (holes from a Volume Repeat) as for any solid. ' +
     'Many layers and a small "scale" are steep, and a ray then takes many steps: raise "steps" of the Volume Surface, and lower "careful" when holes show.',
   topics: ['3D>volumecode'], after: ['volumesurface', 'volumecombine', 'volumedisplace', 'shade'],
   icon: '<path d="M3 17c2-3 4-3 6-1s4 2 6-1 4-3 6 0"/><path d="M3 11c2-3 4-3 6-1s4 2 6-1 4-3 6 0"/><circle cx="7" cy="5.5" r="1.5"/><circle cx="16" cy="6" r="1"/>',
@@ -99,13 +154,14 @@ export const volumeNoise = {
   in: [{ name: 'inside', type: 'volume', help: 'optional: a solid the noise only fills, as a mould. Without it the noise fills all of space' }],
   types: { out: 'volume' },
   params: {
-    noise: { v: 'gyroid', choice: ['gyroid', 'simplex'], help: '"gyroid": waves that run into each other, the walls of a sponge, a membrane or a cave. "simplex": round lumps, as a Volume Displace has' },
+    noise: { v: 'gyroid', choice: ['gyroid', 'simplex', 'worley'], help: '"gyroid": waves that run into each other, the walls of a sponge, a membrane or a cave. "simplex": round lumps, as a Volume Displace has. "worley": cells, one point in each, and the noise is highest at the points: on "solid" what is left is the froth between round bubbles (raise "level" for thicker walls), on "walls" the skins of the bubbles, and "carve" eats round pits into the shape. It asks 27 cells per layer, so it costs more than the others: few "layers"' },
     fill: { v: 'solid', choice: ['solid', 'walls'], help: '"solid": all that is below "level" is rock. "walls": only what is near "level", as thin walls with rooms on both sides (a sponge, bone, foam)' },
     scale: { v: 30, min: 1, max: 1000, soft: [5, 150], help: 'how large the coarsest layer is, in % of the canvas height' },
     layers: { v: '3', choice: ['1', '2', '3', '4', '5', '6'], help: 'how many layers, each half as large and half as strong as the one before it: more is rougher, and every one costs a noise per step of every ray' },
-    type: { late: true, v: 'smooth', choice: ['smooth', 'billow'], help: '"smooth": every layer as it is. "billow": every layer folded at its middle, so they pile up into soft heaps with sharp seams between them, as the Noise in 2D does; with "push" and many layers a gyroid becomes spray and foam' },
+    type: { late: true, v: 'smooth', choice: ['smooth', 'billow', 'ridged'], help: '"smooth": every layer as it is. "billow": every layer folded at its middle, so they pile up into soft heaps with sharp seams between them, as the Noise in 2D does; with "push" and many layers a gyroid becomes spray and foam. "ridged": folded the other way, sharp ridges with soft valleys between them: veins, cracks and creases, and with "carve" thin grooves cut into the shape' },
     mould: { late: true, needs: 'inside', v: 'fill', choice: ['fill', 'carve'], help: 'what the shape in "inside" does. "fill": the noise only fills it, as a mould. "carve": the shape stays whole and the noise eats into its surface, as deep as "depth" where the noise is highest: a ball of spray, a stone worn into' },
-    depth: { late: true, when: { mould: ['carve'] }, v: 20, min: 0, max: 200, soft: [0, 60], help: 'for "carve": how deep the noise eats into the shape at most, in % of the canvas height' },
+    depth: { late: true, when: { mould: ['carve'] }, v: 20, min: 0, max: 200, soft: [0, 60], help: 'for "carve": how deep the noise eats into the shape at most, in % of the canvas height. Deep holes take a ray many steps: when parts go missing, set "stop" of the Volume Surface to skin, or raise its "steps". Deeper than the shape is thick, the noise eats right through it and the holes are real' },
+    whole: { late: true, when: { mould: ['carve'] }, v: 0, min: 0, max: 1, soft: [0, 0.6], help: 'for "carve": the part of the noise that leaves the shape as it is. 0: the noise eats wherever it is above its lowest. 0.25: where the noise is low the skin of the shape stays whole, smooth between the holes, and the holes are less deep' },
     level: { v: 0, min: -1, max: 1, help: 'where the surface lies in the noise: higher is more rock and narrower rooms, lower more air' },
     wall: { show: { fill: ['walls'] }, v: 0.08, min: 0.005, max: 1, soft: [0.01, 0.3], help: 'for "walls": how thick the walls are, in the units of the noise' },
     push: { wakes: true, late: true, v: 0, min: 0, max: 3, soft: [0, 1.5], help: 'every finer layer is pushed aside by what the layers before it add up to, so the fine ones follow the coarse ones: folded, flowing rock. 0 is off. It makes the noise steeper: lower "careful" when holes show' },
@@ -116,13 +172,16 @@ export const volumeNoise = {
     stretchY: { tab: 'Place', label: 'stretch y', v: 1, min: 0.05, max: 20, soft: [0.2, 5], help: 'the same up and down: below 1 gives layers of rock that lie flat' },
     stretchZ: { tab: 'Place', label: 'stretch z', v: 1, min: 0.05, max: 20, soft: [0.2, 5], help: 'the same from front to back: above 1 is a tunnel that runs into the distance' },
     careful: { tab: 'Advanced', late: true, v: 1, min: 0.1, max: 1, help: 'makes a ray take smaller steps: lower it when the solid shows holes or rings, which "push" and many layers can cause' },
+    bound: { tab: 'Advanced', label: 'step limit', late: true, v: 'plain', choice: ['plain', 'tight'], help: 'how this noise answers a ray. "plain": as older graphs have it. "tight": it also says about how far its skin really is, so the shadows and the occlusion of a Shade that has it as "world" see the shape the camera sees, where they else lay a haze of shadow over it; and for "carve" a ray may step up to 2.5 times as far where a hole is deep, so fewer steps run out. With "stop" of the Volume Surface on skin the shape is the same. A new Volume Noise has it on tight' },
     colour: COLOUR,
     ...MATERIAL,
     glow: GLOW,
   },
   out: { out: () => '' },
   volume: {
-    sdf: (c) => `  return vec4f(${distFn(c)}(p.xy, p));`,
+    // (tight: y says that z is about how far the skin really is; see c.leans in compile.js)
+    sdf: (c) => (tells(c) ? `  let both: vec2f = ${bothFn(c)}(p.xy, p);
+  return vec4f(both.x, 1.0, both.y, 0.0);` : `  return vec4f(${distFn(c)}(p.xy, p));`),
     heat: glowRow((c) => `  return vec4f(${distFn(c)}(p.xy, p));`),
     color: (c) => (c.has('colour') ? `  return vec4f(${c.u('colour')}, 1.0);` : '  return vec4f(0.0);'),
     look: ownLook,

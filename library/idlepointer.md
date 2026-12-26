@@ -32,3 +32,4 @@ The mouse or a finger, and while nobody touches the canvas a hand of its own: af
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
 - example "Hand Tracker: paint over yourself with your fingers"
 - example "Hand Tracker: paint yourself onto the paper"
+- example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"

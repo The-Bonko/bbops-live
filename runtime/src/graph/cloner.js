@@ -17,7 +17,7 @@ const ORDERS = { 'from the middle': 'from a place', 'from a place': 'from a plac
 // At most 16 sliders to be seen (CONCEPT.md): what is hidden still counts in a graph that has it, and "Make editable" shows it.
 export const SHAPECLONER = {
   moves: true,
-  group: 'Recipes', title: 'Shape Cloner', also: ['Cloner', 'Duplicator', 'Copy to Points', 'Copies', 'Instances', 'Cavalry', 'Pattern of shapes', 'Array', 'Repeat', 'MoGraph', 'Stagger shapes'],
+  group: 'Recipes', title: 'Shape Cloner', also: ['Cloner', 'Duplicator', 'Copy to Points', 'Copies', 'Instances', 'Cavalry', 'Pattern of shapes', 'Array', 'Repeat', 'MoGraph', 'Stagger shapes', 'Instancing'],
   help: 'Puts one shape on many points and lets a wave run through them: every copy opens, turns and takes a colour in its own time. ' +
     'Wire a Falloff into "falloff" and the copies near it do the same, wherever you drag it or the mouse takes it; "wave: off" leaves only that. ' +
     'Wire a picture into "shape" for a shape of your own, with a Point Value inside it for what changes. A "click" or an Onset in "time" plays the wave from there. ' +

@@ -49,6 +49,22 @@ export function raysOf(c, lamps) {
     let real: f32 = select(gap, there.z, there.y > 0.5);
 ` : `    let gap: f32 = ${sdf(at)};
 `);
+  // How near the world is at a place, for the occlusion. A Volume Noise on "tight" says about how far its skin really is;
+  // the value a ray may walk by is many times less there, and read as a distance every place would be shut in.
+  const told = leans && !!c.told?.('world');
+  const nearAt = (at) => (told ? `${c.fn('nearAt', 'f32', () => `  let there: vec4f = ${c.vol('world')}(at);
+  return select(there.x, there.z, there.y > 0.5);`, ', at: vec3f')}(p, ${at})` : sdf(at));
+  // A world with such a noise is full of small holes, and a ray to a lamp that is inside it is never deep inside: the
+  // skin of some hole is always near. Read as "how much of the lamp is seen" that is half a lamp, and the looks around the
+  // ray find a hole at once, so a ball of noise cast a shadow in patches. So there the way a ray went through the solid
+  // counts as well: as much of it as half the lamp is wide there, and the lamp is gone (less of it: a part of the lamp).
+  // And such a ray gets twice the steps, as a ray of the camera does through a shape with dents.
+  const SUNK = { vars: '  var sunk: f32 = 0.0;\n  var trod: f32 = 1.0;\n', stop: `    if (walking && ring < 0) {
+      if (real < 0.0) { sunk = sunk + max(t - trod, 0.0); }
+      trod = t;
+      open = min(open, 1.0 - 2.0 * sunk / (0.5 * (wide * t + 0.5) + 1.0));
+    }
+` };
   const rows = () => VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('');
   const seen = c.wired('row0');
   // Between the space in front of the camera and the space of the volume. v.w: 1 for a place, 0 for a direction.
@@ -151,7 +167,10 @@ export function raysOf(c, lamps) {
   // more than is true, and a ray that believes it lands in the rock in rings). A step is then never longer than a set length
   // that grows with how far the ray is, another part of it for every pixel and every step, so what is left is fine grain.
   const scanned = pick('shadowRays') === 'scan';
-  const pace = scanned ? 'min(clamp(abs(gap), 0.5, 0.1 * far), (1.0 + 0.15 * t) * (0.75 + 0.5 * fract(grainy + f32(k) * 0.618034)))' : 'clamp(abs(gap), 0.5, 0.1 * far)';
+  // (told: in and near such a noise the value a ray may walk by is next to nothing, and a ray to a lamp is out of steps
+  // before it is through the holes: there it goes as far as the skin really is inside, and half of that outside)
+  const stepOf = told ? 'max(abs(gap), select(0.5 * real, -real, real < 0.0))' : 'abs(gap)';
+  const pace = scanned ? `min(clamp(${stepOf}, 0.5, 0.1 * far), (1.0 + 0.15 * t) * (0.75 + 0.5 * fract(grainy + f32(k) * 0.618034)))` : `clamp(${stepOf}, 0.5, 0.1 * far)`;
   // "shadow rays" on exact, in a world that says where a ray meets it: four rays to places on the lamp, each one asked
   // once. Which places differs per pixel, so the soft edge of a wide lamp is fine grain. (Measured on 20 000 Point Spheres it
   // costs what the walk does, 8.9 against 8.1 ms.)
@@ -167,9 +186,9 @@ export function raysOf(c, lamps) {
     let met: vec4f = ${c.volRay('world', 'hit')}(o + w * 0.75, w);
     if (met.x < 0.0 || met.x > far - 2.0) { open = open + 0.25; } // (a lamp that is a shape is met itself)
   }
-  return open;` : `${MANY}${LAMP_WALK.vars}${AROUND.vars}${scanned ? '  let grainy: f32 = fract(52.9829189 * fract(dot(floor(p * U.cell * U.render / U.view), vec2f(0.06711056, 0.00583715))));\n' : ''}  for (var k: i32 = 0; k < ${AROUND.rounds}; k++) {
+  return open;` : `${told ? MANY.replace('max(', '2 * max(') : MANY}${LAMP_WALK.vars}${AROUND.vars}${told ? SUNK.vars : ''}${scanned ? '  let grainy: f32 = fract(52.9829189 * fract(dot(floor(p * U.cell * U.render / U.view), vec2f(0.06711056, 0.00583715))));\n' : ''}  for (var k: i32 = 0; k < ${AROUND.rounds}; k++) {
 ${AROUND.begin}${gapAt('place')}${AROUND.look(leans ? 'real' : 'gap')}    let walking: bool = looks == 0;
-${AROUND.keep(LAMP_WALK.stop(pace, '', leans))}  }
+${told ? SUNK.stop : ''}${AROUND.keep(LAMP_WALK.stop(pace, '', leans))}  }
 ${AROUND.end}  open = max(open, -1.0);
   return 0.25 * (1.0 + open) * (1.0 + open) * (2.0 - open);`), ', o: vec3f, d: vec3f, far: f32, wide: f32');
 
@@ -480,13 +499,13 @@ ${`    for (var j: i32 = 0; j < many; j++) {
   var d: vec3f = ${skin()}(p, o);
   let seen: vec3f = ${toWorld()}(p, vec4f(n, 0.0));
   if (dot(d, seen) < 0.5) { d = seen; }
-  let here: f32 = ${sdf('o')};
+  let here: f32 = ${nearAt('o')};
   if (abs(here) > 0.1 * max(reach, 0.05) + 1.0) { return 0.0; } // (not a place of the world: a rim between two shapes, a point)
   let five: i32 = min(5, max(i32(U.shadow), 16));
   var shut: f32 = 0.0;
   for (var k: i32 = 1; k <= five; k++) {
     let far: f32 = max(reach, 0.05) * f32(k) * 0.2;
-    shut = shut + clamp((far + here - ${sdf('o + d * far')}) / far, 0.0, 1.0) * 0.2;
+    shut = shut + clamp((far + here - ${nearAt('o + d * far')}) / far, 0.0, 1.0) * 0.2;
   }
   return shut;`, ', at: vec3f, n: vec3f, reach: f32')}(p, at, n, ${reach})`,
     // One ray of the lamp for the map of "glass caustics" (the part "castRays"; p is where it goes, from 0 to CAST_RAYS over all the lamp sees). To the first

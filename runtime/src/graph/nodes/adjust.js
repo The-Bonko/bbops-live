@@ -724,7 +724,7 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
   },
   kernel: {
     moves: true,
-    group: 'Utility', title: 'Kernel', also: ['Shader', 'GLSL', 'WGSL', 'Fragment shader', 'Pixel shader', 'ShaderToy', 'Own code', 'Code'],
+    group: 'Utility', title: 'Kernel', also: ['Shader', 'GLSL', 'WGSL', 'Fragment shader', 'Pixel shader', 'ShaderToy', 'Own code', 'Code', 'GLSL TOP', 'VOP'],
     help: 'Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, vec4f), p (the place in cells), ' +
       'px (the place in CSS pixels), t (seconds), k1 and k2 (the sliders), and A(q) … D(q) to ask an input at another place. ' +
       'End with return vec4f(…). Write every number with a point (2.0) and give every let and var a type: let x: f32 = … ' +

@@ -45,7 +45,9 @@ export function measure(el, per, fontSize, tracking) {
   // Cards (design.js): one piece for every card, the whole card. Its text is empty: the card itself is what a Render Type shows.
   if (el.firstElementChild?.classList.contains('bbops-live-card')) return [...el.children].slice(0, POINTS_MAX).map((e, i) => {
     const r = pane.rect(e.getBoundingClientRect());
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, word: i, line: i, place: 0, advance: r.width, left: r.left, top: r.top, text: '', gap: 0, card: e, high: r.height };
+    // (wide: of a card of its own HTML, how wide what it shows is, when its CSS makes that narrower than its box: a name in a pill)
+    const own = e.dataset.cardOf !== undefined && e.firstElementChild ? e.firstElementChild.getBoundingClientRect().width : 0;
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, word: i, line: i, place: 0, advance: r.width, left: r.left, top: r.top, text: '', gap: 0, card: e, high: r.height, ...(own > 0 && own < r.width ? { wide: own } : null) };
   });
   if (!el.firstElementChild) return measureOne(el.firstChild, per, fontSize, tracking);
   let words = 0;

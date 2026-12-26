@@ -19,8 +19,8 @@
 </head>
 <body>
 <h1>The camera demos</h1>
-<p>Plays the demos that look through the camera one after another, as the Player plays them: the face lines, paint over yourself, paint in the air, paint yourself in and the light between your fingers. Each one plays for 20 seconds. Hold the phone as you would and keep your face or a hand in view, as the demo asks: the face for the first one, a hand for the other four. It writes the pictures per second, the slowest picture, and how long the model takes to look once and how often it looks.</p>
-<p>The first time the Player asks to download the models (about 25 MB, kept in this browser): this page presses that button for you. Allow the camera when the phone asks. Keep the screen on until it says "Done" (about two minutes). Press "Copy result" afterwards and paste it into the chat.</p>
+<p>Plays the demos that look through the camera one after another, as the Player plays them: the face lines, paint over yourself, paint in the air, paint yourself in and the light between your fingers. Each one plays for 20 seconds, the three paint demos twice (the second time the model reads one picture at a time, to compare). Hold the phone as you would and keep your face or a hand in view, as the demo asks: the face for the first one, a hand for the other four. It writes the pictures per second, the slowest picture, and how long the model takes to look once and how often it looks.</p>
+<p>The first time the Player asks to download the models (about 25 MB, kept in this browser): this page presses that button for you. Allow the camera when the phone asks. Keep the screen on until it says "Done" (about three minutes). Press "Copy result" afterwards and paste it into the chat.</p>
 <button id="go">Start the measurement</button>
 <button id="copy" style="background:#2a2d34;color:#fff" disabled>Copy result</button>
 <pre id="out">Not started.</pre>
@@ -28,9 +28,11 @@
 <script type="module">
   // Opens studio/player.html?demo=<name> in a frame that fills the screen, for each demo of CAMERA_DEMOS, and reads
   // what the Player and the trackers say (bbopsPlayer.state(), the models() of the runtime). ?names=a,b measures those,
-  // ?seconds=30 measures longer. On this machine the same in a phone that is made up: node tools/phonetrackers.mjs.
+  // ?seconds=30 measures longer. The paint demos play twice: as they are, and with ?looks=serial (a picture is read back only
+  // after the model looked at the one before), so the two ways can be held side by side on the same phone; ?compare=0 leaves that out. On this machine the same in a phone that is made up: node tools/phonetrackers.mjs.
   import { CAMERA_DEMOS, NAMES } from '../../studio/phonedemos.js';
   const q = new URLSearchParams(location.search), names = (q.get('names') || CAMERA_DEMOS.join(',')).split(','), SECONDS = +(q.get('seconds') || 20);
+  const PAINT = ['selfpaint', 'handpaint', 'paintwindow'], runs = names.flatMap((n) => [{ name: n, serial: false }, ...(PAINT.includes(n) && q.get('compare') !== '0' ? [{ name: n, serial: true }] : [])]);
   const out = document.getElementById('out'), go = document.getElementById('go'), copy = document.getElementById('copy'), now = document.getElementById('now');
   const lines = [], show = (extra) => { out.textContent = lines.concat(extra ? [extra] : []).join('\n'); };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -40,10 +42,10 @@
     let awake = null; try { awake = await navigator.wakeLock?.request('screen'); } catch {}
     const gl = document.createElement('canvas').getContext('webgl2'), dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
     lines.push('Device: ' + (dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown GPU'), navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 120), `${innerWidth} x ${innerHeight}, ${devicePixelRatio} dpr`, '');
-    for (const name of names) {
-      const title = NAMES[name] || name, t0 = performance.now(), frame = document.createElement('iframe');
+    for (const { name, serial } of runs) {
+      const title = (NAMES[name] || name) + (serial ? ', one after the other' : ''), t0 = performance.now(), frame = document.createElement('iframe');
       frame.allow = 'camera; fullscreen; screen-wake-lock';
-      frame.src = `../../studio/player.html?demo=${name}&x=${Date.now()}`;
+      frame.src = `../../studio/player.html?demo=${name}${serial ? '&looks=serial' : ''}&x=${Date.now()}`;
       document.body.append(frame); now.style.display = 'block';
       const say = (s) => { now.textContent = `${title}: ${s}`; show(`Measuring ${name} ... ${s}`); };
       try {
@@ -65,7 +67,7 @@
         const t1 = performance.now();
         for (let s = SECONDS; s > 0; s--) { say(`${s} s, ${name === 'facelines' ? 'look into the camera' : 'hold up a hand'}`); await sleep(1000); }
         const t = st.frameTimes.slice(), z = api.models(), secs = (performance.now() - t1) / 1000;
-        lines.push(`${name}: ${(t.length / secs).toFixed(1)} fps, slowest ${Math.max(...t).toFixed(0)} ms, ${t.filter((x) => x > 50).length} pictures over 50 ms (backend ${api.backend}, level ${st.quality || '?'}, ${st.renderW} x ${st.renderH})`);
+        lines.push(`${name}${serial ? ' (one after the other)' : ''}: ${(t.length / secs).toFixed(1)} fps, slowest ${Math.max(...t).toFixed(0)} ms, ${t.filter((x) => x > 50).length} pictures over 50 ms (backend ${api.backend}, level ${st.quality || '?'}, ${st.renderW} x ${st.renderH})`);
         for (const [m, m0] of z.map((m, i) => [m, a[i]])) lines.push(`   ${m.node}: model ${m.ms.toFixed(1)} ms a look, ${(m.readMs || 0).toFixed(0)} ms to read the picture back, ${((m.looks - m0.looks) / secs).toFixed(1)} looks a second, picture ${m.size?.join(' x ')}, ${m.phone ? 'phone' : 'NOT as a phone'}, found ${m.found}`);
       } catch (e) { lines.push(`${name}: FAILED ${e.message}`); }
       frame.remove(); now.style.display = 'none';

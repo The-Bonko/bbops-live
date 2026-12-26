@@ -73,8 +73,10 @@
 - pointsort: Point Sort (points -> out points). Puts the points in another order.
 - pointmatch: Point Match (points, who -> out points). Says who goes where.
 - pointplace: Point Place (points, places -> out points). Puts every point where the point of "places" with the same row stands; its size, colour and the rest stay its own.
+- linkfocus: Link Focus (points, links, at, pick -> out points). Says for every point how near it is, along the links, to the point that is pointed at, as a number under the name "focus": 1 for that point itself, …
 - pointspheres: Point Spheres (points -> out volume). Every point becomes a ball, as a solid: exact and sharp at any distance, and thousands cost about what a few do.
 - brush: Brush (points -> out color, fresh color, push vector). Draws the way that points go, as strokes of a brush with hairs: thin where it is fast, and drier the further it goes.
+- view: View (points, go -> scale value, x value, y value). The view of a flat world that is larger than the canvas: a swarm of cards, a map, a wall.
 - floorshadow: Floor Shadow (points, camera -> out color). The soft shadow of points on a floor under them or on a wall behind them, as a picture with its alpha.
 - litpoints: Lit Points (points, camera, surface, surface2, surface3, around -> out color, depth mono). Lights points as real grains: every point is a little ball with a lit side, that covers what is behind it and throws a shadow on the others.
 - sandplate: Sand Plate (audio, hit, surface, surface2, around -> out color, points points, camera camera). Sand on a plate that rings: the grains slide to where the plate stands still, and draw its figure in the light.
@@ -106,6 +108,7 @@
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
 - "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender": text, scatter, pointattribute, pointmerge, subnet, fluid3d, cameraview, colour, fluidsurface
+- "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender": text, shape, scatter, pointmerge, pointattribute, idlepointer, shape3d, volumecombine, fluid3d
 - "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointrelease, pointcollide
 - "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointrelease, pointcollide, pointrelax
 - "Motion blur: points in a curl": pattern3d, pointsbegin, pointforce, pointsend, pointstyle, cameraview, renderpoints
@@ -116,4 +119,5 @@
 - "Type cascade: letters that drop in one after another": text, stagger, pointstyle, rendertype, subin
 - "Type fall: words that drop to the floor and can be thrown": text, pointsbegin, pointforce, pointgrab, pointrelax, pointcollide, pointsend, rendertype, subin
 - "Loose words: they rest, wake when touched, can be thrown and fall into order": text, pointsbegin, menu, pointer, math, envelope, pointforce, pattern, pointtarget
+- "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row": table, text, pattern, pointsbegin, menu, pointer, math, envelope, pointforce
 - "Type burst: a word that bursts open on the beat and springs back": text, pointsbegin, lfo, pointforce, pointtarget, pointsend, rendertype, subin

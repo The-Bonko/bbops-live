@@ -546,7 +546,7 @@ async function mountNow(options) {
     feed: (pass, step) => { if (!sigView) lay(step); simFrame(0, 0, null, step, pass); return !scenes || !!scenes.view?.runs.has('m:' + pass.slice(5)); },
     changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } } : null;
   // (phone: a Hand or Face Tracker looks less often there, and its points glide in between: core/trackers.js)
-  const runs = { ...beside, playing: () => !st.paused && !st.still, phone: qName === 'low' && !offline && coarseNow() }, pixels = pixelKit?.createPixelTrackers(feature.pixels, runs) || null;
+  const runs = { ...beside, playing: () => !st.paused && !st.still, phone: qName === 'low' && !offline && coarseNow(), overlap: options.trackerOverlap !== false }, pixels = pixelKit?.createPixelTrackers(feature.pixels, runs) || null;
   const lookers = [depthKit?.createDepths(feature.models, beside), feature.trackers?.length ? trackKit.createTrackers(feature.trackers, runs) : null, pixels, traceKit?.createTraces(feature.traces, { ...runs, seen: (id, read) => curves?.seen(id, read) }) || null].filter(Boolean);
   const depths = lookers.length > 1 ? trackKit.together(lookers) : lookers[0] || null;
 
@@ -1360,7 +1360,9 @@ async function mountNow(options) {
       manual = true; manualGoverned = governed; st.catching = null;
       let t = lastNow || 1000;
       if (feature.probe && st.inspect >= 0) await backend.prepare(feature.probe.passOf(st.inspect));
-      for (let i = 0; i < n && !dead; i++) { t += msPerFrame; await filmsAt(st.frame); await scenes?.settle(); if (directors) await directors.settle(); if (sayLogs) await sayLogs.settle(); if (htmls) await htmls.settle(); if (mixers) await mixers.settle(); if (dead) break; await depths?.exact(st.frame); if (dead) break; tick(t, true); await backend.done(); if (type) await type.settle(); }
+      for (let i = 0; i < n && !dead; i++) { t += msPerFrame; await filmsAt(st.frame); await scenes?.settle(); if (directors) await directors.settle(); if (sayLogs) await sayLogs.settle(); if (htmls) await htmls.settle(); if (mixers) await mixers.settle(); if (dead) break; await depths?.exact(st.frame); if (dead) break;
+        if (depths) { lastNow = 0; acc = 0; } // (a model looks at every step: one tick is one step, as in step())
+        tick(t, true); await backend.done(); if (type) await type.settle(); }
       manual = false;
       if (st.paused) schedule();
     },

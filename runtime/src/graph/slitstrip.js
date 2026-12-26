@@ -23,7 +23,7 @@ export const stripRead = (c, g, name = 'strip') => c.fn(name, 'vec4f', () => `  
   return mix(a, b, p.x);`, ', c0: i32, c1: i32, row0: i32, rows: i32');
 
 export const slitStrip = {
-  group: 'Filter', title: 'Slit Strip', also: ['Slit-scan', 'Slitscan', 'Photo finish', 'Strip photography', 'Line scan', 'Scanline', 'Time strip', 'Edge history', 'Finish line'],
+  group: 'Filter', title: 'Slit Strip', also: ['Slit-scan', 'Slitscan', 'Photo finish', 'Strip photography', 'Line scan', 'Scanline', 'Time strip', 'Edge history', 'Finish line', 'Slit scan'],
   topics: ['Stylize>timefield'], after: ['blend', 'transform', 'filmfinish'],
   icon: '<path d="M12 3v18"/><path d="M3 6h5M3 10h5M3 14h5M3 18h5"/><path d="M16 5c2 3 2 11 0 14M19 5c2 3 2 11 0 14"/>',
   help: 'Keeps one line of the picture every step and lays the lines side by side: along one way the picture is time, along the other the line. ' +

@@ -55,5 +55,6 @@
 - "Glow: shapes that light the shapes around them": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Dispersion: a gem that splits light into a rainbow": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade, kernel, lens
 - "Soft spray: a ball eaten by folded gyroid noise, turned with the mouse": shape3d, volumenoise, pointer, cameraview, volumesurface, shade, lightsrc
+- "Froth: a ball of bubble skins from worley cells, turned with the mouse": shape3d, volumenoise, pointer, cameraview, volumesurface, shade, lightsrc
 - "Endless: one block repeated to the horizon, each cell its own size, turn and colour": shape3d, volumerepeat, cameraview, volumesurface, lightsrc, shade, blend
 - "Flask: a drink that stays level in a swinging flask of glass": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade

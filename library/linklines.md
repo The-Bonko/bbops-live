@@ -18,3 +18,7 @@ Draws the links of a Links node between points as they are now: for every link a
 - width = 1.5 (0 to 100): how wide the lines are, in pixels; a Render Lines with "width" 1 draws them so
 - tint = 1 (0 to 1): 1 lets the colour go from the one point to the other, 0 keeps the colour of the first
 - segments = "16" (one of 4 | 8 | 16 | 32): how many pieces a line has; more is smoother in a bend
+
+## Used in
+- example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
+- example "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to"

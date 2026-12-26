@@ -105,7 +105,7 @@ ${pair}  if (j < 0 || j >= n) { return r; }
 
 const SHAPES = ['straight', 'sag', 'wire'];
 export const linkLinesNode = {
-  group: 'Points', title: 'Link Lines', also: ['Draw links', 'Wires', 'Threads', 'Edges', 'Graph lines', 'Connections', 'Cables', 'Noodles', 'Strings', 'Network lines'],
+  group: 'Points', title: 'Link Lines', also: ['Draw links', 'Wires', 'Threads', 'Edges', 'Graph lines', 'Connections', 'Cables', 'Noodles', 'Strings', 'Network lines', 'Plexus'],
   help: 'Draws the links of a Links node between points as they are now: for every link a row of points along a curve from one point to the other, which a Render Lines makes a line of. ' +
     'Wire the points the links join (out of a Points block, so the lines follow them) into "points", and the Links into "links". "shape" is a straight line, a thread that hangs, or a wire that leaves and arrives upright, as the cables in a node editor. ' +
     'Every point of a line carries "path" (which link) and "along" (0 at the first point, 1 at the other), and the colour goes from the one point to the other.',

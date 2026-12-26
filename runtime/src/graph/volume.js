@@ -409,7 +409,7 @@ const softJoin = (c, mode, a, b) => {
 };
 
 const volumeCombine = {
-  group: 'Volume', title: 'Volume Combine', also: ['SDF', 'Union', 'Subtract', 'Intersect', 'Boolean', 'Smooth union', 'Merge', 'Carve', 'Cut out', 'Difference'],
+  group: 'Volume', title: 'Volume Combine', also: ['SDF', 'Union', 'Subtract', 'Intersect', 'Boolean', 'Smooth union', 'Merge', 'Carve', 'Cut out', 'Difference', 'Metaball'],
   help: 'Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the first without the second, or both with a rounded join. The density (smoke) follows, without the rounding. Each keeps its own colour, which flows over in a rounded join; the other rows come from "a".',
   in: [{ name: 'a', type: 'volume', help: 'the first volume' }, { name: 'b', type: 'volume', help: 'the second volume' },
     ...MORE_VOLUMES.map((name) => ({ name, type: 'volume', help: 'one more volume: it joins as "b" does, after the ones above it' })),
@@ -935,11 +935,65 @@ const GRAIN = (c) => (c.choice('grain') === 'blue' ? 'fract(52.9829189 * fract(d
 const GRAIN_PARAM = { tab: 'Quality', when: { dither: ['on', 'settle'] }, v: 'white', choice: ['white', 'blue'], help: 'the grain of "dither": "blue" spreads it evenly, so it is finer and settles in fewer pictures; "white" clumps a little, as older graphs have it' };
 // "rays" on exact, and a volume of shapes that say where a ray meets them: then nothing is walked.
 const exactly = (c) => c.choice('rays') === 'exact' && c.exact('volume');
-const surfaceSettles = (c) => c.choice('dither') === 'settle' && !asPicture(c);
+const surfaceSettles = (c) => c.choice('dither') === 'settle';
+// "stop" on skin: where a ray stops does not depend on the grid. On "near" it stops as soon as the value is below a
+// margin, and that margin is another one on grid picture; a volume whose value is much smaller than the distance (a
+// Volume Noise on carve: 40 to 130 times) then shows a fuller shape on one grid than on the other. On skin:
+//   - below THIN, a hair that is the same on every grid, it has met the shape;
+//   - nearer than half a cell of its grid, and the value fell as fast as the ray went (so it is a true distance): the
+//     skin is that far ahead. One look there says whether it is; if not, the ray goes on;
+//   - a step is never shorter than half a cell of its grid, so a ray does not creep where the value is small. A step
+//     that lands inside finds the skin between it and the place before, by halving;
+//   - out of steps: on in strides that grow by half, at most twenty, and the same halving. Never a hole from too few steps.
+// So only the sharpness differs between grids: what is thinner than half a cell of a grid can be missed on it.
+const skins = (c) => c.choice('stop') === 'skin';
+const THIN = (t) => `0.00002 * (U.grid.y + ${t})`;
+const skinWalk = (c, sdf, n, dither, picture) => `  let side: f32 = ${picture ? '(U.view.x / (U.render.x * U.cell))' : (+c.scale).toFixed(4)} / max(lens.y, 0.0001);
+  var back: f32 = t;
+  var last: f32 = 1.0;
+  var gap0: f32 = 100000000.0;
+  var gap: f32 = 0.0;
+  for (var k: i32 = 0; k < many; k++) {
+    gap = ${sdf}(o + d * t).x;
+    if (gap < ${THIN('t')}) { hit = 1.0; break; }
+    let foot: f32 = 0.5 * side * mix(1.0, t / max(lens.x, 1.0), lens.z);
+    if (gap < foot && gap0 - gap > 0.5 * last) {
+      let on: f32 = ${sdf}(o + d * (t + gap)).x;
+      if (on < 0.25 * gap) { back = t; t = t + gap; gap = on; hit = 1.0; break; }
+    }
+    back = t;
+    gap0 = gap;
+    last = max(gap${dither ? ' * (0.7 + 0.3 * fract(shift + f32(k) * 0.618034))' : ''}, foot);
+    t = t + last;
+    if (t > far) { break; }
+  }
+  if (hit < 0.5 && t <= far) {
+    var stride: f32 = max(last, 0.5)${dither ? ' * (0.75 + 0.5 * fract(shift))' : ''};
+    let more: i32 = min(20, i32(U.view.x) + 20);
+    for (var k: i32 = 0; k < more; k++) {
+      stride = stride * 1.5;
+      t = back + stride;
+      if (t > far) { break; }
+      gap = ${sdf}(o + d * t).x;
+      if (gap < ${THIN('t')}) { hit = 1.0; break; }
+      back = t;
+    }
+  }
+  if (hit > 0.5 && gap < ${THIN('t')}) {
+    let halves: i32 = min(6, i32(U.view.x) + 6);
+    for (var k: i32 = 0; k < halves; k++) {
+      let mid: f32 = 0.5 * (back + t);
+      if (${sdf}(o + d * mid).x < ${THIN('mid')}) { t = mid; } else { back = mid; }
+    }
+    t = back;
+  }
+`;
+// (picture: the rays of grid "picture", a function that is called for a pixel; when it settles it is told how many
+// pictures stood still in "seen", and the step that calls it keeps the nearest place: see settled.)
 const march = (c, picture = false, probe = false) => {
   // (dents make the distance smaller than it is, so "near enough" would be cells away: there a ray goes on for longer, and gets twice the steps)
   const dented = c.dented('volume'), fine = picture || dented, sdf = c.vol('volume'), n = +c.choice('steps') * (dented ? 2 : 1);
-  const worked = exactly(c), scans = !worked && c.choice('rays') === 'scan', dither = !probe && !worked && c.choice('dither') !== 'off', settle = !probe && !picture && !worked && surfaceSettles(c);
+  const worked = exactly(c), scans = !worked && c.choice('rays') === 'scan', dither = !probe && !worked && c.choice('dither') !== 'off', settles = !probe && !worked && surfaceSettles(c), settle = settles && !picture;
   if (settle) { c.read(c.grid + '_n'); c.read(c.grid); }
   const seen = settle ? `  let seen: f32 = ${c.grid}_nRaw(vec2i(0, 0)).z;
   let before: vec4f = ${c.grid}Raw(c);
@@ -969,7 +1023,7 @@ ${scans ? `${settle ? seen : ''}  // "scan": the value is only trusted for its s
   let reach: f32 = max(${c.u('scanDepth')}, 1.0) * ${UNIT};
   let first: f32 = max(t, lens.x - reach);
   let span: f32 = max(lens.x + reach - first, 1.0);
-  let shift: f32 = ${probe ? '0.5' : `${GRAIN(c)}${settle ? ' + seen * 0.61803399' : ''})`};
+  let shift: f32 = ${probe ? '0.5' : `${GRAIN(c)}${settles ? ' + seen * 0.61803399' : ''})`};
   var back: f32 = first;
   t = first;
   for (var k: i32 = 0; k < many; k++) {
@@ -985,8 +1039,8 @@ ${scans ? `${settle ? seen : ''}  // "scan": the value is only trusted for its s
     if (${sdf}(o + d * mid).x < 0.0) { t = mid; } else { back = mid; }
   }
   t = back;
-` : `${dither ? `${seen}  let shift: f32 = ${GRAIN(c)}${settle ? ' + seen * 0.61803399' : ''});
-` : ''}  for (var k: i32 = 0; k < many; k++) {
+` : `${dither ? `${seen}  let shift: f32 = ${GRAIN(c)}${settles ? ' + seen * 0.61803399' : ''});
+` : ''}${skins(c) ? skinWalk(c, sdf, n, dither, picture) : `  for (var k: i32 = 0; k < many; k++) {
     let gap: f32 = ${sdf}(o + d * t).x;
     if (gap < ${fine ? '0.005 + 0.00005 * t' : '0.03 + 0.0005 * t'}) { hit = 1.0; break; }
     t = t + gap${dither ? ' * (0.7 + 0.3 * fract(shift + f32(k) * 0.618034))' : ''};
@@ -994,7 +1048,7 @@ ${scans ? `${settle ? seen : ''}  // "scan": the value is only trusted for its s
   }
 ${fine ? `  // Out of steps along a rim: near enough is a hit too.
   if (hit < 0.5 && t <= far && ${sdf}(o + d * t).x < 0.03 + 0.0005 * t) { hit = 1.0; }
-` : ''}  if (hit < 0.5) { ${settle ? 'if (seen > 0.5) { return before; } ' : ''}return vec4f(0.0, 0.0, ${NOTHING}, 0.0); }
+` : ''}`}  if (hit < 0.5) { ${settle ? 'if (seen > 0.5) { return before; } ' : ''}return vec4f(0.0, 0.0, ${NOTHING}, 0.0); }
   // A distance that is not exact (letters from a grid, a rounded join) lets a ray step a little into the shape: back to its skin.
   for (var k: i32 = 0; k < 3; k++) { t = t + ${sdf}(o + d * t).x; }
 `}  let at: vec3f = o + d * t;
@@ -1045,7 +1099,20 @@ ${rows(c)}  let sp: vec2f = (p - U.grid * 0.5) / max(lens.y, 0.0001);
   let light: vec3f = sum * (0.12 * ${c.u('glowAmount')});
   return vec4f(light, clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0));`; };
 const asPicture = (c) => c.choice('grid') === 'picture';
-const ray = (c) => c.fn('ray', 'vec4f', () => march(c, true));
+// On grid "picture" a surface settles too: the rays are told how many pictures stood still, and a pixel keeps the nearest
+// place any of its rays met (w: whether there is one).
+const pictureSettles = (c) => asPicture(c) && surfaceSettles(c) && !exactly(c);
+const ray = (c) => c.fn('ray', 'vec4f', () => march(c, true), pictureSettles(c) ? ', seen: f32' : '');
+const rayAt = (c) => (pictureSettles(c) ? `${ray(c)}(p, seen)` : `${ray(c)}(p)`);
+const settled = (c, own) => { if (!pictureSettles(c)) return `  return ${ray(c)}(p);`;
+  c.read(c.grid + '_n'); c.read(own);
+  return `  let seen: f32 = ${c.grid}_nRaw(vec2i(0, 0)).z;
+  let fresh: vec4f = ${ray(c)}(p, seen);
+  if (seen > 0.5) {
+    let before: vec4f = ${own}Raw(c);
+    if (before.w > 0.5 && (fresh.w < 0.5 || before.z < fresh.z)) { return before; }
+  }
+  return fresh;`; };
 // On the Web target the first rays go through one pixel of every two by two (halfRays): where the four around a place
 // lie in one plane that is enough, and everywhere else, along every outline and fold, the rays of the finer step come
 // as they always do. A part thinner than two pixels between those first rays may be missed.
@@ -1076,8 +1143,9 @@ const between = (c) => {
     let m: vec3f = vec3f(s.xy, sqrt(max(1.0 - dot(s.xy, s.xy), 0.0)));
     if (dot(n, m) < 0.98 || abs(dot(n, there - at)) > 0.2 * wide) { flat2 = false; }
   }
-  if (!flat2) { return ${ray(c)}(p); }
-  return mix(mix(s0, s1, t.x), mix(s2, s3, t.x), t.y);`;
+${pictureSettles(c) ? `  if (flat2) { return mix(mix(s0, s1, t.x), mix(s2, s3, t.x), t.y); }
+${settled(c, c.grid)}` : `  if (!flat2) { return ${ray(c)}(p); }
+  return mix(mix(s0, s1, t.x), mix(s2, s3, t.x), t.y);`}`;
 };
 // For a Shade with "edges" on smooth (surfacerig.js wires the part "edge" in): how near a ray passed a thing before it
 // met what it shows, in cells of this picture, and how far away that was, in pixels. A ray only says what is at one place
@@ -1149,7 +1217,7 @@ const keptAt = (c) => (asPicture(c) ? c.fn('keptAt', 'vec4f', () => `  let last:
   let b: vec4f = mix(${c.grid}Raw(clamp(o + vec2i(0, 1), vec2i(0), last)), ${c.grid}Raw(clamp(o + vec2i(1, 1), vec2i(0), last)), t.x);
   return mix(a, b, t.y);`) : `${c.grid}At`);
 const volumeSurface = {
-  fresh: { grid: 'picture', grain: 'blue', rays: 'exact' }, // (with "edges" on smooth in a new Shade: no steps along the outline)
+  fresh: { grid: 'picture', grain: 'blue', rays: 'exact', stop: 'skin' }, // (with "edges" on smooth in a new Shade: no steps along the outline)
   group: 'Volume', title: 'Volume Surface', also: ['Raymarch', 'Sphere trace', 'Render volume', 'SDF render', '3D', 'Ray'],
   help: 'Shows the surface of a volume: one ray per cell walks to it. "out" is a plain grey look at it; Wire "surface" into a Shade to light it, with the colours of the shapes. "depth", "normal" and "mask" are its parts, and what a Depth Composite needs to put it between points. ' +
     'Wire a Camera in to look from another side; a Shade behind it uses the same camera.',
@@ -1164,15 +1232,17 @@ const volumeSurface = {
     scanDepth: { tab: 'Quality', label: 'scan depth', when: { rays: ['scan'] }, late: true, v: 120, min: 5, max: 2000, soft: [20, 400], help: 'for "scan": how far in front of and behind the middle of the scene the rays look, in % of the canvas height. As small as holds the shape: the steps are spread over it' },
     glowWidth: { tab: 'Glow', label: 'glow width', late: true, outs: ['glow'], v: 12, min: 0.5, max: 400, soft: [2, 80], px: true, help: 'for the output "glow": how far from a shape its glow reaches, in pixels' },
     glowAmount: { tab: 'Glow', label: 'glow amount', late: true, outs: ['glow'], v: 1, min: 0, max: 20, soft: [0, 4], help: 'for the output "glow": how bright it is' },
-    dither: { tab: 'Quality', v: 'off', choice: ['off', 'on', 'settle'], help: '"on": every ray takes its steps a little shorter, by another part in every cell, so the rings and holes that too few steps leave (along a rim, in a shape with dents, far away) become a fine grain. "settle" does the same, and a picture that stands still (the timeline is paused) loses that grain within a second: it is drawn again, and every place keeps the nearest surface that was met. While it plays, and in a Render, it is as "on". On grid "picture" settle is as "on"' },
+    dither: { tab: 'Quality', v: 'off', choice: ['off', 'on', 'settle'], help: '"on": every ray takes its steps a little shorter, by another part in every cell, so the rings and holes that too few steps leave (along a rim, in a shape with dents, far away) become a fine grain. "settle" does the same, and a picture that stands still (the timeline is paused) loses that grain within a second: it is drawn again, and every place keeps the nearest surface that was met. While it plays, and in a Render, it is as "on". With grid "picture" that is the sharpest picture there is: fine along every edge, and without grain when it stands still' },
     grain: GRAIN_PARAM,
+    stop: { tab: 'Quality', late: true, v: 'near', choice: ['near', 'skin'], help: 'where a ray that walks stops. "near": as soon as it is near enough, and how near differs per grid, so a volume whose value is much smaller than the true distance (a Volume Noise on carve, a Volume Displace) is fuller on grid full than on grid picture, and a ray that runs out of "steps" leaves a hole; older graphs have it. "skin": it goes on to the skin itself, in steps that are never shorter than half a cell, and on in longer strides when the steps run out: the same shape on every grid and at every size of the canvas, only sharper or softer, and no holes from too few steps. A new Volume Surface has it on skin' },
     soften: { when: { normals: ['soft'] }, late: true, v: 6, min: 0.5, max: 60, soft: [1, 20], px: true, help: 'for "soft": how far around the place it looks, in pixels: about the size of a cell of the kept volume. More is smoother and rounds small detail off' },
   },
-  refines: (params) => (params.dither === 'settle' && (params.grid || 'full') !== 'picture' ? SURFACE_SETTLES : 0), // pictures a paused graph draws again (compile.js)
+  refines: (params) => (params.dither === 'settle' ? SURFACE_SETTLES : 0), // pictures a paused graph draws again (compile.js)
   hold: {
     prec: 'f32',
     scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
-    steps: (c0) => (asPicture(c0) ? [{ to: 'a', full: 'one', ...(halfRays(c0) ? { half: true } : null), body: (c) => `  return ${ray(c)}(p);` }, { to: '', full: 'one', twice: true, body: between },
+    steps: (c0) => (asPicture(c0) ? [...(pictureSettles(c0) ? [{ to: 'k', prec: 'f32', size: [PROBES * PROBES, 2], body: surfaceProbe }, { to: 'n', prec: 'f32', size: [1, 1], body: surfaceCount }] : []),
+      { to: 'a', full: 'one', ...(halfRays(c0) ? { half: true } : null), body: (c) => settled(c, c.grid + '_a') }, { to: '', full: 'one', twice: true, body: between },
       ...(c0.asked('edge') ? [{ to: 'e', full: 'one', twice: true, body: passed }] : [])]
       : [...(surfaceSettles(c0) ? [{ to: 'k', prec: 'f32', size: [PROBES * PROBES, 2], body: surfaceProbe }, { to: 'n', prec: 'f32', size: [1, 1], body: surfaceCount }] : []), { to: '', body: (c) => march(c) }]),
   },

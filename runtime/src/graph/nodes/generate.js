@@ -145,6 +145,8 @@ export const GENERATE = {
       edgewidth: { needs: 'data', show: { card: ['on'] }, tab: 'Card', label: 'edge width', v: 0, min: 0, max: 8, soft: [0, 3], dom: true, late: true, help: 'how thick the line around a card is, in pixels. 0: no line. 1 with "edge opacity" at 0.25 is a quiet line that holds a light card apart from a light page' },
       edgeopacity: { needs: 'data', show: { card: ['on'] }, tab: 'Card', label: 'edge opacity', v: 0.25, min: 0, max: 1, dom: true, late: true, help: 'how much of "edge" the line around a card shows: low lets the page through, so it stays a hairline' },
       shadow: { needs: 'data', show: { card: ['on'] }, tab: 'Card', v: 0, min: 0, max: 1, dom: true, late: true, help: 'a shadow under every card, in the colour of "edge": 0 none; low is a hard line just below the card, as a sheet of paper on a table; higher lifts the card off the page, softer and further' },
+      cardhtml: { needs: 'data', show: { card: ['on'] }, tab: 'Card', label: 'card html', v: '', code: true, dom: true, late: true, wire: false, port: false, help: 'the HTML of one card, written by you, instead of the card that is built in: <article class="card"><img src="{pic}"><h3>{name}</h3><p>{sentence}</p></article>. {column} writes what the row holds in that column, as text, also in href, src, alt, class and style. One element at the top. No script runs: the same rules as the HTML node. Empty: the card that is built in' },
+      cardcss: { needs: 'data', show: { card: ['on'] }, tab: 'Card', label: 'card css', v: '', code: true, dom: true, late: true, wire: false, port: false, help: 'the CSS of "card html". It holds only inside these cards. {column} is what the row holds there (border-color: {band}). A Render Type that carries the cards gives each one data-level ("card", "name" or "dot", by its size on the screen, see "detail") and the numbers of its point as variables (var(--focus), see "numbers" there), so .card[data-level="name"] p { display: none } and opacity: calc(0.4 + 0.6 * var(--focus)) work. Transitions are kept, so a card can come up softly. 1em is the size of the Text' },
       foot: { needs: 'data', tab: 'Data', v: '', text: true, dom: true, help: 'a second text for every point of a Table, where it stands on the axis, such as {label}. It shifts the other way' },
       colour: { tab: 'Look', v: [1.0, 1.0, 1.0], dom: true, help: 'of the text itself' },
       show: { tab: 'Look', v: 1, min: 0, max: 1, dom: true, help: 'how visible the text itself is; at 0 only its shape is left for the graph' },
@@ -242,7 +244,7 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
     moves: true,
     fresh: { basis: 'simplex' }, // what a Noise made in the editor starts with ("value" shows its lattice); an older graph keeps "value"
     version: 2, // 1: a drift, a seed and "evolve" only counted with a choice "animation" on (migrate() brings it along)
-    group: 'Generate', title: 'Noise', also: ['Fractal', 'Fbm', 'Turbulence', 'Clouds', 'Marble', 'Domain warp', 'Organic', 'Flowing', 'Gyroid', 'Sponge', 'Membrane'],
+    group: 'Generate', title: 'Noise', also: ['Fractal', 'Fbm', 'Turbulence', 'Clouds', 'Marble', 'Domain warp', 'Organic', 'Flowing', 'Gyroid', 'Sponge', 'Membrane', 'Noise TOP'],
     help: 'Soft noise between 0 and 1. It is fixed to the document, so it scrolls along with the page. "flow" is a stream that goes around its hills, as a direction (x, y). Everything that moves it is under Motion. It is a sum of layers, each finer than the one before: Layers says how they differ, Warp folds the pattern, Range sets what comes out. ' +
       '"volume" is the same noise at every place in space, as the density of a volume: for a Math or a Remap on a volume, or a Volume Render.',
     in: [
@@ -335,7 +337,7 @@ ${TURN(c, 'v', c.u('turn'))}  let len: f32 = max(${c.u('size')} * 0.01 * U.view.
   // counts on the clock, or on what is wired into "time" (a Time, a Follow).
   lfo: {
     moves: true, perPoint: PER_TIME,
-    group: 'Generate', title: 'Oscillator', also: ['LFO', 'Wave', 'Sine', 'Triangle', 'Square', 'Saw', 'Cycle', 'Loop', 'Period', 'Back and forth', 'Swing', 'Wander', 'Value Noise', 'Random', 'Drift', 'Jitter', 'Noise over time'],
+    group: 'Generate', title: 'Oscillator', also: ['LFO', 'Wave', 'Sine', 'Triangle', 'Square', 'Saw', 'Cycle', 'Loop', 'Period', 'Back and forth', 'Swing', 'Wander', 'Value Noise', 'Random', 'Drift', 'Jitter', 'Noise over time', 'CHOP', 'LFO CHOP'],
     help: 'A number that goes up and down between "min" and "max", again and again. Wire it into a parameter (the dot beside a slider). ' +
       'With "shape" on "wander" it wanders between them without ever repeating (Wander): noise over time, another "seed" another way.',
     in: [{ name: 'time', help: 'what it counts on, in seconds; the clock when nothing is wired in' }],

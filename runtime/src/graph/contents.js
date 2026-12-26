@@ -72,8 +72,9 @@ const WAY = `The way to work:
    per piece or strand; the size of the canvas as a number is a Canvas; a finger that is stretched out is "stretched" of
    a Hand Tracker on "fingertips" ("bent": "lifts" lifts the brush of a bent finger); a hand that plays by itself while
    nobody touches the canvas is an Idle Pointer ("points" into a Brush, "pos" into a Shape, "idle" for a hint).
-6. Before you call it done: how does it come in, what does it do while nobody touches it (an Idle Pointer), and does it fill the picture with
-   large next to small? A piece that only answers the mouse looks dead until then.
+6. Give it a score. In: from nothing, one thing after another (Stagger, Phases, Point Delay "runup"). Alone: its own
+   act every few seconds (Idle Pointer on "every node", Cues). Answer: at once, overshoot, settle (Drag, Follow "spring",
+   Render Type "squash"). Large next to small. look says if it comes in and moves alone.
 7. Fold the work in one node, with the 3 to 6 sliders that matter on the outside.`;
 
 export function startPage(library, entries, commands = '') {

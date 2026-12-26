@@ -60,11 +60,29 @@ export const lieAxes = (c) => `  var lh: vec3f = vec3f(1.0, 0.0, 0.0);
   let ls: f32 = sin(q.turn);
   let lax: vec4f = vec4f((lh * lc + lv * ls).xy, (lv * lc - lh * ls).xy);
 `;
-export const typeRow = (c) => (flatType(c) ? TYPE_ROW_FLAT : TYPE_ROW);
-const rowBody = (r) => (c) => {
+// "numbers" of a Render Type: the numbers of a point its card gets as CSS variables (type.js), in a row of their own
+// behind the others. Without them the rows are what they were.
+export const cardNumbers = (text) => String(text ?? '').split(/[\s,]+/).filter((k) => /^[A-Za-z_]\w*$/.test(k)).slice(0, 4);
+// "which rank: by a wire" (a budget of cards): the number that says which column counts rides along in that row, as its
+// fourth (so "numbers" has three then).
+export const RANK_WIRE = 'by a wire';
+const rankWired = (c) => c.choice('whichrank') === RANK_WIRE;
+const numbered = (c) => { const names = cardNumbers(c.choice('numbers')); return rankWired(c) ? [names[0], names[1], names[2], RANK_WIRE] : names; };
+export const rowsEach = (c) => (flatType(c) ? 3 : 2) + (numbered(c).length ? 1 : 0);
+export const typeRow = (c) => (numbered(c).length ? { to: 'row', prec: 'f32', size: [256, TYPE_ROWS * rowsEach(c)], body: rowBody(flatType(c) ? 3 : 2, numbered(c)) } : flatType(c) ? TYPE_ROW_FLAT : TYPE_ROW);
+const rowBody = (r, extra = []) => (c) => {
     const t = c.type();
     if (!t) return '  return vec4f(0.0);';
     const g = t.rows(), varies = VARIES.includes(c.choice('vary')); // (then it has another table)
+    if (extra.length) {
+      const R = r + 1, plain = rowBody(r)(c).replace(/c\.y \/ \d/, 'cy / ' + r).replace(/c\.y % /g, 'cy % ');
+      return `  let cy: i32 = (c.y / ${R}) * ${r} + min(c.y % ${R}, ${r - 1});
+  if (c.y % ${R} == ${r}) {
+    let q: Point = ${c.pts('points')}(u32((c.y / ${R}) * 256 + c.x));
+    return vec4f(${[0, 1, 2, 3].map((k) => (extra[k] === RANK_WIRE ? c.u('rankpick') : extra[k] ? c.own(extra[k]) : '0.0')).join(', ')});
+  } // (the last row of a point: the numbers its card gets as variables)
+${plain}`;
+    }
     return `  let i: u32 = u32((c.y / ${r}) * 256 + c.x);
   let q: Point = ${c.pts('points')}(i);${r === 3 ? `
   if (c.y % 3 == 2) {
@@ -91,7 +109,7 @@ export const sweeping = (c, main, row) => (!c.swept ? [...main, row] : [...main,
     if (!c.type()) return main[0].splat(c);
     c.read(`${c.grid}_row`);
     const here = `  let step: u32 = i % ${SWEEP}u;
-  let before: vec4f = ${c.grid}_rowRaw(vec2i(i32((i / ${SWEEP}u) % 256u), i32((i / ${SWEEP}u) / 256u) * ${flatType(c) ? 3 : 2}));
+  let before: vec4f = ${c.grid}_rowRaw(vec2i(i32((i / ${SWEEP}u) % 256u), i32((i / ${SWEEP}u) / 256u) * ${rowsEach(c)}));
   let anchor: vec2f = q.pos.xy * U.cell${stands(c) ? ' + vec2f(beside.x * cos(q.turn) - beside.y * sin(q.turn), beside.x * sin(q.turn) + beside.y * cos(q.turn))' : ''};
   let way: vec2f = before.xy - anchor;
   let size: f32 = select(1.0, before.w / max(grow, 0.000001), before.w > 0.0);

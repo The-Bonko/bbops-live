@@ -30,7 +30,9 @@ const exSmall = (k) => `${STUDIO}demos/${encodeURIComponent(k)}.webp`;
 const openHref = (id) => `${STUDIO}?open=${encodeURIComponent(id)}`;
 
 // ---- build: a window per node and per example ----
+let recipes = [];
 function build([d, pics]) {
+  recipes = d.rec || [];
   const R = rng(11), r = () => R() - .5;
   const add = (it, html, cls) => { const e = document.createElement('div'); e.className = 'w ' + cls; e.innerHTML = html; it.el = e; it.x = r() * 2400; it.y = r() * 1600; it.vx = it.vy = 0; it.z = it.zt = 1; it.ph = R() * 6.28; items.push(it); byKey[it.k] = it; world.append(e); };
   for (const n of d.nodes) {
@@ -57,7 +59,8 @@ function build([d, pics]) {
   colourCard();
   fit(); setLens('swarm', true); requestAnimationFrame(loop);
   // you arrive in the swarm, and a moment later it orders itself into the register, so the dots are seen to be nodes
-  setTimeout(() => { if (lens === 'swarm' && !open) setLens('free'); }, 1100);
+  // (without its name in words: at the opening nobody asked for an order; a choice in the bar says it)
+  setTimeout(() => { if (lens === 'swarm' && !open) setLens('free', false, true); }, 1100);
 }
 
 // ---- hierarchy: what comes forward, what goes back ----
@@ -176,6 +179,15 @@ function related(it) {
     items.push(r); r.ex.u.forEach((k) => byKey[k] && edges.push([r, byKey[k]]));
   });
   return best;
+}
+// a search finds the examples that wait aside as well: they come up around what else was found, and go back in time
+function bring(list, at) {
+  list.forEach((r, i) => {
+    reserve = reserve.filter((q) => q !== r); const a = i * 2.4 + .6, d = 300 + 70 * i;
+    r.x = at.x + Math.cos(a) * d; r.y = at.y + Math.sin(a) * d * .75; r.vx = r.vy = 0; r.z = .05; r.until = performance.now() + 150000;
+    world.append(r.el); r.el.addEventListener('pointerenter', () => { r.until = performance.now() + 150000; });
+    items.push(r); r.ex.u.forEach((k) => byKey[k] && edges.push([r, byKey[k]]));
+  });
 }
 function retire(t) {
   if (retire.at && t - retire.at < 1000) return; retire.at = t;
@@ -506,17 +518,24 @@ stage.addEventListener('dragover', (e) => { e.preventDefault(); });
 stage.addEventListener('drop', (e) => { e.preventDefault(); const file = [...(e.dataTransfer?.files || [])].find((x) => x.type.startsWith('audio/')); if (file) startSound(file); });
 
 // ---- camera ----
-let cam = null, follow = 0;
+let cam = null, follow = 0, followAt = 0, fitT0 = 0, fitWay = 0, fitFrom = 1;
 // the camera fills the screen with what is ordered: the height (or the width) of everything that is not pushed back
-function fitStep() {
+// It lands once (B, 26 Dec): the glide starts softly and is slow, so the cards that still find their places have about
+// arrived when it does; and once it went one way it does not come back for a few per cent, which read as a hiccup.
+function fitStep(t) {
   // (a few loose ones far out do not count: the edges are taken a little inside the outermost)
   const xs = [], ys = [];
   for (const i of items) { if (i.zt < .9) continue; const x = i.tx ?? i.x, y = i.ty ?? i.y, w = i.bw * i.zt / 2, h = (i.el.offsetHeight || i.bw * .9) * i.zt / 2; xs.push(x - w, x + w); ys.push(y - h, y + h); }
   if (xs.length < 4) return; xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
   const q = (a, f) => a[Math.floor(f * (a.length - 1))], x0 = q(xs, .03), x1 = q(xs, .97), y0 = q(ys, .03), y1 = q(ys, .97); const top = 60, bot = fam ? 130 : 76, side = W > 700 ? 150 : 40, s = clamp(Math.min((H - top - bot) / (y1 - y0), (W - side) / (x1 - x0)), .06, 1.4); if (!fam && !searchSet && !open && !aboutOn) fitStep.s = s;
-  view.s += (s - view.s) * .06; view.x += (W / 2 - (x0 + x1) / 2 * view.s - view.x) * .08; view.y += (top + (H - top - bot) / 2 - (y0 + y1) / 2 * view.s - view.y) * .08;
+  if (!fitT0) { fitT0 = t; fitWay = 0; fitFrom = view.s; }
+  const u = clamp((t - fitT0) / (fitSlow ? 1500 : 500), 0, 1), k = u * u * (3 - 2 * u) * (fitSlow ? 1 : 1.5), off = s / view.s - 1; // (slow: the landing of an order; else an answer to a search or a family)
+  if (!fitWay && Math.abs(view.s / fitFrom - 1) > .01) fitWay = Math.sign(view.s - fitFrom); // (the way it went)
+  if (Math.sign(off) === fitWay || Math.abs(off) > .12 || !fitWay) view.s += (s - view.s) * .04 * k;
+  view.x += (W / 2 - (x0 + x1) / 2 * view.s - view.x) * .06 * k; view.y += (top + (H - top - bot) / 2 - (y0 + y1) / 2 * view.s - view.y) * .06 * k;
 }
-const fitSoon = (ms = 4000) => { cam = null; follow = performance.now() + ms; };
+let fitSlow = false;
+const fitSoon = (ms = 4000, wait = 0, slow = false) => { cam = null; const t = performance.now(); followAt = t + wait; follow = followAt + ms; fitT0 = 0; fitSlow = slow; };
 function camTo(b, ms = 900, out = false) { cam = { a: { ...view }, b, t0: performance.now(), ms, out }; }
 function camStep(t) { if (!cam) return; const q = Math.min(1, Math.max(0, t - cam.t0) / cam.ms), e = cam.out ? 1 - (1 - q) ** 4 : q < .5 ? 4 * q * q * q : 1 - ((-2 * q + 2) ** 3) / 2; for (const k of ['x', 'y', 's']) view[k] = cam.a[k] + (cam.b[k] - cam.a[k]) * e; if (q >= 1) cam = null; }
 function fit() { W = stage.clientWidth; H = stage.clientHeight; view.s = .04; view.x = W / 2; view.y = H / 2; }
@@ -524,29 +543,29 @@ function zoomAt(k, cx, cy) { cam = null; follow = 0; const s = clamp(view.s * k,
 function loop(t) {
   retire(t);
   clk += Math.min(50, t - (lastT || t)) * (1 + beat * .8); lastT = t;
-  if (follow > t && !cam) fitStep();
+  if (follow > t && t >= followAt && !cam) fitStep(t);
   if (window.Backdrop) Backdrop.frame(PAPER);   // (also when off: a change lets the old picture go)
   parallax();
   listen(); knobStep(); camStep(t); step(t); draw(t); requestAnimationFrame(loop);
 }
 
 // ---- order (one at a time) and instruments ----
-function setLens(l, first) {
+function setLens(l, first, quiet) {
   if (open) closeDemo(true);
   if (aboutOn && !first) about(false);
   if (l === 'pattern') pat = lens === 'pattern' ? pat + 1 : 0;
   const from = lens; lens = l; searchSet = null; hier = null;
   document.querySelectorAll('#bar [data-l]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === lens));
-  if (lens === 'swarm') { dust = []; for (let i = 0; i < 1400; i++) dust.push({ x: (Math.random() - .5) * 3600, y: (Math.random() - .5) * 2400, vx: 0, vy: 0 }); items.forEach((i) => { i.vx = (Math.random() - .5) * 6; i.vy = (Math.random() - .5) * 6; }); hint.classList.add('on'); camTo({ x: W / 2, y: H / 2, s: clamp(H / 2300, .18, .7) }, first ? 1600 : 900, first); }
+  if (lens === 'swarm') { dust = []; for (let i = 0; i < 1400; i++) dust.push({ x: (Math.random() - .5) * 3600, y: (Math.random() - .5) * 2400, vx: 0, vy: 0 }); items.forEach((i) => { i.vx = (Math.random() - .5) * 6; i.vy = (Math.random() - .5) * 6; }); hint.classList.add('on'); camTo({ x: W / 2, y: H / 2, s: first ? Math.min(clamp(H / 2300, .18, .7), Math.max(.06, Math.min((H - 136) / 1600, (W - (W > 700 ? 150 : 40)) / 1800))) : clamp(H / 2300, .18, .7) }, first ? 1600 : 1300, first); } // (first: the register that follows is about 1800 by 1600, and the swarm is not shown from closer than that will be)
   else {
     hint.classList.remove('on');
     if (from === 'swarm') startReveal(ptr.on && ptr.x > 0 ? ptr.x : W / 2, ptr.on && ptr.x > 0 ? ptr.y : H / 2);
     else { reveal = null; items.forEach((i) => { i.el.style.opacity = ''; i.rk = 1; }); f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fx.width, fx.height); }
     if (from === 'swarm') items.forEach((i) => { i.vx *= .2; i.vy *= .2; });
-    fitSoon(lens === 'free' ? 6000 : 4000);
+    fitSoon(lens === 'free' ? 7000 : 5000, from === 'swarm' ? 350 : 0, true);
   }
   zs(); targets(); reheat(1);
-  if (!first) say({ swarm: 'Swarm: move through it, and the nodes come up', free: 'Register: everything in its place, with what it is used in', families: 'Families: every shelf an island', pattern: ['Pattern: a spiral', 'Pattern: a ring per family', 'Pattern: a wall'][pat % 3] + ' · again for the next' }[lens]);
+  if (!first && !quiet) say({ swarm: 'Swarm: move through it, and the nodes come up', free: 'Register: everything in its place, with what it is used in', families: 'Families: every shelf an island', pattern: ['Pattern: a spiral', 'Pattern: a ring per family', 'Pattern: a wall'][pat % 3] + ' · again for the next' }[lens]);
 }
 function setTool(k, v) {
   tools[k] = v; document.querySelector(`#bar [data-t=${k}]`).setAttribute('aria-pressed', v);
@@ -601,14 +620,50 @@ function syncFam() {
 }
 // search: what matches comes forward
 const words = (s) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/^(the|and|that|with|make|from|into|for|are|its|this)$/.test(w));
-$('q').addEventListener('input', () => {
+// A node is found by its other names as well (the "also" of its definition, the list the studio searches by): Vellum
+// finds Cloth, Pyro finds Smoke. A recipe is no window here: its names find the examples that are built with it.
+const said = (i) => i.said || (i.said = words(i.demo ? i.ex.l + ' ' + i.ex.t + ' ' + recipes.filter((r) => i.ex.u.includes(r.k)).map((r) => r.t + ' ' + r.a.join(' ')).join(' ') : i.n.t + ' ' + i.n.s + ' ' + (i.n.a || []).join(' ')));
+const found = (text, among = items) => { const q = words(text); return q.length ? among.filter((i) => q.some((w) => said(i).some((x) => x.startsWith(w.slice(0, 5))))) : []; };
+// Suggestions under the field: a few words to begin with, and while you type the names that begin so. A name from
+// another tool says where it leads ("Vellum → Cloth"). A click searches for it.
+const START = ['smoke', 'letters', 'glass', 'cloth', 'particles', 'water', 'light', 'sound', 'camera', 'paint'];
+let names = null;
+const allNames = () => names || (names = [
+  ...items.map((i) => ({ say: i.demo ? i.ex.t : i.n.t, to: i.demo ? i.ex.t : i.n.t, n: i.demo ? 3 : i.n.n })),
+  ...recipes.map((r) => ({ say: r.t, to: r.t, n: 2 })),
+  ...items.filter((i) => !i.demo).flatMap((i) => (i.n.a || []).map((a) => ({ say: a, to: i.n.t, n: i.n.n, other: true }))),
+  ...recipes.flatMap((r) => r.a.map((a) => ({ say: a, to: r.t, n: 1, other: true }))),
+]);
+function suggest() {
+  const box = $('sug'), typed = $('q').value.trim().toLowerCase();
+  let list;
+  if (typed.length < 2) list = START.filter((w) => found(w).length || found(w, reserve).length).map((w) => ({ say: w, to: w }));
+  else {
+    const fits = (s) => { const l = s.toLowerCase(); return l.startsWith(typed) ? 2 : l.split(/[^a-z0-9]+/).some((x) => x.startsWith(typed)) ? 1 : 0; };
+    const seen = new Set();
+    list = allNames().map((x) => ({ ...x, f: fits(x.say) })).filter((x) => x.f && (x.other || x.say.toLowerCase() !== typed))
+      .sort((a, b) => (a.other ? 1 : 0) - (b.other ? 1 : 0) || b.f - a.f || b.n - a.n || a.say.length - b.say.length)
+      .filter((x) => { const k = x.to.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
+  }
+  box.textContent = '';
+  for (const x of list) {
+    const b = document.createElement('button'); b.type = 'button';
+    if (x.other) { const s = document.createElement('span'); s.textContent = x.say + ' → '; b.append(s, x.to); } else b.textContent = x.say;
+    b.onclick = () => { $('q').value = x.to; search(); $('q').focus(); };
+    box.append(b);
+  }
+}
+function search() {
+  suggest();
   const q = words($('q').value); if (!q.length) { searchSet = null; zs(); return; }
   if (open) closeDemo(true); if (lens === 'swarm') setLens('free', true);
-  const m = items.filter((i) => { const t = words(i.demo ? i.ex.l : i.n.t + ' ' + i.n.s); return q.some((w) => t.some((x) => x.startsWith(w.slice(0, 5)))); });
-  searchSet = new Set(m); zs(); reheat(.6); fitSoon(); say(`${m.length} found`, 1500);
-});
+  const m = found($('q').value), aside = found($('q').value, reserve).slice(0, 8);
+  if (aside.length) { const n = m.length || 1; bring(aside, { x: m.reduce((s, i) => s + i.x, 0) / n, y: m.reduce((s, i) => s + i.y, 0) / n }); m.push(...aside); }
+  searchSet = new Set(m); zs(); reheat(.6); fitSoon(); say(m.length ? `${m.length} found` : 'Nothing by that name. Try one of the words below.', m.length ? 1500 : 2600);
+}
+$('q').addEventListener('input', search);
 $('q').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { $('q').value = ''; searchSet = null; zs(); $('bar').classList.remove('search'); } });
-document.querySelector('#bar [data-t=search]').onclick = () => { const on = $('bar').classList.toggle('search'); document.querySelector('#bar [data-t=search]').setAttribute('aria-pressed', on); if (on) $('q').focus(); else { $('q').value = ''; searchSet = null; zs(); } };
+document.querySelector('#bar [data-t=search]').onclick = () => { const on = $('bar').classList.toggle('search'); document.querySelector('#bar [data-t=search]').setAttribute('aria-pressed', on); if (on) { $('q').focus(); suggest(); } else { $('q').value = ''; searchSet = null; zs(); } };
 $('close').onclick = () => closeDemo();
 // the "?": what this is, where to go, and why (a small pixelated picture until there is a film)
 function about(v = $('about').hidden) {

@@ -30,7 +30,7 @@ export const finer = (w, h) => (Math.max(w, h) > 4096 ? 1 : 2);
 export const FINER = 'select(2.0, 1.0, max(U.render.x, U.render.y) > 4096.0)';
 
 export const DT = 1 / 60;
-export const P_COUNT = 208;      // vec4s in P (a multiple of 16: WebGPU steps through them in blocks of 256 bytes). WebGL2 holds them as plain uniforms: every device has room for 224 in a fragment shader, so 208 leaves 16 for the rest. More would need a uniform block there
+export const P_COUNT = 512;      // vec4s in P (a multiple of 16: WebGPU steps through them in blocks of 256 bytes), so a graph has 1952 places for its sliders. WebGL2 holds them in a uniform block: every device has room for 1024 vec4s in one (16384 bytes), where plain uniforms stop at 224
 export const FEATURE_BASE = 24;  // first vec4 of the feature's own numbers
 export const MAX_SOURCES = 4;
 export const MAX_PULSES = 2;

@@ -47,26 +47,27 @@ The way to work:
    per piece or strand; the size of the canvas as a number is a Canvas; a finger that is stretched out is "stretched" of
    a Hand Tracker on "fingertips" ("bent": "lifts" lifts the brush of a bent finger); a hand that plays by itself while
    nobody touches the canvas is an Idle Pointer ("points" into a Brush, "pos" into a Shape, "idle" for a hint).
-6. Before you call it done: how does it come in, what does it do while nobody touches it (an Idle Pointer), and does it fill the picture with
-   large next to small? A piece that only answers the mouse looks dead until then.
+6. Give it a score. In: from nothing, one thing after another (Stagger, Phases, Point Delay "runup"). Alone: its own
+   act every few seconds (Idle Pointer on "every node", Cues). Answer: at once, overshoot, settle (Drag, Follow "spring",
+   Render Type "squash"). Large next to small. look says if it comes in and moves alone.
 7. Fold the work in one node, with the 3 to 6 sliders that matter on the outside.
 
 ## Topics
 - Text: 23 nodes, 23 recipes, 26 examples
-- Layout: 18 nodes, 0 recipes, 4 examples
+- Layout: 19 nodes, 0 recipes, 4 examples
 - Noise: 7 nodes, 25 recipes, 18 examples
 - Patterns: 18 nodes, 20 recipes, 9 examples
 - Motion: 33 nodes, 18 recipes, 18 examples
-- Particles: 43 nodes, 33 recipes, 36 examples
+- Particles: 45 nodes, 33 recipes, 38 examples
 - Water and smoke: 18 nodes, 4 recipes, 9 examples
-- Dynamics: 23 nodes, 15 recipes, 18 examples
+- Dynamics: 23 nodes, 15 recipes, 21 examples
 - Cloth: 9 nodes, 0 recipes, 0 examples
 - Hair and lines: 13 nodes, 0 recipes, 1 examples
-- 3D: 57 nodes, 21 recipes, 65 examples
-- Light: 18 nodes, 12 recipes, 22 examples
+- 3D: 57 nodes, 21 recipes, 67 examples
+- Light: 18 nodes, 12 recipes, 23 examples
 - Film and camera: 21 nodes, 11 recipes, 14 examples
-- Charts and icons: 18 nodes, 8 recipes, 12 examples
+- Charts and icons: 19 nodes, 8 recipes, 14 examples
 - Stylize: 20 nodes, 12 recipes, 9 examples
 - Recipes: 23 nodes, 0 recipes, 0 examples
-- Interaction: 46 nodes, 29 recipes, 36 examples
-- Everything: 283 nodes by shelf
+- Interaction: 48 nodes, 29 recipes, 40 examples
+- Everything: 285 nodes by shelf

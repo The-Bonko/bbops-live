@@ -19,3 +19,7 @@ Joins points in pairs: every point to the next one, to one hub, to the rows a co
 - length = 0 (0 to 4000): how far apart a pair belongs, in pixels. 0: as far as they are apart where they are born, and never closer than "room" says
 - room = 1.2 (0 to 10): a pair is never closer than their two sizes together, times this: so discs on a link do not lie in each other. 0 lets them
 - scale = 1 (0 to 4): makes every length that much longer or shorter
+
+## Used in
+- example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
+- example "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to"

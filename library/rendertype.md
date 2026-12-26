@@ -8,7 +8,7 @@ Draws the letters of a Text on their points: every letter stands where its point
 - type (points): optional: the points of the Text whose letters to use. The first point gets the first letter, and they start again when there are more points than letters
 - move (vector) "direction": optional: pulls the letters themselves out of shape, how far in pixels at every place: "move" of an Elastic, or the "flow" of a Noise. They stay sharp, and it costs far less than pulling at their picture
 - camera (camera): optional: a Camera to look through. Every letter then stands where the Camera sees its point in space, larger when it is near and smaller far away, and the letters stay real text. Without one the letters lie in the canvas, as they always did
-- the sliders scale, band, squash, gap, room, as "p:<name>"
+- the sliders scale, band, squash, gap, room, rankpick, as "p:<name>"
 
 ## Out
 - out (color)
@@ -40,6 +40,14 @@ Draws the letters of a Text on their points: every letter stands where its point
 - dotbelow = 40 (0 to 2000) [takes no wire]: how wide a card has to be on the screen, in pixels, to show its name; narrower, it is a dot
 - namesize = 11 (2 to 40) [takes no wire]: the smallest a name is drawn, in CSS pixels: smaller cards keep their names this large. Lower lets more names fit beside each other on a small screen, as a map of a whole city has small names
 - names = "on a card" (one of on a card | plain): how a name looks: "on a card" keeps the fill, edge and shadow of its card; "plain" is only the words, with a soft edge in the fill colour so they stay readable over lines, as the names on a map. Plain names that lie over each other stay readable longer
+- budget = 0 (0 to 1000) [takes no wire]: the most whole cards on the screen at once; 0 is no limit. Of the cards that are large enough to be whole, only this many with the highest "rank" are, and the others stay a name. A world of hundreds of things then costs the page no more than one of forty, and what you zoom in on gets its cards, since only cards on the screen count
+- budgetnarrow = 0 (0 to 1000) [takes no wire]: the budget on a screen narrower than 640 pixels, such as a phone; 0 takes "budget"
+- clear = "off" (one of off | on): for many cards close together: "on" lets no card or name lie over one that counts more ("rank"). The one that counts less steps down, a card to its name and a name to a dot, as the names on a map: from afar the most important are readable, and coming near brings up the rest
+- cardleast = 0 (0 to 600) [takes no wire]: with a budget or "clear": the cards that count most are drawn at least this wide, in pixels of the screen, also where their points are small, so an overview shows its most important things as cards. A row whose rank is 0 stays the size of its point. 0 leaves every card the size of its point
+- rank = "" (text): for a budget: the column of the rows of the Text that says how much a card counts (higher goes first), such as: weight. Without one the first rows go first. With "which rank: by a wire" several columns, with a comma between them: weight, core, wired
+- whichrank = "the first" (one of the first | by a wire): which column of "rank" counts: the first, or the one "rank pick" says, so a Menu changes who gets a card: the most used in one order, the middle of every family in another
+- rankpick = 0 (0 to 7) [only when whichrank is by a wire]: which column of "rank" counts, counted from 0; between two whole numbers a card counts for a part of each, so a change glides
+- numbers = "" (text): for cards with a "card html" of their own: the numbers of a point that its card gets as CSS variables, their names with a space between them (at most four), such as: focus heat. var(--focus) in the "card css" is then the number the point carries now, written in steps of 1/32. A Link Focus, a Point Value or a Falloff in front lights up, dims or opens a card without a kernel knowing about cards
 - steady = "off" (one of off | on): for letters and cards on the page: "on" lets each one go half the way to its point at every picture, so it moves evenly where a slow screen shows one step of the simulation in one picture and two in the next (a phone at 45 frames a second). It is a picture behind, and comes to rest exactly where its point is
 - breathe = 0 (0 to 60) [takes no wire]: for letters and cards on the page: how far each one sways on its own, slowly, in pixels: a register that lives while it stands still. Only drawn: the points stay where they are
 - lean = 0 (0 to 40) [takes no wire]: how far a card leans towards the pointer when it comes near (within 220 pixels), in pixels

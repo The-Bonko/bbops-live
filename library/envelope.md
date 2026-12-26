@@ -31,3 +31,4 @@ Shapes the seconds since something happened into a pulse: it rises in "attack" s
 - recipe "Glass that breaks and falls"
 - example "Cracks: break through a palette of glass"
 - example "Loose words: they rest, wake when touched, can be thrown and fall into order"
+- example "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row"

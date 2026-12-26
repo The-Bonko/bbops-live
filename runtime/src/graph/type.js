@@ -42,7 +42,12 @@ const LEVELS = `.bbops-live-type .bbops-live-card[data-lv]{background:transparen
 .bbops-live-type .bbops-live-card[data-lv] .bbops-live-band{display:inline-block!important;width:.55em!important;height:.55em!important;border-radius:50%;margin-right:.4em;vertical-align:.05em}
 .bbops-live-type .bbops-live-card[data-lv=dot]>*{padding:0;width:1em;height:1em;border-radius:50%;font-size:1em}
 .bbops-live-type .bbops-live-card[data-lv=dot] .bbops-live-title{display:none!important}
-.bbops-live-type .bbops-live-card[data-lv=dot] .bbops-live-band{width:100%!important;height:100%!important;margin:0}`;
+.bbops-live-type .bbops-live-card[data-lv=dot] .bbops-live-band{width:100%!important;height:100%!important;margin:0}
+.bbops-live-type .bbops-live-card[data-card-of]:is([data-level=name],[data-level=dot]){pointer-events:none!important}
+:where(.bbops-live-type .bbops-live-card[data-card-of]:is([data-level=name],[data-level=dot]))>*{position:absolute;left:50%;top:50%;width:max-content;pointer-events:auto}`;
+// (the last two lines: a card with a "card html" of its own. What it shows at each level is in its own CSS, by
+// data-level; here only that a name and a dot stand on the middle of their point, at their own size. In :where(), so
+// that any rule of the card itself wins: the width of its dot.)
 const PAGE_MOST = PAGE_ROWS * POINTS_W; // points of a Render Lines that are drawn on the page
 // The lines through the points of a Render Lines (lines.js PAGE_ROW: per point x, y, width, line; and its colour), with
 // canvas 2D: k pixels per CSS pixel. A point of width 0, or one on another line, ends the line before it.
@@ -156,7 +161,7 @@ function besides(el, list, extra) {
 export function createType(list, { backend, opt, sharp = 1, most = 4096, missed, fit = () => {}, clock = () => 0 }) {
   const layer = document.createElement('div');
   layer.className = 'bbops-live-type';
-  if (list.some((t) => t.detail) && !document.getElementById('bbops-live-levels')) document.head.append(Object.assign(document.createElement('style'), { id: 'bbops-live-levels', textContent: LEVELS }));
+  if (!document.getElementById('bbops-live-levels')) document.head.append(Object.assign(document.createElement('style'), { id: 'bbops-live-levels', textContent: LEVELS }));
   layer.setAttribute('aria-hidden', 'true');
   Object.assign(layer.style, { position: pane.position(), inset: '0', overflow: 'hidden', pointerEvents: 'none', userSelect: 'none', zIndex: '0' });
   pane.lay(layer); pane.host().append(layer);
@@ -200,6 +205,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     t.spans = Array.from({ length: n }, (_, i) => {
       // a card of a Text (design.js) comes as a copy of itself, with its picture and its link
       const c = list[i % own].card, e = c ? c.cloneNode(true) : document.createElement('span');
+      if (c?.dataset.cardOf) { e.dataset.level = 'card'; if (e.firstElementChild) e.firstElementChild.dataset.level = 'card'; }
       if (c) { e.querySelectorAll('a').forEach((a) => { a.tabIndex = -1; }); e.querySelectorAll('a, img').forEach((a) => { a.draggable = false; }); } // (the cards of the Text itself are the ones to reach with Tab; a card is grabbed, not its link dragged away)
       if (!c) e.textContent = list[i % own].text;
       Object.assign(e.style, { position: 'absolute', left: '0', top: '0', margin: '0', transform: '' }, c ? { display: '' } : { whiteSpace: 'pre' });
@@ -223,7 +229,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       probe.remove();
     }
     t.spans.forEach((e, i) => { const [x, y, down] = t.middle[i]; e.style.transformOrigin = `${x}px ${y + down}px`; });
-    t.layout = layout; t.n = n; t.last = null; t.moving = false; t.still = 0; t.levels = [];
+    t.layout = layout; t.n = n; t.last = null; t.moving = false; t.still = 0; t.levels = []; t.wrote = null; t.said = null; t.over = null;
   }
   // "layer: page" of a Render Lines: its lines on a canvas of the page, at every pixel of the screen.
   function pageLines(t, data, n, time) {
@@ -239,12 +245,15 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   // A name is never drawn smaller than it can be read, and a dot keeps one size, so both are scaled back up (inside the card).
   // A name that would stick out of the picture is moved inside it (at, where its card is, in CSS pixels of the canvas).
   function level(t, e, i, wide, grow, layout, at) {
-    const lv = wide < t.detail.dot ? 'dot' : wide < t.detail.label ? 'label' : '', size = parseFloat(layout.css.fontSize) || 16;
+    const ov = t.over?.[i] || 0, lv = ov === 3 ? '' : ov === 2 ? 'dot' : ov === 1 && wide >= t.detail.label ? 'label' : ov === 4 ? 'label' : wide < t.detail.dot ? 'dot' : wide < t.detail.label ? 'label' : '', size = parseFloat(layout.css.fontSize) || 16; // (ov: what the budget made of it)
+    const more = ov === 3 && t.ups?.[i] > 1 ? t.ups[i] : 0; // (a card of the budget that is small: drawn larger than its point)
+    if ((e.style.zIndex === '1') !== (ov === 3)) e.style.zIndex = ov === 3 ? '1' : '';
     t.levels ??= []; t.wides ??= [];
-    const inner = e.firstElementChild;
-    if (t.levels[i] !== lv) { t.levels[i] = lv; if (lv) e.dataset.lv = lv; else delete e.dataset.lv; t.wides[i] = lv === 'label' && inner ? [inner.offsetWidth, inner.offsetHeight] : null; }
+    const inner = e.firstElementChild, mine = e.dataset.cardOf !== undefined; // (mine: a card of its own HTML, that says in its CSS what each level shows)
+    if (mine && t.levels[i] !== lv) { const word = lv === 'label' ? 'name' : lv || 'card'; e.dataset.level = word; if (inner) inner.dataset.level = word; }
+    if (t.levels[i] !== lv) { t.levels[i] = lv; if (mine) { /* said above */ } else if (lv) e.dataset.lv = lv; else delete e.dataset.lv; t.wides[i] = lv === 'label' && inner ? [inner.offsetWidth, inner.offsetHeight] : null; }
     if (!inner) return;
-    const k = lv === 'dot' ? 7 / (size * grow) : lv === 'label' ? Math.max(1, t.detail.name / (size * 0.9 * grow)) : 0;
+    const k = mine ? (lv ? 1 / grow : 0) : lv === 'dot' ? 7 / (size * grow) : lv === 'label' ? Math.max(1, t.detail.name / (size * 0.9 * grow)) : 0;
     let shift = '';
     if (lv === 'label' && t.wides[i] && at) {
       const m = 6, hw = (t.wides[i][0] * k * grow) / 2, hh = (t.wides[i][1] * k * grow) / 2, W = pane.cssW, H = pane.cssH;
@@ -252,7 +261,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       const dx = into(at[0], hw, W), dy = into(at[1], hh, H);
       if (dx || dy) shift = `translate(${(dx / grow).toFixed(2)}px, ${(dy / grow).toFixed(2)}px) `;
     }
-    const tf = k ? `${shift}translate(-50%, -50%) scale(${k.toFixed(4)})` : '';
+    const tf = k ? `${shift}translate(-50%, -50%) scale(${k.toFixed(4)})` : more ? `scale(${more.toFixed(4)})` : '';
     if (inner.style.transform !== tf) inner.style.transform = tf;
   }
   // "life" of a Render Type, drawn only (the points stay where the simulation put them, so a kernel never sees it): every
@@ -325,16 +334,63 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     }
     ctx.restore(); ctx.restore();
   }
+  // "budget" and "clear" of a Render Type: who is a whole card, who a name and who a dot, when not everything can be.
+  // The cards on the screen are gone through from the one that counts most ("rank", a column of the rows; with a pick, a
+  // part of two columns). budget: only so many are whole cards. clear: a card or a name that would lie over one that
+  // counts more steps down, to a name or a dot, as the names on a map do. "card least": a card within the budget is drawn
+  // at least so wide, where there is room. What shows now keeps a little ahead, so two that count alike do not change
+  // places at every picture. Worked out a few times a second: who shows changes slowly.
+  // over[i]: 0 as its size says, 1 a name at most, 2 a dot, 3 a whole card (drawn larger than its point when it is small),
+  // 4 a name whatever its size ("clear": what has room is readable).
+  function budget(t, data, n, layout) {
+    const b = t.budget, most = (pane.cssW < 640 && b.narrow) || b.most || b.narrow || Infinity;
+    if ((t.budgetAt = (t.budgetAt || 0) + 1) % 6 !== 1 && t.over?.length === n) return;
+    const rows = (t.flat ? 3 : 2) + (t.vars ? 1 : 0), W = pane.cssW, H = pane.cssH, over = t.over?.length === n ? t.over : (t.over = new Uint8Array(n)), found = [];
+    const pick = b.pick && n ? data[(rows - 1) * POINTS_W * 4 + 3] || 0 : 0, c0 = Math.min(b.by.length - 1, Math.max(0, Math.floor(pick))), c1 = Math.min(b.by.length - 1, c0 + 1), part = Math.min(1, Math.max(0, pick - c0));
+    const of = (row, k) => { const v = +row?.[b.by[k]]; return v === v ? v : 0; };
+    const namew = t.namew?.length === n ? t.namew : (t.namew = new Float32Array(n)), ups = t.ups?.length === n ? t.ups : (t.ups = new Float32Array(n));
+    for (let i = 0; i < n; i++) {
+      const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * rows * POINTS_W) * 4, grow = data[o + 3], it = layout.list[t.shows[i] ?? i % layout.own];
+      if (!it?.card || !(grow > 0)) { over[i] = 0; continue; }
+      const wide = (it.wide || it.half * 2) * grow, high = it.high ? it.high * grow : wide, x = data[o], y = data[o + 1], reach = Math.max(wide, b.least) / 2;
+      if ((wide < t.detail.dot && !b.clear && !b.least) || x + reach < 0 || x - reach > W || y + reach < 0 || y - reach > H) { if (over[i]) found.push({ i, gone: true, wide, grow, x, y }); continue; } // (a dot anyway, or not in view: it takes no room and none of the budget)
+      if (t.wides?.[i]) namew[i] = t.wides[i][0];
+      const row = it.card.liveRow, a = Math.min(1, Math.max(0, data[o + POINTS_W * 4 + 3])), was = t.levels?.[i];
+      const box = it.half * 2 * grow; // (the width its Text gives a card: a card that is narrower by its own CSS, as a name on a pill, grows by the same)
+      const counts = b.by.length ? of(row, c0) * (1 - part) + of(row, c1) * part : 1 - i / n; // (a row that counts for nothing, 0, is never drawn larger than its point)
+      found.push({ i, wide, high, grow, x, y, was, up: b.least > box && counts > 0 ? b.least / box : 1, none: !(counts > 0), s: counts * (0.25 + 0.75 * a) + (was === '' ? 0.04 : was === 'label' ? 0.02 : 0) });
+    }
+    found.sort((p, q) => (q.s ?? -1) - (p.s ?? -1));
+    const put = [], free = (x0, y0, x1, y1) => { for (let k = 0; k < put.length; k += 4) if (x0 < put[k + 2] && x1 > put[k] && y0 < put[k + 3] && y1 > put[k + 1]) return false; return true; };
+    const room = (c, w, h, held) => { const m = held ? 0.45 : 0.5, x0 = c.x - w * m, y0 = c.y - h * m, x1 = c.x + w * m, y1 = c.y + h * m; if (b.clear && !free(x0, y0, x1, y1)) return false; put.push(c.x - w / 2, c.y - h / 2, c.x + w / 2, c.y + h / 2); return true; };
+    // (the cards first, all of them, and then the names in what is left: a name of one that counts more does not keep
+    // a card away, since the cards are what an overview is read by)
+    let cards = 0;
+    for (const c of found) {
+      if (c.gone) { c.want = 0; continue; }
+      const large = c.wide >= t.detail.label;
+      if ((large || (b.least > 0 && !c.none)) && cards < most && room(c, c.wide * c.up, c.high * c.up, c.was === '')) { cards++; c.want = large && c.up === 1 ? 0 : 3; }
+      else c.want = -1;
+    }
+    for (const c of found) {
+      if (c.want === -1) c.want = !b.clear ? (c.wide >= t.detail.label ? 1 : 0) : room(c, namew[c.i] || 64, t.wides?.[c.i]?.[1] || 12, c.was === 'label') ? 4 : 2;
+      if (over[c.i] === c.want && (c.want !== 3 || ups[c.i] === c.up)) continue;
+      over[c.i] = c.want; ups[c.i] = c.up;
+      level(t, t.spans[c.i], c.i, c.wide, c.grow, layout, [c.x, c.y]);
+    }
+  }
   const glow = (t, on) => { t.moving = on; for (const e of t.spans) e.style.willChange = on ? 'transform' : ''; };
   // Put the letters where the numbers of a picture say.
   function set(t, { data, n, layout, time }) {
     if (t.lines) { pageLines(t, data, n, time); return; }
     if (t.layout !== layout || t.n !== n || !t.last) dress(t, layout, n);
     const last = t.last; let moved = false;
+    if (t.budget && t.detail && t.spans.length === n) budget(t, data, n, layout);
     if (t.life) { const q = ptr.cx === ptr.cx ? pane.point(ptr.cx, ptr.cy) : [NaN, NaN]; ptr.px = q[0]; ptr.py = q[1]; }
     const now = performance.now();
+    t.pixel = 0.5 / Math.max(1, (devicePixelRatio || 1) * (pane.k || 1));
     for (let i = 0; i < n; i++) {
-      const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * (t.flat ? 3 : 2) * POINTS_W) * 4, p = o + POINTS_W * 4, f = p + POINTS_W * 4;
+      const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * ((t.flat ? 3 : 2) + (t.vars ? 1 : 0)) * POINTS_W) * 4, p = o + POINTS_W * 4, f = p + POINTS_W * 4;
       const which = t.swaps ? Math.floor(data[p + 3] / 2) : 0, show = which ? which - 1 : i % layout.own, other = show !== t.shows[i];
       if (other) { t.shows[i] = show; t.middle[i] = t.middles[show]; t.spans[i].textContent = layout.list[show].text; t.spans[i].style.transformOrigin = `${t.middle[i][0]}px ${t.middle[i][1] + t.middle[i][2]}px`; }
       const at = !other && last && [0, 1, 2, 3].every((k) => last[o + k] === data[o + k] && (!t.flat || last[f + k] === data[f + k])), same = last && [0, 1, 2, 3].every((k) => last[p + k] === data[p + k]);
@@ -349,13 +405,24 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       }
       let sx = 1, sy = 1;
       if (t.life && !t.flat) [X, Y, sx, sy] = life(t, i, e, X, Y, time || 0, now);
-      if (!at || behind || t.life) {
+      // A letter or card that moved less than a pixel of the screen keeps its place on the page: a new transform for every
+      // card at every picture was half the time of a frame on a phone (305 cards), and half a pixel of the screen (a sixth of a CSS pixel there) is not seen.
+      const w5 = t.wrote?.length === 5 * n ? t.wrote : (t.wrote = new Float32Array(5 * n).fill(NaN)), q5 = 5 * i;
+      const still = !other && !t.flat && Math.abs(X - w5[q5]) < t.pixel && Math.abs(Y - w5[q5 + 1]) < t.pixel && Math.abs((data[o + 2] || 0) - w5[q5 + 2]) < 0.002 && Math.abs(data[o + 3] * sx - w5[q5 + 3]) < 0.002 && Math.abs(data[o + 3] * sy - w5[q5 + 4]) < 0.002;
+      if ((!at || behind || t.life) && still) moved = true;
+      else if (!at || behind || t.life) {
         moved = true;
         const grow = data[o + 3];
-        e.style.visibility = grow > 0 ? '' : 'hidden';
+        w5[q5] = X; w5[q5 + 1] = Y; w5[q5 + 2] = data[o + 2] || 0; w5[q5 + 3] = grow * sx; w5[q5 + 4] = grow * sy;
+        const seen = grow > 0 ? '' : 'hidden'; if (e.style.visibility !== seen) e.style.visibility = seen;
         // (a letter that lies in its plane: the way across it and down it, as they are seen, make a matrix)
         if (grow > 0 && t.flat) e.style.transform = `translate(${(X - x).toFixed(3)}px,${(Y - y).toFixed(3)}px) matrix(${[0, 1, 2, 3].map((k) => (data[f + k] * grow).toFixed(5)).join(',')},0,0)`;
-        else if (grow > 0) e.style.transform = `translate(${(X - x).toFixed(3)}px,${(Y - y).toFixed(3)}px)` + (data[o + 2] ? ` rotate(${data[o + 2].toFixed(5)}rad)` : '') + (sx !== 1 || sy !== 1 ? ` scale(${(grow * sx).toFixed(5)},${(grow * sy).toFixed(5)})` : Math.abs(grow - 1) > 1e-4 ? ` scale(${grow.toFixed(5)})` : '');        if (t.detail && grow > 0 && layout.list[show].card) level(t, e, i, layout.list[show].half * 2 * grow, grow, layout, [X, Y]);
+        else if (grow > 0) e.style.transform = `translate(${(X - x).toFixed(3)}px,${(Y - y).toFixed(3)}px)` + (data[o + 2] ? ` rotate(${data[o + 2].toFixed(5)}rad)` : '') + (sx !== 1 || sy !== 1 ? ` scale(${(grow * sx).toFixed(5)},${(grow * sy).toFixed(5)})` : Math.abs(grow - 1) > 1e-4 ? ` scale(${grow.toFixed(5)})` : '');        if (t.detail && grow > 0 && layout.list[show].card) level(t, e, i, (layout.list[show].wide || layout.list[show].half * 2) * grow, grow, layout, [X, Y]);
+      }
+      // "numbers": what the point carries, as variables of its card, in steps of 1/32 and only when one changed
+      if (t.vars) {
+        const v = o + (t.flat ? 3 : 2) * POINTS_W * 4, m = t.said?.length === 4 * n ? t.said : (t.said = new Float32Array(4 * n).fill(NaN));
+        for (let k = 0; k < t.vars.length; k++) { const x = Math.round(data[v + k] * 32) / 32; if (x !== m[4 * i + k]) { m[4 * i + k] = x; e.style.setProperty('--' + t.vars[k], String(x)); } }
       }
       if (!same) {
         const a = Math.min(1, Math.max(0, data[p + 3] - which * 2)), c = [0, 1, 2].map((k) => Math.round(Math.min(1, Math.max(0, a > 0 ? data[p + k] / a : 0)) * 255));
@@ -395,7 +462,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       backend.writeRows('glyphs_' + item.id, s.rows, s.data);
       const cs = getComputedStyle(item.el), css = {};
       for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'letterSpacing', 'fontVariantLigatures']) css[k] = cs[k];
-      layouts.set(item.id, { list: list.map((q) => ({ text: q.text, base: q.card ? 0 : q.top + s.asc - q.y, half: q.x - q.left, card: q.card || null, high: q.high || 0 })), own, css });
+      layouts.set(item.id, { list: list.map((q) => ({ text: q.text, base: q.card ? 0 : q.top + s.asc - q.y, half: q.x - q.left, card: q.card || null, high: q.high || 0, wide: q.wide || 0 })), own, css });
     },
     // Changes when the letters have to be drawn in other weights.
     ends: () => axed.map((t) => weights(t).join()).join(' '),
@@ -414,7 +481,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       const mine = age, on = nodes.filter((t) => showing(t, inView)), time = clock();
       s.state = 'busy'; s.order = ++order; s.got = new Map(); s.page = [pane.cssW, pane.cssH];
       const all = Promise.all(on.map(async (t) => {
-        const n = many(t), layout = t.lines ? null : layouts.get(t.text), { data } = await backend.readLater(t.grid, Math.ceil(n / POINTS_W) * (t.flat ? 3 : 2));
+        const n = many(t), layout = t.lines ? null : layouts.get(t.text), { data } = await backend.readLater(t.grid, Math.ceil(n / POINTS_W) * ((t.flat ? 3 : 2) + (t.vars ? 1 : 0)));
         s.got.set(t, { data, n, layout, time });
       })).then(() => {
         if (dead || mine !== age) return;
@@ -437,7 +504,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
         canvasFont(ctx, getComputedStyle(t.el));
         const data = t.last, { list } = t.layout;
         for (let i = 0; i < t.n; i++) {
-          const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * (t.flat ? 3 : 2) * POINTS_W) * 4, p = o + POINTS_W * 4, f = p + POINTS_W * 4, grow = data[o + 3], a = Math.min(1, Math.max(0, data[p + 3] - (t.swaps ? Math.floor(data[p + 3] / 2) * 2 : 0)));
+          const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * ((t.flat ? 3 : 2) + (t.vars ? 1 : 0)) * POINTS_W) * 4, p = o + POINTS_W * 4, f = p + POINTS_W * 4, grow = data[o + 3], a = Math.min(1, Math.max(0, data[p + 3] - (t.swaps ? Math.floor(data[p + 3] / 2) * 2 : 0)));
           if (!(grow > 0) || !(a > 0)) continue;
           if (list[t.shows[i]].card) { drawCard(ctx, t.spans[i], k); continue; }
           const { text, base, half } = list[t.shows[i]], down = t.pivot === 'baseline' ? base : 0, c = Math.cos(data[o + 2]) * grow * k, s = Math.sin(data[o + 2]) * grow * k;

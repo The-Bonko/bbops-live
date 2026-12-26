@@ -8,7 +8,7 @@
 // first time they are used, in a cache of their own that a new version keeps: their addresses carry their version.
 
 // FILES BEGIN (written by tools/offline.mjs)
-const VERSION = '8d9b1c09fe6c';
+const VERSION = 'a416fa194dc3';
 const FILES = [
   "index.html",
   "runtime/demo/demo.js",
@@ -156,6 +156,7 @@ const FILES = [
   "runtime/src/graph/linepattern.js",
   "runtime/src/graph/lines.js",
   "runtime/src/graph/lineslight.js",
+  "runtime/src/graph/linkfocus.js",
   "runtime/src/graph/links.js",
   "runtime/src/graph/live.js",
   "runtime/src/graph/livingpaint.js",
@@ -215,6 +216,7 @@ const FILES = [
   "runtime/src/graph/recipes.js",
   "runtime/src/graph/remedy.js",
   "runtime/src/graph/rendersheet.js",
+  "runtime/src/graph/reserved.js",
   "runtime/src/graph/ripple.js",
   "runtime/src/graph/route.js",
   "runtime/src/graph/routeplan.js",
@@ -258,6 +260,7 @@ const FILES = [
   "runtime/src/graph/uses.js",
   "runtime/src/graph/vary.js",
   "runtime/src/graph/vectorblur.js",
+  "runtime/src/graph/view.js",
   "runtime/src/graph/voltransform.js",
   "runtime/src/graph/volume.js",
   "runtime/src/graph/volumeblock.js",
@@ -331,6 +334,7 @@ const FILES = [
   "studio/demos/focus.webp",
   "studio/demos/foilcard.webp",
   "studio/demos/foldcrystal.webp",
+  "studio/demos/froth.webp",
   "studio/demos/galaxies.webp",
   "studio/demos/gem.webp",
   "studio/demos/gold.webp",
@@ -356,6 +360,7 @@ const FILES = [
   "studio/demos/letgo.webp",
   "studio/demos/letters.webp",
   "studio/demos/life.webp",
+  "studio/demos/linkmap.webp",
   "studio/demos/list.js",
   "studio/demos/livingpaint.webp",
   "studio/demos/logo.webp",
@@ -370,6 +375,8 @@ const FILES = [
   "studio/demos/mobile.webp",
   "studio/demos/mushrooms.webp",
   "studio/demos/neighbours.webp",
+  "studio/demos/owncards.webp",
+  "studio/demos/paintbox.webp",
   "studio/demos/paintwindow.webp",
   "studio/demos/pillars.webp",
   "studio/demos/planes.webp",
@@ -407,6 +414,7 @@ const FILES = [
   "studio/demos/squeeze.webp",
   "studio/demos/stackhome.webp",
   "studio/demos/swarm.webp",
+  "studio/demos/swatches.webp",
   "studio/demos/sweep.webp",
   "studio/demos/tilewall.webp",
   "studio/demos/timeblock.webp",

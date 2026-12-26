@@ -40,6 +40,7 @@
 - curvehit: Curve Hit (curves -> out curves, hover value, down value, click value, which value, chosen value). Curves that feel the pointer: the bars of a chart, the icons of a menu, a line on a map.
 - screento3d: Screen to 3D (pos, camera, depth -> x value, y value, z value, hit value). Where a place on the screen lies in space: a ray from the Camera through "pos", and where it lands.
 - pointgrab: Point Grab (points, pos, press, camera -> out points). Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.
+- linkfocus: Link Focus (points, links, at, pick -> out points). Says for every point how near it is, along the links, to the point that is pointed at, as a number under the name "focus": 1 for that point itself, …
 - timefilter: Time Filter (source, hold, mask -> out as its input). Smooths a picture or a number over time: every place follows what comes in with a delay.
 - toggle: Toggle (event -> out value). Flips between 0 and 1 each time something happens.
 - counter: Counter (event, reset -> out value). Counts events: "add" is added each time something happens in "event" (see Toggle).
@@ -70,6 +71,7 @@
 - idlepointer: Idle Pointer (nothing -> pos vector, x value, y value, down value, idle value, velocity vector, points points). The mouse or a finger, and while nobody touches the canvas a hand of its own: after "after" seconds without a touch it wanders slowly over the …
 - oscin: OSC In (nothing -> out value, age value). A number that comes in over OSC, such as a fader of TouchOSC or a sensor.
 - oscout: OSC Out (source -> out value). Sends an OSC message every time "source" fires (see Toggle), with the number of times it fired: to TouchDesigner, Max, a light desk.
+- view: View (points, go -> scale value, x value, y value). The view of a flat world that is larger than the canvas: a swarm of cards, a map, a wall.
 - pagerole: Page Role (nothing -> out mono, age value). The elements of a web page that have a role, as a mask: 1 inside, 0 outside.
 - eventout: Event Out (source -> out value). Tells the page when something happens: every time "source" fires (see Toggle), the document gets the event "bbops-live:event" with { name, count, …
 - pagein: Page In (nothing -> length value, out value, age value). A number that the page gives, the counterpart of Event Out: an HTML menu, the back button of the browser or the buttons of a kiosk.
@@ -110,9 +112,13 @@
 - "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
 - "HTML: a poster of your own HTML that melts under the pointer": noise, ramp, html, pointer, warp, mix
+- "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
+- "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Dispersion: a gem that splits light into a rainbow": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade, kernel, lens
 - "Soft spray: a ball eaten by folded gyroid noise, turned with the mouse": shape3d, volumenoise, pointer, cameraview, volumesurface, shade, lightsrc
+- "Froth: a ball of bubble skins from worley cells, turned with the mouse": shape3d, volumenoise, pointer, cameraview, volumesurface, shade, lightsrc
 - "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer": text, scatter, pointer, screento3d, shape3d, volumecombine, fluid3d, cameraview, fluidsurface
 - "Loose words: they rest, wake when touched, can be thrown and fall into order": text, pointsbegin, menu, pointer, math, envelope, pointforce, pattern, pointtarget
+- "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row": table, text, pattern, pointsbegin, menu, pointer, math, envelope, pointforce

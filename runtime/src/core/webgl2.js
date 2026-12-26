@@ -18,11 +18,15 @@ const isDeep = (p) => p.blend === 'depth' || p.blend === 'nearest';
 
 const PW = 512; // width of the particle textures
 
-const HEAD = `#version 300 es
+// The numbers of a kernel, P. As plain uniforms where the device has room for so many (a desktop has: 1024 and more),
+// else as a uniform block, which every device has room for (16384 bytes, 1024 vec4s) where plain uniforms may stop at
+// 224. Not a block everywhere: Chrome on Windows (ANGLE to Direct3D) builds a shader with a block half as slow again
+// (the home as a graph: 6.0 s with plain uniforms, 9.6 s with a block). The values are the same to the last bit.
+const head = (block) => `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
-uniform vec4 P[${P_COUNT}];
+${block ? `layout(std140) uniform Numbers { vec4 P[${P_COUNT}]; };` : `uniform vec4 P[${P_COUNT}];`}
 ${GLSL_SELECT}`;
 const PARTS = `
 uniform sampler2D partA;
@@ -46,7 +50,7 @@ void main() {
 // "precise". But a shader that asks isnan() is built strictly by Chrome on Windows (ANGLE: D3DCOMPILE_IEEE_STRICTNESS),
 // and then the driver has to keep every sum as it is written. P[0].x is never NaN, so nothing else changes.
 // Elsewhere it is a test that does nothing.
-const strict = (src) => (src.includes('uniform vec4 P[') ? src.replace('void main() {', 'void main() {\n  if (isnan(P[0].x)) { return; }') : src);
+const strict = (src) => (src.includes(' vec4 P[') ? src.replace('void main() {', 'void main() {\n  if (isnan(P[0].x)) { return; }') : src);
 
 // guest: it works beside the backend of the page, on the same canvas and so in the same context, for a comp that is
 // shown as a node (instances.js). It never draws on the canvas and never changes its size.
@@ -68,6 +72,9 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');
   const adapterName = (dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || 'unknown';
 
+  // (?numbers=block in the address asks for the block where there is room for plain uniforms: for a test)
+  const blocked = Math.min(gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS), gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS)) < P_COUNT + 16 || (typeof location !== 'undefined' && /[?&]numbers=block\b/.test(location.search));
+  const HEAD = head(blocked);
   const N = prog.N;
   const PH = Math.max(1, Math.ceil(N / PW));
   const api = { name: 'webgl2', adapterName, N, maxSteps: 16, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set(), buildMs: {}, coarse: added.size > 0 && !exact };
@@ -110,6 +117,9 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
     }
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`WebGL2 program ${label}: ${gl.getProgramInfoLog(p)}`);
     const loc = (n) => gl.getUniformLocation(p, n);
+    // (the numbers of a kernel are a block, bound at place 0; the small programs of the backend itself have a plain P)
+    const block = gl.getUniformBlockIndex(p, 'Numbers');
+    if (block !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, block, 0);
     return { p, P: loc('P'), partA: loc('partA'), partB: loc('partB'), sumT: loc('sumT'),
       reads: reads.map((r) => loc('r_' + r)) };
   }
@@ -300,8 +310,9 @@ void main() {
       const [w, h] = fullOf(g, rw, rh);
       if (!g.full || (grids[name].w === w && grids[name].h === h)) continue;
       grids[name].tex.forEach((t) => gl.deleteTexture(t)); grids[name].fbo.forEach((x) => gl.deleteFramebuffer(x));
-      const t = (single(name) ? r32 : halved(name) ? f16 : f32)(w, h);
-      grids[name] = { tex: [t], fbo: [fbo(t)], cur: 0, w, h };
+      // (twin: a pass both reads and writes it, a surface that settles on grid "picture": two of them, as alloc makes)
+      const tex = Array.from({ length: g.twin ? 2 : 1 }, () => (single(name) ? r32 : halved(name) ? f16 : f32)(w, h));
+      grids[name] = { tex, fbo: tex.map((t) => fbo(t)), cur: 0, w, h };
     }
   }
   const small = (w, h) => tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
@@ -348,9 +359,17 @@ void main() {
   }
   const bind = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); };
   // Use a program and bind what it reads; returns the next free texture unit.
+  let numbers = null;
   function use(p, U) {
     gl.useProgram(p.pr.p);
-    gl.uniform4fv(p.pr.P, U);
+    if (!blocked) { gl.uniform4fv(p.pr.P, U); return bound(p); }
+    numbers ||= gl.createBuffer();
+    gl.bindBuffer(gl.UNIFORM_BUFFER, numbers);
+    gl.bufferData(gl.UNIFORM_BUFFER, U, gl.DYNAMIC_DRAW); // (the whole of it anew: a driver then need not wait for a draw that still reads the last)
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, numbers);
+    return bound(p);
+  }
+  function bound(p) {
     p.reads.forEach((r, u) => bind(u, lent[r] ? lent[r] : sheets[r] ? sheets[r].t : r === 'mask' ? maskTex : r === 'text' ? textTex : r === 'fine' ? fineTex : r === 'image' ? imageTex : grids[r].seen || grids[r].tex[grids[r].cur], p.pr.reads[u]));
     return p.reads.length;
   }

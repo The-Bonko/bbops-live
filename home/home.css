@@ -97,6 +97,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#ECE2EB;color:#08090B;
 #bar i{flex:none;width:4px;height:4px;border-radius:50%;background:#08090B44;margin:0 6px}
 #bar input{width:0;padding:0;border:0;background:none;color:#08090B;font:16px Inter,sans-serif;transition:width .25s;outline:0}
 #bar.search input{width:170px;padding:8px 12px;border-radius:99px;background:#ECE2EBcc;border:1px solid #08090B33}
+/* what to search for: a few words to begin with, and while you type the names that fit, also by a name from another tool */
+#sug{left:50%;bottom:66px;transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;gap:6px;width:max-content;max-width:min(94vw,620px)}
+#bar.search+#sug{display:flex}
+#sug button{font:500 13px Inter,sans-serif;color:#08090B;background:#FBF8FAe6;border:1px solid #08090B33;border-radius:99px;padding:5px 12px;cursor:pointer;white-space:nowrap}
+#sug button:hover,#sug button:focus-visible{background:#DDFF75;border-color:#08090B}
+#sug button span{opacity:.55}
 /* the families: a colour card with a knob that springs to a family */
 /* the families: a colour card with a knob that springs to a family; it grows with the screen */
 #fams{left:2px;top:50%;transform:translateY(-50%);width:40px;height:clamp(264px,46vh,540px);cursor:pointer;touch-action:none;outline:0}

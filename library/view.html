@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>View, a input node · bbops live library</title>
+<meta name="description" content="The view of a flat world that is larger than the canvas: a swarm of cards, a map, a wall.">
+<link rel="canonical" href="https://bbops.live/library/view.html">
+<link rel="alternate" type="text/markdown" href="view.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="View, a input node">
+<meta property="og:description" content="The view of a flat world that is larger than the canvas: a swarm of cards, a map, a wall.">
+<meta property="og:url" content="https://bbops.live/library/view.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-linkmap.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"View, a input node","item":"https://bbops.live/library/view.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-layout.html">Layout</a>, <a href="topic-particles.html">Particles</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>View</h1>
+<p class="lead">The view of a flat world that is larger than the canvas: a swarm of cards, a map, a wall. The wheel and two fingers zoom in at the place of the pointer, a drag on the ground moves the view. Wire <code>scale</code>, <code>x</code> and <code>y</code> into a Transform behind the Points End, and the same three into the <code>zoom</code>, <code>view x</code> and <code>view y</code> of a Pointer and a Point Grab, so they push and grab the points where they are drawn. Wire the points of the world (out of the Points End, in front of that Transform) into <code>points</code>: when <code>go</code> fires the view glides until they fill the canvas (it starts there), and a press on one of them does not move the view. Once the hand moves the view it stays where the hand left it, until <code>go</code> fires again.</p>
+<p><a class="button" href="/studio/?open=view">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points of the world, as they are in front of the Transform: what <code>go</code> brings into view, and what a press does not move the view on</span></li><li><i class="w w-value" title="value wire"></i><b>go</b> <small>value</small><span>an age that falls back to 0 (the <code>click</code> of a Menu or a Pointer): for <code>follow</code> seconds after it, and after the start, the view glides to where all points fill the canvas</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>scale</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>x</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>y</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-start"><td><code>start</code></td><td>1</td><td>0.01 to 20</td><td>how far it is zoomed in at the start: 1 shows the world as it is, 0.5 twice as much of it</td></tr>
+<tr id="p-least"><td><code>least</code></td><td>0.05</td><td>0.001 to 20</td><td>how far out it goes at most</td></tr>
+<tr id="p-most"><td><code>most</code></td><td>4</td><td>0.01 to 100</td><td>how far in it goes at most</td></tr>
+<tr id="p-wheel"><td><code>wheel</code></td><td>1.3</td><td>0 to 10</td><td>how fast the wheel zooms: 0 leaves the wheel alone. Two fingers always follow the fingers</td></tr>
+<tr id="p-drag"><td><code>drag</code></td><td><code>ground</code></td><td><code>ground</code> <code>always</code> <code>off</code></td><td>what a drag moves: <code>ground</code> moves the view when the press began where no point of <code>points</code> is, <code>always</code> also on a point, <code>off</code> never</td></tr>
+<tr id="p-follow"><td><code>follow</code></td><td>4</td><td>0 to 60</td><td>the seconds after <code>go</code> in which the view keeps gliding to where the points fill the canvas, while they still find their places. 0 never fits</td></tr>
+<tr id="p-ease"><td><code>ease</code></td><td>0.25</td><td>0.01 to 5</td><td>about how many seconds the glide takes</td></tr>
+<tr id="p-margin"><td><code>margin</code></td><td>8</td><td>0 to 45</td><td>the room left around the points when they fill the canvas, in % of the canvas on each side</td></tr>
+<tr id="p-above"><td><code>above</code></td><td>0</td><td>0 to 45</td><td>more room left free at the top when the points fill the canvas, in % of the canvas height: for a title that lies over them</td></tr>
+<tr id="p-below"><td><code>below</code></td><td>0</td><td>0 to 45</td><td>more room left free at the bottom, in % of the canvas height: for a bar of buttons</td></tr>
+<tr id="p-stretch"><td><code>stretch</code></td><td>1</td><td>0.05 to 5</td><td>the <code>stretch</code> of the Transform, for a view that is taller than wide: wire the same number in</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/linkmap"><a href="example-linkmap.html" title="Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="1.500"/><path d="M3.500 9.500h17M9.500 9.500v10" opacity=".6"/></svg></i><img src="pics/example-linkmap.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Link map</b><small>Point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map</small></a></li><li class="tile" style="--c:#08090B" data-id="example/owncards"><a href="example-owncards.html" title="Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="1.500"/><path d="M3.500 9.500h17M9.500 9.500v10" opacity=".6"/></svg></i><img src="pics/example-owncards.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Own cards</b><small>A card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to</small></a></li></ul>
+<h2>More for Layout</h2><p class="near"><a href="shape.html">Shape</a> <a href="box.html">Box</a> <a href="text.html">Text</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="position.html">Position</a> <a href="canvas.html">Canvas</a> <a href="html.html">HTML</a> <a href="crop.html">Crop</a> <a href="pointmeasure.html">Point Measure</a> <a href="pointplace.html">Point Place</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="view.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

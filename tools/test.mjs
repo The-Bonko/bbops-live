@@ -19,8 +19,12 @@ import { writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:net';
+import { createHash } from 'node:crypto';
 import { ownBase } from './own.mjs';
 import { webgpuCopies } from './copycheck.js';
+import { camfeed, hasCamera } from './camfeed.mjs';
+import { GRAPHS } from './graphs.js';
+import { EXAMPLES } from '../studio/examples.js';
 
 const FEATURES = (process.argv[2] || 'flow,smoke,spread').split(',');
 const BACKENDS = (process.argv[3] || 'webgpu,webgl2').split(',');
@@ -30,6 +34,10 @@ const EXTRA = process.env.EXTRA || '';
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 // The debug port of its Chrome: PORT when it is set, else a free one that the system picks, so that runs of several
 // threads at once never talk to each other's Chrome.
+// A graph that looks through a camera looks at a film (camstand.js): it has to be there, and the models that look at it.
+const graphNamed = (f) => (f.startsWith('example:') ? EXAMPLES[f.slice(8)]?.graph : GRAPHS[f.slice(6)] || EXAMPLES[f.slice(6)]?.graph);
+const needsCamera = (f) => /^(graph|example):/.test(f) && !!graphNamed(f) && hasCamera({ graph: graphNamed(f) });
+const stand = FEATURES.some(needsCamera) ? camfeed() : null;
 const freePort = () => new Promise((r) => { const q = createServer().listen(0, '127.0.0.1', () => { const { port } = q.address(); q.close(() => r(port)); }); });
 const W = 1280, H = 720, PORT = +process.env.PORT || await freePort();
 
@@ -81,7 +89,26 @@ try {
   mkdirSync('out', { recursive: true });
 
   let copies; // (copycheck.js, asked once)
+  // In these three the video card computes one number of the Living Paint swarm (the pressure of one brush) one last bit
+  // otherwise in about one load in eight, with the same kernels and the same inputs: most likely the driver that makes a
+  // kernel again while it runs. The paint carries it on, so the state never repeats for certain; the picture, of 8 bits, does.
+  const BY_PICTURE = new Set(['example:handpaint', 'example:selfpaint', 'example:paintwindow']);
+
+  // A graph with no memory has no state to check: then it is the picture on the screen. Taken until two in a row are
+  // the same, so a canvas that still fades in or a light that is still refining is not caught halfway.
+  async function screenSum() {
+    let was = '';
+    for (let i = 0; i < 20; i++) {
+      await sleep(i ? 150 : 700);
+      const shot = await send('Page.captureScreenshot', { format: 'png' }), now = createHash('sha1').update(shot.data).digest('hex').slice(0, 8);
+      if (now === was) return 's' + now;
+      was = now;
+    }
+    throw new Error('the picture on the screen does not stand still');
+  }
+
   async function once(feature, backend) {
+    if (needsCamera(feature) && !stand) throw new Error(`no camera stand-in: ${camfeed.why}`);
     // "graph:<name>" is a graph from tools/graphs.js or an example of the studio.
     // "example:<name>" is an example and nothing else (an example with the name of a graph is not found by "graph:").
     const isGraph = /^(graph|example):/.test(feature), base = isGraph ? new URL('/tools/graph.html', BASE).href : BASE;
@@ -98,13 +125,24 @@ try {
     await evaluate('Promise.resolve(bbopsLive.loaded?.()).then(() => 1)');
     // ("paused" in the address only leaves out the first picture; a sound that comes in or a jump would start the clock, and it would run on while the checksum is read)
     if (await evaluate('!!bbopsLive.sounds?.() && (bbopsLive.setPaused(true), true)')) await sleep(1500); // (until the pictures it draws by itself are done)
+    // A tracker looks once by itself at the paused picture. A step made while it still looks would take its answer for the
+    // step before it, or not, by how fast the machine is: wait until it has nothing left to do.
+    if (await evaluate('!!window.__camfeed')) for (let was = null, same = 0, i = 0; same < 4 && i < 60; i++) {
+      await sleep(500);
+      const now = await evaluate('JSON.stringify(bbopsLive.models().map((m) => [m.state, m.looks, m.shown]))');
+      same = now === was ? same + 1 : 0; was = now;
+    }
     const away = () => evaluate('window.__bbopsAway?.() || 0'), a0 = await away(); await rested(); // (the rests that leave room for the rest of the machine do not count: gpulock.mjs)
     const t0 = Date.now(); // (with a sound file from the start again: a step made before the file was there is a step without it)
     await evaluate(`(bbopsLive.sounds?.() && bbopsLive.jump(0), window.bbopsScripted ? bbopsScripted(${FRAMES}) : bbopsLive.run(${FRAMES})).then(() => 1)`);
     const t1 = Date.now(), ms = (t1 - t0 - ((await away()) - a0)) / FRAMES;
+    // A model that did not run would leave a checksum of a picture without it.
+    const lame = await evaluate(`window.__camfeed ? [...bbopsLive.models().filter((m) => m.state !== 'on').map((m) => m.node + ' is ' + m.state), ...bbopsLive.problems().map((p) => p.message || String(p))] : []`);
+    if (lame.length) throw new Error('the camera stand-in does not work: ' + lame.join('; '));
     // A graph with previews can also say what runs through each of its wires:
     // read every one of them once and see that the numbers are there.
-    const sum = await evaluate('bbopsLive.checksum()'); // before the probes step the clock
+    let sum = await evaluate('bbopsLive.checksum()'); // before the probes step the clock
+    if (isGraph && (!sum || BY_PICTURE.has(feature))) sum = await screenSum();
     let probed = '';
     if (feature.startsWith('graph:') && EXTRA.includes('previews')) {
       const r = await evaluate(`(async () => {

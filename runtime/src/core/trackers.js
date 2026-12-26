@@ -165,7 +165,7 @@ const kept = new Map(), KEPT_FOR = 4000;
 
 // ------------------------------------------------------------- for one graph
 // list: "trackers" of the graph (compile.js). The rest as for createDepths (depths.js).
-export function createTrackers(list, { opt, backend, feed, changed, offline, own, playing, phone = false }) {
+export function createTrackers(list, { opt, backend, feed, changed, offline, own, playing, phone = false, overlap = true }) {
   const me = {}; // who uses an engine and what is kept of a node
   let dead = false, version = 0, pictures = 0, byHand = 0, made = null, waits = 0, at = 0;
   const items = list.map((l) => {
@@ -259,7 +259,7 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
       for (const x of items) {
         // On a phone the next picture is read back while the model still looks at the one before (the video card of a
         // phone that also draws the paint can take longer to give it back than the model takes to look): one waits at most.
-        const taken = phone ? x.reading || x.queued > 1 : x.busy;
+        const taken = phone && overlap ? x.reading || x.queued > 1 : x.busy; // (overlap: false, the Player's ?looks=serial: one after the other, to compare)
         if (x.state !== 'on' || taken || dead || (inView && !inView.has('m:' + x.id))) continue;
         const sig = `${version} ${x.moves ? step + ' ' + pictures : ''} ${view()}`;
         if (sig === x.sig) continue;

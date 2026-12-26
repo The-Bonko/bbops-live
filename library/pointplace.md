@@ -15,3 +15,4 @@ Puts every point where the point of "places" with the same row stands; its size,
 - amount = 1 (0 to 1): how far the points go to their places: 1 there, 0 where they were
 - depth = "keep" (one of keep | take): their depth (z): kept as it was, or taken from the places as well
 - home = "on" (one of on | off): the place a point springs back to (a Point Target on "home", a Point Relax) goes along, or stays where it was
+- colour = "keep" (one of keep | take): their colour: kept as it was, or taken from the places as well, row for row (their opacity stays their own). With "amount" at 0 that is all it does: the colours of a Table on points that stand somewhere else

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to · bbops live library</title>
+<meta name="description" content="Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to: an example made in bbops live, with Table, Text, Point Pattern, Links.">
+<link rel="canonical" href="https://bbops.live/library/example-owncards.html">
+<link rel="alternate" type="text/markdown" href="example-owncards.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to">
+<meta property="og:description" content="Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to: an example made in bbops live, with Table, Text, Point Pattern, Links.">
+<meta property="og:url" content="https://bbops.live/library/example-owncards.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-owncards.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to","item":"https://bbops.live/library/example-owncards.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-dynamics.html">Dynamics</a>, <a href="topic-charts-and-icons.html">Charts and icons</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to</h1>
+<p class="lead">A card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to. A demo of 13 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-owncards.json">
+  <img src="pics/example-owncards.webp" alt="Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fowncards">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Text</b> The card is written here, on the tab Card: &quot;card html&quot; is one card, with {label} and {says} from the Table, &quot;card css&quot; is how it looks. {band} in the CSS is the colour of the row.</li><li><b>Render Type</b> Render Type carries a card on every point. It gives each card data-level (card, name or dot, by its width on the screen) and, by &quot;numbers&quot;, the number &quot;focus&quot; of its point as var(--focus). Turn the wheel: the cards become names, then dots.</li><li><b>Link Focus</b> Link Focus writes &quot;focus&quot; on the points. The CSS of the card reads it: opacity: calc(1 + 0.7 * min(var(--focus, 0), 0)) lets the cards that do not belong step back, softly, by a transition.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -163 2306 623" style="width:max(100%, 1430px)" role="img" aria-label="The graph: 14 nodes"><g class="wires"><path data-a="ta" data-b="tx" d="M212 60C298 60 -46 240 40 240" stroke="#F0D24F"/><path data-a="ta" data-b="ln" d="M212 60C256 60 256 240 300 240" stroke="#F0D24F"/><path data-a="pa" data-b="lf" d="M472 60C516 60 516 60 560 60" stroke="#F0D24F"/><path data-a="ln" data-b="lf" d="M472 240C516 240 516 60 560 60" stroke="#F0D24F"/><path data-a="po" data-b="lf" d="M732 240C818 240 474 60 560 60" stroke="#5CC8FF"/><path data-a="pa" data-b="vw" d="M472 60C516 60 516 420 560 420" stroke="#F0D24F"/><path data-a="vw" data-b="vi" d="M732 420C776 420 776 60 820 60" stroke="#8FE08A"/><path data-a="vw" data-b="po" d="M732 420C818 420 474 240 560 240" stroke="#8FE08A"/><path data-a="vw" data-b="vi" d="M732 420C776 420 776 60 820 60" stroke="#8FE08A"/><path data-a="vw" data-b="po" d="M732 420C818 420 474 240 560 240" stroke="#8FE08A"/><path data-a="vw" data-b="vi" d="M732 420C776 420 776 60 820 60" stroke="#8FE08A"/><path data-a="vw" data-b="po" d="M732 420C818 420 474 240 560 240" stroke="#8FE08A"/><path data-a="lf" data-b="vi" d="M732 60C776 60 776 60 820 60" stroke="#F0D24F"/><path data-a="vi" data-b="f2" d="M992 60C1036 60 1036 240 1080 240" stroke="#9a929c"/><path data-a="f2" data-b="ll" d="M1252 240C1296 240 1296 240 1340 240" stroke="#F0D24F"/><path data-a="ln" data-b="ll" d="M472 240C906 240 906 240 1340 240" stroke="#F0D24F"/><path data-a="ll" data-b="rn" d="M1512 240C1556 240 1556 240 1600 240" stroke="#F0D24F"/><path data-a="vi" data-b="rt" d="M992 60C1166 60 1166 60 1340 60" stroke="#9a929c"/><path data-a="tx" data-b="rt" d="M212 240C776 240 776 60 1340 60" stroke="#F0D24F"/><path data-a="rn" data-b="b" d="M1772 240C1816 240 1816 60 1860 60" stroke="#F08AD2"/><path data-a="rt" data-b="b" d="M1512 60C1686 60 1686 60 1860 60" stroke="#F08AD2"/><path data-a="b" data-b="o" d="M2032 60C2076 60 2076 60 2120 60" stroke="#9a929c"/></g><a href="table.html"><g class="gn" data-id="ta" transform="translate(40 40)"><title>Table: Rows of numbers as points: one row is one point, and its columns are numbers with a name.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Table</text></g></a><a href="text.html"><g class="gn" data-id="tx" transform="translate(40 220)"><title>Text: Real text on the canvas: drawn by the browser, so sharp at every size.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Text</text></g></a><a href="pattern.html"><g class="gn" data-id="pa" transform="translate(300 40)"><title>Point Pattern: Makes points in a pattern.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Pattern</text></g></a><a href="links.html"><g class="gn" data-id="ln" transform="translate(300 220)"><title>Links: Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Links</text></g></a><a href="view.html"><g class="gn" data-id="vw" transform="translate(560 400)"><title>View: The view of a flat world that is larger than the canvas: a swarm of cards, a map, a wall.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">View</text></g></a><a href="pointer.html"><g class="gn" data-id="po" transform="translate(560 220)"><title>Pointer: The mouse or a finger as numbers.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Pointer</text></g></a><a href="linkfocus.html"><g class="gn" data-id="lf" transform="translate(560 40)"><title>Link Focus: Says for every point how near it is, along the links, to the point that is pointed at, as a number under the name…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Link Focus</text></g></a><a href="transform.html"><g class="gn" data-id="vi" transform="translate(820 40)"><title>Transform: Moves, turns and scales the input around the middle of the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Transform</text></g></a><a href="pointstyle.html"><g class="gn" data-id="f2" transform="translate(1080 220)"><title>Point Style: Reads one number of every point and makes a look of it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Style</text></g></a><a href="linklines.html"><g class="gn" data-id="ll" transform="translate(1340 220)"><title>Link Lines: Draws the links of a Links node between points as they are now: for every link a row of points along a curve from one…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Link Lines</text></g></a><a href="renderlines.html"><g class="gn" data-id="rn" transform="translate(1600 220)"><title>Render Lines: Draws points as lines that run through them, from each point to the next.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Lines</text></g></a><a href="rendertype.html"><g class="gn" data-id="rt" transform="translate(1340 40)"><title>Render Type: Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Type</text></g></a><a href="blend.html"><g class="gn" data-id="b" transform="translate(1860 40)"><title>Blend: Lays b on top of a.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#D3A5C0"/><text x="14" y="25">Blend</text></g></a><g class="gn" data-id="o" transform="translate(2120 40)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 71)"><path class="stem" d="M28 135 L28 149"/><rect width="200" height="135" rx="3"/><text x="10" y="22">The card is written here, on</text><text x="10" y="39">the tab Card: &quot;card html&quot; is</text><text x="10" y="56">one card, with {label} and</text><text x="10" y="73">{says} from the Table, &quot;card</text><text x="10" y="90">css&quot; is how it looks. {band}</text><text x="10" y="107">in the CSS is the colour of</text><text x="10" y="124">the row.</text></g><g class="note" transform="translate(1326 -143)"><path class="stem" d="M28 169 L28 183"/><rect width="200" height="169" rx="3"/><text x="10" y="22">Render Type carries a card on</text><text x="10" y="39">every point. It gives each</text><text x="10" y="56">card data-level (card, name or</text><text x="10" y="73">dot, by its width on the</text><text x="10" y="90">screen) and, by &quot;numbers&quot;, the</text><text x="10" y="107">number &quot;focus&quot; of its point as</text><text x="10" y="124">var(--focus). Turn the wheel:</text><text x="10" y="141">the cards become names, then</text><text x="10" y="158">dots.</text></g><g class="note" transform="translate(546 -109)"><path class="stem" d="M28 135 L28 149"/><rect width="200" height="135" rx="3"/><text x="10" y="22">Link Focus writes &quot;focus&quot; on</text><text x="10" y="39">the points. The CSS of the</text><text x="10" y="56">card reads it: opacity: calc(1</text><text x="10" y="73">+ 0.7 * min(var(--focus, 0),</text><text x="10" y="90">0)) lets the cards that do not</text><text x="10" y="107">belong step back, softly, by a</text><text x="10" y="124">transition.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="table.html">Table</a><span>Rows of numbers as points: one row is one point, and its columns are numbers with a name.</span></li><li><a href="text.html">Text</a><span>Real text on the canvas: drawn by the browser, so sharp at every size.</span></li><li><a href="pattern.html">Point Pattern</a><span>Makes points in a pattern.</span></li><li><a href="links.html">Links</a><span>Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its nearest neighbours.</span></li><li><a href="view.html">View</a><span>The view of a flat world that is larger than the canvas: a swarm of cards, a map, a wall.</span></li><li><a href="pointer.html">Pointer</a><span>The mouse or a finger as numbers.</span></li><li><a href="linkfocus.html">Link Focus</a><span>Says for every point how near it is, along the links, to the point that is pointed at, as a number under the name &quot;focus&quot;: 1 for that…</span></li><li><a href="transform.html">Transform</a><span>Moves, turns and scales the input around the middle of the canvas.</span></li><li><a href="pointstyle.html">Point Style</a><span>Reads one number of every point and makes a look of it.</span></li><li><a href="linklines.html">Link Lines</a><span>Draws the links of a Links node between points as they are now: for every link a row of points along a curve from one point to the other,…</span></li><li><a href="renderlines.html">Render Lines</a><span>Draws points as lines that run through them, from each point to the next.</span></li><li><a href="rendertype.html">Render Type</a><span>Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.</span></li><li><a href="blend.html">Blend</a><span>Lays b on top of a.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-owncards.json">graphs/example-owncards.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-owncards.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>
