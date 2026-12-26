@@ -968,7 +968,9 @@ async function mountNow(options) {
     (async () => {
       try {
         for (const ev of feature.events) {
-          const n = (await backend.readCell(ev.grid, 0, 0))[0];
+          const cell = await backend.readCell(ev.grid, 0, 0);
+          if (!cell) return; // (let go meanwhile)
+          const n = cell[0];
           const was = evLast.get(ev.id);
           evLast.set(ev.id, n);
           if (was === undefined || n <= was) continue; // the first look, or a restart
@@ -1474,7 +1476,9 @@ async function mountNow(options) {
     timing: (on) => backend.timing?.(!!on),
     times: () => backend.times?.() || null,
     // What is wrong now in a node while the rest runs on (a file that is not there): [{ node, message }].
-    problems: () => [...(modes?.problems() || []), ...(instances?.problems || []), ...(areas?.problems || []), ...(feature.halves || []), ...(feature.directors || []).flatMap((d) => d.wrong.map((m) => [d.id, `A cue is not understood: ${m}.`])), ...(feature.spaces || []).flatMap((d) => d.wrong.map((m) => [d.id, `A point is not understood: ${m}.`])), ...(design?.problems() || []), ...(htmls?.problems || []), ...(clocks?.problems || []), ...(pictureWrong ? [[feature.image.id, pictureWrong]] : []), ...(films?.problems || []), ...(meshes?.problems || []), ...(caches?.problems || []), ...(audio?.problems || []), ...(curves?.problems || []), ...walkWrong, ...(orders?.wrong || []), ...(depths?.problems || [])].map(([node, message]) => ({ node, message })),
+    problems: () => [...(modes?.problems() || []), ...(instances?.problems || []), ...(areas?.problems || []), ...(feature.halves || []), ...(feature.directors || []).flatMap((d) => d.wrong.map((m) => [d.id, `A cue is not understood: ${m}.`])), ...(feature.spaces || []).flatMap((d) => d.wrong.map((m) => [d.id, `A point is not understood: ${m}.`])), ...(design?.problems() || []), ...(htmls?.problems || []), ...(clocks?.problems || []), ...(pictureWrong ? [[feature.image.id, pictureWrong]] : []), ...(films?.problems || []), ...(meshes?.problems || []), ...(caches?.problems || []), ...(audio?.problems || []), ...(curves?.problems || []), ...walkWrong, ...(orders?.wrong || []), ...(depths?.problems || []),
+      // (WebGPU dropped a picture and said so only in the console: core/webgpu.js)
+      ...(backend?.refused ? [[null, `The video card refused to draw this (WebGPU), so the picture may be empty or stand still: ${backend.refused.message}`]] : [])].map(([node, message]) => ({ node, message })),
     // Resolves when the picture of an Image node is there (or could not be loaded).
     loaded: () => Promise.all([design?.loaded(), pictureLoad, films?.loaded(), meshes?.loaded(), caches?.loaded(), audio?.loaded(), curves?.loaded(), instances?.loaded(), depths?.loaded()]),
     // The sound of every Audio In and the numbers of every Band, for the Audio view of the studio. version goes up when they change.
@@ -1526,7 +1530,7 @@ async function mountNow(options) {
         const w = feature.grids.table.size[0], frame = st.probedAt, r = await backend.readLater('table', Math.max(1, Math.ceil(points.rows / (w / 6))));
         return r && { w: 6, h: points.rows, data: r.data.slice(0, points.rows * 24), points, frame, cell: opt.cell };
       }
-      if (single) { const data = await backend.readCell('probe', 0, 0); return { w: 1, h: 1, data }; }
+      if (single) { const data = await backend.readCell('probe', 0, 0); return data && { w: 1, h: 1, data }; }
       return trim(await backend.readGrid('probe'));
     },
     // Several wires of one and the same step, so that they can be compared while the picture moves: { frame, list } with a
@@ -1649,6 +1653,7 @@ async function mountNow(options) {
   if (!front && !pane.el) warnIfHidden();
   // The probe grid may be bigger than the page needs (it keeps the biggest size it had): keep what the last picture drew.
   function trim(r) {
+    if (!r) return null;
     const sc = feature.grids.probe.scale, w = Math.min(r.w, Math.ceil(st.gridW / sc)), h = Math.min(r.h, Math.ceil(st.gridH / sc));
     if (w === r.w && h === r.h) return r;
     const data = new Float32Array(w * h * 4);

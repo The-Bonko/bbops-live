@@ -39,5 +39,6 @@ Rows of numbers as points: one row is one point, and its columns are numbers wit
 - find = "" (text): words to look for. Every row then gets the number "match" (the first of its four): 1 where all of these words stand in its text, 0 elsewhere. {name} takes what people type in a Text with "field" on that name, while they type. A Point Style that reads "match" makes the rows that fit larger, or the others pale
 
 ## Used in
+- recipe "Cards you can grab and throw"
 - recipe "Lines on their time"
 - recipe "The next text at every click"

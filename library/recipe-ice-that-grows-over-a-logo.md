@@ -10,4 +10,4 @@ The graph as JSON: https://bbops.live/library/graphs/recipe-ice-that-grows-over-
 - growth: Growth. Grows out of what you put in: coral, moss, ice flowers or fine veins.
 - lightcast: Light Cast. Lights a flat picture as if it had relief: "height" says how high every place stands (white is high), and the node works out the slopes,…
 - colour (× 2): Colour. One colour, the same everywhere.
-- mix: Mix. Blends from a to b.
+- blend: Blend. Lays b on top of a.

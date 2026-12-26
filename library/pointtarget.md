@@ -30,6 +30,7 @@ Brings every point to a place of its own, between Points Begin and Points End. "
 - maskname = "t" (text): for "its number": the name of the number, as a Stagger or a Point Attribute writes it
 
 ## Used in
+- recipe "Click and they fall into place"
 - recipe "A floor that falls where you click"
 - recipe "Burst from the click"
 - recipe "Letters that break where you click"
@@ -41,4 +42,3 @@ Brings every point to a place of its own, between Points Begin and Points End. "
 - example "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again"
 - example "Cracks: break through a palette of glass"
 - example "Splats: a glazed ring blown to dust"
-- example "Type burst: a word that bursts open on the beat and springs back"

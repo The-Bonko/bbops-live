@@ -8,7 +8,7 @@
 // first time they are used, in a cache of their own that a new version keeps: their addresses carry their version.
 
 // FILES BEGIN (written by tools/offline.mjs)
-const VERSION = 'd845fefdbbea';
+const VERSION = '8d9b1c09fe6c';
 const FILES = [
   "index.html",
   "runtime/demo/demo.js",
@@ -190,6 +190,7 @@ const FILES = [
   "runtime/src/graph/pervolume.js",
   "runtime/src/graph/phases.js",
   "runtime/src/graph/photos.js",
+  "runtime/src/graph/pigments.js",
   "runtime/src/graph/pixeltrackers.js",
   "runtime/src/graph/pointcells.js",
   "runtime/src/graph/pointcode.js",
@@ -338,6 +339,7 @@ const FILES = [
   "studio/demos/guest.webp",
   "studio/demos/gyroidcoral.webp",
   "studio/demos/hair.webp",
+  "studio/demos/halfhalf.webp",
   "studio/demos/handpaint.webp",
   "studio/demos/hanging.webp",
   "studio/demos/hatchedcoral.webp",
@@ -357,6 +359,7 @@ const FILES = [
   "studio/demos/list.js",
   "studio/demos/livingpaint.webp",
   "studio/demos/logo.webp",
+  "studio/demos/loosewords.webp",
   "studio/demos/louder.webp",
   "studio/demos/marbles.webp",
   "studio/demos/marbling.webp",
@@ -498,13 +501,17 @@ const FILES = [
   "studio/player.js",
   "studio/player.webmanifest",
   "studio/points.js",
+  "studio/projectfolder.js",
+  "studio/projects.js",
   "studio/ramp.js",
   "studio/ramps.js",
   "studio/reader.js",
   "studio/recipes.js",
   "studio/render.js",
   "studio/renders.js",
+  "studio/room.js",
   "studio/share.jpg",
+  "studio/share.js",
   "studio/slimcut.js",
   "studio/sound.js",
   "studio/sounds/four-chords-120.mp3",

@@ -35,6 +35,7 @@ Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seam
 
 ## Used in
 - recipe "A bottle from its outline"
+- recipe "A soft 3D shape on a floor"
 - recipe "Dents on one side only"
 - recipe "A stone that is broken at one end"
 - recipe "A morph that wipes through"
@@ -45,4 +46,3 @@ Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seam
 - example "Coral: it grows out of a letter"
 - example "Coral from blocks: the same growth, built open"
 - example "Trail: a ball that draws a knot in the air"
-- example "Drift: a letter that is carried off on a flow"

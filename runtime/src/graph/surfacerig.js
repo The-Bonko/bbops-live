@@ -53,6 +53,7 @@ export function resolveSurfaces(graph, library, inferTypes, clear = false) {
   // What a surface is made of: { color, depth, normal, thick, look, thru }, each [node, output], or null.
   // (smooth: for a Shade with "edges" on smooth; a Surface with a depth of its own has another outline)
   let smooth = false;
+  const below = new Map(); // the wires of a look that lies under another one ("lookMap")
   const follow = (from, seen = new Set()) => {
     const id = from?.[0], n = nodes[id];
     if (!n || seen.has(id)) return null;
@@ -70,7 +71,11 @@ export function resolveSurfaces(graph, library, inferTypes, clear = false) {
     // A Surface only says how much of a metal it is once the graph speaks of that, so others keep the kernels they had.
     const { metal: _, film: _f, vlook: _v, ...under } = base || {}; // (a look of its own takes the place of the whole look below it)
     if (own.depth) delete under.edge;
-    return base || Object.keys(own).length ? { ...under, ...own, look: [id, 'look'], thru: [id, 'thru'], ...(says(id, 'metal') ? { metal: [id, 'metal'] } : null), ...(says(id, 'film') ? { film: [id, 'film'] } : null) } : null;
+    // With a "lookMap" its look lies over the one below, as far as that mask says: the look below goes into the node itself.
+    const over = base?.look && into(id, 'lookMap') ? base : null;
+    if (over) for (const part of ['look', 'thru', 'metal', 'film']) if (over[part]) below.set(`${id}.under${part}`, { from: over[part], to: [id, `under${part}`] });
+    const has = (part) => says(id, part) || !!over?.[part];
+    return base || Object.keys(own).length ? { ...under, ...own, look: [id, 'look'], thru: [id, 'thru'], ...(has('metal') ? { metal: [id, 'metal'] } : null), ...(has('film') ? { film: [id, 'film'] } : null) } : null;
   };
 
   // Does this node say something about its haze? Then what is behind its surface goes through a Blur.
@@ -130,7 +135,7 @@ export function resolveSurfaces(graph, library, inferTypes, clear = false) {
     wires = wires.filter((w) => !(w.to[0] === id && w.to[1] === 'source'));
     wires.push({ from: source, to: [by, 'source'] }, { from: cover, to: [by, 'cover'] }, { from: [by, 'color'], to: [id, 'source'] });
   }
-  return { ...graph, nodes: { ...nodes, ...more }, wires };
+  return { ...graph, nodes: { ...nodes, ...more }, wires: below.size ? [...wires, ...below.values()] : wires };
 }
 
 // Is there a rounded join (Volume Combine "smooth") in the volume this node looks at? Then the textures of two shapes flow

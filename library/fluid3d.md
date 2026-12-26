@@ -6,7 +6,7 @@ Turns points into water that moves in space: it falls, splashes, flows around th
 ## In
 - source (points): the water as it starts, filled with points (at most 65536, or more with "points" on the tab Solver). Points that only lie on a surface make a thin sheet
 - world (volume): solid shapes the water flows around. One that moves pushes the water. Make them at least two cells thick (see "resolution"), or water leaks through
-- every slider with a number, as "p:<name>", but firm, grip, melt, substeps, width, height, depth
+- the sliders gravity, viscosity, cohesion, room, speed, calm, stiff, as "p:<name>"
 
 ## Out
 - out (points)
@@ -21,6 +21,12 @@ Turns points into water that moves in space: it falls, splashes, flows around th
 - firm = 0.5 (0 to 1) [takes no wire] [only when body is jelly]: how well the jelly keeps its shape: 0.2 is a pudding that sags and shakes for a long time, 1 is firm rubber. It is the same in coarse and in fine cells, as long as the cells can carry it: a firm jelly in fine cells or in a small box asks for more "substeps"
 - grip = 0 (0 to 1) [takes no wire] [only when body is jelly]: how well the jelly holds on to what it touches, the sides of its box and the shapes in "world": 0 slides, 1 sticks. A pudding that sticks to its plate wobbles and stays where it is
 - melt = 0 (0 to 20) [takes no wire] [only when body is jelly]: how fast the jelly forgets its shape: 0 never, 1 slowly, 10 within a second, and then it flows as a thick liquid. Wire a Button into it and it melts when you say so
+- colors = "keep" (one of keep | mix | paint): "keep": every point keeps the colour its source gave it, so two colours stay two colours however long they are stirred. "mix": points that meet share their colour, as two paints do: orange poured into lavender marbles and then blends. "paint": the same, but the colours mix as pigments do and not as light: yellow and blue make green where "mix" makes grey, and a little dark paint goes a long way. With either the solver costs about half as much again
+- bands = "3" (one of 3 | 6) [only when colors is paint]: for "paint": how much the paint knows of its colour. "3" mixes red, green and blue each by itself. "6" makes a spectrum of six bands of every colour, from violet to deep red, and mixes those, as a paint box does: cyan and magenta make blue, magenta and yellow red, yellow and blue a brighter green. It costs one more round of the points, about as much again as mixing itself
+- cover = "" (text) [only when colors is paint]: for "paint": the name of a number on the points that says how strongly their paint covers, as a Point Attribute writes it. 1 is as any paint; a white with 4 (20 at most) lightens a strong colour the way white paint does, and a glaze with 0.2 hardly shows in a mix. Empty: every paint covers as much, so a dark one wins. With "bands" on 3 it costs one more round of the points
+- mix = 0.3 (0 to 1) [takes no wire] [only when colors is mix or paint]: how fast colours blend where the fluid moves: 0.1 keeps marbled streaks for a long time, 0.3 blends in a few seconds, 1 blends at once
+- number = "" (text) [only when colors is mix or paint]: the name of one number on the points that mixes along with their colour, such as the "material" a Point Attribute wrote (0 on one paint, 1 on the other). A Fluid Surface with the same name in its "material" then knows which material is where, also where the two have mixed. Empty: only the colours mix
+- rest = 0.1 (0 to 1) [takes no wire] [only when colors is mix or paint]: how much of "mix" is left in fluid that lies still: 0 keeps the streaks as they came to rest, 1 goes on blending until all of it is one colour
 - substeps = 4 (1 to 16) [takes no wire]: how many small steps are taken per frame of 1/60 s: more makes the water less springy and costs as much more
 - calm = 5 (0 to 50): how quickly slow water comes to rest; fast water does not notice. 0 lets it slosh on for a long time
 - stiff = 1 (0.1 to 1): how hard it is to squeeze the water: lower makes it springy, like jelly
@@ -33,5 +39,6 @@ Turns points into water that moves in space: it falls, splashes, flows around th
 ## Used in
 - example "Water: clear water that splashes into a blue dish, with the light it bends"
 - example "Pop: orange letters of liquid that fall into a glass, on lavender"
+- example "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender"
 - example "Slime: goop on the points of a fluid"
 - example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"

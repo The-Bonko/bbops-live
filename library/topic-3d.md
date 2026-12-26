@@ -7,6 +7,7 @@
 - "Real letters round a drum": One point for every letter round a drum (Point Pattern on "cylinder", one row), and the Render Type on "lies: in its plane": every letter lies on …
 - "Solid letters in 3D": The Extrude gives the letters a thickness, a Camera looks at them from the side and a lamp lights them.
 - "A bottle from its outline": Two flat shapes joined make the outline of a bottle.
+- "A soft 3D shape on a floor": A ball with soft dents (the Volume Displace) turns slowly by the Time into its "turn"; the Studio Look stands it on a light floor under one lamp, …
 - "Dents on one side only": A second, hidden ball is the "mask" of the Volume Displace: inside it the dents are whole, outside they fade over "feather".
 - "A stone that is broken at one end": The "mask" of the Volume Damage is a hidden ball over one end of the bar: only there the edges break, and the other end stays new.
 - "A morph that wipes through": A Volume Combine on "morph" goes from a bar to a ring, but only inside its "mask": a hidden ball that an Oscillator moves from left to right and back.
@@ -14,7 +15,6 @@
 - "Sparks in smoke": A cloud with no lamp at all: the sparks that drift through it are its light.
 - "One solid, two letters": One block that is an A from the front and a B from the side.
 - "A flock of points": Points on a ball in space, carried along by a stream.
-- "Blocks in the light": Thick tiles that each tip their own way.
 - "Hair that swings": Every point of the ball is a lock of hair.
 - "Lines that flow": Out of every point of a ball a line goes along with a noise in space, and a Shade lights them as threads.
 - "A landscape of points": A grid of points that a noise lifts, drawn as one closed surface in the light.
@@ -28,7 +28,7 @@
 - lightsrc: Light (lights, points, pos, gobo -> light light). A lamp.
 - shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, glow, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono). Lights what has depth.
 - panorama: Panorama (source, camera -> out color). Shows a panorama through a Camera: the surroundings as a backdrop.
-- surface: Surface (surface, source, depth, normal, thickness, roughMap, clearMap, reliefMap -> surface surface). Gives a surface a look of its own, for a Shade that lights several surfaces together.
+- surface: Surface (surface, source, depth, normal, thickness, roughMap, clearMap, reliefMap, lookMap -> surface surface). Gives a surface a look of its own, for a Shade that lights several surfaces together.
 - map: Map (source, surface, camera -> out as its input). Lays a texture on a surface, so it stays in place when the camera moves.
 - surfacemasks: Surface Masks (surface -> edges mono, cavities mono, above mono). Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.
 - fog: Fog (source, depth, world, camera, glow, light -> out color, air color). Air you can see, between the camera and what stands in the picture.
@@ -38,7 +38,7 @@
 - cameramix: Camera Blend (cam1, cam2, cam3, cam4, cam5, cam6, cam7, cam8 -> out camera, at value). Moves between several cameras (up to 8): "at" 0 is the first, 1 is the last, and in between the picture glides from one camera to the next along the …
 - splatin: Splat In (nothing -> out points). A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour …
 - cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
-- fluidsurface: Fluid Surface (points, behind, camera, light, around -> out color, surface surface, depth mono, normal color, thickness mono, mask mono). Makes one liquid skin out of points: water, paint, goo.
+- fluidsurface: Fluid Surface (points, behind, camera, light, around -> out color, surface surface, depth mono, normal color, thickness mono, mask mono, material mono). Makes one liquid skin out of points: water, paint, goo.
 - screento3d: Screen to 3D (pos, camera, depth -> x value, y value, z value, hit value). Where a place on the screen lies in space: a ray from the Camera through "pos", and where it lands.
 - depthtopoints: Depth to Points (depth, source, mask -> out points). Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera.
 - strangeattractor: Strange Attractor (points, mask -> out points). Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, …
@@ -126,6 +126,7 @@
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
 - "Softbox: a cube with round edges in a studio that is not there": shape3d, cameraview, volumesurface, shade
 - "Flask: a drink that stays level in a swinging flask of glass": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender": text, scatter, pointattribute, pointmerge, subnet, fluid3d, cameraview, colour, fluidsurface
 - "Motion blur: a camera that sweeps past": text, extrude, shape3d, volumecombine, cameraview, volumesurface, shade, cameramotion, vectorblur
 - "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Lava lamp: a word in goop": text, extrude, pattern, pointnoise, pointstovolume, volumecombine, volumedeform, cameraview, studiolook

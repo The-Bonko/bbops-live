@@ -52,3 +52,4 @@ A menu: a list of choices, some with choices folded in under them. It is on the 
 ## Used in
 - example "Menu: a bar that goes to three scenes"
 - example "Style: a whole page goes from day to night"
+- example "Loose words: they rest, wake when touched, can be thrown and fall into order"

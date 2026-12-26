@@ -31,10 +31,14 @@ The mouse or a finger as numbers. "x" and "y" run from 0 to 1 over the canvas (y
 - width = 40 (1 to 100) [only when area is frame]: in % of the canvas width
 - height = 60 (1 to 100) [only when area is frame]: in % of the canvas height
 - outside = "stays" (one of stays | to rest): what "pos" does when the pointer is outside: stay where it was, or go back to the middle (a Follow behind it makes that a glide)
+- zoom = 1 (0.01 to 20): the scale of a Transform the points are seen through behind their block: wire the same number in, so it pushes and grabs them where they are drawn, and "pos", "x" and "y" are in their world
+- stretch = 1 (0.05 to 5): the "stretch" of that Transform, for a view that is taller than wide
 
 ## Used in
 - recipe "Delay per letter on the mouse"
 - recipe "Ripple from the click"
+- recipe "It rests, and wakes when touched"
+- recipe "Click and they fall into place"
 - recipe "Cracks that grow where you click"
 - recipe "Something that follows the mouse"
 - recipe "A trail behind the mouse"
@@ -43,5 +47,3 @@ The mouse or a finger as numbers. "x" and "y" run from 0 to 1 over the canvas (y
 - recipe "Letters that bounce off a shape"
 - recipe "Sand on a plate"
 - recipe "Hair that swings"
-- recipe "Letters on cords"
-- recipe "Shapes that answer the mouse"

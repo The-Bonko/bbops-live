@@ -100,15 +100,20 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   const api = { name: 'webgpu', adapterName, N, maxSteps: SLOTS, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set() };
   const gone = (e) => { running.delete(gone); api.lost = true; console.warn('bbops live: WebGPU device lost:', e.message); api.onLost?.(); };
   running.add(gone);
+  // What the device refuses while this graph draws (a pass with the wrong grids bound, a texture too many): it drops the
+  // whole picture and tells nobody but the console. Kept here, so the page can say it (problems() in index.js).
+  const refused = (e) => { if (api.lost) return; const message = String(e.error?.message || e.error || 'unknown').trim(); if (!api.refused) { api.refused = { message: message.split('\n')[0], count: 0 }; console.error('bbops live: WebGPU refused a picture:', message); } api.refused.count++; };
+  device.addEventListener?.('uncapturederror', refused);
   // The device stays when this graph goes, so everything made for it is given back by hand.
   const own = new Set();
   // What every texture takes on the card, in bytes, so a test can see memory come and go (memory() below).
   const held = new Map(), texel = (f) => (f.startsWith('depth') ? 4 : (f.startsWith('rgba') || f.startsWith('bgra') ? 4 : f.startsWith('rg') ? 2 : 1) * (parseInt(f.replace(/^[a-z]+/, ''), 10) || 8) / 8);
   const texture = (d) => { const t = device.createTexture(d); own.add(t); held.set(t, d.size[0] * d.size[1] * texel(d.format)); return t; };
   const drop = (t) => { if (t) { own.delete(t); held.delete(t); t.destroy(); } };
-  const release = () => { running.delete(gone); api.lost = true; own.forEach((x) => x.destroy()); own.clear(); ctx.unconfigure(); };
+  const release = () => { running.delete(gone); device.removeEventListener?.('uncapturederror', refused); api.lost = true; own.forEach((x) => x.destroy()); own.clear(); ctx.unconfigure(); };
 
-  const texFormat = (g) => (prog.grids[g].prec === 'f16' ? 'rgba16float' : 'rgba32float');
+  // (prec "r32": one 32-bit number per cell, for a grid that is read and written many times a step and holds one number)
+  const texFormat = (g) => (prog.grids[g].prec === 'f16' ? 'rgba16float' : prog.grids[g].prec === 'r32' ? 'r32float' : 'rgba32float');
   const { COMPUTE, VERTEX, FRAGMENT } = GPUShaderStage;
   const add = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
   const most = { color: { operation: 'max', srcFactor: 'one', dstFactor: 'one' }, alpha: { operation: 'max', srcFactor: 'one', dstFactor: 'one' } };
@@ -414,7 +419,7 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
 
   // The bind group of a pass, for the textures that are current right now.
   function group(p, to = p.to) {
-    let key = p.name;
+    let key = p.name + ':'; // (the colon: pass 1 with three grids is not pass 11 with two)
     for (const r of p.reads) if (grids[r]) key += grids[r].seen ? 'm' : grids[r].cur;
     if (p.kind === 'cells') key += '>' + (to !== p.to ? to : '') + grids[to].cur + (p.also || []).map((g) => grids[g].cur).join('');
     let g = groups.get(key);
@@ -516,6 +521,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     // The state of a simulation, for the sim cache (index.js): a copy of these grids (its memory) on the card, both halves and the
     // step before (was), card to card. restore puts one back into grids of the same size and says whether it could.
     keep(names = Object.keys(grids)) {
+      if (api.lost) return null;
       if (N) return null; // (the particles of a page with roles are not grids)
       const e = device.createCommandEncoder(), out = {};
       let bytes = 0;
@@ -530,6 +536,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       return { grids: out, bytes };
     },
     restore(k) {
+      if (api.lost) return false;
       if (!k) return false;
       for (const [name, c] of Object.entries(k.grids)) { const g = grids[name]; if (!g || g.w !== c.w || g.h !== c.h || g.tex.length !== c.tex.length) return false; }
       const e = device.createCommandEncoder();
@@ -550,6 +557,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     // readOut gives { size, grids: { name: { cur, w, h, parts: [Uint8Array of each texture: the halves, then was] } } }.
     sizeOf(names) { let n = 0; for (const name of names) { const g = grids[name]; if (g) n += g.w * g.h * texel(texFormat(name)) * (g.tex.length + (g.was ? 1 : 0)); } return n; },
     readOut(names) {
+      if (api.lost) return null;
       const e = device.createCommandEncoder(), jobs = [], out = { size: 0, grids: {} };
       for (const name of names) {
         const g = grids[name];
@@ -586,6 +594,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     },
     // Puts back what readOut gave, into grids of the same size. Says whether it could.
     writeIn(k) {
+      if (api.lost) return false;
       for (const [name, c] of Object.entries(k.grids)) { const g = grids[name]; if (!g || g.w !== c.w || g.h !== c.h || g.tex.length + (c.was ? 1 : 0) !== c.parts.length) return false; }
       for (const [name, c] of Object.entries(k.grids)) {
         const g = grids[name];
@@ -604,6 +613,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     },
     // A picture of any size, kept as colour times coverage.
     uploadImage(source, w, h) {
+      if (api.lost) return;
       drop(imageTex);
       imageTex = picture(w, h);
       device.queue.copyExternalImageToTexture({ source }, { texture: imageTex, premultipliedAlpha: true }, [w, h]);
@@ -625,22 +635,26 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     // A picture as large as the image, drawn again now and then (the curves of a Rasterize).
     // box: only this part of it is another than before.
     uploadSheet(name, source, w, h, box = null) {
+      if (api.lost) return;
       if (sheets[name].width !== w || sheets[name].height !== h) { drop(sheets[name]); sheets[name] = picture(w, h); groups.clear(); box = null; }
       const [x, y, bw, bh] = box || [0, 0, w, h];
       if (bw && bh) device.queue.copyExternalImageToTexture({ source, origin: [x, y] }, { texture: sheets[name], origin: [x, y], premultipliedAlpha: true }, [bw, bh]);
     },
     // The first rows of a grid of a fixed size: 32-bit numbers, or the bits of half floats (a Uint16Array) for a grid of f16.
     writeRows(gridName, rows, data) {
+      if (api.lost) return;
       const g = grids[gridName];
       for (const t of g.tex) device.queue.writeTexture({ texture: t }, data, { bytesPerRow: g.w * (data instanceof Uint16Array ? 8 : 16) }, [g.w, rows]);
     },
     // Whole rows of a 32-bit grid, from row y on.
     writeRowsAt(gridName, y, rows, data) {
+      if (api.lost) return;
       const g = grids[gridName];
       for (const t of g.tex) device.queue.writeTexture({ texture: t, origin: { x: 0, y } }, data, { bytesPerRow: g.w * 16 }, [g.w, rows]);
     },
     // w cells of one row, from cell (x, y); from: where they start in data, in numbers.
     writeSpan(gridName, x, y, w, data, from) {
+      if (api.lost) return;
       const g = grids[gridName];
       for (const t of g.tex) device.queue.writeTexture({ texture: t, origin: { x, y } }, data, { offset: from * 4, bytesPerRow: w * 16 }, [w, 1]);
     },
@@ -767,6 +781,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     memory: () => { let n = 0; for (const b of held.values()) n += b; return n; }, // bytes of the textures this backend holds now
     // Keep what these grids hold now, to mix from after the next step. list: "blends" of a graph.
     remember(list) {
+      if (api.lost) return;
       const enc = device.createCommandEncoder();
       for (const { grid } of list) {
         const g = grids[grid];
@@ -778,6 +793,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     // Until it is called again every pass reads these grids as they were at "part" of the way from
     // what was remembered to now. Nothing (or part 1) puts them back: the state itself is not touched.
     between(list, part) {
+      if (api.lost) return;
       for (const g of Object.values(grids)) g.seen = null;
       if (part >= 1 || !list.length) return;
       mixPart ||= [0, 1].map(() => { const b = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); own.add(b); return b; });
@@ -798,12 +814,13 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     // The whole state as raw floats, for the determinism check: the particles,
     // or else the named grid.
     async readState(gridName) {
+      if (api.lost) return null;
       let size, copy;
       if (N) {
         size = N * 32;
         copy = (enc, rb) => enc.copyBufferToBuffer(parts, 0, rb, 0, size);
       } else {
-        const g = grids[gridName], bpp = prog.grids[gridName].prec === 'f16' ? 8 : 16;
+        const g = grids[gridName], bpp = prog.grids[gridName].prec === 'f16' ? 8 : prog.grids[gridName].prec === 'r32' ? 4 : 16;
         const row = Math.ceil(g.w * bpp / 256) * 256;
         size = row * g.h;
         copy = (enc, rb) => enc.copyTextureToBuffer({ texture: g.tex[g.cur] }, { buffer: rb, bytesPerRow: row }, [g.w, g.h]);
@@ -819,8 +836,19 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     },
     // A whole 32-bit grid as floats (or its first rows): { w, h, data } with w * h * 4 numbers.
     async readGrid(gridName, rows = 0, cols = 0) {
+      if (api.lost) return null; // (a backend that was let go, while a read or a write was on its way: its textures are gone)
       const g = grids[gridName], h = rows || g.h, w = cols || g.w, half = prog.grids[gridName].prec === 'f16';
       if (half && typeof Float16Array === 'undefined') return null; // an older browser: no way to read halves
+      if (prog.grids[gridName].prec === 'r32') { // one number per cell: given as (number, 0, 0, 1), as WebGL2 reads it
+        const row1 = Math.ceil(w * 4 / 256) * 256, rb1 = device.createBuffer({ size: row1 * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), enc1 = device.createCommandEncoder();
+        enc1.copyTextureToBuffer({ texture: g.tex[g.cur] }, { buffer: rb1, bytesPerRow: row1 }, [w, h]);
+        device.queue.submit([enc1.finish()]);
+        await rb1.mapAsync(GPUMapMode.READ);
+        const one = new Float32Array(rb1.getMappedRange().slice(0)), data = new Float32Array(w * h * 4);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { data[(y * w + x) * 4] = one[y * (row1 / 4) + x]; data[(y * w + x) * 4 + 3] = 1; }
+        rb1.unmap(); rb1.destroy();
+        return { w, h, data };
+      }
       const row = Math.ceil(w * (half ? 8 : 16) / 256) * 256;
       const rb = device.createBuffer({ size: row * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
       const enc = device.createCommandEncoder();
@@ -838,16 +866,19 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     // Fill a grid with numbers read from a grid of the same size (readGrid).
     // Says whether it did.
     writeGrid(gridName, w, h, data) {
+      if (api.lost) return false;
       const g = grids[gridName];
       if (!g || g.w !== w || g.h !== h || data.length !== w * h * 4) return false;
       const half = prog.grids[gridName].prec === 'f16';
       if (half && typeof Float16Array === 'undefined') return false;
+      if (prog.grids[gridName].prec === 'r32') { const one = new Float32Array(w * h); for (let i = 0; i < one.length; i++) one[i] = data[i * 4]; for (const t of g.tex) device.queue.writeTexture({ texture: t }, one, { bytesPerRow: w * 4 }, [w, h]); return true; }
       const bytes = half ? new Float16Array(data) : data;
       for (const t of g.tex) device.queue.writeTexture({ texture: t }, bytes, { bytesPerRow: w * (half ? 8 : 16) }, [w, h]);
       return true;
     },
     // One cell of a 32-bit grid.
     async readCell(gridName, x, y) {
+      if (api.lost) return null;
       const g = grids[gridName];
       const rb = device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
       const enc = device.createCommandEncoder();

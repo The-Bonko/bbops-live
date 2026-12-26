@@ -1199,6 +1199,18 @@ function build(graph, { previews = false, floor = false, meters = false, awake =
       },
       // Can a ray ask that volume where it meets it (exact.js)? Only shapes that say so, joined by plain unions.
       exact: (name) => exact(wired.get(id + '.' + name)?.[0]),
+      // The Shape 3D nodes at the ends of a union of unions that starts here, in order, as contexts; null when anything
+      // else is on the way. For a hit of many shapes in one loop (exact.js).
+      // The distance of this node's volume with its numbers read through u (a function of a parameter's name to kernel
+      // text) in place of its own: for one function that stands for many shapes of one kind (exact.js).
+      sdfWith: (u) => NODES[nodes[id].type].volume.sdf(new Proxy(c, { get: (t, k) => (k === 'u' ? u : t[k]) })),
+      // A function of this node with arguments of its own: fn n_<id>_<suffix>(args) -> type.
+      fnWith: (suffix, args, type, body) => call(emit(`n_${id}_${suffix}`, args, type, body)),
+      // A row of this node's own volume (color, look, or pair for both), as the name of a function.
+      // The function "hit", "lamp" or "medium" of this node's own volume (exact.js).
+      rayOf: (kind) => call(volumeRay(id, 'out', kind)),
+      volRow: (row) => call(row === 'pair' ? volumePair(id, 'out') : volume(id, 'out', row)),
+      unionShapes() { const ids = unionShapes(id); if (ids) for (const s of ids) used.add(nodes[s].like || s); return ids && ids.map(context); },
       // The function "hit" or "lamp" of that volume, by its name: fn(o: vec3f, d: vec3f) -> vec4f (exact.js).
       volRay(name, kind) {
         const from = wired.get(id + '.' + name);
@@ -1555,6 +1567,14 @@ ${pick('lo', 'k')}${pick('hi', 'l')}  if (t == 0.0) { return lo; }
     if (n.bypass) return !!ins.length && exact(wired.get(from + '.' + ins[0])?.[0], deep + 1);
     if (!def.volume.hit) return false;
     return def.volume.exact ? def.volume.exact(param(from), (k) => (wired.has(from + '.' + k) ? exact(wired.get(from + '.' + k)[0], deep + 1) : null)) : true;
+  }
+  function unionShapes(from, deep = 0) {
+    const n = nodes[from];
+    if (!n || n.bypass || deep > 64) return null;
+    if (n.type === 'shape3d') return [from];
+    if (n.type !== 'volumecombine' || param(from)('mode') !== 'union') return null;
+    const parts = ['a', 'b'].map((k) => wired.get(from + '.' + k)).filter(Boolean).map((w) => (w[1] === 'out' ? unionShapes(w[0], deep + 1) : null));
+    return parts.length && parts.every(Boolean) ? parts.flat() : null;
   }
   function lampCount(from, any, deep = 0) {
     const n = nodes[from], def = n && NODES[n.type];
@@ -2403,6 +2423,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     const letters = param(id)('letters');
     return { id, text: besideOf((wired.get(id + '.type') || wired.get(id + '.points'))[0]), grid: grid(id) + '_row', ...(param(id)('grid') === 'fine' ? { fine: true } : null), ...(param(id)('lies') === 'in its plane' && param(id)('vary') === 'off' ? { flat: true } : null), swaps: !!context(id).given(SWAP) || rowsTo((wired.get(id + '.type') || wired.get(id + '.points'))[0]).length > 0 || picks(context(id)), pivot: param(id)('pivot'),
       ...(param(id)('steady') === 'on' ? { steady: true } : {}),
+      ...(['breathe', 'lean', 'give', 'lift'].some((k) => +param(id)(k)) ? { life: Object.fromEntries(['breathe', 'lean', 'give', 'lift'].map((k) => [k, +param(id)(k) || 0])) } : {}),
       ...(param(id)('detail') === 'by size' ? { detail: { label: +param(id)('labelbelow') || 0, dot: +param(id)('dotbelow') || 0, name: +param(id)('namesize') || 11, plain: param(id)('names') === 'plain' } } : {}),
       ...(param(id)('vary') === 'off' ? {} : { vary: param(id)('vary'), ends: ['width0', 'width1'].map(param(id)) }),
       html: param(id)('vary') === 'off' && (param(id)('clip') ?? 'off') === 'off' && !context(id).given('bend') && !context(id).given('fill') && !context(id).has('squash') && !wired.has(id + '.move') && (letters === 'always' || (letters !== 'never' && inPlace.has(id))), count: (o) => pointCount(id, 'points', o) };
@@ -2634,7 +2655,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   return {
     name: 'graph', graph: given, scenes,
     // The nodes past the "live" bound (live.js): which, which of them have memory, and whether they play at the bound.
-    beyond: pastLive.beyond.length ? { nodes: pastLive.beyond, memory: pastLive.memory, proxied: pastLive.proxied } : null,
+    beyond: pastLive.beyond.length ? { nodes: pastLive.beyond, memory: pastLive.memory, ...(pastLive.pinned.length ? { pinned: pastLive.pinned } : null), proxied: pastLive.proxied } : null,
     format: sink ? formatOf(nodes[sink]) : null, // the canvas the shown Output is made for, or null when it says none
     halves: halves(),
     // The numbers of the Texts that only the video card knows (says.js), and the Times whose clock on the wall is read (clocks.js).

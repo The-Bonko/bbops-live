@@ -12,3 +12,4 @@ A graph inside a node. Enter or I dives in, U comes back out. Inside, the Input 
 ## Used in
 - example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Planes: 24 tiles that vary, push and flow"
+- example "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender"

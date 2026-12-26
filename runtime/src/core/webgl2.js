@@ -249,7 +249,7 @@ void main() {
   gl.deleteTexture = (t) => { held.delete(t); kill(t); };
   function tex(w, h, internal, format, type, data = null) {
     const t = gl.createTexture();
-    held.set(t, w * h * (type === gl.FLOAT ? 16 : type === gl.HALF_FLOAT ? 8 : 4));
+    held.set(t, w * h * (type === gl.FLOAT ? (format === gl.RED ? 4 : 16) : type === gl.HALF_FLOAT ? 8 : 4));
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, type, data);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
@@ -266,6 +266,9 @@ void main() {
   }
   const f32 = (w, h, data) => tex(w, h, gl.RGBA32F, gl.RGBA, gl.FLOAT, data);
   const f16 = (w, h) => tex(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT);
+  // (prec "r32": one 32-bit number per cell, for a grid that is read and written many times a step and holds one number)
+  const r32 = (w, h) => tex(w, h, gl.R32F, gl.RED, gl.FLOAT);
+  const single = (name) => prog.grids[name].prec === 'r32';
 
   // Particles: the same initial state as in WebGPU.
   let partsT = null, partsF = null, cur = 0; // partsT[cur] is the valid state
@@ -297,7 +300,7 @@ void main() {
       const [w, h] = fullOf(g, rw, rh);
       if (!g.full || (grids[name].w === w && grids[name].h === h)) continue;
       grids[name].tex.forEach((t) => gl.deleteTexture(t)); grids[name].fbo.forEach((x) => gl.deleteFramebuffer(x));
-      const t = (halved(name) ? f16 : f32)(w, h);
+      const t = (single(name) ? r32 : halved(name) ? f16 : f32)(w, h);
       grids[name] = { tex: [t], fbo: [fbo(t)], cur: 0, w, h };
     }
   }
@@ -322,7 +325,7 @@ void main() {
       let data = null;
       const [gw, gh] = g.full ? fullOf(g, fullW, fullH) : g.size ? g.size : [Math.ceil(w / g.scale), Math.ceil(h / g.scale)]; // the grid may be coarser than the page's
       if (g.init && g.prec !== 'f16') { data = new Float32Array(gw * gh * 4); for (let i = 0; i < data.length; i += 4) data.set(g.init, i); }
-      const t = Array.from({ length: g.twin ? 2 : 1 }, () => (halved(name) ? f16(gw, gh) : f32(gw, gh, data)));
+      const t = Array.from({ length: g.twin ? 2 : 1 }, () => (single(name) ? r32(gw, gh) : halved(name) ? f16(gw, gh) : f32(gw, gh, data)));
       grids[name] = { tex: t, fbo: t.map((x) => fbo(x)), cur: old?.cur || 0, w: gw, h: gh };
       if (old) {
         const w0 = Math.min(old.w, gw), h0 = Math.min(old.h, gh);
@@ -372,7 +375,7 @@ void main() {
 }`, 'between', MIX);
     return mixProg = pr;
   }
-  const spare = (name, g) => { const t = (prog.grids[name].prec === 'f16' ? f16 : f32)(g.w, g.h); return { t, f: fbo(t) }; };
+  const spare = (name, g) => { const t = (single(name) ? r32 : prog.grids[name].prec === 'f16' ? f16 : f32)(g.w, g.h); return { t, f: fbo(t) }; };
 
   // How long every pass takes on the video card (api.timing). The answers come a few pictures later.
   const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'), times = timer ? createTimes() : null;
@@ -414,7 +417,7 @@ void main() {
       for (const name of names) {
         const g = grids[name];
         if (!g) continue;
-        const make = (half) => { const t = half ? f16(g.w, g.h) : f32(g.w, g.h); bytes += g.w * g.h * (half ? 8 : 16); return { t, f: fbo(t) }; };
+        const make = (half) => { const t = single(name) ? r32(g.w, g.h) : half ? f16(g.w, g.h) : f32(g.w, g.h); bytes += g.w * g.h * (single(name) ? 4 : half ? 8 : 16); return { t, f: fbo(t) }; };
         const tex = g.fbo.map((f) => { const c = make(halved(name)); blit(f, c.f, g.w, g.h); return c; });
         let was = null;
         if (g.was) { was = make(prog.grids[name].prec === 'f16'); blit(g.was.f, was.f, g.w, g.h); }
@@ -531,8 +534,14 @@ void main() {
           continue;
         }
         const p = passes[it.pass], to = it.to || p.to;
-        if (!p.pr && (p.extra || p.make) && !api.broken.has(it.pass)) begin(p);
-        if (!p.pr && (p.extra || p.make)) continue; // left out, or not there yet
+        if (p.split) { // (a pass that writes more grids is ready when each of its programs is)
+          const parts = p.split.map((n) => passes[n]);
+          for (const q of parts) if (!q.pr && q.extra && !api.broken.has(q.name)) begin(q);
+          if (parts.some((q) => !q.pr && q.extra)) continue;
+        } else {
+          if (!p.pr && (p.extra || p.make) && !api.broken.has(it.pass)) begin(p);
+          if (!p.pr && (p.extra || p.make)) continue; // left out, or not there yet
+        }
         const U = f.params[it.slot || 0], clock = timed && !p.extra;
         if (clock) { const q = spareQueries.pop() || gl.createQuery(); timed.push([it.pass, q]); gl.beginQuery(timer.TIME_ELAPSED_EXT, q); }
         if (p.kind === 'cells') {
@@ -719,6 +728,7 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
       if (!g || g.w !== w || g.h !== h || data.length !== w * h * 4) return false;
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      if (single(gridName)) { const one = new Float32Array(w * h); for (let i = 0; i < one.length; i++) one[i] = data[i * 4]; for (const t of g.tex) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RED, gl.FLOAT, one); } return true; }
       for (const t of g.tex) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.FLOAT, data); }
       return true;
     },
@@ -736,8 +746,8 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
     // grids of its own (instances.js). enter(key) puts the grids of one instance in place, new ones when it has none;
     // everything else then works on those. The backend of the page itself never calls it.
     // Is this pass still being made? One that is built the first time it runs begins now. prepare() waits for it.
-    waits(name) { const p = passes[name]; if (!p || p.pr || api.broken.has(name)) return false; begin(p); return true; },
-    async prepare(name) { const p = passes[name]; if (p && !p.pr && !api.broken.has(name)) await begin(p); },
+    waits(name) { const p = passes[name]; if (p?.split) return p.split.map((n) => api.waits(n)).some(Boolean); if (!p || p.pr || api.broken.has(name)) return false; begin(p); return true; },
+    async prepare(name) { const p = passes[name]; if (p?.split) { await Promise.all(p.split.map((n) => api.prepare(n))); return; } if (p && !p.pr && !api.broken.has(name)) await begin(p); },
     built: () => programs, // programs that were made: the same for one instance and for twelve
     fresh: () => programs - reused, // … and how many of them the driver had to build: the others were kept from a graph before (kept)
     enter(key) {

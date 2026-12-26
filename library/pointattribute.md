@@ -31,3 +31,4 @@ Writes a number of its own on every point, under a name you choose. A point carr
 - recipe "Particle life"
 - example "Stretch and squeeze: a width for every letter"
 - example "LOUDER: rows of type that swell with the music"
+- example "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender"

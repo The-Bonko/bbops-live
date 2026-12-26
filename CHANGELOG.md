@@ -1,5 +1,35 @@
 # Changelog
 
+## 26 December 2026
+
+**Working together**
+- Share a work by link: the whole project is packed into the link after `#live=`, and nothing goes to a server.
+- Live room: others watch along with one pilot. What the studios send is encrypted in the browser; the relay only passes it on.
+
+**Projects and destination**
+- A project is a folder with a picture and versions, and the Projects window shows them.
+- Choose where a work goes: Web, Screen or Film (Alt+1, 2, 3), with what it costs in the bar. The amber clock pins a node full.
+
+**Fluids that mix**
+- Fluid 3D mixes colours (`colors: mix`), also as paint: pigments that mix like real paint, in six bands of the spectrum, with `cover` for how strongly a paint covers.
+- A material per point: a number mixes along in Fluid 3D, Fluid Surface gives it as a picture, and a Surface lays its look by a mask. Example: Half and half.
+
+**Smoke**
+- Smoke 3D: pressure `pyramid`, a solver over every size of the grid at once; large grids settle about twice as fast.
+- Volume Render: scattering `octaves`, light that bounced two to four times inside smoke and cloud.
+
+**Home**
+- The graph home arrives: orders take over along the wires, the register warms up and cools down, Pointer and Point Grab see through the view (zoom and stretch), a card you throw glides on, and Render Type has life (breathe, lean, give, lift).
+
+**For agents and makers**
+- Starting a graph writes the newest settings; a new recipe: a soft 3D shape on a floor.
+- How things feel, as recipes: grab and throw, rest that wakes on a touch, order that takes over, and words that breathe and lean. Example: Loose words.
+- Recipes use the nodes of the library again, and agents find them by the words that were asked.
+
+**Steadier**
+- The studio no longer breaks when a new graph comes in while a picture is still being read on WebGPU.
+- Many exact shapes together are hit, coloured and given their material in one loop, so a Render with three or more shapes builds faster.
+
 ## 25 December 2026, evening
 
 **Home**

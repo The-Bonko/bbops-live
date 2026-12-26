@@ -8,5 +8,5 @@ The graph as JSON: https://bbops.live/library/graphs/recipe-a-poster-you-can-pul
 ## Nodes
 - colour (× 2): Colour. One colour, the same everywhere.
 - text: Text. Real text on the canvas: drawn by the browser, so sharp at every size.
-- mix: Mix. Blends from a to b.
+- blend: Blend. Lays b on top of a.
 - cloth: Cloth. A piece of cloth with your picture on it: it hangs from pins, moves in the wind, and in Play you can take hold of it with the mouse and…

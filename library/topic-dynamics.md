@@ -2,6 +2,10 @@
 
 ## Recipes (small graphs to begin from)
 - "Flock": Every point looks at the points near it (Point Neighbours): it goes to their middle, turns the way they go and keeps some room.
+- "Cards you can grab and throw": Every card is a point in a block, laid out by a Point Pattern; the Text with its rows of the Table in "data" goes into "type" of the Render Type, …
+- "It rests, and wakes when touched": The words drift on a stream (Point Noise) and away from the mouse (Point Force on the flow of the Pointer).
+- "Click and they fall into place": Loose, the words drift on a stream.
+- "Words that breathe and lean": Only drawn, so it costs nothing and the points stay where they are: every word sways slowly on its own ("breathe", in pixels), leans towards the …
 - "It spreads from point to point": A Point Attribute gives one point in every few hundred a 1 under the name "hot".
 - "Particle life": Four kinds of points, and every kind follows or flees every other by a rule dealt by chance ("kinds" of the Point Neighbours).
 - "A floor that falls where you click": Every tile is a point in a Points block.
@@ -55,4 +59,5 @@
 - "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointrelease, pointcollide, pointrelax
 - "Motion blur: points in a curl": pattern3d, pointsbegin, pointforce, pointsend, pointstyle, cameraview, renderpoints
 - "Type fall: words that drop to the floor and can be thrown": text, pointsbegin, pointforce, pointgrab, pointrelax, pointcollide, pointsend, rendertype, subin
+- "Loose words: they rest, wake when touched, can be thrown and fall into order": text, pointsbegin, menu, pointer, math, envelope, pointforce, pattern, pointtarget
 - "Type burst: a word that bursts open on the beat and springs back": text, pointsbegin, lfo, pointforce, pointtarget, pointsend, rendertype, subin

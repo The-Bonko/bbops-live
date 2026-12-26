@@ -201,6 +201,49 @@ export const EXAMPLES = {
     ],
   },
 
+  loosewords: {
+    title: 'Loose words: they rest, wake when touched, can be thrown and fall into order',
+    short: 'Loose words', added: '2026-12-26',
+    ledger: { technique: 'words with weight: heat, grab and order', ground: 'lime', composition: 'scatter', motion: 'drift and rest', input: 'drag' },
+    // How the cards of the graph home feel, on a handful of words. The heat is an Envelope on the seconds since the last
+    // click: warm, a stream pushes and the drag is light; cold, the stream is off and the drag heavy, so the words come
+    // to a real rest. "In order" in the Menu gives every word a place in a grid and turns the stream and the room
+    // between the words off, so the order takes over. A Point Grab throws a word (glide), and the Render Type gives
+    // every word a life that is only drawn: breathe, lean, give and lift.
+    graph: work({
+      ground: '#ddff75',
+      nodes: {
+        t: ['text', { text: 'touch these words and they wake up throw one across the page or put them all in order', font: ANYBODY, size: 5.5, weight: 900, per: 'word', colour: INK }],
+        b: ['pointsbegin', { number: 'as source', life: 0, stagger: 0 }],
+        me: ['menu', { items: 'Loose\nIn order', x: 50, y: 92, size: 3.2, look: 'buttons', colour: INK, font: ANYBODY, weight: 600 }],
+        m: ['pointer'], a: ['math', { op: 'expression', expr: 'min(a, b)' }],
+        h: ['envelope', { attack: 0, hold: 0.4, release: 2.4, curve: 'exp' }],
+        s: ['math', { op: 'expression', expr: 'a * (1.0 - b)' }],
+        f: ['pointforce', { y: 0, noise: 'curl', push: 0, nscale: 420 }], p: ['pointforce', { y: 0, strength: 3, most: 3000 }],
+        g: ['pattern', { pattern: 'grid', columns: 6, rows: 3, width: 130, height: 52, y: 46 }],
+        k: ['pointtarget', { to: 'points', how: 'spring', stiffness: 120, damping: 22 }],
+        x: ['pointrelax', { apart: 'distance', distance: 130, strength: 0.4, bounce: 0 }],
+        gb: ['pointgrab', { radius: 40, lag: 0.03, glide: 1.2 }],
+        e: ['pointsend', { drag: 1, fade: 0 }],
+        r: ['rendertype', { grid: 'fine', breathe: 4, lean: 7, give: 0.08, lift: 0.08 }],
+      },
+      block: { b: 'e' },
+      wires: 't.points>b.source b.out>f.points f.out>p.points p.out>k.points k.out>x.points x.out>gb.points gb.out>e.points e.out>r.points r.out>o.source '
+        + 'm.motion>p.force me.click>a.a m.click>a.b a.out>h.age h.out>s.a me.chosen>s.b s.out>f.p:push[0,240] h.out>e.p:drag[18,1] '
+        + 'g.out>k.target me.chosen>k.mask me.chosen>x.p:strength[0.4,0]',
+      panel: [['t', 'text', { label: 'words', tab: 'Type' }], ['t', 'colour', { tab: 'Type' }],
+        ['h', 'release', { label: 'awake for', tab: 'Feel', range: [0.5, 8] }], ['gb', 'glide', { tab: 'Feel', range: [0, 3] }], ['r', 'breathe', { tab: 'Feel', range: [0, 16] }]],
+      looks: [['Restless', { release: 7, breathe: 10 }], ['Heavy', { release: 0.8, glide: 0.3, breathe: 1 }]],
+    }),
+    tips: [
+      { at: 'h', text: 'The heat: a click warms it to 1, and over "release" it cools to 0 again.' },
+      { at: 'e', text: 'Cold, the drag is 18 and everything comes to rest; warm, it is 1 and the words drift.' },
+      { at: 'k', text: '"In order": its mask is the choice of the Menu, which also turns the stream and the Point Relax off.' },
+      { at: 'gb', text: 'Grab a word and throw it: "glide" is how long it flies on before the drag stops it.' },
+      { at: 'r', text: 'Life that is only drawn: every word breathes, leans to the mouse, gives as it moves and lifts under it.' },
+    ],
+  },
+
   typerays: {
     title: 'Type rays: words that stream out from the middle',
     short: 'Type rays', added: '2026-12-24',

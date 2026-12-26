@@ -13,6 +13,9 @@
 //   cx cy cz      points: how the speed along each axis changes around the point, per second
 //   v   points    xyz: the speed; w: how much the point is pushed together, 1 at rest
 //   ''  points    xyz: the place, w: 1 for a point that takes part
+// With "colors" on "mix" two more, written after v: ink (scatter; rgb: the colours of the points around a cell, added,
+// a: one number of theirs, added) and hue (points; rgb: the colour of the point, a: that number; it takes a little of
+// what its cells hold each step). With "paint" in six bands the same once more, ink2 and hue2, for the last three.
 // With "body" on "jelly" three more grids of points, ea eb ec, written after cz: how the bit of jelly around a point is
 // turned and stretched since the start (the three columns of its deformation; each column changes by itself, so three
 // passes that follow each other read nothing half new). The push then also pulls it back to the shape it had.
@@ -20,6 +23,7 @@
 // are (STEPS.speed). Places are in cells of the canvas, speeds in CSS pixels per second.
 
 import { UNIT, boxOf } from './box.js';
+import { bandsText, colourText } from './pigments.js';
 
 // The rows of its points, in a square of grids: 256 across as a pool of points (compile.js), or wider for more points.
 // Point i is at texel (i mod w, i div w).
@@ -205,6 +209,63 @@ ${walls ? `  let deep: f32 = ${sdf}(at).x;
   },
 };
 
+// "colors" on "mix": the colour a point carries. It starts as its source gave it, and in every small step it takes a
+// little of the colour of the cells around it, which is what its neighbours put there. Fast water takes all "mix" says,
+// still water as much of that as "rest" says, so two paints marble while they are stirred and stay as they came to rest.
+const mixes = (c) => c.choice('colors') !== 'keep';
+// "paint": colours mix as pigments do (Kubelka and Munk): what a paint swallows of the light and what it scatters back
+// add up, not the light it gives. So the points carry, per channel, how much is swallowed for what is scattered, and
+// that is what mixes; the colour is worked back from it. Yellow and blue then make green, and a little dark paint
+// goes a long way. A channel never is darker than 0.03: the blackest paint still gives some light back.
+const paints = (c) => c.choice('colors') === 'paint';
+// (Carried PAINT_GAIN times as large: what the points add to the cells is rounded to 1 / 65536, and of a light paint,
+// which swallows next to nothing, the small shares at the rim of a point would round to nothing and it would bleach.)
+export const PAINT_GAIN = 64;
+const toPaint = (rgb) => `(pow(vec3f(1.0) - clamp(${rgb}, vec3f(0.03), vec3f(1.0)), vec3f(2.0)) / (2.0 * clamp(${rgb}, vec3f(0.03), vec3f(1.0))) * ${PAINT_GAIN}.0)`;
+const fromPaint = (k) => `(vec3f(1.0) + ${k} - sqrt(${k} * ${k} + 2.0 * ${k}))`;
+// "bands" on 6: the paint is a spectrum of six bands (pigments.js), in two grids of three: hue and hue2, ink and ink2.
+const spectral = (c) => paints(c) && c.choice('bands') === '6';
+// "cover": how strongly the paint of a point covers, a number of the points. A paint both swallows light and scatters
+// it, and in a mix the two add up apart: a white that scatters four times as much counts four times. So the bands are
+// carried times that strength, the strength itself rides in the fourth place of hue2 and mixes along, and the colour
+// is worked back from the one over the other.
+const coverOf = (c) => (paints(c) ? String(c.choice('cover') ?? '').trim() : '');
+const second = (c) => spectral(c) || !!coverOf(c);
+// One number of the points mixes along with their colour ("number"): which material a point is, for a Fluid Surface.
+const alongOf = (c) => (mixes(c) ? String(c.choice('number') ?? '').trim() : '');
+const inkRow = (part) => (c) => {
+  const g = c.grid, r = rowsOf(c), hue = part ? '_hue2' : '_hue'; c.read(g); c.read(g + hue);
+  return `  let t: vec2i = ${row('i', r)};
+  let p0: vec4f = ${g}Raw(t);
+  return mkPoint(p0.xyz, 0.0, vec3f(0.0), 0.0, ${g}${hue}Raw(t), select(0.0, 1.0, p0.w > 0.5 && i < ${r.rows}u), 0.0, 0.0, 0.0);`;
+};
+const hueOf = (part) => (c, a) => {
+  const cover = coverOf(c), strong = cover ? ' * strong' : '';
+  const g = c.grid, src = c.pts('source'), also = part ? '' : alongOf(c), hue = part ? '_hue2' : '_hue', ink = part ? '_ink2' : '_ink'; for (const k of ['', '_g', ink, hue, '_v']) c.read(g + k);
+  return `  let i: u32 = u32(c.y * ${rowsOf(c).w} + c.x);
+${boxLines(c, a)}${dtOf(c)}  let mine: vec4f = ${g}Raw(c);
+  if (mine.w < 0.5) {
+    if (i >= ${c.many('source')}) { return vec4f(0.0); }
+    let s: Point = ${src}(i);
+${cover ? `    let strong: f32 = clamp(s.${c.slotFrom('source', cover)}, 0.05, 20.0);\n` : ''}${spectral(c) ? bandsText('s.col.xyz / max(s.col.w, 0.0001)', part) : ''}${part && !spectral(c) ? '    return vec4f(0.0, 0.0, 0.0, strong);' : `    return vec4f(${spectral(c) ? toPaint('band') + strong : paints(c) ? toPaint('(s.col.xyz / max(s.col.w, 0.0001))') + strong : 's.col.xyz'}, ${also ? `s.${c.slotFrom('source', also)}` : part && cover ? 'strong' : '0.0'}); // it starts with the colour its source gave it`}
+  }
+  let last: vec4f = ${g}${hue}Raw(c);
+  if (dt <= 0.0) { return last; }
+  var q: Point = mkPoint(mine.xyz, 0.0, vec3f(0.0), 0.0, vec4f(0.0), 1.0, 0.0, 0.0, 0.0);
+  // (how many points a cell holds is what the first pass of this step counted: the points have not moved since)
+  var sum: vec4f = vec4f(0.0);
+  var all: f32 = 0.0;
+  for (var j: i32 = 0; j < 27; j++) {
+    let k: u32 = u32(j);
+${shareOf(a).replace(/^ {2}/gm, '    ')}    if (inside) { sum = sum + w * ${g}${ink}Raw(${tileAt(a)}); all = all + w * ${g}_gRaw(${tileAt(a)}).x; }
+  }
+  if (all < 0.000001) { return last; }
+  let pace: f32 = clamp(length(${g}_vRaw(c).xyz) / ${SLOW}.0, 0.0, 1.0);
+  let much: f32 = clamp(${c.u('mix')}, 0.0, 1.0);
+  let rate: f32 = 240.0 * much * much * mix(clamp(${c.u('rest')}, 0.0, 1.0), 1.0, pace);
+  return mix(last, sum / all, 1.0 - exp(-dt * rate));`;
+};
+
 // Jelly: one column of how the bit around a point is turned and stretched. It follows the way the speed changes around
 // the point. Where it has not started yet it is the column of "as it was".
 const shapeOf = (k) => (c) => {
@@ -266,6 +327,12 @@ export const fluid3dNode = ({ atlasOf, RES, BOX }) => ({
     firm: { when: { body: ['jelly'] }, late: true, v: 0.5, min: 0, max: 1, help: 'how well the jelly keeps its shape: 0.2 is a pudding that sags and shakes for a long time, 1 is firm rubber. It is the same in coarse and in fine cells, as long as the cells can carry it: a firm jelly in fine cells or in a small box asks for more "substeps"' },
     grip: { when: { body: ['jelly'] }, late: true, v: 0, min: 0, max: 1, help: 'how well the jelly holds on to what it touches, the sides of its box and the shapes in "world": 0 slides, 1 sticks. A pudding that sticks to its plate wobbles and stays where it is' },
     melt: { when: { body: ['jelly'] }, late: true, v: 0, min: 0, max: 20, soft: [0, 4], help: 'how fast the jelly forgets its shape: 0 never, 1 slowly, 10 within a second, and then it flows as a thick liquid. Wire a Button into it and it melts when you say so' },
+    colors: { v: 'keep', choice: ['keep', 'mix', 'paint'], fixed: true, help: '"keep": every point keeps the colour its source gave it, so two colours stay two colours however long they are stirred. "mix": points that meet share their colour, as two paints do: orange poured into lavender marbles and then blends. "paint": the same, but the colours mix as pigments do and not as light: yellow and blue make green where "mix" makes grey, and a little dark paint goes a long way. With either the solver costs about half as much again' },
+    bands: { when: { colors: ['paint'] }, v: '3', choice: ['3', '6'], fixed: true, help: 'for "paint": how much the paint knows of its colour. "3" mixes red, green and blue each by itself. "6" makes a spectrum of six bands of every colour, from violet to deep red, and mixes those, as a paint box does: cyan and magenta make blue, magenta and yellow red, yellow and blue a brighter green. It costs one more round of the points, about as much again as mixing itself' },
+    cover: { when: { colors: ['paint'] }, v: '', code: true, line: true, late: true, port: false, help: 'for "paint": the name of a number on the points that says how strongly their paint covers, as a Point Attribute writes it. 1 is as any paint; a white with 4 (20 at most) lightens a strong colour the way white paint does, and a glaze with 0.2 hardly shows in a mix. Empty: every paint covers as much, so a dark one wins. With "bands" on 3 it costs one more round of the points' },
+    mix: { when: { colors: ['mix', 'paint'] }, late: true, v: 0.3, min: 0, max: 1, help: 'how fast colours blend where the fluid moves: 0.1 keeps marbled streaks for a long time, 0.3 blends in a few seconds, 1 blends at once' },
+    number: { when: { colors: ['mix', 'paint'] }, v: '', code: true, line: true, late: true, port: false, help: 'the name of one number on the points that mixes along with their colour, such as the "material" a Point Attribute wrote (0 on one paint, 1 on the other). A Fluid Surface with the same name in its "material" then knows which material is where, also where the two have mixed. Empty: only the colours mix' },
+    rest: { when: { colors: ['mix', 'paint'] }, late: true, v: 0.1, min: 0, max: 1, help: 'how much of "mix" is left in fluid that lies still: 0 keeps the streaks as they came to rest, 1 goes on blending until all of it is one colour' },
     substeps: { tab: 'Solver', v: 4, min: 1, max: 16, step: 1, port: false, help: 'how many small steps are taken per frame of 1/60 s: more makes the water less springy and costs as much more' },
     calm: { tab: 'Solver', v: 5, min: 0, max: 50, soft: [0, 20], help: 'how quickly slow water comes to rest; fast water does not notice. 0 lets it slosh on for a long time' },
     stiff: { tab: 'Solver', v: 1, min: 0.1, max: 1, help: 'how hard it is to squeeze the water: lower makes it springy, like jelly' },
@@ -274,6 +341,7 @@ export const fluid3dNode = ({ atlasOf, RES, BOX }) => ({
     ...BOX,
   },
   follows: () => true, // row for row the points of the source
+  reads: (get) => [...(['mix', 'paint'].includes(get('colors')) && String(get('number') ?? '').trim() ? [String(get('number')).trim()] : []), ...(get('colors') === 'paint' && String(get('cover') ?? '').trim() ? [String(get('cover')).trim()] : [])],
   state: {
     prec: 'f32', turns: 'substeps', blends: true,
     steps: (c0) => {
@@ -288,18 +356,23 @@ ${put(a, 'vec4f(1.0, q.vel + vec3f(dot(q.nrm, d), dot(q.home, d), dot(q.col.xyz,
         cells('u', { body: (c) => STEPS.cells(c, a) }),
         points('cx', turnOf('x')), points('cy', turnOf('y')), points('cz', turnOf('z')),
         ...(jelly(c0) ? [points('ea', shapeOf('a')), points('eb', shapeOf('b')), points('ec', shapeOf('c'))] : []),
-        points('v', STEPS.speed), points('', STEPS.place),
+        points('v', STEPS.speed),
+        ...(mixes(c0) ? [scatter('ink', inkRow(0), (c) => `${boxLines(c, a)}${shareOf(a)}${put(a, 'q.col * w')}`), points('hue', hueOf(0))] : []),
+        ...(second(c0) ? [scatter('ink2', inkRow(1), (c) => `${boxLines(c, a)}${shareOf(a)}${put(a, 'q.col * w')}`), points('hue2', hueOf(1))] : []),
+        points('', STEPS.place),
       ];
     },
   },
-  out: { out: (c) => { const g = c.grid, r = rowsOf(c); c.read(g + '_v'); c.read(g + '_m'); return `  var q: Point = ${c.pts('source')}(i);
+  out: { out: (c) => { const g = c.grid, r = rowsOf(c); c.read(g + '_v'); c.read(g + '_m'); if (mixes(c)) c.read(g + '_hue'); if (second(c)) c.read(g + '_hue2'); return `  var q: Point = ${c.pts('source')}(i);
   if (i >= ${r.rows}u) { q.size = 0.0; return q; }
   let t: vec2i = ${row('i', r)};
   let at: vec4f = ${g}Raw(t);
   if (at.w > 0.99) { // (below 1 in the picture between its first step and the one before)
     q.pos = at.xyz;
     q.vel = ${g}_vRaw(t).xyz;
-  }
+${mixes(c) ? `    let hue: vec4f = ${g}_hueRaw(t);
+${coverOf(c) ? `    let strong: f32 = max(${g}_hue2Raw(t).w, 0.0001); // (the bands are carried times how strongly the paint covers)\n` : ''}    q.col = vec4f(${((over) => (spectral(c) ? `${colourText(fromPaint(`max(hue.xyz${over}, vec3f(0.0))`), fromPaint(`max(${g}_hue2Raw(t).xyz${over}, vec3f(0.0))`))} * q.col.w` : paints(c) ? `${fromPaint(`max(hue.xyz${over}, vec3f(0.0))`)} * q.col.w` : 'hue.xyz'))(coverOf(c) ? ` / (${PAINT_GAIN}.0 * strong)` : ` / ${PAINT_GAIN}.0`)}, q.col.w);
+${alongOf(c) ? `    q.${c.slot(alongOf(c))} = hue.w;\n` : ''}` : ''}  }
   // Once it runs, only the points it holds: the edge of a letter is sharper in the picture than it was for the solver, so
   // a Scatter may have a point here that never became water.
   if (at.w <= 0.0 && ${g}_mRaw(vec2i(0)).x > 0.0) { q.size = 0.0; }

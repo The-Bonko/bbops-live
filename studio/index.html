@@ -51,7 +51,7 @@
       <button type="button" id="b-library" hidden title="Library: every node, its kinds and small presets, in a panel that stays open (Shift+Tab)">Library</button>
       <button type="button" id="b-renders" hidden title="Renders: write an Output to a file (a picture, a folder of pictures or a film), and what was made so far">Renders</button>
     </div></div>
-    <div class="pill"><div class="drop2 stay" id="d-out" title="Format of the canvas, what the project is made for, and how fine the picture is"><button type="button" class="dropbtn"><span id="o-size"></span><i>·</i><span id="o-target"></span><span class="odetail"><i>·</i><span id="o-detail"></span></span> ▾</button>
+    <div class="pill"><div class="drop2 stay" id="d-out" title="Format of the canvas, what the project is made for, and how fine the picture is"><button type="button" class="dropbtn"><span id="o-size"></span><i>·</i><span id="o-target"></span><span class="odetail"><i>·</i><span id="o-detail"></span></span><span id="o-cost" hidden></span> ▾</button>
       <div class="menu cols">
         <div class="col"><h4>Format</h4>
           <div class="seg sect" id="sizes" role="group" aria-label="Format of the canvas" data-cur="o-size">
@@ -71,12 +71,12 @@
         <div class="sizerow"><input type="number" id="size-w" min="16" max="7680" step="1" aria-label="Width" title="Width"> × <input type="number" id="size-h" min="16" max="7680" step="1" aria-label="Height" title="Height">
           <button type="button" id="size-swap" title="Turn the format on its side">⇄</button></div>
       </div></div>
-        <div class="col"><h4>Target</h4>
-          <div class="seg sect" id="targets" role="group" aria-label="Target: what the project is made for" data-cur="o-target">
-        <button type="button" data-target="auto" title="Auto: the quality follows the device">Auto</button>
-        <button type="button" data-target="low" title="Web: the budget is 16.7 ms a frame on a phone">Web</button>
-        <button type="button" data-target="high" title="Desktop: the budget is 16.7 ms a frame on a desktop GPU">Desktop</button>
-        <button type="button" data-target="ultra" title="Render (offline): the heaviest look, for a render. Nodes past realtime (amber) are normal here: the studio plays them as a proxy at their live bound, a render works them out in full. Every frame is computed, none is skipped">Render (offline)</button>
+        <div class="col"><h4>Made for</h4>
+          <div class="seg sect" id="targets" role="group" aria-label="Destination: what the project is made for" data-cur="o-target">
+        <button type="button" data-target="auto" title="Auto: the quality follows the device (Alt+0)">Auto</button>
+        <button type="button" data-target="low" title="Web: a page on any device. The budget is 16.7 ms a frame on a phone; nodes past realtime are held at their live bound (Alt+1)">Web</button>
+        <button type="button" data-target="high" title="Screen: realtime on a known desktop card, a screen of its own, a kiosk or a show. The budget is 16.7 ms a frame; nodes past realtime run as asked (Alt+2)">Screen</button>
+        <button type="button" data-target="ultra" title="Film: rendered offline, the heaviest look. Nodes past realtime (amber) are normal here: the studio plays them fast at their live bound and in full when it stands still; a render works them out in full. Click the clock on a node to pin it full. Every frame is computed, none is skipped (Alt+3)">Film</button>
       </div>
           <h4 class="dhead">Detail</h4>
           <div class="seg sect" id="details" role="group" aria-label="Detail: how fine the picture is worked out" data-cur="o-detail">
@@ -146,6 +146,7 @@
       <div class="filebar" id="filebar" role="status" hidden></div>
       <div class="filebar keepbar" id="keepbar" role="status" hidden></div>
       <div class="filebar keepbar assetbar" id="assetbar" role="status" hidden></div>
+      <div class="projects" id="projects" role="dialog" aria-label="Projects" tabindex="-1" hidden></div>
     </section>
     <!-- The bar of the graph: a child of the work area, so it stays at the top in every layout. -->
       <div class="gbar">
@@ -153,9 +154,12 @@
           <div class="drop2 stay comps" id="d-comp" hidden><button type="button" class="dropbtn" id="g-comp"></button><div class="menu" id="comp-menu"></div></div>
           <div class="filerow">
             <button type="button" class="ico" id="g-library" title="Library: every node, its kinds and small presets, in a panel on the left (Shift+Tab)"><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zM10 4h3v16h-3z"/><path d="M15.2 5.2l2.9-.8 3.9 14.5-2.9.8z"/></svg></button>
+            <button type="button" class="ico" id="g-projects" title="Projects: your work with its pictures, and the versions of each (Ctrl+Shift+O)"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="7.5" height="6" rx="1.5"/><rect x="13" y="4.5" width="7.5" height="6" rx="1.5"/><rect x="3.5" y="13.5" width="7.5" height="6" rx="1.5"/><rect x="13" y="13.5" width="7.5" height="6" rx="1.5"/></svg></button>
             <button type="button" class="ico" id="g-open" title="Open a preset file (*.live.json) from your computer"><svg viewBox="0 0 24 24"><path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14A1.5 1.5 0 0 0 20.5 18v-8A1.5 1.5 0 0 0 19 8.5h-7l-2-2H5A1.5 1.5 0 0 0 3.5 8z"/></svg></button>
             <input type="file" id="g-open-file" accept=".json,application/json,.zip,application/zip" hidden>
             <button type="button" class="ico" id="g-saveas" title="Save as… a new file (Ctrl+Shift+S)"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></button>
+            <button type="button" class="ico" id="g-share" title="Share: copy a link that holds this work, for someone to open in a studio of their own (nothing goes to a server)"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.8M8.2 13.1l7.6 3.8"/></svg></button>
+            <button type="button" class="ico" id="g-live" title="Live room: others watch along, one steers; encrypted, across networks"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="7.5" r="2.4"/><path d="M15.5 12.6c2.6-.3 4.6 1.4 5 4.4"/></svg></button>
             <button type="button" class="ico" id="g-asexample" hidden><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
             <button type="button" class="ico" id="g-kept" title="Versions this browser kept of the canvas: go back to one"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/></svg></button>
             <button type="button" class="ico" id="g-assets" title="Files of the project: Package it with its films, takes, pictures and fonts in one .live.zip, and link missing files again"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg></button>
@@ -274,7 +278,7 @@
     </label>
     <button type="button" id="t-loop" title="At the end of the line, start again from 0">Loop</button>
     <!-- Past realtime (runtime/src/graph/live.js): on target Render the studio plays the amber nodes at their live bound (proxy), or in full. -->
-    <span id="proxybar" hidden><span class="seg" role="group" aria-label="What the studio plays of the nodes past realtime"><button type="button" id="t-proxy" title="Proxy: the nodes past realtime play at their live bound, so it keeps up. Standing still, a node without memory shows in full. The render always works it out in full">Proxy</button><button type="button" id="t-fullplay" title="Full: every node as it is asked. It plays slower than time, but skips nothing; a simulation is then the real one">Full</button></span><span class="differs" id="t-differs" hidden title="A simulation at its live bound is another simulation: it grows or flows differently. Play it in Full, or render it, to see the real one">preview differs</span></span>
+    <span id="proxybar" hidden><span class="seg" role="group" aria-label="What the studio plays of the nodes past realtime"><button type="button" id="t-proxy" title="Fast while it plays: the nodes past realtime play at their live bound, so it keeps up. Standing still, a node without memory shows in full; a node pinned full plays in full. The render always works it out in full">Fast</button><button type="button" id="t-fullplay" title="Full: every node as it is asked. It plays slower than time, but skips nothing; a simulation is then the real one">Full</button></span><span class="differs" id="t-differs" hidden title="A simulation at its live bound is another simulation: it grows or flows differently. Play it in Full, or render it, to see the real one">preview differs</span></span>
     <div class="drop2 stay up" id="d-seed" hidden><button type="button" class="dropbtn" id="t-seed" title="The seed of the project: another number is another draw of everything that is left to chance">Seed</button><div class="menu note" id="seedmenu"></div></div>
     <button type="button" class="part" id="t-part" hidden></button>
     <button type="button" id="b-play" title="Give the mouse to the work instead of the graph (M, Esc to come back)">Play</button>

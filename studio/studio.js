@@ -94,15 +94,18 @@ import { spaceFor, spacePoints, stateAt } from '../runtime/src/graph/spaceedit.j
 import { createModel, drawModels } from './model.js';
 import { createTrack, drawTracks } from './trackpanel.js';
 import { readPlaces, writePlaces } from '../runtime/src/graph/pixeltrackers.js';
-import { settingsOf, isStill, jobsOf } from './render.js';
+import { settingsOf, isStill, jobsOf, memoryOf } from './render.js';
 import { createKeys } from './keys.js';
 import { createThumbs, graphAround } from './thumbs.js';
 import { createEvolve } from './evolve.js';
+import { linkOf, sharedIn, readLink, localFiles } from './share.js';
+import { createRoom, roomIn, MARK as ROOM_MARK } from './room.js';
 import { genes as genesIn, hostOf } from '../runtime/src/graph/evolve.js';
 import { createLibrary } from './library.js';
 import { createAsk } from './ask.js';
 import { createRenders, describe } from './renders.js';
 import { createKeep } from './keep.js';
+import { createProjects } from './projects.js';
 import { createAssets } from './assets.js';
 import { viewOf as canvasOf } from '../runtime/src/core/pane.js';
 import { hugOf } from '../runtime/src/graph/design.js';
@@ -174,10 +177,12 @@ function proxyWanted(quality) {
   const q = quality ?? S.page?.qualityAsked;
   if (q !== 'ultra' || UI.fullPlay) return false;
   const b = S.page?.beyond;
+  if (b && b.pinned?.length >= b.nodes.length) return false; // (every node past realtime is pinned full: there is nothing to play fast)
   return !(S.clock.paused && b && !b.memory.length);
 }
+let costTimer = 0, costBytes = 0; // (the cost of the destination: drawCost, further down)
 // Everything the canvas is told; the wall of formats (wall.js) hears it too.
-const say = (type, data) => { if (type === 'step') letGo(); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
+const say = (type, data) => { if (type === 'step') letGo(); if (type === 'mount' && data?.graph) costLater(data.graph); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
 let wallHear = null; // (the wall is made further down)
 
 // The studio's own empty canvas, and the graph last made on it.
@@ -217,6 +222,7 @@ const ownPage = (text) => {
   try { const u = new URL(normalise(text), location.href); return u.origin === location.origin || (onThisComputer(u.hostname) && onThisComputer(location.hostname)); } catch { return false; }
 };
 
+let liveRoom = null; // the live room (room.js), made once the studio is there
 function load(text, keepFile = false) {
   const url = normalise(text);
   if (!url) return;
@@ -284,6 +290,8 @@ frame.addEventListener('load', () => {
   hello();
 });
 
+// A note for after the next canvas is built (a canvas that is built clears the note).
+const takeTold = () => { const t = S.told || ''; S.told = ''; return t; };
 function showNote(html, soft = false) { note.className = 'note' + (soft ? ' soft' : ''); note.innerHTML = html; }
 
 window.addEventListener('message', (e) => {
@@ -372,7 +380,7 @@ function onState(m, origin) {
   S.seeking = null;
   S.values = { ...m.values };
   // Nodes: the page says which nodes its runtime knows; the editor draws those.
-  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: drawNodePanel, onDraw: () => { placeFloat(); gizmos.draw(); drives.paint(); drawPath(); }, onWire: inspectWire, onPeek: peekOutput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere });
+  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: drawNodePanel, onDraw: () => { placeFloat(); gizmos.draw(); drives.paint(); drawPath(); liveRoom?.redraw(); }, onWire: inspectWire, onPeek: peekOutput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere });
   const wasGraph = S.mode === 'graph';
   S.mode = m.graph && editor ? 'graph' : 'feature';
   if (S.drawer === undefined || (S.mode === 'graph') !== wasGraph) S.drawer = S.mode !== 'graph'; // a built-in feature has its parameters in the drawer
@@ -401,6 +409,8 @@ function onState(m, origin) {
     return;
   }
   S.pending = null;
+  if (S.rooming && S.mode === 'graph' && editor) { const code = S.rooming; S.rooming = null; history.replaceState(null, '', location.pathname + location.search); setTimeout(() => liveRoom.join(code)); } // (#room=: a live room)
+  if (S.sharing && S.mode === 'graph' && editor) { const code = S.sharing; S.sharing = null; setTimeout(() => openShared(code)); } // (#live=: a work in the link)
   if (S.fresh && S.following && S.mode === 'graph' && editor) { const address = S.following; S.following = null; setTimeout(() => followAddress(address)); } // (?follow=: the file of an agent)
   if (S.fresh && S.opening && S.mode === 'graph' && editor) { // (once, after the first canvas: what the address asked for)
     const pick = openingOf(S.opening, S.page.library);
@@ -413,7 +423,7 @@ function onState(m, origin) {
   if (S.fresh) { S.fresh = false; S.baseline = presetText(); if (S.mode === 'graph') assets.check(true); }
   showNote(m.backend === 'none'
     ? (S.mode === 'graph' ? '' : '<p><b>No WebGPU and no WebGL2 here.</b> The page runs without the live layer, so there is nothing to see. ' + escapeHtml((m.tried || []).join('; ')) + '</p>')
-    : '', true);
+    : takeTold(), true);
   const freshGraph = S.mode === 'graph' && (!wasGraph || $('graphpane').hidden);
   syncLayout(); showViewing();
   if (freshGraph) editor.fit(); // now that the graph has its real size
@@ -430,7 +440,7 @@ function onState(m, origin) {
 // the frame time compares and, from the kernels, which nodes take the work.
 // Render has no budget: a frame may take seconds there.
 const BUDGET = { low: 1000 / 60, high: 1000 / 60, ultra: null };
-const TARGET = { low: 'Web', high: 'Desktop', ultra: 'Render' };
+const TARGET = { low: 'Web', high: 'Screen', ultra: 'Film' };
 // What a Drive or the states of a node run is a part of that node: the flat name of that node (others stay as they are).
 function driveOwner(id) {
   const lib = S.page?.library, parts = String(id).split(SEP);
@@ -480,8 +490,8 @@ function drawLoad(m) {
   const running = m.fps > 0;
   $('l-frame').textContent = running ? `${ms.toFixed(1)} ms` : '';
   $('l-budget').textContent = `${TARGET[m.quality] || m.quality}: ` + (running ? `${ms.toFixed(1)} ms a frame` : 'no frames (paused or still)') + (budget ? ` of ${budget.toFixed(1)} ms` : ' · no budget, a frame may take seconds') + (card ? ` · video card ${card.toFixed(2)} ms` : '')
-    // Past realtime (graph/live.js): on Web they are held at the bound, on Desktop they run in full and may not keep up, on Render they are a proxy.
-    + (S.page?.beyond ? ` · ${S.page.beyond.nodes.length} past realtime (amber): ${m.quality === 'low' ? 'held at their live bound' : m.quality === 'ultra' ? (S.page.beyond.proxied ? 'played as a proxy, rendered in full' : 'played in full') : 'played in full, it may not keep up'}` : '');
+    // Past realtime (graph/live.js): on Web they are held at the bound, on Screen they run in full and may not keep up, on Film they play fast.
+    + (S.page?.beyond ? ` · ${S.page.beyond.nodes.length} past realtime (amber): ${m.quality === 'low' ? 'held at their live bound' : m.quality === 'ultra' ? (S.page.beyond.proxied ? 'played fast at their bound, rendered in full' : 'played in full') : 'played in full, it may not keep up'}` : '');
   $('l-budget').title = card ? 'Measured on the video card, for the picture alone: without the small pictures on the nodes. A pass that holds several nodes is shared out over them by a guess.' : 'The shares of the nodes are a guess from their kernels.';
   const fill = $('l-fill');
   fill.style.width = budget && running ? Math.min(100, (ms / (budget * 2)) * 100) + '%' : '0';
@@ -638,7 +648,7 @@ function onStats(m) {
   $('b-status').classList.toggle('slow', !!$('status').querySelector('.warn') && !m.still);
   $('status').title = `grid ${m.grid[0]}×${m.grid[1]} · page ${m.view[0]}×${m.view[1]}${m.adapter ? ' · ' + m.adapter : ''}` + (m.fallbacks || []).filter((f) => !f.node).map((f) => '\n' + f.message).join('');
   // The clock.
-  S.paused = !!m.paused;
+  if (S.paused !== !!m.paused) { S.paused = !!m.paused; liveRoom?.timeChanged(); } // (a live room follows the pilot's clock)
   const play = m.paused ? '▶' : '⏸';
   if ($('t-play').textContent !== play) { $('t-play').textContent = play; $('t-play').classList.toggle('on', !!m.paused); }
   // On the way to another time the page passes steps nobody asked to see.
@@ -652,7 +662,7 @@ function onStats(m) {
   $('t-time').classList.toggle('held', S.clock.held);
   $('home').classList.toggle('paused', S.clock.paused);
   if (S.clock.paused) keys.stopped();
-  drawLoad(m); drawLower(); drawProxy();
+  drawLoad(m); drawLower(); drawProxy(); drawCost();
   editor?.setPlaying(!S.clock.paused);
   // At the end of the line: start again, when Loop is on. (A graph does that itself.)
   if (S.mode !== 'graph' && line().loop && !S.clock.paused && S.seeking === null && S.clock.frame >= seconds() * 60) seek(0);
@@ -741,6 +751,7 @@ function seek(frame) {
   clearTimeout(seekLate);
   seekLate = setTimeout(() => { S.seeking = null; }, 4000); // the page answers sooner than this, unless it could not
   drawClock();
+  liveRoom?.timeChanged();
 }
 {
   const at = (e) => { const r = ruler.getBoundingClientRect(); return pageStart(frameNow() / 60) + Math.min(1, Math.max(0, (e.clientX - r.left - PADX) / (r.width - 2 * PADX))) * seconds(); };
@@ -1370,7 +1381,7 @@ function remount(feature, quality, params) {
 const currentParams = () => preset().params || {};
 // Start the current thing again: the graph when nodes are open, else the feature.
 function restart(quality = S.page.qualityAsked) {
-  if (S.mode === 'graph') say('mount', { floor: UI.floor, graph: viewed(S.graph), quality });
+  if (S.mode === 'graph') { clearTimeout(graphTimer); say('mount', { floor: UI.floor, graph: viewed(S.graph), quality }); } // (a change still on its way is in this build, at the new quality)
   else remount(S.page.feature, quality, currentParams());
 }
 
@@ -1764,6 +1775,27 @@ function wakeUp(t) {
   for (const q of [t.param, ...(S.page.library[t.node.type].together || [])]) awake.add(of + q);
   sendGraph();
 }
+// What the destination costs, in the bar beside it (o-cost): the nodes past realtime, and a guess of what the grids take
+// on the card (render.js memoryOf), worked out a moment after the graph was sent, never while it is being changed.
+function costLater(graph) {
+  clearTimeout(costTimer);
+  costTimer = setTimeout(async () => {
+    if (!S.page || S.mode !== 'graph') return;
+    const [w, h] = canvasSize();
+    costBytes = (await memoryOf({ graph, target: S.page.quality || 'high', w, h, ratio: 1 }).catch(() => 0)) || 0;
+    drawCost();
+  }, 1500);
+}
+function drawCost() {
+  const box = $('o-cost'), b = S.mode === 'graph' && S.page?.beyond, amber = b ? b.nodes.length : 0, gb = costBytes / 1e9;
+  const text = [amber ? `\u25F7 ${amber}` : '', S.mode === 'graph' && gb >= 0.05 ? `${gb < 10 ? gb.toFixed(1) : Math.round(gb)} GB` : ''].filter(Boolean).join(' ');
+  box.hidden = !text;
+  if (!text) return;
+  const t = ' \u00B7 ' + text;
+  if (box.textContent !== t) box.textContent = t;
+  box.classList.toggle('amber', !!amber);
+  box.title = (amber ? `${amber} node${amber > 1 ? 's' : ''} past realtime (amber). ` : '') + (gb >= 0.05 ? `The grids take about ${gb.toFixed(2)} GB on the video card at this destination and size (a guess from the kernels).` : '');
+}
 // The bar of what plays past realtime: only on target Render with amber nodes. A pause or play, or the choice, that asks
 // for the other build builds it again (from where the clock is).
 function drawProxy() {
@@ -1781,6 +1813,7 @@ function sendGraph() {
   // The clock carries on from where it is: a new wire does not send time back to 0.
   // building: until the page answers, a number goes along even when the page did not know its node yet.
   // was: a Drive that just became a node, so that what it remembers goes along.
+  liveRoom?.changed();
   graphTimer = setTimeout(() => { S.building = true; say('mount', { floor: UI.floor, graph: viewed(S.graph), awake: [...awake], quality: S.page.qualityAsked, frame: Math.floor(frameNow()), ...(S.renamed ? { was: S.renamed } : {}) }); S.renamed = null; }, 120);
 }
 // What is wrong with the graph: the line under it, the nodes that caused it in red, and the message in the
@@ -1796,7 +1829,7 @@ function showErrors() {
     list = m.wrong;
     text = (fails ? 'The kernels of this graph do not compile.\n' : `WebGPU does not take these kernels, so the graph runs on ${m.backend}.\n`) + list.map((w) => `${nodeName(w.node)}: ${w.message}`).join('\n');
   } else if (fails) text = 'The kernels of this graph do not compile:\n' + m.tried.join('\n');
-  else if (S.problems?.length) { list = S.problems; text = list.map((w) => `${nodeName(w.node)}: ${w.message}`).join('\n'); }
+  else if (S.problems?.length) { list = S.problems; text = list.map((w) => (w.node ? `${nodeName(w.node)}: ` : '') + w.message).join('\n'); }
   // What builds but is most likely not meant stands on the node only, in orange (advice.js).
   const soft = S.mode === 'graph' && S.graph && m.library ? advise(S.graph, m.library).filter((a) => !list.some((w) => w.node === a.flat)) : [];
   const spots = editor.flag([...list, ...soft.map((a) => ({ node: a.flat, message: a.message, soft: true }))]).filter((s) => !s.soft), bar = $('g-error');
@@ -1859,6 +1892,7 @@ function pushHistory() {
   past.list.push(now);
   if (past.list.length > 200) past.list.shift();
   past.at = past.list.length - 1;
+  liveRoom?.changed();
 }
 function travel(step) {
   const then = past.list[past.at + step];
@@ -3484,6 +3518,8 @@ async function save(as) {
       const w = await S.handle.createWritable();
       await w.write(text); await w.close();
       await follow.opened(await S.handle.getFile());
+      // In a project folder: its picture, a version and the files it keeps in this browser (projects.js).
+      if (projects.dir) await projects.saved(text).catch((e) => showNote(`<p><b>Saved, but the version or the picture could not be written.</b> ${escapeHtml(e.message)}</p>`, true));
     } else {
       // No direct file access in this browser: a download instead.
       S.fileName = S.fileName || `${S.page.feature}.live.json`;
@@ -3568,6 +3604,60 @@ async function followAddress(address) {
     applyPreset(JSON.parse(await file.text()), file.name);
   } catch (e) { S.handle = null; showNote(`<p><b>Could not follow that file.</b> ${escapeHtml(e.message)}</p>`, true); }
 }
+// #live=…: a work that somebody shared by link (share.js). It opens as a work without a file; what was on the canvas
+// before stays among the versions this browser kept.
+async function openShared(code) {
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const p = JSON.parse(await readLink(code));
+    if (!p.page && S.page) p.page = new URL(S.url, location.href).href;
+    S.handle = null;
+    S.told = '<p><b>A shared work is on your canvas.</b> It is yours to change; Save keeps it as a file. What you had before is among the versions this browser kept (⟲).</p>';
+    applyPreset(p, '');
+    window.bbCount?.('share/open');
+  } catch (e) { S.told = ''; showNote(`<p><b>Could not open the shared work.</b> ${escapeHtml(e.message)}</p>`, true); }
+}
+addEventListener('hashchange', () => {
+  const code = sharedIn(location.hash); if (code && S.page) openShared(code);
+  if (roomIn(location.hash) && S.page) { const r = location.hash.slice(1 + ROOM_MARK.length); history.replaceState(null, '', location.pathname + location.search); liveRoom.join(r); }
+});
+// The project as it goes to someone else: the stage is left out, the studio that opens it knows its own.
+function sharedText() { const p = preset(); if (isStage()) delete p.page; return JSON.stringify(p); }
+// A live room (room.js): others watch along, one steers. What the pilot changes comes here as a project text.
+liveRoom = createRoom({
+  button: $('g-live'),
+  io: {
+    text: sharedText,
+    take(text, first) {
+      const p = JSON.parse(text);
+      if (!p.page && S.page) p.page = new URL(S.url, location.href).href;
+      if (first || !editor || !S.graph || S.mode !== 'graph') { S.handle = null; applyPreset(p, ''); } else takeFile(p);
+    },
+    frame: () => Math.floor(frameNow()), playing: () => !!S.page && !S.paused,
+    seek: (f) => seek(f), play: (on) => S.page && say('pause', { on: !on }),
+    editor: () => editor, graphEl: () => $('graph'),
+    say: (html) => showNote(html, true), copy: () => save(true),
+  },
+});
+
+// A link to the work as it is now: the whole project is in the link, nothing goes to a server.
+$('g-share').onclick = async () => {
+  if (!S.page) return;
+  const text = sharedText(), p = JSON.parse(text);
+  const kb = (n) => `${Math.max(1, Math.round(n / 1024))} kB`;
+  try {
+    const { link, size, long, tooLong } = await linkOf(text, location.href);
+    if (tooLong) { showNote(`<p><b>This work is too large for a link</b> (${kb(size)}), mostly through the pictures in it. Package it as a .live.zip (the box in this row) and send that file.</p>`, true); return; }
+    let copied = false;
+    try { await navigator.clipboard.writeText(link); copied = true; } catch { /* not allowed here: show it to copy by hand */ }
+    const local = localFiles(p);
+    showNote(`<p><b>${copied ? 'A link to this work is copied.' : 'A link to this work:'}</b> Whoever opens it gets the work as it is now, in a studio of their own. The work is in the link itself (${kb(size)}): nothing is kept on a server, and later changes here do not reach them.</p>` +
+      (copied ? '' : `<p><input type="text" readonly class="sharelink" value="${escapeHtml(link)}" onfocus="this.select()"></p>`) +
+      (long ? '<p>The link is long: some mail and chat programs cut it. A .live.zip is safer for a work this size.</p>' : '') +
+      (local.length ? `<p>${local.length === 1 ? 'One file' : `${local.length} files`} (a film or a sound kept in this browser) ${local.length === 1 ? 'does' : 'do'} not go along. For those, send a .live.zip.</p>` : ''), true);
+    window.bbCount?.('share/link');
+  } catch (e) { showNote(`<p><b>Could not make a link.</b> ${escapeHtml(e.message)}</p>`, true); }
+};
 $('b-save').onclick = () => save(false);
 $('b-saveas').onclick = () => save(true);
 $('g-saveas').onclick = () => save(true);
@@ -3588,6 +3678,24 @@ $('g-asexample').onclick = async () => {
   } catch (e) { showNote(`<p><b>Could not make this the example.</b> ${escapeHtml(e.message)}</p>`, true); }
 };
 $('b-open').onclick = open;
+
+// ---------------------------------------------------------------- projects
+// The Projects window (projects.js): the project folders with their pictures, and the versions of each.
+const projects = createProjects({
+  host: $('projects'),
+  io: {
+    text: () => presetText(), picture: () => canvasNow(), playing: () => !!S.page && !S.paused,
+    dirty: () => !!S.page && presetText() !== S.baseline, name: () => sceneName() === 'Untitled' ? 'project' : sceneName(),
+    handle: () => S.handle,
+    open: (p, name, handle) => { S.handle = handle; if (handle) handle.getFile().then((f) => follow.opened(f)).catch(() => {}); applyPreset(p, name); },
+    adopt: (handle, name) => { const was = sceneName(); S.handle = handle; S.fileName = name; setScene(''); floats?.renamed(was, sceneName()); },
+    save: () => save(false),
+    kept: () => keep.versions(), restore: async (id) => { try { await keep.restore(id); location.reload(); } catch (e) { keepSaid('Could not open that version: ' + e.message); } },
+    said: (html) => showNote(html, true),
+    destination: () => S.page?.qualityAsked || 'auto', destine: (q) => { if (S.page && q !== S.page.qualityAsked) restart(q); },
+  },
+});
+$('g-projects').onclick = () => (projects.shown ? projects.hide() : projects.show());
 
 // ---------------------------------------------------------- kept versions
 // The bar that says when this browser could not keep the canvas (keep.js), and the versions it kept, to go back to one.
@@ -3638,7 +3746,13 @@ async function offerKept() {
   if (keep.trouble && keep.trouble !== 'now') drawKept(true, 'Last time this browser could not keep everything. Versions kept:');
   else if (now && versions.some((v) => v.comps > now.comps)) drawKept(true, 'An earlier version has more comps than the one that opened:');
 }
-addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(e.shiftKey); } });
+addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(e.shiftKey); }
+  // The destination with one key: Alt+1 Web, Alt+2 Screen, Alt+3 Film, Alt+0 Auto.
+  const dest = e.altKey && !e.ctrlKey && !e.metaKey && S.page && { Digit0: 'auto', Digit1: 'low', Digit2: 'high', Digit3: 'ultra' }[e.code];
+  if (dest && (dest === 'auto' || S.page.qualities.includes(dest))) { e.preventDefault(); if (dest !== S.page.qualityAsked) restart(dest); }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'o' && S.page) { e.preventDefault(); if (projects.shown) projects.hide(); else projects.show(); }
+});
 for (const b of document.querySelectorAll('[data-copy]')) {
   b.onclick = async () => {
     await navigator.clipboard.writeText($(b.dataset.copy).textContent);
@@ -3978,7 +4092,7 @@ floats = createFloats({
   changed: () => drawNodePanel(), // its button, and its place
 });
 floats.sync();
-window.studio = { S, preset, load, say, seek, context, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, rememberWork, get editor() { return editor; } };
+window.studio = { S, preset, load, say, seek, context, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, projects, rememberWork, room: liveRoom, get editor() { return editor; } };
 
 // ------------------------------------------------------------------- start
 $('address').onsubmit = (e) => { e.preventDefault(); load($('url').value); };
@@ -3989,6 +4103,8 @@ $('home').onclick = startScreen;
   const page = new URLSearchParams(location.search).get('page');
   S.opening = new URLSearchParams(location.search).get('open'); // a recipe, an example or a node to begin with (openingOf)
   S.following = new URLSearchParams(location.search).get('follow'); // a graph on this server that somebody else writes (followAddress)
+  S.sharing = sharedIn(location.hash); // a work in the link itself (openShared)
+  S.rooming = roomIn(location.hash) ? location.hash.slice(1 + ROOM_MARK.length) : null; // a live room to join (room.js)
   if (page && !ownPage(page) && !recent().includes(page)) { startScreen(); $('url').value = page; } // filled in; you decide
   else load(page || STAGE);
 }

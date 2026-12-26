@@ -49,7 +49,7 @@ import { LAMP_WALK } from './lampwalk.js';
 import { volumeDeform } from './volumedeform.js';
 import { FINER } from '../core/dialect.js';
 import { fluid3dNode, shareOf } from './mpm.js';
-import { EXACT_LIBS, joinHit, joinLamp, joinMedium, lampable, shapeHit, shapeLamp } from './exact.js';
+import { EXACT_LIBS, joinHit, joinLamp, joinMedium, lampable, loopNear, shapeHit, shapeLamp, unionLoop } from './exact.js';
 
 export const VOLUME_ROWS = ['sdf', 'color', 'velocity', 'density', 'id', 'heat', 'own', 'ownb', 'frame', 'layer', 'look']; // layer: the mask of the surface nodes (surfacespace.js); look: the material of a shape (MATERIAL)
 export const VOLUME_LIBS = {
@@ -443,6 +443,8 @@ const volumeCombine = {
     },
     // The colour of the one whose surface this is; in a rounded join they flow into each other.
     color: (c) => {
+      const shapes = unionLoop(c);
+      if (shapes) return loopNear(c, shapes, 'color');
       const a = `${c.vol('a', 'color')}(p)`, b = `${c.vol('b', 'color')}(p)`, full = c.choice('mode'), mode = hardMode(full);
       if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
       if (!c.wired('a')) return `  return ${b};`;
@@ -454,6 +456,8 @@ const volumeCombine = {
     // The material of the one whose surface this is; in a rounded join two materials flow into each other. A shape without
     // one (rough 0) takes the look of the Shade, which nobody knows here: so there the join has a seam.
     look: (c) => {
+      const shapes = unionLoop(c);
+      if (shapes) return loopNear(c, shapes, 'look');
       const a = `${c.vol('a', 'look')}(p)`, b = `${c.vol('b', 'look')}(p)`, full = c.choice('mode'), mode = hardMode(full);
       if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
       if (!c.wired('a')) return `  return ${b};`;
@@ -470,6 +474,8 @@ const volumeCombine = {
     // is there is asked once for both. On WebGL2 every place that asks it is both worlds written out again (rays.js, "worn").
     pair: (c) => {
       const full = c.choice('mode'), mode = hardMode(full);
+      const shapes = unionLoop(c);
+      if (shapes) return loopNear(c, shapes, 'pair');
       if (!c.wired('b') || mode === 'subtract') return `  return ${c.volPair('a')}(p, k);`;
       if (!c.wired('a')) return `  return ${c.volPair('b')}(p, k);`;
       const a = `${c.volPair('a')}(p, k)`, b = `${c.volPair('b')}(p, k)`, gap = `${c.vol('b')}(p).x - ${c.vol('a')}(p).x`;
@@ -1329,6 +1335,24 @@ ${AXES.map(([x, e]) => `  if (q.${x} > 0) { sum = sum + ${cellAt(g, `q - ${e}`)}
 // smoke behind it and its own shadow side. Worked out from nothing in every picture.
 const SPREAD_CELLS = 32, SPREAD_ROUNDS = 64;
 const spreads = (c) => c.choice('show') === 'lit' && c.choice('bounces') === 'spread';
+// "octaves": light that scattered once, twice, three and four times, each time as if the smoke were half as thick to it,
+// worth "scatter" / 2 as much again, and sent on less to one side. Deep in a cloud the light that bounced a few times is
+// what is left, so thick smoke stays bright inside and its edge against the lamp glows (Wrenninge, "Oz: the great and
+// volumetric", 2013). No box of its own: the shadow towards each lamp is already there.
+const OCTAVES = 4;
+const octaves = (c) => c.choice('show') === 'lit' && c.choice('bounces') === 'octaves';
+const octaveLines = (k, sun) => `    var ms${k}: f32 = 0.0;
+    var tr${k}: f32 = max(${sun}, 0.0);
+    var go${k}: f32 = g;
+    var by${k}: f32 = 1.0;
+    let cs${k}: f32 = dot(l${k}.xyz, d);
+    for (var o: i32 = 0; o < ${OCTAVES}; o++) {
+      ms${k} = ms${k} + by${k} * tr${k} * (1.0 - go${k} * go${k}) / pow(max(1.0 + go${k} * go${k} - 2.0 * go${k} * cs${k}, 0.0001), 1.5);
+      tr${k} = sqrt(tr${k});
+      go${k} = go${k} * 0.5;
+      by${k} = by${k} * 0.5 * bounce;
+    }
+`;
 const spreadBody = (c, lampsOf, first) => { const a = atlasOf(SPREAD_CELLS), g = c.grid + '_m', { first: lamps, list } = litLamps(c, lampsOf(c, '0.3')); c.lib('lights'); if (!first) c.read(g);
   for (let k = 0; k < list.length; k += LAMPS) c.read(`${c.grid}_l${k / LAMPS}`);
   return `${cellPlace(c, a)}  if (layer >= ${a.n}) { return vec4f(0.0); }
@@ -1397,7 +1421,7 @@ const through = (c, lampsOf, what, probe = false) => {
   const halo = what === 'lit' && glowing(c), settle = what === 'lit' && !probe && settles(c), dither = !probe && c.choice('dither') !== 'off';
   if (settle) { c.read(c.grid + '_n'); c.read(c.grid); }
   if (halo) c.read(c.grid + '_e');
-  const sky = what === 'lit' && shaded(c), spread = what === 'lit' && spreads(c);
+  const sky = what === 'lit' && shaded(c), spread = what === 'lit' && spreads(c), octave = what === 'lit' && octaves(c);
   if (spread) c.read(c.grid + '_m');
   if (sky) c.read(c.grid + '_s');
   return `  let lens: vec4f = ${LENS(c)};
@@ -1447,7 +1471,7 @@ ${halo ? `    lit = lit + ${c.grid}_eVol(at).rgb * ${c.u('glowLight')}; // the l
 ` : ''}${c.wired('glow') ? `    lit = lit + ${lightOf(c, `${c.vol('glow', 'color')}(at).rgb`)}; // the light of many points, gathered in a box (a Light Gather)
 ` : ''}${list.map((l, k) => (k % LAMPS ? '' : `    let sun${k / LAMPS}: vec4f = ${c.grid}_l${k / LAMPS}Vol(at);
     // (light that bounces on from puff to puff gets further than light that goes straight)
-    let on${k / LAMPS}: vec4f = ${spread ? `sun${k / LAMPS}` : `mix(sun${k / LAMPS}, sqrt(sqrt(max(sun${k / LAMPS}, vec4f(0.0)))), bounce)`};\n`) + lampLines(c, [l], k) + `    lit = lit + lb${k}.rgb * (l${k}.w * on${Math.floor(k / LAMPS)}.${'xyzw'[k % LAMPS]} * (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * dot(l${k}.xyz, d), 0.0001), 1.5));\n`).join('')}${spread ? `    lit = lit + ${c.grid}_mVol(at).rgb * ${c.u('spread')}; // the light that came by way of other smoke
+    let on${k / LAMPS}: vec4f = ${spread || octave ? `sun${k / LAMPS}` : `mix(sun${k / LAMPS}, sqrt(sqrt(max(sun${k / LAMPS}, vec4f(0.0)))), bounce)`};\n`) + lampLines(c, [l], k) + (octave ? `${octaveLines(k, `on${Math.floor(k / LAMPS)}.${'xyzw'[k % LAMPS]}`)}    lit = lit + lb${k}.rgb * (l${k}.w * ms${k});\n` : `    lit = lit + lb${k}.rgb * (l${k}.w * on${Math.floor(k / LAMPS)}.${'xyzw'[k % LAMPS]} * (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * dot(l${k}.xyz, d), 0.0001), 1.5));\n`)).join('')}${spread ? `    lit = lit + ${c.grid}_mVol(at).rgb * ${c.u('spread')}; // the light that came by way of other smoke
 ` : ''}${tint ? `    let own: vec4f = ${tint}(at);
     lit = lit * mix(vec3f(1.0), ${lightOf(c, 'own.rgb')}, clamp(own.a, 0.0, 1.0)); // the colour the smoke has there
 ` : ''}    sum = sum + lit * (left * (1.0 - lets));
@@ -1486,7 +1510,7 @@ export const volumeRenderNode = (lampsOf) => ({
     colour: { v: [0.9, 0.9, 0.92], help: 'the colour of the smoke' },
     shadow: { tab: 'Light', v: 1, min: 0, max: 4, soft: [0, 2], help: 'how much the smoke keeps light from the smoke behind it: 0 is no shadow, 1 is as dense as it looks' },
     scatter: { tab: 'Light', v: 0.25, min: 0, max: 1, help: 'how much of the light bounces on inside the smoke, which softens its shadow: 0 is dark soot, 1 a bright cloud' },
-    bounces: { label: 'scattering', tab: 'Light', v: 'simple', choice: ['simple', 'spread'], help: 'how light bounces on inside the smoke. "simple" only lifts the shadows by "scatter". "spread" lets the light really travel from puff to puff: the lit side of a cloud lights its own shadow side and the smoke behind it, as far as "scatter" lets it' },
+    bounces: { label: 'scattering', tab: 'Light', v: 'simple', choice: ['simple', 'spread', 'octaves'], help: 'how light bounces on inside the smoke. "simple" only lifts the shadows by "scatter". "spread" lets the light really travel from puff to puff: the lit side of a cloud lights its own shadow side and the smoke behind it, as far as "scatter" lets it. "octaves" adds the light that bounced two, three and four times, each reaching deeper and less to one side: thick smoke stays bright inside and its edge glows against the lamp, as clouds do. "scatter" says how much of it there is, 0 is soot. It costs no box of its own' },
     spread: { label: 'spread light', tab: 'Light', late: true, show: { bounces: ['spread'] }, v: 1, min: 0, max: 10, soft: [0, 3], help: 'for "spread": how bright the light is that came by way of other smoke' },
     forward: { tab: 'Light', v: 0.2, min: -0.9, max: 0.9, help: 'where the smoke sends the light: above 0 it glows when the lamp is behind it, below 0 when the lamp is behind you, 0 is every way the same' },
     environment: { tab: 'Light', v: [0.55, 0.7, 1.0], help: 'the colour of what is all around' },
@@ -1549,7 +1573,7 @@ const FLOW = {
   speed: { tab: 'Motion', v: 1, min: 0, max: 2, help: 'how fast time goes for the smoke: 0 freezes it' },
   seed: { tab: 'Motion', v: 0, min: 0, max: 1000, step: 1, help: 'another number gives other eddies' },
   layers: { tab: 'Motion', v: '1', choice: ['1', '2', '3'], help: 'how many sizes of eddies on top of each other, each half as large and half as strong: more gives finer turbulence' },
-  pressure: { tab: 'Motion', v: 'plain', choice: ['plain', 'two sizes'], help: 'how the pressure is found, which is most of the work. "plain": every round on the grid itself. "two sizes": most rounds on a grid twice as coarse, which reaches further for an eighth of the work, and a few on the grid itself: several times faster, and what makes 192 and 256 cells run live' },
+  pressure: { tab: 'Motion', v: 'plain', choice: ['plain', 'two sizes', 'pyramid'], help: 'how the pressure is found, which is most of the work. "plain": every round on the grid itself. "two sizes": most rounds on a grid twice as coarse, which reaches further for an eighth of the work, and a few on the grid itself: several times faster. "pyramid": the same on every size down to a few cells, so the whole box answers in one step: the fastest, and the one that holds large slow masses together best. Take it for 128 cells and more' },
   carry: { tab: 'Motion', v: 'soft', choice: ['soft', 'crisp'], help: 'how the smoke is carried along the flow. "soft" smears whirls and fine shapes out within seconds; "crisp" looks back at what the carrying lost and puts it back, so whirls keep rolling and edges stay sharp (one more pass and one more grid)' },
   heat: { tab: 'Heat', v: 'off', choice: ['off', 'on'], help: 'keeps how hot the smoke is, in a grid of its own: new smoke is hot, it cools as it goes, and hot smoke rises harder. A Volume Render makes hot smoke glow (its tab Glow)' },
   warmth: { tab: 'Heat', show: { heat: ['on'] }, late: true, v: 1, min: 0, max: 10, soft: [0, 3], help: 'how hot the source is. 1 glows in the "glow colour" of a Volume Render, above 1 it goes towards white' },
@@ -1590,8 +1614,9 @@ const flowCell = (c, a) => `${cellPlace(c, a)}  if (layer >= ${a.n}) { return ve
 `;
 const cellAt = (g, q) => `${g}Cell((${q}).xy, (${q}).z)`;
 // The pressure beside a cell: outside the box it is 0, so smoke can leave.
-const pressAt = (c, a, pg = c.grid + '_p') => AXES.map(([x, e]) => `  var lo${x}: f32 = 0.0;
-  var hi${x}: f32 = 0.0;
+// (edge: what a cell past the side holds instead, for the coarse sizes of "pyramid": see edgeOf.)
+const pressAt = (c, a, pg = c.grid + '_p', edge = '0.0') => AXES.map(([x, e]) => `  var lo${x}: f32 = ${edge};
+  var hi${x}: f32 = ${edge};
   if (q.${x} > 0) { lo${x} = ${cellAt(pg, `q - ${e}`)}.x; }
   if (q.${x} < ${a.n - 1}) { hi${x} = ${cellAt(pg, `q + ${e}`)}.x; }
 `).join('');
@@ -1619,6 +1644,11 @@ ${AXES.map(([x, e]) => `  var a${x}0: f32 = clamp(own - ${WALLED - 0.5}, 0.0, 1.
   if (q.${x} > 0) { a${x}0 = clamp(0.5 * (own + ${cellAt(pg, `q - ${e}`)}.w) - ${WALLED - 0.5}, 0.0, 1.0); }
   if (q.${x} < ${a.n - 1}) { a${x}1 = clamp(0.5 * (own + ${cellAt(pg, `q + ${e}`)}.w) - ${WALLED - 0.5}, 0.0, 1.0); }
 `).join('')}`;
+// The finest grid takes the pressure to be 0 in the middle of the cell just past the side. A grid of cells 2, 4, 8 times
+// as large has that same place nearer to its last cell than its own cell past the side: on a straight line through 0
+// there, that cell holds the last one times this (below 0). With 0 out there instead, the coarse sizes hold the pressure
+// less tightly at the sides than the fine one, give the outer cells too much, and the solve runs away.
+const edgeOf = (level) => (level ? `(${flt2(-(2 ** level - 1) / (2 ** level + 1))} * o.x)` : '0.0');
 const flt2 = (x) => (Number.isInteger(x) ? x + '.0' : String(x));
 // "crisp", second half (MacCormack): carry what was carried back again; half of what that differs from where it began is
 // what the carrying lost. Put back (the smoke in full, the flow for a part: all of it makes the flow grainy), and kept
@@ -1760,41 +1790,62 @@ ${walled(c) ? '  if (wall < -0.5 * wide1) { d = 0.0; } // no smoke in the wall\n
   var on: vec3f = o;
 ${AXES.map(([x, e]) => `  if (q.${x} < ${a.n - 1}) { on.${x} = ${cellAt(g, `q + ${e}`)}.${x}; }
 `).join('')}${walled(c) ? pileWalls(c, a) : `  return vec4f(${g}_pRaw(c).x, dot((on - o) / h, vec3f(1.0)), clamp(${c.vol('source')}(at).x, -100000.0, 100000.0), 1.0);`}`; },
-  press: (c, a, pg = c.grid + '_p') => `${flowCell(c, a)}  let o: vec4f = ${pg}Raw(c);
-${walled(c) ? `${pressAt(c, a, pg)}${openFaces(c, a, 'o.w', pg)}  let k: vec3f = 1.0 / (h * h);
+  // (soft: how far a round goes towards its answer, for "pyramid". 6/7 is what wipes out the fine part of what is wrong
+  // the fastest; a full round leaves a checkerboard standing.)
+  // (xg: a grid of its own that holds only the pressure, one number per cell: a round then moves a quarter of the memory.)
+  press: (c, a, pg = c.grid + '_p', soft = '', edge = '0.0', xg = '') => { const part = (x) => (soft ? `mix(o.x, ${x}, ${soft})` : x); if (xg) c.read(pg); return `${flowCell(c, a)}  let o: vec4f = ${xg ? `vec4f(${xg}Raw(c).x, ${pg}Raw(c).yzw)` : `${pg}Raw(c)`};
+${walled(c) ? `${pressAt(c, a, pg, edge)}${openFaces(c, a, 'o.w', pg)}  let k: vec3f = 1.0 / (h * h);
   let a0: vec3f = vec3f(ax0, ay0, az0) * k;
   let a1: vec3f = vec3f(ax1, ay1, az1) * k;
   let all: f32 = dot(a0 + a1, vec3f(1.0));
   if (all < 0.001 * (k.x + k.y + k.z)) { return vec4f(0.0, o.yzw); } // closed all around
-  return vec4f((dot(a0, vec3f(lox, loy, loz)) + dot(a1, vec3f(hix, hiy, hiz)) - o.y) / all, o.yzw);` : `${pressAt(c, a, pg)}  let k: vec3f = 1.0 / (h * h);
-  return vec4f((dot(vec3f(lox + hix, loy + hiy, loz + hiz), k) - o.y) / (2.0 * (k.x + k.y + k.z)), o.yzw);`}`,
+  return vec4f(${part('(dot(a0, vec3f(lox, loy, loz)) + dot(a1, vec3f(hix, hiy, hiz)) - o.y) / all')}, o.yzw);` : `${pressAt(c, a, xg || pg, edge)}  let k: vec3f = 1.0 / (h * h);
+  return vec4f(${part('(dot(vec3f(lox + hix, loy + hiy, loz + hiz), k) - o.y) / (2.0 * (k.x + k.y + k.z))')}, o.yzw);`}`; },
   // "two sizes", first: what the pressure of the step before still leaves of the piling up, as the mean of the eight cells
   // that make one cell twice as large. On that coarse grid a round reaches twice as far, and it has an eighth of the cells.
-  gather: (c, a, a2) => { const pg = c.grid + '_p'; c.read(pg); return `${flowCell(c, a2)}  let k: vec3f = 4.0 / (h * h);
+  gather: (c, a, a2, pg = c.grid + '_p', edge = '0.0', xg = '') => { c.read(pg); if (xg) c.read(xg); const ng = xg || pg; return `${flowCell(c, a2)}  let k: vec3f = 4.0 / (h * h);
   var sum: f32 = 0.0;
   for (var j: i32 = 0; j < 8; j++) {
     let f: vec3i = q * 2 + vec3i(j & 1, (j >> 1u) & 1, j >> 2u);
-    let o: vec4f = ${cellAt(pg, 'f')};
-    var lo: vec3f = vec3f(0.0);
-    var hi: vec3f = vec3f(0.0);
+    let o: vec4f = ${xg ? `vec4f(${cellAt(xg, 'f')}.x, ${cellAt(pg, 'f')}.yzw)` : cellAt(pg, 'f')};
+    var lo: vec3f = vec3f(${edge});
+    var hi: vec3f = vec3f(${edge});
 ${walled(c) ? `    var a0: vec3f = vec3f(clamp(o.w - ${WALLED - 0.5}, 0.0, 1.0));
     var a1: vec3f = a0;
-` : ''}${AXES.map(([x, e]) => `    if (f.${x} > 0) { let s: vec4f = ${cellAt(pg, `f - ${e}`)}; lo.${x} = s.x;${walled(c) ? ` a0.${x} = clamp(0.5 * (o.w + s.w) - ${WALLED - 0.5}, 0.0, 1.0);` : ''} }
-    if (f.${x} < ${a.n - 1}) { let s: vec4f = ${cellAt(pg, `f + ${e}`)}; hi.${x} = s.x;${walled(c) ? ` a1.${x} = clamp(0.5 * (o.w + s.w) - ${WALLED - 0.5}, 0.0, 1.0);` : ''} }
+` : ''}${AXES.map(([x, e]) => `    if (f.${x} > 0) { let s: vec4f = ${cellAt(ng, `f - ${e}`)}; lo.${x} = s.x;${walled(c) ? ` a0.${x} = clamp(0.5 * (o.w + s.w) - ${WALLED - 0.5}, 0.0, 1.0);` : ''} }
+    if (f.${x} < ${a.n - 1}) { let s: vec4f = ${cellAt(ng, `f + ${e}`)}; hi.${x} = s.x;${walled(c) ? ` a1.${x} = clamp(0.5 * (o.w + s.w) - ${WALLED - 0.5}, 0.0, 1.0);` : ''} }
 `).join('')}${walled(c) ? `    let all: f32 = dot((a0 + a1) * k, vec3f(1.0));
     if (all >= 0.001 * (k.x + k.y + k.z)) { sum = sum + o.y - (dot(a0 * k, lo) + dot(a1 * k, hi) - all * o.x); }` : '    sum = sum + o.y - (dot(lo + hi, k) - 2.0 * (k.x + k.y + k.z) * o.x);'}
   }
   return vec4f(0.0, sum * 0.125, 0.0, ${walled(c) ? `${WALLED}.0 + clamp(${c.vol('world')}(at).x / (length(h) * 0.57735), -40.0, 40.0)` : '1.0'});`; },
   // ... and what the coarse grid found is added to the pressure, between its cells.
-  spread: (c, a) => { const pg = c.grid + '_p', cg = c.grid + '_c'; c.read(cg); return `${flowCell(c, a)}  let o: vec4f = ${pg}Raw(c);
+  spread: (c, a, pg = c.grid + '_p', cg = c.grid + '_c') => { c.read(cg); return `${flowCell(c, a)}  let o: vec4f = ${pg}Raw(c);
   if (dt <= 0.0) { return o; }
   return vec4f(o.x + ${cg}Vol(at).x, o.yzw);`; },
+  // The same for "pyramid", cell by cell: each cell takes from the eight coarse cells around it. Past the side of the box
+  // the pressure is 0 on the face itself, so a coarse cell out there counts as the one inside with a minus. (Holding the
+  // edge value instead gives the outer layer twice what it should get, and the few rounds after it do not undo that.)
+  lift: (c, a, a2, pg, cg, edge) => { c.read(cg); return `${flowCell(c, a)}  let o: vec4f = ${pg}Raw(c);
+  if (dt <= 0.0) { return o; }
+  let low: vec3i = (q + vec3i(1)) / 2 - vec3i(1);
+  let part: vec3f = vec3f(0.75) - 0.5 * vec3f(q - (q / 2) * 2);
+  var sum: f32 = 0.0;
+  for (var j: i32 = 0; j < 8; j++) {
+    let up: vec3i = vec3i(j & 1, (j >> 1u) & 1, j >> 2u);
+    let one: vec3i = low + up;
+    let by: vec3f = mix(vec3f(1.0) - part, part, vec3f(up));
+    let sx: f32 = select(1.0, ${edge}, one.x < 0 || one.x > ${a2.n - 1});
+    let sy: f32 = select(1.0, ${edge}, one.y < 0 || one.y > ${a2.n - 1});
+    let sz: f32 = select(1.0, ${edge}, one.z < 0 || one.z > ${a2.n - 1});
+    sum = sum + by.x * by.y * by.z * sx * sy * sz * ${cellAt(cg, 'one')}.x;
+  }
+  return vec4f(o.x + sum, o.yzw);`; },
   // Every face loses the difference in pressure across it: then as much flows into a cell as out of it.
-  even: (c, a) => { c.read(c.grid + '_p'); return `${flowCell(c, a)}  let f: vec4f = ${c.grid}Raw(c);
+  even: (c, a, xg = c.grid + '_p') => { c.read(xg); return `${flowCell(c, a)}  let f: vec4f = ${c.grid}Raw(c);
   if (dt <= 0.0) { return f; }
-  let o: f32 = ${c.grid}_pRaw(c).x;
+  let o: f32 = ${xg}Raw(c).x;
 ${AXES.map(([x, e]) => `  var lo${x}: f32 = 0.0;
-  if (q.${x} > 0) { lo${x} = ${cellAt(c.grid + '_p', `q - ${e}`)}.x; }
+  if (q.${x} > 0) { lo${x} = ${cellAt(xg, `q - ${e}`)}.x; }
 `).join('')}${walled(c) ? `${openFaces(c, a, `${c.grid}_pRaw(c).w`)}  let less: vec3f = (vec3f(o) - vec3f(lox, loy, loz)) / h;
   return vec4f(f.xyz - less * ceil(vec3f(ax0, ay0, az0)), f.w);` : '  return vec4f(f.xyz - (vec3f(o) - vec3f(lox, loy, loz)) / h, f.w);'}`; },
   whirl: (c, a) => { const g = c.grid; c.read(g); return `${flowCell(c, a)}${AXES.map(([x, e]) => `  let d${x}: vec3f = (${cellAt(g, `q + ${e}`)}.xyz - ${cellAt(g, `q - ${e}`)}.xyz) / (2.0 * h.${x});
@@ -1820,6 +1871,12 @@ function pileWalls(c, a) {
   return vec4f(last.x * 0.995, sum, clamp(${c.vol('source')}(at).x, -100000.0, 100000.0), here);`;
 }
 const WEB_ROUNDS = 64; // the rounds of the Desktop quality (compile.js)
+const SOFT = '0.857142857';
+// Rounds that each go another distance towards their answer wipe out the fine part of what is wrong faster than the same
+// number of equal rounds (Chebyshev, over the part a coarser grid cannot see: 1/3 to 2 of a full round). Three of them
+// leave 15% of it, three rounds of SOFT 36%. The long ones overshoot on their own; together they do not.
+const cheb = (m) => Array.from({ length: m }, (_, k) => (1 / (7 / 6 - 5 / 6 * Math.cos(Math.PI * (2 * k + 1) / (2 * m)))).toFixed(6));
+const STRIDES = cheb(3);
 const smoke3d = {
   moves: true,
   group: 'Volume', title: 'Smoke 3D', also: ['3D Smoke', 'Pyro', 'Fluid', 'Smoke solver', 'Simulation', 'Steam', 'Fog', 'Volume Smoke', 'Simulate'],
@@ -1840,8 +1897,27 @@ const smoke3d = {
       // On the Web target as many rounds as on Desktop: with the 32 of its quality the pressure is not worked out far
       // enough, and a flame that rises on Desktop is blown to one side on a phone.
       const all = c0.level === 'low' ? { times: WEB_ROUNDS } : { repeat: true }, part = c0.level === 'low' ? { times: WEB_ROUNDS / 4 } : { repeat: 0.25 };
-      const solve = c0.choice('pressure') === 'two sizes' ? [coarse('gather'), coarse('press', all), step('p', 'spread'), step('p', 'press', part)] : [step('p', 'press', all)];
-      return [...(hot(c0) ? [step('t', 'warm')] : []), ...(dyed(c0) ? [step('u', 'dye')] : []), ...(crisp(c0) ? [step('a', 'carry')] : []), step('', 'move'), step('p', 'pile'), ...solve, step('', 'even'), step('w', 'whirl')];
+      // "pyramid": the same on every size down to about ten cells. What is left of the piling up is handed down from size
+      // to size, the smallest box is solved in all the rounds, and on the way back up every size adds what the one below
+      // found and smooths it in a few rounds (a V-cycle that starts from the pressure of the step before).
+      const narrow = c0.choice('pressure') === 'pyramid' && !walled(c0);
+      const pyramid = () => {
+        const few = c0.level === 'low' ? { times: WEB_ROUNDS / 16 } : { repeat: 1 / 16 }, twice = c0.level === 'ultra' ? { times: 2 } : null;
+        // Without walls the pressure has a grid of its own, "x", with one number per cell (beside walls a round also
+        // needs how open the cells around it are, which is in "p").
+        const ls = [{ a, g: narrow ? 'x' : 'p', ...(narrow ? { prec: 'r32' } : null) }];
+        for (let m = n / 2, k = 1; Number.isInteger(m) && m >= 8; m /= 2, k++) ls.push({ a: atlasOf(m), g: k > 1 ? 'c' + k : 'c' });
+        const on = (l, body, more) => ({ to: l.g, size: l.a.size, atlas: (c) => ({ ...l.a, box: boxOf(c) }), body, ...(l.prec ? { prec: l.prec } : null), ...more }), name = (c, l) => c.grid + '_' + l.g;
+        const press = (k, soft, more) => on(ls[k], (c) => (narrow && !k ? FLOW_STEPS.press(c, a, c.grid + '_p', soft, '0.0', c.grid + '_x') : FLOW_STEPS.press(c, ls[k].a, name(c, ls[k]), soft, edgeOf(k))), more);
+        // The rounds that smooth: on the grid itself, where a round costs the most, a few rounds that each go another distance
+        // (STRIDES); on the coarse sizes, which cost next to nothing, plain soft rounds.
+        const smooth = (k) => (k ? [press(k, SOFT, few)] : STRIDES.map((w) => press(0, w, twice)));
+        const down = ls.slice(1).map((l, k) => [...smooth(k), on(l, (c) => (narrow && !k ? FLOW_STEPS.gather(c, a, l.a, c.grid + '_p', '0.0', c.grid + '_x') : FLOW_STEPS.gather(c, ls[k].a, l.a, name(c, ls[k]), edgeOf(k))))]).flat();
+        const up = ls.slice(0, -1).map((l, k) => [on(l, (c) => FLOW_STEPS.lift(c, l.a, ls[k + 1].a, name(c, l), name(c, ls[k + 1]), edgeOf(k + 1).replace(' * o.x', ''))), ...smooth(k)]).reverse().flat();
+        return [...down, press(ls.length - 1, SOFT, all), ...up];
+      };
+      const solve = c0.choice('pressure') === 'pyramid' ? pyramid() : c0.choice('pressure') === 'two sizes' ? [coarse('gather'), coarse('press', all), step('p', 'spread'), step('p', 'press', part)] : [step('p', 'press', all)];
+      return [...(hot(c0) ? [step('t', 'warm')] : []), ...(dyed(c0) ? [step('u', 'dye')] : []), ...(crisp(c0) ? [step('a', 'carry')] : []), step('', 'move'), step('p', 'pile'), ...solve, narrow ? { ...step('', 'even'), body: (c) => FLOW_STEPS.even(c, a, c.grid + '_x') } : step('', 'even'), step('w', 'whirl')];
     },
   },
   out: { out: () => '' },

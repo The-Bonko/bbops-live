@@ -8,7 +8,7 @@ Draws the letters of a Text on their points: every letter stands where its point
 - type (points): optional: the points of the Text whose letters to use. The first point gets the first letter, and they start again when there are more points than letters
 - move (vector) "direction": optional: pulls the letters themselves out of shape, how far in pixels at every place: "move" of an Elastic, or the "flow" of a Noise. They stay sharp, and it costs far less than pulling at their picture
 - camera (camera): optional: a Camera to look through. Every letter then stands where the Camera sees its point in space, larger when it is near and smaller far away, and the letters stay real text. Without one the letters lie in the canvas, as they always did
-- every slider with a number, as "p:<name>", but weight0, weight1, labelbelow, dotbelow, namesize
+- the sliders scale, band, squash, gap, room, as "p:<name>"
 
 ## Out
 - out (color)
@@ -41,6 +41,10 @@ Draws the letters of a Text on their points: every letter stands where its point
 - namesize = 11 (2 to 40) [takes no wire]: the smallest a name is drawn, in CSS pixels: smaller cards keep their names this large. Lower lets more names fit beside each other on a small screen, as a map of a whole city has small names
 - names = "on a card" (one of on a card | plain): how a name looks: "on a card" keeps the fill, edge and shadow of its card; "plain" is only the words, with a soft edge in the fill colour so they stay readable over lines, as the names on a map. Plain names that lie over each other stay readable longer
 - steady = "off" (one of off | on): for letters and cards on the page: "on" lets each one go half the way to its point at every picture, so it moves evenly where a slow screen shows one step of the simulation in one picture and two in the next (a phone at 45 frames a second). It is a picture behind, and comes to rest exactly where its point is
+- breathe = 0 (0 to 60) [takes no wire]: for letters and cards on the page: how far each one sways on its own, slowly, in pixels: a register that lives while it stands still. Only drawn: the points stay where they are
+- lean = 0 (0 to 40) [takes no wire]: how far a card leans towards the pointer when it comes near (within 220 pixels), in pixels
+- give = 0 (0 to 0.4) [takes no wire]: how much a card that moves fast gives along its way, and gets its shape back as it slows: 0.08 is 8% longer at speed
+- lift = 0 (0 to 0.5) [takes no wire]: how much larger a card grows while the pointer is on it: 0.06 is 6%
 
 ## Used in
 - recipe "Letters that drift apart"
@@ -51,7 +55,7 @@ Draws the letters of a Text on their points: every letter stands where its point
 - recipe "Every third line the other way"
 - recipe "Letters on a helix in space"
 - recipe "Real letters round a drum"
-- recipe "Words around a blob"
-- recipe "Lines from behind their edge"
-- recipe "Letters that melt together"
-- recipe "Words that glitch apart"
+- recipe "Cards you can grab and throw"
+- recipe "It rests, and wakes when touched"
+- recipe "Click and they fall into place"
+- recipe "Words that breathe and lean"

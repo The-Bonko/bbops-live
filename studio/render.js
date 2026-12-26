@@ -349,7 +349,7 @@ export async function memoryOf(job) {
   const mixed = job.blur > 1 ? new Set((f.blends || []).map((x) => x.grid)) : new Set();
   let bytes = 0;
   for (const [name, g] of Object.entries(f.grids || {})) {
-    const o = typeof g === 'object' ? g : { prec: g }, texel = o.prec === 'f16' ? 8 : 16;
+    const o = typeof g === 'object' ? g : { prec: g }, texel = o.prec === 'f16' ? 8 : o.prec === 'r32' ? 4 : 16;
     const cells = o.size ? o.size[0] * o.size[1] : Math.ceil(gw / (o.scale || 1)) * Math.ceil(gh / (o.scale || 1));
     bytes += cells * texel * (mixed.has(name) ? 4 : 2);
   }

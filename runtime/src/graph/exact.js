@@ -289,8 +289,171 @@ ${BACK}  }
   return vec4f(mid + m, 8.0 * all);`;
 };
 
+// Three or more Shape 3D nodes joined by unions: one loop over them, so what is asked of a shape (the worked-out hit,
+// the walk, the distance) stands in the kernel once and not once for every shape. Under WebGL2 (D3D) and WebGPU on
+// Windows each call is written out where it is made: twelve shapes took most of the 16 s the kernels of the closed room
+// took to build at the Render target. The sums are those of the chain of joins of two, of each shape in turn, in the
+// same order, so the answer is the same to the bit.
+const LOOPED = 3;
+// The shapes as a table: what is read of shape k in a loop over them (select), and the distance of shape k at a place
+// (distance). Shapes of one kind share one distance function, their numbers passed in (pa, pb, pc …), when those are
+// plain numbers of the shape: the same text with the same numbers is the same distance. Else each has its own.
+const tableOf = (c, shapes) => {
+  const kinds = Object.keys(WORKED), kindOf = (s) => kinds.indexOf(s.choice('shape'));
+  const groups = [], groupOf = [], slots = [];
+  const packs = shapes.map((s) => {
+    const keys = [], u = (k) => { if (!keys.includes(k)) keys.push(k); const i = keys.indexOf(k); return `p${'abcdefgh'[i >> 2]}.${'xyzw'[i & 3]}`; };
+    const text = s.sdfWith(u), real = keys.map((k) => s.u(k));
+    if (keys.length > 32 || real.some((r) => !/^(U\.\w+|-?\d+(\.\d+)?)$/.test(r))) return null;
+    let g = groups.indexOf(text);
+    if (g < 0) { g = groups.push(text) - 1; slots.push(keys.length); }
+    groupOf.push(g);
+    return real;
+  });
+  const shared = packs.every(Boolean);
+  const vecs = (n) => Array.from({ length: Math.ceil(n / 4) }, (_, i) => 'p' + 'abcdefgh'[i]);
+  const args = vecs(Math.max(...slots, 1));
+  const pack = (real) => args.map((a, i) => `${a} = vec4f(${[0, 1, 2, 3].map((j) => real[4 * i + j] ?? '0.0').join(', ')});`).join(' ');
+  // (by halves, so shape k is found in a few tests and not in up to n)
+  const halves = (lo, hi, body) => (hi - lo === 1 ? body(shapes[lo], lo) : `if (k < ${(lo + hi) >> 1}) { ${halves(lo, (lo + hi) >> 1, body)} } else { ${halves((lo + hi) >> 1, hi, body)} }`);
+  const pick = (body) => `    ${halves(0, shapes.length, body)}\n`;
+  const own = shared ? groups.map((text, g) => c.fnWith(`hitd${g}`, ['p: vec3f', ...vecs(slots[g]).map((a) => `${a}: vec4f`)].join(', '), 'vec4f', () => text)) : shapes.map((s) => s.solid());
+  const many = groups.length > 1;
+  return {
+    kinds, kindOf,
+    // declared before the loop over k, and read in it
+    head: shared ? `${args.map((a) => `  var ${a}: vec4f = vec4f(0.0);\n`).join('')}${many ? '  var group: i32 = 0;\n' : ''}` : '',
+    // in the loop over k: the numbers of shape k, and whatever more is asked of it
+    select: (more = () => '') => (shared || more(shapes[0], 0) ? pick((s, k) => `${shared ? `${pack(packs[k])}${many ? ` group = ${groupOf[k]};` : ''} ` : ''}${more(s, k)}`) : ''),
+    // f = the distance of shape k at place
+    distance: (place, f, pad = '      ') => (shared
+      ? (many ? pad + groups.map((_, g) => `${g ? ' else ' : ''}if (group == ${g}) { ${f} = ${own[g]}(${place}, ${vecs(slots[g]).join(', ')}).x; }`).join('') : `${pad}${f} = ${own[0]}(${place}, ${vecs(slots[0]).join(', ')}).x;`)
+      : pad + halves(0, shapes.length, (s, k) => `${f} = ${own[k]}(${place}).x;`)) + '\n',
+  };
+};
+// So many rounds, in a count the compiler cannot see through (so it does not write the loop out n times).
+const rounds = (n) => `min(${n}, max(i32(U.shadow), 16) + ${n})`;
+
+// medium: the medium (joinMedium) of the shape whose hit is kept, in place of the hit.
+const loopHit = (c, shapes, medium = false) => {
+  c.lib('exacthits');
+  const T = tableOf(c, shapes), used = T.kinds.filter((k, i) => shapes.some((s) => T.kindOf(s) === i));
+  const prim = { sphere: 'hitSphere(q, w, h.x)', box: 'hitRoundBox(q, w, h, clamp(extra, 0.0, 1.0) * min(h.x, min(h.y, h.z)))',
+    capsule: 'hitCapsule(q, w, min(h.x, h.y), h.y)', cylinder: 'hitCylinder(q, w, h.x, h.y)', cone: 'hitCone(q, w, h.x, h.x * clamp(extra, 0.0, 1.0), h.y)' };
+  return `${medium ? '  let d: vec3f = r;\n  var near: i32 = 0;\n' : ''}  let many: i32 = 4 * max(i32(U.shadow), 16);
+  var best: vec4f = ${MISS};
+${T.head}  for (var k: i32 = 0; k < ${rounds(shapes.length)}; k++) {
+    // Shape k: where it is, how it is turned, how large, and which of the worked-out shapes it is (-1: none).
+    var ang: vec3f = vec3f(0.0);
+    var mid: vec3f = vec3f(0.0);
+    var size: vec3f = vec3f(0.0);
+    var extra: f32 = 0.0;
+    var kind: i32 = -1;
+${T.select((s) => `ang = vec3f(${s.u('turn')}, ${s.u('tilt')}, ${s.u('roll')}); mid = vec3f(U.grid * vec2f(${s.u('x')}, ${s.u('y')}) * 0.01, ${s.u('z')} * ${UNIT}); size = vec3f(${s.u('width')}, ${s.u('height')}, ${s.u('depth')}); ${s.choice('shape') === 'box' ? `extra = ${s.u('round')}; ` : s.choice('shape') === 'cone' ? `extra = ${s.u('top')}; ` : ''}kind = ${T.kindOf(s)};`)}    let cy: f32 = cos(radians(ang.x));
+    let sy: f32 = sin(radians(ang.x));
+    let cx: f32 = cos(radians(ang.y));
+    let sx: f32 = sin(radians(ang.y));
+    let cz: f32 = cos(radians(ang.z));
+    let sz: f32 = sin(radians(ang.z));
+    var q: vec3f = o - mid;
+    var w: vec3f = d;
+    q = ${turn('q', 'z')};
+    q = ${turn('q', 'x')};
+    q = ${turn('q', 'y')};
+    w = ${turn('w', 'z')};
+    w = ${turn('w', 'x')};
+    w = ${turn('w', 'y')};
+    let h: vec3f = size * 0.5 * ${UNIT};
+    // One distance of the shape per round: first at o, then along the walk, then the four places around where it ended.
+    var got: vec4f = ${MISS};
+    var phase: i32 = 0;
+    var start: f32 = 0.0;
+    var side: f32 = 1.0;
+    var t: f32 = 0.0;
+    var end: f32 = 0.0;
+    var j: i32 = 0;
+    var at: vec3f = vec3f(0.0);
+    var v: vec3f = vec3f(0.0);
+    var n: vec3f = vec3f(0.0);
+    for (var s: i32 = 0; s < many + 6; s++) {
+      var place: vec3f = o;
+      if (phase == 1) { place = o + d * t; }
+      if (phase == 2) {
+        v = vec3f(0.1, -0.1, -0.1);
+        if (j == 1) { v = vec3f(-0.1, -0.1, 0.1); }
+        if (j == 2) { v = vec3f(-0.1, 0.1, -0.1); }
+        if (j == 3) { v = vec3f(0.1, 0.1, 0.1); }
+        place = at + v;
+      }
+      var f: f32 = 0.0;
+${T.distance('place', 'f')}      if (phase == 0) {
+        start = f;
+${used.length ? `        if (kind >= 0 && start > 0.0) {
+          var made: vec4f = ${MISS};
+${used.map((k, i) => `          ${i ? 'else ' : ''}if (kind == ${T.kinds.indexOf(k)}) { made = ${prim[k]}; }`).join('\n')}
+          if (made.x >= 0.0) {
+            var m: vec3f = made.yzw;
+${BACK.replace(/^/gm, '        ').replace(/\s+$/, '')}
+            got = vec4f(made.x, m);
+          }
+          break;
+        }
+` : ''}        // The walk: between where the ray goes into a ball around the shape and where it leaves it.
+        let ball: f32 = length(vec3f(h.x, h.y, max(h.z, h.x))) + 1.0;
+        let b: f32 = dot(q, w);
+        let across: vec3f = q - w * b;
+        let kk: f32 = ball * ball - dot(across, across);
+        if (kk < 0.0) { break; }
+        end = -b + sqrt(kk);
+        if (end < 0.0) { break; }
+        side = select(1.0, -1.0, start < 0.0);
+        t = max(-b - sqrt(kk), 0.0);
+        phase = 1;
+        continue;
+      }
+      if (phase == 1) {
+        let gap: f32 = side * f;
+        if (gap < 0.002) { at = o + d * t; phase = 2; j = 0; continue; }
+        t = t + gap;
+        j = j + 1;
+        if (t > end || j >= many) { break; }
+        continue;
+      }
+      n = n + v * f;
+      j = j + 1;
+      if (j >= 4) { got = vec4f(t, n / max(length(n), 0.000001)); break; }
+    }
+    // (the nearest, and on a tie the one before, as a chain of joins of two keeps it)
+${medium ? '    if (!(best.x >= 0.0 && (got.x < 0.0 || best.x <= got.x))) { near = k; }\n' : ''}    if (best.x < 0.0 || !(got.x < 0.0 || best.x <= got.x)) { best = got; }
+  }
+${medium ? shapes.map((s, i) => `  ${i ? 'else ' : ''}if (near == ${i}) { return ${s.rayOf('medium')}(o, r); }`).join('\n') + '\n  return vec4f(0.0);' : '  return best;'}`;
+};
+
+// The colour, the material or both (row: color, look or pair) of the shape whose surface is nearest at p, as a chain of
+// unions of two asks it: "b" only where it is nearer than all before it (b - a below 0), else what the ones before say.
+// The chain asks that with the distance of every shape before it, at every link, so n shapes were written out about
+// n * n / 2 times. Here each distance is written once, one after the other (no loop: this is asked at every place that is
+// shaded, and a loop with a test for each shape cost the closed room an eighth more time per picture).
+export const loopNear = (c, shapes, row) => {
+  const args = row === 'pair' ? 'p, k' : 'p';
+  return `  var near: i32 = 0;
+  var least: f32 = ${shapes[0].solid()}(p).x;
+${shapes.slice(1).map((s, i) => `  {
+    let f: f32 = ${s.solid()}(p).x;
+    if (!(f - least >= 0.0)) { near = ${i + 1}; }
+    least = min(least, f);
+  }
+`).join('')}${shapes.map((s, i) => `  ${i ? 'else ' : ''}if (near == ${i}) { return ${s.volRow(row)}(${args}); }`).join('\n')}
+  return vec4f(0.0);`;
+};
+// The shapes of a union of three or more Shape 3D nodes that starts at this Volume Combine, or null.
+export const unionLoop = (c) => { const shapes = c.wired('a') && c.wired('b') ? c.unionShapes() : null; return shapes && shapes.length >= LOOPED ? shapes : null; };
+
 // A Volume Combine on "union": the nearest of its two, and a lamp of the one or the other by how many each holds.
 export const joinHit = (c) => {
+  // (the loop costs a little time per picture at Render: 8 % for the Cornell Box, nothing measurable for the closed room)
+  const shapes = unionLoop(c);
+  if (shapes) return loopHit(c, shapes);
   if (!c.wired('a') || !c.wired('b')) return `  return ${c.volRay(c.wired('b') ? 'b' : 'a', 'hit')}(o, d);`;
   return `  let a: vec4f = ${c.volRay('a', 'hit')}(o, d);
   let b: vec4f = ${c.volRay('b', 'hit')}(o, d);
@@ -301,6 +464,8 @@ export const joinHit = (c) => {
 // What a ray gets into at the first surface it meets: the colour (rgb) and the index (w, 0: that of the Shade) of that
 // shape, and w below 0 for a shape that is not clear. A place alone cannot say it where two shapes overlap, as water that reaches into the wall of its glass.
 export const joinMedium = (c) => {
+  const shapes = unionLoop(c);
+  if (shapes) return loopHit(c, shapes, true);
   if (!c.wired('a') || !c.wired('b')) return `  return ${c.volRay(c.wired('b') ? 'b' : 'a', 'medium')}(o, r);`;
   return `  let a: vec4f = ${c.volRay('a', 'hit')}(o, r);
   let b: vec4f = ${c.volRay('b', 'hit')}(o, r);

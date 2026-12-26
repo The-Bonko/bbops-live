@@ -12,9 +12,9 @@ The graph as JSON: https://bbops.live/library/graphs/recipe-glass-that-breaks-an
 - envelope: Envelope. Shapes the seconds since something happened into a pulse: it rises in "attack" seconds, stays for "hold", and dies away in "release".
 - cracks: Cracks. Cracks that grow, and the pieces between them.
 - colour: Colour. One colour, the same everywhere.
-- mix: Mix. Blends from a to b.
+- blend: Blend. Lays b on top of a.
 - cellpoints: Cells to Points. Gives every cell of a pattern a point in its middle, as large as the cell.
-- cellstagger: Cell Stagger. Gives every cell of a pattern its own moment: one after another they go from 0 to 1.
+- stagger: Stagger. Gives every point its own moment: one after another they go from 0 to 1.
 - invert: Invert. One minus the input: what was 1 becomes 0.
 - pointsbegin: Points Begin. The start of a block for points: points that remember where they are.
 - pointforce: Point Force. Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point…

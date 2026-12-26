@@ -1,7 +1,7 @@
 # Light
 
 ## Recipes (small graphs to begin from)
-- "Text that glows": The letters are lime on a deep blue (Mix, by the shape of the text), and only what is brighter than "threshold" of the Glow shines out: the letters, …
+- "Text that glows": The letters are lime on a deep blue (Blend, by the shape of the text), and only what is brighter than "threshold" of the Glow shines out: the …
 - "Fireflies": Six points wander over the canvas (Point Noise, "along" on "flat" so they stay at their height), and the Light hangs a lamp at each of them: …
 - "Sparks that light a word": A hundred and sixty sparks drift around solid letters, and every one of them is a small lamp: a Light Gather adds their light up in a box of cells …
 - "Dry mud": The pieces between the cracks get a height: a Blur makes the cracks soft and a Remap turns them over, so a crack is low and a piece is high with a …
@@ -11,7 +11,7 @@
 - "Outlines": Only the edges of a shape or a text, with a little glow.
 - "Paint with the mouse": A Brush with nothing wired in follows the mouse or a finger.
 - "Ice that grows over a logo": Growth starts in the letters and goes out from there.
-- "A button that reacts": The Button knows when the Pointer is on the Shape; the Follow turns that into a glide, and the glow comes up.
+- "A button that reacts": The Button knows when the Pointer is on the Shape; the Time Filter turns that into a glide, and the glow comes up.
 - "A key that lights it up": As long as the space bar is down the glow comes up.
 
 ## Nodes (inputs -> outputs)
@@ -23,7 +23,7 @@
 - lightgather: Light Gather (points -> out volume). Makes every point a small lamp, for as many points as you like: sparks, embers, fireflies, the letters of a neon word.
 - panorama: Panorama (source, camera -> out color). Shows a panorama through a Camera: the surroundings as a backdrop.
 - studiolight: Studio Light (nothing -> out color). A light studio as a panorama, made without a picture: a soft box, two strips, a ring of light or a sky with a low sun.
-- surface: Surface (surface, source, depth, normal, thickness, roughMap, clearMap, reliefMap -> surface surface). Gives a surface a look of its own, for a Shade that lights several surfaces together.
+- surface: Surface (surface, source, depth, normal, thickness, roughMap, clearMap, reliefMap, lookMap -> surface surface). Gives a surface a look of its own, for a Shade that lights several surfaces together.
 - map: Map (source, surface, camera -> out as its input). Lays a texture on a surface, so it stays in place when the camera moves.
 - surfacemasks: Surface Masks (surface -> edges mono, cavities mono, above mono). Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.
 - lightspread: Light Spread (source, emission, occluder, mask -> out color, light color). What glows is the light: everything on "emission" shines over the picture, fades with distance and is held back by what stands on "occluder", which …

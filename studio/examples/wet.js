@@ -185,6 +185,56 @@ export const EXAMPLES = {
       style: { colours: { ground: '#ece2eb', text: '#08090b', accent: '#ff5c33' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 600, stretch: 'normal' } } },
     },
   },
+  halfhalf: {
+    title: 'Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender',
+    short: 'Half and half', added: '2026-12-26',
+    ledger: { technique: 'fluid that mixes colour and material', ground: 'lavender', composition: 'two words above a glass', motion: 'pour', input: 'drag' },
+    wall: { at: 0.25 },
+    // Two words of points, each with a colour and a number "material" (0 and 1). The Fluid 3D on "colors: mix" lets points
+    // that meet share their colour and that number. The Fluid Surface gives the number as a picture, "material", and the
+    // Surface behind it lays its look of pearl where that picture says: paint, pearl, and everything between.
+    graph: {
+      format: 2, duration: 10, ground: '#ece2eb',
+      nodes: {
+        t1: { type: 'text', x: 40, y: 80, params: { text: 'HALF', font: 'Anybody, system-ui, sans-serif', size: 15, weight: 600, y: 9, letters: 'never' } },
+        t2: { type: 'text', x: 40, y: 300, params: { text: 'HALF', font: 'Anybody, system-ui, sans-serif', size: 15, weight: 600, y: 25, letters: 'never' } },
+        n1: { type: 'scatter', x: 300, y: 80, params: { count: 32000, depth: 44, size: 7, colour: [1, 0.36, 0.2] } },
+        n6: { type: 'scatter', x: 300, y: 300, params: { count: 32000, depth: 44, size: 7, colour: [0.867, 1, 0.459], seed: 2 } },
+        pa: { type: 'pointattribute', x: 560, y: 80, title: 'paint', params: { name: 'material', from: 'number', number: 0 } },
+        pb: { type: 'pointattribute', x: 560, y: 300, title: 'pearl', params: { name: 'material', from: 'number', number: 1 } },
+        pm: { type: 'pointmerge', x: 820, y: 80 },
+        g1: { type: 'subnet', title: 'Glass', x: 820, y: 400, params: {}, graph: {
+          nodes: {
+            in: { type: 'subin', x: 40, y: 240, ports: [{ name: 'camera' }], knobs: [] },
+            cup: { type: 'shape3d', x: 40, y: 400, params: { shape: 'cup', y: 66, width: 64, height: 52, wall: 4, colour: [0.96, 0.97, 1.0] } },
+            cupview: { type: 'volumesurface', x: 340, y: 80, params: { grid: 'picture' } },
+            glass: { type: 'surface', x: 640, y: 80, params: { clear: 1, refraction: 6, fresnel: 0.5 } },
+            out: { type: 'subout', x: 940, y: 360, ports: [{ name: 'world' }, { name: 'glass' }] },
+            ...GLASS_GRAB.nodes,
+          },
+          wires: [w('cup', 'out', 'cupview', 'volume'), w('in', 'camera', 'cupview', 'camera'),
+            w('cupview', 'surface', 'glass', 'surface'), w('cup', 'out', 'out', 'world'), w('glass', 'surface', 'out', 'glass'), ...GLASS_GRAB.wires],
+        } },
+        n2: { type: 'fluid3d', x: 1080, y: 80, params: { cohesion: 0.4, resolution: '64', width: 68, height: 120, depth: 68, colors: 'mix', mix: 0.1, rest: 0, number: 'material' } },
+        c1: { type: 'cameraview', x: 40, y: 620, params: { turn: 15, tilt: -18, distance: 340, fog: 0 } },
+        b1: { type: 'colour', x: 1340, y: 620, params: { colour: [0.925, 0.886, 0.922] } },
+        n3: { type: 'fluidsurface', x: 1340, y: 80, params: { smooth: 26, close: 0, gloss: 0.15, fresnel: 0.1, material: 'material' } },
+        su: { type: 'surface', x: 1600, y: 80, title: 'pearl', params: { film: 0.55, rough: 0.08, gloss: 3, fresnel: 1.6 } },
+        n4: { type: 'shade', x: 1860, y: 240, params: { environment: [0.95, 0.92, 0.97], ambient: 0.5, edges: 'smooth' } },
+        n5: { type: 'output', x: 2120, y: 240 },
+      },
+      wires: [w('t1', 'out', 'n1', 'mask'), w('t2', 'out', 'n6', 'mask'), w('n1', 'out', 'pa', 'points'), w('n6', 'out', 'pb', 'points'), w('pa', 'out', 'pm', 'points'), w('pb', 'out', 'pm', 'more'),
+        w('pm', 'out', 'n2', 'source'), w('g1', 'world', 'n2', 'world'), w('n2', 'out', 'n3', 'points'), w('c1', 'out', 'n3', 'camera'), w('c1', 'out', 'g1', 'camera'),
+        w('n3', 'surface', 'su', 'surface'), w('n3', 'material', 'su', 'lookMap'), w('su', 'surface', 'n4', 'surface'), w('g1', 'glass', 'n4', 'surface2'), w('b1', 'out', 'n4', 'behind'), w('n4', 'out', 'n5', 'source')],
+      style: { colours: { ground: '#ece2eb', text: '#08090b', accent: '#ff5c33' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 600, stretch: 'normal' } } },
+    },
+    tips: [
+      { at: 'pb', text: 'Writes the number "material" on every point: 0 on the orange word, 1 on the lime one. Any name will do, as long as the Fluid 3D and the Fluid Surface are told the same one.' },
+      { at: 'n2', text: '"colors: mix" lets points that meet share their colour, and the number in "number" with it. "mix" is how fast; "rest" 0 keeps the streaks once it lies still.' },
+      { at: 'n3', text: 'Its output "material" is that number over the skin: black is paint, white is pearl. Display it to see where the two have mixed.' },
+      { at: 'su', text: 'The look of the pearl: a thin film that turns through the rainbow, and a hard shine. Its "look mask" says where it counts; elsewhere the fluid keeps the look of the Fluid Surface. Try "metal" or "clear" here.' },
+    ],
+  },
   unveil: {
     title: 'Cloth: a striped cloth that falls over a ball, on lilac',
     ledger: { technique: 'cloth that drapes', ground: 'lilac', composition: 'off-centre', motion: 'fall', input: 'drag' },

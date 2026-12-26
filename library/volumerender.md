@@ -24,7 +24,7 @@ Shows smoke: the density of a volume, lit by lamps that shine into it and weaken
 - colour = [0.9,0.9,0.92] (a list of 3): the colour of the smoke
 - shadow = 1 (0 to 4): how much the smoke keeps light from the smoke behind it: 0 is no shadow, 1 is as dense as it looks
 - scatter = 0.25 (0 to 1): how much of the light bounces on inside the smoke, which softens its shadow: 0 is dark soot, 1 a bright cloud
-- bounces = "simple" (one of simple | spread): how light bounces on inside the smoke. "simple" only lifts the shadows by "scatter". "spread" lets the light really travel from puff to puff: the lit side of a cloud lights its own shadow side and the smoke behind it, as far as "scatter" lets it
+- bounces = "simple" (one of simple | spread | octaves): how light bounces on inside the smoke. "simple" only lifts the shadows by "scatter". "spread" lets the light really travel from puff to puff: the lit side of a cloud lights its own shadow side and the smoke behind it, as far as "scatter" lets it. "octaves" adds the light that bounced two, three and four times, each reaching deeper and less to one side: thick smoke stays bright inside and its edge glows against the lamp, as clouds do. "scatter" says how much of it there is, 0 is soot. It costs no box of its own
 - spread = 1 (0 to 10): for "spread": how bright the light is that came by way of other smoke
 - forward = 0.2 (-0.9 to 0.9): where the smoke sends the light: above 0 it glows when the lamp is behind it, below 0 when the lamp is behind you, 0 is every way the same
 - environment = [0.55,0.7,1] (a list of 3): the colour of what is all around

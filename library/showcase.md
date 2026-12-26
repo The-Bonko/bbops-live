@@ -1,6 +1,6 @@
 # Showcase
 
-141 whole demos made in bbops live. Open one in the studio to take it apart.
+143 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -105,6 +105,7 @@
 - [Marbles: seven hundred balls of glass on the points of a Scatter, each one exact](https://bbops.live/library/example-marbles.md): An example: 8 nodes.
 - [Softbox: a cube with round edges in a studio that is not there](https://bbops.live/library/example-softbox.md): An example: 4 nodes.
 - [Flask: a drink that stays level in a swinging flask of glass](https://bbops.live/library/example-flask.md): An example: 10 nodes.
+- [Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender](https://bbops.live/library/example-halfhalf.md): An example: 14 nodes.
 - [A photo engraved in lines](https://bbops.live/library/example-engraved.md): An example: 5 nodes.
 - [Music as the grooves of a record](https://bbops.live/library/example-grooves.md): An example: 12 nodes.
 - [Balls in a round maze that turns](https://bbops.live/library/example-maze.md): An example: 3 nodes.
@@ -141,5 +142,6 @@
 - [Type field: a wall of words in a slow current](https://bbops.live/library/example-typefield.md): An example: 4 nodes.
 - [Type cascade: letters that drop in one after another](https://bbops.live/library/example-typecascade.md): An example: 5 nodes.
 - [Type fall: words that drop to the floor and can be thrown](https://bbops.live/library/example-typefall.md): An example: 9 nodes.
+- [Loose words: they rest, wake when touched, can be thrown and fall into order](https://bbops.live/library/example-loosewords.md): An example: 16 nodes.
 - [Type rays: words that stream out from the middle](https://bbops.live/library/example-typerays.md): An example: 6 nodes.
 - [Type burst: a word that bursts open on the beat and springs back](https://bbops.live/library/example-typeburst.md): An example: 8 nodes.

@@ -31,6 +31,7 @@ Moves a range of values to another: "from low" becomes "to low" and "from high" 
 - gamma = 1 (0.1 to 5) [takes no wire] [only when as is levels]: levels: above 1 keeps only the peaks
 
 ## Used in
+- recipe "Letters that melt together"
 - recipe "Dry mud"
 - recipe "Letters that grow near the mouse"
 - example "Routes: the shortest ways over the hills"

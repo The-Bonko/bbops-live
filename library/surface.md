@@ -12,6 +12,7 @@ Gives a surface a look of its own, for a Shade that lights several surfaces toge
 - roughMap (mono): how rough it is at every place, from 0 to 1; it takes the place of "rough"
 - clearMap (mono): how see-through it is at every place, from 0 to 1; it takes the place of "clear"
 - reliefMap (mono): a height at every place, white is high: scratches, pores, the grain of stone. It bends the light on top of the shape of the surface; see "relief". Put a Map in front of it to keep it on the shape
+- lookMap (mono) "look mask": where this look counts, from 0 to 1: at 1 the surface has the look of this node, at 0 the look it came in with, and in between the two are blended, slider by slider. Wire the "material" of a Fluid Surface into it and two materials flow into each other as the fluid mixes. It needs a surface that has a look already (a Fluid Surface, another Surface)
 - every slider with a number, as "p:<name>"
 
 ## Out
@@ -37,3 +38,4 @@ Gives a surface a look of its own, for a Shade that lights several surfaces toge
 - example "Caustics: the light that one glass ring bends together, on orange"
 - example "Sand, gold and glass on music"
 - example "Dispersion: a gem that splits light into a rainbow"
+- example "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender"

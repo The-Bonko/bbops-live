@@ -12,6 +12,7 @@
 - "Marble": A Noise is pushed aside by its own flow, so veins appear.
 - "Cracks that grow where you click": A click starts the Envelope, and that is the "progress" of the Cracks.
 - "Colours that flow": A slow Noise, mapped to the colours of a Ramp: night, lilac, lavender and lime.
+- "An ink trail": Two Wanders move a dot of ink over paper.
 - "Something that breathes": An Oscillator drives the size of a Shape.
 - "Kaleidoscope": A moving Noise, mirrored, cut into four flat colours by a Ramp.
 - "Recursive grid": A Tile Pattern that is cut in two again and again, more often where a slow Noise is bright.

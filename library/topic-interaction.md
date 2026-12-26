@@ -3,6 +3,8 @@
 ## Recipes (small graphs to begin from)
 - "Delay per letter on the mouse": The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so the word follows like a tail.
 - "Ripple from the click": A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first, the wave runs out from there …
+- "It rests, and wakes when touched": The words drift on a stream (Point Noise) and away from the mouse (Point Force on the flow of the Pointer).
+- "Click and they fall into place": Loose, the words drift on a stream.
 - "You, in front of the words": The Body Tracker finds you in the picture of the camera and gives a "mask" that is 1 where you stand.
 - "A skeleton of light": The Body Tracker gives your joints as points in the order of the lines of a body, and a Render Lines draws them.
 - "Cracks that grow where you click": A click starts the Envelope, and that is the "progress" of the Cracks.
@@ -18,14 +20,14 @@
 - "Shapes that answer the mouse": A Falloff on the pointer drives a Point Style: the copies near it get small and turn.
 - "Letters that break where you click": The letters themselves cut into pieces: Cells to Points keeps every cell of the Cellular Noise that has any part in a letter, and Render Cells draws …
 - "Glass that breaks and falls": A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.
-- "A button that reacts": The Button knows when the Pointer is on the Shape; the Follow turns that into a glide, and the glow comes up.
+- "A button that reacts": The Button knows when the Pointer is on the Shape; the Time Filter turns that into a glide, and the glow comes up.
 - "Letters pushed by the mouse": Every letter is a point, and the Effector moves it away from the Pointer.
 - "A grid that makes way for the mouse": A field of points that opens where the Pointer is, and closes again behind it.
 - "Letters that grow near the mouse": Every letter is a point, and the Effector sets its size by the glow of the Pointer: the Text is drawn at its largest, and the Remap keeps a letter …
 - "Points that gather round the mouse": A few thousand points drift in a curl of noise (the "noise" of the Point Force), and its "pull" draws them to the place of the Pointer; "push" is …
 - "Smoke from the mouse": The place of the Pointer is where the smoke comes from.
 - "The next text at every click": The Counter counts the clicks, and the Text says that row of the Table.
-- "A click that changes it": A click turns the Toggle over, the Follow makes a glide of it, and the wire says from which size to which.
+- "A click that changes it": A click turns the Toggle over, the Time Filter makes a glide of it, and the wire says from which size to which.
 - "Scroll turns it": How far the page is scrolled, 0 to 1, becomes a turn.
 - "A key that lights it up": As long as the space bar is down the glow comes up.
 
@@ -113,3 +115,4 @@
 - "Soft spray: a ball eaten by folded gyroid noise, turned with the mouse": shape3d, volumenoise, pointer, cameraview, volumesurface, shade, lightsrc
 - "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer": text, scatter, pointer, screento3d, shape3d, volumecombine, fluid3d, cameraview, fluidsurface
+- "Loose words: they rest, wake when touched, can be thrown and fall into order": text, pointsbegin, menu, pointer, math, envelope, pointforce, pattern, pointtarget

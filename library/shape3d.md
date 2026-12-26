@@ -39,6 +39,7 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"zero":"nothing"}
 
 ## Used in
+- recipe "A soft 3D shape on a floor"
 - recipe "Dents on one side only"
 - recipe "A stone that is broken at one end"
 - recipe "A morph that wipes through"
@@ -50,4 +51,3 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Weathering: iron letters that rust while you look"
 - example "Damage: painted letters with broken edges"
 - example "Deform: a word that is wrung, slowly"
-- example "Masks: worn paint and dust on a gear"

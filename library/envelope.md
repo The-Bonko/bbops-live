@@ -25,7 +25,9 @@ Shapes the seconds since something happened into a pulse: it rises in "attack" s
 - peak = 1 (-100 to 100): the number at the top
 
 ## Used in
+- recipe "It rests, and wakes when touched"
 - recipe "Cracks that grow where you click"
 - recipe "Burst from the click"
 - recipe "Glass that breaks and falls"
 - example "Cracks: break through a palette of glass"
+- example "Loose words: they rest, wake when touched, can be thrown and fall into order"

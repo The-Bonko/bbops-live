@@ -27,7 +27,10 @@ Keeps points apart: every point moves away from the points that are closer to it
 - within = "plane" (one of plane | space): "plane": points move apart over the canvas and keep their depth. "space": in depth as well
 
 ## Used in
+- recipe "Cards you can grab and throw"
+- recipe "It rests, and wakes when touched"
 - example "Letters full of balls: they bump into each other"
 - example "A photo that cracks and falls in a heap of shards"
 - example "A word that falls apart into letters"
 - example "Type fall: words that drop to the floor and can be thrown"
+- example "Loose words: they rest, wake when touched, can be thrown and fall into order"

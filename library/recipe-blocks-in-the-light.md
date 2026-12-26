@@ -7,7 +7,7 @@ The graph as JSON: https://bbops.live/library/graphs/recipe-blocks-in-the-light.
 
 ## Nodes
 - tiles: Tile Pattern. Tiles in ten layouts: 1 inside a tile and 0 in the gaps.
-- cellstagger: Cell Stagger. Gives every cell of a pattern its own moment: one after another they go from 0 to 1.
+- stagger: Stagger. Gives every point its own moment: one after another they go from 0 to 1.
 - celltransform: Cell Transform. Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over like a card with a…
 - lightsrc: Light. A lamp.
 - shade: Shade. Lights what has depth.

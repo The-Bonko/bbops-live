@@ -1,15 +1,13 @@
 # Stylize
 
 ## Recipes (small graphs to begin from)
-- "Text that glows": The letters are lime on a deep blue (Mix, by the shape of the text), and only what is brighter than "threshold" of the Glow shines out: the letters, …
+- "Text that glows": The letters are lime on a deep blue (Blend, by the shape of the text), and only what is brighter than "threshold" of the Glow shines out: the …
 - "Brush strokes along a photo": An Edge Flow reads which way the lines of the photo run, also between them.
 - "Pixel sort along the picture": An Edge Flow says which way the lines of the photo run, and the Pixel Sort takes that as its "direction": every patch sorts its own way, so the …
 - "Letters that melt together": The letters come in from apart, one after another.
 - "Something that follows the mouse": The place of the Pointer is the place of the Shape, and a Glow lies around it.
 - "Moves to the music": The bass the microphone hears makes the Shape grow.
 - "Outlines": Only the edges of a shape or a text, with a little glow.
-- "A button that reacts": The Button knows when the Pointer is on the Shape; the Follow turns that into a glide, and the glow comes up.
-- "A key that lights it up": As long as the space bar is down the glow comes up.
 - "A picture as letters": Every cell of the picture becomes a letter: dense where it is bright.
 - "A newspaper print": The darker a place, the larger the dot.
 - "A picture in two colours": Two or a few levels per colour, and a pattern that hides the steps.

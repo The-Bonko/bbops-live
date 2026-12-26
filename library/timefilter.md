@@ -20,3 +20,9 @@ Smooths a picture or a number over time: every place follows what comes in with 
 - as = "follow" (one of follow | spring | change | steady): "follow" goes after what comes in, smoothly. "spring" goes after it as on a spring, in the time of "rise": it shoots past and swings back ("bounce"). "change" gives how much a place differs from what it was a moment ago ("rise" and "fall" are how long that moment is): what stands still is black. "steady" calms a picture that flickers or crawls (noisy steps, a dither, a grain that moves) without the smear of "follow": what it kept is held within what comes in around each place, so what moves follows at once and only the noise is smoothed ("rise" is how long it smooths; it asks the input nine times)
 - bounce = 0.5 (0 to 1) [only when as is spring]: for "spring": how far it shoots past. 0 arrives without swinging, 1 keeps swinging for a long time
 - time = 0.5 (0.05 to 5): a plain number: about how many seconds it takes to get there
+
+## Used in
+- recipe "A button that reacts"
+- recipe "A click that changes it"
+- recipe "Scroll turns it"
+- recipe "A key that lights it up"

@@ -17,15 +17,15 @@ Lays b on top of a. "over" covers, "add" adds light, "multiply" darkens, "screen
 - amount = 1 (0 to 1): how much of b
 
 ## Used in
+- recipe "Text that glows"
+- recipe "Datamosh"
 - recipe "Words around a blob"
 - recipe "Fireflies"
 - recipe "A thousand sparks light a wall"
 - recipe "Sparks that light a word"
 - recipe "Sparks in smoke"
+- recipe "You, in front of the words"
+- recipe "Cracks that grow where you click"
 - recipe "An ink trail"
 - recipe "Tiles that turn over"
 - recipe "Letters that bounce off a shape"
-- recipe "Gears that turn"
-- example "Routes: the shortest ways over the hills"
-- example "Menu: a bar that goes to three scenes"
-- example "Style: a whole page goes from day to night"

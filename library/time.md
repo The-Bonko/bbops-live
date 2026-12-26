@@ -19,6 +19,7 @@ Seconds since the start. "day" is the time on the wall, in seconds since midnigh
 
 ## Used in
 - recipe "Every third line the other way"
+- recipe "A soft 3D shape on a floor"
 - recipe "Gears that turn"
 - recipe "A countdown"
 - example "Feedback in a block: a square that repeats itself into a tunnel"

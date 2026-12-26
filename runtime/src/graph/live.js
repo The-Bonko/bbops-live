@@ -14,6 +14,9 @@
 //   choice   live: '192'     the choices after '192' in the list are render only
 //
 // Worked out while the graph is built, as weblimits.js does: the flat graph, so a node inside a subnet counts too.
+//
+// A node with "full: true" (the pin on its amber clock in the studio) is never a proxy: it plays as asked while the
+// rest of the graph plays at its live bound. The target Web still holds it at "live": there the budget of the web wins.
 
 const isChoice = (p) => Array.isArray(p?.choice);
 
@@ -46,17 +49,19 @@ export function beyondOf(node, def) {
 // Puts every value that is past "live" at "live": for the Web target, and for a proxy (options.proxy).
 // Gives the graph (a new one only when something changed) and the nodes that were past it.
 export function resolveLive(graph, defs, { level, proxy } = {}) {
-  const nodes = graph?.nodes || {}, beyond = [], memory = [];
+  const nodes = graph?.nodes || {}, beyond = [], memory = [], pinned = [];
   let out = null;
   for (const [id, n] of Object.entries(nodes)) {
     const d = defs[n.type], over = beyondOf(n, d);
     if (!over.length) continue;
     beyond.push(id);
-    if (d.state || d.pool) memory.push(id);
-    if (level !== 'low' && !proxy) continue;
+    const pin = n.full && level !== 'low';
+    if (pin) pinned.push(id);
+    if ((d.state || d.pool) && !pin) memory.push(id); // (a pinned one is never a proxy, so it never differs)
+    if (level !== 'low' && (!proxy || pin)) continue;
     const params = { ...n.params };
     for (const [k, , to] of over) params[k] = to;
     ((out ||= { ...graph, nodes: { ...nodes } }).nodes[id] = { ...n, params });
   }
-  return { graph: out || graph, beyond, memory, proxied: !!out };
+  return { graph: out || graph, beyond, memory, pinned, proxied: !!out };
 }

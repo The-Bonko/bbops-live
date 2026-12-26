@@ -48,6 +48,8 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 
 ## Used in
 - recipe "Flock"
+- recipe "It rests, and wakes when touched"
+- recipe "Click and they fall into place"
 - recipe "A floor that falls where you click"
 - recipe "Burst from the click"
 - recipe "Letters that bounce off a shape"
@@ -57,5 +59,3 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 - recipe "Glass that breaks and falls"
 - recipe "Points that gather round the mouse"
 - example "Points with memory: a picture that lets go"
-- example "Points with memory: a crowd that makes room"
-- example "Kinetic type: letters that let go and come back"

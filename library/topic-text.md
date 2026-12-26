@@ -9,6 +9,7 @@
 - "Every third line the other way": The Point Attribute gives every third line -1 and the others 1, under the name "dir".
 - "Solid letters in 3D": The Extrude gives the letters a thickness, a Camera looks at them from the side and a lamp lights them.
 - "A bottle from its outline": Two flat shapes joined make the outline of a bottle.
+- "Words that breathe and lean": Only drawn, so it costs nothing and the points stay where they are: every word sways slowly on its own ("breathe", in pixels), leans towards the …
 - "Lines on their time": The Table holds the lines with the second each one starts at.
 - "Words around a blob": The Trace draws a closed line around everything in the picture that is brighter than "level": here a slow Noise, but a person cut out of a film or a …
 - "Lines from behind their edge": Every line comes up from below and is only seen inside its own line, as from behind an edge: "clip" of the Render Type is on "line".

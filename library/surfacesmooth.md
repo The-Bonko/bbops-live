@@ -6,12 +6,14 @@ Melts the balls of a Render Points into one skin: it smooths a depth, and only j
 ## In
 - depth (mono): how far the surface is from the camera, in pixels: the depth of a Render Points
 - source (color): the colours of that surface, to smooth along with it
+- value (color): one more picture of that surface to smooth along with it, drawn the way its colours are: a number of the points as a grey, times how much of a point is there. It comes out of "value" as that number
 - every slider with a number, as "p:<name>"
 
 ## Out
 - depth (mono) "depth"
 - normal (color) "normal"
 - out (color)
+- value (mono) "value"
 
 ## Sliders (name = start value, range)
 - radius = 30 (0 to 200): how far it smooths, in pixels: about the size of a ball

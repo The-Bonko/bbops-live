@@ -237,8 +237,9 @@ export const surfaceSmooth = {
   help: 'Melts the balls of a Render Points into one skin: it smooths a depth, and only joins what lies close together in depth, so a drop in front of the rest stays a drop. ' +
     '"normal" is where that skin faces, for a Shade. A colour wired into "source" is smoothed along with it, and comes out of "out". Fluid Surface holds all of it in one node.',
   in: [{ name: 'depth', type: 'mono', label: 'depth', default: `vec4f(${NOTHING})`, help: 'how far the surface is from the camera, in pixels: the depth of a Render Points' },
-    { name: 'source', type: 'color', help: 'the colours of that surface, to smooth along with it' }],
-  types: { depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, out: 'color' },
+    { name: 'source', type: 'color', help: 'the colours of that surface, to smooth along with it' },
+    { name: 'value', type: 'color', help: 'one more picture of that surface to smooth along with it, drawn the way its colours are: a number of the points as a grey, times how much of a point is there. It comes out of "value" as that number' }],
+  types: { depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, out: 'color', value: { type: 'mono', label: 'value' } }, onAsk: ['value'],
   params: {
     radius: { v: 30, min: 0, max: 200, soft: [0, 60], px: true, help: 'how far it smooths, in pixels: about the size of a ball' },
     join: { v: 60, min: 1, max: 1000, soft: [1, 200], px: true, help: 'how far two places may lie apart in depth and still melt together, in pixels. Keep it larger than a ball: below that every ball is a surface of its own, with a dark rim, and a high "radius" makes flat blocks of them' },
@@ -282,8 +283,9 @@ export const surfaceSmooth = {
   }
   return vec4f(normalize(vec3f(-slope, 1.0)), 1.0);`;
       } });
-      if (c0.asked('out')) list.push(
-        { to: 'c', prec: 'f16', body: (c) => { c.read(c.grid); return `  let me: vec4f = ${c.grid}Raw(c);
+      // The colours, and with a wire into "value" that picture as well: each through the same steps.
+      const along = (input, to, via) => [
+        { to, prec: 'f16', body: (c) => { c.read(c.grid); return `  let me: vec4f = ${c.grid}Raw(c);
   if (me.x >= ${FAR}) {
     // The outline is drawn between the texels (cover), so a texel just outside the fluid has the colour of the fluid beside it.
     var beside: vec4f = vec4f(0.0);
@@ -291,18 +293,18 @@ export const surfaceSmooth = {
     // (the colour ends a little before the depth does, so it also looks further in: as far as a texel of the fluid does, below)
     for (var j: i32 = 0; j < 18; j++) {
       let d: vec2f = vec2f(vec2i(j % 3, (j / 3) % 3) - vec2i(1)) * select(${c.scale}, 2.0, j > 8);
-      let s: vec4f = ${c.in('source', 'p + d')};
+      let s: vec4f = ${c.in(input, 'p + d')};
       if (s.a > beside.a) { beside = s; }
       if (beside.a >= 0.999) { break; }
     }
     return beside;
   }
-  var best: vec4f = ${c.in('source')};
+  var best: vec4f = ${c.in(input)};
   // The colour ends a little before the depth does. The blur would draw that empty edge inwards, and the fluid would be
   // see-through along its outline, so the edge takes the colour of the most solid place beside it.
   for (var k: i32 = 0; k < 4; k++) {
     let d: vec2f = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), k < 2) * select(-1.5, 1.5, (k & 1) == 0);
-    let s: vec4f = ${c.in('source', 'p + d')};
+    let s: vec4f = ${c.in(input, 'p + d')};
     if (s.a > best.a) { best = s; }
   }
   // A hole that was closed has no colour of its own: it takes that of the nearest place that has one.
@@ -312,15 +314,17 @@ export const surfaceSmooth = {
     for (var k: i32 = 1; k <= ${SIDE}; k++) {
       for (var j: i32 = 0; j < 8; j++) {
         let d: vec2f = vec2f(f32(1 - i32(j % 4 == 1)), f32(i32(j % 4 > 0) - 2 * i32(j % 4 == 3))) * select(-1.0, 1.0, j < 4);
-        let s: vec4f = ${c.in('source', 'p + d * f32(k) * gap')};
+        let s: vec4f = ${c.in(input, 'p + d * f32(k) * gap')};
         if (s.a > best.a) { best = s; }
       }
       if (best.a >= 0.5) { break; }
     }
   }
   return best;`; } },
-        { to: 'd', prec: 'f16', body: (c) => melt(c, c.grid, ACROSS, 0.5, `${c.grid}_c`) },
-        { to: 'c', prec: 'f16', body: (c) => melt(c, c.grid, DOWN, 0.5, `${c.grid}_d`) });
+        { to: via, prec: 'f16', body: (c) => melt(c, c.grid, ACROSS, 0.5, `${c.grid}_${to}`) },
+        { to, prec: 'f16', body: (c) => melt(c, c.grid, DOWN, 0.5, `${c.grid}_${via}`) }];
+      if (c0.asked('out')) list.push(...along('source', 'c', 'd'));
+      if (c0.asked('value') && c0.wired('value')) list.push(...along('value', 'v', 'w'));
       return list;
     },
   },
@@ -360,6 +364,9 @@ export const surfaceSmooth = {
   let covers: f32 = ${cover(c)}(p);
   return vec4f(nv.xyz / nv.w * covers, covers);`; },
     out: (c) => { c.read(`${c.grid}_c`); return `  return ${c.grid}_cAt(p) * ${cover(c)}(p);`; },
+    // (a picture that comes in as colours do, times how much is there: the number itself is what is left of that)
+    value: (c) => { if (!c.wired('value')) return '  return vec4f(0.0);'; c.read(`${c.grid}_v`); return `  let v: vec4f = ${c.grid}_vAt(p);
+  return vec4f(select(0.0, v.x / max(v.a, 0.0001), v.a > 0.001));`; },
   },
 };
 
@@ -376,6 +383,8 @@ const FLUID = {
   reach: { tab: 'Look through', v: 80, min: 1, max: 5000, soft: [10, 400], help: 'how thick it is, in pixels, where what is behind it takes on the colour of the points; thinner is clearer, thicker is darker' },
   close: { tab: 'Skin', late: true, v: 12, min: 0, max: 100, soft: [0, 40], help: 'how wide a hole in the skin may be and still be closed, in pixels: the gaps in a thin sheet of drops that fly apart. The outline and loose drops stay as they are. 0 closes nothing' },
 };
+// A number of the points as a picture of the skin: which material is where.
+const MATERIAL = { material: { tab: 'Skin', v: '', code: true, line: true, late: true, port: false, help: 'the name of a number on the points that says which material a point is, such as the "material" a Point Attribute wrote: 0 on one paint, 1 on the other. The output "material" is then that number over the skin, as smooth as its colours: wire it into the "look mask" of a Surface behind "surface", and the fluid has one look where it is 0 and another where it is 1. Empty: no such picture' } };
 const FLUID_TONE = TONE('Light');
 const PORTS = [
   { name: 'points', type: 'points', help: 'the points the fluid is made of; their colour is its colour' },
@@ -389,11 +398,11 @@ export const fluidSurface = {
   help: 'Makes one liquid skin out of points: water, paint, goo. Any points will do, standing still or in a block. Make "size" so large that the balls overlap, then raise "smooth" until they melt. ' +
     'Wire a picture into "behind" to look through it: the thicker the fluid, the more it bends, colours and blurs that picture. It covers only the fluid: put it over a background with a Blend. "surface" is the fluid with its look but without its light, for a Shade that lights it together with other surfaces ("light" and "behind" then go into that Shade). The other outputs are the surface without the light, to give it a look of your own: "depth" and "normal" after the smoothing, "thickness", and "mask" where there is fluid, for another Shade, a Depth Composite or any other node. Dive in to see the small nodes it is made of.',
   in: PORTS,
-  types: { out: 'color', surface: 'surface', depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, thickness: { type: 'mono', label: 'thickness' }, mask: { type: 'mono', label: 'mask' } },
+  types: { out: 'color', surface: 'surface', depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, thickness: { type: 'mono', label: 'thickness' }, mask: { type: 'mono', label: 'mask' }, material: { type: 'mono', label: 'material' } },
   // What a Fluid Surface made in the editor starts with: its own light adds up as light, as in a Shade. An older graph keeps what it had.
   fresh: { tone: 'film' },
-  params: { ...FLUID, ...FLUID_TONE },
-  out: { out: () => '  return vec4f(0.0);', surface: () => '  return vec4f(0.0);', depth: () => `  return vec4f(${NOTHING});`, normal: () => '  return vec4f(0.0);', thickness: () => '  return vec4f(0.0);', mask: () => '  return vec4f(0.0);' },
+  params: { ...FLUID, ...FLUID_TONE, ...MATERIAL },
+  out: { out: () => '  return vec4f(0.0);', surface: () => '  return vec4f(0.0);', depth: () => `  return vec4f(${NOTHING});`, normal: () => '  return vec4f(0.0);', thickness: () => '  return vec4f(0.0);', mask: () => '  return vec4f(0.0);', material: () => '  return vec4f(0.0);' },
   inside: {
     nodes: {
       in: { type: 'subin', x: 40, y: 80, ports: PORTS.map(({ name, help }) => ({ name, help })), knobs: Object.entries(FLUID).map(([name, p]) => ({ name, ...p })) },
@@ -426,15 +435,25 @@ export const fluidSurface = {
 // What is inside goes with "tone": without it the graph above, as it always was; with it the Shade in there works with
 // light, and "exposure" is one more knob. The output "surface" has no light, so it stays the same.
 const toned = new Map();
+// With "material": the points once more, now with that number as their colour, through the same skin.
 export const fluidInside = (params) => {
-  const tone = params?.tone ?? 'off', { exposure } = FLUID_TONE;
-  if (tone === 'off') return fluidSurface.inside;
-  if (!toned.has(tone)) {
-    const g = structuredClone(fluidSurface.inside);
-    g.nodes.in.knobs.push({ name: 'exposure', v: exposure.v, min: exposure.min, max: exposure.max, soft: exposure.soft, tab: exposure.tab, late: true, help: exposure.help });
-    Object.assign(g.nodes.shade.params, { tone }); g.nodes.shade.ports.push('exposure');
-    g.wires.push({ from: ['in', 'exposure'], to: ['shade', 'p:exposure'] });
-    toned.set(tone, g);
+  const tone = params?.tone ?? 'off', { exposure } = FLUID_TONE, name = String(params?.material ?? '').trim().replace(/[^\w]/g, '');
+  if (tone === 'off' && !name) return fluidSurface.inside;
+  const key = tone + ' ' + name;
+  if (!toned.has(key)) {
+    const g = structuredClone(fluidSurface.inside), wire = (from, to) => g.wires.push({ from: from.split('.'), to: to.split('.') });
+    if (tone !== 'off') {
+      g.nodes.in.knobs.push({ name: 'exposure', v: exposure.v, min: exposure.min, max: exposure.max, soft: exposure.soft, tab: exposure.tab, late: true, help: exposure.help });
+      Object.assign(g.nodes.shade.params, { tone }); g.nodes.shade.ports.push('exposure');
+      wire('in.exposure', 'shade.p:exposure');
+    }
+    if (name) {
+      g.nodes.tag = { type: 'pointcode', x: 340, y: 600, title: 'material as colour', params: { code: `// The number "${name}" of every point as its colour, so it can be drawn and smoothed as colours are.\nq.col = vec4f(vec3f(@${name}) * q.col.a, q.col.a);` } };
+      g.nodes.which = { type: 'renderpoints', x: 640, y: 600, params: { blend: 'depth', soft: 0, grid: 'fine' }, ports: ['scale'] };
+      g.nodes.out.ports.push({ name: 'material' });
+      wire('in.points', 'tag.points'); wire('tag.out', 'which.points'); wire('in.camera', 'which.camera'); wire('in.size', 'which.p:scale'); wire('which.out', 'skin.value'); wire('skin.value', 'out.material');
+    }
+    toned.set(key, g);
   }
-  return toned.get(tone);
+  return toned.get(key);
 };

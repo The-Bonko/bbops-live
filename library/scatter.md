@@ -24,4 +24,5 @@ Spreads points at random where the mask is: many where it is 1, none where it is
 - example "Pop: orange letters of liquid that fall into a glass, on lavender"
 - example "Letters packed with circles that just touch"
 - example "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact"
+- example "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender"
 - example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"

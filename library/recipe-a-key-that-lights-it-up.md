@@ -7,6 +7,6 @@ The graph as JSON: https://bbops.live/library/graphs/recipe-a-key-that-lights-it
 
 ## Nodes
 - key: Key. One key of the keyboard.
-- follow: Follow. A number that follows the number coming in, with a delay.
+- timefilter: Time Filter. Smooths a picture or a number over time: every place follows what comes in with a delay.
 - shape: Shape. A circle, box, ring, line, polygon, star, cross or gear on the canvas.
 - glow: Glow. The glow around bright parts, as a lamp or a screen has it: everything brighter than "threshold" shines out over "radius".

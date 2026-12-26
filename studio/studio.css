@@ -67,6 +67,7 @@ main { display: flex; min-height: 0; min-width: 0; } /* at the left the Renders 
 .note { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; padding: 40px; text-align: center; background: rgba(8, 9, 11, 0.94); }
 .note:empty { display: none; }
 .note.soft { inset: auto auto 14px 14px; max-width: 60ch; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; text-align: left; place-content: start; background: var(--glass); backdrop-filter: blur(14px); }
+.note .sharelink { width: 100%; font: 12px/1.4 var(--mono, monospace); padding: 6px 8px; }
 .note h1 { font-size: 20px; margin: 0 0 10px; font-weight: 600; letter-spacing: -0.01em; }
 .note p { margin: 4px 0; color: var(--dim); max-width: 60ch; }
 .note code { color: var(--text); }
@@ -1472,3 +1473,64 @@ button.wall-tag:hover { opacity: 1; color: var(--accent); }
 .tallmark { margin-left: 4px; padding: 0 5px; height: 18px; font-size: 10px; line-height: 16px; border-radius: 3px; border: 1px solid var(--line, rgba(255, 255, 255, 0.2)); background: none; color: inherit; opacity: 0.55; cursor: pointer; }
 .tallmark:hover { opacity: 1; }
 .tallmark.on { opacity: 1; background: var(--accent); border-color: var(--accent); color: #0a0b0e; }
+
+/* The Projects window (projects.js): a card per project folder, with its picture; over it, the strip plays. */
+.projects { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 45; width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 90px); overflow: auto;
+  padding: 12px 14px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5); }
+.projects[hidden] { display: none; }
+.pjhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pjhead h3 { font-family: var(--display-font); font-size: 17px; margin: 0 8px 0 0; }
+.pjhead input[type=search] { flex: 1 1 160px; max-width: 280px; }
+.projects button { background: var(--field); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+.projects button:hover:not(:disabled) { border-color: var(--hover); }
+.projects button.go { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.projects button.x { margin-left: auto; background: none; border: 0; font-size: 18px; color: var(--dim); }
+.projects input { background: var(--field); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 5px 8px; font: inherit; }
+.pjsay { color: var(--dim); max-width: 70ch; }
+.pjask { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.pjask input { width: min(320px, 50vw); }
+.pjgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.pjcard { background: var(--node); border: 1px solid var(--line); border-radius: 9px; padding: 6px 6px 8px; display: flex; flex-direction: column; gap: 3px; }
+.pjcard.now { border-color: var(--accent); }
+.pjcard b { font-family: var(--display-font); font-size: 14px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pjcard span { color: var(--dim); font-size: 12px; }
+.pjpic { aspect-ratio: 16 / 10; border-radius: 6px; background: var(--field) center / cover no-repeat; cursor: pointer; }
+.pjpic.none { background-image: none; }
+.pjpic.plays { background-size: 1200% 100%; background-position: 0 0; animation: pjstrip 1.4s steps(11) infinite; }
+@keyframes pjstrip { to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .pjpic.plays { animation: none; } }
+.pjbtns { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.pjbtns button { padding: 3px 8px; font-size: 12px; }
+.projects h4 { color: var(--label); margin: 16px 0 6px; font-weight: 600; }
+.pjkept { display: flex; flex-wrap: wrap; gap: 6px; }
+.pjkept button.on { border-color: var(--accent); }
+.node .clock.pinned { width: auto; padding: 0 7px 0 6px; cursor: pointer; }
+.node .clock[title*="Click"] { cursor: pointer; }
+#o-cost { color: var(--dim); }
+#o-cost.amber { color: var(--amber); }
+.pjdest { display: inline-flex; gap: 2px; }
+.pjdest button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* The live room (room.js): its panel, the line over the graph for who watches, and the cursors of the others. */
+#g-live.on { color: var(--accent, #c6f24e); }
+.roompanel { position: fixed; z-index: 60; width: 360px; max-width: calc(100vw - 16px); padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--glass, rgba(14, 16, 12, 0.96)); backdrop-filter: blur(14px); font-size: 13px; }
+.roompanel h3 { margin: 0 0 6px; font-size: 14px; }
+.roompanel p { margin: 6px 0; color: var(--dim); }
+.roompanel .state { color: var(--text); }
+.roompanel input[type=text] { font: inherit; padding: 4px 6px; }
+.roompanel .roomlink { margin: 8px 0; display: grid; gap: 3px; }
+.roompanel .roomlink .row { display: flex; gap: 6px; }
+.roompanel .roomlink .row input { flex: 1; min-width: 0; }
+.roompanel .hint { color: var(--dim); font-size: 12px; }
+.roompanel .people { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+.roompanel .people li { display: flex; align-items: center; gap: 8px; }
+.roompanel .people li i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.roompanel .people li button { margin-left: auto; }
+.roompanel .buttons { display: flex; gap: 8px; margin-top: 8px; }
+.roombanner { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); z-index: 6; display: flex; gap: 10px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--glass, rgba(14, 16, 12, 0.94)); font-size: 12.5px; }
+.roomcursors { position: fixed; inset: 0; pointer-events: none; z-index: 55; }
+.roomcursor { position: absolute; left: 0; top: 0; display: flex; gap: 4px; align-items: flex-start; transition: transform 90ms linear; }
+.roomcursor svg { fill: currentColor; stroke: #000; stroke-width: 1; }
+.roomcursor span { margin-top: 14px; padding: 1px 6px; border-radius: 6px; color: #111; font-size: 11px; white-space: nowrap; }
+.roomring { position: absolute; border: 2px solid; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { .roomcursor { transition: none; } }

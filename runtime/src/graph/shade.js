@@ -421,6 +421,10 @@ const roughOf = (c) => (c.wired('roughMap') ? `clamp(${c.in('roughMap')}.x, 0.05
 const clearOf = (c) => (c.wired('clearMap') ? `${c.in('clearMap')}.x` : c.u('clear'));
 const lookOf = (c) => `vec4f(${c.u('gloss')}, ${roughOf(c)}, ${c.u('fresnel')}, clamp(${clearOf(c)}, 0.0, 1.0))`;
 
+// "lookMap": the look of the surface below and the one of this node, blended by a mask. Below a metal or a film that
+// nobody spoke of is none.
+const blended = (c, part, own) => (c.wired('underlook') && c.wired('lookMap') ? `mix(${c.wired('under' + part) ? c.in('under' + part) : 'vec4f(0.0)'}, ${own}, clamp(${c.in('lookMap')}.x, 0.0, 1.0))` : own);
+
 // A surface out of plain fields, or a surface in another look. surfacerig.js wires its parts into the Shade.
 export const surfaceNode = {
   group: 'Light', title: 'Surface', also: ['Material', 'Look', 'Shader', 'Paint', 'Glass', 'Metal', 'Surface material'], mask: false,
@@ -431,7 +435,8 @@ export const surfaceNode = {
     { name: 'depth', type: 'mono', label: 'depth', help: 'another depth, in pixels from the camera. Without a wire into "surface": its depth (nothing wired: it lies in the canvas)' },
     { name: 'normal', type: 'color', label: 'normal', help: 'another normal. Without a wire into "surface": its normal (nothing wired: it is worked out from the depth)' },
     { name: 'thickness', type: 'mono', label: 'thickness', help: 'another thickness, in pixels: how much there is to look through' },
-    ...MAPS],
+    ...MAPS,
+    { name: 'lookMap', type: 'mono', label: 'look mask', help: 'where this look counts, from 0 to 1: at 1 the surface has the look of this node, at 0 the look it came in with, and in between the two are blended, slider by slider. Wire the "material" of a Fluid Surface into it and two materials flow into each other as the fluid mixes. It needs a surface that has a look already (a Fluid Surface, another Surface)' }],
   types: { surface: 'surface' },
   params: {
     ...LOOK,
@@ -451,10 +456,11 @@ export const surfaceNode = {
     depth: (c) => `  return ${c.in('depth')};`,
     normal: (c) => `  return ${c.in('normal')};`,
     thick: (c) => `  return ${c.in('thickness')};`,
-    look: (c) => `  return ${lookOf(c)};`,
-    thru: (c) => `  return vec4f(${c.u('refraction')}, ${c.u('reach')}, ${hazeOf(c)}, 0.0);`,
-    metal: (c) => `  return vec4f(${metalOf(c)});`,
-    film: (c) => `  return vec4f(${filmOf(c)});`,
+    // (with a "lookMap" over a surface that has a look: surfacerig.js wires that look into "underlook" ... "underfilm")
+    look: (c) => `  return ${blended(c, 'look', lookOf(c))};`,
+    thru: (c) => `  return ${blended(c, 'thru', `vec4f(${c.u('refraction')}, ${c.u('reach')}, ${hazeOf(c)}, 0.0)`)};`,
+    metal: (c) => `  return ${blended(c, 'metal', `vec4f(${metalOf(c)})`)};`,
+    film: (c) => `  return ${blended(c, 'film', `vec4f(${filmOf(c)})`)};`,
     relief: (c) => `  return vec4f(${reliefOf(c)});`,
   },
 };

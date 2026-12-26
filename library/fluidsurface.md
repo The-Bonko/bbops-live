@@ -18,6 +18,7 @@ Makes one liquid skin out of points: water, paint, goo. Any points will do, stan
 - normal (color) "normal"
 - thickness (mono) "thickness"
 - mask (mono) "mask"
+- material (mono) "material"
 
 ## Sliders (name = start value, range)
 - size = 1.5 (0.1 to 20): how large the ball around every point is, in sizes of the point. Larger closes the holes between points that lie apart, and those holes are what flickers
@@ -32,6 +33,7 @@ Makes one liquid skin out of points: water, paint, goo. Any points will do, stan
 - close = 12 (0 to 100): how wide a hole in the skin may be and still be closed, in pixels: the gaps in a thin sheet of drops that fly apart. The outline and loose drops stay as they are. 0 closes nothing
 - tone = "off" (one of off | film | true | open): how the light becomes a picture, the same as on a Shade. "film" adds the lamps up as real light and rolls off what is too bright, as film does; "true" does that too but leaves colours as you picked them up to near white; "open" lets what is brighter than white through, for a Glow with a Tone Map behind it (set "light" there to linear). "off" adds up the colours of the screen, as older graphs do: bright parts clip
 - exposure = 0 (-8 to 8) [only when tone is film or true or open]: the light of this node brighter or darker, in stops: +1 is twice the light
+- material = "" (text): the name of a number on the points that says which material a point is, such as the "material" a Point Attribute wrote: 0 on one paint, 1 on the other. The output "material" is then that number over the skin, as smooth as its colours: wire it into the "look mask" of a Surface behind "surface", and the fluid has one look where it is 0 and another where it is 1. Empty: no such picture
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"tone":"film"}
 
@@ -45,4 +47,5 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "A drop of liquid"
 - example "Water: clear water that splashes into a blue dish, with the light it bends"
 - example "Pop: orange letters of liquid that fall into a glass, on lavender"
+- example "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender"
 - example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"

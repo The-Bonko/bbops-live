@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>It rests, and wakes when touched · bbops live library</title>
+<meta name="description" content="The words drift on a stream (Point Noise) and away from the mouse (Point Force on the flow of the Pointer).">
+<link rel="canonical" href="https://bbops.live/library/recipe-it-rests-and-wakes-when-touched.html">
+<link rel="alternate" type="text/markdown" href="recipe-it-rests-and-wakes-when-touched.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="It rests, and wakes when touched">
+<meta property="og:description" content="The words drift on a stream (Point Noise) and away from the mouse (Point Force on the flow of the Pointer).">
+<meta property="og:url" content="https://bbops.live/library/recipe-it-rests-and-wakes-when-touched.html">
+<meta property="og:image" content="https://bbops.live/library/share/recipe-it-rests-and-wakes-when-touched.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"It rests, and wakes when touched","item":"https://bbops.live/library/recipe-it-rests-and-wakes-when-touched.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="recipe">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe · <a href="topic-dynamics.html">Dynamics</a>, <a href="topic-particles.html">Particles</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>It rests, and wakes when touched</h1>
+<p class="lead">The words drift on a stream (Point Noise) and away from the mouse (Point Force on the flow of the Pointer). An Envelope on the seconds since the last click is the heat: a click warms it to 1, and it cools to 0 over <code>release</code>. Warm, the stream pushes and the drag of the Points End is light; cold, the stream is off and the drag heavy, so everything comes to a real rest.</p>
+<figure class="live" data-graph="graphs/recipe-it-rests-and-wakes-when-touched.json">
+  <img src="pics/recipe-it-rests-and-wakes-when-touched.webp" alt="It rests, and wakes when touched" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FIt%20rests%2C%20and%20wakes%20when%20touched">Open in the studio</a>
+</figure>
+
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 20 1906 336" style="width:max(100%, 1182px)" role="img" aria-label="The graph: 10 nodes"><g class="wires"><path data-a="t" data-b="b" d="M212 60C252 60 242 60 282 60" stroke="#F0D24F"/><path data-a="b" data-b="f" d="M454 60C494 60 484 176 524 176" stroke="#F0D24F"/><path data-a="f" data-b="p" d="M696 176C736 176 726 234 766 234" stroke="#F0D24F"/><path data-a="p" data-b="x" d="M938 234C978 234 968 234 1008 234" stroke="#F0D24F"/><path data-a="x" data-b="e" d="M1180 234C1220 234 1210 263 1250 263" stroke="#F0D24F"/><path data-a="e" data-b="r" d="M1422 263C1462 263 1452 263 1492 263" stroke="#F0D24F"/><path data-a="r" data-b="o" d="M1664 263C1704 263 1694 296 1734 296" stroke="#F08AD2"/><path data-a="m" data-b="p" d="M212 205C489 205 489 234 766 234" stroke="#5CC8FF"/><path data-a="m" data-b="h" d="M212 205C252 205 242 316 282 316" stroke="#8FE08A"/><path data-a="h" data-b="f" d="M454 316C494 316 484 176 524 176" stroke="#8FE08A"/><path data-a="h" data-b="e" d="M454 316C852 316 852 263 1250 263" stroke="#8FE08A"/></g><a href="text.html"><g class="gn" data-id="t" transform="translate(40 40)"><title>Text: Real text on the canvas: drawn by the browser, so sharp at every size.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Text</text></g></a><a href="pointsbegin.html"><g class="gn" data-id="b" transform="translate(282 40)"><title>Points Begin: The start of a block for points: points that remember where they are.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Points Begin</text></g></a><a href="pointer.html"><g class="gn" data-id="m" transform="translate(40 185)"><title>Pointer: The mouse or a finger as numbers.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Pointer</text></g></a><a href="envelope.html"><g class="gn" data-id="h" transform="translate(282 296)"><title>Envelope: Shapes the seconds since something happened into a pulse: it rises in &quot;attack&quot; seconds, stays for &quot;hold&quot;, and dies…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Envelope</text></g></a><a href="pointforce.html"><g class="gn" data-id="f" transform="translate(524 156)"><title>Point Force: Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Force</text></g></a><a href="pointforce.html"><g class="gn" data-id="p" transform="translate(766 214)"><title>Point Force: Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Force</text></g></a><a href="pointrelax.html"><g class="gn" data-id="x" transform="translate(1008 214)"><title>Point Relax: Keeps points apart: every point moves away from the points that are closer to it than &quot;distance&quot;.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Relax</text></g></a><a href="pointsend.html"><g class="gn" data-id="e" transform="translate(1250 243)"><title>Points End: The end of a block for points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Points End</text></g></a><a href="rendertype.html"><g class="gn" data-id="r" transform="translate(1492 243)"><title>Render Type: Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Type</text></g></a><g class="gn" data-id="o" transform="translate(1734 276)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="text.html">Text</a><span>Real text on the canvas: drawn by the browser, so sharp at every size.</span></li><li><a href="pointsbegin.html">Points Begin</a><span>The start of a block for points: points that remember where they are.</span></li><li><a href="pointer.html">Pointer</a><span>The mouse or a finger as numbers.</span></li><li><a href="envelope.html">Envelope</a><span>Shapes the seconds since something happened into a pulse: it rises in &quot;attack&quot; seconds, stays for &quot;hold&quot;, and dies away in &quot;release&quot;.</span></li><li><a href="pointforce.html">Point Force</a> <small>× 2</small><span>Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point…</span></li><li><a href="pointrelax.html">Point Relax</a><span>Keeps points apart: every point moves away from the points that are closer to it than &quot;distance&quot;.</span></li><li><a href="pointsend.html">Points End</a><span>The end of a block for points.</span></li><li><a href="rendertype.html">Render Type</a><span>Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/recipe-it-rests-and-wakes-when-touched.json">graphs/recipe-it-rests-and-wakes-when-touched.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="recipe-it-rests-and-wakes-when-touched.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

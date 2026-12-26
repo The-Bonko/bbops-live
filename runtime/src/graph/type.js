@@ -187,7 +187,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   // Over the limit the real letters are left out. That is said once, in the console (as a note, since it is a limit and no fault): left unsaid, a page that works on a
   // computer shows drawn letters (or no cards at all) on a phone, and nothing tells why.
   const told = new Set();
-  const showing = (t, inView) => { if (t.lines) { const n = many(t); return n > 0 && n <= PAGE_MOST && (!inView || inView.has(t.id)); } const n = many(t); const lay = layouts.get(t.text), most = lay?.list[0]?.card ? MOST_CARDS : MOST;
+  const showing = (t, inView) => { if (t.lines) { const n = many(t); if (n > PAGE_MOST && !told.has(t.id)) { told.add(t.id); console.info(`bbops live: Render Lines (${t.id}) has ${n} points on the page, more than the ${PAGE_MOST} it draws there: fewer "segments" on the lines, or fewer lines, bring them back`); } return n > 0 && n <= PAGE_MOST && (!inView || inView.has(t.id)); } const n = many(t); const lay = layouts.get(t.text), most = lay?.list[0]?.card ? MOST_CARDS : MOST;
     if (n > most && !told.has(t.id)) { told.add(t.id); console.info(`bbops live: Render Type (${t.id}) has ${n} ${lay?.list[0]?.card ? 'cards' : 'letters'}, more than the ${most} that are put on the page as real HTML here${lay?.list[0]?.card ? ', so none of them shows' : ', so they are drawn in the picture instead'}`); }
     return n > 0 && n <= most && !!lay?.list.length && (!inView || inView.has(t.id)); };
   const hide = (t) => { if (t.el.style.display !== 'none') t.el.style.display = 'none'; t.last = null; };
@@ -200,7 +200,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     t.spans = Array.from({ length: n }, (_, i) => {
       // a card of a Text (design.js) comes as a copy of itself, with its picture and its link
       const c = list[i % own].card, e = c ? c.cloneNode(true) : document.createElement('span');
-      if (c) e.querySelectorAll('a').forEach((a) => { a.tabIndex = -1; }); // (the cards of the Text itself are the ones to reach with Tab)
+      if (c) { e.querySelectorAll('a').forEach((a) => { a.tabIndex = -1; }); e.querySelectorAll('a, img').forEach((a) => { a.draggable = false; }); } // (the cards of the Text itself are the ones to reach with Tab; a card is grabbed, not its link dragged away)
       if (!c) e.textContent = list[i % own].text;
       Object.assign(e.style, { position: 'absolute', left: '0', top: '0', margin: '0', transform: '' }, c ? { display: '' } : { whiteSpace: 'pre' });
       return e;
@@ -255,12 +255,84 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     const tf = k ? `${shift}translate(-50%, -50%) scale(${k.toFixed(4)})` : '';
     if (inner.style.transform !== tf) inner.style.transform = tf;
   }
+  // "life" of a Render Type, drawn only (the points stay where the simulation put them, so a kernel never sees it): every
+  // card breathes on its own, leans towards a pointer that comes near, gives a little along its way when it moves fast
+  // and comes up while the pointer is on it.
+  const ptr = { cx: NaN, cy: NaN, over: null }, gone = new AbortController();
+  if (list.some((t) => t.life)) {
+    addEventListener('pointermove', (e) => { ptr.cx = e.clientX; ptr.cy = e.clientY; ptr.over = e.target; }, { passive: true, signal: gone.signal });
+    document.addEventListener('pointerout', (e) => { if (!e.relatedTarget) { ptr.cx = NaN; ptr.over = null; } }, { passive: true, signal: gone.signal });
+  }
+  // A card that was dragged further than a few pixels (grabbed and thrown with a Point Grab) does not follow its link.
+  const down = { x: 0, y: 0 };
+  addEventListener('pointerdown', (e) => { down.x = e.clientX; down.y = e.clientY; }, { passive: true, capture: true, signal: gone.signal });
+  addEventListener('click', (e) => { if (layer.contains(e.target) && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, signal: gone.signal });
+  // Is the pointer on it? A card that takes the pointer knows it itself; letters do not take it (the layer lets it
+  // through to the canvas), so for them it is the box of the word around the place where it is drawn.
+  const boxes = new WeakMap();
+  const under = (e, x, y) => {
+    if (ptr.over instanceof Node && e.contains(ptr.over)) return true;
+    if (ptr.px !== ptr.px) return false;
+    let b = boxes.get(e);
+    if (!b) boxes.set(e, (b = getComputedStyle(e).pointerEvents === 'none' ? [e.offsetWidth / 2, e.offsetHeight / 2] : null));
+    return !!b && Math.abs(ptr.px - x) < b[0] && Math.abs(ptr.py - y) < b[1];
+  };
+  function life(t, i, e, X, Y, time, now) {
+    const L = t.life, j = 4 * i, m = t.alive?.length === 4 * t.n ? t.alive : (t.alive = new Float32Array(4 * t.n).fill(NaN)), ph = i * 2.39996;
+    let x = X, y = Y;
+    if (L.breathe) { x += L.breathe * (Math.sin(time * 0.9 + ph) * 0.4 + Math.sin(time * 0.37 + ph * 1.7) * 0.6); y += L.breathe * (Math.cos(time * 0.7 + ph) * 0.4 + Math.cos(time * 0.29 + ph * 1.3) * 0.6); }
+    if (L.lean && ptr.px === ptr.px) { const dx = ptr.px - x, dy = ptr.py - y, d = Math.hypot(dx, dy); if (d < 220) { const k = (1 - d / 220) ** 2 * L.lean / (d + 1); x += dx * k; y += dy * k; } }
+    let sx = 1, sy = 1;
+    if (L.give) {
+      // (the speed as it is drawn, in pixels in a sixtieth of a second, whatever the screen)
+      const dt = Math.max(1, Math.min(4, (now - (t.lifeAt || now - 16.7)) / 16.7)), mx = m[j] === m[j] ? (x - m[j]) / dt : 0, my = m[j] === m[j] ? (y - m[j + 1]) / dt : 0, sp = Math.hypot(mx, my);
+      const st = (m[j + 2] === m[j + 2] ? m[j + 2] : 0) + (L.give * Math.min(1, sp / 18) - (m[j + 2] || 0)) * 0.25; m[j + 2] = st;
+      const ux = sp ? Math.abs(mx) / sp : 0, uy = sp ? Math.abs(my) / sp : 0; sx = 1 + st * (ux - uy * 0.5); sy = 1 + st * (uy - ux * 0.5);
+    }
+    m[j] = x; m[j + 1] = y;
+    if (L.lift) { const up = under(e, x, y) ? L.lift : 0, z = (m[j + 3] === m[j + 3] ? m[j + 3] : 0) + (up - (m[j + 3] || 0)) * 0.12; m[j + 3] = z; sx *= 1 + z; sy *= 1 + z; }
+    return [x, y, sx, sy];
+  }
+  function drawCard(ctx, card, k) {
+    const L = layer.getBoundingClientRect(), u = (L.width ? layer.offsetWidth / L.width : 1) * k, at = (r) => [(r.left - L.left) * u, (r.top - L.top) * u, r.width * u, r.height * u];
+    const R = card.getBoundingClientRect(), grow = card.offsetWidth ? R.width / card.offsetWidth : 1;
+    if (!(R.width > 0)) return;
+    const box = (e, r, cs) => {
+      const [x, y, w, h] = at(r), rad = Math.min(w, h) / 2;
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, Math.min(rad, (parseFloat(cs.borderTopLeftRadius) || 0) * grow * u)); return [x, y, w, h];
+    };
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = +getComputedStyle(card).opacity || 1;
+    const cs = getComputedStyle(card);
+    if (cs.boxShadow !== 'none') { ctx.shadowColor = 'rgba(0,0,0,0.18)'; ctx.shadowBlur = 12 * u; ctx.shadowOffsetY = 3 * u; }
+    box(card, R, cs); ctx.fillStyle = cs.backgroundColor; ctx.fill(); ctx.shadowColor = 'transparent';
+    ctx.save(); box(card, R, cs); ctx.clip();
+    for (const e of card.querySelectorAll('*')) {
+      const es = getComputedStyle(e), r = e.getBoundingClientRect();
+      if (!(r.width > 0) || es.visibility === 'hidden' || es.display === 'none') continue;
+      if (es.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(es.backgroundColor)) { box(e, r, es); ctx.fillStyle = es.backgroundColor; ctx.fill(); }
+      if (e.tagName === 'IMG' && e.complete && e.naturalWidth) try { const [x, y, w, h] = at(r); ctx.drawImage(e, x, y, w, h); } catch { /* (a picture from elsewhere) */ }
+    }
+    // the words, each where the page put it (so the lines break as they do there)
+    const range = document.createRange(), walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const es = getComputedStyle(n.parentElement); if (es.visibility === 'hidden') continue;
+      canvasFont(ctx, es); ctx.font = ctx.font.replace(/(\d+(?:\.\d+)?)px/, (m, v) => `${(+v * grow * u).toFixed(2)}px`); ctx.fillStyle = es.color; ctx.textBaseline = 'middle';
+      for (const m of n.data.matchAll(/\S+/g)) {
+        range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+        const r = range.getBoundingClientRect(); if (!(r.width > 0)) continue;
+        const [x, y, , h] = at(r); ctx.fillText(m[0], x, y + h / 2);
+      }
+    }
+    ctx.restore(); ctx.restore();
+  }
   const glow = (t, on) => { t.moving = on; for (const e of t.spans) e.style.willChange = on ? 'transform' : ''; };
   // Put the letters where the numbers of a picture say.
   function set(t, { data, n, layout, time }) {
     if (t.lines) { pageLines(t, data, n, time); return; }
     if (t.layout !== layout || t.n !== n || !t.last) dress(t, layout, n);
     const last = t.last; let moved = false;
+    if (t.life) { const q = ptr.cx === ptr.cx ? pane.point(ptr.cx, ptr.cy) : [NaN, NaN]; ptr.px = q[0]; ptr.py = q[1]; }
+    const now = performance.now();
     for (let i = 0; i < n; i++) {
       const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * (t.flat ? 3 : 2) * POINTS_W) * 4, p = o + POINTS_W * 4, f = p + POINTS_W * 4;
       const which = t.swaps ? Math.floor(data[p + 3] / 2) : 0, show = which ? which - 1 : i % layout.own, other = show !== t.shows[i];
@@ -275,13 +347,15 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
         if (at || other || !(Math.abs(dx) + Math.abs(dy) < 80)) { behind = at && (h[j] !== X || h[j + 1] !== Y); h[j] = X; h[j + 1] = Y; }
         else if (dx || dy) { h[j] += dx * 0.35; h[j + 1] += dy * 0.35; X = h[j]; Y = h[j + 1]; }
       }
-      if (!at || behind) {
+      let sx = 1, sy = 1;
+      if (t.life && !t.flat) [X, Y, sx, sy] = life(t, i, e, X, Y, time || 0, now);
+      if (!at || behind || t.life) {
         moved = true;
         const grow = data[o + 3];
         e.style.visibility = grow > 0 ? '' : 'hidden';
         // (a letter that lies in its plane: the way across it and down it, as they are seen, make a matrix)
         if (grow > 0 && t.flat) e.style.transform = `translate(${(X - x).toFixed(3)}px,${(Y - y).toFixed(3)}px) matrix(${[0, 1, 2, 3].map((k) => (data[f + k] * grow).toFixed(5)).join(',')},0,0)`;
-        else if (grow > 0) e.style.transform = `translate(${(X - x).toFixed(3)}px,${(Y - y).toFixed(3)}px)` + (data[o + 2] ? ` rotate(${data[o + 2].toFixed(5)}rad)` : '') + (Math.abs(grow - 1) > 1e-4 ? ` scale(${grow.toFixed(5)})` : '');        if (t.detail && grow > 0 && layout.list[show].card) level(t, e, i, layout.list[show].half * 2 * grow, grow, layout, [X, Y]);
+        else if (grow > 0) e.style.transform = `translate(${(X - x).toFixed(3)}px,${(Y - y).toFixed(3)}px)` + (data[o + 2] ? ` rotate(${data[o + 2].toFixed(5)}rad)` : '') + (sx !== 1 || sy !== 1 ? ` scale(${(grow * sx).toFixed(5)},${(grow * sy).toFixed(5)})` : Math.abs(grow - 1) > 1e-4 ? ` scale(${grow.toFixed(5)})` : '');        if (t.detail && grow > 0 && layout.list[show].card) level(t, e, i, layout.list[show].half * 2 * grow, grow, layout, [X, Y]);
       }
       if (!same) {
         const a = Math.min(1, Math.max(0, data[p + 3] - which * 2)), c = [0, 1, 2].map((k) => Math.round(Math.min(1, Math.max(0, a > 0 ? data[p + k] / a : 0)) * 255));
@@ -290,7 +364,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     }
     // A layer of its own for every letter while they move keeps it fast; at rest the browser sets them as plain text.
     if (moved && last) { t.still = 0; if (!t.moving) glow(t, true); } else if (!moved && t.moving && ++t.still > REST) glow(t, false);
-    t.last = data;
+    t.last = data; if (t.life) t.lifeAt = now;
   }
 
   // The newest picture whose numbers are here goes to the canvas, with its letters.
@@ -354,6 +428,8 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     // The picture that is on the canvas again (after something else was drawn there). Says whether there is one.
     again() { if (!shown) return false; backend.show(shown.i); fit(...shown.page); return true; },
     // The letters as they stand on the page, drawn into a picture: k pixels of it per CSS pixel.
+    // Draws the page into a picture (a look of an agent, a still): a card is a box of HTML, so it is drawn as the page
+    // shows it, from where its parts are on the page: its ground, the band, a picture and its words, word by word.
     draw(ctx, k) {
       for (const t of nodes) if (t.lines && shown && t.last && t.el.style.display !== 'none') { ctx.save(); strokeLines(ctx, t.lines, t.last, t.n, t.time, k); ctx.restore(); }
       ctx.save();
@@ -363,6 +439,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
         for (let i = 0; i < t.n; i++) {
           const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * (t.flat ? 3 : 2) * POINTS_W) * 4, p = o + POINTS_W * 4, f = p + POINTS_W * 4, grow = data[o + 3], a = Math.min(1, Math.max(0, data[p + 3] - (t.swaps ? Math.floor(data[p + 3] / 2) * 2 : 0)));
           if (!(grow > 0) || !(a > 0)) continue;
+          if (list[t.shows[i]].card) { drawCard(ctx, t.spans[i], k); continue; }
           const { text, base, half } = list[t.shows[i]], down = t.pivot === 'baseline' ? base : 0, c = Math.cos(data[o + 2]) * grow * k, s = Math.sin(data[o + 2]) * grow * k;
           if (t.flat) ctx.setTransform(data[f] * grow * k, data[f + 1] * grow * k, data[f + 2] * grow * k, data[f + 3] * grow * k, data[o] * k, (data[o + 1] + down) * k);
           else ctx.setTransform(c, s, -s, c, data[o] * k, (data[o + 1] + down) * k);
@@ -372,6 +449,6 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       }
       ctx.restore();
     },
-    destroy() { dead = true; layer.remove(); },
+    destroy() { dead = true; gone.abort(); layer.remove(); },
   };
 }

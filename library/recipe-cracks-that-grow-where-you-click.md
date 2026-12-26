@@ -13,4 +13,4 @@ The graph as JSON: https://bbops.live/library/graphs/recipe-cracks-that-grow-whe
 - envelope: Envelope. Shapes the seconds since something happened into a pulse: it rises in "attack" seconds, stays for "hold", and dies away in "release".
 - cracks: Cracks. Cracks that grow, and the pieces between them.
 - colour: Colour. One colour, the same everywhere.
-- mix: Mix. Blends from a to b.
+- blend: Blend. Lays b on top of a.

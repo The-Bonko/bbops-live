@@ -530,7 +530,15 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       if (beyondNode(n)) {
         node.classList.add('beyond');
         const why = beyondWhy(n);
-        node.append(el('i', { className: 'clock', textContent: '\u25F7', title: `Render only: past realtime${why ? ' (' + why + ')' : ', inside'}. The studio plays it at the live bound on target Render, a render works it out in full` }));
+        // The clock is a pin as well (graph/live.js): "full" plays this node as asked while the rest plays at its bound.
+        const pin = !!why && !locked;
+        if (n.full) node.classList.add('full');
+        node.append(el('i', {
+          className: 'clock' + (n.full ? ' pinned' : ''), textContent: n.full ? '\u25F7 full' : '\u25F7',
+          title: `Render only: past realtime${why ? ' (' + why + ')' : ', inside'}. On Film the studio plays it at the live bound while it plays, a render works it out in full; on Web it is held at the bound.` +
+            (pin ? (n.full ? '\nPinned full: it plays as asked, also while the rest plays fast. Click to let it play fast again.' : '\nClick to pin it full: this node plays as asked, the rest stays fast.') : ''),
+          ...(pin ? { onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); if (edit.flagNodes(here, [id], 'full')) changed(true); } } : {}),
+        }));
       }
       node.dataset.id = id;
       return node;
@@ -942,6 +950,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // Red for a mistake, orange for what builds but is most likely not meant (advice.js).
   const wrongClass = (id) => (!wrongHere.has(id) ? '' : wrongHere.get(id).every((w) => w.soft) ? ' soft' : ' wrong');
   function locate(flat) {
+    if (typeof flat !== 'string') return null; // (a problem of the whole graph names no node)
     const p = [];
     for (;;) {
       const at = levelAt(whole, p, library);
@@ -1823,6 +1832,9 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       this.focus(loc.id);
       root.focus({ preventScroll: true });
     },
+    // A place of the shown level, from the screen and to it (the cursors of others in a live room, room.js).
+    worldAt: (cx, cy) => toWorld(cx, cy),
+    screenAt(x, y) { const r = root.getBoundingClientRect(); return [r.left + view.x + x * view.k, r.top + view.y + y * view.k]; },
     // Where a node is on screen, for what the studio hangs next to it.
     rectOf(id) {
       const n = graph.nodes[id], d = def(id);

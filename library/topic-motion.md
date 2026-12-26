@@ -4,15 +4,21 @@
 - "Delay per letter on the mouse": The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so the word follows like a tail.
 - "Spin, then grow": The Stagger gives every letter its own time, with a character of its own ("vary").
 - "Every third line the other way": The Point Attribute gives every third line -1 and the others 1, under the name "dir".
+- "A soft 3D shape on a floor": A ball with soft dents (the Volume Displace) turns slowly by the Time into its "turn"; the Studio Look stands it on a light floor under one lamp, …
 - "Rings of tiles": A Tile Pattern on "polar": rings around the middle, each cut in wedges.
 - "A skeleton of light": The Body Tracker gives your joints as points in the order of the lines of a body, and a Render Lines draws them.
 - "A trail behind the mouse": A dot at the Pointer, and a Trail that remembers where it was.
 - "Something that breathes": An Oscillator drives the size of a Shape.
 - "Tiles that turn over": A picture lies on the tiles of a Tile Pattern.
+- "Blocks in the light": Thick tiles that each tip their own way.
 - "Hair that swings": Every point of the ball is a lock of hair.
 - "Gears that turn": Two Shapes with 18 and 12 teeth.
+- "A button that reacts": The Button knows when the Pointer is on the Shape; the Time Filter turns that into a glide, and the glow comes up.
 - "A countdown": "moment" of the Time is when it is zero: a time such as 18:00, or a day and a time.
 - "A number in a text": The number on the wire stands where the text says {a}.
+- "A click that changes it": A click turns the Toggle over, the Time Filter makes a glide of it, and the wire says from which size to which.
+- "Scroll turns it": How far the page is scrolled, 0 to 1, becomes a turn.
+- "A key that lights it up": As long as the space bar is down the glow comes up.
 
 ## Nodes (inputs -> outputs)
 - time: Time (nothing -> out value, day value, left value). Seconds since the start.

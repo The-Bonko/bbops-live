@@ -7,6 +7,21 @@ import { MENU_PARAMS, itemsOf as menuItems, MENU_OUT } from '../menu.js';
 import { inBlock } from '../layout.js';
 import { STRETCH } from '../textfit.js';
 
+// "zoom" and "stretch" of a Pointer: the view its points are seen through, the "scale" and "stretch" of a Transform behind
+// their block. Wired the same, the pointer pushes and grabs the points where they are drawn, also outside the canvas of the
+// world: "pos", "x" and "y" are then in the world, "motion" and "glow" are read at the place drawn, and the speed is in the
+// world as well. Until one is set or wired, nothing of this is in the kernel.
+const VIEW = {
+  zoom: { tab: 'View', wakes: true, late: true, v: 1, min: 0.01, max: 20, soft: [0.1, 4], help: 'the scale of a Transform the points are seen through behind their block: wire the same number in, so it pushes and grabs them where they are drawn, and "pos", "x" and "y" are in their world' },
+  stretch: { tab: 'View', wakes: true, late: true, v: 1, min: 0.05, max: 5, soft: [0.25, 4], help: 'the "stretch" of that Transform, for a view that is taller than wide' },
+};
+const viewed = (c) => c.has('zoom') || c.has('stretch');
+const lens = (c) => `vec2f(${c.has('zoom') ? c.u('zoom') : '1.0'}, ${c.has('zoom') ? c.u('zoom') : '1.0'} * ${c.has('stretch') ? c.u('stretch') : '1.0'})`;
+// 0 to 1 on the canvas, into the world behind the view
+const seen = (c, v) => (viewed(c) ? `(vec2f(0.5) + (${v} - vec2f(0.5)) / max(${lens(c)}, vec2f(0.0001)))` : `(${v})`);
+// a place in the world, where it is drawn on the canvas
+const onScreen = (c) => (viewed(c) ? `(U.grid * 0.5 + (p - U.grid * 0.5) * ${lens(c)})` : 'p');
+
 export const VISITOR = {
   cursor: {
     moves: true,
@@ -45,22 +60,22 @@ export const VISITOR = {
       'In the studio, switch on Play (M) so that the canvas gets the mouse.',
     types: POINTER_TYPES,
     gizmo: { kind: 'crop', when: { area: ['frame'] } },
-    params: { radius: DOT_SIZE, ...AREA_PARAMS },
+    params: { radius: DOT_SIZE, ...AREA_PARAMS, ...VIEW },
     out: {
-      pos: () => '  return vec4f(U.pointer.x * U.cell / U.view.x, U.pointer.y * U.cell / U.view.y, 0.0, 0.0);',
-      x: () => '  return vec4f(U.pointer.x * U.cell / U.view.x);',
-      y: () => '  return vec4f(U.pointer.y * U.cell / U.view.y);',
+      pos: (c) => (viewed(c) ? `  return vec4f(${seen(c, 'U.pointer * U.cell / U.view')}, 0.0, 0.0);` : '  return vec4f(U.pointer.x * U.cell / U.view.x, U.pointer.y * U.cell / U.view.y, 0.0, 0.0);'),
+      x: (c) => (viewed(c) ? `  return vec4f(${seen(c, 'U.pointer * U.cell / U.view')}.x);` : '  return vec4f(U.pointer.x * U.cell / U.view.x);'),
+      y: (c) => (viewed(c) ? `  return vec4f(${seen(c, 'U.pointer * U.cell / U.view')}.y);` : '  return vec4f(U.pointer.y * U.cell / U.view.y);'),
       down: () => '  return vec4f(U.pointerDown * U.pointerOn);',
       click: () => '  return vec4f(U.time - U.pressAt);',
       release: () => '  return vec4f(U.time - U.releaseAt);',
-      speed: () => '  return vec4f(length(U.pointerVel) * U.cell / U.view.y);',
+      speed: (c) => `  return vec4f(length(U.pointerVel${viewed(c) ? ` / ${lens(c)}` : ''}) * U.cell / U.view.y);`,
       inside: () => '  return vec4f(U.pointerOn);',
       pressure: () => '  return vec4f(U.penPressure);',
       tilt: () => '  return vec4f(U.penTilt / 90.0, 0.0, 0.0);',
       pressed: () => `  return vec4f(${PRESSED}, 0.0, 0.0);`,
-      glow: (c) => `  return vec4f(exp(-length(p - U.pointer) / max(${dotOf(c)}, 0.01)) * U.pointerOn);`,
-      motion: (c) => `  let w: f32 = exp(-length(p - U.pointer) / max(${dotOf(c)}, 0.01)) * U.pointerOn;
-  return vec4f(U.pointerVel * U.cell * w, 0.0, 0.0);`,
+      glow: (c) => `  return vec4f(exp(-length(${onScreen(c)} - U.pointer) / max(${dotOf(c)}, 0.01)) * U.pointerOn);`,
+      motion: (c) => `  let w: f32 = exp(-length(${onScreen(c)} - U.pointer) / max(${dotOf(c)}, 0.01)) * U.pointerOn;
+  return vec4f(U.pointerVel${viewed(c) ? ` / ${lens(c)}` : ''} * U.cell * w, 0.0, 0.0);`,
     },
   },
   pointerarea: pointerArea(POINTER_TYPES, DOT_SIZE, (c) => dotOf(c), PRESSED), // internal: a Pointer with an area of its own

@@ -26,5 +26,6 @@ Pushes the surface of a solid in and out: with a noise in space a ball becomes a
 - feather = 40 (1 to 1000): for "mask": over how far outside the mask it fades, in pixels. Little of it is a steep rim, and costs more steps
 
 ## Used in
+- recipe "A soft 3D shape on a floor"
 - recipe "Dents on one side only"
 - example "Displace: a ball becomes a rock, in three steps"
