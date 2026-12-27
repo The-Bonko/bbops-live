@@ -13,6 +13,8 @@
 //
 // Only the first Light of the Shade casts them. The map holds what lies within "shadow room" of the middle of the canvas.
 
+import { MESH_SLOTS, MOST_LAMPS } from './meshlamps.js';
+
 // On the Web target half of that: a phone has no pixels to show more, and pays for every cell of it.
 export const SHADOW_MAP = 2048;
 export const mapOf = (c) => (c.level === 'low' ? SHADOW_MAP / 2 : SHADOW_MAP);
@@ -70,16 +72,11 @@ export const pointShadow = {
   out: { out: (c) => `  return ${c.grid}Raw(clamp(vec2i(floor(p)), vec2i(0), vec2i(${mapOf(c) - 1})));` },
 };
 
-// For the Shade: how much of the light of the first lamp gets to "w" (a place of the world, from the middle of the canvas),
-// from 0 to 1. slots: the inputs with a map wired in.
-export const veilOf = (c, slots, lamp) => c.fn('veil', 'f32', () => { c.lib('lights'); c.lib('seenbylamp'); return `  let a: vec4f = ${lamp[0]};
-  let cc: vec4f = ${lamp[2]};
-  let m: vec4f = seenByLamp(a, ${lamp[1]}, cc, ${c.has('shadowRoom') ? `max(${c.u('shadowRoom')}, 1.0)` : '100.0'} * 0.01 * U.grid.y, w);
-  if (max(abs(m.x), abs(m.y)) >= 1.0) { return 1.0; }
-  let spot: vec2f = (m.xy * 0.5 + 0.5) * ${mapOf(c)}.0;
-  // Cells of the map in one cell of the world.
-  let k: f32 = m.w * 0.5 * ${mapOf(c)}.0;
-  let near: f32 = 0.6 + 1.5 / k;
+// The search of veilOf, once the place is in the map: what lies nearer to the lamp around "spot" (m.z: how far the place
+// is, k: cells of the map in one cell of the world, cc: the third part of the lamp). probe(indent, then): kernel text that
+// reads the map at "spot + o" as g, and does "then" where something stands in between. Also meshlamps.js.
+// least: the narrowest the last look may be, in cells of the grid (wider smooths the steps of a coarse grid).
+export const veilSearch = (c, probe, least = '1.0') => `  let near: f32 = 0.6 + 1.5 / k;
   let turn: f32 = 6.2831853 * fract(52.9829189 * fract(dot(floor(p * 2.0), vec2f(0.06711056, 0.00583715))));
   let soft: f32 = 0.5 * max(cc.x, 0.0);
   let many: i32 = max(i32(min(U.shadow, 48.0) * 0.5), 8);
@@ -90,24 +87,24 @@ export const veilOf = (c, slots, lamp) => c.fn('veil', 'f32', () => { c.lib('lig
   for (var j: i32 = 0; j < 8; j++) {
     let t: f32 = turn + f32(j) * 2.3999632;
     let o: vec2f = vec2f(cos(t), sin(t)) * (sqrt((f32(j) + 0.5) / 8.0) * look);
-${slots.map((s) => `    { let g: vec4f = ${c.in(s, 'spot + o')}; if (g.w > 0.5 && g.x < m.z - near) { sum = sum + m.z - g.x; met = met + 1.0; } }`).join('\n')}
+${probe('    ', 'sum = sum + m.z - g.x; met = met + 1.0;')}
   }
   // Eight places in a wide circle miss the rim of a shadow now and then, and that shows as grain: look better there.
   if (met < 0.5 && look > 6.0) {
     for (var j: i32 = 0; j < ${c.level === 'low' ? 8 : 16}; j++) {
       let t: f32 = turn + 0.7 + f32(j) * 2.3999632;
       let o: vec2f = vec2f(cos(t), sin(t)) * (sqrt((f32(j) + 0.5) / ${c.level === 'low' ? 8 : 16}.0) * look);
-${slots.map((s) => `      { let g: vec4f = ${c.in(s, 'spot + o')}; if (g.w > 0.5 && g.x < m.z - near) { sum = sum + m.z - g.x; met = met + 1.0; } }`).join('\n')}
+${probe('      ', 'sum = sum + m.z - g.x; met = met + 1.0;')}
     }
   }
   if (met < 0.5) { return 1.0; }
-  let wide: f32 = clamp(soft * 0.5 * (sum / met) * k, 1.0, 48.0);
+  let wide: f32 = clamp(soft * 0.5 * (sum / met) * k, ${least}, 48.0);
   var dark: f32 = 0.0;
   for (var j: i32 = 0; j < many; j++) {
     let t: f32 = turn + f32(j) * 2.3999632;
     let o: vec2f = vec2f(cos(t), sin(t)) * (sqrt((f32(j) + 0.5) / f32(many)) * wide);
     var hit: f32 = 0.0;
-${slots.map((s) => `    { let g: vec4f = ${c.in(s, 'spot + o')}; if (g.w > 0.5 && g.x < m.z - near) { hit = 1.0; } }`).join('\n')}
+${probe('    ', 'hit = 1.0;')}
     dark = dark + hit;
   }
   if (dark > f32(many) - 0.5 || wide < 6.0) { return 1.0 - dark / f32(many); }
@@ -117,10 +114,20 @@ ${slots.map((s) => `    { let g: vec4f = ${c.in(s, 'spot + o')}; if (g.w > 0.5 &
     let t: f32 = turn + 1.2 + f32(j) * 2.3999632;
     let o: vec2f = vec2f(cos(t), sin(t)) * (sqrt((f32(j) + 0.5) / f32(more)) * wide);
     var hit: f32 = 0.0;
-${slots.map((s) => `    { let g: vec4f = ${c.in(s, 'spot + o')}; if (g.w > 0.5 && g.x < m.z - near) { hit = 1.0; } }`).join('\n')}
+${probe('    ', 'hit = 1.0;')}
     dark = dark + hit;
   }
-  return 1.0 - dark / f32(many + more);`; }, ', w: vec3f');
+  return 1.0 - dark / f32(many + more);`;
+// For the Shade: how much of the light of the first lamp gets to "w" (a place of the world, from the middle of the canvas),
+// from 0 to 1. slots: the inputs with a map wired in.
+export const veilOf = (c, slots, lamp) => c.fn('veil', 'f32', () => { c.lib('lights'); c.lib('seenbylamp'); return `  let a: vec4f = ${lamp[0]};
+  let cc: vec4f = ${lamp[2]};
+  let m: vec4f = seenByLamp(a, ${lamp[1]}, cc, ${c.has('shadowRoom') ? `max(${c.u('shadowRoom')}, 1.0)` : '100.0'} * 0.01 * U.grid.y, w);
+  if (max(abs(m.x), abs(m.y)) >= 1.0) { return 1.0; }
+  let spot: vec2f = (m.xy * 0.5 + 0.5) * ${mapOf(c)}.0;
+  // Cells of the map in one cell of the world.
+  let k: f32 = m.w * 0.5 * ${mapOf(c)}.0;
+${veilSearch(c, (at, then) => slots.map((s) => `${at}{ let g: vec4f = ${c.in(s, 'spot + o')}; if (g.w > 0.5 && g.x < m.z - near) { ${then} } }`).join('\n'))}`; }, ', w: vec3f');
 
 // The same for lines (lineslight.js), which light fades into. LINE_MAP: their map, cells each way.
 export const LINE_MAP = 1024;
@@ -167,7 +174,23 @@ export function resolvePointShadows(graph) {
         if (['null', 'surface', 'surfacesmooth'].includes(nodes[k]?.type)) for (const port of ['depth', 'source']) at.push(into(k, port)?.[0]);
       }
     }
-    [...drawn].slice(0, SHADOW_SLOTS).forEach((rp, k) => {
+    // "mesh shadows" on every lamp: the triangles of all of them in one map, of every lamp (meshlamps.js); the rest as before.
+    const every = n.params?.meshShadows === 'every lamp', meshes = every ? [...drawn].filter((k) => nodes[k].type === 'rendermesh') : [];
+    if (meshes.length) {
+      const by = `${id}_meshveil`;
+      // (which lamp is a sun, for the room each gets in the map: a Light of kind sun; every other one is a lamp)
+      let kinds = '';
+      for (let k = 0; k < MOST_LAMPS && into(id, `lamp${k}a`); k++) kinds += nodes[into(id, `lamp${k}a`)[0]]?.params?.kind === 'sun' ? 's' : 'p';
+      more[by] = { type: 'meshshadows', x: n.x || 0, y: n.y || 0, owner: id, params: { kinds } };
+      meshes.slice(0, MESH_SLOTS).forEach((rp, j) => {
+        let mesh = into(rp, 'mesh');
+        if (mesh && nodes[mesh[0]]?.type === 'camera' && !nodes[mesh[0]].bypass) mesh = into(mesh[0], 'points');
+        if (mesh) extra.push({ from: mesh, to: [by, `mesh${j}`] });
+      });
+      for (let k = 0; k < MOST_LAMPS && into(id, `lamp${k}a`); k++) extra.push(...['a', 'b', 'c'].map((part) => ({ from: into(id, `lamp${k}${part}`), to: [by, `l${k}${part}`] })));
+      extra.push({ from: [id, 'room'], to: [by, 'room'] }, { from: [by, 'out'], to: [id, 'meshveil'] });
+    }
+    [...drawn].filter((k) => !meshes.includes(k)).slice(0, SHADOW_SLOTS).forEach((rp, k) => {
       const mesh = nodes[rp].type === 'rendermesh'; // (its triangles: meshShadow, mesh.js)
       let points = into(rp, mesh ? 'mesh' : 'points');
       if (points && nodes[points[0]]?.type === 'camera' && !nodes[points[0]].bypass) points = into(points[0], 'points');

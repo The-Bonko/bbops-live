@@ -90,7 +90,7 @@ function matsFrom(mat, base) {
   return out;
 }
 
-// list: [{ id, grid, src, n, kind ('splat' for a Splat In, 'tris' for the triangles of a Mesh In: grid, objs, mats, pics, cdf),
+// list: [{ id, grid, src, n, kind ('splat' for a Splat In, 'tris' for the triangles of a Mesh In: grid, objs, mats, pics, cdf, glows),
 // keep, sh, bands (the grid of its colour by the angle) }]. changed(): a model is there (or could not be read).
 // picks: [{ id, mesh, key, object }], the Object Picks (and the Scatter on Surface nodes, key "on") of the graph: the Mesh In whose objects they feel, and the name asked
 // for. Each gets the numbers of the objects that name stands for ("from", "to", counted from 1; see objectpick.js).
@@ -151,7 +151,7 @@ export function createMeshes(list, { backend, opt, changed, picks = [] }) {
         if (!m.got) continue;
         if (m.kind === 'tris') {
           if (!m.sent && backend.allocW) {
-            backend.writeRows(m.grid, m.got.triRows, m.got.tri); backend.writeRows(m.objs, m.got.objRows, m.got.obj); backend.writeRows(m.mats, 1, matsFrom(m.got.mat, m.base || 0)); if (m.cdf) backend.writeRows(m.cdf, m.got.cdfRows, m.got.cdf);
+            backend.writeRows(m.grid, m.got.triRows, m.got.tri); backend.writeRows(m.objs, m.got.objRows, m.got.obj); backend.writeRows(m.mats, 1, matsFrom(m.got.mat, m.base || 0)); if (m.cdf) backend.writeRows(m.cdf, m.got.cdfRows, m.got.cdf); if (m.glows && m.got.glow) backend.writeRows(m.glows, 1, m.got.glow);
             if (m.got.tex) pictured = false;
             m.sent = true;
           }

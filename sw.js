@@ -8,7 +8,7 @@
 // first time they are used, in a cache of their own that a new version keeps: their addresses carry their version.
 
 // FILES BEGIN (written by tools/offline.mjs)
-const VERSION = '66b3d5faba1d';
+const VERSION = '717756874e5e';
 const FILES = [
   "index.html",
   "runtime/demo/demo.js",
@@ -169,7 +169,9 @@ const FILES = [
   "runtime/src/graph/marble.js",
   "runtime/src/graph/menu.js",
   "runtime/src/graph/mesh.js",
+  "runtime/src/graph/meshglow.js",
   "runtime/src/graph/meshin.js",
+  "runtime/src/graph/meshlamps.js",
   "runtime/src/graph/meshpoints.js",
   "runtime/src/graph/modes.js",
   "runtime/src/graph/modulate.js",

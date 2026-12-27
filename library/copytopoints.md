@@ -23,3 +23,4 @@ Puts the mesh on every point: its triangles once for each point, moved to the po
 ## Used in
 - example "A forest on the island: points on the land, a tree on every point"
 - example "Walk on the island: click the lighthouse, the houses and the boat"
+- example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

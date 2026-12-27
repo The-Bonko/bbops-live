@@ -214,6 +214,9 @@ const seconds = () => line().duration || 10;
 function normalise(text) {
   text = text.trim();
   if (!text) return '';
+  // The studio itself in its own frame would wait for an answer that never comes: its canvas is the stage.
+  const own = (() => { try { return new URL(text, location.href); } catch { return null; } })(), dir = new URL('./', location.href).pathname;
+  if (own?.origin === location.origin && [dir, dir.slice(0, -1), dir + 'index.html'].includes(own.pathname)) return STAGE;
   if (text.startsWith('/') || /^https?:\/\//i.test(text)) return text;
   return 'http://' + text;
 }
@@ -252,22 +255,28 @@ function remember(url) {
   history.replaceState(null, '', '?page=' + encodeURIComponent(url));
 }
 // The way back to a page, shown on the start screen and when a page fails.
-function choices() {
+// back: the start screen was asked from a canvas. The stage keeps that canvas, so its button says it goes back to it.
+function choices(back = false) {
   const link = (u) => `<button type="button" data-load="${escapeHtml(u)}">${escapeHtml(u)}</button>`;
   const seen = recent(), examples = ['/runtime/demo/', '/runtime/demo/minimal.html'].filter((u) => !seen.includes(u));
-  return '<p><button type="button" class="primary" data-load="' + STAGE + '">Empty canvas</button></p>' +
+  return '<p><button type="button" class="primary" data-load="' + STAGE + '">' + (back ? 'Back to the canvas' : 'Empty canvas') + '</button></p>' +
     '<p>Or drop a preset file (<code>*.live.json</code>) anywhere on this screen, or type the address of a page of your own in the bar above.</p>' +
     (seen.length ? `<h2>Pages you opened before</h2><div class="pick">${seen.map(link).join('')}</div>` : '') +
     (examples.length ? `<h2>Examples</h2><div class="pick">${examples.map(link).join('')}</div>` : '');
 }
 function startScreen() {
+  const back = isStage();
   S.url = ''; S.page = null; frame.removeAttribute('src'); panel.hidden = true;
   $('topbar').hidden = $('timeline').hidden = $('graphpane').hidden = $('split').hidden = $('nodefloat').hidden = $('pinfloat').hidden = $('viewing').hidden = true;
   $('address').hidden = false;
   clearInterval(helloTimer);
-  history.replaceState(null, '', location.pathname);
-  showNote('<h1>Start</h1>' + choices());
+  // From a canvas, the start screen is a step in the history: the Back of the browser brings the canvas back.
+  // (after the frame let go of its page: that is a step of the frame in the history too, and Back would undo only that)
+  if (back) { let done = false; const push = () => { if (done || S.url) return; done = true; history.pushState({ start: true }, '', location.pathname); }; frame.addEventListener('load', push, { once: true }); setTimeout(push, 400); }
+  else history.replaceState(null, '', location.pathname);
+  showNote('<h1>Start</h1>' + choices(back));
 }
+addEventListener('popstate', () => { if (!S.url && !history.state?.start) load(STAGE); });
 
 // Say hello until the page answers. The runtime in the page may start late
 // (a page can import it only when it needs it), so keep asking.

@@ -65,14 +65,14 @@ The way to work:
 - Dynamics: 24 nodes, 16 recipes, 22 examples
 - Cloth: 9 nodes, 0 recipes, 0 examples
 - Hair and lines: 14 nodes, 0 recipes, 1 examples
-- 3D: 61 nodes, 22 recipes, 73 examples
-- Light: 18 nodes, 12 recipes, 27 examples
+- 3D: 62 nodes, 22 recipes, 74 examples
+- Light: 19 nodes, 12 recipes, 28 examples
 - Film and camera: 21 nodes, 11 recipes, 14 examples
 - Charts and icons: 19 nodes, 9 recipes, 15 examples
 - Stylize: 20 nodes, 12 recipes, 10 examples
 - Recipes: 23 nodes, 0 recipes, 0 examples
 - Interaction: 50 nodes, 31 recipes, 43 examples
-- Everything: 291 nodes by shelf
+- Everything: 292 nodes by shelf
 
 ## Pages
 - [The library](https://bbops.live/library/index.md): every node by shelf

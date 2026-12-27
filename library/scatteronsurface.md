@@ -24,3 +24,4 @@ Spreads points over the surface of a mesh: as many on a part as it is large, eac
 ## Used in
 - example "A forest on the island: points on the land, a tree on every point"
 - example "Walk on the island: click the lighthouse, the houses and the boat"
+- example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

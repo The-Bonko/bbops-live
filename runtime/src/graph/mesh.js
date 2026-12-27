@@ -18,7 +18,7 @@ import { cellOf, extOf, lastOf, LENS, nearestOf, sheetOf, surfaceOut } from './s
 import { UNIT } from './box.js';
 import { PLACE } from './volume.js';
 import { mapOf as shadowMapOf } from './pointshadow.js';
-import { TRI_CELLS, TRI_ACROSS, OBJ_CELLS, OBJ_ACROSS, MAT_CELLS, TEX_SLOT, TEX_SIDE, CDF_ACROSS } from '../core/meshtris.js';
+import { TRI_CELLS, TRI_ACROSS, OBJ_CELLS, OBJ_ACROSS, MAT_CELLS, TEX_SLOT, TEX_SIDE, CDF_ACROSS, GLOW_CELLS, GLOW_MOST } from '../core/meshtris.js';
 
 // A picture of a slot of "meshtex" at a uv (repeating), between its four nearest texels.
 const MESH_TEX_TEXT = `fn meshTexAt(slot: i32, uv: vec2f) -> vec4f {
@@ -62,6 +62,7 @@ fn meshTurn(v: vec3f, ay: f32, ax: f32, az: f32) -> vec3f {
 `,
   nopick: 'fn noPick(u: f32) -> u32 { return 0u; }\n',
   noplace: 'fn noPlace(q: vec4f) -> vec4f { return vec4f(0.0); }\n',
+  noglow: 'fn noGlow(i: u32) -> vec4f { return vec4f(0.0); }\n',
   meshtex: MESH_TEX_TEXT,
   notri: 'fn noTri(i: u32) -> Tri { return Tri(vec3f(0.0), 0.0, vec3f(0.0), 0.0, vec3f(0.0), -1.0, vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0), vec2f(0.0), vec2f(0.0), vec2f(0.0), vec4f(0.0), vec4f(0.0, 0.0, -1.0, 1.0), vec4f(0.0, 0.0, 0.0, -1.0)); }\n',
 };
@@ -105,6 +106,18 @@ export const meshInPlace = (c) => {
   let unit: f32 = max(${c.u('size')}, 0.0) * ${UNIT};
   let mid: vec3f = vec3f(U.grid * vec2f(${c.u('x')}, ${c.u('y')}) * 0.01, ${c.u('z')} * ${UNIT});
   return vec4f(mid + meshTurn(sum / n * unit, radians(${c.u('turn')}), radians(${c.u('tilt')}), radians(${c.u('roll')})), 1.0);`;
+};
+// The parts of a Mesh In that glow (core/meshtris.js, "glow"), put where the Mesh In puts the model: part i / 2, an even i
+// its middle (xyz) and how large it is (w), in cells; an odd one its light (rgb, linear) and 1 when it is there.
+export const meshInGlow = (c) => {
+  const g = c.meshGlows(triCount(c.choice('triangles'), c.level));
+  c.lib('tri');
+  return `  if (i >= ${GLOW_CELLS * GLOW_MOST}u) { return vec4f(0.0); }
+  let e: vec4f = ${g}Raw(vec2i(i32(i), 0));
+  if (i % 2u == 1u) { return e; }
+  let unit: f32 = max(${c.u('size')}, 0.0) * ${UNIT};
+  let mid: vec3f = vec3f(U.grid * vec2f(${c.u('x')}, ${c.u('y')}) * 0.01, ${c.u('z')} * ${UNIT});
+  return vec4f(mid + meshTurn(e.xyz * unit, radians(${c.u('turn')}), radians(${c.u('tilt')}), radians(${c.u('roll')})), e.w * unit);`;
 };
 export const meshInMany = (c) => `  return ${c.meshData(triCount(c.choice('triangles'), c.level)).obj}Raw(vec2i(7, 0)).w;`;
 

@@ -260,7 +260,7 @@ import { glassCast } from './caustics.js';
 import { aroundLit } from './aroundlight.js';
 import { SEEN_BY_LAMP, mapOf, pointShadow } from './pointshadow.js';
 import { standingWave } from './standingwave.js';
-import { lampSoft, lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightPass, lightProbe, lightRays, lightSum, lightSoft, lightStill, lightWhole, lightWide } from './lightmemory.js';
+import { lampSoft, lampSoftHalf, lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightPass, lightProbe, lightRays, lightSum, lightSoft, lightStill, lightWhole, lightWide } from './lightmemory.js';
 import { LINEAR, LIT, TONE, lightOf, litLamps, onScreen, SEE, SEE_ID, SHADING, SURF, SURF_METAL, SURF_FILM, SURF_GLOWS, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
 import { mapNode } from './map.js';
 import { surfaceMasks } from './surfacemasks.js';
@@ -292,6 +292,8 @@ import { volumeTransform } from './voltransform.js';
 import { pointTransform } from './pointtransform.js';
 import { meshIn } from './meshin.js';
 import { renderMesh, meshShadow, TRI_LIBS } from './mesh.js';
+import { meshShadows, CUBE_TEXT } from './meshlamps.js';
+import { glowLamps } from './meshglow.js';
 import { objectPick } from './objectpick.js';
 import { scatterOnSurface, copyToPoints, MESH_POINT_LIBS } from './meshpoints.js';
 import { cameraHand, HAND_PARAMS } from './camerahand.js';
@@ -1027,7 +1029,7 @@ ${HALF_MIX(c)}  // (by squares of 16 pixels, so the pixels a group of the graphi
 NODES.pointtrace = pointTrace;
 NODES.pointpath = pointPath;
 // Internal: the rays of a matte mirror, kept over the steps and smoothed (put in by resolveLightMemory).
-Object.assign(NODES, { lighteye: lightEye, lightpass: lightPass, lightsum: lightSum, lightwhole: lightWhole, lampsoft: lampSoft, lightstill: lightStill, lightface: lightFace, lightfront: lightFront, lightrays: lightRays, lightprobe: lightProbe, lightmet: lightMet, lightgrain: lightGrain, lightmoved: lightMoved, lightmemory: lightMemory, lightsoft: lightSoft, lightwide: lightWide });
+Object.assign(NODES, { lighteye: lightEye, lightpass: lightPass, lightsum: lightSum, lightwhole: lightWhole, lampsoft: lampSoft, lampsofthalf: lampSoftHalf, lightstill: lightStill, lightface: lightFace, lightfront: lightFront, lightrays: lightRays, lightprobe: lightProbe, lightmet: lightMet, lightgrain: lightGrain, lightmoved: lightMoved, lightmemory: lightMemory, lightsoft: lightSoft, lightwide: lightWide });
 // Internal: the light of a lamp through glass, as that lamp sees it (put in by resolveCaustics).
 NODES.glasscast = glassCast;
 // Internal: the soft light a panorama gives, for every way a surface can face (put in by resolveAroundLight).
@@ -1772,6 +1774,9 @@ ICON_OF.node = (k) => NODES[k]?.icon || '';
 NODES.rendersheet = renderSheetNode;
 NODES.sheetshadow = sheetShadow(mapOf);
 NODES.meshshadow = meshShadow;
+NODES.meshshadows = meshShadows; // (every lamp of a Shade at once, meshlamps.js)
+NODES.glowlamps = glowLamps;
+LIBS.cube = CUBE_TEXT;
 // Your own lines for every point (see pointcode.js).
 NODES.pointcode = pointCodeNode;
 // HTML and CSS of your own, on the page and as a picture (see html.js).

@@ -35,3 +35,4 @@ A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an
 - example "A low-poly island: turn it with the mouse, the lighthouse answers the pointer"
 - example "A forest on the island: points on the land, a tree on every point"
 - example "Walk on the island: click the lighthouse, the houses and the boat"
+- example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

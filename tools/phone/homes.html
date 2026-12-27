@@ -7,17 +7,20 @@
 <link rel="icon" href="data:,">
 <style>
   html { background: #08090b; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
-  body { margin: 0; padding: 16px; max-width: 560px; }
+  body { margin: 0; padding: 10px 8px; max-width: 560px; }
   h1 { font-size: 20px; margin: 0 0 8px; }
   p { color: #aab; margin: 6px 0; }
   button { font: inherit; font-weight: 600; padding: 16px 20px; border: 0; border-radius: 12px; background: #c8f03c; color: #08090b; width: 100%; margin: 12px 0; }
   button:disabled { opacity: .5; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; margin: 8px 0; }
-  th, td { text-align: right; padding: 6px 4px; border-bottom: 1px solid #23262d; }
+  /* (seven columns in the width of a phone, so one screenshot holds all of it) */
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; line-height: 1.25; font-variant-numeric: tabular-nums; margin: 6px 0; table-layout: fixed; }
+  th, td { text-align: right; padding: 4px 1px; border-bottom: 1px solid #23262d; overflow-wrap: anywhere; }
+  th:first-child, td:first-child { width: 30%; }
   th:first-child, td:first-child { text-align: left; color: #aab; font-weight: 400; }
   th { color: #c8f03c; }
   #status { color: #c8f03c; min-height: 1.4em; }
-  #device { font-size: 12px; color: #778; word-break: break-word; }
+  #device { font-size: 11px; color: #778; word-break: break-word; }
+  .why { font-size: 11px; margin: 3px 0; }
   iframe { position: fixed; left: 0; top: 0; border: 0; opacity: 0.02; pointer-events: none; }
 </style>
 </head>
@@ -25,11 +28,19 @@
 <h1>The homes on this device</h1>
 <p>Opens the home in code (/home/), the home as a graph (/home/graph/) and the fair graph home (/home/graph/fair.html: the
 same 262 cards on one flow field as the home in code, built from nodes), each twice: a first visit and a second one.
-It takes about a minute and a half. Keep the screen on and do not touch it until it says "Done", then take a screenshot.</p>
+It takes about a minute and a half. Keep the screen on and do not touch it until it says "Done", then take a screenshot.
+A time in which this page was out of sight (the screen off, another app) is left out of the frames and shown as "Page was
+hidden"; a hitch is a frame of more than 50 ms by at least half a refresh of the screen.</p>
 <button id="go">Start the measurement</button>
 <div id="status"></div>
 <div id="table"></div>
+<p>The parts of the home as a graph: it is opened once to fill the caches, then six times, each time with a part of it off
+(the ropes drawn on the page, the simulation of the swarm, Link Focus) or with one step of its clock at most for each
+picture. About a minute and a half; take a screenshot when it says "Done".</p>
+<button id="parts">Measure the parts of the graph home</button>
+<div id="partsTable"></div>
 <div id="device"></div>
+<div id="events" class="why"></div>
 <script type="module">
   // Each home is opened in a frame as large as the screen, as somebody would see it. Measured from the moment the frame
   // gets its address: the first picture (the graph home: the first frame of its runtime; the code home: its cards are on
@@ -49,6 +60,7 @@ It takes about a minute and a half. Keep the screen on and do not touch it until
   const fmt = (v, unit, d = 0) => (v == null || !Number.isFinite(v) ? '–' : v.toFixed(d) + unit);
   const ROWS = [
     ['First picture', (r) => fmt(r.first / 1000, ' s', 2)],
+    ['Page was hidden', (r) => (r.hidden > 200 ? `${(r.hidden / 1000).toFixed(1)} s` : r.hidden == null ? '–' : 'no')],
     ['All cards there', (r) => fmt(r.cards / 1000, ' s', 2)],
     ['… page and runtime loaded', (r) => (r.read == null ? '–' : fmt(r.read / 1000, ' s', 2))],
     ['… graph worked out', (r) => (r.compiled == null ? '–' : fmt(r.compiled / 1000, ' s', 2))],
@@ -59,23 +71,95 @@ It takes about a minute and a half. Keep the screen on and do not touch it until
     ['… in the first 2 s', (r) => (r.early == null ? '–' : String(r.early))],
     ['JS memory', (r) => fmt(r.heap, ' MB', 0)],
     ['Backend', (r) => r.backend || '–'],
+    // What a freeze leaves behind (27 Dec 2026: the graph home stood 114 s in Chrome on the S24, and the next page drew nothing)
+    ['Level, px a CSS px', (r) => (r.level || '–')],
+    ['Textures on the card', (r) => fmt(r.gpu, ' MB', 0)],
+    ['Context lost', (r) => (r.lost == null ? '–' : String(r.lost))],
+    ['WebGL2 refused', (r) => (r.refused ? 'yes' : r.refused === false ? 'no' : '–')],
+    ['Longest GL call', (r) => (r.longGl ? `${r.longGl[0]} ${Math.round(r.longGl[1])} ms` : '–')],
+    ['Page stood still', (r) => fmt(r.stood / 1000, ' s', 1)],
+    ['Governor', (r) => (r.gov == null ? '–' : r.gov)],
   ];
+  // The living graph home with parts of it off (?off= of home/graph/index.html), each a second visit.
+  const SIM = 'relax,hold,neighbours,focus,flow';
+  const PARTS = [
+    { name: 'All on', q: '' },
+    { name: '− page lines', q: 'off=lines' },
+    { name: '− swarm', q: 'off=' + SIM },
+    { name: '− Link Focus', q: 'off=focus' },
+    { name: '1 step', q: 'steps=1' },
+    { name: '− lines, swarm', q: 'off=lines,' + SIM },
+  ];
+  const PART_ROWS = ['First picture', 'Page was hidden', 'Frames a second', 'Slowest frame', 'Hitches (> 50 ms)', '… in the first 2 s', 'Level, px a CSS px', 'Context lost', 'Longest GL call', 'Page stood still', 'Governor'];
+  const partsResults = [];
   function draw() {
     const cols = ORDER.map(([k, v]) => ({ k, v, r: results[k + v] }));
     table.innerHTML = `<table><tr><th></th>${cols.map((c) => `<th>${{ code: 'Code', graph: 'Graph', fair: 'Fair' }[c.k]}<br>${c.v === 1 ? '1st' : '2nd'}</th>`).join('')}</tr>` +
-      ROWS.map(([label, f]) => `<tr><td>${label}</td>${cols.map((c) => `<td>${c.r ? (c.r.error ? (label === 'First picture' ? 'failed' : '') : f(c.r)) : ''}</td>`).join('')}</tr>`).join('') + '</table>' +
-      cols.filter((c) => c.r?.error).map((c) => `<p>${c.k} ${c.v}: ${c.r.error}</p>`).join('') +
-      [...new Set(cols.flatMap((c) => c.r?.tried || []))].map((t) => `<p>Passed over: ${t.replace(/[<&]/g, (ch) => (ch === '<' ? '&lt;' : '&amp;')).slice(0, 400)}</p>`).join('');
+      ROWS.map(([label, f], i) => `<tr><td>${label}</td>${cols.map((c) => `<td>${c.r ? (c.r.error && i < 11 && i !== 1 ? (i === 0 ? 'failed' : '') : f(c.r)) : ''}</td>`).join('')}</tr>`).join('') + '</table>' +
+      cols.filter((c) => c.r?.error).map((c) => `<p class="why">${c.k} ${c.v}: ${c.r.error}</p>`).join('') +
+      [...new Set(cols.flatMap((c) => c.r?.tried || []))].map((t) => `<p class="why">Passed over: ${t.replace(/[<&]/g, (ch) => (ch === '<' ? '&lt;' : '&amp;')).slice(0, 400)}</p>`).join('');
+  }
+  // The frame is watched from before its scripts run: every call of WebGL2 is timed (the longest one is kept, by its
+  // name), a context that is lost is counted, and so is a WebGL2 that the browser refuses to give (Chrome does so to a
+  // site after a few resets of the video card). The page itself notes how long it stood still (a call that blocks in the
+  // frame blocks this page as well: they share a thread).
+  // When this page was out of sight: [from, to] on its own clock (visibilitychange; pagehide and freeze count as hidden
+  // too). The wake lock (granted, and whether the system took it back) is noted in the same list.
+  const hides = [], events = [];
+  let hiddenAt = document.hidden ? performance.now() : null;
+  const hide = (why) => { events.push(`${why} ${(performance.now() / 1000).toFixed(1)} s`); if (hiddenAt === null) hiddenAt = performance.now(); };
+  const show = (why) => { events.push(`${why} ${(performance.now() / 1000).toFixed(1)} s`); if (hiddenAt !== null) { hides.push([hiddenAt, performance.now()]); hiddenAt = null; } };
+  document.addEventListener('visibilitychange', () => (document.hidden ? hide('hidden') : show('visible')));
+  addEventListener('pagehide', () => hide('pagehide')); addEventListener('pageshow', (e) => { if (e.persisted) show('pageshow'); });
+  document.addEventListener('freeze', () => hide('frozen')); document.addEventListener('resume', () => show('resumed'));
+  const hiddenMs = () => hides.reduce((x, [a, b]) => x + b - a, 0) + (hiddenAt === null ? 0 : performance.now() - hiddenAt);
+  const wasHidden = (a, b) => (hiddenAt !== null && b > hiddenAt) || hides.some(([x, y]) => a < y && b > x);
+  let refreshMs = 1000 / 60;
+  async function lockScreen() {
+    try { const l = await navigator.wakeLock?.request('screen'); if (!l) { events.push('no wake lock here'); return null; } events.push('wake lock granted'); l.addEventListener('release', () => { if (!l.byUs) events.push(`wake lock taken back ${(performance.now() / 1000).toFixed(1)} s`); }); return l; }
+    catch (e) { events.push('wake lock refused: ' + e.message); return null; }
+  }
+  async function unlockScreen(l) { if (l) { l.byUs = true; try { await l.release(); } catch {} } }
+  // The refresh of the screen, from a second of frames of this page while nothing else runs, and the battery.
+  async function before() {
+    const ts = await new Promise((done) => { const t = []; const tick = (x) => { t.push(x); if (t.length < 61) requestAnimationFrame(tick); else done(t); }; requestAnimationFrame(tick); });
+    const g = ts.slice(1).map((t, i) => t - ts[i]).sort((a, b) => a - b); refreshMs = g[g.length >> 1];
+    let battery = '';
+    try { const b = await navigator.getBattery?.(); if (b) battery = ` · battery ${Math.round(b.level * 100)} %${b.charging ? ', charging' : ''}`; } catch {}
+    return `screen ${Math.round(1000 / refreshMs)} Hz${battery}`;
+  }
+  function watch(w, r) {
+    if (w.__watched) return; w.__watched = true;
+    r.lost = 0; r.refused = false; r.longGl = null;
+    const G = w.WebGL2RenderingContext?.prototype;
+    // (the calls that can wait for the video card, and the draws: timing all of them would cost a phone a millisecond a frame)
+    const CALLS = ['getBufferSubData', 'readPixels', 'clientWaitSync', 'getSyncParameter', 'fenceSync', 'flush', 'finish', 'getError', 'getParameter',
+      'getProgramParameter', 'getShaderParameter', 'getUniformLocation', 'getQueryParameter', 'linkProgram', 'compileShader', 'texImage2D',
+      'texSubImage2D', 'bufferData', 'drawArrays', 'drawArraysInstanced', 'drawElements', 'bindFramebuffer', 'createTexture', 'deleteTexture'];
+    if (G) for (const n of CALLS) {
+      const f = G[n]; if (typeof f !== 'function') continue;
+      G[n] = function (...a) { const t = performance.now(), v = f.apply(this, a), ms = performance.now() - t; if (!r.longGl || ms > r.longGl[1]) r.longGl = [n, ms]; return v; };
+    }
+    const get = w.HTMLCanvasElement.prototype.getContext;
+    w.HTMLCanvasElement.prototype.getContext = function (kind, ...a) { const c = get.call(this, kind, ...a); if (kind === 'webgl2' && !c) r.refused = true; return c; };
+    w.addEventListener('webglcontextlost', () => { r.lost++; }, true);
   }
   async function measure(home) {
     const frame = document.createElement('iframe');
     frame.style.width = innerWidth + 'px'; frame.style.height = innerHeight + 'px';
     const t0 = performance.now();
-    frame.src = home.url + '?x=' + Date.now(); // (a new address each time: the page itself comes again, its files from the cache)
+    frame.src = home.url + (home.url.includes('?') ? '&' : '?') + 'x=' + Date.now(); // (a new address each time: the page itself comes again, its files from the cache)
     // ?backend=webgl2 on this page asks the graph home for that backend (to see on a computer what a phone gets)
     const asked = new URLSearchParams(location.search).get('backend'); if (asked && home.key !== 'code') frame.src += '&backend=' + encodeURIComponent(asked);
     document.body.append(frame);
     const r = {};
+    // (looked for at every turn of this page until the frame has its own window: before the module of the home runs)
+    let watching = home.key !== 'code';
+    (async () => { const ch = new MessageChannel(), turn = () => new Promise((d) => { ch.port1.onmessage = d; ch.port2.postMessage(0); });
+      while (watching && performance.now() - t0 < 20000) { try { const w = frame.contentWindow; if (w && w.location.href !== 'about:blank' && w.WebGL2RenderingContext) { watch(w, r); break; } } catch {} await turn(); }
+      ch.port1.close(); })();
+    let last = performance.now(); r.stood = 0;
+    const still = setInterval(() => { const now = performance.now(); if (!wasHidden(last, now)) r.stood = Math.max(r.stood, now - last - 100); last = now; }, 100); // (not while hidden: the timers of a hidden page wait)
     try {
       const until = async (test, what) => {
         while (true) {
@@ -84,47 +168,99 @@ It takes about a minute and a half. Keep the screen on and do not touch it until
           await sleep(16);
         }
       };
+      const h0 = r.h0 = hiddenMs();
       r.first = await until(home.first, 'picture');
+      r.hiddenBefore = hiddenMs() - h0; // (a first picture that waited while the page was hidden says so in the column)
       r.cards = await until(home.cards, 'cards');
       const w = frame.contentWindow;
       // where the time to the first picture went (the graph home: the marks its runtime leaves, counted from the same moment)
       const born = performance.timeOrigin + t0 - w.performance.timeOrigin, markAt = (n) => { const m = w.performance.getEntriesByName(n)[0]; return m ? m.startTime - born : null; };
       r.read = markAt('bbops:read'); r.compiled = markAt('bbops:compiled'); r.built = markAt('bbops:built');
       status.textContent = `${home.name}: running for ${SECONDS} s ...`;
+      // (the times of the frame, on the clock of the frame: its own performance.now, which starts later than this page's)
+      const shift = w.performance.timeOrigin - performance.timeOrigin; // frame time + shift = time of this page
+      const hidden0 = hiddenMs();
       const times = await new Promise((done) => {
-        const ts = []; const end = performance.now() + SECONDS * 1000;
+        const ts = []; const end = w.performance.now() + SECONDS * 1000;
         const tick = (t) => { ts.push(t); if (t < end) w.requestAnimationFrame(tick); else done(ts); };
         w.requestAnimationFrame(tick);
       });
-      const gaps = times.slice(1).map((t, i) => t - times[i]);
-      r.fps = gaps.length / ((times[times.length - 1] - times[0]) / 1000);
+      // A gap in which this page was out of sight (another app, the screen off, a tab that Chrome froze) is no slow frame:
+      // the browser draws nothing then. Those gaps are left out, and the column says how long the page was hidden.
+      r.hidden = hiddenMs() - hidden0 + (r.hiddenBefore || 0);
+      const all = times.slice(1).map((t, i) => [t - times[i], times[i] + shift, t + shift]);
+      const gaps = all.filter(([, a, b]) => !wasHidden(a, b)).map(([g]) => g), seen = gaps.reduce((x, g) => x + g, 0);
+      r.fps = gaps.length / (seen / 1000);
       r.slowest = Math.max(...gaps);
-      r.hitches = gaps.filter((g) => g > 50).length;
+      // A hitch is a gap of more than 50 ms by at least half a refresh of the screen: on a screen of 120 Hz six refreshes
+      // are 50.0 ms, which came out as 50.1 and counted, so that 54 frames a second had 103 "hitches" (S24, 27 Dec 2026).
+      const over = 50 + refreshMs / 2;
+      r.hitches = gaps.filter((g) => g > over).length;
       // when they came: at the start (still building, settling) or all along (each frame too heavy)
-      r.early = gaps.filter((g, i) => g > 50 && times[i + 1] - times[0] < 2000).length;
+      r.early = all.filter(([g, a, b], i) => g > over && !wasHidden(a, b) && times[i + 1] - times[0] < 2000).length;
       const m = w.performance.memory || performance.memory;
       r.heap = m ? m.usedJSHeapSize / 1048576 : null;
       r.backend = home.key !== 'code' ? w.bbopsHome?.st?.backend : 'canvas';
-      // why a backend was passed over (WebGPU that would not start, and what it said)
-      if (home.key !== 'code') r.tried = (w.bbopsHome?.st?.tried || []).map(String);
-    } catch (e) { r.error = e.message; }
+    } catch (e) { r.error = e.message; if (r.hidden == null) r.hidden = hiddenMs() - (r.h0 ?? 0); }
+    watching = false; clearInterval(still);
+    if (home.key !== 'code') try {
+      const w = frame.contentWindow, st = w.bbopsHome?.st;
+      // why a backend was passed over (WebGPU that would not start, and what it said), also when there was no picture
+      r.tried = (st?.tried || []).map(String);
+      r.backend ||= st?.backend;
+      // what the governor turned down, and the last thing it said (st.drops, st.govNote: index.js govern)
+      if (st) r.gov = st.drops ? `${st.drops}: ${String(st.govNote || '').replace(/: this device could not keep up$/, '').replace(/ of the simulation at most for each picture/, ' a picture').replace(/^the picture at /, 'px ').replace(/ pixels per CSS pixel/, '')}` : '0';
+      if (st) { r.lost = Math.max(r.lost || 0, st.lost || 0); r.level = `${st.quality === 'low' ? 'Web' : st.quality === 'high' ? 'Desk' : st.quality} ${(st.opt.scale * Math.min(w.devicePixelRatio || 1, 3)).toFixed(2)}`; }
+      const bytes = w.bbopsHome?._memory?.(); if (bytes) r.gpu = bytes / 1048576;
+    } catch {}
     frame.remove();
     return r;
   }
-  go.onclick = async () => {
-    go.disabled = true; for (const k of Object.keys(results)) delete results[k]; draw();
-    let keepAwake = null; try { keepAwake = await navigator.wakeLock?.request('screen'); } catch {}
+  // The device, once: the renderer, the extensions that matter, the screen. (Its context is given back at once: a phone
+  // has room for only so many.)
+  function drawEvents() { document.getElementById('events').textContent = events.join(' · '); }
+  function device(more = '') {
     const gl = document.createElement('canvas').getContext('webgl2'), dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
-    document.getElementById('device').textContent = `${dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown GPU'} · ${innerWidth} × ${innerHeight} at ${devicePixelRatio}x · WebGPU ${navigator.gpu ? 'yes' : 'no'} · ${navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 110)}`;
+    const has = (n) => (gl?.getExtension(n) ? '+' : '−') + n.replace(/^(EXT|KHR|OES|WEBGL)_/, '');
+    document.getElementById('device').textContent = `${dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl ? 'unknown GPU' : 'NO WebGL2'} · ${gl ? ['EXT_color_buffer_float', 'EXT_float_blend', 'KHR_parallel_shader_compile', 'OES_texture_float_linear', 'EXT_disjoint_timer_query_webgl2'].map(has).join(' ') + ' · max ' + gl.getParameter(gl.MAX_TEXTURE_SIZE) : ''} · ${innerWidth} × ${innerHeight} at ${devicePixelRatio}x · WebGPU ${navigator.gpu ? 'yes' : 'no'} · ${more} · ${navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 110)}`;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+  function drawParts() {
+    const rows = ROWS.filter(([label]) => PART_ROWS.includes(label));
+    document.getElementById('partsTable').innerHTML = `<table><tr><th></th>${PARTS.map((p) => `<th>${p.name}</th>`).join('')}</tr>` +
+      rows.map(([label, f]) => `<tr><td>${label}</td>${PARTS.map((p, i) => { const r = partsResults[i]; return `<td>${r ? (r.error && label === 'First picture' ? 'failed' : f(r)) : ''}</td>`; }).join('')}</tr>`).join('') + '</table>' +
+      partsResults.map((r, i) => (r?.error ? `<p class="why">${PARTS[i].name}: ${r.error}</p>` : '')).join('');
+  }
+  const partsButton = document.getElementById('parts');
+  partsButton.onclick = async () => {
+    go.disabled = partsButton.disabled = true; partsResults.length = 0; drawParts();
+    const keepAwake = await lockScreen(); events.length = 0; events.push(keepAwake ? 'wake lock granted' : 'no wake lock');
+    device(await before());
+    const graph = HOMES.find((h) => h.key === 'graph');
+    status.textContent = 'Graph home: a first visit to fill the caches ...';
+    await measure(graph); await sleep(1500);
+    for (const [i, p] of PARTS.entries()) {
+      status.textContent = `Graph home, ${p.name}: loading ...`;
+      partsResults[i] = await measure({ ...graph, name: 'Graph home, ' + p.name, url: graph.url + (p.q ? '?' + p.q : '') }); drawParts(); drawEvents();
+      await sleep(1500);
+    }
+    status.textContent = 'Done. Take a screenshot of this page.';
+    go.disabled = partsButton.disabled = false; partsButton.textContent = 'Measure the parts again';
+    await unlockScreen(keepAwake); drawEvents();
+  };
+  go.onclick = async () => {
+    go.disabled = partsButton.disabled = true; for (const k of Object.keys(results)) delete results[k]; draw();
+    const keepAwake = await lockScreen(); events.length = 0; events.push(keepAwake ? 'wake lock granted' : 'no wake lock');
+    device(await before());
     for (const [k, v] of ORDER) {
       const home = HOMES.find((h) => h.key === k);
       status.textContent = `${home.name}, ${v === 1 ? 'first' : 'second'} visit: loading ...`;
-      results[k + v] = await measure(home); draw();
+      results[k + v] = await measure(home); draw(); drawEvents();
       await sleep(1500); // (a moment between: the frame that went away is cleared)
     }
     status.textContent = 'Done. Take a screenshot of this page.';
-    go.disabled = false; go.textContent = 'Measure again';
-    try { await keepAwake?.release(); } catch {}
+    go.disabled = partsButton.disabled = false; go.textContent = 'Measure again';
+    await unlockScreen(keepAwake); drawEvents();
   };
 </script>
 </body>

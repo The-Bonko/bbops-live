@@ -82,6 +82,42 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   const PH = Math.max(1, Math.ceil(N / PW));
   const api = { name: 'webgl2', adapterName, N, maxSteps: 16, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set(), buildMs: {}, coarse: added.size > 0 && !exact };
   let destroyed = false;
+  // readLater: the readings of this turn (batch), and the buffers they go into, kept for the next ones.
+  let batch = null;
+  const spareBuffers = [];
+  function takeBuffer(size) {
+    const i = spareBuffers.findIndex((x) => x.size >= size);
+    if (i >= 0) return spareBuffers.splice(i, 1)[0];
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, size, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    return { b, size };
+  }
+  function sendBatch() {
+    const x = batch;
+    if (!x || x.sent) return;
+    x.sent = true; if (batch === x) batch = null;
+    const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    // Asked again at once for the first few milliseconds (a timer that sets another waits at least 4 ms in a browser, and
+    // a picture that waits for its letters would wait that long every time), and every 2 ms after that.
+    // A fence that does not come within 5 s (a video card that hangs) gives up these readings rather than ask for ever:
+    // whoever waits for them (the letters of a picture, a Scenes) goes on without them.
+    (async () => {
+      const t0 = performance.now();
+      let waiting = true;
+      while (!api.lost && (waiting = gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED) && performance.now() - t0 < 5000) await (performance.now() - t0 < 12 ? soon() : new Promise((r) => setTimeout(r, 2)));
+      if (api.lost || gl.isContextLost()) throw new Error('the context is gone');
+      gl.deleteSync(done);
+      if (waiting) { gl.deleteBuffer(x.buf.b); throw new Error('the video card did not answer within 5 s'); }
+      const all = new Float32Array(x.used / 4);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, x.buf.b);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, all);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      if (spareBuffers.length < 4) spareBuffers.push(x.buf); else gl.deleteBuffer(x.buf.b);
+      // (each its own numbers: some are handed on to a worker, which takes the buffer with them)
+      for (const p of x.parts) p.resolve({ w: p.w, h: p.h, data: all.slice(p.at, p.at + p.n) });
+    })().catch((e) => { for (const p of x.parts) p.reject(e); });
+  }
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault(); api.lost = true;
     if (!destroyed) { console.warn('bbops live: WebGL context lost'); api.onLost?.(); }
@@ -728,27 +764,23 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
       return { w: g.w, h: g.h, data };
     },
     // The same without holding up the work that goes on: the numbers come a moment later. rows, cols: only the first ones.
-    async readLater(gridName, rows = 0, cols = 0) {
-      const g = grids[gridName], w = cols || g.w, h = rows || g.h, data = new Float32Array(w * h * 4), buf = gl.createBuffer();
+    // The readings asked for in one turn of the page go into one buffer and wait for one fence, and are read from the
+    // buffer with one call: each call that reads waits for the video card by itself, and a graph with Scenes, a Director
+    // and a Render Type asked six of them a picture (the living home on a phone, 27 Dec 2026). The numbers are the same.
+    readLater(gridName, rows = 0, cols = 0) {
+      const g = grids[gridName];
+      if (!g || api.lost) return Promise.reject(new Error(g ? 'the context is gone' : `no grid "${gridName}"`));
+      const w = cols || g.w, h = rows || g.h, bytes = w * h * 16;
+      if (!batch || batch.used + bytes > batch.size) { if (batch) sendBatch(); batch = { size: Math.max(bytes, 1 << 18), used: 0, parts: [] }; batch.buf = takeBuffer(batch.size); queueMicrotask(sendBatch); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, g.fbo[g.cur]);
       gl.readBuffer(gl.COLOR_ATTACHMENT0);
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf);
-      gl.bufferData(gl.PIXEL_PACK_BUFFER, data.byteLength, gl.STREAM_READ);
-      gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, 0);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, batch.buf.b);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, batch.used);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-      const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      gl.flush();
-      // Asked again at once for the first few milliseconds (a timer that sets another waits at least 4 ms in a browser, and
-      // a picture that waits for its letters would wait that long every time), and every 2 ms after that.
-      const t0 = performance.now();
-      while (!api.lost && gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED) await (performance.now() - t0 < 12 ? soon() : new Promise((r) => setTimeout(r, 2)));
-      if (api.lost) throw new Error('the context is gone');
-      gl.deleteSync(done);
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf);
-      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, data);
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-      gl.deleteBuffer(buf);
-      return { w, h, data };
+      const part = { at: batch.used / 4, n: w * h * 4, w, h };
+      batch.used += bytes;
+      batch.parts.push(part);
+      return new Promise((resolve, reject) => Object.assign(part, { resolve, reject }));
     },
     // Fill a grid with numbers read from a grid of the same size (readGrid).
     // Says whether it did.

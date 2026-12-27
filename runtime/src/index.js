@@ -101,10 +101,13 @@ function setParam(opt, k, v, quiet = false) {
 //   still      true: always a still image
 //   paused     true: no frames until run() is called
 //   hold       true: start with the clock stopped (see setPaused)
-//   urlParams  true: let ?q=, ?backend=, ?still=1 and feature parameters
+//   urlParams  true: let ?q=, ?backend=, ?still=1, ?steps=1 (at most that many steps of the clock for each picture,
+//              where it is otherwise up to 4 when the pictures come slowly) and feature parameters
 //              in the address override the above (for testing)
 //   src        address of a preset file saved by the studio (*.live.json).
 //              Its feature, quality and params win over the ones given here.
+//   edit       with src: a function that gets the project as it was read and gives the one to run (a page that
+//              switches parts of itself off to measure them, home/graph/index.html ?off=)
 //   graph      a graph of nodes instead of a feature (see graph/compile.js);
 //              a preset file made with nodes carries one
 //   style      colours and kinds of type with a name, for the nodes of the graph and its comps (graph/style.js); a file
@@ -270,6 +273,7 @@ async function mountNow(options) {
         const urls = new Map([...files].filter(([n]) => n.startsWith(ASSETS)).map(([n, b]) => [n, URL.createObjectURL(b)]));
         preset = swap(project, urls);
       } else preset = rebase(await res.json(), res.url || new URL(options.src, location.href).href);
+      if (options.edit) preset = options.edit(preset) || preset;
       options = { ...options, feature: preset.feature || options.feature, quality: preset.quality || options.quality,
         graph: mainGraph(preset) || (preset.feature ? undefined : options.graph), // a project shows its main comp
         comps: Array.isArray(preset.comps) ? preset.comps : options.comps, // … and its Comp nodes show the others
@@ -360,6 +364,7 @@ async function mountNow(options) {
     mode: qs.get('mode') === 'boxes' ? 'boxes' : 'auto',
     still: false, stillWhy: '', settled: false,
     activeN: 0, targetN: 0, drops: 0, govNote: '',
+    lost: options._lost || 0, lostAt: 0, // how many times the video card took the context away from this page, and when the last time (ms)
     levelWhy: '', // 'device': the graph asked "auto" and plays at the Web level, because this device was too slow at the Desktop level (govern)
     from, // the step at which the graph before this one went (studio.js)
     frame: 0, gridW: 1, gridH: 1, renderW: 0, renderH: 0,
@@ -1066,7 +1071,7 @@ async function mountNow(options) {
   // Quality "ultra" is made for a render: every picture is the next step, however long it takes.
   // So nothing is skipped and nothing is turned down; played live it may stutter or run slow.
   const everyStep = qName === 'ultra';
-  const gov = { win: [], sum: 0, seen: 0, start: 0, base: 0, slow: 0, most: 4, off: offline || everyStep || qs.has('nogov') || options.governor === false, floor: backend.N * 0.25, scale: opt.scale };
+  const gov = { win: [], sum: 0, seen: 0, start: 0, base: 0, slow: 0, most: Math.min(4, Math.max(1, Math.round(+qs.get('steps')) || 4)), off: offline || everyStep || qs.has('nogov') || options.governor === false, floor: backend.N * 0.25, scale: opt.scale };
   const onAuto = !!options.graph && !offline && !['low', 'high', 'ultra'].includes(qs.get('q') || options.quality || 'auto');
   const autoLevel = onAuto && qName === 'high', byMemory = onAuto && qName === 'low' && !coarseNow() && !slowHere;
   const SOFTEST = 0.5; // the fewest pixels per CSS pixel, each way
@@ -1306,11 +1311,22 @@ async function mountNow(options) {
   // A page that must never give up (the Player) passes onLost and starts again itself.
   backend.onReady = () => { if (st.inspect >= 0 && !dead) { redraw = true; schedule(); } }; // the kernel of the wire that is asked for has come
   const born = performance.now();
+  // A context that went within a minute of the start while the page was in view all that time went, most likely, because
+  // the work of a picture took the video card too long and the system reset it: the same work again would take it again,
+  // so the next try draws half the pixels each way and, where the graph simulates, half as much (on this page only). A
+  // context that a phone takes from a page that was out of sight (another app, the screen off) says nothing about the
+  // work: that one starts again as it was, and so does one that ran for longer.
+  let hid = typeof document !== 'undefined' && document.hidden;
+  on(document, 'visibilitychange', () => { if (document.hidden) hid = true; });
   backend.onLost = () => {
-    const retry = performance.now() - born > 60000 ? 1 : (options._retry || 0) + 1;
+    const early = performance.now() - born <= 60000, retry = early ? (options._retry || 0) + 1 : 1;
+    st.lost = (options._lost || 0) + 1; st.lostAt = Math.round(performance.now());
     api.destroy();
     if (options.onLost) options.onLost(backend.name);
-    else if (retry <= 2) setTimeout(() => mount({ ...options, _retry: retry }), 800);
+    else if (retry <= 2) {
+      const lower = early && !offline && !hid && !document.hidden ? { _scale: opt.scale * 0.5, ...(feature.fewer && simKey(pageOptions?.graph) ? { _points: Math.max(0.25, (feature.fewer.share || 1) / 2) } : null) } : null;
+      setTimeout(() => mount({ ...options, ...lower, _retry: retry, _lost: st.lost }), 800);
+    }
   };
 
   // Every film at the picture of a step that is made by hand, so it does not matter how fast it loads.

@@ -42,3 +42,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 ## Used in
 - example "Fog: beams of light between letters"
 - example "Walk on the island: click the lighthouse, the houses and the boat"
+- example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

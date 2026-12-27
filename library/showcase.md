@@ -1,6 +1,6 @@
 # Showcase
 
-157 whole demos made in bbops live. Open one in the studio to take it apart.
+158 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -101,6 +101,7 @@
 - [A low-poly island: turn it with the mouse, the lighthouse answers the pointer](https://bbops.live/library/example-island.md): An example: 8 nodes.
 - [A forest on the island: points on the land, a tree on every point](https://bbops.live/library/example-forest.md): An example: 10 nodes.
 - [Walk on the island: click the lighthouse, the houses and the boat](https://bbops.live/library/example-islandwalk.md): An example: 21 nodes.
+- [Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows](https://bbops.live/library/example-islanddusk.md): An example: 17 nodes.
 - [Cracks: break through a palette of glass](https://bbops.live/library/example-shatter.md): An example: 48 nodes.
 - [Paths of light: a closed room, lit by one slot of sun](https://bbops.live/library/example-room.md): An example: 17 nodes.
 - [Volume Noise: a coral of gyroid walls inside a ball, lit from the sky](https://bbops.live/library/example-gyroidcoral.md): An example: 8 nodes.

@@ -20,6 +20,8 @@
   // A yardstick, not a page to visit: the job of the home in code (262 cards on one flow field) built from the nodes of
   // the graph home, written by tools/homefair.mjs. tools/phone/homes.html measures it beside both homes.
   import { mount } from '../../runtime/src/core/live.js';
+  // (a mount that started again after the video card took its context away is the home from then on)
+  document.addEventListener('bbops-live:ready', (e) => { window.bbopsHome = e.detail; });
   window.bbopsHome = await mount({ into: '#stage', src: 'fair.live.json', urlParams: true, head: true });
 </script>
 </body>

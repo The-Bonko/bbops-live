@@ -157,6 +157,52 @@ export const lampSoft = {
   },
   out: { out: (c) => `  return ${c.grid}At(p);` },
 };
+// The same at half the size, for the Web and Desktop targets (a Render keeps lampSoft): one ray for every two by two
+// pixels, sent from one of those four, so that the half pixels of a block of four by four go to the sixteen places on the
+// lamp that the pixels of such a block go to at full size (rays.js, lampTurn). Each pixel takes the mean of the block of
+// half pixels around it that lie on its surface; where that is another surface (w differs), the Shade sends a ray of its own.
+export const lampSoftHalf = {
+  ...hidden, title: 'Lamp Soft Half', help: 'The soft shadow of the lamps of a Shade at half the size, as the mean over neighbouring pixels.', in: [{ name: 'source' }], types: { out: 'value' },
+  hold: {
+    prec: 'f32', scale: () => 1,
+    steps: [
+      { to: 'b', full: 'one', half: true, body: (c) => `  let q: vec2i = c * 2 + vec2i((c.x >> 1u) & 1, (c.y >> 1u) & 1);
+  let pq: vec2f = (vec2f(q) + 0.5) / U.render * U.view / U.cell;
+  return ${c.in('source', 'pq')};` },
+      // The mean over a block of four by four half pixels on the same surface, at half the size.
+      { to: 'c', full: 'one', half: true, body: (c) => { c.read(c.gridB); return `  let last: vec2i = vec2i(ceil(U.render * 0.5)) - vec2i(1);
+  let mid: vec4f = ${c.gridB}Raw(c);
+  if (mid.w <= 0.0) { return mid; }
+  var sum: vec3f = vec3f(0.0);
+  var n: f32 = 0.0;
+  for (var j: i32 = -2; j < 2; j++) {
+    for (var i: i32 = -2; i < 2; i++) {
+      let o: vec4f = ${c.gridB}Raw(clamp(c + vec2i(i, j), vec2i(0), last));
+      if (o.w > 0.0 && abs(o.w - mid.w) <= 0.75 + 0.02 * mid.w) { sum = sum + o.rgb; n = n + 1.0; }
+    }
+  }
+  return vec4f(sum / max(n, 1.0), mid.w);`; } },
+      // Up to the full size: the four half pixels around, those on the surface of the nearest one, mixed by where the
+      // pixel lies between them (so no blocks); w is mixed the same way, for the Shade to tell its own surface by.
+      { to: '', full: 'one', body: (c) => { const g = c.grid + '_c'; c.read(g); return `  let last: vec2i = vec2i(ceil(U.render * 0.5)) - vec2i(1);
+  let q: vec2f = (vec2f(c) + 0.5) * 0.5 - 0.5;
+  let o: vec2i = vec2i(floor(q));
+  let t: vec2f = q - floor(q);
+  let near: vec4f = ${g}Raw(clamp(vec2i(floor(q + 0.5)), vec2i(0), last));
+  if (near.w <= 0.0) { return near; }
+  var sum: vec4f = vec4f(0.0);
+  var n: f32 = 0.0;
+  for (var k: i32 = 0; k < 4; k++) {
+    let a: vec2i = vec2i(k & 1, k >> 1u);
+    let v: vec4f = ${g}Raw(clamp(o + a, vec2i(0), last));
+    let wt: f32 = mix(1.0 - t.x, t.x, f32(a.x)) * mix(1.0 - t.y, t.y, f32(a.y)) + 0.0001;
+    if (v.w > 0.0 && abs(v.w - near.w) <= 0.75 + 0.02 * near.w) { sum = sum + v * wt; n = n + wt; }
+  }
+  return sum / n;`; } },
+    ],
+  },
+  out: { out: (c) => `  return ${c.grid}At(p);` },
+};
 export const lightFace = hold('Light Face', 'Where the surface of a Shade faces, and how far it is.', 'f32');
 export const lightRays = hold('Light Rays', 'What the rays of a Shade met.', 'f16');
 
@@ -165,14 +211,15 @@ export const lightRays = hold('Light Rays', 'What the rays of a Shade met.', 'f1
 export const lightProbe = {
   ...hidden, title: 'Light Probe', help: 'Tells where the light of a Shade changed.', in: [], types: { out: 'value' },
   state: {
-    prec: 'f32', light: true,
+    // (one probe for every two by two cells, at the middle of them: Light Moved looks 16 cells around anyway)
+    prec: 'f32', light: true, scale: () => 2,
     step: (c) => `  let now: vec4f = ${c.in('source')};
   let old: vec4f = ${c.grid}Raw(c);
   let more: f32 = abs(now.w) + 1.0;
   let same: bool = now.x == old.x && now.y == old.y && now.z == old.z && more == abs(old.w);
   return vec4f(now.xyz, select(-more, more, same));`,
   },
-  out: { out: (c) => raw(c, c.grid) },
+  out: { out: (c) => `  return ${c.grid}Raw(clamp(vec2i(floor(p * 0.5)), vec2i(0), vec2i(ceil(U.grid * 0.5)) - vec2i(1)));` },
 };
 const WAYS = ['probe', 'probeG', 'probeB'];
 const REACH = 8, STRIDE = 2; // every second probe, 16 cells each way
@@ -713,7 +760,7 @@ export function resolveLampSum(graph, level = 'high') {
       const p = nodes[id].params || {};
       if (nodes[id].type !== 'shade' || nodes[id].bypass || !into(id, 'world') || p.softShadows !== 'whole lamp' || p.softOnWeb !== 'on') continue;
       const soft = `${id}_lampsoft`;
-      out.nodes[soft] = { type: 'lampsoft', x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id };
+      out.nodes[soft] = { type: 'lampsofthalf', x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id };
       out.wires.push({ from: [id, 'lampDark'], to: [soft, 'source'] }, { from: [soft, 'out'], to: [id, 'lampSoft'] });
       any = true;
     }
@@ -730,7 +777,7 @@ export function resolveLampSum(graph, level = 'high') {
     let eye = level === 'ultra' ? into(id, 'eye')?.from[0] : null;
     if (!eye) { eye = add(level === 'ultra' ? 'eye' : 'still', level === 'ultra' ? 'lightpass' : 'lightstill'); for (const k of PARTS) { const w = into(id, k); if (w) out.wires.push({ from: [...w.from], to: [eye, k] }); } }
     out.wires.push({ from: [eye, 'out'], to: [id, 'lampEye'] });
-    if (whole) { const soft = add('lampsoft', 'lampsoft'); out.wires.push({ from: [id, 'lampDark'], to: [soft, 'source'] }, { from: [soft, 'out'], to: [id, 'lampSoft'] }); }
+    if (whole) { const soft = add('lampsoft', level === 'ultra' ? 'lampsoft' : 'lampsofthalf'); out.wires.push({ from: [id, 'lampDark'], to: [soft, 'source'] }, { from: [soft, 'out'], to: [id, 'lampSoft'] }); }
     first ??= eye;
   }
   if (!first) return graph;

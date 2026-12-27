@@ -32,6 +32,7 @@
 - surface: Surface (surface, source, depth, normal, thickness, roughMap, clearMap, reliefMap, lookMap -> surface surface). Gives a surface a look of its own, for a Shade that lights several surfaces together.
 - map: Map (source, surface, camera -> out as its input). Lays a texture on a surface, so it stays in place when the camera moves.
 - surfacemasks: Surface Masks (surface -> edges mono, cavities mono, above mono). Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.
+- glowlamps: Glow Lamps (mesh -> out points). The parts of a model that glow, as points: one at the middle of every part whose material gives light of itself (the emission of the glTF), the …
 - fog: Fog (source, depth, world, camera, glow, light -> out color, air color). Air you can see, between the camera and what stands in the picture.
 - pattern: Point Pattern (nothing -> out points). Makes points in a pattern.
 - renderpoints: Render Points (points, stamp, camera -> out color, surface surface, depth mono, normal color, thickness mono, motion vector, id mono). Draws points as a picture: every point a dot of its own size and colour.
@@ -123,6 +124,7 @@
 - "A low-poly island: turn it with the mouse, the lighthouse answers the pointer": meshin, cameraview, rendermesh, objectpick, follow, lightsrc, shade
 - "A forest on the island: points on the land, a tree on every point": meshin, noise, scatteronsurface, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Walk on the island: click the lighthouse, the houses and the boat": meshin, cameraview, rendermesh, noise, scatteronsurface, copytopoints, lightsrc, shade, fog
+- "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows": meshin, cameraview, rendermesh, noise, scatteronsurface, copytopoints, lightsrc, glowlamps, shade
 - "Paths of light: a closed room, lit by one slot of sun": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Volume Noise: a coral of gyroid walls inside a ball, lit from the sky": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Hatch: the coral drawn in crossing lines of ink": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade, hatch

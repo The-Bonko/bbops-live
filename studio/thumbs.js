@@ -50,6 +50,12 @@ export function graphAround(type, d, lib = {}, params = null) {
       const id = 'tx' + i.name;
       nodes[id] = { type: 'text', params: { text: i.name === 'points' ? 'Type' : 'Walk', size: 30, weight: 800 } }; wires.push({ from: [id, 'points'], to: ['n', i.name] });
     }
+    else if (i.type === 'mesh') { // a model that ships with the studio: a tree to copy onto points, else the avocado
+      const copy = type === 'copytopoints';
+      nodes.me = { type: 'meshin', params: copy ? { src: 'meshes/tree.glb', size: 30, tilt: -70 } : { src: 'meshes/avocado.glb', x: 50, y: 48, z: 6, size: 62, tilt: -8 } };
+      wires.push({ from: ['me', 'mesh'], to: ['n', i.name] });
+    }
+    else if (i.type === 'points' && type === 'copytopoints') { nodes.pp = { type: 'pattern', params: { columns: 4, rows: 2, width: 70, height: 40 } }; wires.push(w('pp', 'n', i.name)); }
     else if (i.type === 'cells') { nodes.ce = { type: 'tiles' }; wires.push({ from: ['ce', 'cells'], to: ['n', i.name] }); }
     else if (i.type === 'points' && type === 'rendercells') { nodes.ce = { type: 'tiles' }; nodes.cp = { type: 'cellpoints' }; wires.push({ from: ['ce', 'cells'], to: ['cp', 'cells'] }, w('cp', 'n', i.name)); }
     else if (i.type === 'points') { nodes.pp = { type: 'pattern', params: BODY.includes(type) ? { pattern: 'ball', count: 900, width: 60, height: 60, size: 6 } : type === 'fluid3d' ? {} : { columns: 14, rows: 9, size: 5 } }; wires.push(w('pp', 'n', i.name)); }
@@ -80,6 +86,7 @@ export function graphAround(type, d, lib = {}, params = null) {
   if (kind === 'points' && LETTERS.includes(type)) { nodes.rt = { type: 'rendertype' }; wires.push(w('n', 'rt', 'points'), w('rt', 'out', 'source')); }
   else if (kind === 'points') { nodes.rp = { type: 'renderpoints' }; wires.push(w('n', 'rp', 'points'), w('rp', 'out', 'source')); }
   else if (kind === 'volume') { nodes.vs = { type: type === 'cloud' || type === 'smoke3d' || type === 'volumedetail' || (type === 'pointstovolume' && params?.as === 'density') ? 'volumerender' : 'volumesurface' }; wires.push(w('n', 'vs', 'volume'), w('vs', 'out', 'source')); }
+  else if (kind === 'mesh') { nodes.rm = { type: 'rendermesh' }; wires.push({ from: ['n', 'mesh'], to: ['rm', 'mesh'] }, w('rm', 'out', 'source')); }
   else if (kind === 'curves') { nodes.ra = { type: 'rasterize' }; wires.push(w('n', 'ra', 'curves'), w('ra', 'out', 'source')); }
   else wires.push({ from: ['n', d.out[0]], to: ['out', 'source'] });
   return { format: 2, detail: 'fine', nodes, wires };

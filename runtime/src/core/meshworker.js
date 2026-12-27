@@ -26,7 +26,7 @@ self.onmessage = async ({ data: { job, bytes, base, n, kind } }) => {
     try {
       const model = await readGltfObjects(new Uint8Array(bytes), { base, fetchBytes });
       const t = meshTris(model, n, await Promise.all(model.images.map(picture)));
-      self.postMessage({ job, ...t }, [t.tri.buffer, t.obj.buffer, t.mat.buffer, t.cdf.buffer, ...(t.tex ? [t.tex.buffer] : [])]);
+      self.postMessage({ job, ...t }, [t.tri.buffer, t.obj.buffer, t.mat.buffer, t.cdf.buffer, t.glow.buffer, ...(t.tex ? [t.tex.buffer] : [])]);
     } catch (e) { self.postMessage({ job, wrong: e.message }); }
     return;
   }

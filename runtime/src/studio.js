@@ -247,6 +247,8 @@ export function connect({ origin, mount, features, contract, live, options }) {
         await again({ graph: l.graph, quality: options().quality }).then(() => { if (range) live()?.setTimeline({ range }); }).catch(() => {});
         return;
       }
+      // (a picture whose kernels did not build has no outputs to read: say so instead of failing on them)
+      if (!l.probes) { next(); send('inspected', { node: want.node, out: want.out, error: 'Nothing is drawn: the kernels did not build (see the message on the picture).' }); return; }
       const index = l.probes.findIndex(([id, out]) => id === want.node && out === want.out);
       const type = index >= 0 ? l._feature.types(want.node, want.out) : null;
       if (index < 0) { next(); send('inspected', { node: want.node, out: want.out, missing: true }); return; }
@@ -463,7 +465,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       case 'inspect':
         wants = (m.list || (m.node ? [m] : [])).map(({ node, out }) => wants.find((w) => w.node === node && w.out === out) || { node, out });
         readAt = 0;
-        if (!wants.length) l?.inspect(-1);
+        if (!wants.length) l?.inspect?.(-1); // (a picture that did not build has no inspect)
         break;
       case 'together': {
         const list = (m.list || []).map(({ node, out, full }) => ({ node, out, full: !!full })), same = set && JSON.stringify([list, !!m.pair]) === JSON.stringify([set.list, set.pair]);

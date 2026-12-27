@@ -99,7 +99,7 @@ import { resolveWeb, fewerPoints, hasFewer, fewerBefore, hasFewerBefore } from '
 import { resolveLive } from './live.js';
 import { BLOCK_POINTS as POOL_ROOM } from './mpm.js';
 import { splatGrid, splatBandsGrid, splatAngles } from './splatin.js';
-import { triGrid, objGrid, matGrid, texGrid, cdfGrid } from '../core/meshtris.js';
+import { triGrid, objGrid, matGrid, texGrid, cdfGrid, glowGrid } from '../core/meshtris.js';
 import { cacheGrid } from '../core/cachefile.js';
 import { atlasOf, atlasReader, plainRow, resolveCombines, resolveExtrudes, resolveHeights } from './volume.js';
 import { resolvePillars } from './volumepillars.js';
@@ -535,6 +535,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   const caches = new Map();  // Cache In nodes that take part -> how many points each
   const trimeshes = new Map(); // Mesh In nodes whose triangles are read (the wire "mesh") -> how many triangles their grid holds (core/meshtris.js)
   const areas = new Set();      // … of which the area of the triangles is read too (Scatter on Surface)
+  const glowing = new Set();    // … and the parts that glow (Glow Lamps, meshglow.js)
   const meshes = new Map();  // Mesh In nodes that take part -> how many cells each way: the runtime fills a grid of each with its model (core/meshes.js)
   const comps = [];          // Comp nodes that take part: the runtime works their comp out and lends its picture (instances.js)
   const lettered = [];       // Text nodes whose points are asked for: each gets a grid the runtime fills (letters.js)
@@ -906,7 +907,8 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   const LIKELY = new Proxy({}, { get: (_, key) => { const m = MOST[key]; return m > MANY && !(+nodes[String(key).slice(0, String(key).lastIndexOf('_'))]?.params?.[String(key).slice(String(key).lastIndexOf('_') + 1)] > MANY) ? MANY : m; } });
   // The same for the sliders of the nodes with a room of their own only: a Points Begin can hold more while it runs.
   const ROOM = new Proxy({}, { get: (_, key) => { const at = String(key).lastIndexOf('_'); return NODES[nodes[String(key).slice(0, at)]?.type]?.room ? MOST[key] : undefined; } });
-  const pointCount = (id, input, o, seen = new Set()) => { if (typeof input === 'number') return input; const from = wired.get(id + '.' + input); return from ? countOf(from[0], o, seen) : 0; };
+  // (a list of inputs: all of them together, as the shadows of several meshes in one map, meshlamps.js)
+  const pointCount = (id, input, o, seen = new Set()) => { if (typeof input === 'number') return input; if (Array.isArray(input)) return input.reduce((n, k) => n + pointCount(id, k, o, new Set(seen)), 0); const from = wired.get(id + '.' + input); return from ? countOf(from[0], o, seen) : 0; };
 
   // How many of those points are beside each other in a row, when they were made as a grid (laid: of the node that makes them,
   // or what a node behind it says of its own accord). 0: they are no grid.
@@ -1104,6 +1106,8 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       cached(n) { const g = 'cache_' + own; caches.set(own, n); now().reads.add(g); return g; },
       // The grids of the triangles of a Mesh In (core/meshtris.js), as the runtime fills them: most triangles at most.
       meshAreas() { areas.add(own); now().reads.add('meshcdf_' + own); return 'meshcdf_' + own; },
+      // (the parts that glow, meshglow.js: the model is loaded for them too, without reading its triangles here)
+      meshGlows(most) { glowing.add(own); if (!trimeshes.has(own)) trimeshes.set(own, most); now().reads.add('meshglow_' + own); return 'meshglow_' + own; },
       meshData(most) { trimeshes.set(own, most); const g = { tri: 'meshtri_' + own, obj: 'meshobj_' + own, mat: 'meshmat_' + own }; for (const k of Object.values(g)) now().reads.add(k); return g; },
       splats(n, sh = false) { const g = 'splat_' + own; meshes.set(own, { splats: n, sh }); now().reads.add(g); return g; },
       // Do the points that come in through this input come from a Splat In (so they carry a spin and axes worth keeping)?
@@ -1249,6 +1253,9 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       trisMany(name) { const from = wired.get(id + '.' + name); return from ? `${call(meshMore(from[0], from[1], 'many'))}(0u)` : '0.0'; },
       // and where the objects with the numbers q.x to q.y stand in the world, the copy q.z of them (0: the first),
       // fn(q: vec4f) -> vec4f: xyz the middle of their boxes, w 1 when there are any (see objectpick.js, "place").
+      // and the parts of it that glow, brightest first (meshglow.js): fn(i: u32) -> vec4f, part i / 2; an even i says where
+      // it is (xyz) and how large (w), an odd one its light (rgb) and whether it is there (w).
+      trisGlow(name) { const from = wired.get(id + '.' + name); return from ? call(meshMore(from[0], from[1], 'glow')) : (c.lib('noglow'), 'noGlow'); },
       trisPlace(name) { const from = wired.get(id + '.' + name); return from ? call(meshMore(from[0], from[1], 'place')) : (c.lib('noplace'), 'noPlace'); },
       pts(name) {
         const from = wired.get(id + '.' + name);
@@ -1675,14 +1682,14 @@ ${pick('lo', 'k')}${pick('hi', 'l')}  if (t == 0.0) { return lo; }
     const given = isNull(id) && wired.get(id + '.source');
     if (given && types.out(given[0], given[1]).type === 'mesh') { used.add(nodes[id].like || id); return meshMore(given[0], given[1], kind); }
     const node = nodes[id], def = node && NODES[node.type], body = def?.[kind]?.[out];
-    const [args, ret] = kind === 'pick' ? ['u: f32', 'u32'] : kind === 'place' ? ['q: vec4f', 'vec4f'] : ['i: u32', 'f32'];
+    const [args, ret] = kind === 'pick' ? ['u: f32', 'u32'] : kind === 'place' ? ['q: vec4f', 'vec4f'] : kind === 'glow' ? ['i: u32', 'vec4f'] : ['i: u32', 'f32'];
     const arg = args.split(':')[0];
     const name = `n_${id}_${out}_${kind}`;
     if (node?.bypass) {
       const first = (def.in || []).find((i) => i.type === 'mesh'), from = first && wired.get(id + '.' + first.name);
       if (from && types.out(from[0], from[1]).type === 'mesh') return emit(name, args, ret, () => `  return ${call(meshMore(from[0], from[1], kind))}(${arg});`);
     }
-    if (!body) throw fail(`${def?.title || id}: its mesh cannot be ${kind === 'pick' ? 'scattered on' : kind === 'place' ? 'asked where its objects are' : 'counted'} yet`, node?.like || id);
+    if (!body) throw fail(`${def?.title || id}: its mesh cannot be ${kind === 'pick' ? 'scattered on' : kind === 'place' ? 'asked where its objects are' : kind === 'glow' ? 'asked where it glows (wire the "mesh" of a Mesh In)' : 'counted'} yet`, node?.like || id);
     used.add(node.like || id);
     return emit(name, args, ret, () => {
       makes.set(name, id);
@@ -2397,6 +2404,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   for (const [id, most] of trimeshes) Object.assign(grids, { ['meshtri_' + id]: { prec: 'f32', size: triGrid(most) }, ['meshobj_' + id]: { prec: 'f32', size: objGrid() }, ['meshmat_' + id]: { prec: 'f32', size: matGrid() } });
   if (trimeshes.size) grids.meshtex = { prec: 'f16', size: texGrid() }; // the pictures of every Mesh In of the graph, in slots
   for (const id of areas) grids['meshcdf_' + id] = { prec: 'f32', size: cdfGrid(trimeshes.get(id) || 65536) };
+  for (const id of glowing) grids['meshglow_' + id] = { prec: 'f32', size: glowGrid() };
   for (const [id, n] of meshes) if (n.splats && n.sh) grids['splatsh_' + id] = { prec: 'f16', size: splatBandsGrid(n.splats) }; // (the colour by the angle)
   if (columns.length) grids.audio = { prec: 'f32', size: [AUDIO_W, AUDIO_ROWS * columns.length] };
   if (spectra.length) grids.spectrum = { prec: 'f32', size: [AUDIO_W, SPECTRUM_ROWS * spectra.length] };
@@ -2956,7 +2964,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       const mi = back(pick ? (from(id, 'mesh') || (rm && nodes[rm]?.type === 'rendermesh' ? from(rm, 'mesh') : null)) : from(id, 'mesh'));
       return { id, mesh: mi && nodes[mi]?.type === 'meshin' ? mi : null, key: pick ? 'object' : 'on', object: String(nodes[id].params?.[pick ? 'object' : 'on'] ?? '') };
     }),
-    meshes: [...[...trimeshes].map(([id, most]) => ({ id, kind: 'tris', grid: 'meshtri_' + id, objs: 'meshobj_' + id, mats: 'meshmat_' + id, pics: 'meshtex', ...(areas.has(id) ? { cdf: 'meshcdf_' + id } : {}), n: most, src: String(nodes[id].params?.src ?? '') })), ...[...meshes].map(([id, n]) => (n.splats ? { id, grid: 'splat_' + id, n: n.splats, kind: 'splat', src: String(nodes[id].params?.src ?? ''), keep: String(nodes[id].params?.keep ?? NODES.splatin.params.keep.v), sh: !!n.sh, ...(n.sh ? { bands: 'splatsh_' + id } : {}) } : { id, grid: 'mesh_' + id, n, src: String(nodes[id].params?.src ?? '') }))],
+    meshes: [...[...trimeshes].map(([id, most]) => ({ id, kind: 'tris', grid: 'meshtri_' + id, objs: 'meshobj_' + id, mats: 'meshmat_' + id, pics: 'meshtex', ...(areas.has(id) ? { cdf: 'meshcdf_' + id } : {}), ...(glowing.has(id) ? { glows: 'meshglow_' + id } : {}), n: most, src: String(nodes[id].params?.src ?? '') })), ...[...meshes].map(([id, n]) => (n.splats ? { id, grid: 'splat_' + id, n: n.splats, kind: 'splat', src: String(nodes[id].params?.src ?? ''), keep: String(nodes[id].params?.keep ?? NODES.splatin.params.keep.v), sh: !!n.sh, ...(n.sh ? { bands: 'splatsh_' + id } : {}) } : { id, grid: 'mesh_' + id, n, src: String(nodes[id].params?.src ?? '') }))],
     // The films and cameras, for core/films.js.
     films: films.map((id) => {
       const def = NODES[nodes[id].type], v = (k) => String(nodes[id].params?.[k] ?? def.params[k].v);

@@ -1,5 +1,21 @@
 # Changelog
 
+## 27 December 2026, evening
+
+**Geometry and light**
+- Mesh shadows of every lamp: each lamp of a Light throws sharp shadows of the triangles from one shared map (a cube per lamp, the sun as before), with room only for the lamps there are.
+- Glow Lamps: the parts of a model that glow of themselves become lamps of a Light, so they light what stands around them. It loads its model by itself. Example: Island at dusk, where the lamp of the lighthouse lights the island and the trees.
+- Island walk now lights every lamp with sharp shadows.
+- The Shade below Render is faster: probes on a grid of half the size, and the soft shadow of the whole lamp at half size, mixed up by surface.
+- Library pictures for Render Mesh, Copy to Points and Scatter on Surface.
+
+**Steadier in the browser**
+- A video card context that is lost while the page is out of sight starts again as it was; one lost in the first minute starts again lower (half the pixels, the Web level, half the simulation). A WebGL2 reading gives up after 5 s instead of freezing the page.
+- On WebGL2 the readings of one turn share one buffer and one wait for the video card.
+- The Back of the browser after the start screen brings the canvas back, and the start screen says Back to the canvas when one is kept.
+
+**For makers**
+- tools/phone/homes.html measures the parts of the graph home with a second button, says what the governor turned down, leaves out the time the page was hidden (and says so), and says what a freeze leaves behind.
 ## 27 December 2026
 
 **Geometry**

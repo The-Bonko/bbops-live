@@ -21,6 +21,7 @@ import { STEP } from './step.js';
 import { traceWide } from './motion.js';
 import { FINER } from '../core/dialect.js';
 import { SHADOW_SLOTS, combOf, veilOf } from './pointshadow.js';
+import { meshVeilText } from './meshlamps.js';
 
 export const NOTHING = '1000000000.0';
 
@@ -520,6 +521,7 @@ export const shadeNode = (lampsOf) => ({
     softOnWeb: { label: 'soft on the web', tab: 'Rays', needs: 'world', late: true, hidden: true, when: { softShadows: ['whole lamp'] }, v: 'off', choice: ['off', 'on'], fixed: true, help: 'for "soft shadows" on whole lamp: also on the Web target (a phone), for one pass more. Off, the Web target guesses the soft edge from one ray' },
     softShadows: { label: 'soft shadows', tab: 'Rays', needs: 'world', v: 'one ray', choice: ['one ray', 'whole lamp'], help: '"one ray" guesses the soft edge of a shadow from how near one ray passes a shape: fast, but where two shadows meet it shows a fold. "whole lamp" sends the rays of neighbouring pixels to different places on the lamp and takes their mean: a clean soft shadow, also while it plays, for one pass more; a picture that stands still gets cleaner yet. On the Web target only with "soft on the web"' },
     pointShadows: { label: 'point shadows', tab: 'Rays', needs: ['surface', 'depth'], wakes: true, late: true, v: 0, min: 0, max: 1, help: 'how dark the shadows are that points cast, on each other and on every other surface in this Shade: grains, dust, a flock. They come from the first Light, so wire one in; how soft they are is its "softness". The points come from every Render Points this Shade lights, and the triangles of every Render Mesh: they cast sharp shadows, on themselves too' },
+    meshShadows: { label: 'mesh shadows', tab: 'Rays', needs: ['surface', 'depth'], late: true, fixed: true, v: 'first lamp', choice: ['first lamp', 'every lamp'], help: 'for "point shadows": which Lights give the triangles of a Render Mesh a sharp shadow. "first lamp": the first Light, as for points. "every lamp": every Light of this Shade (up to 8), the sun and every lamp, from one map for all meshes: a lamp by a house throws the shadows of the trees around it. Each lamp that is on costs about as much as the first does; one that is off, or has shadows off, costs nothing. A part of a model that glows casts no shadow of a lamp (a lamp mostly sits inside it), only of a sun' },
     shadowRoom: { label: 'shadow room', tab: 'Rays', needs: ['surface', 'depth'], wakes: true, late: true, v: 100, min: 5, max: 1000, soft: [20, 300], help: 'for "point shadows": how far from the middle of the canvas points still cast a shadow, in % of its height. Smaller is sharper' },
     glassShadow: { label: 'glass shadow', tab: 'Rays', needs: 'world', when: { glass: ['real'] }, v: 'solid', choice: ['solid', 'clear'], help: 'the shadow of clear shapes of the world. "clear": light goes through them, as much as "clear" says, and takes on their colour, deeper where they are thicker (see "reach"). It goes straight on, so it draws no bright lines. "solid": they cast the shadow of something closed, as older graphs do. A surface that takes "clear" from a map stays solid' },
     glassCaustics: { label: 'glass caustics', tab: 'Rays', needs: 'world', when: { glassShadow: ['clear'] }, wakes: true, late: true, v: 0, min: 0, max: 4, soft: [0, 2], help: 'how much of the light that clear shapes of the world bend together is shown: the bright spots and lines in the shadow of glass, and next to it. 0 is none, 1 is as much as there is. The light of the first Light is followed from the lamp through the glass (see "index") to where it lands on the shapes of the world. It needs "glass shadow" on clear and a Light' },
@@ -596,6 +598,7 @@ function lampText(c, lampsOf, rough, rays = null, veiled = false, softFar = '') 
   const smoke = c.wired('smoke') ? raysOf(c) : null;
   const veils = veiled ? Array.from({ length: SHADOW_SLOTS }, (_, k) => `veil${k}`).filter((s) => c.wired(s)) : [];
   const combs = veiled ? SURFACE_SLOTS.map((_, k) => k).filter((k) => c.wired(`comb${k}n`)) : [];
+  const meshVeiled = veiled && c.wired('meshveil'); // (every lamp: meshlamps.js)
   // (where the kept shadow is of another surface than this one, behind glass for one, the ray is sent after all)
   const soft = softFar && softens(c, rays);
   if (soft) t += `  let softv: vec4f = ${c.in('lampSoft')};
@@ -613,7 +616,7 @@ function lampText(c, lampsOf, rough, rays = null, veiled = false, softFar = '') 
   let lc${k}: vec4f = ${cc};
 ${rays ? `  let hang${k}: vec3f = ${cam && !own ? `inView(row0, row1, row2, ${world})` : `${world}.xyz`};
 ` : ''}  var l${k}: vec4f = lampAt(vec4f(${rays ? `hang${k}` : cam && !own ? `inView(row0, row1, row2, ${world})` : `${world}.xyz`}, la${k}.w), lb${k}, lc${k}, at);
-${cam && !own ? `  if (la${k}.w > 0.5) { l${k} = vec4f(inView(row0, row1, row2, vec4f(l${k}.xyz, 0.0)), l${k}.w); }\n` : ''}${rays ? shadowOf(k) : ''}${smoke ? smoke.smoke(k) : ''}${veils.length && k === 0 ? veilText(c, veils, lamps[0], cam) : ''}${combs.length && k === 0 ? combText(c, combs, lamps[0], cam) : ''}${gobo ? goboText(c, k, cam) : ''}  lit = lit + ${glow} * (max(dot(n, l${k}.xyz), 0.0) * l${k}.w${rays ? ` * dark${k}` : ''});
+${cam && !own ? `  if (la${k}.w > 0.5) { l${k} = vec4f(inView(row0, row1, row2, vec4f(l${k}.xyz, 0.0)), l${k}.w); }\n` : ''}${rays ? shadowOf(k) : ''}${smoke ? smoke.smoke(k) : ''}${veils.length && k === 0 ? veilText(c, veils, lamps[0], cam) : ''}${combs.length && k === 0 ? combText(c, combs, lamps[0], cam) : ''}${meshVeiled ? meshVeilText(c, k, lamps.length, lamps[k], cam) : ''}${gobo ? goboText(c, k, cam) : ''}  lit = lit + ${glow} * (max(dot(n, l${k}.xyz), 0.0) * l${k}.w${rays ? ` * dark${k}` : ''});
   shine = shine + ${glow} * (glossOf(n, l${k}.xyz, see, ${rough()}) * l${k}.w${rays ? ` * dark${k}` : ''});
 `;
   });

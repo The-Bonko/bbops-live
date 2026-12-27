@@ -20,6 +20,7 @@
 //   cdf  CDF_ACROSS triangles in a row, one number each (r32float in .x of rgba32float): the area of the triangles of the
 //        wire up to and with this one, the whole model being 1 (for Scatter on Surface: a place on the surface is a
 //        triangle as likely as it is large, and then a place in it)
+//   glow the parts that glow, brightest first (see GLOW_CELLS below)
 
 import { half } from './meshvolume.js';
 
@@ -33,6 +34,10 @@ export const objGrid = () => [OBJ_CELLS * OBJ_ACROSS, OBJ_MOST / OBJ_ACROSS];
 export const matGrid = () => [MAT_CELLS * MAT_MOST, 1];
 export const texGrid = () => [TEX_SLOT * TEX_SIDE, TEX_SLOT * TEX_SIDE];
 export const CDF_ACROSS = 1024;
+// glow  GLOW_CELLS texels per part that glows, GLOW_MOST in one row: 0 its middle (x y z), how large (the root of its
+//       area)   1 its light (r g b, linear: emission times its strength), 1
+export const GLOW_CELLS = 2, GLOW_MOST = 8;
+export const glowGrid = () => [GLOW_CELLS * GLOW_MOST, 1];
 export const cdfGrid = (most) => [CDF_ACROSS, Math.ceil(most / CDF_ACROSS)];
 
 const toLight = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -168,6 +173,33 @@ export function meshTris(model, most, pictures = []) {
     for (let i = j; i < cdf.length / 4; i++) cdf[i * 4] = 2; // (past the last one: never chosen)
   }
 
+  // The parts that glow (meshglow.js): for every object the triangles whose material gives light of itself, the middle
+  // of them by area, how large they are and the mean of their light; the GLOW_MOST brightest of the model (light times
+  // area), brightest first. In the box of the model, as the objects are.
+  const glow = new Float32Array(GLOW_CELLS * GLOW_MOST * 4), parts = [];
+  {
+    const P = new Float64Array(9);
+    for (let k = 0; k < shown; k++) {
+      const o = objects[k], m = mul(S, world[k]), mesh = meshes[o.mesh], count = Math.min(mesh.indices.length / 3, Math.max(0, kept - starts[o.mesh]));
+      let area = 0; const mid = [0, 0, 0], light = [0, 0, 0];
+      for (let t = 0; t < count; t++) {
+        const g = materials[Math.min(mesh.materials[t], MAT_MOST - 1)]?.glow;
+        if (!g || !(Math.max(g[0], g[1], g[2]) > 0)) continue;
+        for (let c = 0; c < 3; c++) {
+          const v = mesh.indices[t * 3 + c] * 3, x = mesh.corners[v], y = mesh.corners[v + 1], z = mesh.corners[v + 2];
+          for (let r = 0; r < 3; r++) P[c * 3 + r] = m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r];
+        }
+        const ux = P[3] - P[0], uy = P[4] - P[1], uz = P[5] - P[2], vx = P[6] - P[0], vy = P[7] - P[1], vz = P[8] - P[2];
+        const a = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2 || 1e-12;
+        area += a;
+        for (let r = 0; r < 3; r++) { mid[r] += a * (P[r] + P[3 + r] + P[6 + r]) / 3; light[r] += a * g[r]; }
+      }
+      if (area > 0) parts.push({ mid: mid.map((x) => x / area), light: light.map((x) => x / area), area, power: area * (0.2126 * light[0] + 0.7152 * light[1] + 0.0722 * light[2]) / area });
+    }
+    parts.sort((a, b) => b.power - a.power);
+    parts.slice(0, GLOW_MOST).forEach((g, j) => glow.set([...g.mid, Math.sqrt(g.area), ...g.light, 1], j * GLOW_CELLS * 4));
+  }
+
   // The materials, and their pictures in slots of a square.
   const slots = new Map(), MW = MAT_CELLS * MAT_MOST, mat = new Float32Array(MW * 4);
   // (a slot for every picture as it is read: in light, or as it is for a normal map)
@@ -197,7 +229,7 @@ export function meshTris(model, most, pictures = []) {
     }
   }
   return {
-    tri, triRows, obj, objRows, mat, tex, cdf, cdfRows, pictures: slots.size, drawn, stored, kept, objects: shown,
+    tri, triRows, obj, objRows, mat, tex, cdf, cdfRows, glow, glows: Math.min(parts.length, GLOW_MOST), pictures: slots.size, drawn, stored, kept, objects: shown,
     names: objects.slice(0, shown).map((o) => o.name), parents: objects.slice(0, shown).map((o) => o.parent), paths: objects.slice(0, shown).map((o) => o.path || [o.name]),
     extent: [0, 1, 2].map((k) => (hi[k] - lo[k]) / long),
   };

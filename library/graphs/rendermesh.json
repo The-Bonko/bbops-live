@@ -1,1 +1,1 @@
-{"title":"Render Mesh","open":"rendermesh","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"rendermesh","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}
+{"title":"Render Mesh","open":"rendermesh","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"rendermesh","params":{}},"out":{"type":"output"},"me":{"type":"meshin","params":{"src":"meshes/avocado.glb","x":50,"y":48,"z":6,"size":62,"tilt":-8}}},"wires":[{"from":["me","mesh"],"to":["n","mesh"]},{"from":["n","out"],"to":["out","source"]}]}}
