@@ -45,4 +45,5 @@
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
 - "HTML: an info panel of your own HTML and CSS, on a living ground": noise, ramp, lfo, pagein, html, blur, colour, mix
 - "Slit Strip: one line of a picture, kept every step, as a picture of time": colour, shape, mix, text, blend, slitstrip
+- "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow": text, pointer, falloff, noise, warp, blur, ramp, glow
 - "Hatch: the coral drawn in crossing lines of ink": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade, hatch

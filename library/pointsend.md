@@ -5,6 +5,8 @@ The end of a block for points. It moves every point along its speed, makes it ol
 
 It is one of a pair: its Points Begin says which End it belongs to, with "block": "<id of this node>" beside its "type".
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - points (points): the points after everything in the block
 - every slider with a number, as "p:<name>", but substeps, timescale
@@ -19,6 +21,7 @@ It is one of a pair: its Points Begin says which End it belongs to, with "block"
 - fade = 0.15 (0 to 0.5): the part of its life in which a point grows at birth and shrinks before it dies
 
 ## Used in
+- recipe "Differential growth"
 - recipe "Flock"
 - recipe "Cards you can grab and throw"
 - recipe "It rests, and wakes when touched"
@@ -30,4 +33,3 @@ It is one of a pair: its Points Begin says which End it belongs to, with "block"
 - recipe "Letters that bounce off a shape"
 - recipe "Letters that break where you click"
 - recipe "Trails of light"
-- recipe "A picture that breaks into pieces"

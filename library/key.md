@@ -8,7 +8,7 @@ One key of the keyboard. "held" is 1 while it is down, "age" is the seconds sinc
 
 ## Out
 - held (value)
-- age (value)
+- age (value) "event"
 
 ## Sliders (name = start value, range)
 - key = "space" (one of any | space | enter | left | right | up | down | shift | w | a | s | d): which key; "any" is every key

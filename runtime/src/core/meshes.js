@@ -7,19 +7,20 @@
 
 import { readFile, isLocal, localName } from './files.js';
 import { meshKey, keptMesh, keepMesh } from './meshstore.js';
+import { TEX_SLOT, TEX_SIDE, TEX_SLOTS, MAT_CELLS, MAT_SLOTS } from './meshtris.js';
 
 const KEEP = 4; // models kept between graphs
 const done = new Map(); // "n src" -> Promise of { data, n, cols, size, extent, triangles }
 let worker = null, jobs = 0;
 const waiting = new Map();
-function work(bytes, base, n) {
+function work(bytes, base, n, kind) {
   if (!worker) {
     worker = new Worker(new URL('./meshworker.js', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => { const w = waiting.get(data.job); waiting.delete(data.job); if (data.wrong) w.no(new Error(data.wrong)); else w.yes(data); };
     worker.onerror = (e) => { for (const w of waiting.values()) w.no(new Error(e.message || 'the model could not be read')); waiting.clear(); worker = null; };
   }
   const job = ++jobs;
-  return new Promise((yes, no) => { waiting.set(job, { yes, no }); worker.postMessage({ job, bytes, base, n }, [bytes]); });
+  return new Promise((yes, no) => { waiting.set(job, { yes, no }); worker.postMessage({ job, bytes, base, n, kind }, [bytes]); });
 }
 function volumeOf(src, n) {
   const key = `${n} ${src}`;
@@ -43,6 +44,25 @@ function volumeOf(src, n) {
   }
   return done.get(key);
 }
+// A model as triangles (the wire "mesh" of a Mesh In): read in the worker, once per page, file and how many triangles the grid holds.
+function trisOf(src, n) {
+  const key = `tris ${n} ${src}`;
+  if (!done.has(key)) {
+    const base = isLocal(src) ? '' : new URL(src, location.href).href;
+    done.set(key, (async () => {
+      const name = isLocal(src) ? localName(src) : src;
+      let blob;
+      try { blob = await readFile(src); } catch (e) { throw new Error(String(e.message).replace('the film', 'the model')); }
+      if (blob.size > 256e6) throw new Error(`the model "${name.slice(0, 60)}" is larger than 256 MB`);
+      const t = await work(await blob.arrayBuffer(), base, n, 'tris');
+      if (t.kept < t.stored) console.warn(`bbops live: the model "${name.slice(0, 60)}" has ${t.stored} triangles; this target holds ${t.kept} (Mesh In, "triangles")`);
+      return t;
+    })());
+    done.get(key).catch(() => done.delete(key));
+    while (done.size > KEEP) done.delete(done.keys().next().value);
+  }
+  return done.get(key);
+}
 // A splat capture (Splat In): read and tidied in plain code (splats.js), once per page, file, count and tidiness.
 function splatsOf(src, n, keep, sh) {
   const key = `splat ${n} ${keep} ${sh ? 'sh' : ''} ${src}`;
@@ -61,29 +81,91 @@ function splatsOf(src, n, keep, sh) {
   return done.get(key);
 }
 
-// list: [{ id, grid, src, n, kind ('splat' for a Splat In), keep, sh, bands (the grid of its colour by the angle) }]. changed(): a model is there (or could not be read).
-export function createMeshes(list, { backend, opt, changed }) {
+// The materials of a Mesh In with the slots of their pictures counted from where its pictures start among those of every
+// Mesh In ("meshtex"): texel 1 of each material is rough, metal, slot (-1 is none).
+function matsFrom(mat, base) {
+  if (!base) return mat;
+  const out = mat.slice();
+  for (let m = 0; m < out.length; m += MAT_CELLS * 4) for (const j of MAT_SLOTS) if (out[m + j] > -0.5) out[m + j] = out[m + j] + base < TEX_SLOTS ? out[m + j] + base : -1;
+  return out;
+}
+
+// list: [{ id, grid, src, n, kind ('splat' for a Splat In, 'tris' for the triangles of a Mesh In: grid, objs, mats, pics, cdf),
+// keep, sh, bands (the grid of its colour by the angle) }]. changed(): a model is there (or could not be read).
+// picks: [{ id, mesh, key, object }], the Object Picks (and the Scatter on Surface nodes, key "on") of the graph: the Mesh In whose objects they feel, and the name asked
+// for. Each gets the numbers of the objects that name stands for ("from", "to", counted from 1; see objectpick.js).
+export function createMeshes(list, { backend, opt, changed, picks = [] }) {
   let dead = false;
+  const asked = picks.map((p) => ({ ...p, done: null }));
+  // The objects a name stands for: the first one whose path holds it, and those after it that do too (what a group holds
+  // lies one after another). An empty name is every object; a name that is not there is none.
+  function resolve(p) {
+    const m = items.find((x) => x.id === p.mesh && x.kind === 'tris' && x.got), want = String(p.object || '').trim().toLowerCase();
+    if (p.done && p.done.got === m?.got && p.done.want === want) return;
+    p.done = { got: m?.got, want };
+    let from = 1, to = 1e6;
+    if (want) {
+      from = -5; to = -5;
+      const paths = m?.got.paths || [];
+      const first = paths.findIndex((path) => path.some((n) => n.toLowerCase() === want));
+      if (first >= 0) { let last = first; while (last + 1 < paths.length && paths[last + 1].some((n) => n.toLowerCase() === want)) last++; from = first + 1; to = last + 1; }
+      else if (m) console.warn(`bbops live: ${p.id}: no object is called "${p.object}" (${m.got.names.slice(0, 8).join(', ')}${m.got.names.length > 8 ? ', …' : ''})`);
+    }
+    opt[p.id + '_from'] = from; opt[p.id + '_to'] = to;
+  }
   const items = list.map((m) => ({ ...m, got: null, wrong: '', sent: false, ready: null }));
   function load(m, src) {
-    m.src = src; m.got = null; m.wrong = ''; m.sent = false; opt[m.id + '_ready'] = 0;
+    m.src = src; m.got = null; m.wrong = ''; m.sent = false;
+    if (m.kind === 'tris') { opt[m.id + '_tris'] = 0; opt[m.id + '_objs'] = 0; } else opt[m.id + '_ready'] = 0;
     if (!src) { m.ready = Promise.resolve(); return; }
-    m.ready = (m.kind === 'splat' ? splatsOf(src, m.n, m.keep, m.sh) : volumeOf(src, m.n)).then((v) => { if (dead || m.src !== src) return; m.got = v; m.sent = false; changed(); },
+    m.ready = (m.kind === 'splat' ? splatsOf(src, m.n, m.keep, m.sh) : m.kind === 'tris' ? trisOf(src, m.n) : volumeOf(src, m.n)).then((v) => { if (dead || m.src !== src) return; m.got = v; m.sent = false; changed(); },
       (e) => { if (dead || m.src !== src) return; m.wrong = e.message; console.warn('bbops live: ' + e.message); changed(); });
   }
   for (const m of items) load(m, m.src);
+  // The pictures of the triangles of every Mesh In together, in the slots of one grid ("meshtex"): each model from where
+  // the one before it ends (the slots of its materials are counted from there: matsFrom).
+  let pictured = true;
+  function sendPictures() {
+    const side = TEX_SLOT * TEX_SIDE, all = new Uint16Array(side * side * 4);
+    let base = 0, grid = '';
+    for (const m of items) {
+      if (m.kind !== 'tris' || !m.got) continue;
+      grid = m.pics; if (m.base !== base) { m.base = base; if (m.sent) backend.writeRows(m.mats, 1, matsFrom(m.got.mat, base)); }
+      const own = m.got.pictures || 0;
+      for (let k = 0; k < own && base + k < TEX_SLOTS; k++) {
+        const from = [(k % TEX_SIDE) * TEX_SLOT, (k / TEX_SIDE | 0) * TEX_SLOT], to = [((base + k) % TEX_SIDE) * TEX_SLOT, ((base + k) / TEX_SIDE | 0) * TEX_SLOT];
+        for (let y = 0; y < TEX_SLOT; y++) all.set(m.got.tex.subarray(((from[1] + y) * side + from[0]) * 4, ((from[1] + y) * side + from[0] + TEX_SLOT) * 4), ((to[1] + y) * side + to[0]) * 4);
+      }
+      base += own;
+    }
+    if (grid) backend.writeRows(grid, side, all);
+    pictured = true;
+  }
   return {
-    has: (k) => items.some((m) => k === m.id + '_src'),
-    load(k, src) { const m = items.find((x) => k === x.id + '_src'); if (m && src !== m.src) load(m, src); },
+    has: (k) => items.some((m) => k === m.id + '_src') || asked.some((p) => k === p.id + '_' + (p.key || 'object')),
+    load(k, src) { for (const p of asked) if (k === p.id + '_' + (p.key || 'object')) { p.object = src; resolve(p); } for (const m of items) if (k === m.id + '_src' && src !== m.src) load(m, src); }, // (a Mesh In can give its volume and its triangles)
     // Before a picture: a model that is there goes into its grid (again, after the grids were emptied).
     send() {
+      if (!pictured && backend.allocW) sendPictures();
       for (const m of items) {
         if (!m.got) continue;
+        if (m.kind === 'tris') {
+          if (!m.sent && backend.allocW) {
+            backend.writeRows(m.grid, m.got.triRows, m.got.tri); backend.writeRows(m.objs, m.got.objRows, m.got.obj); backend.writeRows(m.mats, 1, matsFrom(m.got.mat, m.base || 0)); if (m.cdf) backend.writeRows(m.cdf, m.got.cdfRows, m.got.cdf);
+            if (m.got.tex) pictured = false;
+            m.sent = true;
+          }
+          if (m.sent) { opt[m.id + '_tris'] = m.got.drawn; opt[m.id + '_objs'] = m.got.objects; }
+          continue;
+        }
         if (!m.sent && backend.allocW) { backend.writeRows(m.grid, m.got.size[1], m.got.data); if (m.bands && m.got.bands) backend.writeRows(m.bands, m.got.size[1], m.got.bands); m.sent = true; }
         if (m.sent) opt[m.id + '_ready'] = 1;
       }
+      for (const p of asked) resolve(p);
     },
-    forget() { for (const m of items) m.sent = false; },
+    forget() { for (const m of items) m.sent = false; pictured = !items.some((m) => m.kind === 'tris' && m.got?.tex); },
+    // The names of the objects of a Mesh In, and of their parents, once its model is read (Object Pick, the studio).
+    objectsOf: (id) => { const m = items.find((x) => x.id === id && x.kind === 'tris' && x.got); return m ? { names: m.got.names, parents: m.got.parents, paths: m.got.paths } : null; },
     get problems() { return items.filter((m) => m.wrong).map((m) => [m.id, m.wrong]); },
     loaded: () => Promise.all(items.map((m) => m.ready)),
     destroy() { dead = true; },

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Object Pick, a input node · bbops live library</title>
+<meta name="description" content="An object of a model that feels the pointer. Wire the &quot;id&quot; of a Render Mesh into &quot;id&quot; and type the name of the object as it is in the file into &quot;object&quot; (a…">
+<link rel="canonical" href="https://bbops.live/library/objectpick.html">
+<link rel="alternate" type="text/markdown" href="objectpick.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Object Pick, a input node">
+<meta property="og:description" content="An object of a model that feels the pointer. Wire the &quot;id&quot; of a Render Mesh into &quot;id&quot; and type the name of the object as it is in the file into &quot;object&quot; (a…">
+<meta property="og:url" content="https://bbops.live/library/objectpick.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-island.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Object Pick, a input node","item":"https://bbops.live/library/objectpick.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-3d.html">3D</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Object Pick</h1>
+<p class="lead">An object of a model that feels the pointer. Wire the <code>id</code> of a Render Mesh into <code>id</code> and type the name of the object as it is in the file into <code>object</code> (a group of the file stands for all it holds; empty is any object). <code>over</code> is 1 while the pointer is over it, <code>down</code> while it is pressed on it, <code>click</code> is the seconds since a click on it and <code>enter</code> the seconds since the pointer came onto it: wire those into an Event, a Director or a Toggle. <code>hit</code> is the number of the object under the pointer (1 for the first object of the file, 0 for none), <code>copy</code> that of the copy of a Copy to Points (from 1). A click is a press that is let go without moving: a drag that turns the camera does not count. With <code>copies</code> <code>each</code> every copy of a Copy to Points is one by itself: a click on one tree of a forest. <code>place</code> is a point where the object stands: wire the mesh that the Render Mesh draws into <code>mesh</code>, and <code>place</code> into the <code>points</code> of a Light or of a label; <code>x</code>, <code>y</code> and <code>z</code> say the same in numbers, for the x, y and height of a Light (cheaper in a Shade). <code>on</code> is 1 after a click and 0 after the next, in <code>fade</code> seconds: a lamp that a click turns on, without a Toggle.</p>
+<p><a class="button" href="/studio/?open=objectpick">Open in the studio</a></p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>id</b> <small>mono</small><span>the <code>id</code> of a Render Mesh: the number of the object in every pixel</span></li><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small><span>for <code>place</code>: the mesh that the Render Mesh draws (the <code>mesh</code> of a Mesh In or of a Copy to Points)</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>over</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>down</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>event</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>event</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>hit</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>copy</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>on</b> <small>value</small></li><li><i class="w w-points" title="points wire"></i><b>place</b> <small>points</small></li><li><i class="w w-value" title="value wire"></i><b>x</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>y</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>z</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-object"><td><code>object</code></td><td><code></code></td><td></td><td>the name of the object (or of a group of the file) as it is in the model; empty is any object. Not upper or lower case</td></tr>
+<tr id="p-copies"><td><code>copies</code></td><td><code>as one</code></td><td><code>as one</code> <code>each</code></td><td>the copies of a Copy to Points: <code>as one</code> all of them are the object, <code>each</code> every copy is one by itself (a click on one tree of a forest)</td></tr>
+<tr id="p-fade"><td><code>fade</code></td><td>0.4</td><td>0 to 10</td><td>for <code>on</code>: in how many seconds it goes from off to on and back</td></tr>
+<tr id="p-still"><td><code>still</code></td><td>2</td><td>0 to 50</td><td>how far the pointer may move between press and release for a click, in % of the canvas height</td></tr>
+</tbody></table>
+<h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-ahead"><td><code>ahead</code></td><td>0</td><td>-100 to 100</td><td>for <code>place</code>: how far the point lies in front of the middle of the object (towards you), in % of the canvas height</td></tr>
+<tr id="p-above"><td><code>above</code></td><td>0</td><td>-100 to 100</td><td>for <code>place</code>: how far the point lies above the middle of the object, in % of the canvas height</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/island"><a href="example-island.html" title="A low-poly island: turn it with the mouse, the lighthouse answers the pointer"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9M8 5.300l8 4.500M16 5.300L8 9.800" opacity=".55"/></svg></i><img src="pics/example-island.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Island</b><small>Turn it with the mouse, the lighthouse answers the pointer</small></a></li><li class="tile" style="--c:#08090B" data-id="example/islandwalk"><a href="example-islandwalk.html" title="Walk on the island: click the lighthouse, the houses and the boat"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9M8 5.300l8 4.500M16 5.300L8 9.800" opacity=".55"/></svg></i><img src="pics/example-islandwalk.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Island walk</b><small>Click the lighthouse, the houses and the boat</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="objectpick.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

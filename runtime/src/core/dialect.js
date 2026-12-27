@@ -298,6 +298,9 @@ const ty = (t) => TYPES[t] || t;
 const field = (s) => { const [n, t] = s.split(':').map((x) => x.trim()); return ty(t) + ' ' + n; };
 const list = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
+// From how many rounds on a loop gets a count the compiler cannot know (see toGLSL).
+const UNROLLED = +(globalThis.location && new URLSearchParams(globalThis.location.search).get('unrolled')) || 16;
+
 export function toGLSL(src) {
   const out = src
     .replace(/\/\/[^\n]*/g, '')
@@ -310,7 +313,12 @@ export function toGLSL(src) {
     .replace(/\b(?:let|var)\s+(\w+)\s*:\s*(\w+)\s*(=|;)/g, (_, n, t, e) => `${ty(t)} ${n}${e === '=' ? ' =' : ';'}`)
     .replace(/\b(?:f32|i32|u32|vec[234][fiu])\b/g, ty)
     .replace(/\batan2\(/g, 'atan(')
-    .replace(/\bdpdx\(/g, 'dFdx(').replace(/\bdpdy\(/g, 'dFdy(');
+    .replace(/\bdpdx\(/g, 'dFdx(').replace(/\bdpdy\(/g, 'dFdy(')
+    // A loop with its count as a number: the compiler under WebGL2 on Windows writes such a loop out, once for every
+    // round, with all that is called in it, and a kernel of ten lines then builds for seconds (tools/buildeach.mjs).
+    // So the count becomes one it cannot know, with the same value: the width of the page is never below 0.
+    .replace(/\bfor \((int|uint) (\w+) = ([^;]+); \2 (<=?) (\d+)(u?); /g, (all, t, k, from, op, n, u) => (+n < UNROLLED ? all
+      : `for (${t} ${k} = ${from}; ${k} ${op} ${u ? `min(${n}u, uint(max(P[2].x, 0.0)) + ${n}u)` : `min(${n}, int(P[2].x) + ${n})`}; `));
   const left = out.match(/\b(let|var|fn)\b[^\n]*/);
   if (left) {
     const line = out.slice(0, left.index).split('\n').length;

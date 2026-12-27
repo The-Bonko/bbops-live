@@ -229,34 +229,81 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       probe.remove();
     }
     t.spans.forEach((e, i) => { const [x, y, down] = t.middle[i]; e.style.transformOrigin = `${x}px ${y + down}px`; });
-    t.layout = layout; t.n = n; t.last = null; t.moving = false; t.still = 0; t.levels = []; t.wrote = null; t.said = null; t.over = null;
+    t.layout = layout; t.n = n; t.last = null; t.moving = false; t.still = 0; t.levels = []; t.measure = new Map(); t.wrote = null; t.said = null; t.over = null; t.asDot = null; t.dotCss = null; t.dotsDone = false;
   }
   // "layer: page" of a Render Lines: its lines on a canvas of the page, at every pixel of the screen.
+  const LINE_NUMS = ['width', 'start', 'end', 'dash', 'gap', 'rest', 'speed', 'offset', 'vary', 'gain', 'soft'];
   function pageLines(t, data, n, time) {
     const c = t.el, k = Math.min(devicePixelRatio || 1, 3), w = Math.round(pane.cssW * k), h = Math.round(pane.cssH * k);
     if (c.style.display) c.style.display = '';
+    // (only drawn again when something on it changed: the points, the size, or the time where its dashes run)
+    // (its numbers are sliders that change without a new build: read where they are now, and a change draws again)
+    const L = { ...t.lines }; for (const q of LINE_NUMS) { const v = opt[t.id + '_' + q]; if (Number.isFinite(v)) L[q] = v; }
+    const sig = LINE_NUMS.map((q) => L[q]).join(), runs = L.pattern !== 'solid' && !!L.speed;
+    if (c.width === w && c.height === h && t.n === n && t.last && t.sig === sig && (!runs || t.time === time) && same(t.last, data)) { t.last = data; return; }
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const ctx = c.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
-    strokeLines(ctx, t.lines, data, n, time, k);
-    t.last = data; t.n = n; t.time = time;
+    strokeLines(ctx, L, data, n, time, k);
+    t.last = data; t.n = n; t.time = time; t.sig = sig; t.L = L;
   }
+  const same = (a, b) => { if (a === b) return true; if (!a || !b || a.length !== b.length) return false; for (let j = 0; j < a.length; j++) if (a[j] !== b[j]) return false; return true; };
   // "detail: by size" (cards only): less of a card the smaller it is on the screen. wide: its width there, in CSS pixels.
   // A name is never drawn smaller than it can be read, and a dot keeps one size, so both are scaled back up (inside the card).
   // A name that would stick out of the picture is moved inside it (at, where its card is, in CSS pixels of the canvas).
+  const levelOf = (t, i, wide) => { const ov = t.over?.[i] || 0; return ov === 3 ? '' : ov === 2 ? 'dot' : ov === 1 && wide >= t.detail.label ? 'label' : ov === 4 ? 'label' : wide < t.detail.dot ? 'dot' : wide < t.detail.label ? 'label' : ''; }; // (ov: what the budget made of it)
+  // "dots: drawn": the cards that are a dot, on one canvas under the others. Their elements are hidden and left alone
+  // (that is what it is for: a phone composes thirty moving elements easily and four hundred not). The colour of a dot is
+  // what its own CSS gives the dot, read once per card; a ring where that CSS gives it a shadow.
+  function dotsOn(t, dots) {
+    const c = t.dotsEl ||= (() => { const el = document.createElement('canvas'); Object.assign(el.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none' }); t.el.before(el); return el; })();
+    const k = Math.min(devicePixelRatio || 1, 3), w = Math.round(t.pw * k), h = Math.round(t.ph * k);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
+    t.dotCss ||= [];
+    // A card that has just become a dot may still be in a CSS transition from its card look (a ring of the card fading
+    // out): the style of the dot is read with the transition stopped, so a dot is what its CSS says, whenever it came.
+    const fresh = [];
+    for (let j = 0; j < dots.length; j += 4) if (!t.dotCss[dots[j]]) { const e = t.spans[dots[j]], inner = e.firstElementChild || e, el = e.dataset.cardOf !== undefined ? inner : (inner.querySelector('.bbops-live-band') || inner); fresh.push([dots[j], e, el, el.style.transition]); el.style.transition = 'none'; }
+    for (const [i, e, el] of fresh) { // (first every style that is not known yet, then the drawing: one look at the styles of the page)
+      const cs = getComputedStyle(el), ring = /rgba?\([^)]*\)|#[0-9a-f]{3,8}/i.exec(cs.boxShadow === 'none' ? '' : cs.boxShadow);
+      t.dotCss[i] = { fill: cs.backgroundColor, ring: ring ? ring[0] : '', r: e.dataset.cardOf !== undefined ? (parseFloat(cs.width) || 7) / 2 : 3.5 };
+    }
+    for (const [, , el, was] of fresh) el.style.transition = was;
+    for (let j = 0; j < dots.length; j += 4) {
+      const s = t.dotCss[dots[j]], a = dots[j + 3]; if (!(a > 0)) continue;
+      ctx.globalAlpha = a; ctx.fillStyle = s.fill; ctx.beginPath(); ctx.arc(dots[j + 1] * k, dots[j + 2] * k, s.r * k, 0, 6.2832); ctx.fill();
+      if (s.ring) { ctx.strokeStyle = s.ring; ctx.lineWidth = k; ctx.stroke(); }
+    }
+  }
   function level(t, e, i, wide, grow, layout, at) {
-    const ov = t.over?.[i] || 0, lv = ov === 3 ? '' : ov === 2 ? 'dot' : ov === 1 && wide >= t.detail.label ? 'label' : ov === 4 ? 'label' : wide < t.detail.dot ? 'dot' : wide < t.detail.label ? 'label' : '', size = parseFloat(layout.css.fontSize) || 16; // (ov: what the budget made of it)
-    const more = ov === 3 && t.ups?.[i] > 1 ? t.ups[i] : 0; // (a card of the budget that is small: drawn larger than its point)
+    const ov = t.over?.[i] || 0, lv = levelOf(t, i, wide);
     if ((e.style.zIndex === '1') !== (ov === 3)) e.style.zIndex = ov === 3 ? '1' : '';
-    t.levels ??= []; t.wides ??= [];
+    t.levels ??= []; t.wides ??= []; t.measure ??= new Map();
     const inner = e.firstElementChild, mine = e.dataset.cardOf !== undefined; // (mine: a card of its own HTML, that says in its CSS what each level shows)
     if (mine && t.levels[i] !== lv) { const word = lv === 'label' ? 'name' : lv || 'card'; e.dataset.level = word; if (inner) inner.dataset.level = word; }
-    if (t.levels[i] !== lv) { t.levels[i] = lv; if (mine) { /* said above */ } else if (lv) e.dataset.lv = lv; else delete e.dataset.lv; t.wides[i] = lv === 'label' && inner ? [inner.offsetWidth, inner.offsetHeight] : null; }
+    if (t.levels[i] !== lv) { t.levels[i] = lv; if (mine) { /* said above */ } else if (lv) e.dataset.lv = lv; else delete e.dataset.lv; t.wides[i] = null; t.measure.delete(i); if (lv === 'label' && inner) t.measure.set(i, null); }
     if (!inner) return;
+    // A name whose size is not known yet is measured after every card of this picture has its level: one layout of the
+    // page for all of them (measured per card, right after writing its level, it was a layout per card)
+    if (t.measure.has(i)) { t.measure.set(i, [e, wide, grow, layout, at]); return; }
+    place(t, e, i, lv, grow, layout, at);
+  }
+  // The names that changed level in this picture: first all their sizes (one read), then where each stands.
+  function measured(t) {
+    if (!t.measure.size) return;
+    const got = [...t.measure];
+    t.measure.clear();
+    for (const [i, a] of got) { const inner = a?.[0].firstElementChild; t.wides[i] = inner && t.levels[i] === 'label' ? [inner.offsetWidth, inner.offsetHeight] : null; }
+    for (const [i, a] of got) if (a) place(t, a[0], i, t.levels[i], a[2], a[3], a[4]);
+  }
+  function place(t, e, i, lv, grow, layout, at) {
+    const ov = t.over?.[i] || 0, size = parseFloat(layout.css.fontSize) || 16, inner = e.firstElementChild, mine = e.dataset.cardOf !== undefined;
+    const more = ov === 3 && t.ups?.[i] > 1 ? t.ups[i] : 0; // (a card of the budget that is small: drawn larger than its point)
     const k = mine ? (lv ? 1 / grow : 0) : lv === 'dot' ? 7 / (size * grow) : lv === 'label' ? Math.max(1, t.detail.name / (size * 0.9 * grow)) : 0;
     let shift = '';
     if (lv === 'label' && t.wides[i] && at) {
-      const m = 6, hw = (t.wides[i][0] * k * grow) / 2, hh = (t.wides[i][1] * k * grow) / 2, W = pane.cssW, H = pane.cssH;
+      const m = 6, hw = (t.wides[i][0] * k * grow) / 2, hh = (t.wides[i][1] * k * grow) / 2, W = t.pw ?? pane.cssW, H = t.ph ?? pane.cssH;
       const into = (v, h, most) => (2 * h + 2 * m > most ? 0 : Math.max(m + h - v, 0) - Math.max(v + h - (most - m), 0));
       const dx = into(at[0], hw, W), dy = into(at[1], hh, H);
       if (dx || dy) shift = `translate(${(dx / grow).toFixed(2)}px, ${(dy / grow).toFixed(2)}px) `;
@@ -343,9 +390,9 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   // over[i]: 0 as its size says, 1 a name at most, 2 a dot, 3 a whole card (drawn larger than its point when it is small),
   // 4 a name whatever its size ("clear": what has room is readable).
   function budget(t, data, n, layout) {
-    const b = t.budget, most = (pane.cssW < 640 && b.narrow) || b.most || b.narrow || Infinity;
+    const b = t.budget, most = ((t.pw ?? pane.cssW) < 640 && b.narrow) || b.most || b.narrow || Infinity;
     if ((t.budgetAt = (t.budgetAt || 0) + 1) % 6 !== 1 && t.over?.length === n) return;
-    const rows = (t.flat ? 3 : 2) + (t.vars ? 1 : 0), W = pane.cssW, H = pane.cssH, over = t.over?.length === n ? t.over : (t.over = new Uint8Array(n)), found = [];
+    const rows = (t.flat ? 3 : 2) + (t.vars ? 1 : 0), W = t.pw ?? pane.cssW, H = t.ph ?? pane.cssH, over = t.over?.length === n ? t.over : (t.over = new Uint8Array(n)), found = [];
     const pick = b.pick && n ? data[(rows - 1) * POINTS_W * 4 + 3] || 0 : 0, c0 = Math.min(b.by.length - 1, Math.max(0, Math.floor(pick))), c1 = Math.min(b.by.length - 1, c0 + 1), part = Math.min(1, Math.max(0, pick - c0));
     const of = (row, k) => { const v = +row?.[b.by[k]]; return v === v ? v : 0; };
     const namew = t.namew?.length === n ? t.namew : (t.namew = new Float32Array(n)), ups = t.ups?.length === n ? t.ups : (t.ups = new Float32Array(n));
@@ -385,7 +432,9 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     if (t.lines) { pageLines(t, data, n, time); return; }
     if (t.layout !== layout || t.n !== n || !t.last) dress(t, layout, n);
     const last = t.last; let moved = false;
+    t.pw = pane.cssW; t.ph = pane.cssH; // (asked once a picture, before anything is written: asked per card it made the page lay itself out per card)
     if (t.budget && t.detail && t.spans.length === n) budget(t, data, n, layout);
+    const dots = t.drawn && t.detail ? [] : null, asDot = dots && (t.asDot?.length === n ? t.asDot : (t.asDot = new Uint8Array(n)));
     if (t.life) { const q = ptr.cx === ptr.cx ? pane.point(ptr.cx, ptr.cy) : [NaN, NaN]; ptr.px = q[0]; ptr.py = q[1]; }
     const now = performance.now();
     t.pixel = 0.5 / Math.max(1, (devicePixelRatio || 1) * (pane.k || 1));
@@ -395,6 +444,18 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       if (other) { t.shows[i] = show; t.middle[i] = t.middles[show]; t.spans[i].textContent = layout.list[show].text; t.spans[i].style.transformOrigin = `${t.middle[i][0]}px ${t.middle[i][1] + t.middle[i][2]}px`; }
       const at = !other && last && [0, 1, 2, 3].every((k) => last[o + k] === data[o + k] && (!t.flat || last[f + k] === data[f + k])), same = last && [0, 1, 2, 3].every((k) => last[p + k] === data[p + k]);
       const e = t.spans[i], [x, y] = t.middle[i];
+      let back = false;
+      if (dots && layout.list[show].card) {
+        const wide = (layout.list[show].wide || layout.list[show].half * 2) * data[o + 3];
+        if (data[o + 3] > 0 && levelOf(t, i, wide) === 'dot') {
+          if (!asDot[i]) { asDot[i] = 1; moved = true; if (e.dataset.cardOf !== undefined) { e.dataset.level = 'dot'; if (e.firstElementChild) e.firstElementChild.dataset.level = 'dot'; } else e.dataset.lv = 'dot'; e.style.visibility = 'hidden'; t.levels[i] = 'dot'; if (t.wrote) t.wrote[5 * i] = NaN; }
+          else if (!at) moved = true;
+          const a = Math.min(1, Math.max(0, data[p + 3] - which * 2));
+          dots.push(i, data[o], data[o + 1], a);
+          continue;
+        }
+        if (asDot[i]) { asDot[i] = 0; back = true; if (t.wrote) t.wrote[5 * i] = NaN; t.levels[i] = undefined; }
+      }
       // "steady": half the way to the point at every picture, so one step and then two look like one and a half each time.
       // At rest, for another letter or after a jump (a new order, a first picture) it goes straight to the point.
       let X = data[o], Y = data[o + 1], behind = false;
@@ -410,7 +471,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       const w5 = t.wrote?.length === 5 * n ? t.wrote : (t.wrote = new Float32Array(5 * n).fill(NaN)), q5 = 5 * i;
       const still = !other && !t.flat && Math.abs(X - w5[q5]) < t.pixel && Math.abs(Y - w5[q5 + 1]) < t.pixel && Math.abs((data[o + 2] || 0) - w5[q5 + 2]) < 0.002 && Math.abs(data[o + 3] * sx - w5[q5 + 3]) < 0.002 && Math.abs(data[o + 3] * sy - w5[q5 + 4]) < 0.002;
       if ((!at || behind || t.life) && still) moved = true;
-      else if (!at || behind || t.life) {
+      else if (!at || behind || t.life || back) {
         moved = true;
         const grow = data[o + 3];
         w5[q5] = X; w5[q5 + 1] = Y; w5[q5 + 2] = data[o + 2] || 0; w5[q5 + 3] = grow * sx; w5[q5 + 4] = grow * sy;
@@ -429,6 +490,9 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
         if (!layout.list[show].card) e.style.color = `rgb(${c})`; e.style.opacity = a < 1 ? a.toFixed(4) : ''; // (a card keeps the colours of its Text)
       }
     }
+    if (t.measure) measured(t);
+    // (the dots are drawn again only when one of them moved, came or went, or the canvas changed size)
+    if (dots) { if (dots.length || t.dotsEl) { const size = `${t.pw} ${t.ph} ${devicePixelRatio}`; if (!t.dotsDone || t.dotsSize !== size || !same(t.dotsLast, dots)) dotsOn(t, dots); t.dotsDone = true; t.dotsLast = dots; t.dotsSize = size; } }
     // A layer of its own for every letter while they move keeps it fast; at rest the browser sets them as plain text.
     if (moved && last) { t.still = 0; if (!t.moving) glow(t, true); } else if (!moved && t.moving && ++t.still > REST) glow(t, false);
     t.last = data; if (t.life) t.lifeAt = now;
@@ -498,7 +562,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     // Draws the page into a picture (a look of an agent, a still): a card is a box of HTML, so it is drawn as the page
     // shows it, from where its parts are on the page: its ground, the band, a picture and its words, word by word.
     draw(ctx, k) {
-      for (const t of nodes) if (t.lines && shown && t.last && t.el.style.display !== 'none') { ctx.save(); strokeLines(ctx, t.lines, t.last, t.n, t.time, k); ctx.restore(); }
+      for (const t of nodes) if (t.lines && shown && t.last && t.el.style.display !== 'none') { ctx.save(); strokeLines(ctx, t.L || t.lines, t.last, t.n, t.time, k); ctx.restore(); }
       ctx.save();
       for (const t of nodes) if (!t.lines && shown && t.last && t.el.style.display !== 'none') {
         canvasFont(ctx, getComputedStyle(t.el));

@@ -183,6 +183,38 @@ export const EXAMPLES = {
       wires: [w('sv', 'out', 'ro', 'curves'), w('lf', 'out', 'ro', 'p:turn'), w('ro', 'out', 'hi', 'curves'), w('hi', 'out', 'ra', 'curves'), w('ra', 'out', 'ou', 'source')],
     },
   },
+  springbutton: {
+    title: 'Director: a button that opens and springs back, as a small state machine',
+    short: 'Spring button', added: '2026-12-27',
+    ledger: { technique: 'director as a state machine', ground: 'ink', composition: 'one button', motion: 'spring', input: 'hover and click' },
+    // A button with three states: idle, hover and open. The Director is the state machine: the pointer over the button
+    // goes to hover, a click opens it, and after a second and a half it goes back by itself. The Follow makes a spring of
+    // the jump from one state to the next, and the Shape and the Colour have a look for each state. Open the context
+    // panel on States to see the machine: the state it is in lights up, and the arrow that fires flashes.
+    graph: {
+      format: 2, ground: '#08090b',
+      nodes: {
+        hit: { type: 'shape', x: 40, y: 60, name: 'where it feels', params: { shape: 'box', width: 34, height: 15, round: 0.5 } },
+        bt: { type: 'button', x: 300, y: 60, params: { mode: 'plain' } },
+        d: { type: 'director', x: 560, y: 60, params: { states: 'idle, hover, open', cues: 'idle > hover when b > 0.5\nhover > idle when b < 0.5\nhover > open on a\nidle > open on a\nopen > idle after 1.5 if b < 0.5\nopen > hover after 1.5' } },
+        sp: { type: 'follow', version: 2, x: 820, y: 60, params: { mode: 'spring', time: 0.45, bounce: 0.55 } },
+        sh: { type: 'shape', x: 1080, y: 60, ports: ['state'], params: { shape: 'box', state: 0 },
+          states: [{ name: 'idle', params: { width: 26, height: 10, round: 0.5 } }, { name: 'hover', params: { width: 31, height: 13, round: 0.5 } }, { name: 'open', params: { width: 62, height: 44, round: 0.12 } }] },
+        co: { type: 'colour', x: 1080, y: 300, ports: ['state'], params: { state: 0 },
+          states: [{ name: 'idle', params: { colour: LAV } }, { name: 'hover', params: { colour: LIME } }, { name: 'open', params: { colour: LIME } }] },
+        gr: { type: 'colour', x: 1080, y: 480, params: { colour: INK } },
+        mx: { type: 'mix', x: 1340, y: 200 },
+        ou: { type: 'output', x: 1600, y: 200 },
+      },
+      wires: [w('hit', 'out', 'bt', 'area'), w('bt', 'click', 'd', 'a'), w('bt', 'hover', 'd', 'b'), w('d', 'state', 'sp', 'source'), w('sp', 'out', 'sh', 'p:state'), w('sp', 'out', 'co', 'p:state'),
+        w('gr', 'out', 'mx', 'a'), w('co', 'out', 'mx', 'b'), w('sh', 'out', 'mx', 'by'), w('mx', 'out', 'ou', 'source')],
+    },
+    tips: [
+      { at: 'd', text: 'The state machine: idle, hover and open, and a cue per line. Open the context panel on States to see it as boxes and arrows, and drag from one state to another to make a cue.' },
+      { at: 'sp', text: 'The Follow makes a spring of the jump between two states; "bounce" is how much it swings.' },
+      { at: 'sh', text: 'A look per state: the Shape mixes its states by the number that comes in, so 1.5 is halfway from hover to open.' },
+    ],
+  },
   floorshadow: {
     title: 'Points: a soft shadow on the floor under them',
     short: 'Floor shadow', added: '2026-12-25',
@@ -486,7 +518,7 @@ EXAMPLES.drawnline = {
     },
     wires: [w('t', 'points', 'c', 'points'), w('d', 'out', 'c', 'curves'), w('c', 'out', 'r', 'points'), w('r', 'out', 'o', 'source')] },
   tips: [
-    { at: 'd', text: 'Select the Draw and draw on the canvas: a click adds an anchor, a drag pulls out its grips, Shift + click begins a new line.' },
+    { at: 'd', text: 'Select the Draw and draw on the canvas: a click adds a sharp point, a drag a smooth one, Shift + click begins a new line.' },
     { at: 'c', text: 'Text on Curve sets the words along the drawn line; speed lets them run along it.' },
   ],
 };
@@ -581,5 +613,134 @@ EXAMPLES.owncards = {
     { at: 'tx', text: 'The card is written here, on the tab Card: "card html" is one card, with {label} and {says} from the Table, "card css" is how it looks. {band} in the CSS is the colour of the row.' },
     { at: 'rt', text: 'Render Type carries a card on every point. It gives each card data-level (card, name or dot, by its width on the screen) and, by "numbers", the number "focus" of its point as var(--focus). Turn the wheel: the cards become names, then dots.' },
     { at: 'lf', text: 'Link Focus writes "focus" on the points. The CSS of the card reads it: opacity: calc(1 + 0.7 * min(var(--focus, 0), 0)) lets the cards that do not belong step back, softly, by a transition.' },
+  ],
+};
+
+// Links on "nearest" with "live" on (graph/links.js): a plexus. Points drift on a slow curl and come in again at the other
+// edge; in every step each finds its three nearest within reach again, so links come and go as they move. One Link Lines
+// draws the links, fainter and thinner as they grow longer; a second one on "triangles" fills the faces between three
+// points that are linked to each other, faint, for a Render Sheet that is added over the lines. Move the mouse through it:
+// the points are pushed the way it goes.
+EXAMPLES.plexus = {
+  title: 'Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it',
+  short: 'Plexus', added: '2026-12-27',
+  ledger: { technique: 'live links between moving points', ground: 'dark', composition: 'all over', motion: 'drift', input: 'pointer' },
+  wall: { at: 6 },
+  graph: { format: 2, detail: 'fine', ground: '#08090b',
+    nodes: {
+      pa: { type: 'pattern', x: 40, y: 40, params: { pattern: 'random', count: 360, width: 190, height: 110, size: 3.5, colour: LIME } },
+      b: { type: 'pointsbegin', block: 'e', x: 300, y: 40, params: { number: 'as source', life: 0, stagger: 0 } },
+      po: { type: 'pointer', x: 300, y: 240 },
+      f: { type: 'pointforce', x: 560, y: 40, params: { y: 0, strength: 2, most: 2500, noise: 'curl', push: 60, nscale: 420, nspeed: 0.04 } },
+      k: { type: 'pointcollide', x: 820, y: 40, params: { edges: 'wrap' } },
+      e: { type: 'pointsend', block: 'e', x: 1080, y: 40, params: { drag: 0.8, fade: 0 } },
+      ln: { type: 'links', x: 1340, y: 240, params: { join: 'nearest', nearest: '3', reach: 150, live: 'on' } },
+      ll: { type: 'linklines', x: 1600, y: 40, params: { shape: 'straight', segments: '4', width: 1.4, fade: 'on', far: 150, whole: 0.3, thin: 0.6 } },
+      tr: { type: 'linklines', x: 1600, y: 240, params: { draw: 'triangles', fill: 0.16, fade: 'on', far: 150, whole: 0.2 } },
+      rl: { type: 'renderlines', x: 1860, y: 40, params: { width: 1, grid: 'picture' } },
+      rs: { type: 'rendersheet', x: 1860, y: 240 },
+      rp: { type: 'renderpoints', x: 1860, y: 440, params: { shape: 'disc', blend: 'add', grid: 'picture' } },
+      g: { type: 'colour', x: 1860, y: 640, name: 'ground', params: { colour: INK } },
+      b0: { type: 'blend', x: 2120, y: 340, params: { mode: 'add' } },
+      b1: { type: 'blend', x: 2120, y: 140, params: { mode: 'add' } },
+      b2: { type: 'blend', x: 2380, y: 240, params: { mode: 'add' } },
+      o: { type: 'output', x: 2640, y: 240 },
+    },
+    wires: [w('pa', 'out', 'b', 'source'), w('b', 'out', 'f', 'points'), w('po', 'motion', 'f', 'force'), w('f', 'out', 'k', 'points'), w('k', 'out', 'e', 'points'),
+      w('e', 'out', 'ln', 'points'), w('e', 'out', 'll', 'points'), w('ln', 'out', 'll', 'links'), w('e', 'out', 'tr', 'points'), w('ln', 'out', 'tr', 'links'),
+      w('ll', 'out', 'rl', 'points'), w('tr', 'out', 'rs', 'points'), w('e', 'out', 'rp', 'points'),
+      w('g', 'out', 'b0', 'a'), w('rs', 'out', 'b0', 'b'), w('b0', 'out', 'b1', 'a'), w('rl', 'out', 'b1', 'b'), w('b1', 'out', 'b2', 'a'), w('rp', 'out', 'b2', 'b'), w('b2', 'out', 'o', 'source')] },
+  tips: [
+    { at: 'ln', text: 'Links on "nearest" with "live" on finds the three nearest points again in every step, within "reach": links come and go as the points drift. A pair is joined once.' },
+    { at: 'll', text: 'Link Lines with "fade" on: a link is whole up to "whole" of "far" and gone at "far". Set "far" to the reach of the Links, so a link fades out before it breaks.' },
+    { at: 'tr', text: 'The same links on "triangles": a face wherever three points are linked to each other, in their colour times "fill", fading by its longest side. A Render Sheet draws them, added to the ground and the lines.' },
+    { at: 'f', text: 'The pointer "motion" pushes the points the way the mouse goes; a slow curl keeps them drifting, and Point Collide on "wrap" brings them in again at the other edge.' },
+  ],
+};
+
+// A Falloff "in space" (adjust.js, place3 in compile.js): a sphere that stands in depth. The points of a cloud read it
+// where they are, x, y and z, so the ball of light that passes through the cloud from the back to the front lights only
+// the points it is near, also those that lie behind each other on the screen. Turn the camera (Alt + drag in the picture)
+// and the ball stays where it is in space; select the Falloff for its arrows.
+EXAMPLES.lightthrough = {
+  title: 'Light through a cloud: a sphere falloff in space passes through points from back to front',
+  short: 'Light through', added: '2026-12-27',
+  ledger: { technique: 'falloff in space on points', ground: 'dark', composition: 'cloud in the middle', motion: 'a ball that passes', input: 'camera' },
+  wall: { at: 4 },
+  graph: { format: 2, detail: 'fine', ground: '#08090b',
+    nodes: {
+      pa: { type: 'pattern', x: 40, y: 40, params: { pattern: 'random 3d', count: 2400, x: 50, y: 50, width: 120, height: 70, depth: 90, size: 1.6, colour: [0.42, 0.43, 0.5], seed: 3 } },
+      lz: { type: 'lfo', x: 40, y: 300, params: { shape: 'sine', speed: 0.11, min: -55, max: 55 } },
+      lx: { type: 'lfo', x: 40, y: 460, params: { shape: 'sine', speed: 0.07, min: 30, max: 70 } },
+      fo: { type: 'falloff', x: 300, y: 300, ports: ['z', 'x'], params: { in: 'space', solid: 'sphere', width: 16, height: 16, depth: 16, reach: 120, ease: 'smooth' } },
+      st: { type: 'pointstyle', x: 560, y: 40, params: { size: 3.2, tint: 1, colour: LIME } },
+      cv: { type: 'cameraview', x: 560, y: 300, params: { turn: 32, tilt: -14, distance: 260, zoom: 1.2, fog: 0 } },
+      rp: { type: 'renderpoints', x: 820, y: 40, params: { shape: 'disc', blend: 'add', grid: 'picture' } },
+      o: { type: 'output', x: 1080, y: 40 },
+    },
+    wires: [w('pa', 'out', 'st', 'points'), w('lz', 'out', 'fo', 'p:z'), w('lx', 'out', 'fo', 'p:x'), w('fo', 'out', 'st', 'drive'), w('st', 'out', 'rp', 'points'), w('cv', 'out', 'rp', 'camera'), w('rp', 'out', 'o', 'source')] },
+  tips: [
+    { at: 'fo', text: 'A Falloff with "in" on space: a sphere with a middle in depth ("z"). The points read it at their own x, y and z, so only the points near the ball light up, not all that lie in front of it on the screen.' },
+    { at: 'lz', text: 'An LFO moves the ball from the back of the cloud to the front and back again ("z", in % of the canvas height); a slower one moves it across.' },
+    { at: 'st', text: 'The Point Style reads the Falloff in "drive": near the ball the points grow and turn lime.' },
+  ],
+};
+
+// A Falloff "in space" on a lit 3D surface (shade.js hands the place of each pixel of a surface over, in space): a
+// sphere slides through extruded letters, and only where a letter lies inside it does its Surface turn lime and glossy.
+// Turn the camera (Alt + drag) and the sphere stays where it is in space: the lime follows the letters, not the screen.
+EXAMPLES.insidesphere = {
+  title: 'Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it',
+  short: 'Inside the sphere', added: '2026-12-27',
+  ledger: { technique: 'falloff in space on a surface', ground: 'dark', composition: 'word in the middle', motion: 'a ball that passes', input: 'camera' },
+  wall: { at: 4 },
+  graph: { format: 2, detail: 'fine', ground: '#08090b',
+    nodes: {
+      tx: { type: 'text', x: 40, y: 40, params: { text: 'INSIDE', size: 30, weight: 900, font: 'Anybody, system-ui, sans-serif', colour: INK } },
+      ex: { type: 'extrude', x: 300, y: 40, params: { depth: 14, round: 1, grid: 'fine', edge: 'smooth', x: 50, y: 50, colour: [0.07, 0.075, 0.08], turn: 0, tilt: 0, roll: 0, scale: 1 } },
+      cv: { type: 'cameraview', x: 300, y: 360, params: { turn: 24, tilt: -12, distance: 230, fog: 0 } },
+      vs: { type: 'volumesurface', x: 560, y: 40, params: { steps: '128', grid: 'fine', grain: 'blue', rays: 'exact', stop: 'skin' } },
+      lx: { type: 'lfo', x: 40, y: 560, params: { shape: 'sine', speed: 0.09, min: 22, max: 78 } },
+      fo: { type: 'falloff', x: 300, y: 560, ports: ['x'], params: { in: 'space', solid: 'sphere', width: 22, height: 22, depth: 22, reach: 30, ease: 'smooth' } },
+      ra: { type: 'ramp', x: 560, y: 560, params: { low: [0.07, 0.075, 0.08], high: LIME } },
+      su: { type: 'surface', x: 820, y: 40, params: { gloss: 1.4, rough: 0.2, fresnel: 0.8 } },
+      li: { type: 'lightsrc', x: 820, y: 360, params: { x: 30, y: 15, height: 80, radius: 160, colour: [1, 1, 1], intensity: 1.6, softness: 0.3 } },
+      sh: { type: 'shade', x: 1080, y: 40, params: { tone: 'film', gloss: 0.4, rough: 0.5, environment: [0.12, 0.13, 0.14], ambient: 0.3, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on' } },
+      o: { type: 'output', x: 1340, y: 40 },
+    },
+    wires: [w('tx', 'out', 'ex', 'distance'), w('ex', 'out', 'vs', 'volume'), w('cv', 'out', 'vs', 'camera'), w('lx', 'out', 'fo', 'p:x'), w('fo', 'out', 'ra', 'source'),
+      w('vs', 'surface', 'su', 'surface'), w('ra', 'out', 'su', 'source'), w('su', 'surface', 'sh', 'surface'), w('ex', 'out', 'sh', 'world'), w('li', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')] },
+  tips: [
+    { at: 'fo', text: 'A Falloff with "in" on space: a sphere that stands in space. The Shade asks it at the place in space of every pixel of the letters, so only the parts of the letters inside the sphere get 1.' },
+    { at: 'su', text: 'The Surface takes its colours from a Ramp of the Falloff, ink to lime, and gives the letters a glossy look: inside the sphere they are lime.' },
+    { at: 'lx', text: 'An LFO slides the sphere through the word. Turn the camera with Alt + drag: the lime stays on the same letters.' },
+  ],
+};
+
+// Sliders that take a field per pixel (perPixel in compile.js, "fieldat"): one Falloff that follows the mouse goes into
+// the "amount" of a Warp, the "radius" of a Blur and the "exposure" of a Glow. Each reads it at every pixel, so the
+// letters only wobble, soften and glow near the mouse. The word on the port says "per pixel"; click it for one number.
+EXAMPLES.nearthemouse = {
+  title: 'Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow',
+  short: 'Per pixel', added: '2026-12-27',
+  ledger: { technique: 'a field in sliders per pixel', ground: 'dark', composition: 'word in the middle', motion: 'wobble', input: 'pointer' },
+  wall: { at: 3 },
+  graph: { format: 2, detail: 'fine', ground: '#08090b',
+    nodes: {
+      tx: { type: 'text', x: 40, y: 40, params: { text: 'NEAR', size: 30, weight: 900, font: 'Anybody, system-ui, sans-serif', colour: LIME } },
+      po: { type: 'pointer', x: 40, y: 300 },
+      fo: { type: 'falloff', x: 300, y: 300, params: { width: 6, height: 6, reach: 260, ease: 'smooth' } },
+      no: { type: 'noise', x: 300, y: 520, params: { basis: 'simplex', scale: 160, speed: 0.6 } },
+      wa: { type: 'warp', x: 560, y: 40, ports: ['amount'], params: { fieldat: 'each' } },
+      bl: { type: 'blur', x: 820, y: 40, ports: ['radius'], params: { fieldat: 'each', grid: 'auto' } },
+      ra: { type: 'ramp', x: 1080, y: 40, params: { low: INK, high: LIME } },
+      gl: { type: 'glow', x: 1340, y: 40, ports: ['exposure'], params: { fieldat: 'each', radius: 140, threshold: 0.5 } },
+      o: { type: 'output', x: 1600, y: 40 },
+    },
+    wires: [w('po', 'pos', 'fo', 'pos'), w('tx', 'out', 'wa', 'source'), w('no', 'flow', 'wa', 'by'), { ...w('fo', 'out', 'wa', 'p:amount'), range: [0, 36] },
+      w('wa', 'out', 'bl', 'source'), { ...w('fo', 'out', 'bl', 'p:radius'), range: [0, 14] }, w('bl', 'out', 'ra', 'source'), w('ra', 'out', 'gl', 'source'), { ...w('fo', 'out', 'gl', 'p:exposure'), range: [0, 1.4] }, w('gl', 'out', 'o', 'source')] },
+  tips: [
+    { at: 'fo', text: 'One Falloff on the Pointer: 1 near the mouse, 0 far away. It goes into three sliders, each with a range on its wire (what 0 and 1 become).' },
+    { at: 'wa', text: '"amount", "radius" and "exposure" take a field per pixel: the word "per pixel" on their port. Click it and the slider takes one number, the one at the middle of the canvas, as other sliders do.' },
   ],
 };

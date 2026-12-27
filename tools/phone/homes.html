@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bbops live: both homes on this device</title>
+<title>bbops live: the homes on this device</title>
 <link rel="icon" href="data:,">
 <style>
   html { background: #08090b; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
@@ -22,9 +22,10 @@
 </style>
 </head>
 <body>
-<h1>Both homes on this device</h1>
-<p>Opens the home in code (/home/) and the home as a graph (/home/graph/), each twice: a first visit and a second one.
-It takes about a minute. Keep the screen on and do not touch it until it says "Done", then take a screenshot.</p>
+<h1>The homes on this device</h1>
+<p>Opens the home in code (/home/), the home as a graph (/home/graph/) and the fair graph home (/home/graph/fair.html: the
+same 262 cards on one flow field as the home in code, built from nodes), each twice: a first visit and a second one.
+It takes about a minute and a half. Keep the screen on and do not touch it until it says "Done", then take a screenshot.</p>
 <button id="go">Start the measurement</button>
 <div id="status"></div>
 <div id="table"></div>
@@ -38,8 +39,9 @@ It takes about a minute. Keep the screen on and do not touch it until it says "D
   const HOMES = [
     { key: 'code', name: 'Code home', url: '../../home/', first: (w) => w.document.querySelectorAll('.w').length > 200, cards: (w) => w.document.querySelectorAll('.w').length > 200 },
     { key: 'graph', name: 'Graph home', url: '../../home/graph/', first: (w) => (w.bbopsHome?.st?.frame || 0) > 0, cards: (w) => w.document.querySelectorAll('.bbops-live-type .bbops-live-card').length > 200 },
+    { key: 'fair', name: 'Fair graph home', url: '../../home/graph/fair.html', first: (w) => (w.bbopsHome?.st?.frame || 0) > 0, cards: (w) => w.document.querySelectorAll('.bbops-live-type .bbops-live-card').length > 200 },
   ];
-  const ORDER = [['graph', 1], ['code', 1], ['graph', 2], ['code', 2]];
+  const ORDER = [['graph', 1], ['code', 1], ['fair', 1], ['graph', 2], ['code', 2], ['fair', 2]];
   const SECONDS = 8;
   const go = document.getElementById('go'), status = document.getElementById('status'), table = document.getElementById('table');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -48,6 +50,9 @@ It takes about a minute. Keep the screen on and do not touch it until it says "D
   const ROWS = [
     ['First picture', (r) => fmt(r.first / 1000, ' s', 2)],
     ['All cards there', (r) => fmt(r.cards / 1000, ' s', 2)],
+    ['… page and runtime loaded', (r) => (r.read == null ? '–' : fmt(r.read / 1000, ' s', 2))],
+    ['… graph worked out', (r) => (r.compiled == null ? '–' : fmt(r.compiled / 1000, ' s', 2))],
+    ['… kernels built on the card', (r) => (r.built == null ? '–' : fmt(r.built / 1000, ' s', 2))],
     ['Frames a second', (r) => fmt(r.fps, '', 0)],
     ['Slowest frame', (r) => fmt(r.slowest, ' ms', 0)],
     ['Hitches (> 50 ms)', (r) => (r.hitches == null ? '–' : String(r.hitches))],
@@ -57,7 +62,7 @@ It takes about a minute. Keep the screen on and do not touch it until it says "D
   ];
   function draw() {
     const cols = ORDER.map(([k, v]) => ({ k, v, r: results[k + v] }));
-    table.innerHTML = `<table><tr><th></th>${cols.map((c) => `<th>${c.k === 'code' ? 'Code' : 'Graph'}<br>${c.v === 1 ? '1st' : '2nd'}</th>`).join('')}</tr>` +
+    table.innerHTML = `<table><tr><th></th>${cols.map((c) => `<th>${{ code: 'Code', graph: 'Graph', fair: 'Fair' }[c.k]}<br>${c.v === 1 ? '1st' : '2nd'}</th>`).join('')}</tr>` +
       ROWS.map(([label, f]) => `<tr><td>${label}</td>${cols.map((c) => `<td>${c.r ? (c.r.error ? (label === 'First picture' ? 'failed' : '') : f(c.r)) : ''}</td>`).join('')}</tr>`).join('') + '</table>' +
       cols.filter((c) => c.r?.error).map((c) => `<p>${c.k} ${c.v}: ${c.r.error}</p>`).join('') +
       [...new Set(cols.flatMap((c) => c.r?.tried || []))].map((t) => `<p>Passed over: ${t.replace(/[<&]/g, (ch) => (ch === '<' ? '&lt;' : '&amp;')).slice(0, 400)}</p>`).join('');
@@ -68,7 +73,7 @@ It takes about a minute. Keep the screen on and do not touch it until it says "D
     const t0 = performance.now();
     frame.src = home.url + '?x=' + Date.now(); // (a new address each time: the page itself comes again, its files from the cache)
     // ?backend=webgl2 on this page asks the graph home for that backend (to see on a computer what a phone gets)
-    const asked = new URLSearchParams(location.search).get('backend'); if (asked && home.key === 'graph') frame.src += '&backend=' + encodeURIComponent(asked);
+    const asked = new URLSearchParams(location.search).get('backend'); if (asked && home.key !== 'code') frame.src += '&backend=' + encodeURIComponent(asked);
     document.body.append(frame);
     const r = {};
     try {
@@ -82,6 +87,9 @@ It takes about a minute. Keep the screen on and do not touch it until it says "D
       r.first = await until(home.first, 'picture');
       r.cards = await until(home.cards, 'cards');
       const w = frame.contentWindow;
+      // where the time to the first picture went (the graph home: the marks its runtime leaves, counted from the same moment)
+      const born = performance.timeOrigin + t0 - w.performance.timeOrigin, markAt = (n) => { const m = w.performance.getEntriesByName(n)[0]; return m ? m.startTime - born : null; };
+      r.read = markAt('bbops:read'); r.compiled = markAt('bbops:compiled'); r.built = markAt('bbops:built');
       status.textContent = `${home.name}: running for ${SECONDS} s ...`;
       const times = await new Promise((done) => {
         const ts = []; const end = performance.now() + SECONDS * 1000;
@@ -96,9 +104,9 @@ It takes about a minute. Keep the screen on and do not touch it until it says "D
       r.early = gaps.filter((g, i) => g > 50 && times[i + 1] - times[0] < 2000).length;
       const m = w.performance.memory || performance.memory;
       r.heap = m ? m.usedJSHeapSize / 1048576 : null;
-      r.backend = home.key === 'graph' ? w.bbopsHome?.st?.backend : 'canvas';
+      r.backend = home.key !== 'code' ? w.bbopsHome?.st?.backend : 'canvas';
       // why a backend was passed over (WebGPU that would not start, and what it said)
-      if (home.key === 'graph') r.tried = (w.bbopsHome?.st?.tried || []).map(String);
+      if (home.key !== 'code') r.tried = (w.bbopsHome?.st?.tried || []).map(String);
     } catch (e) { r.error = e.message; }
     frame.remove();
     return r;

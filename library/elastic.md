@@ -3,6 +3,8 @@ Shelf: Simulate
 
 Makes a picture a sheet of rubber. The mouse takes it along, a press holds it so you can pull it out of shape, and when you let go it swings back. It stretches and never folds over, so words stay words. Wire a place into "pos" for something else than the mouse, such as the "pos" of a Hand Tracker, with its "down" into "hold" and its "seen" into "on". For letters alone, leave "source" empty and wire "move" into "move" of their Render Type: they are pulled themselves, so they stay sharp and it costs little. With a picture of letters in "source", set "grid" of that Render Type to "fine". "move" and "grow" are for points too: into "move" (with "amount" 1) and "size" of a Point Effector.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (color): the picture on the sheet
 - pos (vector): where it is touched, 0 to 1 over the canvas; the mouse when nothing is wired in

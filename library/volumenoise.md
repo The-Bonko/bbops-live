@@ -11,11 +11,12 @@ A solid made of a noise itself: every place where the noise is below "level" is 
 - out (volume)
 
 ## Sliders (name = start value, range)
-- noise = "gyroid" (one of gyroid | simplex | worley): "gyroid": waves that run into each other, the walls of a sponge, a membrane or a cave. "simplex": round lumps, as a Volume Displace has. "worley": cells, one point in each, and the noise is highest at the points: on "solid" what is left is the froth between round bubbles (raise "level" for thicker walls), on "walls" the skins of the bubbles, and "carve" eats round pits into the shape. It asks 27 cells per layer, so it costs more than the others: few "layers"
+- noise = "gyroid" (one of gyroid | simplex | worley): "gyroid": waves that run into each other, the walls of a sponge, a membrane or a cave. "simplex": round lumps, as a Volume Displace has. "worley": cells, one point in each, and the noise is highest at the points: on "solid" what is left is the froth between round bubbles (raise "level" for thicker walls), on "walls" the skins of the bubbles, and "carve" eats round pits into the shape. It costs more than the others, about three times a gyroid: few "layers"
 - fill = "solid" (one of solid | walls): "solid": all that is below "level" is rock. "walls": only what is near "level", as thin walls with rooms on both sides (a sponge, bone, foam)
 - scale = 30 (1 to 1000): how large the coarsest layer is, in % of the canvas height
 - layers = "3" (one of 1 | 2 | 3 | 4 | 5 | 6): how many layers, each half as large and half as strong as the one before it: more is rougher, and every one costs a noise per step of every ray
 - type = "smooth" (one of smooth | billow | ridged): "smooth": every layer as it is. "billow": every layer folded at its middle, so they pile up into soft heaps with sharp seams between them, as the Noise in 2D does; with "push" and many layers a gyroid becomes spray and foam. "ridged": folded the other way, sharp ridges with soft valleys between them: veins, cracks and creases, and with "carve" thin grooves cut into the shape
+- range = "own" (one of own | full) [only when noise is simplex or worley]: how far simplex and worley reach. "own": as they come, which is much less far than a gyroid, so the same "level" eats less of them, as older graphs have it. "full": spread over the whole range as a gyroid is, so the three kinds are alike under one "level" and one "depth": deeper holes and more contrast. A new Volume Noise has it on full
 - mould = "fill" (one of fill | carve): what the shape in "inside" does. "fill": the noise only fills it, as a mould. "carve": the shape stays whole and the noise eats into its surface, as deep as "depth" where the noise is highest: a ball of spray, a stone worn into
 - depth = 20 (0 to 200) [takes no wire] [only when mould is carve]: for "carve": how deep the noise eats into the shape at most, in % of the canvas height. Deep holes take a ray many steps: when parts go missing, set "stop" of the Volume Surface to skin, or raise its "steps". Deeper than the shape is thick, the noise eats right through it and the holes are real
 - whole = 0 (0 to 1) [takes no wire] [only when mould is carve]: for "carve": the part of the noise that leaves the shape as it is. 0: the noise eats wherever it is above its lowest. 0.25: where the noise is low the skin of the shape stays whole, smooth between the holes, and the holes are less deep
@@ -40,7 +41,7 @@ A solid made of a noise itself: every place where the noise is below "level" is 
 - clear = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how far you look through it, as through glass
 - glow = 0 (0 to 50): how much light the shape gives of itself, in its own colour: it shines in the dark, and through the "bounce" of a Shade that has it in its "world" it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light
 
-Always write these in a new graph, as the studio does (the start values above are for older graphs): {"bound":"tight"}
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"bound":"tight","range":"full"}
 
 ## Used in
 - example "Volume Noise: a coral of gyroid walls inside a ball, lit from the sky"

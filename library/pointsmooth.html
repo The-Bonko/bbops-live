@@ -61,9 +61,9 @@
 <h1>Point Smooth</h1>
 <p class="lead">Evens points out over their neighbours, like a blur for points: the place, the size or the colour of a point becomes the average of the points before and after it. Neighbours are the rows next to it, so this works on points that have an order (a line, a circle, a spiral, the rows of a grid). Points on Edge and Scatter have no order: their rows lie all over the canvas, and smoothing them pulls them together instead. Every point reads all its neighbours, so a wide smooth costs that many times the nodes before it.</p>
 <figure class="live" data-graph="graphs/pointsmooth.json">
-  <img src="pics/pointsmooth.webp" alt="What Point Smooth makes" width="640" height="360" loading="lazy" onerror="this.remove()">
-  <a class="open" href="/studio/?open=pointsmooth">Open in the studio</a>
-</figure>
+  <img src="pics/pointsmooth.webp" alt="Differential growth: a recipe with Point Smooth" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FDifferential%20growth">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-differential-growth.html">Differential growth</a>, the smallest graph with this node in it.</p>
 
 <h2>In and out</h2>
 <div class="ports">
@@ -75,12 +75,12 @@
 <tr id="p-what"><td><code>what</code></td><td><code>place</code></td><td><code>place</code> <code>size</code> <code>colour</code> <code>all</code></td><td>what is smoothed</td></tr>
 <tr id="p-width"><td><code>width</code></td><td><code>4</code></td><td><code>1</code> <code>2</code> <code>4</code> <code>8</code> <code>16</code></td><td>how many neighbours to each side count</td></tr>
 <tr id="p-amount"><td><code>amount</code></td><td>1</td><td>0 to 1</td><td>0 leaves the points, 1 is the full average</td></tr>
-<tr id="p-ends"><td><code>ends</code></td><td><code>open</code></td><td><code>open</code> <code>closed</code></td><td><code>closed</code> for a ring: the last point is next to the first</td></tr>
+<tr id="p-ends"><td><code>ends</code></td><td><code>open</code></td><td><code>open</code> <code>closed</code></td><td><code>closed</code> for a ring: the last point that is there is next to the first; rows that wait behind it (the spare rows of a Points Begin) are no part of the ring</td></tr>
 </tbody></table>
 
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Differential growth"><a href="recipe-differential-growth.html" title="Differential growth"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-differential-growth.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Differential growth</b><small>A ring of points in a Points block that grows: Point Insert puts a new point in every…</small></a></li></ul>
 
-
-<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/points.js#L606">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/points.js#L627">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>
 </main>
 </div>

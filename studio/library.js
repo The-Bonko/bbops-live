@@ -21,6 +21,7 @@
 // A click only looks: the line at the bottom keeps that entry, with its picture. A double click, Enter or "Add" puts it
 // behind the selected node, wired to it when it fits; a drag puts it where you drop it (on a wire: in between).
 
+import { onMenu } from './menu.js';
 import { catalogue, search, TOPICS, wordsOf, STOP } from '../runtime/src/graph/catalogue.js';
 import { wordScorer } from '../runtime/src/graph/asking.js';
 import { iconOf } from './icons.js';
@@ -69,14 +70,27 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
     const row = el('div', { className: `lrow ${tone(e.group)}${why ? ' deep' : ''}${next ? ' next' : ''}` }, main);
     if (e.kind === 'node') row.append(el('button', { type: 'button', className: 'lstar' + (fav ? ' on' : ''), textContent: fav ? '★' : '☆', title: fav ? 'Take out of the favourites' : 'Keep in the favourites', onclick: () => { editor().toggleFav(e.type); fill(); } }));
     row.dataset.id = e.id;
+    onMenu(row, () => menuOf(e));
     row.onpointerenter = () => { if (!ghost) tell(e); };
     row.onpointerleave = rest;
     grip(main, e, next);
     return row;
   }
+  // A right click on an entry: what a click, a double click and the star do, said in words (studio/menu.js).
+  function menuOf(e) {
+    const demo = e.kind === 'example', fav = e.kind === 'node' && editor().isFav(e.type);
+    return { head: e.title || e.name, items: [
+      { label: 'Show what it is', run: () => tell(e) },
+      { sep: true },
+      ...(demo ? [{ label: 'Open as project', title: 'Open this example as the project you work on', run: () => put(e), off: !openDemo }]
+        : [{ label: 'Add to graph', key: 'Enter', title: 'Behind the selected node, wired to it when it fits', run: () => put(e) }]),
+      ...(e.kind === 'node' ? [{ label: fav ? 'Take out of the favourites' : 'Keep as favourite', run: () => { editor().toggleFav(e.type); fill(); } }] : []),
+    ] };
+  }
   function tileOf(e, name = e.name) {
     const t = el('button', { type: 'button', className: `ltile ${tone(e.group)}` }, picOf(e), el('span', { textContent: name }));
     t.dataset.id = e.id;
+    onMenu(t, () => menuOf(e));
     t.onpointerenter = () => { if (!ghost) tell(e); };
     t.onpointerleave = rest;
     grip(t, e);

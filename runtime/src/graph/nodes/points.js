@@ -1,12 +1,15 @@
 // bbops live — the node library, part "points". runtime/src/graph/nodes.js puts the parts together.
 
-import { ringsOf, pointPattern, PLACE, GOLDEN, farOf, SPACE_KINDS, spaceKnobs, spacePush, shared, WEIGHT_MASK, WEIGHT, readsMask, weighs, weighed, hits, hitStart, hitWrite, canvasEdges, maskPlace, VARIES, STANDS, fineType, bendy, TYPE_ROW, typeRow, RANK_WIRE, flatType, lieAxes, sweeping, clipped, stands, standing, NO_EVENT, MEMO, fires, PER_TIME, UNREACHED, WAVE, WAVE_KNOBS, HELD, WAVE_GOES, IS_HELD, HELD_SPAN } from '../nodekit.js';
+import { ringsOf, FIELD_AT, pointPattern, PLACE, GOLDEN, farOf, SPACE_KINDS, spaceKnobs, spacePush, shared, WEIGHT_MASK, WEIGHT, readsMask, weighs, weighed, hits, hitStart, hitWrite, canvasEdges, maskPlace, VARIES, STANDS, fineType, bendy, TYPE_ROW, typeRow, RANK_WIRE, flatType, lieAxes, sweeping, clipped, stands, standing, NO_EVENT, MEMO, fires, PER_TIME, UNREACHED, WAVE, WAVE_KNOBS, HELD, WAVE_GOES, IS_HELD, HELD_SPAN } from '../nodekit.js';
 import { FINER } from '../../core/dialect.js';
+
+// The spare rows of a Points Begin on "as source" (0 when it has none).
+const spared = (get) => (get('number') === 'as source' ? Math.max(0, Math.round(+get('spare') || 0)) : 0);
 import { MODULATE, WINDOW } from '../modulate.js';
 import { IN_SPACE } from '../fronts.js';
 import { BECOMES, SWAP, picks, picked, swapped } from '../walk.js';
 import { RIPPLE_CHOICES } from '../ripple.js';
-import { FLUID_POINTS } from '../mpm.js';
+import { BLOCK_POINTS } from '../mpm.js';
 import { cameraParts, SURFACE_TYPES, SURFACE_OUTS, sheetOf, pictureOfBalls, ballsZ, lendsStamp, cellOf, extOf, lendMore, ballsMore, lendLine, surfaceSteps, surfaceOut, dotPart } from '../shade.js';
 import { collideVolume } from '../volume.js';
 
@@ -548,7 +551,7 @@ ${c.choice('mode') === 'noise' ? `  // A noise in space, read where the point is
     in: [{ name: 'points', type: 'points', help: 'the points to change' }],
     types: { out: 'points' },
     params: {
-      type: { v: 'curl', choice: ['noise', ...SPACE_KINDS, 'random'], help: 'the kind of noise' },
+      type: { v: 'curl', choice: ['noise', ...SPACE_KINDS, 'random', 'lines'], help: 'the kind of noise; "lines" is no noise but a walk: every point goes in straight lines from one place by chance to the next, within "amount" of where it was made' },
       write: { v: 'place', choice: ['place', 'size', 'colour', 'number'], help: 'what the noise changes' },
       amount: { show: { write: ['place'] }, v: 60, min: -2000, max: 2000, soft: [0, 400], px: true, help: 'how far a point moves, in pixels, where the noise pushes with strength 1' },
       unit: { show: { write: ['place'] }, v: 'pixels', choice: ['pixels', 'own size'], help: 'what "amount" counts in: pixels, or parts of the size of each point (100 is once its size; for the letters of a Text that is the size of the font), so it stays in proportion on every screen' },
@@ -560,6 +563,8 @@ ${c.choice('mode') === 'noise' ? `  // A noise in space, read where the point is
       ...spaceKnobs({ scale: 'scale', speed: 'speed', layers: 'layers', warp: 'warp', stretch: 'stretch', angle: 'angle', evolve: 'evolve', seed: 'seed' },
         (kinds) => ({ type: kinds })),
       size: { when: { type: ['random'] }, show: { write: ['place'] }, port: true, v: 0, min: 0, max: 1, help: 'for "random": how much the size of the points varies as well; 1 is from nothing to twice as large' },
+      pace: { when: { type: ['lines'] }, v: 0.5, min: 0, max: 10, soft: [0, 3], help: 'for "lines": how many lines a point walks per second; every point turns at a moment of its own' },
+      snap: { when: { type: ['lines'] }, v: 'off', choice: ['off', '4 ways', '8 ways'], help: 'for "lines": "off" goes straight to the next place, "4 ways" only across and up or down (first one, then the other), "8 ways" also at 45 degrees' },
       readat: { show: { type: ['noise', ...SPACE_KINDS] }, v: 'place', choice: ['place', 'home'], help: 'where a point reads the noise: where it is now, or at its home (where it was made or born), so the noise does not slide under a point that moves' },
     },
     names: (get) => (get('write') === 'number' ? [get('name')] : []),
@@ -568,7 +573,23 @@ ${c.choice('mode') === 'noise' ? `  // A noise in space, read where the point is
       const plain = c.choice('type') === 'noise', write = c.choice('write'), along = c.choice('along');
       const at = c.choice('readat') === 'home' ? 'q.home' : 'q.pos';
       let head;
-      if (c.choice('type') === 'random') head = `  let v: f32 = rnd(i, u32(max(${c.u('seed')}, 0.0) + 0.5) * 173u, 64u);\n`; // (a place by chance: the engine of fronts.js)
+      if (c.choice('type') === 'lines') {
+        // A walk from one place by chance to the next (in parts of "amount", around where the point was made), eased at
+        // each end; snapped, a line goes first along one way and then along the other. Only of the time: the same step
+        // gives the same place.
+        const snap = c.choice('snap'), turn = { '4 ways': '  let m: vec2f = vec2f(b.x, a.y);\n', '8 ways': '  let e: vec2f = b - a;\n  let m: vec2f = a + sign(e) * min(abs(e.x), abs(e.y));\n' }[snap];
+        const ease = (x) => `smoothstep(0.0, 1.0, ${x})`;
+        head = `  let t: f32 = max(U.time * ${c.u('pace')}, 0.0) + rnd(i, 11u, 5u);
+  let leg: u32 = u32(floor(t));
+  let s: f32 = fract(t);
+  let a: vec2f = vec2f(rnd(i, leg * 2u + 1u, 91u), rnd(i, leg * 2u + 2u, 91u)) * 2.0 - 1.0;
+  let b: vec2f = vec2f(rnd(i, leg * 2u + 3u, 91u), rnd(i, leg * 2u + 4u, 91u)) * 2.0 - 1.0;
+${turn ? `${turn}  let w: vec2f = select(mix(m, b, ${ease('s * 2.0 - 1.0')}), mix(a, m, ${ease('s * 2.0')}), s < 0.5);
+` : `  let w: vec2f = mix(a, b, ${ease('s')});
+`}  let f: vec3f = vec3f(w, 0.0);
+  let v: f32 = 0.5 + 0.5 * w.x;
+`;
+      } else if (c.choice('type') === 'random') head = `  let v: f32 = rnd(i, u32(max(${c.u('seed')}, 0.0) + 0.5) * 173u, 64u);\n`; // (a place by chance: the engine of fronts.js)
       else if (plain) {
         c.lib('noises');
         // The same sum as the Noise node (noise "value", detail 0.5): a slice of this space is that picture.
@@ -604,6 +625,7 @@ ${head}${{
     } },
   },
   pointsmooth: {
+    version: 2, // 1: a closed ring went over every row, also the rows that wait behind the last point
     counts: 'points',
     group: 'Points', title: 'Point Smooth', also: ['Attribute Blur', 'Blur points', 'Relax', 'Smooth', 'Average'],
     help: 'Evens points out over their neighbours, like a blur for points: the place, the size or the colour of a point becomes the average of the points before and after it. ' +
@@ -615,19 +637,33 @@ ${head}${{
       what: { v: 'place', choice: ['place', 'size', 'colour', 'all'], help: 'what is smoothed' },
       width: { v: '4', choice: ['1', '2', '4', '8', '16'], help: 'how many neighbours to each side count' },
       amount: { v: 1, min: 0, max: 1, help: '0 leaves the points, 1 is the full average' },
-      ends: { v: 'open', choice: ['open', 'closed'], help: '"closed" for a ring: the last point is next to the first' },
+      ends: { v: 'open', choice: ['open', 'closed'], help: '"closed" for a ring: the last point that is there is next to the first; rows that wait behind it (the spare rows of a Points Begin) are no part of the ring' },
       n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
+      // "all": the ring went over every row, also the rows that wait behind the points (version 1; migrate() gives it that)
+      rows: { hidden: true, late: true, port: false, v: 'in use', choice: ['in use', 'all'] },
     },
     out: { out: (c) => {
       const r = +c.choice('width') || 4, what = c.choice('what'), has = (k) => what === k || what === 'all';
+      const inUse = c.choice('ends') === 'closed' && c.choice('rows') !== 'all';
       return `  var q: Point = ${c.pts('points')}(i);
   let n: i32 = max(i32(${c.u('n')} + 0.5), 1);
-  var pos: vec3f = vec3f(0.0);
+${inUse ? `  // The ring is the rows that hold a point: the last one of them is next to the first, and the rows that wait behind
+  // it (spare rows) are left out. They lie behind the points, so halving finds the last one.
+  var lo: i32 = 0;
+  var hi: i32 = n - 1;
+  for (var t: i32 = 0; t < 24; t++) {
+    if (lo >= hi) { break; }
+    let mid: i32 = (lo + hi + 1) / 2;
+    let w: Point = ${c.pts('points')}(u32(mid));
+    if (w.size > 0.0 && w.life >= 0.0) { lo = mid; } else { hi = mid - 1; }
+  }
+  let m: i32 = lo + 1;
+` : ''}  var pos: vec3f = vec3f(0.0);
   var size: f32 = 0.0;
   var col: vec4f = vec4f(0.0);
   var sum: f32 = 0.0;
   for (var k: i32 = -${r}; k <= ${r}; k++) {
-    let j: i32 = ${c.choice('ends') === 'closed' ? '(i32(i) + k + n * 64) % n' : 'clamp(i32(i) + k, 0, n - 1)'};
+    let j: i32 = ${inUse ? '(i32(i) + k + m * 64) % m' : c.choice('ends') === 'closed' ? '(i32(i) + k + n * 64) % n' : 'clamp(i32(i) + k, 0, n - 1)'};
     let o: Point = ${c.pts('points')}(u32(j));
     let g: f32 = select(0.0, 1.0 - abs(f32(k)) / ${r + 1}.0, o.size > 0.0); // nearer rows count more; a point that is left out does not count
     pos = pos + o.pos * g;
@@ -722,8 +758,9 @@ ${c.choice('projection') === 'flat' ? '' : `  let w: f32 = d - v.z;
     types: { out: 'points' },
     params: {
       number: { v: 'of its own', fixed: true, choice: ['of its own', 'as source'], help: 'how many points the block holds: "of its own" is the slider "count", and the points of the source are shared out over them. "as source" is one for every point of the source: each keeps its own place in the row, also when it is born again, and there are more or fewer when the source changes (the letters of a Text)' },
+      spare: { when: { number: ['as source'] }, show: { number: ['as source'] }, late: true, wakes: true, port: false, v: 0, min: 0, max: 1048576, soft: [0, 20000], step: 1, help: 'for "as source": rows kept free behind the points of the source, for a node that adds points while the block runs (Point Insert). They wait until such a node fills them' },
       count: { show: { number: ['of its own'] }, v: 4000, min: 1, max: 1048576, soft: [1, 65536], step: 1, port: false, help: 'how many points the block holds (at most as many as "points" has room for)' },
-      points: { v: '65536', choice: [...Object.keys(FLUID_POINTS), 'by target'], help: 'how many points there is room for in the block. More costs memory and time also when "count" is lower; about a million is for a computer with a good graphics card. "by target" takes about a million on Desktop and Render and 65536 on Web, where "count" is then a twelfth (a Point Pattern can do the same with its "budget"). Changing it starts the block again' },
+      points: { v: '65536', choice: [...Object.keys(BLOCK_POINTS), 'by target'], help: 'how many points there is room for in the block. More costs memory and time also when "count" is lower, and less room makes every step cheaper: 1024 or 4096 for a few hundred or a few thousand points; about a million is for a computer with a good graphics card. "by target" takes about a million on Desktop and Render and 65536 on Web, where "count" is then a twelfth (a Point Pattern can do the same with its "budget"). Changing it starts the block again' },
       birth: { tab: 'Birth', v: 'all', choice: ['all', 'rate'], help: '"all" keeps every point in use: born again as soon as its life is over. "rate" makes so many points per second, evenly one after another' },
       rate: { tab: 'Birth', when: { birth: ['rate'] }, late: true, port: false, v: 1000, min: 0, max: 200000, soft: [0, 10000], help: 'for "rate": points per second. No more than "count" divided by "life" can come, so more points at once need a higher count. A mask makes it less' },
       turn: { when: { birth: ['rate'] }, late: true, v: 0, hidden: true }, // the rows whose turn it is in this step, filled in by the runtime:
@@ -740,8 +777,9 @@ ${c.choice('projection') === 'flat' ? '' : `  let w: f32 = d - v.z;
       seed: { tab: 'Birth', v: 1, min: 0, max: 99, step: 1, help: 'another seed, other chances' },
     },
     room: (get) => +get('points') || 1048576,
-    count: (get) => Math.min(+get('points') || 1048576, Math.max(1, Math.round(get('count')))),
-    follows: (get) => get('number') === 'as source',
+    // (on "as source" with "spare" rows: the source and those rows behind it)
+    count: (get, into) => Math.min(+get('points') || 1048576, spared(get) ? into('source') + spared(get) : Math.max(1, Math.round(get('count')))),
+    follows: (get) => get('number') === 'as source' && !spared(get),
     names: () => [{ name: 'lives', slot: 'b' }],
     out: { out: (c) => {
       const end = c.block(), src = c.pts('source'), same = c.choice('number') === 'as source';
@@ -749,7 +787,9 @@ ${c.choice('projection') === 'flat' ? '' : `  let w: f32 = d - v.z;
       // As the source: a row that has no point there (yet) waits for one.
       // (the points of a Cells to Points say how long)
       const patient = same && (() => { try { return c.slotIn('reach') === 'd'; } catch { return false; } })();
-      const there = (gen) => (same ? `    if (q.size <= 0.0) { return mkPoint(vec3f(0.0), ${patient ? 'min(q.age, 0.0)' : '0.0'}, vec3f(0.0), -1.0, vec4f(0.0), 0.0, 0.0, 0.0, ${gen}); }\n` : '');
+      // (a spare row behind the source has no point of the source: it waits until a node in the block fills it)
+      const spare = same && spared(c.choice) ? `    if (i >= ${c.many('source')}) { q.size = 0.0; }\n` : '';
+      const there = (gen) => (same ? `${spare}    if (q.size <= 0.0) { return mkPoint(vec3f(0.0), ${patient ? 'min(q.age, 0.0)' : '0.0'}, vec3f(0.0), -1.0, vec4f(0.0), 0.0, 0.0, 0.0, ${gen}); }\n` : '');
       if (!end) return `  return ${src}(i);`;
       const { rate, masked, kills, waits } = end.born, dying = kills.length > 0;
       // What a point is like at its birth: the same lines for every way of being born.
@@ -882,7 +922,7 @@ ${c.born.waits ? `  if (q.life < -1.5) { return q; } // gone
       y: { v: 300, min: -2000, max: 2000, help: 'steady push downwards (gravity), in pixels per second, each second' },
       unit: unitPct('"x", "y", "z", "strength", "pull", "spin", "push" and "attract"'),
       z: { v: 0, min: -2000, max: 2000, help: 'steady push towards you (depth, for a Camera)' },
-      strength: { v: 200, min: 0, max: 4000, help: 'for "force": how hard a direction of length 1 pushes' },
+      strength: { v: 200, min: 0, max: 4000, perPixel: 'q.pos.xy', help: 'for "force": how hard a direction of length 1 pushes. A field wired into it is read at the place of every point: a Falloff pushes only near it' },
       most: { wakes: true, late: true, v: 0, min: 0, max: 100000, soft: [0, 5000], help: 'for "force": it never pushes harder than this, so a fast mouse gives no blow; 0 is no limit' },
       pull: { tab: 'Pull', v: 0, min: -4000, max: 4000, help: 'how hard points are pulled towards the place below; negative pushes them away' },
       px: { tab: 'Pull', v: 50, min: 0, max: 100, help: 'the place, in % of the canvas width' },
@@ -901,7 +941,9 @@ ${c.born.waits ? `  if (q.life < -1.5) { return q; } // gone
       as: { tab: 'Wind', v: 'push', choice: ['push', 'wind'], help: '"push" moves every point as hard. "wind" makes the pushes above the speed of the air, in pixels per second, and only presses on what stands across it: the side of a Hold Together on "sheet", or the way a point faces. Give the weight (gravity) a Point Force of its own then' },
       catch: { tab: 'Wind', when: { as: ['wind'] }, port: true, late: true, v: 6, min: 0, max: 60, soft: [0, 20], help: 'for "wind": how well it catches the wind: a sail 10, a net 1. It also slows down what falls flat, as a leaf' },
       ...WEIGHT,
+      fieldat: FIELD_AT,
     },
+    fresh: { fieldat: 'each' },
     reads: (get, wired, speaks) => [...readsMask(get, wired, speaks), ...(get('as') === 'wind' ? ['nrm'] : [])],
     out: { out: (c) => `  var q: Point = ${c.pts('points')}(i);
   let dt: f32 = ${c.dt};
@@ -1194,6 +1236,7 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
       budget: { show: { detail: ['by size'] }, tab: 'Cards', late: true, dom: true, v: 0, min: 0, max: 1000, soft: [0, 200], step: 1, help: 'the most whole cards on the screen at once; 0 is no limit. Of the cards that are large enough to be whole, only this many with the highest "rank" are, and the others stay a name. A world of hundreds of things then costs the page no more than one of forty, and what you zoom in on gets its cards, since only cards on the screen count' },
       budgetnarrow: { show: { detail: ['by size'] }, tab: 'Cards', label: 'budget narrow', late: true, dom: true, v: 0, min: 0, max: 1000, soft: [0, 200], step: 1, help: 'the budget on a screen narrower than 640 pixels, such as a phone; 0 takes "budget"' },
       clear: { show: { detail: ['by size'] }, tab: 'Cards', late: true, dom: true, v: 'off', choice: ['off', 'on'], help: 'for many cards close together: "on" lets no card or name lie over one that counts more ("rank"). The one that counts less steps down, a card to its name and a name to a dot, as the names on a map: from afar the most important are readable, and coming near brings up the rest' },
+      dots: { show: { detail: ['by size'] }, tab: 'Cards', late: true, dom: true, v: 'elements', choice: ['elements', 'drawn'], help: 'for hundreds of cards: "drawn" draws the cards that are a dot on one canvas of the page, in the colour their dot has, instead of keeping an element of the page for each. A phone moves thirty cards easily and four hundred not. A dot that is drawn cannot be clicked or reached with Tab until it is a name or a card again' },
       cardleast: { show: { detail: ['by size'] }, tab: 'Cards', label: 'card least', late: true, dom: true, v: 0, min: 0, max: 600, soft: [0, 200], help: 'with a budget or "clear": the cards that count most are drawn at least this wide, in pixels of the screen, also where their points are small, so an overview shows its most important things as cards. A row whose rank is 0 stays the size of its point. 0 leaves every card the size of its point' },
       rank: { show: { detail: ['by size'] }, tab: 'Cards', late: true, v: '', code: true, line: true, wire: false, port: false, help: 'for a budget: the column of the rows of the Text that says how much a card counts (higher goes first), such as: weight. Without one the first rows go first. With "which rank: by a wire" several columns, with a comma between them: weight, core, wired' },
       whichrank: { show: { detail: ['by size'] }, tab: 'Cards', label: 'which rank', late: true, v: 'the first', choice: ['the first', RANK_WIRE], help: 'which column of "rank" counts: the first, or the one "rank pick" says, so a Menu changes who gets a card: the most used in one order, the middle of every family in another' },

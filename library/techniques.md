@@ -1,12 +1,13 @@
 # Techniques
 
-102 recipes that show how something is made: a few more nodes, each with its graph.
+107 recipes that show how something is made: a few more nodes, each with its graph.
 
 - [Letters that drift apart](https://bbops.live/library/recipe-letters-that-drift-apart.md): Every letter is a point, and a stream in space carries it away.
 - [Letters one after another](https://bbops.live/library/recipe-letters-one-after-another.md): The Stagger gives every letter its own moment; the Point Style says where it comes from.
 - [Delay per letter on the mouse](https://bbops.live/library/recipe-delay-per-letter-on-the-mouse.md): The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so…
 - [Spin, then grow](https://bbops.live/library/recipe-spin-then-grow.md): The Stagger gives every letter its own time, with a character of its own ("vary").
 - [Ripple from the click](https://bbops.live/library/recipe-ripple-from-the-click.md): A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first,…
+- [Dots that ripple from a click](https://bbops.live/library/recipe-dots-that-ripple-from-a-click.md): A calm grid of dots.
 - [Every third line the other way](https://bbops.live/library/recipe-every-third-line-the-other-way.md): The Point Attribute gives every third line -1 and the others 1, under the name "dir".
 - [Text that wobbles](https://bbops.live/library/recipe-text-that-wobbles.md): The flow of a Noise pushes the picture of the text aside.
 - [Text that glows](https://bbops.live/library/recipe-text-that-glows.md): The letters are lime on a deep blue (Blend, by the shape of the text), and only what is brighter than "threshold" of…
@@ -21,6 +22,7 @@
 - [Dents on one side only](https://bbops.live/library/recipe-dents-on-one-side-only.md): A second, hidden ball is the "mask" of the Volume Displace: inside it the dents are whole, outside they fade over…
 - [A stone that is broken at one end](https://bbops.live/library/recipe-a-stone-that-is-broken-at-one-end.md): The "mask" of the Volume Damage is a hidden ball over one end of the bar: only there the edges break, and the other…
 - [Brush strokes along a photo](https://bbops.live/library/recipe-brush-strokes-along-a-photo.md): An Edge Flow reads which way the lines of the photo run, also between them.
+- [Differential growth](https://bbops.live/library/recipe-differential-growth.md): A ring of points in a Points block that grows: Point Insert puts a new point in every piece longer than "longest",…
 - [Flock](https://bbops.live/library/recipe-flock.md): Every point looks at the points near it (Point Neighbours): it goes to their middle, turns the way they go and keeps…
 - [Cards you can grab and throw](https://bbops.live/library/recipe-cards-you-can-grab-and-throw.md): Every card is a point in a block, laid out by a Point Pattern; the Text with its rows of the Table in "data" goes into…
 - [It rests, and wakes when touched](https://bbops.live/library/recipe-it-rests-and-wakes-when-touched.md): The words drift on a stream (Point Noise) and away from the mouse (Point Force on the flow of the Pointer).
@@ -75,6 +77,7 @@
 - [Paint with your hand in front of the camera](https://bbops.live/library/recipe-paint-with-your-hand-in-front-of-the-camera.md): The fingertips of a Hand Tracker are the brushes of a Living Paint.
 - [Ice that grows over a logo](https://bbops.live/library/recipe-ice-that-grows-over-a-logo.md): Growth starts in the letters and goes out from there.
 - [Shapes that open one after another](https://bbops.live/library/recipe-shapes-that-open-one-after-another.md): One Shape on every point.
+- [Wandering spots](https://bbops.live/library/recipe-wandering-spots.md): A few points by chance walk in straight lines (Point Noise "lines", "snap" 4 ways), Points to Field makes soft spots…
 - [Shapes that answer the mouse](https://bbops.live/library/recipe-shapes-that-answer-the-mouse.md): A Falloff on the pointer drives a Point Style: the copies near it get small and turn.
 - [Letters that break where you click](https://bbops.live/library/recipe-letters-that-break-where-you-click.md): The letters themselves cut into pieces: Cells to Points keeps every cell of the Cellular Noise that has any part in a…
 - [Trails of light](https://bbops.live/library/recipe-trails-of-light.md): Every point of a Points block draws the way it has come.
@@ -95,10 +98,12 @@
 - [A grid that makes way for the mouse](https://bbops.live/library/recipe-a-grid-that-makes-way-for-the-mouse.md): A field of points that opens where the Pointer is, and closes again behind it.
 - [Letters that grow near the mouse](https://bbops.live/library/recipe-letters-that-grow-near-the-mouse.md): Every letter is a point, and the Effector sets its size by the glow of the Pointer: the Text is drawn at its largest,…
 - [Points that gather round the mouse](https://bbops.live/library/recipe-points-that-gather-round-the-mouse.md): A few thousand points drift in a curl of noise (the "noise" of the Point Force), and its "pull" draws them to the…
+- [A slow ring of glowing points in 3D](https://bbops.live/library/recipe-a-slow-ring-of-glowing-points-in-3d.md): A Pattern "cylinder" of one row and no height is a ring of points in 3D.
 - [Smoke from the mouse](https://bbops.live/library/recipe-smoke-from-the-mouse.md): The place of the Pointer is where the smoke comes from.
 - [A text that visitors type](https://bbops.live/library/recipe-a-text-that-visitors-type.md): The Text has a name under "field", so it is a field, and "fit" makes whatever is typed fill the screen.
 - [The next text at every click](https://bbops.live/library/recipe-the-next-text-at-every-click.md): The Counter counts the clicks, and the Text says that row of the Table.
 - [A click that changes it](https://bbops.live/library/recipe-a-click-that-changes-it.md): A click turns the Toggle over, the Time Filter makes a glide of it, and the wire says from which size to which.
+- [Only the first click, or one later](https://bbops.live/library/recipe-only-the-first-click-or-one-later.md): The Event lets only the first click through ("once"); set "mode" to delay and it comes half a second later, to every…
 - [Scroll turns it](https://bbops.live/library/recipe-scroll-turns-it.md): How far the page is scrolled, 0 to 1, becomes a turn.
 - [A key that lights it up](https://bbops.live/library/recipe-a-key-that-lights-it-up.md): As long as the space bar is down the glow comes up.
 - [Lines of a map](https://bbops.live/library/recipe-lines-of-a-map.md): Lines where a noise has a round value, every fifth one thicker.

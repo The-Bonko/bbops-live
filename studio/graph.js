@@ -5,8 +5,12 @@
 //
 //   drag the background, or the middle button     move the view
 //   wheel                                         zoom at the cursor
-//   Tab, double click or right click              add a node (type to search); with a node selected what
+//   Tab or double click                           add a node (type to search); with a node selected what
 //                                                 usually follows it is on top, and comes wired to it
+//   right click                                   the menu of what is under the mouse (studio/menu.js): a node or the
+//                                                 selection it is in, a wire, a port, a frame or a note; on the empty
+//                                                 canvas the add menu with a row below it (paste here, note, frame,
+//                                                 tidy, fit). It never does anything by itself
 //   drag from a port to a port                    wire; near a port that fits a dashed line shows where it
 //                                                 will click in (Ctrl: no magnet); drop on nothing to add a node there
 //   hold a wire over a node                       its sliders that take the wire show as inputs: let go on one
@@ -96,6 +100,8 @@ import { driveOf, isMuted, setMute } from '../runtime/src/graph/modulate.js';
 import { onClock } from '../runtime/src/graph/expr.js';
 import { defOf, insideOf, ends, flatten, flatOut, flatIds, levelAt, PATH, SEP } from '../runtime/src/graph/subnet.js';
 import { beyondOf } from '../runtime/src/graph/live.js';
+import { closeMenu as closeContext, onMenu } from './menu.js';
+import { rankOffers, wireKind, BRIGHT } from './offerrank.js';
 
 const { PLUS, isCam, isEnd, fits } = edit;
 const HOT_MS = 4; // ms on the video card that make a node red in the cost lens (Perf): a quarter of a frame at 60 per second
@@ -108,7 +114,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const calm = () => matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export function createEditor(root, { library, onChange, onSelect, onDraw = () => {}, onWire = () => {}, onPath = () => {}, onPeek = () => {}, onWave = null, onLibrary = null, onNew = () => {}, starts = () => [] }) {
+export function createEditor(root, { library, onChange, onSelect, onDraw = () => {}, onWire = () => {}, onPath = () => {}, onPeek = () => {}, onDim = () => {}, onWave = null, onLibrary = null, onNew = () => {}, starts = () => [], stopMark = null, tools = {}, commands = () => [] }) {
   // Is a Camera displayed, with nothing else selected that a frame could go around?
   const cameraKey = () => edit.camShown(whole, library) && !picked.size && [...sel].every((id) => edit.isCam(graph.nodes[id]?.type));
   let whole = { nodes: {}, wires: [] }; // the whole graph
@@ -131,6 +137,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   let loadCard = 0;           // what the picture takes on the video card in ms, when it is measured
   let load = null;            // node id -> its share of the work (0..1) while the load is shown
   let loadFlat = null;        // the same as the page gave it: by the names of the flat graph
+  let memory = null;          // the flat ids of what keeps something from one step to the next, as the page built it (null: not known)
   let tiles = [];             // the names of the flat graph the page last sent a picture for
   const typed = Object.values(library).some((d) => d.outs); // an older runtime knows no types
   let types = null;           // the type of every wire, worked out at every draw
@@ -162,7 +169,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // port; on a Subnet Output a "+" that makes a new one.
   // With a number in the hand (a wire), the node under it also shows the sliders that would take it: see offers.
   const ins = (d, n, bare = false) => {
-    const more = !bare && drag?.wire?.open && graph.nodes[drag.wire.open] === n ? drag.wire.offers.map((k) => ({ name: PORT + k, param: k, type: 'value', offer: true, help: d.params[k]?.help || k })) : [];
+    const more = !bare && drag?.wire?.open && graph.nodes[drag.wire.open] === n ? drag.wire.offers.map((k, i) => ({ name: PORT + k, param: k, type: 'value', offer: true, dim: i >= BRIGHT, help: d.params[k]?.help || k })) : [];
     const ks = (Array.isArray(n?.ports) && !isEnd(n) ? n.ports : []).filter((k) => portable(d.params?.[k]));
     // Inputs that grow (Camera Blend, Math): the first few, and one more each time the last one shown is wired.
     let base = d.in;
@@ -172,10 +179,22 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       const hide = new Set(d.grow.names.slice(Math.max(d.grow.min, last + 2)));
       base = d.in.filter((i) => !hide.has(i.name));
     }
-    let list = ks.length ? [...base, ...ks.map((k) => ({ name: PORT + k, param: k, type: 'value', help: `drives the parameter "${k}"` + (d.params[k].help ? ': ' + d.params[k].help : '') + '\nOf a field it takes the number at the middle of the canvas.' }))] : base;
+    let list = ks.length ? [...base, ...ks.map((k) => ({ name: PORT + k, param: k, type: 'value', help: `drives the parameter "${k}"` + (d.params[k].help ? ': ' + d.params[k].help : '') + (d.params[k].perPixel ? '\nOf a field it takes the number at every pixel (or point) it works on.' : '\nOf a field it takes one number: the one at the middle of the canvas.') }))] : base;
     if (more.length) list = [...list, ...more];
     return n?.type === 'subout' && !locked ? [...list, { name: PLUS, type: 'any', plus: true, help: 'Drop a wire here: it becomes a new output of the subnet' }] : list;
   };
+  // A field wired into a slider: a short word on the port that says what the slider makes of it. Most take one number,
+  // the one at the middle of the canvas; a slider with "perPixel" takes it at every pixel (or point) it works on.
+  const FIELDS = new Set(['mono', 'vector', 'color']);
+  function fieldNote(id, d, p, used) {
+    if (!p.param || !types || !used.has(p.name) || !FIELDS.has(types.into(id, p.name)?.type)) return [];
+    const can = !!d.params[p.param]?.perPixel, each = can && String(graph.nodes[id].params?.fieldat ?? d.params.fieldat?.v) === 'each';
+    const note = el('em', { className: 'fieldnote' + (each ? ' each' : '') + (can ? ' can' : ''), textContent: each ? 'per pixel' : 'one number (middle)',
+      title: (each ? 'Takes the field at every pixel or point it works on.' : 'Takes one number: the value of the field at the middle of the canvas.') + (can ? ' Click to switch.' : '') });
+    // (a node made before it could, or that was switched: the word switches it, for every slider of the node that can)
+    if (can && !locked) note.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (edit.setParam(here, id, 'fieldat', each ? 'middle' : 'each')) changed(true); });
+    return [note];
+  }
   // The outputs of a node; on a Subnet Input a "+" that makes a new one.
   // (outputs that go with inputs that grow, such as the ages of a Scenes: as many as there are wired inputs)
   const outs = (d, n) => {
@@ -200,11 +219,14 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   function offers(port, id) {
     const n = graph.nodes[id], d = def(id), has = new Set(ins(d, n, true).map((i) => i.param));
     if (fromSpace(port)) return (n.type === 'scenes' ? ['pick'] : canMix(here, port[0], id) ? ['state'] : []).filter((k) => !has.has(k));
-    if (isEnd(n) || (types || levelTypes()).out(...port)?.type !== 'value') return [];
+    const wt = (types || levelTypes()).out(...port), field = wt?.type === 'mono';
+    if (isEnd(n) || (wt?.type !== 'value' && !field)) return [];
     const val = (k) => String(n.params?.[k] ?? d.params[k]?.v), all = (o) => !o || Object.entries(o).every(([k, vals]) => vals.includes(val(k)));
     const into = (k) => graph.wires.some((w) => w.to[0] === id && w.to[1] === k), takes = (t) => takesIt(d.in[0]?.takes, t) && levelTypes().into(id, d.in[0].name)?.type === t;
-    return Object.entries(d.params).filter(([k, p]) => portable(p) && !has.has(k) && p.says !== 'space' && all(p.when) && all(p.show) && !(p.free && into(p.free)) && !(p.needs && ![].concat(p.needs).some(into))
+    const keys = Object.entries(d.params).filter(([k, p]) => portable(p) && !has.has(k) && p.says !== 'space' && all(p.when) && all(p.show) && !(p.free && into(p.free)) && !(p.needs && ![].concat(p.needs).some(into))
       && !(p.points && !takes('points')) && !(p.volume && !takes('volume') && !(p.pointsToo && takes('points'))) && !(p.picture && takes('volume')) && seenFor(p, d.in[0] && levelTypes().into(id, d.in[0].name)?.type, val) && !(p.placed && !n.params?.in) && !p.inlist && looks(id, k, p)).map(([k]) => k);
+    // (most likely first, the rest dimmed: see offerrank.js)
+    return rankOffers(keys, d, n.type, wireKind(`${graph.nodes[port[0]]?.type}.${port[1]}`, wt?.label, wt?.type), field);
   }
   // Whose material does this Shade light? own: the nodes that give theirs, with every surface that comes in; plain: is there anything that takes the one of the Shade?
   function looksOf(id) {
@@ -236,9 +258,21 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (w.open && inside(w.open, 40)) return;
     w.open = null; w.offers = [];
     const id = w.fromOut && w.port[1] !== PLUS ? Object.keys(graph.nodes).reverse().find((k) => k !== w.port[0] && inside(k, 14)) : null;
-    if (!id || (!given(w.port) && reach(w.port[0], true).has(id))) return;
+    if (!id || (!given(w.port) && reach(w.port[0], true).has(id))) { stopDwell(w); return; }
+    // The sliders open only when the hand rests on the node (DWELL ms within STILL px): a wire that passes over nodes on its
+    // way opens none of them.
+    const d = w.dwell;
+    if (d?.id === id && Math.hypot(cx - d.x, cy - d.y) <= STILL) { if (d.done) open(w, id); return; }
+    stopDwell(w);
+    w.dwell = { id, x: cx, y: cy, done: false, timer: setTimeout(() => { if (drag?.wire !== w || w.dwell?.id !== id) return; w.dwell.done = true; if (open(w, id)) { if (!w.ctrl) w.aim = aim(drag, ...handAt); draw(); } }, DWELL) };
+  }
+  const DWELL = 300, STILL = 8;
+  const stopDwell = (w) => { clearTimeout(w.dwell?.timer); w.dwell = null; };
+  function open(w, id) {
     const list = offers(w.port, id);
-    if (list.length) { w.open = id; w.offers = list; edgePan(); }
+    if (!list.length) return false;
+    w.open = id; w.offers = list; edgePan();
+    return true;
   }
   // A long list can reach below the screen: with the wire held at the edge the view goes along.
   let panning = 0, handAt = [0, 0];
@@ -352,6 +386,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     flows = new Set(Object.keys(flat.nodes).filter((id) => moves(id, new Set())));
   }
   const mine = (id) => flatIds(prefix, graph, id, library, flat);
+  // Does this node keep something from one step to the next (a simulation, a block, a Counter, a Director): of a subnet,
+  // does something inside it. As the page built it, so a front, a recipe and a subnet are known by what they became.
+  const remembers = (id) => !!memory && mine(id).some((f) => memory.has(f) || [...memory].some((m) => m.startsWith(f + SEP)));
+  const memoryWhy = (id, d) => (opens(id) || insideOf(graph.nodes[id], library) ? 'Holds a node with memory: what it shows depends on every step before, so the graph plays from the start' : 'Has memory: it keeps something from one step to the next, so what it shows depends on every step before');
   // Nodes that nothing on the way to the displayed node uses.
   const findIdle = () => new Set(Object.keys(graph.nodes).filter((id) => graph.nodes[id].type !== 'layout' && !mine(id).some((f) => live.has(f)))); // (a Layout has no wires: it works by name)
   // Nodes whose output changes in time: by themselves, or because of what comes in.
@@ -459,6 +497,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     root.classList.toggle('far', far); // cards with a name; over a picture the dots show only then (studio.css)
     root.classList.toggle('mid', view.k < MID);
     root.classList.toggle('wiring', !!drag?.wire);
+    world.style.setProperty('--inv', (1 / view.k).toFixed(3)); // a sign that keeps its size on the screen
     world.style.setProperty('--thick', Math.min(3, Math.max(1, 0.75 / view.k)).toFixed(2)); // wires and rings stay visible from afar
     readFlat();
     idle = findIdle(); moving = findMoving();
@@ -494,14 +533,14 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       inp.forEach((p, i) => {
         // An input that takes what comes has the colour of what is wired in.
         const t = !types ? '' : p.type !== 'any' && !(p.takes && takesIt(p.takes, types.into(id, p.name)?.type)) ? p.type : types.into(id, p.name)?.type || 'any';
-        ports.append(el('div', { className: `port in t-${t}` + (p.param ? ' param' : '') + (p.plus ? ' plus' : '') + (p.offer ? ' offer' : '') + (used.has(p.name) ? ' wired' : '') + aimed(id, 'in', p.name), title: (p.help || p.name) + (types ? `\n${p.type === 'any' ? 'takes any type' : 'asks for ' + p.type}${p.takes ? ', or ' + [].concat(p.takes).join(' or ') : ''}${p.label ? ' (' + p.label + ')' : ''}` : ''), style: `top:${PAD + i * ROW}px` },
-          el('i', { className: 'dot' }), el('span', { textContent: (p.param && d.params[p.param]?.label) || p.param || p.name })));
+        ports.append(el('div', { className: `port in t-${t}` + (p.label === 'event' ? ' ev' : '') + (p.param ? ' param' : '') + (p.plus ? ' plus' : '') + (p.offer ? ' offer' + (p.dim ? ' dim' : '') : '') + (used.has(p.name) ? ' wired' : '') + aimed(id, 'in', p.name), title: (p.help || p.name) + (types ? `\n${p.type === 'any' ? 'takes any type' : 'asks for ' + p.type}${p.takes ? ', or ' + [].concat(p.takes).join(' or ') : ''}${p.label ? ' (' + p.label + ')' : ''}` : ''), style: `top:${PAD + i * ROW}px` },
+          el('i', { className: 'dot' }), el('span', { textContent: (p.param && d.params[p.param]?.label) || p.param || p.name }), ...fieldNote(id, d, p, used)));
       });
       const outp = outs(d, n);
       outp.forEach((name, i) => {
         if (name === PLUS) { ports.append(el('div', { className: 'port out plus t-any', title: 'Drag a wire from here to an input: it becomes a new input of the subnet.\nDrag it onto a slider: that parameter shows on the subnet.', style: `top:${PAD + i * ROW}px` }, el('span', { textContent: name }), el('i', { className: 'dot' }))); return; }
         const t = types?.out(id, name), knob = n.type === 'subin' && n.knobs?.some((k) => k.name === name);
-        ports.append(el('div', { className: `port out t-${t?.type || ''}` + (knob ? ' param' : '') + aimed(id, 'out', name) + (on === id && d.out.length > 1 && (whole.viewOut || d.out[0]) === name ? ' shown' : ''), style: `top:${PAD + i * ROW}px` }, el('span', { textContent: outName(n, name) }), el('i', { className: 'dot' })));
+        ports.append(el('div', { className: `port out t-${t?.type || ''}` + (t?.label === 'event' ? ' ev' : '') + (knob ? ' param' : '') + aimed(id, 'out', name) + (on === id && d.out.length > 1 && (whole.viewOut || d.out[0]) === name ? ' shown' : ''), style: `top:${PAD + i * ROW}px` }, el('span', { textContent: outName(n, name) }), el('i', { className: 'dot' })));
       });
       [...ports.children].forEach((p, i) => { p.dataset.node = id; p.dataset.port = i < inp.length ? inp[i].name : outp[i - inp.length]; });
       const flag = (kind, title) => { const f = el('button', { type: 'button', className: 'flag ' + kind, title }); f.dataset.flag = kind; f.dataset.id = id; return f; };
@@ -514,7 +553,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         load && load.share[id] >= 0.02 ? el('span', { className: 'load', title: load.card ? 'What it takes on the video card per picture' : 'A guess of its share of the work per frame', textContent: load.card ? (load.share[id] * load.card).toFixed(2) + ' ms' : Math.round(load.share[id] * 100) + '%' }) : '',
         ...movedMarks(id),
         d.params.in?.blocks && !locked && (n.params?.in || (sel.has(id) && Object.values(graph.nodes).some((q) => q.type === 'layout'))) ? el('i', { className: 'inblock' + (n.params?.in ? '' : ' none'), textContent: n.params?.in ? 'in ' + n.params.in : 'to a mask', title: (n.params?.in ? 'It stands in the mask "' + n.params.in + '" of a Layout. ' : '') + 'Drag this onto a mask in the picture: in the middle it fills the mask, near a corner it becomes a detail there' }) : '',
-        d.state ? el('i', { className: 'mem', title: 'Has memory: it updates every step' }) : '',
+        d.state || remembers(id) ? el('i', { className: 'mem', title: memoryWhy(id, d) }) : '',
         d.sink && beyondTotal ? Object.assign(el('button', { type: 'button', className: 'beyondcount', textContent: `\u25F7 ${beyondTotal}`, title: `${beyondTotal} node${beyondTotal > 1 ? 's go' : ' goes'} past realtime: render only. Click to show ${beyondTotal > 1 ? 'them' : 'it'}` }), { onpointerdown: (e) => { e.stopPropagation(); }, onclick: (e) => { e.stopPropagation(); frameBeyond(); } }) : '',
         showThumbs && drawable(d) ? flag('fold', n.fold ? 'Show the picture (T)' : 'Fold the picture away (T)') : '',
         flag('display', 'Display: show this node on the canvas (R)'));
@@ -535,7 +574,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         if (n.full) node.classList.add('full');
         node.append(el('i', {
           className: 'clock' + (n.full ? ' pinned' : ''), textContent: n.full ? '\u25F7 full' : '\u25F7',
-          title: `Render only: past realtime${why ? ' (' + why + ')' : ', inside'}. On Film the studio plays it at the live bound while it plays, a render works it out in full; on Web it is held at the bound.` +
+          title: `Render only: past realtime${why ? ' (' + why + ')' : ', inside'}. On Render the studio plays it at the live bound while it plays, a render works it out in full; on Web it is held at the bound.` +
             (pin ? (n.full ? '\nPinned full: it plays as asked, also while the rest plays fast. Click to let it play fast again.' : '\nClick to pin it full: this node plays as asked, the rest stays fast.') : ''),
           ...(pin ? { onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); if (edit.flagNodes(here, [id], 'full')) changed(true); } } : {}),
         }));
@@ -582,6 +621,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (drag?.cut) paths.push(`<polyline class="cut" points="${drag.cut.map((p) => p.join(',')).join(' ')}"/>`);
     wires.innerHTML = paths.join('');
     applyLit();
+    applySignals();
     drawMap();
     root.classList.toggle('flowing', playing);
     onDraw();
@@ -785,6 +825,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // The small button beside a slider: show the parameter as a port, or take
   // the port (and its wire) away again.
   function togglePort(id, k) { const r = edit.togglePort(here, id, k); if (r) changed(r.wires); }
+  function link(from, to) { const r = edit.linkParams(here, from, to); if (r) changed(true); return r; }
   function openDrive(id, k) {
     const made = edit.openDrive(here, id, k);
     if (made) { pickOnly(made); changed(true); }
@@ -855,7 +896,13 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     try { const t = levelTypes(); a = t.out(...from).type; b = t.wants(...to); } catch { return; }
     if (!a || !b?.type || a === b.type) return;
     const text = a === 'volume' ? 'A volume has no picture of its own. Put a Volume Render (clouds, smoke) or a Volume Surface (solids) behind it: their picture can go on to a Shade or the Output.'
-      : `"${to[1]}" asks for ${b.type}, and this output gives ${a}.`;
+      : `"${to[1]}" asks for ${b.type}, and this output gives ${a}.` + (NUMBER.includes(a) ? ' ' + ONTO : '');
+    say(e, text);
+  }
+  // A number drives a slider: it goes onto a row in the parameters, not into a picture (a new user drags it onto the node).
+  const NUMBER = ['value', 'vector'], ONTO = 'A number drives a slider: drop the wire on a row in the panel of the node, or on the small circle at the left of that row.';
+  // A short note beside the pointer, for five seconds.
+  function say(e, text) {
     const r = root.getBoundingClientRect();
     refusal.textContent = text; refusal.hidden = false;
     refusal.style.left = Math.max(4, Math.min(e.clientX - r.left + 14, r.width - 224)) + 'px';
@@ -1137,8 +1184,9 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // and a shelf opens its nodes beside it (as the Tab menu of Houdini). Typing gives one flat list.
   // It hangs on the page itself, above everything (the timeline too).
   let menuAt = [0, 0], pending = null, menuNext = null, menuCounted = false, menuPick = 0, menuItems = [], menuShelf = '', subPick = -1, subItems = [], refill = null;
-  function openMenu(cx, cy, wire = null, place = null) {
+  function openMenu(cx, cy, wire = null, place = null, foot = null) {
     if (locked) return;
+    closeContext();
     menuAt = place || toWorld(cx, cy); pending = wire; menuShelf = ''; subPick = -1;
     // What the wire in hand carries: the palette keeps to what accepts it.
     let want = null;
@@ -1182,6 +1230,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         find(catalogue(Object.fromEntries(pool)).filter((e) => e.kind !== 'preset'), q).forEach((e) => rows.push([null, { type: e.type, d: byType.get(e.type), more: e.kind === 'node' ? null : e }]));
         // Whole graphs to begin from: a recipe or an example. Not at the end of a wire: they have no place for it.
         if (!pending) find(starts(), q).slice(0, 5).forEach((e, i) => rows.push([i ? null : 'Recipes and examples', { start: e }]));
+        // What the studio can do that sits in a menu (More, View, the format): found by its name, done at once.
+        if (!pending) commands().filter((c) => !c.off && (c.title + ' ' + (c.words || '')).toLowerCase().includes(q)).slice(0, 4).forEach((c, i) => rows.push([i ? null : 'In the studio', { cmd: c }]));
       } else {
         const byType = new Map(pool);
         const top = (title, ids, used = null) => ids.filter((t) => byType.has(t)).forEach((t, i) => rows.push([i ? null : title, { type: t, d: byType.get(t), hint: !!used, used: used?.get(t) || null, yours: used === yoursOf }]));
@@ -1200,6 +1250,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
           ? el('button', { type: 'button', className: 'shelf ' + tone(it.shelf) + (on ? ' on' : '') + (it.shelf === menuShelf ? ' open' : ''), onpointerenter: () => { if (menuShelf !== it.shelf) { menuShelf = it.shelf; menuPick = i; subPick = -1; fill(); } }, onclick: () => { menuShelf = it.shelf; menuPick = i; subPick = 0; fill(); search.focus(); } },
             el('i'), el('span', { textContent: it.shelf }), el('em', { textContent: '▸' }))
           : it.start ? startRow(it.start, on)
+          : it.cmd ? el('button', { type: 'button', className: 'start' + (on ? ' on' : ''), title: it.cmd.help || it.cmd.title, onclick: () => { closeMenu(); it.cmd.run(); } }, el('i'), el('span', { textContent: it.cmd.title }), el('em', { textContent: it.cmd.where || 'studio' }))
           : row(it.type, it.d, on, it.hint, it.more, it.used, it.yours);
         if (!it.shelf) item.addEventListener('pointerenter', () => { if (menuShelf) { menuShelf = ''; subPick = -1; menuPick = i; fill(); } });
         return head ? [el('h4', { textContent: head }), item] : [item];
@@ -1233,7 +1284,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       else if (e.key === 'ArrowUp') { if (inSub) subPick = Math.max(subPick - 1, 0); else { menuPick = Math.max(menuPick - 1, 0); menuShelf = menuItems[menuPick]?.shelf || ''; } fill(); e.preventDefault(); }
       else if (e.key === 'ArrowRight' && !search.value && it?.shelf) { menuShelf = it.shelf; subPick = 0; fill(); e.preventDefault(); }
       else if (e.key === 'ArrowLeft' && !search.value && inSub) { subPick = -1; fill(); e.preventDefault(); }
-      else if (e.key === 'Enter') { if (inSub) { const [type, d] = subItems[subPick]; if (type) choose(type); else begin(d); } else if (it?.shelf) { menuShelf = it.shelf; subPick = 0; fill(); } else if (it?.start) begin(it.start); else if (it) choose(it.type, it.hint, it.more?.params); e.preventDefault(); }
+      else if (e.key === 'Enter') { if (inSub) { const [type, d] = subItems[subPick]; if (type) choose(type); else begin(d); } else if (it?.shelf) { menuShelf = it.shelf; subPick = 0; fill(); } else if (it?.start) begin(it.start); else if (it?.cmd) { closeMenu(); it.cmd.run(); } else if (it) choose(it.type, it.hint, it.more?.params); e.preventDefault(); }
       else if (e.key === 'Tab' && e.shiftKey && onLibrary) { toLibrary(); e.preventDefault(); }
       else if (e.key === 'Escape' || e.key === 'Tab') { closeMenu(); e.preventDefault(); }
       e.stopPropagation();
@@ -1241,7 +1292,9 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // The same list as a panel that stays open, with what is typed here.
     const toLibrary = () => { const q = search.value; closeMenu(); onLibrary(q); };
     const more = onLibrary && el('button', { type: 'button', className: 'tolib', title: 'Open the library: this list as a panel that stays open, with topics, presets and a deeper search (Shift+Tab)', onclick: toLibrary, innerHTML: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M10 5v14"/></svg>' });
-    menu.replaceChildren(el('div', { className: 'mhead' }, search, more || ''), list, sub);
+    // (a right click on the empty canvas: what else can be done there, in a row below the list)
+    const footRow = foot?.length ? el('div', { className: 'mfoot' }, ...foot.map((it) => el('button', { type: 'button', title: it.title + (it.key ? ` (${it.key})` : ''), disabled: !!it.off, onclick: () => { closeMenu(); it.run(); } }, el('span', { textContent: it.label }), el('kbd', { textContent: it.key })))) : '';
+    menu.replaceChildren(el('div', { className: 'mhead' }, search, more || ''), list, sub, footRow);
     menu.hidden = false;
     document.body.classList.add('palette'); // the parameters next to a node step aside while it is open
     menuPick = 0; fill();
@@ -1292,13 +1345,16 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     closeMenu(); pending = null; if (next || join) menuNext = next ? follows() : joins(type);
     menuAt = p ? (note ? p : [p[0] - W / 2, p[1] + PAD + ROW / 2]) : note ? mid : one ? room(one.x + W + 60, one.y) : room(mid[0] - W / 2, mid[1] - 60);
     choose(type, (next || join) && !!menuNext, params, p);
-    const n = !note && sel.size === 1 && graph.nodes[[...sel][0]];
-    if (n && !at) { // bring it into view, no further than needed
-      const x = view.x + n.x * view.k, y = view.y + n.y * view.k, w = W * view.k, h = hOf([...sel][0]) * view.k;
-      const dx = Math.min(0, r.width - 40 - x - w) || Math.max(0, 40 - x), dy = Math.min(0, r.height - 40 - y - h) || Math.max(0, 70 - y);
-      if (dx || dy) { view.x += dx; view.y += dy; draw(); }
-    }
     return true;
+  }
+  // Bring a new node into view, no further than needed: clear of the edges, and below the bar and the crumbs on top
+  // (an input goes in front of what it feeds, which can be above or left of what you see).
+  function intoView(id) {
+    const n = graph.nodes[id], r = root.getBoundingClientRect();
+    if (!n) return;
+    const x = view.x + n.x * view.k, y = view.y + n.y * view.k, w = W * view.k, h = hOf(id) * view.k;
+    const dx = Math.min(0, r.width - 40 - x - w) || Math.max(0, 40 - x), dy = Math.min(0, r.height - 40 - y - h) || Math.max(0, 96 - y);
+    if (dx || dy) { view.x += dx; view.y += dy; draw(); }
   }
   // hint: one of the suggestions behind the selected node. It comes right behind that node, wired to it.
   // params: what differs from a new node, for a choice or a preset from the catalogue. on: a place in the graph; a wire there gets the node in between.
@@ -1373,7 +1429,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     onNew(graph.nodes[id]);
     edit.addPair(here, id);
     const into = (kind) => inputFor(d, kind) || d.in[0]?.name;
-    if (wire?.fromOut && d.in.length) connect(wire.port, [id, into(wire.port[1] === PLUS ? null : types?.out(...wire.port)?.type)]);
+    if (wire?.insert) { if (!edit.insertOn(here, wire.insert, id) && d.in.length) connect(wire.port, [id, into(types?.out(...wire.port)?.type)]); } // (Insert node here…: in between the two ends)
+    else if (wire?.fromOut && d.in.length) connect(wire.port, [id, into(wire.port[1] === PLUS ? null : types?.out(...wire.port)?.type)]);
     if (wire && !wire.fromOut && d.out.length) connect([id, d.out[0]], wire.port);
     if (next) connect(next.from, [id, into(next.kind)]);
     else if (!wire) edit.feed(here, id, sel.size === 1 ? [...sel][0] : null);
@@ -1383,6 +1440,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     closeMenu();
     pickOnly(id);
     changed(true);
+    if (!on) intoView(id); // (once it is drawn; a node dropped at a place is where you look)
   }
 
   // --------------------------------------------------------------- pointer
@@ -1402,7 +1460,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (cutting && e.button === 0) { drag = { cut: [toWorld(e.clientX, e.clientY)] }; return; }
     if (flag && e.button === 0) {
       const id = flag.dataset.id, kind = flag.dataset.flag;
-      if (kind === 'display') setView(id); else if (kind === 'fold') toggleFold([id]); else if (kind === 'dive') enter(id); else toggleBypass([id]);
+      // The display flag sits on the right edge, where a new user reaches for a wire: it is set on letting go, and pulled
+      // away it becomes a wire from the first output (see pointermove).
+      if (kind === 'display') { drag = { flag: id, ...start }; return; }
+      if (kind === 'fold') toggleFold([id]); else if (kind === 'dive') enter(id); else toggleBypass([id]);
       return;
     }
     const note = e.target.closest('[data-note]');
@@ -1453,6 +1514,12 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (!drag) { hover(e); return; }
     const dx = e.clientX - drag.cx, dy = e.clientY - drag.cy;
     if (drag.map) goMap(e);
+    else if (drag.flag) {
+      const id = drag.flag, out = def(id)?.out[0];
+      if (Math.hypot(dx, dy) < 6 || !out) return;
+      drag = { wire: { fromOut: true, port: [id, out], at: outAt(id, out), to: toWorld(e.clientX, e.clientY) }, cx: drag.cx, cy: drag.cy };
+      draw();
+    }
     else if (drag.grab) {
       // Pulled far enough: the wire comes loose at the end nearest to the
       // cursor and hangs from its other end, like a wire drawn from that port.
@@ -1470,7 +1537,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       // Over a panel there is no port to click into (a slider there takes the wire itself); Ctrl switches the magnet off.
       const under = document.elementFromPoint(e.clientX, e.clientY);
       handAt = [e.clientX, e.clientY];
-      if (Math.hypot(dx, dy) >= 4 && root.contains(under)) openUnder(drag.wire, e.clientX, e.clientY); else { drag.wire.open = null; drag.wire.offers = []; }
+      if (Math.hypot(dx, dy) >= 4 && root.contains(under)) openUnder(drag.wire, e.clientX, e.clientY); else { drag.wire.open = null; drag.wire.offers = []; stopDwell(drag.wire); }
+      drag.wire.ctrl = e.ctrlKey; // (the sliders that open later aim as this hand does)
       drag.wire.aim = !e.ctrlKey && Math.hypot(dx, dy) >= 4 && (root.contains(under) || under?.closest?.('#gizmos')) ? aim(drag, e.clientX, e.clientY) : null;
       // The slider in a panel that it will drive when you let go here.
       const row = drag.wire.fromOut && under?.closest?.('[data-param]');
@@ -1517,6 +1585,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     root.classList.remove('panning'); overRow?.classList.remove('wireover'); overRow = null;
     if (!d) return;
     if (d.map) { draw(); return; }
+    if (d.flag) { setView(d.flag); return; } // (a click on the display flag)
     if (d.grab) { draw(); return; } // (a click on a wire: now it is selected, it says what it can become)
     if (d.cut) { cut(d.cut); return; }
     if (d.wire && d.cx !== undefined && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < 4) {
@@ -1562,6 +1631,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       if (!done && d.wire.fromOut) {
         const id = port?.dataset.node || node?.dataset.id, into = port?.dataset.port || (id && def(id)?.in[0]?.name);
         if (id && into && id !== d.wire.port[0] && into !== PLUS) refuse(e, d.wire.port, [id, into]);
+        else if (id && !into && id !== d.wire.port[0]) { // a node that takes no wire: say so, and where a number goes
+          let a = null; try { a = levelTypes().out(...d.wire.port).type; } catch { /* no types here */ }
+          say(e, `"${def(id)?.title || id}" takes no wire in.` + (NUMBER.includes(a) ? ' ' + ONTO : ''));
+        }
       }
       changed(done || !!d.unplugged);
     } else if (d.size) { if (d.moved) changed(false);
@@ -1595,7 +1668,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       onSelect(sel.size === 1 ? [...sel][0] : null); draw();
     }
   });
-  root.addEventListener('pointerleave', () => { hideTip(); light(null); });
+  root.addEventListener('pointerleave', () => { hideTip(); dimAt(null); light(null); });
 
   // What is under the cursor lights up with everything it reads and everything that reads it.
   let lit = null, litNext = null, litWait = 0; // { id } or { wire }
@@ -1622,6 +1695,32 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     };
     if (wire) { lines.add(wire); walk(wire.from[0], true); walk(wire.to[0], false); } else { walk(id, true); walk(id, false); }
     return { nodes, lines };
+  }
+  // What the Directors and Events did, as the page says ("signals"): a wire flashes on the step its event fired (the
+  // output of an Event or a Director, an input of one that fired), the output of the state a Director is in lights, and
+  // a wire that stops the clock is dashed. Only the drawing: nothing of the graph changes.
+  let heard = null;
+  const FLASH = 18; // steps a flash lasts: 0.3 s
+  function applySignals() {
+    const m = heard, fresh = (step) => !!m && step > 0 && m.frame - step >= 0 && m.frame - step < FLASH;
+    for (const p of wires.querySelectorAll('path.wire[data-w]')) {
+      const w = graph.wires[+p.dataset.w];
+      if (!w) continue;
+      let on = false;
+      if (m) {
+        const [fid, fout] = flatOut(prefix, graph, w.from[0], w.from[1], library), from = m.nodes[fid];
+        if (from) on = from.kind === 'event' ? fresh(from.step) : fout === 'age' || fout === 'state' || /^on\d$/.test(fout) ? fresh(from.step) && from.step > 0 : false;
+        const to = m.nodes[prefix + w.to[0]];
+        if (!on && to?.hits?.[w.to[1]] !== undefined) on = fresh(to.hits[w.to[1]]);
+      }
+      p.classList.toggle('flash', on);
+      if (stopMark) p.classList.toggle('stopat', !!stopMark({ ...outputAt(...w.from), to: w.to, type: types?.wire(w)?.from.type || null }));
+    }
+    // The state a Director is in: its output "on<state>" lights.
+    for (const port of layer.querySelectorAll('.port.out')) {
+      const id = port.dataset.node, n = graph.nodes[id], s = m && n?.type === 'director' ? m.nodes[prefix + id] : null;
+      port.classList.toggle('lit', !!s && port.dataset.port === 'on' + s.state);
+    }
   }
   function applyLit() {
     const there = lit && !drag && (lit.wire ? graph.wires.includes(lit.wire) : !!graph.nodes[lit.id]);
@@ -1659,7 +1758,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       ...(notes.length ? [el('small', { textContent: notes.join(' ') })] : []));
     if (own) copyPeek();
     else if (!showThumbs) box.replaceChildren(el('small', { textContent: 'Previews are off (P).' }));
-    else if (!peek.flat || ['camera', 'light', 'surface', 'cells', 'curves', 'volume', 'audio'].includes(t?.type)) box.remove(); // no numbers at a place
+    else if (!peek.flat || ['camera', 'light', 'surface', 'cells', 'curves', 'volume', 'audio', 'mesh'].includes(t?.type)) box.remove(); // no numbers at a place
     else { peek.asked = true; box.append(el('small', { textContent: 'Reading…' })); onPeek(peek.flat); }
     tip.hidden = false;
     placePeek();
@@ -1678,18 +1777,37 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (m.picture) canvasOf(m.picture.w, m.picture.h).getContext('2d').putImageData(paint(m), 0, 0);
     else peek.box.replaceChildren(el(m.missing || m.error ? 'small' : 'b', { textContent: m.missing || m.error ? 'This output cannot be read now.' 
       : m.points ? `${Array.from({ length: m.points.rows }, (_, i) => +alive(m.points.data, i)).reduce((a, b) => a + b, 0).toLocaleString('en-US')} of ${m.points.rows.toLocaleString('en-US')} points` : fmt(m.value) }));
-    placePeek();
+    if (!peek.wire) placePeek();
   }
 
+  // Over a mask or a field input that is wired: the picture goes dark where that input is 0, so you see where the node
+  // works. The page reads that output as it does for a peek (onDim, studio.js); nothing is built for it.
+  let dimmed = null, dimWait = 0; // 'node|port' of the input
+  function dimAt(el) {
+    const id = el?.dataset.node, name = el?.dataset.port, key = el ? id + '|' + name : null;
+    if (key === dimmed) return;
+    clearTimeout(dimWait);
+    if (dimmed) onDim(null);
+    dimmed = null;
+    if (!el || !showThumbs) return;
+    const w = graph.wires.find((v) => v.to[0] === id && v.to[1] === name && !v.mute), t = w && types?.into(id, name);
+    if (!w || t?.type !== 'mono' || t.label === 'distance' || !def(w.from[0])) return; // (a distance is no mask: 0 is its edge)
+    dimmed = key;
+    const flat = flatOut(prefix, graph, w.from[0], w.from[1], library);
+    if (flat) dimWait = setTimeout(() => { if (dimmed === key) onDim(flat); }, 160);
+  }
   // Over a wire: what flows through it, with the picture of where it comes from.
   function hover(e) {
     const hit = e.target.closest?.('.hit'), w = hit && graph.wires[+hit.dataset.wire], on = e.target.closest?.('.node')?.dataset.id;
     light(w ? { wire: w } : on ? { id: on } : null);
     const port = e.target.closest?.('.port.out:not(.plus)');
+    dimAt(e.target.closest?.('.port.in.wired'));
     if (port) { peekAt(port.dataset.node, port.dataset.port); return; }
     if (!w || !def(w.from[0]) || !def(w.to[0])) { hideTip(); return; }
+    const r = root.getBoundingClientRect();
+    if (peek?.wire === w) { tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 220) + 'px'; tip.style.top = Math.min(e.clientY - r.top + 14, r.height - 170) + 'px'; return; } // (the same wire: it stays, and keeps reading)
     if (peek) hideTip();
-    const from = def(w.from[0]), to = def(w.to[0]), r = root.getBoundingClientRect();
+    const from = def(w.from[0]), to = def(w.to[0]);
     const kids = [el('p', { textContent: `${from.title} · ${w.from[1]}  →  ${to.title} · ${w.to[1]}` })];
     const src = pictures.get(w.from[0]);
     if (showThumbs && src && pictured.has(w.from[0]) && !waves(def(w.from[0])) && from.out[0] === w.from[1]) {
@@ -1706,6 +1824,11 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     }
     if (plan.names.has(graph.wires.indexOf(w))) kids.push(el('small', { textContent: 'Drawn as a name; click for the line. ' }));
     kids.push(el('small', { textContent: dead ? 'Not used by the displayed node' : moving.has(w.from[0]) ? 'Changes in time' : 'A still picture' }));
+    // The value on the wire, as it is now: a number, read by the page while the pointer stays on it (the way an output is).
+    const reads = showThumbs && ['value', 'mono', 'vector', 'color'].includes(info?.from.type), box = el('div', { className: 'peek onwire' });
+    if (reads) { kids.splice(kids.length - 1, 0, box); box.append(el('small', { textContent: 'Reading…' })); }
+    peek = { id: w.from[0], out: w.from[1], wire: w, box, asked: reads, flat: flatOut(prefix, graph, w.from[0], w.from[1], library) };
+    if (reads) onPeek(peek.flat);
     tip.replaceChildren(...kids);
     tip.hidden = false;
     tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 220) + 'px';
@@ -1728,7 +1851,136 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (under?.closest?.('.flag, [data-note], .minimap')) return;
     if (!node && !under?.closest?.('.hit')) openMenu(e.clientX, e.clientY); // on a node: see the pointerup, which counts the clicks itself
   });
-  root.addEventListener('contextmenu', (e) => { if (e.target.closest('.nedit')) return; e.preventDefault(); if (!e.target.closest('.addmenu, .minimap')) openMenu(e.clientX, e.clientY); });
+  // ------------------------------------------------------ right click
+  // A right click opens the menu of what lies under the mouse (studio/menu.js) and does nothing by itself: a node (and the
+  // selection it is in), a frame or a note, a wire, a port, or the empty canvas, where the add menu comes with a row below
+  // it. The studio gives what only it can do (tools): the pin, the library, Inspect, Stop here.
+  const act = (fn, off = false) => ({ run: fn, off });
+  function nodeItems(id, only = false) { // only: this node, whatever is selected (the head of its parameters)
+    if (!graph.nodes[id]) return null;
+    if (!only && !sel.has(id)) { sel.clear(); sel.add(id); selWire = null; onSelect(id); draw(); }
+    const ids = only ? [id] : [...sel], one = ids.length === 1, n = graph.nodes[id], d = def(id), end = isEnd(n);
+    const bypassed = ids.every((x) => graph.nodes[x]?.bypass), flaggable = ids.some((x) => def(x) && !def(x).sink && !isEnd(graph.nodes[x]));
+    const pinned = one && tools.pinned?.(id);
+    const hold = () => { if (only) { sel.clear(); sel.add(id); selWire = null; } }; // (from the head of the parameters: this node is what it acts on)
+    const items = [
+      { label: 'Display', key: 'R', title: 'Show this node on the canvas', ...act(() => setView(id), !one || shown() === id) },
+      { label: pinned ? 'Let go of the pin' : 'Pin parameters', key: 'Shift P', title: 'Keep the parameters of this node where they are while you select or add another', ...act(() => tools.pin(id), !one || !tools.pin) },
+      { label: 'Dive in', key: 'Enter', title: 'Show what is inside this node', ...act(() => enter(id), !one || !opens(id)) },
+      { label: 'Help in library', title: 'The page of this node in the library: what it does, its inputs and parameters', ...act(() => tools.help(id), !one || !tools.help || end) },
+      { sep: true },
+      { label: bypassed ? 'Bypass off' : 'Bypass', key: 'Q', title: 'Pass the first input on unchanged', ...act(() => toggleBypass(ids), locked || !flaggable) },
+      { label: 'Reset all parameters', title: 'Every parameter back to where a new node starts (files, wires and keys stay)', ...act(() => { if (edit.resetParams(here, ids)) changed(true); }, locked || !ids.some((x) => Object.keys(graph.nodes[x]?.params || {}).length)) },
+      { sep: true },
+      { label: 'Duplicate', key: 'Ctrl D', ...act(() => { hold(); copy(); paste(); }, locked) },
+      { label: 'Copy', key: 'Ctrl C', ...act(() => { hold(); copy(); }) },
+      { label: 'Fold into subnet', key: 'Ctrl G', title: 'Put what is selected into a subnet of its own', ...act(() => { hold(); collapse(); }, locked || end) },
+      { label: 'Frame around', key: 'G', title: 'A frame around what is selected', ...act(() => { hold(); addNote('frame', [n.x, n.y]); }, locked) },
+      { label: 'Save to My nodes', title: 'Keep this subnet under "My nodes" in the Tab search, in this browser', ...act(() => saveMine(id), !one || n.type !== 'subnet' || locked) },
+      { sep: true },
+      { label: 'Delete', key: 'Del', ...act(() => { if (only) { sel.clear(); sel.add(id); selWire = null; } remove(); }, locked || ids.every((x) => isEnd(graph.nodes[x]))) },
+    ];
+    return { head: one ? n.name || n.title || d?.title || id : `${ids.length} nodes`, items };
+  }
+  function noteItems(id) {
+    const n = graph.notes[id], frame = n.kind === 'frame';
+    if (!picked.has(id)) { sel.clear(); picked.add(id); selWire = null; onSelect(null); draw(); }
+    return { head: n.text ? n.text.split('\n')[0].slice(0, 40) : frame ? 'Frame' : 'Note',
+      items: [
+        { label: frame ? 'Rename' : 'Edit text', key: 'double-click', ...act(() => writeNote(id), locked) },
+        ...(frame ? [{ label: 'Fit around what is in it', title: 'The frame takes the size of the nodes in it', ...act(() => { const r = edit.inFrame(here, id, tallOf); if (edit.fitFrame(here, id, r.nodes, r.notes, tallOf)) changed(false); }, locked) }] : []),
+        { sep: true },
+        { label: frame ? 'Delete the frame' : 'Delete the note', key: 'Del', title: frame ? 'What is in it stays' : '', ...act(() => { if (edit.removeNotes(here, [id])) { picked.delete(id); changed(false); } }, locked) },
+      ],
+      foot: locked ? null : edit.NOTE_COLOURS.map((c) => ({ label: c, cls: `nc-${c}${c === n.colour ? ' on' : ''}`, title: 'Colour: ' + c, run: () => { if (edit.setNote(here, id, { colour: c })) changed(false); } })) };
+  }
+  // The wire as the studio inspects it (as reportWire tells it).
+  function wireSubject(w) {
+    const info = types?.wire(w);
+    return { ...outputAt(...w.from), to: w.to, toTitle: def(w.to[0]).title, type: info?.from.type || null, label: info?.from.label || null,
+      converts: info?.converts ? { to: info.to.type, how: conversion(info.from.type, info.to.type) } : null };
+  }
+  function wireItems(i, cx, cy) {
+    const w = graph.wires[i];
+    if (!w || !def(w.from[0]) || !def(w.to[0])) return null;
+    sel.clear(); selWire = i; onSelect(null); draw();
+    const s = wireSubject(w), stop = tools.stopFor?.(s), name = isName(w);
+    return { head: `${def(w.from[0]).title} → ${def(w.to[0]).title}${s.type ? ' · ' + s.type : ''}`,
+      items: [
+        { label: 'Inspect the numbers', title: 'What runs through this wire, in the Inspect view', ...act(() => tools.inspect(s), !tools.inspect) },
+        { label: name ? 'Show as a line' : 'Show as a name', key: 'W', title: 'A name at its input instead of a long line, or a line again', ...act(() => { selWire = i; flipLook(); }, locked) },
+        { label: stop?.on ? 'Do not stop here' : 'Stop here', title: stop?.item ? 'Stop the clock ' + stop.what : stop?.why || 'The clock can stop on an event, a cue or the number of a Value, keys or a Page In', ...act(() => stop.run(), !stop?.item) },
+        { sep: true },
+        { label: 'Insert node here…', title: 'Add a node in between the two ends', ...act(() => openMenu(cx, cy, { fromOut: true, port: w.from, insert: w }), locked) },
+        { label: 'Make Convert node', title: s.converts ? `This wire turns ${s.type} into ${s.converts.to} (${s.converts.how}): make that a Convert node, to change it` : 'Only a wire that is converted to fit its input', ...act(() => insertConvert(i), locked || !s.converts || !library.convert) },
+        { sep: true },
+        { label: 'Unplug', key: 'Del', ...act(() => { edit.unwire(here, [w]); selWire = null; changed(true); }, locked) },
+      ] };
+  }
+  function portItems(id, port, out, cx, cy) {
+    const d = def(id);
+    if (!d || port === PLUS) return null;
+    if (!sel.has(id)) { sel.clear(); sel.add(id); selWire = null; onSelect(id); draw(); }
+    const label = port.startsWith(PORT) ? port.slice(PORT.length) : port;
+    if (out) {
+      const wires = graph.wires.filter((w) => w.from[0] === id && w.from[1] === port), s = outputAt(id, port);
+      return { head: `${d.title} · ${label}${s.type ? ' · ' + s.type : ''}`,
+        items: [
+          { label: 'Show this output', key: d.out.length > 1 ? '' : 'R', title: 'Show what this output gives on the canvas', ...act(() => (d.out.length > 1 ? setViewOut(id, port) : setView(id))) },
+          { label: 'Pin in Inspect', title: 'Keep the numbers of this output in the Inspect view while you look at others', ...act(() => tools.pinOutput(s), !tools.pinOutput) },
+          { sep: true },
+          { label: 'Add node after…', title: 'A new node wired to this output', ...act(() => openMenu(cx, cy, { fromOut: true, port: [id, port] }), locked) },
+          { sep: true },
+          { label: wires.length > 1 ? `Unplug all ${wires.length}` : 'Unplug all', ...act(() => { edit.unwire(here, wires); changed(true); }, locked || !wires.length) },
+        ] };
+    }
+    const w = graph.wires.find((x) => x.to[0] === id && x.to[1] === port);
+    return { head: `${d.title} · ${label}`,
+      items: [
+        { label: 'Go to the source node', title: w ? 'Select ' + def(w.from[0])?.title + ' and bring it into view' : 'Nothing is wired in', ...act(() => { const n = graph.nodes[w.from[0]], r = root.getBoundingClientRect(); pickOnly(w.from[0]); view.x = r.width / 2 - (n.x + W / 2) * view.k; view.y = r.height / 2 - (n.y + 40) * view.k; draw(); }, !w) },
+        { sep: true },
+        { label: 'Add node before…', title: w ? 'A new node in between what comes in and this input' : 'A new node wired into this input', ...act(() => openMenu(cx, cy, w ? { fromOut: true, port: w.from, insert: w } : { fromOut: false, port: [id, port] }), locked) },
+        { sep: true },
+        { label: 'Unplug', ...act(() => { edit.unwire(here, [w]); changed(true); }, locked || !w) },
+      ] };
+  }
+  // The row below the add menu on the empty canvas.
+  function canvasRow(cx, cy) {
+    const p = toWorld(cx, cy);
+    return [
+      { label: 'Paste here', key: 'Ctrl V', title: 'What you copied, at this place', ...act(() => pasteAt(p), locked || !clipboard) },
+      { label: 'Note', key: 'N', title: 'A note at this place', ...act(() => addNote('note', p), locked) },
+      { label: 'Frame', key: 'G', title: 'A frame here, or around what is selected', ...act(() => addNote('frame', p), locked) },
+      { label: 'Tidy', key: 'L', title: 'Lay the nodes out in columns', ...act(tidy, locked) },
+      { label: 'Fit view', key: 'F', title: 'The whole graph in view', ...act(() => fit()) },
+    ];
+  }
+  function pasteAt([x, y]) {
+    if (!clipboard || locked) return;
+    const what = JSON.parse(clipboard), xs = [...Object.values(what.nodes || {}), ...(what.notes || [])];
+    if (!xs.length) return;
+    const dx = Math.round(x - Math.min(...xs.map((n) => n.x))), dy = Math.round(y - Math.min(...xs.map((n) => n.y)));
+    const made = edit.pasteNodes(here, what, dx, dy), notes = edit.pasteNotes(here, what, dx, dy);
+    sel.clear(); made.forEach((id) => sel.add(id)); notes.forEach((id) => picked.add(id)); selWire = null;
+    onSelect(sel.size === 1 ? [...sel][0] : null);
+    changed(made.length > 0);
+  }
+  // What a right click at this element means.
+  function contextOf(e) {
+    const t = e.target, cx = e.clientX, cy = e.clientY;
+    if (t.closest('.addmenu, .minimap, .nedit')) return null;
+    if (!menu.hidden) closeMenu();
+    hideTip();
+    const port = t.closest('.port'), node = t.closest('.node'), hit = t.closest('.hit'), note = t.closest('[data-note]');
+    if (port?.dataset.node) return portItems(port.dataset.node, port.dataset.port, port.classList.contains('out'), cx, cy);
+    if (node?.dataset.id && graph.nodes[node.dataset.id]) return nodeItems(node.dataset.id);
+    if (hit) return wireItems(+hit.dataset.wire, cx, cy);
+    if (note?.dataset.note && graph.notes?.[note.dataset.note]) return noteItems(note.dataset.note);
+    if (locked) return { head: 'This level', items: [], foot: [canvasRow(cx, cy)[4]] };
+    openMenu(cx, cy, null, null, canvasRow(cx, cy));
+    return null;
+  }
+  onMenu(root, contextOf);
   // The keys work as soon as the cursor is over the graph, without a click first.
   root.addEventListener('pointerenter', () => { if (!document.activeElement || document.activeElement === document.body) root.focus({ preventScroll: true }); });
   const setCutting = (on) => { cutting = on; root.classList.toggle('cutting', on); };
@@ -1804,7 +2056,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     get level() { return { path: [...path], titles: crumbs(), prefix, owner, locked }; },
     saveMine, exportMine, importMine, mineCount: () => savedNodes().length, def, enter, leave, collapse, makeEditable, promote, promoted, endPort, panel, savePreset,
     opens,
-    togglePort, openDrive, pullKeys, numbers, conductor,
+    togglePort, link, openDrive, pullKeys, numbers, conductor,
     // A wire from an output of this level into a slider, as dropping it there does (the channels of Motion).
     wireTo(from, to) { const done = connect(from, to); if (done) changed(true); return !!done; },
     get selected() { return sel.size === 1 ? [...sel][0] : null; },
@@ -1903,6 +2155,11 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // Colour the nodes by their share of the work: { id: share } or null.
     // The shares come by the names of the flat graph; a subnet shows the sum of what is inside it.
     // card: what the picture takes on the video card in ms, when that is measured (else 0: the shares are a guess).
+    // What the Directors and Events did (the page says so a few times a second): flashes and the lit state.
+    signals(m) { heard = m; applySignals(); },
+    // What keeps memory, by the names of the flat graph (the page says so when it has built: "memory" in its state).
+    setMemory(list) { const next = list ? new Set(list) : null; if (JSON.stringify(list || null) === JSON.stringify(memory ? [...memory] : null)) return; memory = next; draw(); },
+    hasMemory: () => !!memory?.size,
     setLoad(shares, card = 0) {
       // A measured time is never twice the same: only a change that says something draws the nodes again.
       const near = (a, b) => Math.abs(a * card - b * loadCard) <= Math.max(0.02, 0.1 * b * loadCard);
@@ -1920,6 +2177,19 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       const r = root.getBoundingClientRect();
       view.x = r.width / 2 - (n.x + W / 2) * view.k; view.y = r.height / 2 - (n.y + 40) * view.k;
       draw();
+    },
+    // For "Go to the node that made this" (pixelnode.js): what the picture comes from (what goes into the shown Output,
+    // or the first output of the displayed node), and the inputs of a node that a field comes in by.
+    pixelStart() {
+      const s = shown(), d = s && def(s);
+      if (!d) return null;
+      if (d.sink) { const w = graph.wires.find((x) => x.to[0] === s && !x.to[1].startsWith(PORT) && def(x.from[0])); return w ? outputAt(...w.from) : null; }
+      const o = outs(d, graph.nodes[s])[0];
+      return o ? outputAt(s, o) : null;
+    },
+    fieldInputs(id) {
+      return (def(id)?.in || []).map((p) => { const w = graph.wires.find((x) => x.to[0] === id && x.to[1] === p.name); return w && def(w.from[0]) && { name: p.name, ...outputAt(...w.from) }; })
+        .filter((x) => x && ['mono', 'vector', 'color'].includes(x.type));
     },
     // The first output of a node, to look at; null when it has none.
     outputOf(id) { const d = def(id), out = d && outs(d, graph.nodes[id])[0]; return out ? outputAt(id, out) : null; },
@@ -1957,6 +2227,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // The type that goes into the first input of a node (its parameters with "onType" and "offType": seenFor in types.js).
     typeIn: (id) => (graph.nodes[id] && def(id)?.in[0] ? levelTypes().into(id, def(id).in[0].name)?.type ?? null : null),
     onVolume: (id) => !!graph.nodes[id] && takesIt(def(id)?.in[0]?.takes, 'volume') && levelTypes().into(id, def(id).in[0].name)?.type === 'volume',
+    nodeMenu: (id, only) => nodeItems(id, only),
     draw, fit, frameBeyond, beyondCount: () => beyondCount(), tidy, openMenu, palette, stock, add, toggleFav, ghost, addChain, keepChain, saved: savedNodes, get subject() { const id = alone(); return id && { id, node: graph.nodes[id], seen: seen(here, id, library) }; }, get locked() { return locked; }, follows, recent: () => stored(RECENT), favourites: () => stored(FAVS), isFav: (type) => stored(FAVS).includes(type), setView, setViewOut, setCamera, toggleBypass, toggleFold,
   };
 }

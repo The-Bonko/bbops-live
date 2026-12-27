@@ -17,6 +17,7 @@
 - "A countdown": "moment" of the Time is when it is zero: a time such as 18:00, or a day and a time.
 - "A number in a text": The number on the wire stands where the text says {a}.
 - "A click that changes it": A click turns the Toggle over, the Time Filter makes a glide of it, and the wire says from which size to which.
+- "Only the first click, or one later": The Event lets only the first click through ("once"); set "mode" to delay and it comes half a second later, to every and only every second one counts.
 - "Scroll turns it": How far the page is scrolled, 0 to 1, becomes a turn.
 - "A key that lights it up": As long as the space bar is down the glow comes up.
 
@@ -48,6 +49,7 @@
 - director: Director (a, b, c, d, e, f, g, h -> state value, age value, on0 value, on1 value, on2 value, on3 value, on4 value, on5 value, on6 value, on7 value). Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as "home > smoke …
 - blendspace: Blend Space (pos -> state value, w0 value, w1 value, w2 value, w3 value, w4 value, w5 value, w6 value, w7 value, n0 value, n1 value, n2 value, n3 value). States as points on a plane, and where "pos" is, a weight for each: together always 1.
 - comp: Comp (nothing -> out color, mask mono). Shows another comp of this project, as it is there: change that comp and every node that shows it changes along.
+- event: Event (a, b, c, d, open, reset -> age value, count value). The logic of events: up to four clicks come in (the "click" of a Button, a Pointer or a Point Buttons, a cue of a Director, a message of a Page In), …
 - letterwalk: Letter Walk (points, target, walls, time -> out points). Lets the letters of a Text walk to the places of another Text, over a grid, in straight lines and without ever touching.
 - hair: Hair (points, volume, camera, push, around -> out color, points points, depth mono). Grows hair out of points, lets it swing and lights it.
 - hangingletters: Hanging Letters (points, push -> out color, points points). Hangs every letter of a Text on a cord.
@@ -71,6 +73,7 @@
 - "Veins: points that follow their own trail into veins": pattern, pointsbegin, pointcode, pointsend, pointfield, trail, rampgen
 - "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
+- "Director: a button that opens and springs back, as a small state machine": shape, button, director, follow, colour, mix
 - "Squeeze: balloon letters that swell and press each other out of shape": text, lfo, balloon
 - "Cache: two galaxies, worked out once": cachein, time, cameraview, renderpoints, colour, math
 - "Type bands: lines of words that swell one after another": text, stagger, lfo, rendertype, subin

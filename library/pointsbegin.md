@@ -5,19 +5,22 @@ The start of a block for points: points that remember where they are. It gives e
 
 It is one of a pair: give it "block": "<id of its Points End>" beside its "type", or it remembers nothing.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (points): where points are born, and what they look like then
 - mask (mono): where points may be born, read at the place of birth: 1 always, 0 never, in between a chance. Wire a Button or a Value into it to open and close the source
 - colour (color): a picture that colours each point at its birth, times the colour of the source; the point carries that colour along
-- every slider with a number, as "p:<name>", but count, rate, spread
+- every slider with a number, as "p:<name>", but spare, count, rate, spread
 
 ## Out
 - out (points)
 
 ## Sliders (name = start value, range)
 - number = "of its own" (one of of its own | as source): how many points the block holds: "of its own" is the slider "count", and the points of the source are shared out over them. "as source" is one for every point of the source: each keeps its own place in the row, also when it is born again, and there are more or fewer when the source changes (the letters of a Text)
+- spare = 0 (0 to 1048576) [takes no wire] [only when number is as source]: for "as source": rows kept free behind the points of the source, for a node that adds points while the block runs (Point Insert). They wait until such a node fills them
 - count = 4000 (1 to 1048576) [takes no wire]: how many points the block holds (at most as many as "points" has room for)
-- points = "65536" (one of 65536 | 262144 | 1048576 | by target): how many points there is room for in the block. More costs memory and time also when "count" is lower; about a million is for a computer with a good graphics card. "by target" takes about a million on Desktop and Render and 65536 on Web, where "count" is then a twelfth (a Point Pattern can do the same with its "budget"). Changing it starts the block again
+- points = "65536" (one of 1024 | 4096 | 65536 | 262144 | 1048576 | by target): how many points there is room for in the block. More costs memory and time also when "count" is lower, and less room makes every step cheaper: 1024 or 4096 for a few hundred or a few thousand points; about a million is for a computer with a good graphics card. "by target" takes about a million on Desktop and Render and 65536 on Web, where "count" is then a twelfth (a Point Pattern can do the same with its "budget"). Changing it starts the block again
 - birth = "all" (one of all | rate): "all" keeps every point in use: born again as soon as its life is over. "rate" makes so many points per second, evenly one after another
 - rate = 1000 (0 to 200000) [takes no wire] [only when birth is rate]: for "rate": points per second. No more than "count" divided by "life" can come, so more points at once need a higher count. A mask makes it less
 - life = 4 (0 to 60): seconds a point lives before it is born again; 0 lives for ever
@@ -31,6 +34,7 @@ It is one of a pair: give it "block": "<id of its Points End>" beside its "type"
 - seed = 1 (0 to 99): another seed, other chances
 
 ## Used in
+- recipe "Differential growth"
 - recipe "Flock"
 - recipe "Cards you can grab and throw"
 - recipe "It rests, and wakes when touched"
@@ -42,4 +46,3 @@ It is one of a pair: give it "block": "<id of its Points End>" beside its "type"
 - recipe "Letters that bounce off a shape"
 - recipe "Letters that break where you click"
 - recipe "Trails of light"
-- recipe "A picture that breaks into pieces"

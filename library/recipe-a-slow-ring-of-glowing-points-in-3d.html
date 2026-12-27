@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A slow ring of glowing points in 3D · bbops live library</title>
+<meta name="description" content="A Pattern &quot;cylinder&quot; of one row and no height is a ring of points in 3D.">
+<link rel="canonical" href="https://bbops.live/library/recipe-a-slow-ring-of-glowing-points-in-3d.html">
+<link rel="alternate" type="text/markdown" href="recipe-a-slow-ring-of-glowing-points-in-3d.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A slow ring of glowing points in 3D">
+<meta property="og:description" content="A Pattern &quot;cylinder&quot; of one row and no height is a ring of points in 3D.">
+<meta property="og:url" content="https://bbops.live/library/recipe-a-slow-ring-of-glowing-points-in-3d.html">
+<meta property="og:image" content="https://bbops.live/library/share/recipe-a-slow-ring-of-glowing-points-in-3d.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"A slow ring of glowing points in 3D","item":"https://bbops.live/library/recipe-a-slow-ring-of-glowing-points-in-3d.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="recipe">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe · <a href="topic-3d.html">3D</a>, <a href="topic-charts-and-icons.html">Charts and icons</a></p>
+<h1>A slow ring of glowing points in 3D</h1>
+<p class="lead">A Pattern <code>cylinder</code> of one row and no height is a ring of points in 3D. The LFO turns it once in 40 seconds (<code>spin</code> of the Transform), the Camera View looks at it a little from above (<code>tilt</code>), and Render Points with a glow and a Glow make lights of the dots.</p>
+<figure class="live" data-graph="graphs/recipe-a-slow-ring-of-glowing-points-in-3d.json">
+  <img src="pics/recipe-a-slow-ring-of-glowing-points-in-3d.webp" alt="A slow ring of glowing points in 3D" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20slow%20ring%20of%20glowing%20points%20in%203D">Open in the studio</a>
+</figure>
+
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 20 1180 323" style="width:max(100%, 732px)" role="img" aria-label="The graph: 7 nodes"><g class="wires"><path data-a="d" data-b="x" d="M212 158C252 158 242 97 282 97" stroke="#F0D24F"/><path data-a="l" data-b="x" d="M212 60C252 60 242 97 282 97" stroke="#8FE08A"/><path data-a="x" data-b="r" d="M454 97C494 97 484 173 524 173" stroke="#9a929c"/><path data-a="v" data-b="r" d="M212 303C368 303 368 173 524 173" stroke="#B9A3FF"/><path data-a="r" data-b="g" d="M696 173C736 173 726 201 766 201" stroke="#F08AD2"/><path data-a="g" data-b="o" d="M938 201C978 201 968 234 1008 234" stroke="#F08AD2"/></g><a href="pattern.html"><g class="gn" data-id="d" transform="translate(40 138)"><title>Point Pattern: Makes points in a pattern.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Point Pattern</text></g></a><a href="lfo.html"><g class="gn" data-id="l" transform="translate(40 40)"><title>Oscillator: A number that goes up and down between &quot;min&quot; and &quot;max&quot;, again and again.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Oscillator</text></g></a><a href="transform.html"><g class="gn" data-id="x" transform="translate(282 77)"><title>Transform: Moves, turns and scales the input around the middle of the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Transform</text></g></a><a href="cameraview.html"><g class="gn" data-id="v" transform="translate(40 283)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="renderpoints.html"><g class="gn" data-id="r" transform="translate(524 153)"><title>Render Points: Draws points as a picture: every point a dot of its own size and colour.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Points</text></g></a><a href="glow.html"><g class="gn" data-id="g" transform="translate(766 181)"><title>Glow: The glow around bright parts, as a lamp or a screen has it: everything brighter than &quot;threshold&quot; shines out over…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Glow</text></g></a><g class="gn" data-id="o" transform="translate(1008 214)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="pattern.html">Point Pattern</a><span>Makes points in a pattern.</span></li><li><a href="lfo.html">Oscillator</a><span>A number that goes up and down between &quot;min&quot; and &quot;max&quot;, again and again.</span></li><li><a href="transform.html">Transform</a><span>Moves, turns and scales the input around the middle of the canvas.</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="renderpoints.html">Render Points</a><span>Draws points as a picture: every point a dot of its own size and colour.</span></li><li><a href="glow.html">Glow</a><span>The glow around bright parts, as a lamp or a screen has it: everything brighter than &quot;threshold&quot; shines out over &quot;radius&quot;.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/recipe-a-slow-ring-of-glowing-points-in-3d.json">graphs/recipe-a-slow-ring-of-glowing-points-in-3d.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="recipe-a-slow-ring-of-glowing-points-in-3d.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

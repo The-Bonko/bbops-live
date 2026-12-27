@@ -1,5 +1,35 @@
 # Changelog
 
+## 27 December 2026
+
+**Geometry**
+- Geometry gets a wire of its own (mesh). Mesh In keeps the objects of a glTF, and Render Mesh draws their triangles into the one Shade, with the whole glTF material: normal maps, emissive parts that shine of themselves, and sharp shadows of the triangles. Example: Mesh drawn.
+- Scatter on Surface puts points on a mesh, as many on each part as it is large; Copy to Points puts a mesh on every point. Example: Forest island.
+- Object Pick finds an object by name and feels every copy of a Copy to Points by itself; it says where its object stands and whether a click turned it on. The Camera has a hand: orbit, fly and walk. Example: Island walk, a low-poly island to walk on, with five objects to click, a forest, Fog and the lamp of the lighthouse.
+
+**Nodes and examples**
+- Falloff in space (sphere, box, wipe) with a size and reach to drag; points and volumes hand over their place, and a Shade hands over the place of its surfaces. Sliders such as blur radius, warp amount and glow take a field per pixel. Examples: Inside the sphere, Per pixel.
+- Links re-link live, fade by length and make triangles. Example: Plexus.
+- Point Insert puts a new point where a piece of a line grows too long; Point Insert and Point Smooth work on closed rings, Point Neighbours on a chain. Recipe: Differential growth.
+- Events: the event label on value ports, the node Event (any, once, gate, every, delay), the States view of a Director, memory marks, stop here. Event Out is heard by a Page In of the same name across the project, also in and out of comps.
+- Volume Noise: worley and simplex spread over -1 to 1, no noise outside the shape it fills, worley faster.
+- Draw: smooth, corner and sharp points, go on from either end of an open line, join two lines by their ends.
+
+**Studio**
+- One right-click menu everywhere: node, selection, wire, port, frame, note, canvas, timeline, Motion channels, library entries and parameters (key, Drive, copy and paste, value per screen).
+- Wire offers ranked and shown after a short rest; the canvas dims over a mask input.
+- The top bar is quieter: Style, Renders, Library, Share, Versions and Files are in More, and whatever sits in a menu is found by its name in the Tab search. Film is now called Render.
+- Perf lists the measured passes, each with its node and its part.
+- Zoomed out, the display and bypass flags stay as strips on the edge of a card.
+
+**Speed**
+- On a slow laptop the studio simulates less of Smoke 3D, Cloth, fluids and Points Begin, remembered per demo, and shows a still picture only below 16 frames a second.
+- Faster builds on WebGL2 (Chipped in 10 s instead of 29), and lighter work per step in Pressure 2D, Distance, Wet Paint and Render Type.
+
+**For agents and makers**
+- Lean pages for agents: several nodes at once in short.
+- tools/phone/all.html, a page to measure examples on a phone, is on the site now.
+
 ## 26 December 2026, evening
 
 **Home**

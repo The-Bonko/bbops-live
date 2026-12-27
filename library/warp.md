@@ -13,7 +13,9 @@ Shows the input pushed aside: at every place it looks up the input a bit further
 - out (as its input)
 
 ## Sliders (name = start value, range)
-- amount = 40 (0 to 400): how far, in pixels, for a direction of length 1
+- amount = 40 (0 to 400): how far, in pixels, for a direction of length 1. A field wired into it is read at every pixel: a Falloff pushes only where it counts
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
 ## Used in
 - recipe "Text that wobbles"
@@ -21,3 +23,4 @@ Shows the input pushed aside: at every place it looks up the input a bit further
 - recipe "Marble"
 - example "Marbling: drops of ink that push each other into rings, combed by hand"
 - example "HTML: a poster of your own HTML that melts under the pointer"
+- example "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow"

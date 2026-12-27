@@ -22,6 +22,7 @@
 - "Shapes that answer the mouse": A Falloff on the pointer drives a Point Style: the copies near it get small and turn.
 - "A drop of liquid": A ball of points becomes one calm drop with a skin of liquid.
 - "A grid that makes way for the mouse": A field of points that opens where the Pointer is, and closes again behind it.
+- "A slow ring of glowing points in 3D": A Pattern "cylinder" of one row and no height is a ring of points in 3D.
 
 ## Nodes (inputs -> outputs)
 - depthcomposite: Depth Composite (a, depthA, b, depthB -> out color, depth mono). Puts two pictures with a depth together: at every place the nearest one covers the other.
@@ -36,6 +37,9 @@
 - renderpoints: Render Points (points, stamp, camera -> out color, surface surface, depth mono, normal color, thickness mono, motion vector, id mono). Draws points as a picture: every point a dot of its own size and colour.
 - cameraview: Camera (nothing -> out camera). A camera to look through, apart from the points: wire it into the "camera" input of a Render Points.
 - cameramix: Camera Blend (cam1, cam2, cam3, cam4, cam5, cam6, cam7, cam8 -> out camera, at value). Moves between several cameras (up to 8): "at" 0 is the first, 1 is the last, and in between the picture glides from one camera to the next along the …
+- rendermesh: Render Mesh (mesh, camera -> out color, surface surface, depth mono, normal color, id mono). Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of every object of the file.
+- scatteronsurface: Scatter on Surface (mesh, density -> out points). Spreads points over the surface of a mesh: as many on a part as it is large, each with the normal of the surface where it lies and its colour.
+- copytopoints: Copy to Points (mesh, points -> mesh mesh). Puts the mesh on every point: its triangles once for each point, moved to the point.
 - splatin: Splat In (nothing -> out points). A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour …
 - cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
 - fluidsurface: Fluid Surface (points, behind, camera, light, around -> out color, surface surface, depth mono, normal color, thickness mono, mask mono, material mono). Makes one liquid skin out of points: water, paint, goo.
@@ -45,7 +49,7 @@
 - shapesheet: Shape to Sheet (distance, colour -> out points). Makes a closed skin of points out of a flat shape: a front and a back that are sewn together along the edge.
 - rendersheet: Render Sheet (points, picture, camera -> out color, surface surface, depth mono, normal color). Draws a grid of points as one closed surface with a picture on it.
 - fluid3d: Fluid 3D (source, world -> out points). Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.
-- meshin: Mesh In (nothing -> out volume). A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.
+- meshin: Mesh In (nothing -> out volume, mesh mesh). A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.
 - volumecode: Volume Code (volume -> out volume). Your own shape, written as a distance: a few lines of WGSL that say how far a place is from its surface.
 - volumenoise: Volume Noise (inside -> out volume). A solid made of a noise itself: every place where the noise is below "level" is rock, so there is no shape underneath and it never ends.
 - volumefold: Volume Fold (volume -> out volume). Folds space into itself before the shape is asked: mirrored, moved, turned and made larger, again and again, so one ball becomes a crystal, a box a …
@@ -73,6 +77,7 @@
 - smoke3d: Smoke 3D (source, world -> out volume). Smoke that moves in space: it wells up in the volume wired into "source" (a Shape 3D, letters from an Extrude, Points to Volume), rises, curls and …
 - volumedetail: Volume Detail (volume -> out volume). Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about.
 - volumerender: Volume Render (volume, behind, depth, glow, world, camera, light -> out color, smoke color, depth mono). Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.
+- objectpick: Object Pick (id, mesh -> over value, down value, click value, enter value, hit value, copy value, on value, place points, x value, y value, z value). An object of a model that feels the pointer.
 - cache: Cache (source -> out as its input). Keeps the result of everything before it in a grid, so the nodes after it do not work it out again and again.
 - floorshadow: Floor Shadow (points, camera -> out color). The soft shadow of points on a floor under them or on a wall behind them, as a picture with its alpha.
 - weathering: Weathering (volume, world, camera, light -> out color, surface surface, layer mono). Rust that starts at the edges of a shape and runs down it in streaks, lit.
@@ -112,6 +117,12 @@
 - "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
 - "Points: a soft shadow on the floor under them": pattern, lfo, cameraview, renderpoints, floorshadow, colour, blend
 - "Time Volume: a cube of time, its sides the edges of the picture": colour, shape, mix, text, blend, timevolume, volumesurface, cameraview, lightsrc
+- "Light through a cloud: a sphere falloff in space passes through points from back to front": pattern, lfo, falloff, pointstyle, cameraview, renderpoints
+- "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it": text, extrude, cameraview, volumesurface, lfo, falloff, ramp, surface, lightsrc
+- "Render Mesh: a model drawn as triangles, lit like everything else": meshin, shape3d, volumecombine, cameraview, rendermesh, volumesurface, lightsrc, shade
+- "A low-poly island: turn it with the mouse, the lighthouse answers the pointer": meshin, cameraview, rendermesh, objectpick, follow, lightsrc, shade
+- "A forest on the island: points on the land, a tree on every point": meshin, noise, scatteronsurface, copytopoints, cameraview, rendermesh, lightsrc, shade
+- "Walk on the island: click the lighthouse, the houses and the boat": meshin, cameraview, rendermesh, noise, scatteronsurface, copytopoints, lightsrc, shade, fog
 - "Paths of light: a closed room, lit by one slot of sun": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Volume Noise: a coral of gyroid walls inside a ball, lit from the sky": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Hatch: the coral drawn in crossing lines of ink": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade, hatch

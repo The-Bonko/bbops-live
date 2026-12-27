@@ -214,11 +214,15 @@ export const SHAPES = {
   ring: `  let d: f32 = abs((length(q / max(h, vec2f(0.01))) - 1.0) * min(h.x, h.y)) - ${'LINE'} * 0.5;`,
   line: `  let d: f32 = max(abs(q.y) - ${'LINE'} * 0.5, abs(q.x) - h.x);`,
 };
+// Where a slider with "perPixel" reads a field wired into it (u() in compile.js): "middle" takes the one number at the
+// middle of the canvas, as every node made before 27 Dec 2026 does, "each" reads it at every pixel (or point) it works on.
+// A new node starts at "each" (fresh); the word on its port in the graph switches it.
+export const FIELD_AT = { hidden: true, v: 'middle', choice: ['middle', 'each'], help: 'where a field wired into a slider that can take it per pixel is read: "middle" is one number, the one at the middle of the canvas; "each" reads it at every pixel or point' };
 // ------------------------------------------------------------------ Falloff
 // An older Falloff (none of what came with Edge, Rings, Grow, "with" and the eases) writes the kernel it always wrote,
 // to the letter, so older graphs keep their checksums.
 export const FALLOFF_NEW = ['round', 'offset', 'strength', 'grow', 'start'];
-export const falloffPlain = (c) => c.choice('ease') === 'linear' && c.choice('edge') === 'off' && c.choice('rings') === 'off' && !c.wired('with') && !FALLOFF_NEW.some((k) => c.has(k));
+export const falloffPlain = (c) => c.choice('in') !== 'space' && c.choice('ease') === 'linear' && c.choice('edge') === 'off' && c.choice('rings') === 'off' && !c.wired('with') && !FALLOFF_NEW.some((k) => c.has(k));
 export const falloffCentre = (c) => (c.wired('pos') ? `(${c.in('pos', 'U.grid * 0.5')}.xy * U.grid)` : `vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid`);
 export function falloffOld(c) {
   if (c.wired('distance')) return (c.choice('invert') === 'on' ? '  return vec4f(1.0) - vec4f(pow(' : '  return vec4f(pow(') + `clamp(1.0 - ${c.in('distance')}.x / max(${c.u('reach')}, 0.01), 0.0, 1.0), ${c.u('curve')}));`;
@@ -232,10 +236,21 @@ ${c.choice('shape') === 'linear' ? '  let d: f32 = q.x;' : SHAPES[c.choice('shap
 export const falloffNoise = (c) => { c.lib('noises'); return `snoise(vec3f(p * U.cell / max(${c.u('size')}, 0.5), U.time * ${c.u('evolve')} + 0.5))`; };
 // How far p is from the edge, in pixels, below 0 inside: of the shape, or of the "distance" wired in; with the offset,
 // the growth and a ragged edge in it. A function, so "direction" can ask it at the places around.
+// In space, the same at a place x (a vec3f), so that "direction" can ask the places around it in x, y and z.
+export function falloffDist3(c) {
+  return c.fn('dist3', 'f32', () => {
+    let s = falloffSpace(c, 'x');
+    if (c.has('offset')) s += `  d = d - ${c.u('offset')};\n`;
+    if (c.has('grow')) s += `  d = d - ${c.u('grow')} * max(U.time - ${c.has('start') ? c.u('start') : '0.0'}, 0.0);\n`;
+    if (c.choice('edge') === 'ragged') s += `  d = d + (${falloffNoise(c)} - 0.5) * 2.0 * ${c.u('amount')} * ${c.u('size')};\n`;
+    return s + '  return d;';
+  }, ', x: vec3f');
+}
 export function falloffDist(c) {
   return c.fn('dist', 'f32', () => {
     let s = '';
     if (c.wired('distance')) s += `  var d: f32 = ${c.in('distance')}.x;\n`;
+    else if (c.choice('in') === 'space') s += falloffSpace(c);
     else {
       const shape = c.choice('shape');
       s += `  let v: vec2f = (p - ${falloffCentre(c)}) * U.cell;
@@ -249,6 +264,28 @@ ${shape === 'linear' ? '  let d0: f32 = q.x;' : SHAPES[shape === 'box' ? 'box' :
     if (c.choice('edge') === 'ragged') s += `  d = d + (${falloffNoise(c)} - 0.5) * 2.0 * ${c.u('amount')} * ${c.u('size')};\n`;
     return s + '  return d;';
   });
+}
+// A Falloff in space: how far the place a reader asks for (a point, a place in a volume; on a picture its pixel on the
+// plane of the canvas) is from a sphere, a box or a wipe that stands in space, in pixels. z is towards you.
+function falloffSpace(c, at = c.space3()) {
+  const solid = c.choice('solid');
+  let s = `  let v3: vec3f = (${at} - vec3f(${falloffCentre(c)}, ${c.u('z')} * 0.01 * U.grid.y)) * U.cell;
+${TURN(c, 'v3', c.u('turn'))}  let q3: vec3f = vec3f(q, v3.z);
+`;
+  if (solid === 'wipe') return s + `  let up: f32 = ${c.u('tilt')} * 0.01745329;
+  let d0: f32 = dot(q3, vec3f(cos(up), 0.0, sin(up)));
+  var d: f32 = d0;
+`;
+  s += `  let h3: vec3f = max(vec3f(${c.u('width')}, ${c.u('height')}, ${c.u('depth')}) * 0.005 * U.view.y, vec3f(0.5));
+`;
+  if (solid === 'box') return s + `  let r: f32 = clamp(${c.u('round')}, 0.0, 1.0) * min(h3.x, min(h3.y, h3.z));
+  let e: vec3f = abs(q3) - h3 + r;
+  let d0: f32 = length(max(e, vec3f(0.0))) + min(max(e.x, max(e.y, e.z)), 0.0) - r;
+  var d: f32 = d0;
+`;
+  return s + `  let d0: f32 = (length(q3 / h3) - 1.0) * min(h3.x, min(h3.y, h3.z));
+  var d: f32 = d0;
+`;
 }
 export const FALLOFF_EASE = { smooth: 't * t * (3.0 - 2.0 * t)', smoother: 't * t * t * (t * (t * 6.0 - 15.0) + 10.0)', 'ease in': 't * t', 'ease out': 't * (2.0 - t)' };
 export const FALLOFF_RINGS = { sine: '0.5 + 0.5 * cos(ph * 6.2831853)', triangle: 'abs(ph * 2.0 - 1.0)', saw: '1.0 - ph', pulse: '1.0 - step(0.5, ph)' };

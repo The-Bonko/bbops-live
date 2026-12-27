@@ -140,7 +140,7 @@ function createCount() {
     if (!m || !all) return [];
     return [...m].filter(([, n]) => n >= LEAST).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).map(([t, n]) => ({ type: t, share: n / all, graphs: n, of: all }));
   }
-  return { learn, after: (type, port) => counted(NEXT, '>', type, port), before: (type, port) => counted(PREV, '<', type, port) };
+  return { learn, after: (type, port) => counted(NEXT, '>', type, port), before: (type, port) => counted(PREV, '<', type, port), uses: (type, port) => SEEN.get('<' + type + '.' + port) || 0 };
 }
 const library = createCount(), mine = createCount();
 export const learn = library.learn, learnMine = mine.learn;
@@ -148,3 +148,6 @@ export const learn = library.learn, learnMine = mine.learn;
 export const usedAfter = library.after, usedBefore = library.before;
 // The same in your own saved work.
 export const mineAfter = mine.after, mineBefore = mine.before;
+// In how many graphs of the examples and recipes something is wired into this input of this type (PORT + slider: a
+// slider taken as an input), for the order of the sliders a wire in the hand is offered (offerrank.js).
+export const portUse = (type, port) => library.uses(type, port);

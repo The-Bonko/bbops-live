@@ -1,0 +1,80 @@
+{
+ "bbopsLive": "0.1",
+ "feature": "graph",
+ "quality": "auto",
+ "graph": {
+  "format": 2,
+  "nodes": {
+   "t": {
+    "type": "text",
+    "params": {
+     "text": "2027",
+     "size": 62,
+     "weight": 900,
+     "font": "Arial Black, Arial, sans-serif"
+    }
+   },
+   "l": {
+    "type": "lfo",
+    "params": {
+     "speed": 0.12
+    }
+   },
+   "p": {
+    "type": "balloon",
+    "params": {
+     "colour": [
+      1,
+      0.68,
+      0.2
+     ],
+     "wallcolour": [
+      0.36,
+      0.03,
+      0.08
+     ],
+     "pieces": "collide"
+    }
+   },
+   "o": {
+    "type": "output"
+   }
+  },
+  "wires": [
+   {
+    "from": [
+     "t",
+     "out"
+    ],
+    "to": [
+     "p",
+     "shape"
+    ]
+   },
+   {
+    "from": [
+     "l",
+     "out"
+    ],
+    "to": [
+     "p",
+     "p:pressure"
+    ],
+    "range": [
+     3,
+     5.5
+    ]
+   },
+   {
+    "from": [
+     "p",
+     "out"
+    ],
+    "to": [
+     "o",
+     "source"
+    ]
+   }
+  ]
+ }
+}

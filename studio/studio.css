@@ -16,7 +16,7 @@
   --fam-light: #e1bd91; --fam-curves: #c59476; --fam-points: #c1cb8a; --fam-volume: #4e9e98; --fam-simulate: #78b4d6; --fam-input: #8daee1;
   --fam-page: #9f9fcc; --fam-utility: #939aa7; --fam-example: #9a9fb0;
   --w-mono: #d3d8e2; --w-vector: #5cc8ff; --w-color: #f08ad2; --w-value: #8fe08a; --w-any: #7d8494; --w-points: #f0d24f;
-  --w-camera: #b9a3ff; --w-light: #ffb347; --w-curves: #ff7a45; --w-volume: #5fe0d0; --w-surface: #e8c9a0; --w-cells: #a8d86a; --w-audio: #ff9a3c;
+  --w-camera: #b9a3ff; --w-light: #ffb347; --w-curves: #ff7a45; --w-volume: #5fe0d0; --w-surface: #e8c9a0; --w-cells: #a8d86a; --w-audio: #ff9a3c; --w-mesh: #7fb8ff;
   --display-font: "Anybody", Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   font: 12.5px/1.4 Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--text);
   color-scheme: dark;
@@ -223,7 +223,7 @@ kbd { font: 11px ui-monospace, Consolas, monospace; background: var(--field); bo
 .wire.idle { stroke: rgba(170, 177, 194, 0.28); stroke-dasharray: 2 5; }
 .wire.new { stroke: var(--accent); stroke-dasharray: 5 4; }
 /* The type of a wire and of a port: mono, vector, color, and a value (one number). */
-.t-mono { --kind: var(--w-mono); } .t-vector { --kind: var(--w-vector); } .t-color { --kind: var(--w-color); } .t-value { --kind: var(--w-value); } .t-any { --kind: var(--w-any); } .t-points { --kind: var(--w-points); } .t-camera { --kind: var(--w-camera); } .t-light { --kind: var(--w-light); } .t-curves { --kind: var(--w-curves); } .t-volume { --kind: var(--w-volume); } .t-surface { --kind: var(--w-surface); } .t-cells { --kind: var(--w-cells); } .t-audio { --kind: var(--w-audio); }
+.t-mono { --kind: var(--w-mono); } .t-vector { --kind: var(--w-vector); } .t-color { --kind: var(--w-color); } .t-value { --kind: var(--w-value); } .t-any { --kind: var(--w-any); } .t-points { --kind: var(--w-points); } .t-camera { --kind: var(--w-camera); } .t-light { --kind: var(--w-light); } .t-curves { --kind: var(--w-curves); } .t-volume { --kind: var(--w-volume); } .t-surface { --kind: var(--w-surface); } .t-cells { --kind: var(--w-cells); } .t-audio { --kind: var(--w-audio); } .t-mesh { --kind: var(--w-mesh); }
 .wire.t-points { stroke-dasharray: 2 5; stroke-linecap: round; stroke-width: 2.4; }
 .wire.t-light { stroke-dasharray: 9 4; } .wire.t-surface { stroke-dasharray: 14 3; stroke-width: 2.2; } .wire.t-cells { stroke-dasharray: 6 3; stroke-width: 2.2; }
 .wire.t-curves { stroke-width: 2.2; }
@@ -339,6 +339,10 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .port .dot { position: absolute; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #14161b; border: 1.5px solid #aab1c2; }
 .port.in .dot { left: -5px; } .port.out .dot { right: -5px; background: #aab1c2; }
 .port.in.wired .dot { background: #aab1c2; }
+/* An event (an age that falls back to 0 when something fires: CONCEPT.md, "Events are values with a label"): a small triangle that points the way it goes. */
+.port.ev .dot { border: none; border-radius: 0; width: 9px; height: 10px; top: 5px; clip-path: polygon(0 0, 100% 50%, 0 100%); background: #5b6170; }
+.port.ev.in .dot { left: -4px; } .port.ev.out .dot { right: -6px; }
+.port.out.ev[class*="t-"] .dot, .port.in.ev.wired[class*="t-"] .dot { background: var(--kind, #aab1c2); }
 .node .body { overflow: visible; } .node .thumb { border-radius: 0 0 8px 8px; }
 .port:hover { color: #fff; } .port:hover .dot { border-color: var(--accent); background: var(--accent); }
 .band { position: absolute; border: 1px dashed var(--accent); background: rgba(221, 255, 117, 0.08); pointer-events: none; }
@@ -472,6 +476,16 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 /* Handles on the canvas (studio/gizmo.js). */
 .gizmo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; overflow: visible; }
 .gizmo .gline { fill: none; /* (a veil would tint the picture you judge: a grey Falloff looked green) */ stroke: rgba(221, 255, 117, 0.9); stroke-width: 1.2; stroke-dasharray: 5 4; pointer-events: none; vector-effect: non-scaling-stroke; }
+.gizmo .ghalo { fill: none; stroke: rgba(8, 9, 11, 0.7); stroke-width: 3.6; pointer-events: none; }
+.gizmo .ghandle.anchor { fill: #fff; stroke-width: 1.5; }
+.gizmo .ghandle.grip { fill: var(--accent); }
+.gizmo .ghandle.anchor.on { fill: #08090b; stroke-width: 2.5; } /* (the point in the hand: dark, apart from the white ones on any picture) */
+.gizmo .ghandle.grip { stroke: #14161b; stroke-width: 1; }
+.gizmo .gline.solid { stroke: var(--accent); stroke-dasharray: none; stroke-width: 1.4; }
+/* a Falloff: its contours in a neutral grey, so they do not tint the mask you judge */
+.gizmo .gline.neutral { stroke: rgba(236, 238, 242, 0.85); } .gizmo .gline.solid.neutral { stroke: rgba(236, 238, 242, 0.95); }
+.penpoint { margin: 6px 0; }
+.penpoint button:disabled { opacity: 0.4; }
 .gizmo .body { fill: transparent; stroke: rgba(221, 255, 117, 0.9); stroke-width: 1.2; stroke-dasharray: 5 4; pointer-events: all; cursor: move; }
 .gizmo .gblock { fill: rgba(221, 255, 117, 0.08); stroke: rgba(221, 255, 117, 0.55); stroke-width: 1; pointer-events: none; }
 .gizmo .border { stroke: var(--accent); stroke-opacity: 0.35; stroke-width: 9; pointer-events: stroke; }
@@ -481,6 +495,7 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .gizmo .ghandle { fill: #14161b; stroke: var(--accent); stroke-width: 2; pointer-events: all; }
 .gizmo .ghandle.main { fill: var(--accent); }
 .gizmo .ghandle:hover { fill: #fff; }
+.gizmo .ghandle.grip:hover, .gizmo .ghandle.anchor:hover { fill: var(--accent); }
 /* Things in space: an arrow per axis, a square per two, and a ring at what is not selected. */
 .gizmo .axis { pointer-events: all; cursor: move; }
 .gizmo .shaft { stroke-width: 2.5; stroke: var(--c); pointer-events: none; }
@@ -517,6 +532,10 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .crumbs i { color: var(--dim); font-style: normal; }
 .crumbs button { font-weight: 600; padding: 3px 7px; background: none; color: var(--label); } .crumbs button:hover:not(:disabled) { color: var(--text); background: var(--field); } .crumbs button:disabled { color: var(--accent); opacity: 1; cursor: default; }
 .crumbs .dive { font-weight: 500; border: 1px dashed rgba(255, 255, 255, 0.28); } .crumbs .dive:hover { border-color: var(--accent); } .crumbs .dive small { margin-left: 5px; color: var(--dim); font-size: 10px; }
+#g-path .here { font-weight: 600; padding: 3px 7px; color: var(--accent); max-width: 72ch; overflow-wrap: anywhere; cursor: text; }
+#g-path.plain .here { color: var(--label); font-weight: 500; }
+#g-path.plain .here:hover { color: var(--text); }
+#g-path .here input { width: 32ch; font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--accent); border-radius: 5px; padding: 1px 4px; }
 .crumbs .dive + .dive, .crumbs .more { margin-left: 3px; }
 .crumbs .make { white-space: nowrap; margin-left: 6px; color: #111; background: var(--accent) !important; }
 .crumbs .lock { white-space: nowrap; margin-left: 6px; color: var(--dim); font-size: 11px; }
@@ -753,6 +772,7 @@ circle.aim { fill: rgba(221, 255, 117, 0.18); stroke: var(--accent); stroke-widt
 /* A wire in the hand is over this node: the sliders that take it show as inputs, over what lies below. */
 .node.offering { z-index: 20; opacity: 1; } .node.offering .thumb { height: var(--pic); bottom: auto; }
 .port.offer span { color: var(--accent); font-style: normal; } .port.offer .dot { border-style: dashed; }
+.port.offer.dim { opacity: 0.4; } .port.offer.dim.aim { opacity: 1; }
 .port.aim { color: #fff; } .port.aim .dot { border-color: var(--accent) !important; background: var(--accent) !important; box-shadow: 0 0 0 4px rgba(221, 255, 117, 0.3); }
 /* a port is easier to take hold of than its dot is large */
 .port::before { content: ''; position: absolute; top: 0; bottom: 0; width: 12px; } .port.in::before { left: -10px; } .port.out::before { right: -10px; }
@@ -799,7 +819,6 @@ circle.aim { fill: rgba(221, 255, 117, 0.18); stroke: var(--accent); stroke-widt
 /* The graph's bar: the file at the left (name, then Start from), editing next to it. */
 .gbar { gap: 4px 2px; padding: 5px 6px; flex-wrap: wrap; align-items: center; }
 .filecol { display: flex; flex-direction: column; gap: 3px; padding: 0 4px; min-width: 0; }
-.filecol .scene { padding: 0 2px; max-width: 200px; font-size: 11px; font-weight: 600; color: var(--text); line-height: 1.2; }
 .filerow { display: flex; gap: 3px; align-items: center; }
 .filerow button, .startfrom { padding: 3px 8px; height: 26px; border-radius: 7px; }
 .startfrom { position: relative; display: inline-flex; align-items: center; gap: 4px; background: var(--field); color: var(--label); cursor: pointer; }
@@ -819,7 +838,6 @@ circle.aim { fill: rgba(221, 255, 117, 0.18); stroke: var(--accent); stroke-widt
 
 /* The bar of the graph stays at the top of the work area, also when the graph is below the picture (Split). */
 #graphpane[hidden] + .gbar { display: none; }
-.filecol .scene { order: 2; padding: 0 2px; max-width: 200px; font-size: 9.5px; font-weight: 400; color: var(--dim); opacity: 0.8; letter-spacing: 0.01em; }
 
 /* ------------------------------------------- the bars, round two: separate pills
    Each group is a pill of its own and the groups are told apart by space, not by lines.
@@ -839,14 +857,21 @@ circle.aim { fill: rgba(221, 255, 117, 0.18); stroke: var(--accent); stroke-widt
 .filecol .filerow .ico { width: 26px; }
 .filecol .filerow button:hover, .filecol .startfrom:hover { background: var(--field); }
 .filecol .filerow svg { width: 15px; height: 15px; }
-.filecol .scene { flex-basis: 100%; width: 0; min-width: 100%; max-width: none; padding: 0 4px 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; line-height: 1.3; }
-.gbar { align-items: flex-start; }
-.gbar .edit { padding: 2px; }
+.gbar { align-items: center; }
 .gbar .edit .ico { width: 28px; height: 24px; }
 .gbar > .vdiv { display: none; }
 .pill.main { gap: 6px; }
 .tabs button { font-weight: 600; color: var(--text); }
 .tabs button.on { background: var(--on); }
+/* Quiet at the top right: the tabs in one weight with the rest, the name without its label (that is its tooltip). */
+.topbar .tabs button { font-weight: 500; color: var(--label); }
+.topbar .tabs button:hover, .topbar .tabs button.on { color: var(--text); }
+.topbar .early { display: none; }
+.topbar .dropbtn i:has(+ span:empty), .topbar .odetail:has(> span:empty) { display: none; }
+/* At the top left one bar: the file, a thin line, editing. */
+.gbar { gap: 0; padding: 2px; background: var(--glass); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); }
+.gbar > .filecol, .gbar > .edit { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.gbar > .edit { border-left: 1px solid var(--line); border-radius: 0; margin-left: 4px; padding-left: 6px; }
 .topbar .brand { padding: 4px 8px; }
 .early { padding: 0 8px 0 0; font-size: 10.5px; color: var(--dim); white-space: nowrap; cursor: default; }
 :root:not([data-bars="0"]) .early { display: none; } [data-bars="3"] .pill:has(> .brand), [data-bars="4"] .pill:has(> .brand) { display: none; }
@@ -990,21 +1015,35 @@ body.mdragging, body.mdragging * { cursor: grabbing !important; }
 .param.instate:not(.keyed):not(.drv) .field .bar { background: rgba(92, 200, 194, 0.3); }
 
 /* The small icons about organising nodes (note, frame, fit, tidy) sit in the graph, at the corner next to the border with the picture. */
-.gorg { position: absolute; z-index: 4; top: 10px; right: 10px; display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--glass); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); }
+.gorg { position: absolute; z-index: 4; top: var(--gorg-top, 10px); right: 10px; display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--glass); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); }
 .gorg button { color: var(--label); background: none; }
 .gorg button:hover { color: var(--text); background: var(--field); }
 .work[data-side="left"] .gorg { left: 10px; right: auto; }
 .work[data-side="bottom"] .gorg { top: auto; bottom: calc(10px + var(--tracks, 0px)); }
 .work.playing .gorg { visibility: hidden; }
-.work.behind .gorg { top: calc(var(--under, 56px) + 28px); } .work.behind .viewing:not(.playing) { top: calc(var(--under, 56px) + 74px); } [data-bars="4"] .work.behind .viewing:not(.playing) { top: max(calc(var(--under, 56px) + 74px), var(--low, 0px)); } /* with the picture behind the nodes there is no border: it goes under the top bar and the frame rate */
+.work.behind .gorg { top: max(calc(var(--under, 56px) + 28px), var(--gorg-top, 0px)); } .work.behind .viewing:not(.playing) { top: max(calc(var(--under, 56px) + 74px), var(--gorg-low, 0px)); } [data-bars="4"] .work.behind .viewing:not(.playing) { top: max(calc(var(--under, 56px) + 74px), var(--low, 0px), var(--gorg-low, 0px)); } /* with the picture behind the nodes there is no border: it goes under the top bar and the frame rate */
 
 /* ---- zoomed out: first the smallest signs go, then a node is a card with its name (see nameSize in graph.js) ---- */
 .graph.mid .flag.fold, .graph.mid .node .mem { display: none; }
+.controls .fromstart { font-size: 11px; color: var(--dim); padding: 0 6px; white-space: nowrap; }
+.controls .fromstart::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; border: 1.5px solid var(--dim); border-right-color: transparent; vertical-align: -1px; }
 .graph.far .node header { position: absolute; inset: 0; z-index: 1; height: auto; padding: 4px 8px; justify-content: center; text-align: center; border-radius: 8px; }
 .graph.far .node:not(.heated) header { background: color-mix(in srgb, var(--tone) 20%, transparent); }
 .graph.far .node header > :not(.title) { display: none; }
 .graph.far .node header .title { flex: 0 1 auto; display: block; overflow: visible; white-space: normal; line-height: 1.1; color: #fff; text-shadow: 0 0 0.25em #000, 0 0 0.5em rgba(0, 0, 0, 0.8); }
 .graph.far .node header .title::before, .graph.far .node header .ic { display: none; }
+/* Zoomed out the two flags stay, as strips on the edges of the card that keep about their size on the screen (as in Houdini):
+   bypass on the left, display on the right. A click there flags the node; on the name or anywhere else on the card selects and moves it. */
+.graph.far .node header > .flag.display, .graph.far .node header > .flag.bypass { display: block; position: absolute; top: 0; bottom: 0; height: auto; margin: 0; z-index: 0;
+  width: min(calc(10px * var(--inv, 1)), 20%); border-radius: 0; background: rgba(255, 255, 255, 0.12); }
+.graph.far .node header > .flag.display { right: 0; border-radius: 0 7px 7px 0; }
+.graph.far .node header > .flag.bypass { left: 0; border-radius: 7px 0 0 7px; }
+.graph.far .node header > .flag:hover { background: rgba(255, 255, 255, 0.3); }
+.graph.far .node.shown header > .flag.display { background: var(--show); box-shadow: none; }
+.graph.far .node.through header > .flag.display { background: var(--accent); }
+.graph.far .node.viewin header > .flag.display { background: none; box-shadow: inset 0 0 0 calc(1.5px * var(--thick, 1)) var(--show); }
+.graph.far .node.bypassed header > .flag.bypass { background: var(--bypass); }
+.graph.far .node header .title { position: relative; z-index: 1; pointer-events: none; } /* the name lies over the strips and takes no click: a click goes to the strip, or to the card */
 .graph.far .node .body { margin-top: 26px; }
 .graph.far .node:not(.blank) .thumb { opacity: 0.45; }
 .graph.far:not(.wiring) .ports, .graph.far .mark { display: none; }
@@ -1163,9 +1202,6 @@ canvas.ruler { outline: 0; }
 .part { font-variant-numeric: tabular-nums; color: #8fc7ff; }
 
 /* The project's name: all of it (it wraps), and a click renames it. */
-.filecol .scene { max-width: 220px; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; cursor: text; pointer-events: auto; text-align: center; }
-.filecol .scene:hover { color: var(--text); opacity: 1; }
-.filecol .scene input { width: 200px; font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--accent); border-radius: 5px; padding: 1px 4px; text-align: center; }
 .crumbs button { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .world3d { flex: none; font: 600 9px/1 system-ui, sans-serif; letter-spacing: .04em; padding: 2px 4px; border-radius: 3px; background: color-mix(in srgb, var(--tone, #8a90a2) 25%, transparent); color: var(--tone, #8a90a2); font-style: normal; margin-left: 4px; }
 /* A Layout on three screens beside each other. */
@@ -1483,9 +1519,26 @@ button.wall-tag:hover { opacity: 1; color: var(--accent); }
 /* A value of its own on tall screens or tablets (core/screens.js): a dot on the row, and the menu of a right click. */
 .tallmark { flex: none; width: 7px; height: 7px; margin-left: 4px; padding: 0; overflow: hidden; font-size: 0; border: 0; border-radius: 50%; background: var(--accent); cursor: pointer; }
 .rowmenu { position: fixed; z-index: 90; display: flex; flex-direction: column; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.rowmenu { min-width: 180px; max-width: 340px; }
 .rowmenu button { padding: 4px 10px; font-size: 12px; text-align: left; white-space: nowrap; background: none; border: 0; border-radius: 4px; }
+.rowmenu button.mi { display: flex; align-items: baseline; gap: 18px; }
+.rowmenu button.mi span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.rowmenu kbd { font: 10px/1 var(--mono, ui-monospace, monospace); color: var(--dim); background: none; border: 0; padding: 0; }
+.rowmenu button:focus-visible { outline: 1px solid var(--accent, #c6ff3a); outline-offset: -1px; }
+.rowmenu h5 { margin: 2px 10px 4px; font-size: 11px; font-weight: 600; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rowmenu .mfoot { display: flex; gap: 2px; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+.rowmenu.footonly .mfoot { border-top: 0; margin-top: 0; padding-top: 0; }
+.rowmenu .mfoot button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; font-size: 11px; }
+.addmenu .mfoot { display: flex; gap: 2px; border-top: 1px solid var(--line); padding: 4px; }
+.addmenu .mfoot button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; font-size: 11px; background: none; border: 0; border-radius: 4px; white-space: nowrap; }
+.addmenu .mfoot button:hover:not(:disabled) { background: var(--line); }
+.addmenu .mfoot button:disabled { color: var(--dim); cursor: default; }
+.addmenu .mfoot kbd { font: 10px/1 var(--mono, ui-monospace, monospace); color: var(--dim); background: none; border: 0; padding: 0; }
 .rowmenu button:hover:not(:disabled) { background: var(--line); }
 .rowmenu button:disabled { color: var(--dim); cursor: default; }
+.rowmenu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+/* A slider the subnet around shows: the same value here and outside. */
+.param.outer > label::after { content: ' ↗'; color: var(--accent); }
 
 /* The Projects window (projects.js): a card per project folder, with its picture; over it, the strip plays. */
 .projects { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 45; width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 90px); overflow: auto;
@@ -1547,3 +1600,43 @@ button.wall-tag:hover { opacity: 1; color: var(--accent); }
 .roomcursor span { margin-top: 14px; padding: 1px 6px; border-radius: 6px; color: #111; font-size: 11px; white-space: nowrap; }
 .roomring { position: absolute; border: 2px solid; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { .roomcursor { transition: none; } }
+
+/* The States view of the context panel (states.js): a Director as boxes and arrows. */
+.cmachine .cstates { display: flex; flex-direction: column; gap: 6px; }
+.cmachine .shead { display: flex; gap: 6px; align-items: center; }
+.cmachine .sname, .cmachine .snext { background: none; border: 1px solid var(--line, #2b2f37); color: var(--text); border-radius: 6px; padding: 3px 8px; font: inherit; cursor: pointer; }
+.cmachine .schema { width: 100%; height: auto; color: var(--dim); touch-action: none; user-select: none; }
+.cmachine .schema .state rect { fill: #191c21; stroke: #3a3f4a; stroke-width: 1.2; cursor: grab; }
+.cmachine .schema .state text { fill: var(--text); font-size: 11px; text-anchor: middle; pointer-events: none; }
+.cmachine .schema .state.now rect { fill: var(--accent); stroke: var(--accent); }
+.cmachine .schema .state.now text { fill: var(--accent-ink); font-weight: 600; }
+.cmachine .schema .cue { color: #6b7180; cursor: pointer; }
+.cmachine .schema .cue path { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.cmachine .schema .cue .tag { fill: #14161b; }
+.cmachine .schema .cue text { fill: var(--label); font-size: 9px; text-anchor: middle; }
+.cmachine .schema .cue:hover { color: var(--text); }
+.cmachine .schema .cue.fire { color: var(--accent); }
+.cmachine .schema .cue.fire path { stroke-width: 2.6; }
+.cmachine .schema .cue.fire text { fill: var(--accent); }
+.cmachine .schema .anyfrom { color: #6b7180; } .cmachine .schema .anyfrom circle { fill: currentColor; } .cmachine .schema .anyfrom text { fill: var(--dim); font-size: 9px; }
+.cmachine .schema .pull { stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 4 3; color: var(--accent); }
+/* An event that just fired: its wire flashes (graph.js), the port of the state a Director is in lights. */
+.wires path.flash, .wires .flash path { stroke: var(--accent) !important; stroke-width: 3.2 !important; opacity: 1 !important; }
+.port.out.lit span { color: var(--accent); } .port.out.lit .dot { background: var(--accent) !important; box-shadow: 0 0 6px var(--accent); }
+.wires path.stopat { stroke-dasharray: 5 4; }
+.controls .stopped { font-size: 11px; color: var(--accent-ink); background: var(--accent); border-radius: 8px; padding: 1px 7px; white-space: nowrap; }
+.istops:empty { display: none; }
+.istop { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--dim); margin-top: 4px; }
+.istop.off, .istop.talk { display: block; }
+.istop .stopbtn { background: none; border: 1px solid var(--line, #2b2f37); color: var(--text); border-radius: 6px; padding: 2px 8px; font: inherit; cursor: pointer; }
+.istop.on .stopbtn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.istop input { width: 64px; background: #14161b; color: var(--text); border: 1px solid var(--line, #2b2f37); border-radius: 4px; font: inherit; padding: 1px 4px; }
+.cmachine .sstop { background: none; border: 1px solid var(--line, #2b2f37); color: var(--dim); border-radius: 6px; padding: 3px 8px; font: inherit; cursor: pointer; margin-left: auto; }
+.cmachine .sstop.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.cmachine .schema .cue.stopat path { stroke-dasharray: 4 3; }
+/* a field wired into a slider: what the slider makes of it (graph.js, fieldNote) */
+.port.in .fieldnote { font-style: normal; font-size: 9px; opacity: 0.55; margin-left: 4px; white-space: nowrap; pointer-events: none; }
+.port.in .fieldnote.each { color: var(--accent); opacity: 0.8; }
+.port.in .fieldnote.can { pointer-events: auto; cursor: pointer; text-decoration: underline dotted; }
+/* over a mask input in the graph: the picture dark where that input is 0 (studio.js, dimInput) */
+.gizmos .dimmer { position: absolute; pointer-events: none; image-rendering: auto; }

@@ -1,0 +1,1 @@
+{"title":"Copy to Points","open":"copytopoints","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"copytopoints","params":{}},"out":{"type":"output"},"pp":{"type":"pattern","params":{"columns":14,"rows":9,"size":5}}},"wires":[{"from":["pp","out"],"to":["n","points"]},{"from":["n","mesh"],"to":["out","source"]}]}}

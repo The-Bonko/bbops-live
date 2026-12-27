@@ -23,6 +23,7 @@
 
 import { PORT } from './types.js';
 import { LOG, LATE } from './scenes.js';
+import { EVENT_INPUTS, isEvent } from './event.js';
 
 export const INPUTS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 export const MOST_STATES = 8;
@@ -66,32 +67,43 @@ export function readCues(text, states) {
 export const inputsOf = (cues) => [...new Set(cues.flatMap((c) => [c.input, c.if?.input]).filter(Boolean))];
 
 // ---------------------------------------------------------------- building
-// For every Director in a flat graph: where each input it reads comes from. A number the runtime has (from: the key of
-// that number in the numbers of the page) or one that a hidden node writes down (log: that node). The wires into the
-// Director itself go: no kernel reads them. The graph it is given is left as it is.
-export function resolveDirectors(graph) {
-  const nodes = graph?.nodes || {}, ids = Object.keys(nodes).filter((id) => nodes[id].type === 'director' && !nodes[id].bypass);
+// For every Director and Event in a flat graph: where each input it reads comes from. A number the runtime has (from:
+// the key of that number in the numbers of the page) or one that a hidden node writes down (log: that node). The wires
+// into them go: no kernel reads them. The graph it is given is left as it is. library: to know which outputs are events.
+//
+// An input says how it fires (kind): "count" grows by the number of events (the count of an Event), "at" is the time of
+// the last one (an Event, a Page In, a Director: its age, worked out at the step itself), "age" an age that falls back to
+// 0 (a click the video card knows), "level" a number that rises past 0.5. The Director reads its inputs as it always did;
+// only an Event in front of it is new, and that one it knows at the step itself.
+export function resolveDirectors(graph, library = {}) {
+  const nodes = graph?.nodes || {}, ids = Object.keys(nodes).filter((id) => ['director', 'event'].includes(nodes[id].type) && !nodes[id].bypass);
   if (!ids.length) return graph;
   const wires = graph.wires || [], into = (id, name) => wires.findLast((w) => w.to[0] === id && w.to[1] === name);
   const out = { ...graph, nodes: { ...nodes }, wires: wires.filter((w) => !ids.includes(w.to[0])) };
   for (const id of ids) {
-    const states = statesOf(nodes[id].params?.states ?? 'one, two'), { cues } = readCues(nodes[id].params?.cues ?? '', states);
+    const event = nodes[id].type === 'event';
+    let names;
+    if (event) names = [...EVENT_INPUTS, 'open', 'reset'].filter((k) => into(id, k));
+    else { const states = statesOf(nodes[id].params?.states ?? 'one, two'), { cues } = readCues(nodes[id].params?.cues ?? '', states); names = inputsOf(cues); }
     const inputs = {};
-    for (const name of inputsOf(cues)) {
+    for (const name of names) {
       let from = into(id, name);
       if (!from || !nodes[from.from[0]]) continue; // nothing wired: it stays 0
       while (from && nodes[from.from[0]]?.type === 'null' && !nodes[from.from[0]].bypass) from = into(from.from[0], 'source');
-      const s = from && nodes[from.from[0]], src = from?.from[0];
-      const key = !s || s.bypass || into(src, PORT + 'value') ? null
-        : ['pagein', 'midiin'].includes(s.type) && from.from[1] === 'out' ? 'now'
-        : s.type === 'director' && from.from[1] === 'state' ? 'now'
-        : s.type === 'menu' && ['scene', 'chosen', 'opened'].includes(from.from[1]) ? from.from[1]
-        : s.type === 'value' || s.type === 'keys' && !into(src, 'time') ? 'value' : null;
-      if (key) { inputs[name] = { key: `${src}_${key}`, node: src }; continue; }
+      const s = from && nodes[from.from[0]], src = from?.from[0], port = from?.from[1];
+      const known = !s || s.bypass || into(src, PORT + 'value') ? null
+        // (an Event, or for an Event also the age of a Page In or a Director: known at the step itself)
+        : s.type === 'event' ? (port === 'count' ? { key: `${src}_now`, kind: 'count', out: 'count' } : { key: `${src}_at`, kind: 'at', out: 'age' })
+        : event && ['pagein', 'midiin', 'oscin', 'director'].includes(s.type) && port === 'age' ? { key: `${src}_at`, kind: 'at', out: 'age' }
+        : ['pagein', 'midiin'].includes(s.type) && port === 'out' ? { key: `${src}_now` }
+        : s.type === 'director' && port === 'state' ? { key: `${src}_now` }
+        : s.type === 'menu' && ['scene', 'chosen', 'opened'].includes(port) ? { key: `${src}_${port}` }
+        : s.type === 'value' || s.type === 'keys' && !into(src, 'time') ? { key: `${src}_value` } : null;
+      if (known) { inputs[name] = { kind: 'level', ...known, node: src }; continue; }
       const log = `${id}Cue${name}`;
       out.nodes[log] = { type: 'cuelog', like: id };
       out.wires.push({ from: from.from, to: [log, 'source'] });
-      inputs[name] = { log };
+      inputs[name] = { log, kind: isEvent(library, s.type, port) ? 'age' : 'level' };
     }
     out.nodes[id] = { ...nodes[id], cueInputs: inputs };
   }
@@ -99,11 +111,15 @@ export function resolveDirectors(graph) {
 }
 
 // ---------------------------------------------------------------- running
-// list: what compile.js found (feature.directors). opt: the numbers of the page. backend: to read back what was
-// written down. inputsAt(f): puts the numbers of step f (keys, Page In) into opt, for steps it has to work out on its own.
-// lengthOf(id, state): seconds the comps in view in that state last, or 0 (for "at end").
-export function createDirectors(list, { backend, opt, inputsAt = () => {}, lengthOf = () => 0 }) {
-  const blank = (d) => ({ cur: d.start, at: 0, cue: -1, changes: [[0, d.start, -1]], prev: {}, next: 0, base: null, last: -1, known: Object.fromEntries(d.logs.map((l) => [l.name, new Map()])) });
+// list: what compile.js found (feature.directors, and feature.eventNodes: an Event is worked out by the same clock, with
+// kind "event"). opt: the numbers of the page. backend: to read back what was written down. inputsAt(f): puts the
+// numbers of step f (keys, Page In) into opt, for steps it has to work out on its own. lengthOf(id, state): seconds the
+// comps in view in that state last, or 0 (for "at end"). What reads another of them (needs) is worked out after it.
+// told(d, count, step): an Event Out that is heard in the project let one through at that step (feature.heard).
+export function createDirectors(given, { backend, opt, inputsAt = () => {}, lengthOf = () => 0, told = null }) {
+  const list = orderOf(given);
+  const blank = (d) => ({ cur: d.start ?? 0, at: 0, cue: -1, changes: [d.kind === 'event' ? [0, 0, NEVER] : [0, d.start, -1]], prev: {}, next: 0, base: null, last: -1,
+    known: Object.fromEntries(d.logs.map((l) => [l.name, new Map()])), ...(d.kind === 'event' ? { count: 0, when: NEVER, latch: false, k: 0, due: -1 } : null) });
   let states = {}, epoch = 0, stale = false;
   const pending = new Set();
   const clean = () => { states = Object.fromEntries(list.map((d) => [d.id, blank(d)])); stale = false; };
@@ -117,11 +133,27 @@ export function createDirectors(list, { backend, opt, inputsAt = () => {}, lengt
     if (st.base === null || step - LATE < st.base) return null; // before the first reading: no change yet
     return st.known[name].get(step - LATE);
   }
+  function readAll(d, st, step) {
+    const now = {};
+    for (const name of d.reads) { const v = valueOf(d, st, name, step); if (v === undefined) return null; now[name] = v; }
+    return now;
+  }
+  // How many events came in on an input at this step.
+  const firesOf = (d, st, now, name) => {
+    const i = d.inputs[name], v = now[name], p = st.prev[name];
+    if (!i || v === null || v === undefined || p === null || p === undefined) return 0;
+    return i.kind === 'count' ? Math.max(0, Math.round(v - p)) : i.kind === 'at' ? +(v > p) : i.kind === 'age' ? +(v < p) : +(v > 0.5 && p <= 0.5);
+  };
   // Work out one step: the inputs of that step are in opt. false: a reading is not there yet.
   function evaluate(d, st, step) {
     if (st.base === null) st.base = step;
-    const now = {};
-    for (const name of d.reads) { const v = valueOf(d, st, name, step); if (v === undefined) return false; now[name] = v; }
+    const now = readAll(d, st, step);
+    if (!now) return false;
+    // (the step each input last fired, for the studio: the wire flashes)
+    for (const name of d.reads) if (d.inputs[name]?.kind !== 'level' || d.kind === 'event') if (firesOf(d, st, now, name)) { (st.hits ||= {})[name] = step; const log = ((st.hitLog ||= {})[name] ||= []); log.push(step); if (log.length > 64) log.shift(); }
+    if (d.kind === 'event') return evaluateEvent(d, st, step, now);
+    // (an Event in front: its age is the time since its last one, and a count that grows is a click as well)
+    for (const name of d.reads) if (d.inputs[name]?.kind === 'at' && now[name] !== null) now[name] = step * DT - now[name];
     const age = (step - st.at) * DT, test = (name, op, n) => now[name] !== null && OPS[op](now[name], n);
     const was = (name, op, n) => st.prev[name] !== undefined && st.prev[name] !== null && OPS[op](st.prev[name], n);
     let fired = -1;
@@ -129,7 +161,7 @@ export function createDirectors(list, { backend, opt, inputsAt = () => {}, lengt
       const c = d.cues[k];
       if (c.from >= 0 && c.from !== st.cur || c.to === st.cur) continue;
       if (c.if && !test(c.if.input, c.if.op, c.if.value)) continue;
-      const go = c.kind === 'on' ? now[c.input] !== null && st.prev[c.input] != null && now[c.input] < st.prev[c.input]
+      const go = c.kind === 'on' ? now[c.input] !== null && st.prev[c.input] != null && (d.inputs[c.input]?.kind === 'count' ? now[c.input] > st.prev[c.input] : now[c.input] < st.prev[c.input])
         : c.kind === 'when' ? test(c.input, c.op, c.value) && st.prev[c.input] != null && !was(c.input, c.op, c.value)
         : c.kind === 'after' ? age >= c.seconds
         : c.kind === 'end' ? (() => { const s = lengthOf(d.id, st.cur); return s > 0 && age >= s; })() : false;
@@ -140,32 +172,81 @@ export function createDirectors(list, { backend, opt, inputsAt = () => {}, lengt
     st.next = step + 1;
     return true;
   }
-  // The state at a step that was worked out: [step it came, state, cue].
+  // One step of an Event: which of the events that came in get through.
+  function evaluateEvent(d, st, step, now) {
+    const n = EVENT_INPUTS.reduce((a, k) => a + firesOf(d, st, now, k), 0);
+    if (firesOf(d, st, now, 'reset')) { st.latch = false; st.k = 0; st.due = -1; }
+    let out = 0;
+    if (d.mode === 'once') { if (n && !st.latch) { out = 1; st.latch = true; } }
+    else if (d.mode === 'gate') out = !d.inputs.open || (now.open ?? 0) > 0.5 ? n : 0;
+    else if (d.mode === 'every') for (let j = 0; j < n; j++) { st.k++; if (st.k % d.n === 0) out++; }
+    else if (d.mode === 'delay') { if (n) st.due = step + d.wait; if (st.due === step) { out = 1; st.due = -1; } }
+    else out = n;
+    for (const name of d.reads) if (now[name] !== null) st.prev[name] = now[name];
+    if (out) { st.count += out; st.when = step * DT; st.changes.push([step, st.count, st.when]); if (d.heard) told?.(d, st.count, step); }
+    st.next = step + 1;
+    return true;
+  }
+  // The state at a step that was worked out: [step it came, state, cue] (of an Event: [step, count, time]).
   const lookup = (st, step) => st.changes.findLast((c) => c[0] <= step) || st.changes[0];
+  // Its numbers at a step, into opt.
+  const write = (d, st, step) => {
+    if (d.kind === 'event') { const [, count, when] = st.next > step ? lookup(st, step) : [0, st.count, st.when]; opt[d.id + '_now'] = count; opt[d.id + '_at'] = when; return; }
+    const [from, s] = st.next > step ? lookup(st, step) : [st.at, st.cur];
+    opt[d.id + '_now'] = s; opt[d.id + '_at'] = from * DT;
+  };
+  // Can it be worked out at this step: everything it reads is.
+  const can = (d, f) => d.needs.every((id) => !states[id] || states[id].next > f);
+  const directorsOnly = list.filter((d) => d.kind !== 'event');
 
   const api = {
-    // The numbers of the Directors at a step, into opt. The inputs of that step are in opt already. A step after the
-    // last one worked out is worked out (and those in between, with inputsAt); one before it is looked up.
+    // The numbers of the Directors and Events at a step, into opt. The inputs of that step are in opt already. A step
+    // after the last one worked out is worked out (and those in between, with inputsAt); one before it is looked up.
     at(step) {
-      if (stale && list.every((d) => !d.logs.length)) { clean(); for (let f = 0; f < step; f++) { inputsAt(f); for (const d of list) evaluate(d, states[d.id], f); } inputsAt(step); }
+      if (stale && list.every((d) => !d.logs.length)) clean();
       stale = false;
-      for (const d of list) {
-        const st = states[d.id];
-        if (st.next < step) { for (let f = st.next; f < step; f++) { inputsAt(f); if (!evaluate(d, st, f)) break; } inputsAt(step); }
-        if (st.next === step) evaluate(d, st, step);
-        const [from, s] = st.next > step ? lookup(st, step) : [st.at, st.cur];
-        opt[d.id + '_now'] = s; opt[d.id + '_at'] = from * DT;
+      const low = Math.min(...list.map((d) => states[d.id].next));
+      if (low < step) {
+        for (let f = low; f < step; f++) { inputsAt(f); for (const d of list) { const st = states[d.id]; if (st.next === f && can(d, f)) evaluate(d, st, f); write(d, st, f); } }
+        inputsAt(step);
       }
+      for (const d of list) { const st = states[d.id]; if (st.next === step && can(d, step)) evaluate(d, st, step); write(d, st, step); }
     },
     // The state of every Director at the last step worked out.
-    now: () => Object.fromEntries(list.map((d) => [d.id, states[d.id].cur])),
-    stateAt(id, step) { const st = states[id]; return st ? (st.next > step ? lookup(st, step)[1] : st.cur) : 0; },
+    now: () => Object.fromEntries(directorsOnly.map((d) => [d.id, states[d.id].cur])),
+    stateAt(id, step) { const st = states[id]; return st ? (st.next > step ? lookup(st, step)[1] : st.kind === 'event' ? st.count : st.cur) : 0; },
+    // The cue that brought a Director to where it is at a step (-1: none yet), and the step it fired.
+    cueAt(id, step) { const st = states[id]; if (!st) return [-1, 0]; const c = st.next > step ? lookup(st, step) : [st.at, st.cur, st.cue]; return [c[2], c[0]]; },
+    // The steps an Event let one through, or a Director changed, from a step on (for the studio: flashes, stop here).
+    changesSince(id, step) { return (states[id]?.changes || []).filter((c) => c[0] >= step && c[0] > 0 || c[0] === 0 && step <= 0 && c[2] >= 0); },
+    // What the studio shows: per Director the state, its last cue and the step it fired; per Event its count and the
+    // step of the last one; and the step every input last fired (upTo: the last step that is drawn).
+    signals(upTo) {
+      const out = {};
+      for (const d of list) {
+        const st = states[d.id], c = st.next > upTo ? lookup(st, upTo) : null;
+        const ticks = st.changes.filter((x) => x[0] > 0 && x[0] <= upTo).slice(-120).map((x) => x[0]);
+        out[d.id] = d.kind === 'event' ? { kind: 'event', count: c ? c[1] : st.count, step: c ? c[0] : (st.changes.at(-1)?.[0] ?? 0), ticks, hits: { ...st.hits } }
+          : { kind: 'director', state: c ? c[1] : st.cur, cue: c ? c[2] : st.cue, step: c ? c[0] : st.at, ticks, hits: { ...st.hits } };
+      }
+      // (a click the studio watches on its way into a Counter: a hit of that input; event.js, resolveWatch)
+      for (const d of list) if (d.target) { const t = out[d.target] ||= { kind: 'watch', hits: {}, ticks: [] }, s = out[d.id]; delete out[d.id]; if (s.step > 0) t.hits = { ...t.hits, [d.port]: s.step }; t.ticks = [...(t.ticks || []), ...s.ticks]; }
+      return out;
+    },
+    // What happened at exactly this step (it was worked out): a cue of a Director ([step, state, cue]), one let through
+    // by an Event ([step, count, time]), or null; with input, whether that input fired then. For "stop here".
+    firedAt(id, step, input) {
+      const st = states[id];
+      if (!st) return null;
+      if (input) return st.hitLog?.[input]?.includes(step) ? [step] : null;
+      return st.changes.find((c) => c[0] === step && (c[0] > 0 || c[2] >= 0)) || null;
+    },
     // The transition the last cue before a step asked for, for the Scenes it drives (or null: its own).
-    cutAt(id, step) { const st = states[id], d = list.find((x) => x.id === id); if (!st || !d) return null; const c = st.next > step ? lookup(st, step)[2] : st.cue; return c >= 0 ? d.cues[c]?.cut || null : null; },
+    cutAt(id, step) { const st = states[id], d = list.find((x) => x.id === id); if (!st || !d || d.kind === 'event') return null; const c = st.next > step ? lookup(st, step)[2] : st.cue; return c >= 0 ? d.cues[c]?.cut || null : null; },
     // The states one cue away from where each Director is now (and that one itself).
     near() {
       const out = new Map();
-      for (const d of list) { const cur = states[d.id].cur, set = new Set([cur]); for (const c of d.cues) if (c.from < 0 || c.from === cur) set.add(c.to); out.set(d.id, [...set]); }
+      for (const d of directorsOnly) { const cur = states[d.id].cur, set = new Set([cur]); for (const c of d.cues) if (c.from < 0 || c.from === cur) set.add(c.to); out.set(d.id, [...set]); }
       return out;
     },
     // How many steps can be taken now: not more than there are readings for.
@@ -183,7 +264,7 @@ export function createDirectors(list, { backend, opt, inputsAt = () => {}, lengt
           if (mine !== epoch) return;
           const st = states[d.id], got = st.known[l.name];
           for (let c = 0; c < LOG; c++) { const step = r.data[c * 4 + 1] - 1; if (step >= 0) got.set(step, r.data[c * 4]); }
-          // The last step every input of this Director has a reading for.
+          // The last step every input of this one has a reading for.
           const lasts = d.logs.map((x) => { let m = -1; for (const k of st.known[x.name].keys()) m = Math.max(m, k); return m; });
           st.last = Math.max(st.last, Math.min(...lasts));
           for (const k of got.keys()) if (k < st.last - LOG) got.delete(k);
@@ -201,13 +282,22 @@ export function createDirectors(list, { backend, opt, inputsAt = () => {}, lengt
       if (!was) return;
       for (const d of list) {
         const st = was.states?.[d.id];
-        if (!st || st.cur >= d.count || st.changes.some((c) => c[1] >= d.count)) continue;
+        if (!st || (d.kind === 'event') !== (st.count !== undefined)) continue;
+        if (d.kind !== 'event' && (st.cur >= d.count || st.changes.some((c) => c[1] >= d.count))) continue;
         states[d.id] = { ...st, known: Object.fromEntries(d.logs.map((l) => [l.name, st.known?.[l.name] || new Map()])) };
       }
     },
     destroy() { epoch++; },
   };
   return api;
+}
+const NEVER = -1000000;
+// What reads another one comes after it (and a ring, which cannot be, keeps the order it had).
+function orderOf(given) {
+  const by = new Map(given.map((d) => [d.id, { ...d, needs: d.needs || [], kind: d.kind || 'director' }])), out = [], seen = new Set();
+  const visit = (d, path = new Set()) => { if (seen.has(d.id) || path.has(d.id)) return; path.add(d.id); for (const id of d.needs) if (by.has(id)) visit(by.get(id), path); seen.add(d.id); out.push(d); };
+  for (const d of by.values()) visit(d);
+  return out;
 }
 
 // ---------------------------------------------------------------- what is in view

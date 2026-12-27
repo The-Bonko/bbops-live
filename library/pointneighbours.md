@@ -16,6 +16,7 @@ Lets every point take something from the points within "reach" of it. Between Po
 - together = 0 (-4000 to 4000): how hard a point is pulled to the middle of its neighbours. Below 0 it flees from them
 - align = 0 (0 to 30): how fast a point takes over the speed and the direction of its neighbours: the higher, the more they move as one
 - apart = 0 (0 to 20000): how hard a point is pushed away from neighbours that are closer than "room"
+- chain = "off" (one of off | 1 | 2 | 3 | 4 | 6 | 8): for a line whose points lie in the order of their rows (differential growth, a rope): a point does not look at this many rows before and after it, its neighbours on the line itself. So "apart" pushes only parts of the line that come near each other, and the line crosses itself less
 - room = 24 (1 to 400): for "apart": the room every point wants around it, in pixels
 - share = "off" (one of off | mean | highest): "mean": a number of every point goes to the mean of its neighbours, so differences even out. "highest": it goes to the highest among them, so a 1 spreads to all. "off": no number is touched
 - name = "value" (text): for "share": the name of the number (a, b, c or d: that number itself)
@@ -29,6 +30,7 @@ Lets every point take something from the points within "reach" of it. Between Po
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"together":60,"align":2,"apart":400}
 
 ## Used in
+- recipe "Differential growth"
 - recipe "Flock"
 - recipe "It spreads from point to point"
 - recipe "Particle life"

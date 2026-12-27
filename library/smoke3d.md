@@ -3,6 +3,8 @@ Shelf: Volume
 
 Smoke that moves in space: it wells up in the volume wired into "source" (a Shape 3D, letters from an Extrude, Points to Volume), rises, curls and fades. A source that moves takes the air along. Wire a Volume Render behind it, with the same box (the tab Box). Give "amount" keys to stop the smoke, and "speed" keys to freeze it while a Camera moves around it. It is worked out step by step, so its memory grows with "resolution": 128 has eight times the cells of 64.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (volume): where smoke comes from
 - world (volume): solid shapes the smoke flows around. One that moves pushes the smoke along. Make them at least two cells thick (see "resolution"), or smoke leaks through. Give the Volume Render the same in its "world" for the shadows

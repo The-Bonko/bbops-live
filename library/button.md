@@ -10,7 +10,7 @@ An area that feels the pointer, as a button. Wire a Shape (or the letters of a T
 ## Out
 - hover (value)
 - down (value)
-- click (value)
+- click (value) "event"
 - on (value)
 
 ## Sliders (name = start value, range)
@@ -26,4 +26,5 @@ An area that feels the pointer, as a button. Wire a Shape (or the letters of a T
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
 - example "Hand Tracker: paint over yourself with your fingers"
 - example "Hand Tracker: paint yourself onto the paper"
+- example "Director: a button that opens and springs back, as a small state machine"
 - example "Cracks: break through a palette of glass"

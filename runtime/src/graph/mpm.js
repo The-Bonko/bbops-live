@@ -28,6 +28,9 @@ import { bandsText, colourText } from './pigments.js';
 // The rows of its points, in a square of grids: 256 across as a pool of points (compile.js), or wider for more points.
 // Point i is at texel (i mod w, i div w).
 export const FLUID_POINTS = { 65536: 256, 262144: 512, 1048576: 1024 };
+// A Points Begin may also take a small room (a few hundred points, as on a home page): its grids, its neighbour sheets
+// and every pass over its rows are then that much smaller.
+export const BLOCK_POINTS = { 1024: 32, 4096: 64, ...FLUID_POINTS };
 const rowsOf = (c) => { const w = FLUID_POINTS[c.choice('points')] || 256; return { w, rows: w * w }; };
 const SLOW = 100;                 // pixels per second: water that is slower than this comes to rest
 const FIRMEST = '1.85';           // of the height of the canvas, how far a push travels in a second in the firmest jelly

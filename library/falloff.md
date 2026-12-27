@@ -1,7 +1,7 @@
 # falloff: Falloff
 Shelf: Adjust
 
-Says where something counts: 1 inside a shape, fading to 0 over "reach". Drag the shape on the canvas, or wire the "pos" of a Pointer into it. Wire it into the "drive" of a Point Style and only the copies near it change, or into the "mask" of any node. With a "distance" wired in (of a Shape, or of the Distance node) that is the shape: 1 where it is 0 and inside. Under Edge the rim gets ragged with noise, under Rings it becomes ripples, under Grow it spreads out from a moment on. Wire another Falloff into "with" to put two together.
+Says where something counts: 1 inside a shape, fading to 0 over "reach". Drag the shape on the canvas, or wire the "pos" of a Pointer into it. Wire it into the "drive" of a Point Style and only the copies near it change, or into the "mask" of any node. With a "distance" wired in (of a Shape, or of the Distance node) that is the shape: 1 where it is 0 and inside. Under Edge the rim gets ragged with noise, under Rings it becomes ripples, under Grow it spreads out from a moment on. Wire another Falloff into "with" to put two together. With "in" on space it is a sphere, a box or a wipe that stands in space: points, and the places of a volume, read it where they are in depth too, so a ball of light can pass through a cloud of points.
 
 ## In
 - distance (mono): in pixels: a shape of your own in the place of the one below
@@ -16,13 +16,18 @@ Says where something counts: 1 inside a shape, fading to 0 over "reach". Drag th
 - direction (vector) "direction"
 
 ## Sliders (name = start value, range)
+- in = "canvas" (one of canvas | space): "canvas": a shape on the flat picture. "space": a sphere, a box or a wipe in space; points and volumes read it at their own depth (x, y and z), a flat picture reads it on the plane of the canvas
 - shape = "circle" (one of circle | box | linear): "circle" and "box" are 1 inside and fade all around. "linear" is 1 on one side of a line and fades on the other
+- solid = "sphere" (one of sphere | box | wipe) [only when in is space]: in space: "sphere" and "box" are 1 inside and fade all around, "wipe" is 1 on one side of a plane and fades on the other
 - x = 50 (0 to 100): centre, in % of the canvas width
 - y = 50 (0 to 100): centre, in % of the canvas height
+- z = 0 (-400 to 400) [only when in is space]: in space: where the middle is in depth, in % of the canvas height; above 0 is towards you
 - width = 20 (0 to 300): the part where it counts fully, in % of the canvas height
 - height = 20 (0 to 300): the part where it counts fully, in % of the canvas height
+- depth = 20 (0 to 300) [only when in is space]: in space: how deep the part is where it counts fully, in % of the canvas height
 - round = 0 (0 to 1): rounds the corners of the box: 1 is as round as it can be
 - turn = 0 (-180 to 180): degrees; for "linear" the way it fades: 0 is to the right, 90 is down
+- tilt = 0 (-90 to 90) [only when in is space]: in space, for "wipe": degrees the way it fades turns out of the canvas, towards you; 90 fades from the back to the front
 - reach = 120 (1 to 2000): pixels over which it fades
 - ease = "linear" (one of linear | smooth | smoother | ease in | ease out): how it fades from 1 to 0: "smooth" eases in and out, so there is no kink where the fade starts and ends (which shows when it moves); "linear" has one at both ends
 - curve = 1 (0.1 to 6): above 1 it stays close to the edge, below 1 it reaches further
@@ -45,4 +50,8 @@ Always write these in a new graph, as the studio does (the start values above ar
 
 ## Used in
 - recipe "Burst from the click"
+- recipe "Wandering spots"
 - recipe "Shapes that answer the mouse"
+- example "Light through a cloud: a sphere falloff in space passes through points from back to front"
+- example "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it"
+- example "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow"

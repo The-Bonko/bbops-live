@@ -163,22 +163,24 @@ export function resolvePointShadows(graph) {
         const k = at.pop();
         if (!k || seen.has(k)) continue;
         seen.add(k);
-        if (nodes[k]?.type === 'renderpoints' || nodes[k]?.type === 'rendersheet') { if (!nodes[k].bypass) drawn.add(k); continue; }
+        if (['renderpoints', 'rendersheet', 'rendermesh'].includes(nodes[k]?.type)) { if (!nodes[k].bypass) drawn.add(k); continue; }
         if (['null', 'surface', 'surfacesmooth'].includes(nodes[k]?.type)) for (const port of ['depth', 'source']) at.push(into(k, port)?.[0]);
       }
     }
     [...drawn].slice(0, SHADOW_SLOTS).forEach((rp, k) => {
-      let points = into(rp, 'points');
+      const mesh = nodes[rp].type === 'rendermesh'; // (its triangles: meshShadow, mesh.js)
+      let points = into(rp, mesh ? 'mesh' : 'points');
       if (points && nodes[points[0]]?.type === 'camera' && !nodes[points[0]].bypass) points = into(points[0], 'points');
       if (!points) return;
       const by = `${id}_veil${k}`;
       const sheet = nodes[rp].type === 'rendersheet';
-      if (sheet) { // (its own sliders, and the picture on it for the holes)
+      if (mesh) more[by] = { type: 'meshshadow', x: n.x || 0, y: n.y || 0, owner: id };
+      else if (sheet) { // (its own sliders, and the picture on it for the holes)
         const { keys: _, ...drawn } = nodes[rp], picture = into(rp, 'picture');
         more[by] = { ...drawn, type: 'sheetshadow', like: rp, owner: id };
         if (picture) extra.push({ from: picture, to: [by, 'picture'] });
       } else more[by] = { type: 'pointshadow', x: n.x || 0, y: n.y || 0, owner: id };
-      extra.push({ from: points, to: [by, 'points'] }, ...(sheet ? [] : [{ from: [rp, 'dot'], to: [by, 'dot'] }]), { from: [id, 'room'], to: [by, 'room'] },
+      extra.push({ from: points, to: [by, mesh ? 'mesh' : 'points'] }, ...(sheet || mesh ? [] : [{ from: [rp, 'dot'], to: [by, 'dot'] }]), { from: [id, 'room'], to: [by, 'room'] },
         ...['a', 'b', 'c'].map((part) => ({ from: into(id, `lamp0${part}`), to: [by, `l${part}`] })), { from: [by, 'out'], to: [id, `veil${k}`] });
     });
   }

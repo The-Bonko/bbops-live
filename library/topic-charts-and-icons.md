@@ -8,6 +8,7 @@
 - "Lines on their time": The Table holds the lines with the second each one starts at.
 - "Words around a blob": The Trace draws a closed line around everything in the picture that is brighter than "level": here a slow Noise, but a person cut out of a film or a …
 - "Words along a shape that you pull": Every line of the Text goes round a shape of its own.
+- "A slow ring of glowing points in 3D": A Pattern "cylinder" of one row and no height is a ring of points in 3D.
 - "The next text at every click": The Counter counts the clicks, and the Text says that row of the Table.
 
 ## Nodes (inputs -> outputs)
@@ -39,6 +40,7 @@
 - "Charts: a poster with one big number, and the week in bars beside it": time, math, text, barchart, blend
 - "Curve Hit: a bell on a sign that feels the pointer, and rings": svgin, curvestyle, curvehit, lfo, math, curvetransform, rasterize, toggle, follow
 - "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
+- "Director: a button that opens and springs back, as a small state machine": shape, button, director, follow, colour, mix
 - "Curves: soft edges that are worked out from the path, not blurred": svgin, lfo, rasterize
 - "Drawn line: words that run along a line drawn with the pen": draw, text, textoncurve, rendertype
 - "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle

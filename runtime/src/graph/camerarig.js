@@ -33,6 +33,7 @@ import { NODES, CAMERA_SLOTS } from './nodes.js';
 import { portable, PORT } from './types.js';
 import { SURFACE_OUTS, SURFACE_SLOTS, VIEW_PARTS } from './shade.js';
 import { FLOOR } from './floor.js';
+import { HAND_TAKES, HAND_KNOBS } from './camerahand.js';
 
 const isCam = (n) => n?.type === 'cameraview' || n?.type === 'cameramix';
 export const isCamera = isCam;
@@ -46,7 +47,7 @@ function drawnBy(graph, shade) {
     const seen = new Set([shade]);
     let at = (graph.wires || []).filter((w) => w.to[0] === shade && w.to[1] === input).map((w) => w.from[0]);
     while (at.length) {
-      const hit = at.find((id) => ['renderpoints', 'renderlines', 'rendersheet', 'volumesurface', 'volumerender'].includes(graph.nodes[id]?.type));
+      const hit = at.find((id) => ['renderpoints', 'renderlines', 'rendersheet', 'volumesurface', 'volumerender', 'rendermesh'].includes(graph.nodes[id]?.type));
       if (hit) return hit;
       at.forEach((id) => seen.add(id));
       at = at.filter((id) => graph.nodes[id]?.type !== 'livedepth'); // what a model sees in a picture is no depth of that camera
@@ -55,7 +56,7 @@ function drawnBy(graph, shade) {
   }
   return null;
 }
-const DEPTHS = ['shade', 'surfacesmooth', 'volumesurface', 'volumerender', 'depthtonormal', 'depthtopoints', 'depthoffield', 'panorama', 'map', 'screento3d', 'pointgrab', 'fog', 'cameramotion'];
+const DEPTHS = ['shade', 'surfacesmooth', 'volumesurface', 'volumerender', 'rendermesh', 'depthtonormal', 'depthtopoints', 'depthoffield', 'panorama', 'map', 'screento3d', 'pointgrab', 'fog', 'cameramotion'];
 const seesDepth = (n) => DEPTHS.includes(n?.type); // works with a depth, so it needs the camera that depth was made with (a Volume Surface makes one)
 const shadesOf = (graph) => Object.keys(graph?.nodes || {}).filter((id) => seesDepth(graph.nodes[id]));
 
@@ -90,7 +91,7 @@ function viewParts(graph) {
     if ((graph.wires || []).some((w) => w.to[0] === id && w.to[1] === 'lens')) continue; // it has a camera of its own (rig)
     const by = drawnBy(graph, id);
     // Behind a Volume Surface or a Volume Render: the camera that one looks through.
-    if (by && (nodes[by].type === 'volumesurface' || nodes[by].type === 'volumerender')) { for (const p of VIEW_PARTS) { const w = (graph.wires || []).find((x) => x.to[0] === by && x.to[1] === p); if (w && by !== id) wires.push({ from: w.from, to: [id, p] }); } }
+    if (by && (nodes[by].type === 'volumesurface' || nodes[by].type === 'volumerender' || nodes[by].type === 'rendermesh')) { for (const p of VIEW_PARTS) { const w = (graph.wires || []).find((x) => x.to[0] === by && x.to[1] === p); if (w && by !== id) wires.push({ from: w.from, to: [id, p] }); } }
     else if (by) give(cameraOf(by), id, VIEW_PARTS);
   }
   // The floor of the studio is seen through the same camera as every Render Points.
@@ -122,8 +123,22 @@ function rig(graph) {
   const fromCount = (id) => (graph.wires || []).filter((w) => w.from[0] === id).length;
   // A copy of a Camera reads every number off the Camera itself (its parts: the slider, or the wire into it),
   // so moving the Camera moves what you see through the copy.
+  // A Camera with a hand: the numbers the hand changes come from one node of its own (camerahand.js), which reads them off
+  // the Camera, and the copy reads them off that node.
+  const handOf = (cam) => (src[cam]?.type === 'cameraview' && !src[cam].bypass && (src[cam].params?.hand ?? 'off') !== 'off' ? src[cam].params.hand : null);
+  const hands = new Set();
   const follow = (from, to) => {
-    for (const k of Object.keys(NODES.cameraview.parts)) if (portable(NODES.camera.params[k])) wires.push({ from: [from, k], to: [to, PORT + k] });
+    const hand = handOf(from), by = `${from}_hand`;
+    if (hand && !hands.has(from)) {
+      hands.add(from);
+      nodes[by] = { type: 'camerahand', x: src[from].x || 0, y: src[from].y || 0, params: { mode: hand } };
+      for (const k of HAND_TAKES) wires.push({ from: [from, k], to: [by, PORT + 'b' + k] });
+      for (const k of HAND_KNOBS) wires.push({ from: [from, k], to: [by, PORT + k] });
+    }
+    for (const k of Object.keys(NODES.cameraview.parts)) {
+      if (!portable(NODES.camera.params[k]) || (HAND_KNOBS.includes(k) && !hand)) continue;
+      wires.push({ from: hand && HAND_TAKES.includes(k) ? [by, k] : [from, k], to: [to, PORT + k] });
+    }
   };
   const members = (mix) => {
     const list = [];
@@ -149,10 +164,11 @@ function rig(graph) {
     if (src[cam].type === 'cameraview') {
       // In place when this Render Points is the only one that looks through it and the camera goes
       // nowhere else (not into a Camera Blend): then its sliders stay live under their own names.
-      const here = !shade && !used.has(cam) && uses[cam] === 1 && fromCount(cam) === (own?.from[0] === cam ? 1 : 0);
+      const hand = handOf(cam);
+      const here = !shade && !hand && !used.has(cam) && uses[cam] === 1 && fromCount(cam) === (own?.from[0] === cam ? 1 : 0);
       id = here ? cam : `${cam}_x${rp}`;
       if (here) used.add(cam); else follow(cam, id);
-      nodes[id] = { ...src[cam], type: 'camera' };
+      nodes[id] = { ...src[cam], type: 'camera', ...(hand ? { params: { ...src[cam].params, mode: hand === 'orbit' ? 'orbit' : 'free' } } : {}) };
       if (!here) delete nodes[id].keys; // the copy reads the Camera's own numbers, keys and all
     } else {
       const list = members(cam);

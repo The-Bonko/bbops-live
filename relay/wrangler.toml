@@ -1,5 +1,5 @@
 # The relay for live rooms (relay/worker.js). npx wrangler deploy, from this folder.
-name = "bbops-live-relay"
+name = "bbops-live"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 

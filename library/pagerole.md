@@ -8,7 +8,7 @@ The elements of a web page that have a role, as a mask: 1 inside, 0 outside. "ob
 
 ## Out
 - out (mono) "mask"
-- age (value)
+- age (value) "event"
 
 ## Sliders (name = start value, range)
 - role = "obstacle" (one of obstacle | source | target | trigger): which elements: the word in their data-live on the page

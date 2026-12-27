@@ -37,6 +37,7 @@ Gives a surface a look of its own, for a Shade that lights several surfaces toge
 - example "Glass: a glass b in front of an ink b, on lime"
 - example "Caustics: the light that one glass ring bends together, on orange"
 - example "Sand, gold and glass on music"
+- example "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it"
 - example "Dispersion: a gem that splits light into a rainbow"
 - example "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender"
 - example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"

@@ -45,7 +45,7 @@ function engine(def, first, out, masked) {
     // wired in is its density at this place ("at"), a picture the pixel behind it.
     const inner = Object.assign(Object.create(c), {
       typeOf: (k) => (k === first ? has : solid(k) ? 'mono' : c.typeOf(k)),
-      in: (k, where) => (k === first ? c.convert('given', has, def.in[0].type || 'any') : solid(k) ? `vec4f(${c.vol(k, 'density')}(at).x)` : c.in(k, where)),
+      in: (k, where) => (k === first ? c.convert('given', has, def.in[0].type || 'any') : solid(k) ? `vec4f(${c.vol(k, 'density')}(at).x)` : c.in(k, where, !where || where === 'p' ? 'at' : null)), // (a field in space reads this place, at)
     });
     const t = def.types?.[out]?.type ?? def.types?.[out] ?? 'mono';
     const type = typeof t === 'string' ? t : t.param ? c.choice(t.param) : t.from ? inner.typeOf(t.from) : ['color', 'vector'].find((x) => t.widest.some((i) => inner.typeOf(i) === x)) || 'mono';
@@ -53,7 +53,7 @@ function engine(def, first, out, masked) {
     const given = on === 'sdf' ? `vec4f(${src('sdf')}.x / ${UNIT})` : on === 'color' ? `vec4f(${src('color')}.rgb, 1.0)` : `vec4f(${src(on)}.x)`;
     const one = `${c.convert('r', type, 'mono')}.x`;
     const put = name === 'sdf' ? `vec4f(${one} * ${UNIT})` : name === 'color' ? (type === 'color' ? 'vec4f(r.rgb, 1.0)' : `vec4f(vec3f(${one}), 1.0)`) : `vec4f(${one})`;
-    const mask = !masked || !c.wired('mask') ? '' : solid('mask') ? `${c.vol('mask', 'density')}(p).x` : `${c.in('mask', 'p.xy')}.x`;
+    const mask = !masked || !c.wired('mask') ? '' : solid('mask') ? `${c.vol('mask', 'density')}(p).x` : `${c.in('mask', 'p.xy', 'p')}.x`;
     return `  let r: vec4f = ${sum}(p.xy, ${given}, p);
   return ${mask ? `mix(${src(name)}, ${put}, clamp(${mask}, 0.0, 1.0))` : put};`;
   };

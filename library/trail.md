@@ -3,6 +3,8 @@ Shelf: Simulate
 
 Remembers what came in and lets it fade. With a flow wired in, what it holds drifts along that flow (pixels per second): ink in a stream. "drive" changes "fade" per place: a trail that lasts longer where the drive is bright.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (any): what to add
 - flow (vector): a direction (x, y) in pixels per second

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Only the first click, or one later · bbops live library</title>
+<meta name="description" content="The Event lets only the first click through (&quot;once&quot;); set &quot;mode&quot; to delay and it comes half a second later, to every and only every second one counts.">
+<link rel="canonical" href="https://bbops.live/library/recipe-only-the-first-click-or-one-later.html">
+<link rel="alternate" type="text/markdown" href="recipe-only-the-first-click-or-one-later.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Only the first click, or one later">
+<meta property="og:description" content="The Event lets only the first click through (&quot;once&quot;); set &quot;mode&quot; to delay and it comes half a second later, to every and only every second one counts.">
+<meta property="og:url" content="https://bbops.live/library/recipe-only-the-first-click-or-one-later.html">
+<meta property="og:image" content="https://bbops.live/library/share/recipe-only-the-first-click-or-one-later.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Only the first click, or one later","item":"https://bbops.live/library/recipe-only-the-first-click-or-one-later.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="recipe">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe · <a href="topic-motion.html">Motion</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Only the first click, or one later</h1>
+<p class="lead">The Event lets only the first click through (<code>once</code>); set <code>mode</code> to delay and it comes half a second later, to every and only every second one counts. A click is an age that falls back to 0, so the Toggle turns over when one gets through.</p>
+<figure class="live" data-graph="graphs/recipe-only-the-first-click-or-one-later.json">
+  <img src="pics/recipe-only-the-first-click-or-one-later.webp" alt="Only the first click, or one later" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FOnly%20the%20first%20click%2C%20or%20one%20later">Open in the studio</a>
+</figure>
+
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 20 1422 201" style="width:max(100%, 882px)" role="img" aria-label="The graph: 6 nodes"><g class="wires"><path data-a="p" data-b="e" d="M212 60C252 60 242 140 282 140" stroke="#8FE08A"/><path data-a="e" data-b="t" d="M454 140C494 140 484 180 524 180" stroke="#8FE08A"/><path data-a="t" data-b="f" d="M696 180C736 180 726 148 766 148" stroke="#8FE08A"/><path data-a="f" data-b="s" d="M938 148C978 148 968 148 1008 148" stroke="#9a929c"/><path data-a="f" data-b="s" d="M938 148C978 148 968 148 1008 148" stroke="#9a929c"/><path data-a="s" data-b="o" d="M1180 148C1220 148 1210 181 1250 181" stroke="#B8BEC9"/></g><a href="pointer.html"><g class="gn" data-id="p" transform="translate(40 40)"><title>Pointer: The mouse or a finger as numbers.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Pointer</text></g></a><a href="event.html"><g class="gn" data-id="e" transform="translate(282 120)"><title>Event: The logic of events: up to four clicks come in (the &quot;click&quot; of a Button, a Pointer or a Point Buttons, a cue of a…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Event</text></g></a><a href="toggle.html"><g class="gn" data-id="t" transform="translate(524 160)"><title>Toggle: Flips between 0 and 1 each time something happens.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#72B8BF"/><text x="14" y="25">Toggle</text></g></a><a href="timefilter.html"><g class="gn" data-id="f" transform="translate(766 128)"><title>Time Filter: Smooths a picture or a number over time: every place follows what comes in with a delay.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#72B8BF"/><text x="14" y="25">Time Filter</text></g></a><a href="shape.html"><g class="gn" data-id="s" transform="translate(1008 128)"><title>Shape: A circle, box, ring, line, polygon, star, cross or gear on the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Shape</text></g></a><g class="gn" data-id="o" transform="translate(1250 161)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="pointer.html">Pointer</a><span>The mouse or a finger as numbers.</span></li><li><a href="event.html">Event</a><span>The logic of events: up to four clicks come in (the &quot;click&quot; of a Button, a Pointer or a Point Buttons, a cue of a Director, a message of a…</span></li><li><a href="toggle.html">Toggle</a><span>Flips between 0 and 1 each time something happens.</span></li><li><a href="timefilter.html">Time Filter</a><span>Smooths a picture or a number over time: every place follows what comes in with a delay.</span></li><li><a href="shape.html">Shape</a><span>A circle, box, ring, line, polygon, star, cross or gear on the canvas.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/recipe-only-the-first-click-or-one-later.json">graphs/recipe-only-the-first-click-or-one-later.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="recipe-only-the-first-click-or-one-later.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

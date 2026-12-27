@@ -14,7 +14,7 @@ A menu: a list of choices, some with choices folded in under them. It is on the 
 - scene (value)
 - opened (value)
 - switches (value)
-- click (value)
+- click (value) "event"
 
 ## Sliders (name = start value, range)
 - items = "Home\nWork\n  Smoke\n  Water\n  Light\nAbout" (text): one choice a line; what stands further in is folded in under the line above it. Behind " > " stands where it goes: "Smoke > scene 1", "Shop > https://…", or nothing

@@ -3,6 +3,8 @@ Shelf: Filter
 
 Rain on a window in front of the picture: drops land and stay, and where enough water comes together a drop starts to run, each at a speed of its own. A running drop takes the drops it meets along, leaves a thin trail that breaks up into beads, and stops where the glass holds it until it is heavy enough again. Every drop is a lens that shows what is behind it, and where the glass is dry it mists over. Wire a Pointer glow into "wipe" to wipe the window with a finger: the water is pushed aside into a ridge. Wire a Brush or a Text into "water" to pour water on it. It remembers: the rain builds up as it plays.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (color): what is seen through the glass
 - wipe (mono) "mask": where the window is wiped: the water is pushed aside and the mist goes, and comes back slowly. A Pointer glow, a Shape

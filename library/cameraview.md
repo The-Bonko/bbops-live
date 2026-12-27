@@ -5,7 +5,7 @@ A camera to look through, apart from the points: wire it into the "camera" input
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but sense, pace
 
 ## Out
 - out (camera)
@@ -23,6 +23,9 @@ A camera to look through, apart from the points: wire it into the "camera" input
 - up = 0 (-1000 to 1000): for "free": how high the camera stands above the middle
 - back = 200 (-1000 to 1000): for "free": how far the camera stands in front of the canvas (towards you)
 - lens = 200 (20 to 1000): for "free": a long lens (high) flattens, a short lens (low) is a wide angle
+- hand = "off" (one of off | orbit | fly | walk): what a visitor can do with the camera, with the mouse, fingers and keys. "orbit": a drag turns the world around the middle, the wheel and two fingers come nearer. "fly": a drag looks around, the wheel, two fingers, W A S D and the arrow keys move along where it looks (Shift is faster); it sets "mode" to free. "walk": as fly, at the height it stands. The camera's own numbers are where it starts
+- sense = 1 (0 to 5) [takes no wire] [only when hand is orbit or fly or walk]: for a hand: how far a drag turns; 1 turns half around for a drag over the whole canvas
+- pace = 60 (0 to 1000) [takes no wire] [only when hand is orbit or fly or walk]: for fly and walk: how fast it moves, in % of the canvas height per second (the wheel: per screen it scrolls)
 
 ## Used in
 - recipe "Type around a cylinder"

@@ -6,6 +6,7 @@
 - "Delay per letter on the mouse": The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so the word follows like a tail.
 - "Spin, then grow": The Stagger gives every letter its own time, with a character of its own ("vary").
 - "Ripple from the click": A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first, the wave runs out from there …
+- "Dots that ripple from a click": A calm grid of dots.
 - "Every third line the other way": The Point Attribute gives every third line -1 and the others 1, under the name "dir".
 - "Solid letters in 3D": The Extrude gives the letters a thickness, a Camera looks at them from the side and a lamp lights them.
 - "A bottle from its outline": Two flat shapes joined make the outline of a bottle.

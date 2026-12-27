@@ -3,6 +3,8 @@ Shelf: Filter
 
 A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin ring around the new one, as on a marbling bath. It falls at every click of the pointer (a press that drags only combs), by itself every "every" seconds while nobody presses, or both. Each drop takes the next of its colours. Put it between a Block Begin and a Block End (type color), so what it pushed stays pushed; a Color Regions on "memory" in the same block keeps the edges sharp.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (color): the colour of the step before: the Block Begin
 - mask (mono): where the node works: 1 is fully, 0 leaves the source as it was

@@ -10,7 +10,7 @@ One knob, fader, button or key of a MIDI device, from 0 to 1. The browser asks f
 ## Out
 - out (value)
 - gate (value)
-- age (value)
+- age (value) "event"
 
 ## Sliders (name = start value, range)
 - kind = "cc" (one of cc | note | bend | touch | poly): cc: a knob, fader or button. note: a key or pad (it gives how hard it is struck, 0 when it is let go). bend: the pitch wheel, from -1 to 1. touch: the pressure on the keys after they are down (aftertouch). poly: the same for one key, and control says which

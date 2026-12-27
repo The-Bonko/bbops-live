@@ -86,7 +86,9 @@ function pipelineOf(device, kind, code, entries, rest, module, groupLayouts = []
 // meanwhile (of another backend on this device) waits behind everything that was handed over before it, and all the
 // kernels of a graph at once hold it up for a few pictures.
 const breath = () => new Promise((done) => { const t = setTimeout(done, 50); requestAnimationFrame(() => { clearTimeout(t); done(); }); });
-export async function create(canvas, prog, opt, guest = false, later = false, gently = false) {
+// rest: the names of passes that nothing needs at the start (the scenes that are not in view, scenes.js): they are
+// built after the first picture, one after another, and at once when one is asked for before that.
+export async function create(canvas, prog, opt, guest = false, later = false, gently = false, rest = null) {
   const { adapter, device } = await gpu();
   const info = adapter.info || {};
   const adapterName = [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'unknown';
@@ -239,13 +241,14 @@ ${p.cols ? `fn patchCorner(vi: u32) -> vec2f { // rows of squares in one strip: 
 ` : ''}struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) col: vec4f, @location(2) fw: f32${p.more ? `, @location(3) more: vec${p.more === 4 ? 4 : 2}f` : ''} };
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VO {
   var o: VO;
-  let corner = ${p.cols ? 'patchCorner(vi)' : 'vec2f(f32(vi & 1u), f32(vi >> 1u))'} * 2.0 - 1.0;
+  let corner = ${p.tri ? 'vec2f(f32(vi), 0.0)' : `${p.cols ? 'patchCorner(vi)' : 'vec2f(f32(vi & 1u), f32(vi >> 1u))'} * 2.0 - 1.0`};
   let s = ${p.fn}(ii, corner);${p.more ? '\n  o.more = s.more;' : ''}
   o.uv = corner;
   o.fw = s.fw;
-  o.col = s.col;
+  o.col = s.col;${p.tri ? `
+  o.pos = s.pos; // a triangle (mesh.js): its corner says where it is itself, before the division by w, so it is clipped near the eye and what lies on it goes along with the perspective` : `
   o.pos = vec4f(s.pos.x * 2.0 - 1.0, 1.0 - s.pos.y * 2.0, ${p.blend === 'depth' || (p.blend === 'nearest' && !p.z) ? 'clamp(s.pos.w, 0.0, 1.0)' : '0.0'}, 1.0);
-  if (s.pos.z < 0.5) { o.pos = vec4f(2.0, 2.0, 0.0, 1.0); }
+  if (s.pos.z < 0.5) { o.pos = vec4f(2.0, 2.0, 0.0, 1.0); }`}
   return o;
 }
 ${p.z ? `struct FO { @location(0) c: vec4f, @builtin(frag_depth) z: f32 };
@@ -258,7 +261,7 @@ ${p.z ? `struct FO { @location(0) c: vec4f, @builtin(frag_depth) z: f32 };
       // A fragment with an alpha below 0 is no part of the point (only asked for with "depth").
       // "depth": the nearest point covers, whatever the order of the rows (s.pos.w is the depth, 0 near).
       const rest = { targets: [{ format: texFormat(p.to), ...(p.blend === 'nearest' ? null : { blend: p.blend === 'add' ? add : p.blend === 'max' ? most : over }) }],
-        ...(isDeep(p) ? { depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' } } : null), topology: 'triangle-strip' };
+        ...(isDeep(p) ? { depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' } } : null), topology: p.tri ? 'triangle-list' : 'triangle-strip' };
       make = (now) => pipelineOf(device, 'render', code, entries, rest, module, [], now);
     } else if (p.kind === 'splat') {
       decl += `@group(0) @binding(${b}) var<storage, read> parts: array<Particle>;\n`;
@@ -297,6 +300,7 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
     // A pass that is only asked for now and then (the probe of a wire) is
     // built the first time it runs: its kernel holds every node. (One that fills a model is there from the start: its grid is read at once.)
     if (p.lazy && p.extra) q.make = (now) => (now ? Object.assign(q, make(true)) : take(make()));
+    else if (!p.extra && rest?.has(name)) { q.make = (now) => (now ? Object.assign(q, make(true)) : make().then((m) => { if (!q.pipe) { q.pipe = m.pipe; q.bgl = m.bgl; } })); q.rests = true; }
     else if (p.extra) {
       const built = take(make()).then(() => { if (later && !api.lost) api.onReady?.(); }, (e) => { if (!api.lost) leaveOut(name, e.message); });
       if (!later) tried.push(built);
@@ -408,7 +412,14 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
 
   // A pass that is built the first time it runs (make), or one that is still on its way (later). In the studio (later)
   // it is made beside the picture; else at once, as a page or a test that reads it right after the step needs it.
+  // The passes that rest at the start, right after the first picture: beside the pictures, all at once (one after
+  // another they took seconds, and a scene that came into view meanwhile held the picture up for its build).
+  let warmed = !rest;
+  function warm() {
+    for (const p of Object.values(passes)) if (p.rests && !p.pipe && !api.lost) p.make().catch(() => { /* it says so when it is asked for */ });
+  }
   function begin(p) {
+    if (p.rests) { device.pushErrorScope('validation'); p.make(true); device.popErrorScope().then((e) => { if (e && !api.lost) { api.errors?.push(e.message); console.error('bbops live: ' + p.name + ': ' + e.message); } }, () => {}); return null; }
     if (!p.make || p.busy) return p.busy || null;
     device.pushErrorScope('validation');
     const out = (e) => { if (e && !api.lost) leaveOut(p.name, e.message); };
@@ -681,6 +692,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       let enc = main;
       const n = f.activeN;
 
+      if (!warmed) { warmed = true; setTimeout(warm, 0); }
       for (const it of f.run) {
         const extra = passes[it.pass]?.extra;
         if (extra && api.broken.has(it.pass)) continue;
@@ -737,7 +749,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
           if (!toImage && prog.grids[p.to].size) rp.setViewport(0, 0, grids[p.to].w, grids[p.to].h, 0, 1); // a grid of a size of its own (the slices of a volume)
           else if (!toImage && !prog.grids[p.to].full) rp.setViewport(0, 0, Math.ceil(f.gridW / sc), Math.ceil(f.gridH / sc), 0, 1);
           const many = p.free ? Math.max(0, Math.round(it.count || 0)) : n;
-          rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); if (many) rp.draw(p.cols ? p.cols[1] * (p.cols[0] * 2 + 4) : 4, many); rp.end();
+          rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); if (many) rp.draw(p.tri ? 3 : p.cols ? p.cols[1] * (p.cols[0] * 2 + 4) : 4, many); rp.end();
         } else {
           const target = (wait || ctx.getCurrentTexture()), bands = api.exact ? Math.min(64, Math.ceil((heavy.get(it.pass) || 0) / (api.chunk || CHUNK))) : 1;
           if (bands <= 1) {

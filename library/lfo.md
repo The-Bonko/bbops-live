@@ -40,6 +40,6 @@ A number that goes up and down between "min" and "max", again and again. Wire it
 - recipe "An ink trail"
 - recipe "Something that breathes"
 - recipe "Hair that swings"
+- recipe "A slow ring of glowing points in 3D"
 - recipe "A wall of words that sways"
 - example "Points with memory: a crowd that makes room"
-- example "Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece"

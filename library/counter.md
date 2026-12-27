@@ -3,9 +3,11 @@ Shelf: Simulate
 
 Counts events: "add" is added each time something happens in "event" (see Toggle). It runs from "min" to "max"; past the end it wraps round (to pick one of a few things in turn: wire it into the "pick" of a Switch), stops, or goes on. "reset" sets it back to "start".
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - event (any): an age that falls back to 0 on an event, or a level
-- reset (any): the same, to start again
+- reset (any) "event": the same, to start again
 - every slider with a number, as "p:<name>"
 
 ## Out

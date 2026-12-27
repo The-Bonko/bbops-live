@@ -98,6 +98,7 @@ export const renderSheetNode = {
   uses: ['a poster of cloth on a wall', 'a landscape made of a noise or of sound'],
   in: [...IN, { name: 'camera', type: 'camera', help: 'a Camera (or a Camera Blend) to look through; without one you look straight from the front' }],
   types: { out: 'color', surface: 'surface', depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' } },
+  onAsk: ['depth', 'normal'], // (their pass is drawn only when something reads them: a probe of the studio leaves them out until then)
   params: PARAMS,
   hold: {
     prec: 'f16',

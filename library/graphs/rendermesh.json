@@ -1,0 +1,1 @@
+{"title":"Render Mesh","open":"rendermesh","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"rendermesh","params":{}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

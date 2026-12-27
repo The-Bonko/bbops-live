@@ -1,7 +1,7 @@
 # pagein: Page In
 Shelf: Page
 
-A number that the page gives, the counterpart of Event Out: an HTML menu, the back button of the browser or the buttons of a kiosk. The page says bbopsLive.input("scene", 2), or sends the event "bbops-live:input" with { name, value }, and every Page In with that name gives 2. Wire it into the "pick" of a Scenes and the page chooses the scene. "age" is the seconds since the page gave something, as the "click" of a Pointer. The page can give words too, for a Text with {name}, and a Text people type in gives them itself: "length" is how many letters there are.
+A number that the page gives, the counterpart of Event Out: an HTML menu, the back button of the browser or the buttons of a kiosk. The page says bbopsLive.input("scene", 2), or sends the event "bbops-live:input" with { name, value }, and every Page In with that name gives 2. Wire it into the "pick" of a Scenes and the page chooses the scene. "age" is the seconds since the page gave something, as the "click" of a Pointer. The page can give words too, for a Text with {name}, and a Text people type in gives them itself: "length" is how many letters there are. An Event Out with the same name anywhere in the project is heard too, one step after it fires. A comp that is out of view keeps only the last message, and hears it the step it is back.
 
 ## In
 - nothing
@@ -10,7 +10,7 @@ A number that the page gives, the counterpart of Event Out: an HTML menu, the ba
 ## Out
 - length (value)
 - out (value)
-- age (value)
+- age (value) "event"
 
 ## Sliders (name = start value, range)
 - name = "scene" (text): the name the page uses

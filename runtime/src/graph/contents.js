@@ -88,13 +88,13 @@ export function startPage(library, entries, commands = '') {
 const brief = (chain) => Object.entries(chain.nodes).map(([id, n]) => `  ${id} = ${n.type} ${JSON.stringify(n.params || {})}`).join('\n') + `\n  wires: ${(chain.wires || []).map((w) => `${w.from.join('.')}>${w.to.join('.')}${w.range ? ` ${JSON.stringify(w.range)}` : ''}`).join('  ')}`;
 // One node in short: what it is, what goes in and out, and every slider with where it starts. The whole page (what each
 // slider does, presets, where it is used) is one call away: an agent reads that for the two or three nodes it has to know well.
-const SLIDERS = 28, CHOICES = 8;
+const SLIDERS = 14, CHOICES = 8;
 const start = (p) => (p.choice ? `${JSON.stringify(p.v)} of ${p.choice.slice(0, CHOICES).join('|')}${p.choice.length > CHOICES ? '|…' : ''}` : typeof p.v === 'number' ? `${p.v} (${p.min ?? '?'}..${p.max ?? '?'})` : Array.isArray(p.v) ? JSON.stringify(p.v) : JSON.stringify(String(p.v).length > 24 ? String(p.v).slice(0, 23) + '…' : p.v));
 export function nodeCard(type, library) {
   const d = library[type];
   if (!d) return null;
   const all = sliders(d), shown = all.slice(0, SLIDERS);
-  return `${type}: ${d.title}${d.version > 1 ? `, "version": ${d.version}` : ''} ${portsOf(d)}. ${short(d.help, 220)}` +
+  return `${type}: ${d.title}${d.version > 1 ? `, "version": ${d.version}` : ''}${d.memory ? ' [memory: plays from the start]' : ''} ${portsOf(d)}. ${short(d.help, 220)}` +
     (shown.length ? `\n  ${shown.map(([k, p]) => `${k}=${start(p)}`).join(', ')}${all.length > shown.length ? `, and ${all.length - shown.length} more` : ''}` : '') +
     (d.fresh ? `\n  in a new graph write ${JSON.stringify(d.fresh)}` : '') +
     (d.begin ? `\n  a pair: "block": "<id of its ${library[d.pair]?.title}>" beside its "type"` : '');
@@ -107,7 +107,7 @@ export function aboutPage(words, chains, types, library, entries, full = false) 
     (chains.length > 1 ? `Others: ${chains.slice(1).map((c) => `"${c.title}"`).join(', ')}\n\n` : '') +
     (full ? `## The nodes for it, in full\n\n${near.map(page).join('\n')}\n`
       : `## The nodes for it (name=start value; "node <type> <type>" for what every slider does, about --full for all of them at once)\n\n${near.map((t) => nodeCard(t, library)).join('\n')}\n\n`) +
-    `## Every other node there is (node <type> <type> … for more)\n${[...Map.groupBy(entries.filter((e) => e.kind === 'node' && !near.includes(e.type)), (e) => e.group)].map(([g, l]) => `- ${g}: ${l.map((e) => e.type).join(', ')}`).join('\n')}\n`;
+    (!full ? `## Every other node: find "<words>" (or list everything)\n` : `## Every other node there is (node <type> <type> … for more)\n${[...Map.groupBy(entries.filter((e) => e.kind === 'node' && !near.includes(e.type)), (e) => e.group)].map(([g, l]) => `- ${g}: ${l.map((e) => e.type).join(', ')}`).join('\n')}\n`);
 }
 
 // What only one topic needs is said on the page of that topic, so the first page stays short.
@@ -125,17 +125,22 @@ export function topicPage(topic, library, entries) {
   return out.join('\n') + '\n';
 }
 
-export function nodePage(type, library, entries) {
+// lean: the page of one node among several asked at once: every slider and port with the first sentence of its help,
+// the presets by name and three places it is used. Every word of it is read again at each later step of an agent.
+export function nodePage(type, library, entries, lean = false) {
   const d = library[type];
   if (!d) return null;
+  const say = (h, most) => (lean ? short(h, most) : h);
   const used = entries.filter((e) => e.chain && e.types.includes(type)), kinds = (p) => (p.choice ? `one of ${p.choice.join(' | ')}` : typeof p.v === 'number' ? `${p.min ?? '?'} to ${p.max ?? '?'}` : typeof p.v === 'string' ? 'text' : Array.isArray(p.v) ? `a list of ${p.v.length}` : '');
-  const out = [`# ${type}: ${d.title}`, `Shelf: ${d.group}`, ...(d.version > 1 ? [`Write "version": ${d.version} beside its "type"`] : []), '', d.help || '', ...(d.begin ? ['', `It is one of a pair: give it "block": "<id of its ${library[d.pair]?.title}>" beside its "type", or it remembers nothing.`] : d.end ? ['', `It is one of a pair: its ${library[d.pair]?.title} says which End it belongs to, with "block": "<id of this node>" beside its "type".`] : [])];
-  out.push('', '## In', ...((d.in || []).length ? d.in.map((i) => `- ${i.name} (${i.type || 'any'})${i.label && i.label !== i.name ? ` "${i.label}"` : ''}${i.help ? `: ${i.help}` : ''}`) : ['- nothing']));
+  const out = [`# ${type}: ${d.title}`, `Shelf: ${d.group}`, ...(d.version > 1 ? [`Write "version": ${d.version} beside its "type"`] : []), '', say(d.help || '', 320), ...(d.begin ? ['', `It is one of a pair: give it "block": "<id of its ${library[d.pair]?.title}>" beside its "type", or it remembers nothing.`] : d.end ? ['', `It is one of a pair: its ${library[d.pair]?.title} says which End it belongs to, with "block": "<id of this node>" beside its "type".`] : [])];
+  if (d.memory) out.push('', 'It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).');
+  out.push('', '## In', ...((d.in || []).length ? d.in.map((i) => `- ${i.name} (${i.type || 'any'})${i.label && i.label !== i.name ? ` "${i.label}"` : ''}${i.help ? `: ${say(i.help, 90)}` : ''}`) : ['- nothing']));
   const wired = wiredSliders(d); if (wired) out.push(wired);
-  out.push('', '## Out', ...((d.out || []).length ? d.out.map((o) => `- ${o} (${typeOf(d, o)})${d.outs?.[o]?.label ? ` "${d.outs[o].label}"` : ''}${d.outs?.[o]?.help ? `: ${d.outs[o].help}` : ''}`) : ['- the picture']));
-  if (sliders(d).length) out.push('', '## Sliders (name = start value, range)', ...sliders(d).map(([k, p]) => `- ${k} = ${JSON.stringify(p.v)}${kinds(p) ? ` (${kinds(p)})` : ''}${typeof p.v === 'number' && !p.choice && !portable(p) ? ' [takes no wire]' : ''}${p.when ? ` [only when ${Object.entries(p.when).map(([a, b]) => `${a} is ${[].concat(b).join(' or ')}`).join(', ')}]` : ''}${p.help ? `: ${p.help}` : ''}`));
+  out.push('', '## Out', ...((d.out || []).length ? d.out.map((o) => `- ${o} (${typeOf(d, o)})${d.outs?.[o]?.label ? ` "${d.outs[o].label}"` : ''}${d.outs?.[o]?.help ? `: ${say(d.outs[o].help, 110)}` : ''}`) : ['- the picture']));
+  if (sliders(d).length) out.push('', '## Sliders (name = start value, range)', ...sliders(d).map(([k, p]) => `- ${k} = ${JSON.stringify(p.v)}${kinds(p) ? ` (${kinds(p)})` : ''}${typeof p.v === 'number' && !p.choice && !portable(p) ? ' [takes no wire]' : ''}${p.when ? ` [only when ${Object.entries(p.when).map(([a, b]) => `${a} is ${[].concat(b).join(' or ')}`).join(', ')}]` : ''}${p.help ? `: ${say(p.help, 90)}` : ''}`));
   if (d.fresh) out.push('', `Always write these in a new graph, as the studio does (the start values above are for older graphs): ${JSON.stringify(d.fresh)}`);
-  if (d.presets?.length) out.push('', '## Presets', ...d.presets.map((p) => `- ${p.name}: ${JSON.stringify(p.params)}`));
-  if (used.length) out.push('', '## Used in', ...used.slice(0, 12).map((e) => `- ${e.kind} "${e.title}"`));
+  if (d.presets?.length) out.push('', ...(lean ? [`Presets: ${d.presets.map((p) => p.name).join(', ')}`] : ['## Presets', ...d.presets.map((p) => `- ${p.name}: ${JSON.stringify(p.params)}`)]));
+  if (used.length) out.push('', '## Used in', ...used.slice(0, lean ? 3 : 12).map((e) => `- ${e.kind} "${e.title}"`));
+  if (lean) out.push('', `(in short: "node ${type}" alone gives every word)`);
   return out.join('\n') + '\n';
 }

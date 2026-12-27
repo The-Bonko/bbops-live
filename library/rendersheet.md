@@ -30,5 +30,6 @@ Draws a grid of points as one closed surface with a picture on it. Wire its "sur
 - recipe "Type around a cylinder"
 - recipe "Type on a ribbon in space"
 - recipe "A landscape of points"
+- example "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it"
 - example "Type drum: a band of words that turns in space"
 - example "Type coil: a ribbon of words that winds up in space"

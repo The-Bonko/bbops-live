@@ -318,7 +318,8 @@ export const VISITOR = {
     event: true,
     group: 'Page', title: 'Event Out', also: ['Dispatch', 'Emit', 'Notify', 'Navigate', 'Message', 'Web page', 'JavaScript', 'Callback', 'postMessage', 'Page event'],
     help: 'Tells the page when something happens: every time "source" fires (see Toggle), the document gets the event "bbops-live:event" with { name, count, value } in its detail, ' +
-      'for a kiosk that has to navigate or a page that listens. It also gives the number of times it fired. It looks a few times per second.',
+      'for a kiosk that has to navigate or a page that listens. It also gives the number of times it fired. It looks a few times per second. ' +
+      'Inside the project it is heard as well: every Page In with the same name, here or in a comp a Comp node shows, gives that count at the next step (four steps later when what fires it is known only to the video card), and its age starts again.',
     in: [{ name: 'source', default: NO_EVENT, help: 'an age that falls back to 0 on an event, or a level' }],
     types: { out: 'value' },
     params: {
@@ -342,7 +343,8 @@ export const VISITOR = {
     group: 'Page', title: 'Page In', also: ['Receive', 'Message', 'Input', 'Set from outside', 'Remote', 'Navigate'],
     help: 'A number that the page gives, the counterpart of Event Out: an HTML menu, the back button of the browser or the buttons of a kiosk. The page says bbopsLive.input("scene", 2), or sends the event "bbops-live:input" with { name, value }, and every Page In with that name gives 2. ' +
       'Wire it into the "pick" of a Scenes and the page chooses the scene. "age" is the seconds since the page gave something, as the "click" of a Pointer. ' +
-      'The page can give words too, for a Text with {name}, and a Text people type in gives them itself: "length" is how many letters there are.',
+      'The page can give words too, for a Text with {name}, and a Text people type in gives them itself: "length" is how many letters there are. ' +
+      'An Event Out with the same name anywhere in the project is heard too, one step after it fires. A comp that is out of view keeps only the last message, and hears it the step it is back.',
     in: [],
     types: { out: 'value', age: 'value', length: 'value' }, onAsk: ['length'],
     params: {

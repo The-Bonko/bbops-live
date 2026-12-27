@@ -38,6 +38,7 @@ Gives every point its own moment: one after another they go from 0 to 1. It only
 - recipe "Letters one after another"
 - recipe "Spin, then grow"
 - recipe "Ripple from the click"
+- recipe "Dots that ripple from a click"
 - recipe "Rings of tiles"
 - recipe "Lines from behind their edge"
 - recipe "Letters that melt together"
@@ -46,4 +47,3 @@ Gives every point its own moment: one after another they go from 0 to 1. It only
 - recipe "Blocks in the light"
 - recipe "A floor that falls where you click"
 - recipe "A splat capture that turns into another"
-- recipe "Shapes that open one after another"

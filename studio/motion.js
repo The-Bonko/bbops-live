@@ -24,6 +24,7 @@
 // What goes by the clock is drawn ahead, over the whole timeline; what only the page knows, as far as it has happened.
 // The number at the right is the one at the playhead. The numbers of a slider stay in the parameter panel.
 
+import { onMenu } from './menu.js';
 import { ORDERS, channelName, channelsOf, intoSlider, turns } from '../runtime/src/graph/conductor.js';
 import { DELAY_MOST, stepsOf } from '../runtime/src/graph/delay.js';
 import { driveId, driveOf, everyOf, isMuted, setMute, shapeOf } from '../runtime/src/graph/modulate.js';
@@ -245,7 +246,16 @@ export function createMotion(io) {
       if (!r.wire && !r.under) kids.push(soloOf(r));
       if (!r.wire) kids.push(el('button', { type: 'button', tabIndex: -1, className: 'icon mpin' + (pins.has(r.pin) ? ' on' : ''), innerHTML: PIN, title: pins.has(r.pin) ? 'Unpin' : 'Pin: keep this channel here while you select something else', ariaLabel: 'Pin this channel', onclick: () => pin(r) }));
       kids.push(dot);
-      return lineOf(r, off, kids);
+      const line = lineOf(r, off, kids);
+      // A right click on a channel: what its small buttons do, said in words (studio/menu.js).
+      onMenu(line, () => ({ head: r.title, items: [
+        { label: 'Go to the node', run: go },
+        ...(!r.wire && !r.under ? [{ label: solo.has(r.pin) ? 'Show the other rows' : 'Solo', key: 'S', run: () => alonely(r, {}) }] : []),
+        ...(!r.wire ? [{ label: pins.has(r.pin) ? 'Unpin' : 'Pin this channel', run: () => pin(r) }] : []),
+        { sep: true },
+        { label: off ? 'Let it move again' : 'Mute', run: () => mute(r), off: !mutable(r) },
+      ] }));
+      return line;
     }));
   }
   const lineOf = (r, off, kids) => { const l = el('div', { className: 'tline mline' + (off ? ' off' : '') + (r.edge ? ' edge' : ''), style: `height:${r.h}px` }, ...kids); l.dataset.title = r.title; return l; };

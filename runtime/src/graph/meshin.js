@@ -10,6 +10,7 @@
 import { NOTHING } from './shade.js';
 import { UNIT } from './box.js';
 import { MATERIAL, ownLook, PLACE, shapeId, turnedTo } from './volume.js';
+import { meshInMesh, meshInPick, meshInMany, meshInPlace, MESH_PARAMS } from './mesh.js';
 
 // How many cells each way, by the target the graph is made for: Web, Desktop, Render.
 const BY_TARGET = { low: 128, high: 256, ultra: 384 };
@@ -29,8 +30,10 @@ export const meshIn = {
   also: ['Import', 'Model', 'glTF', 'GLB', 'Mesh', '3D model', 'OBJ', 'Object', 'Asset', 'Scan', 'Blender', 'Sketchfab', 'Polygons'],
   help: 'A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address. It is turned into a volume once, beside the picture, with its colour (that of its corners, its material or its picture). ' +
     'Then it is a volume like a Shape 3D: look at it with a Volume Surface and a Shade, lay a texture on it with a Map, dent it with a Volume Displace, find its edges with Surface Masks. Select it and drag the arrows in the picture to move it. ' +
-    'It is as sharp as its cells, which follow the target (Web 128, Desktop 256, Render 384 each way): a thin part thinner than a cell falls away. A chosen file stays in this browser, as a film does.',
-  in: [], types: { out: 'volume' }, tinted: true, // (its colour is always read: that of the model)
+    'It is as sharp as its cells, which follow the target (Web 128, Desktop 256, Render 384 each way): a thin part thinner than a cell falls away. A chosen file stays in this browser, as a film does. ' +
+    'Its "mesh" gives the triangles themselves, every object of the file apart, with its colour and material: draw them sharp with a Render Mesh, and keep this volume for the shadows and mirrors of a Shade (its "world").',
+  in: [], types: { out: 'volume', mesh: 'mesh' }, tinted: true,
+  count: (get) => get('tris'), // (the triangles of "mesh", as the runtime has them) // (its colour is always read: that of the model)
   params: {
     src: { v: '', text: true, file: '.glb,.gltf,model/gltf-binary,model/gltf+json', asset: true, help: 'the address of a .glb or .gltf, or choose a file. A .gltf with files beside it only works from an address; a chosen .glb holds everything' },
     ...PLACE,
@@ -42,8 +45,10 @@ export const meshIn = {
     resolution: { tab: 'Advanced', v: 'target', choice: ['target', '64', '128', '192', '256', '384'], help: 'how many cells the box of the model has each way. "target" follows the target of the project: Web 128, Desktop 256, Render 384. Twice as many is eight times the memory, and a longer wait when it is read' },
     ready: { v: 0, hidden: true }, // 1 once the model is in its grid (meshes.js)
     ...MATERIAL,
+    ...MESH_PARAMS,
   },
-  out: { out: () => '' },
+  out: { out: () => '', mesh: meshInMesh },
+  pick: { mesh: meshInPick }, many: { mesh: meshInMany }, place: { mesh: meshInPlace }, // (of its triangles: scattering on them, and how many: compile.js meshMore)
   volume: {
     sdf: (c) => { const g = gridOf(c); return `${inBox(c)}  if (${c.u('ready')} < 0.5) { return vec4f(${NOTHING}); }
   return vec4f((${g}Vol(b).x + length(u - b)) * k - ${c.u('grow')});`; },

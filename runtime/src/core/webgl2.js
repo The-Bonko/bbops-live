@@ -60,7 +60,10 @@ const strict = (src) => (src.includes(' vec4 P[') ? src.replace('void main() {',
 // The next turn of the page, without the 4 ms that a timer set from a timer waits.
 const soon = () => new Promise((done) => { const ch = new MessageChannel(); ch.port1.onmessage = () => { ch.port1.close(); done(); }; ch.port2.postMessage(0); });
 const breath = () => new Promise((done) => { const t = setTimeout(done, 50); requestAnimationFrame(() => { clearTimeout(t); done(); }); });
-export async function create(canvas, prog, opt, guest = false, later = false, gently = false) {
+// rest: the names of passes that nothing needs at the start (the scenes that are not in view, scenes.js): their programs
+// are handed to the driver after the others and nobody waits for them; one that is asked for before it is done is
+// waited for at that moment.
+export async function create(canvas, prog, opt, guest = false, later = false, gently = false, rest = null) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false,
     stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) throw new Error('no WebGL2');
@@ -130,7 +133,8 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   // A kernel of the studio (extra: the small pictures, the probe, the watch) that does not build is left out: it must
   // never stop the picture. broken holds the names of those.
   const leaveOut = (name, why) => { api.broken.add(name); console.warn(`bbops live: left out "${name}", which only the studio uses: ${why}`); return null; };
-  for (const [name, p] of Object.entries(prog.passes)) {
+  const resting = (name) => !!rest && rest.has(name.split('/')[0]) && !prog.passes[name.split('/')[0]].extra;
+  for (const [name, p] of rest ? Object.entries(prog.passes).sort((a, b) => resting(a[0]) - resting(b[0])) : Object.entries(prog.passes)) {
     if (gently && programs) await breath();
     let decl = HEAD;
     for (const r of p.reads) decl += `uniform sampler2D r_${r};\nvec4 ${r}Raw(ivec2 c) { return texelFetch(r_${r}, c, 0); }\n`;
@@ -198,13 +202,14 @@ ${p.cols ? `vec2 patchCorner(int vi) { // rows of squares in one strip (as in we
   return vec2(float(k >> 1) / ${p.cols[0]}.0, (float(vi / ${p.cols[0] * 2 + 4}) + float(k & 1)) / ${p.cols[1]}.0);
 }
 ` : ''}void main() {
-  vec2 corner = ${p.cols ? 'patchCorner(gl_VertexID)' : 'vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1))'} * 2.0 - 1.0;
+  vec2 corner = ${p.tri ? 'vec2(float(gl_VertexID), 0.0)' : `${p.cols ? 'patchCorner(gl_VertexID)' : 'vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1))'} * 2.0 - 1.0`};
   Splat s = ${p.fn}(uint(gl_InstanceID), corner);
   vUv = corner;
   vCol = s.col;
-  vFw = s.fw;${p.more ? '\n  vMore = s.more;' : ''}
+  vFw = s.fw;${p.more ? '\n  vMore = s.more;' : ''}${p.tri ? `
+  gl_Position = vec4(s.pos.x, -s.pos.y, 2.0 * s.pos.z - s.pos.w, s.pos.w); // a triangle, as in webgpu.js (rows of a grid go upwards here, depth from -1)` : `
   gl_Position = vec4(s.pos.x * 2.0 - 1.0, s.pos.y * 2.0 - 1.0, ${p.blend === 'depth' || (p.blend === 'nearest' && !p.z) ? 'clamp(s.pos.w, 0.0, 1.0) * 2.0 - 1.0' : '0.0'}, 1.0);
-  if (s.pos.z < 0.5) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); }
+  if (s.pos.z < 0.5) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); }`}
 }`, decl + shared + body + `
 in vec2 vUv;
 in vec4 vCol;
@@ -251,7 +256,11 @@ void main() {
     if (api.lost || gl.isContextLost()) return;
     settle(p); api.onReady?.();
   })().catch((e) => { if (!api.lost) leaveOut(p.name, e.message); }));
-  for (const p of Object.values(passes)) if (p.begun) { if (later && p.extra) begin(p); else { await whenDone(p.begun); settle(p); } }
+  for (const p of Object.values(passes)) if (p.begun) {
+    if (later && p.extra) begin(p);
+    else if (resting(p.name)) { p.rests = true; whenDone(p.begun).then(() => { if (p.begun && !api.lost && !gl.isContextLost()) settle(p); }, () => {}); }
+    else { await whenDone(p.begun); settle(p); }
+  }
 
   // ------------------------------------------------------------- resources
   // What every texture takes on the card, in bytes, so a test can see memory come and go (memory() below).
@@ -553,6 +562,7 @@ void main() {
           continue;
         }
         const p = passes[it.pass], to = it.to || p.to;
+        for (const q of p.split ? p.split.map((n) => passes[n]) : [p]) if (q.rests && q.begun) settle(q); // (one that rested at the start and is asked for before it was done)
         if (p.split) { // (a pass that writes more grids is ready when each of its programs is)
           const parts = p.split.map((n) => passes[n]);
           for (const q of parts) if (!q.pr && q.extra && !api.broken.has(q.name)) begin(q);
@@ -620,7 +630,7 @@ void main() {
           if (p.blend !== 'nearest') gl.enable(gl.BLEND);
           gl.blendFunc(gl.ONE, p.blend === 'over' || p.blend === 'depth' ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
           if (p.blend === 'max') gl.blendEquation(gl.MAX); // the largest stays (the slices of a volume)
-          if (many) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, p.cols ? p.cols[1] * (p.cols[0] * 2 + 4) : 4, many);
+          if (many) gl.drawArraysInstanced(p.tri ? gl.TRIANGLES : gl.TRIANGLE_STRIP, 0, p.tri ? 3 : p.cols ? p.cols[1] * (p.cols[0] * 2 + 4) : 4, many);
           gl.disable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
           if (deep) { gl.disable(gl.DEPTH_TEST); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); // (nobody reads it: a phone need not write it to its memory)
             gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null); }

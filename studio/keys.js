@@ -11,6 +11,7 @@
 // The page works every track out by itself. The studio only sends a track when it changes ("timeline"), so
 // nothing is built again; the panel works out the same numbers here, to let the sliders follow the time.
 
+import { onMenu } from './menu.js';
 import { token } from './tokens.js';
 import { AFTERS, EASES, afterOf, handlesOf, keyable, blocksOf, keyAt, ownCuts, playRange, transitionOf, limitsOf, liveTrack, moveBlock, moveCut, splitAt, dropBlock, insertBlock, placeBlock, cutNear, volumeOf, setVolume, putKey, setAfter, setTrack, trackOf, valueAt, wayAt } from '../runtime/src/graph/tracks.js';
 import { isMuted, setDrive, setMute, shifted } from '../runtime/src/graph/modulate.js';
@@ -135,8 +136,20 @@ export function createKeys(io) {
     const t = () => io.target(id, k);
     const b = (cls, text, title, go) => el('button', { type: 'button', className: cls, textContent: text, title, tabIndex: -1, onclick: go });
     const done = () => { io.changed(); io.redraw(); };
-    const gem = b('gem', '', 'Key at this time (K with the mouse over it). Right click: take every key of it away', () => { toggle(t(), p); done(); });
-    gem.oncontextmenu = (e) => { e.preventDefault(); if (track(t()) && !locked()) { clear(t(), null); done(); } };
+    const gem = b('gem', '', 'Key at this time (K with the mouse over it). Right click: the menu of its keys', () => { toggle(t(), p); done(); });
+    gem.clearAll = () => { if (track(t()) && !locked()) { clear(t(), null); done(); } }; // (also "Remove all keys" in the menu of the row)
+    // A right click is a menu, never a deletion by itself (studio/menu.js).
+    onMenu(gem, () => {
+      const tr = track(t()), on = !!keyAt(tr, now()), off = locked();
+      return { head: 'Keys of ' + k, items: [
+        { label: 'To the key before', run: () => step(t(), -1), off: !tr?.some((x) => x.f < now()) },
+        { label: 'To the next key', run: () => step(t(), 1), off: !tr?.some((x) => x.f > now()) },
+        { sep: true },
+        { label: on ? 'Remove the key here' : 'Set a key here', key: 'K', run: () => { toggle(t(), p); done(); }, off },
+        { sep: true },
+        { label: tr?.length > 1 ? `Remove all ${tr.length} keys` : 'Remove all keys', run: gem.clearAll, off: off || !tr?.length },
+      ] };
+    });
     const tilde = portable(p) && !io.driven(id, k) ? drives.button(t(), p) : '';
     const wrap = el('span', { className: 'anim' }, tilde, b('prev', '‹', 'To the key before', () => step(t(), -1)), gem, b('next', '›', 'To the next key', () => step(t(), 1)));
     row.dataset.anim = k;

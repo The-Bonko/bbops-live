@@ -4,6 +4,7 @@
 // panel (copyRows in studio.js). Under "All" stands what makes them differ by a rule: a box per slider, with the rule
 // (runtime/src/graph/vary.js). A drag reaches every copy in the running picture at once.
 
+import { onMenu, showMenu } from './menu.js';
 import { isLocal, localName, readFile } from '../runtime/src/core/files.js';
 import { FOLLOWS, canFollow, canVary, freshVary, seedsIn, setVary, variedValue, varyOf } from '../runtime/src/graph/vary.js';
 
@@ -34,6 +35,17 @@ export function varyRows({ node, many, list, value, io }) {
   for (const [k, p] of can) {
     const spec = varyOf(node, k); if (!spec) continue;
     const put = (more) => { Object.assign(spec, more); send(k, p); }, set = (more) => { put(more); io.done(); io.redraw(); };
+    // The menu of one colour or photo of the list: a right click never takes it away by itself.
+    const swatchMenu = (name, i, colour = false) => {
+      const move = (d) => { const l = [...spec.list]; [l[i], l[i + d]] = [l[i + d], l[i]]; set({ list: l }); };
+      return { head: name, items: [
+        { label: 'Move earlier', run: () => move(-1), off: i === 0 },
+        { label: 'Move later', run: () => move(1), off: i === spec.list.length - 1 },
+        ...(colour ? [{ label: 'Another like it', run: () => set({ list: [...spec.list.slice(0, i + 1), spec.list[i], ...spec.list.slice(i + 1)] }) }] : []),
+        { sep: true },
+        { label: 'Take it away', title: spec.list.length > 1 ? '' : 'The list keeps one at least', run: () => set({ list: spec.list.filter((_, j) => j !== i) }), off: spec.list.length < 2 },
+      ] };
+    };
     const box = el('div', { className: 'varybox' }); box.dataset.vary = k;
     const how = el('select', { className: 'vhow', title: HOW[spec.how]?.[1] || '' }, ...Object.entries(HOW).filter(([h]) => !FOLLOWS.includes(h) || canFollow(p)).map(([h, [text, title]]) => el('option', { value: h, textContent: text, title })));
     how.value = spec.how; how.onchange = () => set({ how: how.value });
@@ -42,15 +54,15 @@ how, spec.how === 'random' ? el('button', { type: 'button', className: 'draw', t
       el('button', { type: 'button', className: 'undo', textContent: '×', title: 'All copies follow the slider again', onclick: () => { setVary(node, k, null); io.done(); io.rebuild(); io.redraw(); } })));
     if (isFile(p)) { // photos or films
       const row = el('div', { className: 'vfiles' });
-      spec.list.forEach((src, i) => row.append(el('button', { type: 'button', className: 'vfile', title: `${nameOf(src)}\nClick takes it away`, onclick: () => { if (spec.list.length > 1) set({ list: spec.list.filter((_, j) => j !== i) }); } }, thumb(p, src))));
+      spec.list.forEach((src, i) => { const f = el('button', { type: 'button', className: 'vfile', title: `${nameOf(src)}\nClick or right click: move it, or take it away` }, thumb(p, src)); onMenu(f, () => swatchMenu(nameOf(src), i)); f.onclick = (e) => { const m = swatchMenu(nameOf(src), i); showMenu(f.ownerDocument, e.clientX, e.clientY, m.items, m); }; row.append(f); });
       row.append(el('button', { type: 'button', className: 'vfile vmore', textContent: '+', title: /video/.test(p.file) ? 'More films: choose as many as you like' : 'More photos: choose as many as you like', onclick: () => choose(k, p, (l) => set({ list: [...spec.list, ...l] }), row) }));
       box.append(row);
     } else if (Array.isArray(p.v)) { // colours
       const row = el('div', { className: 'vinks' });
       spec.list.forEach((c, i) => {
-        const ink = el('input', { type: 'color', value: typeof c === 'string' ? c : io.toHex(c), title: 'Right click takes it away' });
+        const ink = el('input', { type: 'color', value: typeof c === 'string' ? c : io.toHex(c), title: 'Right click: move it, another like it, or take it away' });
         ink.oninput = () => put({ list: spec.list.map((x, j) => (j === i ? io.fromHex(ink.value).map((v) => +v.toFixed(4)) : x)) }); ink.onchange = () => io.done();
-        ink.oncontextmenu = (e) => { e.preventDefault(); if (spec.list.length > 1) set({ list: spec.list.filter((_, j) => j !== i) }); };
+        onMenu(ink, () => swatchMenu(typeof c === 'string' ? c : io.toHex(c), i, true));
         row.append(ink);
       });
       row.append(el('button', { type: 'button', className: 'vmore', textContent: '+', title: 'Another colour', onclick: () => set({ list: [...spec.list, spec.list[spec.list.length - 1]] }) }));

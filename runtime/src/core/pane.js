@@ -21,10 +21,14 @@ const NONE = { left: 0, top: 0 };
 // a demo down into a window and back up to the whole screen; the pointer has to land on the same place of the picture).
 const corner = () => { if (!el) return NONE; const r = el.getBoundingClientRect(), s = el.offsetWidth > 0 ? r.width / el.offsetWidth : 1; return { left: r.left + el.clientLeft * s, top: r.top + el.clientTop * s, s: s > 0 ? s : 1 }; };
 
+let size = null;
+const sized = () => { if (!size) { size = [Math.max(1, el.clientWidth), Math.max(1, el.clientHeight)]; queueMicrotask(() => { size = null; }); } return size; };
 export const pane = {
   // What the pane takes of the page, in CSS pixels of the page.
-  get cssW() { return el ? Math.max(1, el.clientWidth) : innerWidth; },
-  get cssH() { return el ? Math.max(1, el.clientHeight) : innerHeight; },
+  // (Asked of the page once in a turn of the page: a picture asks many times, between writing the places of its cards,
+  // and each time the page laid itself out again for the answer. On a phone that was a fifth of a picture.)
+  get cssW() { return el ? sized()[0] : innerWidth; },
+  get cssH() { return el ? sized()[1] : innerHeight; },
   get k() { return made ? scaleOf(made, this.cssW, this.cssH) : 1; },
   get w() { return this.cssW / this.k; },
   get h() { const h = this.cssH, k = this.k; return made && k === h / made[1] ? made[1] : h / k; },
@@ -58,11 +62,11 @@ export const pane = {
     if (into && !(next instanceof Element)) throw new Error(`bbops live: there is no element "${into}" on this page to run in`);
     if (next === el) return;
     this.leave();
-    el = next;
+    el = next; size = null;
     if (!el) return;
     before = { position: el.style.position, isolation: el.style.isolation };
     if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
     el.style.isolation = 'isolate'; // "behind the content" stays inside the element
   },
-  leave() { if (el) Object.assign(el.style, before); el = before = null; },
+  leave() { if (el) Object.assign(el.style, before); el = before = null; size = null; },
 };

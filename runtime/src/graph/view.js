@@ -72,7 +72,9 @@ export const viewNode = {
   }
   let lens: vec2f = vec2f(scale, scale * tall);
 ${pts ? `  // the box around the points, and whether one of them is under the pointer as it is drawn now
-  let n: i32 = i32(${c.many('points')});
+  // (a count the compiler cannot know: with a number it knows, the one under WebGL2 writes the loop out once per point,
+  // and this kernel alone took four seconds to build for 435 points)
+  let n: i32 = min(i32(${c.many('points')}), i32(U.view.x) + i32(${c.many('points')}));
   let stride: i32 = max(1, (n + ${MOST - 1}) / ${MOST});
   var boxLo: vec2f = vec2f(1e9);
   var boxHi: vec2f = vec2f(-1e9);

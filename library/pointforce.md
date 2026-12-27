@@ -18,7 +18,7 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 - y = 300 (-2000 to 2000): steady push downwards (gravity), in pixels per second, each second
 - unit = "pixels" (one of pixels | %): what "x", "y", "z", "strength", "pull", "spin", "push" and "attract" counts in: pixels, or % of the shorter side of the canvas (the height of a wide one, the width of a phone in portrait), so it looks the same on every canvas (1 is about 11 pixels on a canvas of 1920 by 1080)
 - z = 0 (-2000 to 2000): steady push towards you (depth, for a Camera)
-- strength = 200 (0 to 4000): for "force": how hard a direction of length 1 pushes
+- strength = 200 (0 to 4000): for "force": how hard a direction of length 1 pushes. A field wired into it is read at the place of every point: a Falloff pushes only near it
 - most = 0 (0 to 100000): for "force": it never pushes harder than this, so a fast mouse gives no blow; 0 is no limit
 - pull = 0 (-4000 to 4000): how hard points are pulled towards the place below; negative pushes them away
 - px = 50 (0 to 100): the place, in % of the canvas width
@@ -45,6 +45,8 @@ Pushes points, between Points Begin and Points End: a steady push (gravity, wind
 - weight = 1 (0 to 1): how much this node counts: 1 is fully, 0 is off; with a mask the two are multiplied
 - maskat = "place" (one of place | home | its number | the rest of its number): where a point reads the mask: where it is now, or at its home (where it was made or born), so a point that was let go stays let go wherever it flies. "its number" needs no mask: a number of the point itself says how much it counts, such as the "t" of a Stagger inside the block, so points are let go one after another; "the rest of its number" is 1 minus that, for the node that holds the others
 - maskname = "t" (text): for "its number": the name of the number, as a Stagger or a Point Attribute writes it
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
 ## Used in
 - recipe "Flock"

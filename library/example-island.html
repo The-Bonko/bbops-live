@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A low-poly island: turn it with the mouse, the lighthouse answers the pointer · bbops live library</title>
+<meta name="description" content="A low-poly island: turn it with the mouse, the lighthouse answers the pointer: an example made in bbops live, with Mesh In, Camera, Render Mesh, Object Pick.">
+<link rel="canonical" href="https://bbops.live/library/example-island.html">
+<link rel="alternate" type="text/markdown" href="example-island.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A low-poly island: turn it with the mouse, the lighthouse answers the pointer">
+<meta property="og:description" content="A low-poly island: turn it with the mouse, the lighthouse answers the pointer: an example made in bbops live, with Mesh In, Camera, Render Mesh, Object Pick.">
+<meta property="og:url" content="https://bbops.live/library/example-island.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-island.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"A low-poly island: turn it with the mouse, the lighthouse answers the pointer","item":"https://bbops.live/library/example-island.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-light.html">Light</a></p>
+<h1>A low-poly island: turn it with the mouse, the lighthouse answers the pointer</h1>
+<p class="lead">Turn it with the mouse, the lighthouse answers the pointer. A demo of 8 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-island.json">
+  <img src="pics/example-island.webp" alt="A low-poly island: turn it with the mouse, the lighthouse answers the pointer" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fisland">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Object Pick</b> Type another name into object: houses, red house, boat, trees. A group of the file stands for all it holds.</li><li><b>Camera</b> Hand: orbit turns the island with a drag. Set it to walk and mode to free to walk over it with W A S D.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 60 1526 720" style="width:max(100%, 946px)" role="img" aria-label="The graph: 9 nodes"><g class="wires"><path data-a="mi" data-b="rm" d="M212 100C256 100 256 100 300 100" stroke="#9a929c"/><path data-a="c0" data-b="rm" d="M212 440C256 440 256 100 300 100" stroke="#B9A3FF"/><path data-a="rm" data-b="sh" d="M472 100C776 100 776 100 1080 100" stroke="#E8C9A0"/><path data-a="mi" data-b="sh" d="M212 100C646 100 646 100 1080 100" stroke="#5FE0D0"/><path data-a="rm" data-b="pk" d="M472 100C516 100 516 340 560 340" stroke="#B8BEC9"/><path data-a="pk" data-b="fo" d="M732 340C776 340 776 340 820 340" stroke="#8FE08A"/><path data-a="fo" data-b="l2" d="M992 340C1078 340 734 740 820 740" stroke="#9a929c"/><path data-a="l2" data-b="l1" d="M992 740C1078 740 734 540 820 540" stroke="#FFB347"/><path data-a="l1" data-b="sh" d="M992 540C1036 540 1036 100 1080 100" stroke="#FFB347"/><path data-a="sh" data-b="o" d="M1252 100C1296 100 1296 100 1340 100" stroke="#F08AD2"/></g><a href="meshin.html"><g class="gn" data-id="mi" transform="translate(40 80)"><title>Mesh In: A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Mesh In</text></g></a><a href="cameraview.html"><g class="gn" data-id="c0" transform="translate(40 420)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="rendermesh.html"><g class="gn" data-id="rm" transform="translate(300 80)"><title>Render Mesh: Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Mesh</text></g></a><a href="objectpick.html"><g class="gn" data-id="pk" transform="translate(560 320)"><title>Object Pick: An object of a model that feels the pointer.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#8DAEE1"/><text x="14" y="25">Object Pick</text></g></a><g class="gn" data-id="fo" transform="translate(820 320)"><title>Follow: A number that follows the number coming in, with a delay.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#72B8BF"/><text x="14" y="25">Follow</text></g><a href="lightsrc.html"><g class="gn" data-id="l1" transform="translate(820 520)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="lightsrc.html"><g class="gn" data-id="l2" transform="translate(820 720)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="shade.html"><g class="gn" data-id="sh" transform="translate(1080 80)"><title>Shade: Lights what has depth.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Shade</text></g></a><g class="gn" data-id="o" transform="translate(1340 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(546 222)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Type another name into object:</text><text x="10" y="39">houses, red house, boat,</text><text x="10" y="56">trees. A group of the file</text><text x="10" y="73">stands for all it holds.</text></g><g class="note" transform="translate(26 322)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Hand: orbit turns the island</text><text x="10" y="39">with a drag. Set it to walk</text><text x="10" y="56">and mode to free to walk over</text><text x="10" y="73">it with W A S D.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="meshin.html">Mesh In</a><span>A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="rendermesh.html">Render Mesh</a><span>Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of every object of the file.</span></li><li><a href="objectpick.html">Object Pick</a><span>An object of a model that feels the pointer.</span></li><li><a href="#">Follow</a><span>A number that follows the number coming in, with a delay.</span></li><li><a href="lightsrc.html">Light</a> <small>× 2</small><span>A lamp.</span></li><li><a href="shade.html">Shade</a><span>Lights what has depth.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-island.json">graphs/example-island.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-island.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

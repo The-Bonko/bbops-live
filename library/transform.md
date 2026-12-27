@@ -27,6 +27,7 @@ Moves, turns and scales the input around the middle of the canvas. A volume (a S
 - recipe "Type on a ribbon in space"
 - recipe "Letters on a helix in space"
 - recipe "Real letters round a drum"
+- recipe "A slow ring of glowing points in 3D"
 - example "Feedback in a block: a square that repeats itself into a tunnel"
 - example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"
 - example "A slit-scan in space: a block of moments, cut at a slant"

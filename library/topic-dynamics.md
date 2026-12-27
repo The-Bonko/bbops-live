@@ -1,6 +1,7 @@
 # Dynamics
 
 ## Recipes (small graphs to begin from)
+- "Differential growth": A ring of points in a Points block that grows: Point Insert puts a new point in every piece longer than "longest", Point Neighbours keeps the points …
 - "Flock": Every point looks at the points near it (Point Neighbours): it goes to their middle, turns the way they go and keeps some room.
 - "Cards you can grab and throw": Every card is a point in a block, laid out by a Point Pattern; the Text with its rows of the Table in "data" goes into "type" of the Render Type, …
 - "It rests, and wakes when touched": The words drift on a stream (Point Noise) and away from the mouse (Point Force on the flow of the Pointer).
@@ -30,6 +31,7 @@
 - rendercells: Render Cells (points, cells, source, back -> out color). Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its cell, wherever it goes, with its …
 - holdtogether: Hold Together (points, shape, volume, mask, links -> out points, hangs value). Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair …
 - pointgrab: Point Grab (points, pos, press, camera -> out points). Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.
+- pointinsert: Point Insert (points -> out points). Between Points Begin and Points End: wherever two points after each other on a line are further apart than "longest", a new point comes in the …
 - pointneighbours: Point Neighbours (points -> out points). Lets every point take something from the points within "reach" of it.
 - pointrelax: Point Relax (points, distance, volume -> out points). Keeps points apart: every point moves away from the points that are closer to it than "distance".
 - links: Links (points -> out points). Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its nearest neighbours.
@@ -53,6 +55,7 @@
 - "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
 - "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
 - "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
+- "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it": pattern, pointsbegin, pointer, pointforce, pointcollide, pointsend, links, linklines, renderlines
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Boxes that fall, tumble and stack up": fallingboxes, colour, blend
 - "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointrelease, pointcollide

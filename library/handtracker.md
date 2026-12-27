@@ -12,8 +12,8 @@ Finds hands in a picture and gives their joints as points. Wire "points" into Re
 - pos (vector)
 - tip (vector)
 - down (value)
-- click (value)
-- release (value)
+- click (value) "event"
+- release (value) "event"
 - open (value)
 - fingers (value)
 - seen (value)

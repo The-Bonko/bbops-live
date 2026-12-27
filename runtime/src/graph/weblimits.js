@@ -121,3 +121,83 @@ function halfLight(graph) {
   }
   return out || graph;
 }
+
+// Less to simulate for a device that cannot keep up (the governor of index.js asks for it, after the Web level, with a
+// share of 1/2 and then 1/4). Only built when asked: the kernels of a graph are the same as they were at a share of 1.
+// - Every Scatter, Pattern or Point Pattern that pours into a Fluid 3D or a Points Begin (found back along the wires
+//   through what passes points on, a Merge, an Attribute ...) makes that share of its points, each larger, so together
+//   they fill the same shape: by the cube root of one over the share in a fluid or a cloud with depth, by the square root
+//   on a plane. A grid keeps its points: they are a structure (a sheet, letters); so does a source of fewer than 8192. The room of a Fluid 3D shrinks with
+//   them where a smaller choice holds them.
+// - A Smoke 3D has one choice fewer cells each way for every halving, down to 48 (64 is too coarse for a flame to rise
+//   as one, but it moves, where a picture that stands does not).
+// - A Cloth is a step coarser (fewerBefore, while it is still one node).
+const POOLS = [65536, 262144, 1048576];
+const SOURCES = ['scatter', 'pattern', 'pattern3d'];
+const SIMS = ['fluid3d', 'pointsbegin'];
+const CLOUD = 8192; // fewer of a source that makes fewer points than this: those are things (balls, cards), not a cloud, and cost little
+const SMOKE = ['32', '48', '64', '96', '128', '192', '256'], SMOKE_LEAST = '48';
+const CLOTH = ['coarse', 'normal', 'fine'];
+const steps = (share) => Math.round(Math.log2(1 / share));
+export function fewerPoints(graph, share) {
+  if (!(share > 0 && share < 1)) return graph;
+  const nodes = graph?.nodes || {}, wires = graph?.wires || [];
+  let out = null;
+  const put = (id, n) => { out ||= { ...graph, nodes: { ...nodes } }; out.nodes[id] = n; };
+  const done = new Set();
+  for (const [id, n] of Object.entries(nodes)) {
+    if (n.type === 'smoke3d') {
+      const at = SMOKE.indexOf(String(n.params?.resolution ?? '64')), least = SMOKE.indexOf(SMOKE_LEAST);
+      if (at > least) put(id, { ...n, params: { ...n.params, resolution: SMOKE[Math.max(least, at - steps(share))] } });
+      continue;
+    }
+    if (!SIMS.includes(n.type)) continue;
+    const fluid = n.type === 'fluid3d';
+    if (fluid) {
+      const room = +(n.params?.points ?? 65536), less = POOLS.find((p) => p >= room * share) || room;
+      if (less < room) put(id, { ...n, params: { ...n.params, points: String(less) } });
+    }
+    // what pours in: back along the wires into its source, through what passes points on
+    const seen = new Set([id]);
+    let front = wires.filter((w) => w.to[0] === id && w.to[1] === 'source').map((w) => w.from[0]);
+    for (let depth = 0; depth < 8 && front.length; depth++) {
+      const next = [];
+      for (const from of front) {
+        if (seen.has(from) || !nodes[from]) continue;
+        seen.add(from);
+        const s = nodes[from];
+        if (SOURCES.includes(s.type)) {
+          if (done.has(from) || s.keys?.count || s.keys?.size || !(+s.params?.count >= CLOUD)) continue;
+          if (s.type === 'pattern' && ['grid', 'hex', 'cylinder', 'rings'].includes(String(s.params?.pattern ?? 'grid'))) continue;
+          if (s.type === 'pattern3d' && ['grid', 'cylinder'].includes(String(s.params?.pattern ?? 'grid'))) continue;
+          done.add(from);
+          const count = Math.max(1, Math.round(+s.params.count * share)), size = +(s.params.size ?? 3);
+          const deep = fluid || s.type === 'pattern3d' || +s.params?.depth > 0, grow = (+s.params.count / count) ** (deep ? 1 / 3 : 1 / 2);
+          put(from, { ...s, params: { ...s.params, count, size: +(size * grow).toFixed(3) } });
+          continue;
+        }
+        if (SIMS.includes(s.type)) continue;
+        next.push(...wires.filter((w) => w.to[0] === from).map((w) => w.from[0]));
+      }
+      front = next;
+    }
+  }
+  return out || graph;
+}
+// A Cloth a step coarser for every halving: before its recipe is unfolded, at the top of a graph and in its subnets.
+export function fewerBefore(graph, share) {
+  if (!(share > 0 && share < 1) || !graph?.nodes) return graph;
+  let out = null;
+  for (const [id, n] of Object.entries(graph.nodes)) {
+    let m = n;
+    if (n.type === 'cloth') {
+      const at = CLOTH.indexOf(String(n.params?.fine ?? 'normal'));
+      if (at > 0) m = { ...n, params: { ...n.params, fine: CLOTH[Math.max(0, at - steps(share))] } };
+    } else if (n.graph) { const g = fewerBefore(n.graph, share); if (g !== n.graph) m = { ...n, graph: g }; }
+    if (m !== n) ((out ||= { ...graph, nodes: { ...graph.nodes } }).nodes[id] = m);
+  }
+  return out || graph;
+}
+// Whether there is anything to make fewer in this graph: before it is unfolded (a Cloth), and after (the rest).
+export const hasFewer = (graph) => fewerPoints(graph, 0.5) !== graph;
+export const hasFewerBefore = (graph) => fewerBefore(graph, 0.5) !== graph;

@@ -3,6 +3,8 @@ Shelf: Input
 
 The mouse or a finger, and while nobody touches the canvas a hand of its own: after "after" seconds without a touch it wanders slowly over the canvas and presses in strokes, until somebody moves, presses or lets go. "pos", "x", "y" and "down" are as those of a Pointer; "points" is one point there, in "colour" and as large as "size" while it presses and 0 (a lifted brush) when not: wire it into a Brush or a Living Paint. "idle" runs from 0 (somebody is there) to 1 (it plays by itself): wire it into the opacity of a hint, or into what changes while nobody is there. "velocity" is how fast "pos" moves, in parts of the canvas per second. With "drives: every node" the pointer of the whole graph plays by itself, so also the nodes that read the mouse themselves (Ink Comb, Elastic, Drag); with "its outputs" only what is wired from it.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - nothing
 - every slider with a number, as "p:<name>"

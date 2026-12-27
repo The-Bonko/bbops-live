@@ -11,7 +11,7 @@ The beat of the music. "phase" goes from 0 to 1 within a beat, "beat" and "bar" 
 - phase (value)
 - beat (value)
 - bar (value)
-- hit (value)
+- hit (value) "event"
 - tempo (value)
 
 ## Sliders (name = start value, range)

@@ -3,6 +3,8 @@ Shelf: Volume
 
 What "from" makes wet runs down over the surface of a shape, in streaks, and dries: rust streaks under edges, rain down a statue, paint that drips. It runs on with the time; on a flat top nothing runs. With "speed" 0 it only remembers what was put there, so points that walk (Surface Walk, through Points to Volume into "source") leave a trail. Put a Volume Surface behind it and wire its "layer" into a Blend or into "roughMap" of a Surface. The tab Box: its cells lie in a box around the shape.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - volume (volume): the shape it lies on: a Mesh In, a Shape 3D, an Extrude, a Volume Combine
 - source (volume): for "from: source": where it starts, inside this volume (a Shape 3D, Points to Volume of points that walk)

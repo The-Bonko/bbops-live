@@ -3,6 +3,7 @@
 ## Recipes (small graphs to begin from)
 - "Delay per letter on the mouse": The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so the word follows like a tail.
 - "Ripple from the click": A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first, the wave runs out from there …
+- "Dots that ripple from a click": A calm grid of dots.
 - "It rests, and wakes when touched": The words drift on a stream (Point Noise) and away from the mouse (Point Force on the flow of the Pointer).
 - "Click and they fall into place": Loose, the words drift on a stream.
 - "You, in front of the words": The Body Tracker finds you in the picture of the camera and gives a "mask" that is 1 where you stand.
@@ -28,6 +29,7 @@
 - "Smoke from the mouse": The place of the Pointer is where the smoke comes from.
 - "The next text at every click": The Counter counts the clicks, and the Text says that row of the Table.
 - "A click that changes it": A click turns the Toggle over, the Time Filter makes a glide of it, and the wire says from which size to which.
+- "Only the first click, or one later": The Event lets only the first click through ("once"); set "mode" to delay and it comes half a second later, to every and only every second one counts.
 - "Scroll turns it": How far the page is scrolled, 0 to 1, becomes a turn.
 - "A key that lights it up": As long as the space bar is down the glow comes up.
 
@@ -57,6 +59,7 @@
 - midiin: MIDI In (nothing -> out value, gate value, age value). One knob, fader, button or key of a MIDI device, from 0 to 1.
 - mididevice: MIDI Device (nothing -> k0 value, k1 value, k2 value, k3 value, k4 value, k5 value, k6 value, k7 value, k8 value, k9 value, k10 value, k11 value, k12 value, k13 value, k14 value, k15 value, last value, velocity value, bend value, touch value, gate value, age value). A whole MIDI controller in one node.
 - drag: Drag (area -> x value, y value, held value, tap value, speed value). A number you move by hand: dragging moves "x" and "y" as far as the pointer moves (times "gain"), letting go throws it on, and it slows down over …
+- objectpick: Object Pick (id, mesh -> over value, down value, click value, enter value, hit value, copy value, on value, place points, x value, y value, z value). An object of a model that feels the pointer.
 - handtracker: Hand Tracker (source -> points points, pos vector, tip vector, down value, click value, release value, open value, fingers value, seen value). Finds hands in a picture and gives their joints as points.
 - facetracker: Face Tracker (source -> points points, pos vector, mouth value, smile value, blink value, brows value, turn value, tilt value, roll value, expression value, size value, seen value). Finds faces in a picture and gives their places as points.
 - bodytracker: Body Tracker (source -> points points, mask mono, pos vector, head vector, left vector, right vector, arms value, lean value, size value, seen value). Finds people in a picture: their joints as points, and "mask" is 1 where somebody stands, so a person can be cut out, pushed into smoke or put in …
@@ -76,6 +79,7 @@
 - eventout: Event Out (source -> out value). Tells the page when something happens: every time "source" fires (see Toggle), the document gets the event "bbops-live:event" with { name, count, …
 - pagein: Page In (nothing -> length value, out value, age value). A number that the page gives, the counterpart of Event Out: an HTML menu, the back button of the browser or the buttons of a kiosk.
 - page: Page (nothing -> the picture). What a graph that is a whole web page tells search engines and the apps a link is shared in: the title, a sentence about the page, a picture for a …
+- event: Event (a, b, c, d, open, reset -> age value, count value). The logic of events: up to four clicks come in (the "click" of a Button, a Pointer or a Point Buttons, a cue of a Director, a message of a Page In), …
 - audiohub: Audio Hub (nothing -> level value, bass value, mid value, high value, hit value, phase value, tempo value, audio audio). A sound and the numbers you use most of it, at once: "level" how loud it is, "bass", "mid" and "high" three parts of it, "hit" the seconds since the …
 - cloth: Cloth (picture, gust, volume, camera, pos, press, around -> out color, points points, hangs value, depth mono). A piece of cloth with your picture on it: it hangs from pins, moves in the wind, and in Play you can take hold of it with the mouse and pull.
 - livingpaint: Living Paint (points, stencil, flow -> out color, height mono, wet mono, painted mono). A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio).
@@ -111,9 +115,12 @@
 - "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
+- "Director: a button that opens and springs back, as a small state machine": shape, button, director, follow, colour, mix
 - "HTML: a poster of your own HTML that melts under the pointer": noise, ramp, html, pointer, warp, mix
 - "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
 - "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
+- "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it": pattern, pointsbegin, pointer, pointforce, pointcollide, pointsend, links, linklines, renderlines
+- "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow": text, pointer, falloff, noise, warp, blur, ramp, glow
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Dispersion: a gem that splits light into a rainbow": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade, kernel, lens
 - "Soft spray: a ball eaten by folded gyroid noise, turned with the mouse": shape3d, volumenoise, pointer, cameraview, volumesurface, shade, lightsrc

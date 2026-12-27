@@ -16,6 +16,7 @@ Joins points in pairs: every point to the next one, to one hub, to the rows a co
 - columns = "to" (text): for "columns": the names of up to three columns of a Table, with commas between them, that each say which row this row is joined to
 - nearest = "2" (one of 1 | 2 | 3 | 4): for "nearest": to how many of its nearest points every point is joined
 - reach = 0 (0 to 4000): for "nearest": no link is longer than this, in pixels; 0 has no limit
+- live = "off" (one of off | on): for "nearest": "on" finds the nearest points again in every step, as the points are now, so links come and go as points move: a plexus. Wire the points that move (out of a Points End) and set a "reach": it looks only that far, through a grid of cells of "reach" wide that counts eight points a cell. A pair is joined once, also when both are among the nearest of the other
 - length = 0 (0 to 4000): how far apart a pair belongs, in pixels. 0: as far as they are apart where they are born, and never closer than "room" says
 - room = 1.2 (0 to 10): a pair is never closer than their two sizes together, times this: so discs on a link do not lie in each other. 0 lets them
 - scale = 1 (0 to 4): makes every length that much longer or shorter
@@ -23,3 +24,4 @@ Joins points in pairs: every point to the next one, to one hub, to the rows a co
 ## Used in
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
 - example "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to"
+- example "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it"

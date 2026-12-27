@@ -3,6 +3,8 @@ Shelf: Volume
 
 Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about. The noise travels with the smoke (it follows the row "velocity" of the volume), so it does not swim. Wire it between a Smoke 3D and a Volume Render, with the same box (the tab Box). It is worked out for every place that is asked: a Cache with "keep" on density behind it, at 192 or 256, makes it much faster.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - volume (volume): the smoke: its density is refined, and its velocity says how the detail travels
 - every slider with a number, as "p:<name>", but width, height, depth

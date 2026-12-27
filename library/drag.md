@@ -3,6 +3,8 @@ Shelf: Input
 
 A number you move by hand: dragging moves "x" and "y" as far as the pointer moves (times "gain"), letting go throws it on, and it slows down over "glide" seconds. "weight" makes it heavy: it comes after the hand and overshoots a little. "back" swings it home to "rest" once it is let go. Wire "x" into the "turn" of a shape to spin it by hand. "held" is 1 while it is held, "tap" the seconds since a click that did not drag (a drag is not a click), "speed" how fast it moves. With "area" wired only a press inside it takes hold.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - area (mono) "mask": where a press takes hold (the "mask" of a Shape, the letters of a Text); everywhere when nothing is wired
 - every slider with a number, as "p:<name>"
@@ -11,7 +13,7 @@ A number you move by hand: dragging moves "x" and "y" as far as the pointer move
 - x (value)
 - y (value)
 - held (value)
-- tap (value)
+- tap (value) "event"
 - speed (value)
 
 ## Sliders (name = start value, range)

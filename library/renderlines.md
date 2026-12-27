@@ -36,6 +36,7 @@ Draws points as lines that run through them, from each point to the next. The po
 - layer = "picture" (one of picture | page): "page" draws the lines on the page itself, over the picture and under real letters and cards, at every pixel of the screen: as sharp as text, also where the picture is worked out coarser (on a phone, or when a computer has to slow down). It draws them flat, without a camera, with "width", "pattern", "gain" and "blend" (over or add) as they are set, and for at most 8192 points. Wires, routes and diagrams beside cards
 
 ## Used in
+- recipe "Differential growth"
 - recipe "A skeleton of light"
 - recipe "Lines that flow"
 - recipe "Trails of light"

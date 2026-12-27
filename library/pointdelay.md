@@ -3,6 +3,8 @@ Shelf: Points
 
 Every point comes out as it was a moment before: the first as it is now, the next "step" milliseconds later, the one after that twice as late, and so on. Whatever moves the points before this node then runs through them as a wave: a Point Style with the mouse as its drive, a Stagger, a simulation. "order" says who is first, with the words of a Stagger; wire the "pressed at" of a Pointer into "place" with "order: from a place" and the wave starts where you click. "follow: spring" lets every point go after that place on a spring of its own, so it shoots past and swings back. It remembers about 2.1 seconds, for at most 4096 points: letters and copies, not a cloud of dust.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - points (points): the points that follow themselves: the letters of a Text after a Point Style, copies, the points of a block
 - picture (mono): for "order: from a picture": where it is dark a point is first, where it is 1 last

@@ -21,5 +21,6 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Solid letters in 3D"
 - recipe "Sparks that light a word"
 - recipe "One solid, two letters"
+- recipe "Wandering spots"
 - example "Letters full of balls: they bump into each other"
 - example "Letters packed with circles that just touch"

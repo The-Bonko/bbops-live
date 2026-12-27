@@ -77,6 +77,8 @@ import { motionOf } from '../runtime/src/graph/flowing.js';
 import { menuList } from './menulist.js';
 import { scenesFor } from '../runtime/src/graph/menu.js';
 import { createContext } from './context.js';
+import { createStops } from './stops.js';
+import { talkOf } from '../runtime/src/graph/event.js';
 import { createFloats } from './float.js';
 import { createSpot } from './now.js';
 import { createSpots } from './points.js';
@@ -110,6 +112,8 @@ import { createAssets } from './assets.js';
 import { viewOf as canvasOf } from '../runtime/src/core/pane.js';
 import { hugOf } from '../runtime/src/graph/design.js';
 import { AGAIN, baseOf, blockList, blocksFor, blocksOf, classOf, hasTablet, keyOf, readLayout, screen, solveLayout, tallOf, timesOf, wantedOf } from '../runtime/src/graph/layout.js';
+import { closeMenu as closeContext, onMenu, quietBrowserMenu, showMenu } from './menu.js';
+import { whoMade } from './pixelnode.js';
 let studioTitle; // the title in the tab: that of studio/index.html, with ● while there are changes that are not saved
 
 let floats = null; // the panels that can float (float.js), made at the end
@@ -300,6 +304,8 @@ window.addEventListener('message', (e) => {
   switch (m?.bbopsLive) {
     case 'state': onState(m, e.origin); break;
     case 'stats': onStats(m); break;
+    case 'stopped': stops.heard(m); break; // (stop here: stops.js)
+    case 'signals': S.signals = m; context.signals(m); editor?.signals?.(m); if (S.clock?.paused) drawClock(); break; // (what the Directors and Events did: runtime/src/studio.js)
     case 'masks': if (masksAsked) { S.masksNow = m.layouts; gizmos.follow(); } break;
     case 'roles': S.roles = m.roles; drawRoles(); drawExamples(); break;
     case 'error':
@@ -380,7 +386,8 @@ function onState(m, origin) {
   S.seeking = null;
   S.values = { ...m.values };
   // Nodes: the page says which nodes its runtime knows; the editor draws those.
-  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: drawNodePanel, onDraw: () => { placeFloat(); gizmos.draw(); drives.paint(); drawPath(); liveRoom?.redraw(); }, onWire: inspectWire, onPeek: peekOutput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere });
+  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: drawNodePanel, onDraw: () => { placeFloat(); gizmos.draw(); drives.paint(); drawPath(); liveRoom?.redraw(); }, onWire: inspectWire, onPeek: peekOutput, onDim: dimInput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere, stopMark: (s) => stops.marks(s), tools: editorTools, commands: studioCommands });
+  stops.again(); editor?.setMemory(m.graph ? m.memory || null : null); S.memory = m.graph ? (m.memory || []).length > 0 : false; $('t-fromstart').hidden = !S.memory; // (the marks on what keeps something from step to step)
   const wasGraph = S.mode === 'graph';
   S.mode = m.graph && editor ? 'graph' : 'feature';
   if (S.drawer === undefined || (S.mode === 'graph') !== wasGraph) S.drawer = S.mode !== 'graph'; // a built-in feature has its parameters in the drawer
@@ -440,7 +447,7 @@ function onState(m, origin) {
 // the frame time compares and, from the kernels, which nodes take the work.
 // Render has no budget: a frame may take seconds there.
 const BUDGET = { low: 1000 / 60, high: 1000 / 60, ultra: null };
-const TARGET = { low: 'Web', high: 'Screen', ultra: 'Film' };
+const TARGET = { low: 'Web', high: 'Screen', ultra: 'Render' };
 // What a Drive or the states of a node run is a part of that node: the flat name of that node (others stay as they are).
 function driveOwner(id) {
   const lib = S.page?.library, parts = String(id).split(SEP);
@@ -490,14 +497,27 @@ function drawLoad(m) {
   const running = m.fps > 0;
   $('l-frame').textContent = running ? `${ms.toFixed(1)} ms` : '';
   $('l-budget').textContent = `${TARGET[m.quality] || m.quality}: ` + (running ? `${ms.toFixed(1)} ms a frame` : 'no frames (paused or still)') + (budget ? ` of ${budget.toFixed(1)} ms` : ' · no budget, a frame may take seconds') + (card ? ` · video card ${card.toFixed(2)} ms` : '')
-    // Past realtime (graph/live.js): on Web they are held at the bound, on Screen they run in full and may not keep up, on Film they play fast.
+    // Past realtime (graph/live.js): on Web they are held at the bound, on Screen they run in full and may not keep up, on Render they play fast.
     + (S.page?.beyond ? ` · ${S.page.beyond.nodes.length} past realtime (amber): ${m.quality === 'low' ? 'held at their live bound' : m.quality === 'ultra' ? (S.page.beyond.proxied ? 'played fast at their bound, rendered in full' : 'played in full') : 'played in full, it may not keep up'}` : '');
-  $('l-budget').title = card ? 'Measured on the video card, for the picture alone: without the small pictures on the nodes. A pass that holds several nodes is shared out over them by a guess.' : 'The shares of the nodes are a guess from their kernels.';
+  $('l-budget').title = card ? 'Measured on the video card, for the picture alone: without the small pictures on the nodes. The list says the heaviest passes, with the node and its part.' : 'The shares of the nodes are a guess from their kernels.';
   const fill = $('l-fill');
   fill.style.width = budget && running ? Math.min(100, (ms / (budget * 2)) * 100) + '%' : '0';
   fill.className = budget && running ? (ms <= budget * 1.1 ? '' : ms <= budget * 1.6 ? 'warn' : 'over') : '';
   $('l-meter').style.opacity = budget ? 1 : 0.35;
   $('l-meter').title = 'The time between two frames against the budget of the target. It cannot read lower than the refresh of the screen; the white mark is the budget.';
+  // Measured: the heaviest passes on the video card, each with its node and what part of it (Shade, bounce light).
+  const passes = card && m.load?.passes?.length ? m.load.passes.filter((x) => x.ms >= 0.005).slice(0, 5) : null;
+  if (passes) {
+    const most = passes[0].ms || 1;
+    $('l-top').replaceChildren(...passes.map((x) => {
+      const owner = x.node ? driveOwner(x.node) : null;
+      const b = el('button', { type: 'button', title: (owner ? 'Select this node. ' : '') + `Measured on the video card: ${x.passes} pass${x.passes > 1 ? 'es' : ''}.` + (x.inside?.length ? ' The nodes inside are worked out in the same kernel; they are named by a guess of their part.' : '') + (owner ? sizeText(m.load?.sizes?.[x.node]) : '') }, (owner ? nodeName(x.node) : 'Output') + (x.part ? ', ' + x.part : '') + (x.inside?.length ? ` (with ${x.inside.map((id) => nodeName(id)).join(', ')} inside)` : ''), el('i', { textContent: x.ms.toFixed(2) + ' ms' }));
+      b.firstElementChild.style.setProperty('--hue', String(210 - 210 * (x.ms / most)));
+      if (owner) b.onclick = () => editor?.focus(x.node);
+      return b;
+    }));
+    return;
+  }
   const max = top[0]?.[1] || 1;
   $('l-top').replaceChildren(...top.map(([id, v]) => {
     const b = el('button', { type: 'button', title: 'Select this node' + sizeText(m.load?.sizes?.[id]) }, nodeName(id), el('i', { textContent: card ? (v * card).toFixed(2) + ' ms' : Math.round(v * 100) + '%' }));
@@ -603,6 +623,9 @@ function followTempo() {
   })(S.graph, '');
   if (moved) { sendGraph(); drawNodePanel(); }
 }
+// "Stop here" (stops.js): what the clock stops on, by the ids of the flat graph. The page keeps it over a new build.
+const stops = createStops({ say: (t, d) => say(t, d), level: () => editor && ({ g: editor.graph, prefix: editor.level.prefix }), library: () => S.page?.library || {}, changed: () => { editor?.draw(); context.states(); },
+  told: (m) => { const t = $('t-stopped'); t.hidden = false; t.textContent = `stopped at step ${m.frame}`; t.title = `The clock stopped on the step where ${m.kind === 'cue' ? 'a cue fired' : m.kind === 'event' ? 'the Event let one through' : m.kind === 'fire' ? `an event came into "${m.input}"` : `the number passed ${m.value}`}. Play goes on from here`; clearTimeout(t.wait); t.wait = setTimeout(() => { t.hidden = true; }, 6000); } });
 const context = createContext({
   host: $('context'), quick: $('wireinspect'), reader, spots,
   audio: { sounds, level: () => editor && ({ g: editor.graph, prefix: editor.level.prefix, root: S.graph, path: editor.level.path }), library: () => S.page.library, frame: () => Math.floor(frameNow()), duration: () => seconds(),
@@ -615,12 +638,77 @@ const context = createContext({
   letGo: () => editor?.deselectWire(), go: (flat) => flat && editor?.goToFlat(flat[0]),
   // The strip at the timeline: Motion is a view of this panel too, but it lies above the line and shares its ruler.
   strip: { open: () => !!UI.motion, toggle: () => motion.toggle() },
+  // The States view (states.js): a Director as boxes and arrows. It writes only the lines of its cues.
+  states: {
+    level: () => editor && ({ g: editor.graph, prefix: editor.level.prefix }), library: () => S.page?.library || {},
+    select: (id) => editor?.select(id),
+    // Stop here (stops.js): a cue of a Director, and the row in the Inspect card of a wire.
+    stopCue: (flat, k, comp) => stops.cue(flat, k, comp), stopsOn: (flat, k, comp) => stops.has({ kind: 'cue', node: flat, cue: k, ...(comp ? { comp } : null) }),
+    // (the comp a Comp node on this level shows: its Directors are in the States view too)
+    compOf: (id) => { const n = editor?.graph.nodes[id]; return n?.type === 'comp' ? compFor(project().comps, n.params?.comp) : null; }, stopRow: (s) => { const a = stops.ui(s), b = talkRow(s); if (!a || !b) return a || b; const d = document.createElement('div'); d.append(a, b); return d; },
+    setCues(id, text) { const n = editor?.graph.nodes[id]; if (!n || editor.level.locked) return; (n.params ||= {}).cues = text; pushHistory(); sendGraph(); drawNodePanel(); editor.draw(); },
+  },
 });
+// Who sends and who listens by the name of an Event Out or a Page In, in the whole project (event.js): an Event Out is heard
+// by every Page In of that name, in this comp and in the comps a Comp node shows.
+function talkRow(s) {
+  const l = editor?.level, id = s?.flat?.[0];
+  if (!l || !id?.startsWith(l.prefix)) return null;
+  const n = editor.graph?.nodes[id.slice(l.prefix.length)];
+  if (!n || !['eventout', 'pagein'].includes(n.type)) return null;
+  const name = String(n.params?.name ?? (n.type === 'eventout' ? 'event' : 'scene'));
+  const p = project(), here = p.comps.find((c) => c.id === S.comp);
+  const comps = p.comps.map((c) => (c.id === S.comp ? { ...c, graph: S.graph } : c));
+  const t = talkOf({}, comps)[name] || { send: [], listen: [] };
+  const who = (list) => list.map((x) => (x.comp === (here?.name || here?.id) ? `${x.node} (here)` : `${x.node} in ${x.comp}`)).join(', ') || 'nobody';
+  const row = document.createElement('p');
+  row.className = 'istop talk';
+  row.textContent = `"${name}": sent by ${who(t.send)}; heard by ${who(t.listen)}. A Page In hears an Event Out of the same name one step later (four more from the video card).`;
+  return row;
+}
+// What sits in a menu of the bar is found by its name in the Tab search too (graph.js, "In the studio"): the button
+// itself is pressed, so it does what a click there does.
+function studioCommands() {
+  const WHERE = { 'd-more': 'More', 'd-cam': 'View', 'd-full': 'Full screen' };
+  return [['b-style', 'Style of the project', 'style colours colors type fonts space theme brand palette'], ['b-renders', 'Renders', 'render export film movie video picture sequence'],
+    ['b-library', 'Library', 'library nodes browse'], ['g-share', 'Share a link', 'share link send url'], ['g-kept', 'Versions kept in this browser', 'versions history kept restore backup'],
+    ['g-assets', 'Files of the project', 'files package zip assets missing collect'], ['b-compare', 'Compare with a held picture', 'compare hold'], ['b-pick', 'Colour under the mouse', 'colour color pick picker eyedropper'],
+    ['b-wall', 'All formats side by side', 'formats wall sizes'], ['b-floor', 'Floor grid', 'floor grid'], ['b-full', 'Picture only', 'full screen fullscreen'], ['b-zen', 'Full studio', 'full screen zen fullscreen'],
+    ['b-player', 'Open in Player', 'player window show'], ['b-web', 'Export for web', 'export web zip site embed']]
+    .map(([id, title, words]) => { const b = $(id); return b && { title, words, help: b.title, where: WHERE[b.closest('.drop2')?.id] || 'studio', off: b.hidden || b.disabled, run: () => b.click() }; }).filter(Boolean);
+}
+// What only the studio can do, for the menus of a right click in the graph (graph.js, contextOf).
+const editorTools = {
+  pin: (id) => togglePin(id), pinned: (id) => id === pinHere(),
+  help: (id) => { const d = editor?.def(id); if (d) { if (shelves.isOpen) shelves.toggle(); shelves.toggle(d.title); } },
+  inspect: (s) => { context.pick('inspect'); inspectWire(s); },
+  pinOutput: (s) => { context.pin(s); context.pick('inspect'); },
+  stopFor: (s) => { const f = stops.forWire(s); return f && { ...f, on: !!f.item && stops.has(f.item), run: () => stops.toggle(f.item) }; },
+};
 let wireNow = null;
 function inspectWire(w) { wireNow = w; lookAlong(); }
 function lookAlong() { context.follow(S.mode !== 'graph' || !editor ? null : wireNow || (editor.selected ? editor.outputOf(editor.selected) : null)); shelves.follow(); }
 // The output under the cursor is read the same way, for as long as the cursor is there.
 function peekOutput(flat) { if (flat) reader.read('peek', flat, (m) => editor.peeked(m)); else reader.stop('peek'); }
+// Over a mask or a field input in the graph: the picture goes dark where that input is 0 (graph.js, dimAt). The page
+// reads the output on the wire as a coarse grid; it is laid over the canvas, dark where the number is 0, clear at 1.
+const dimmer = Object.assign(document.createElement('canvas'), { className: 'dimmer', hidden: true });
+$('gizmos').prepend(dimmer); // (under the handles)
+function dimInput(flat) {
+  if (!flat) { reader.stop('dim'); dimmer.hidden = true; return; }
+  reader.read('dim', flat, (m) => {
+    if (!m.picture) { dimmer.hidden = true; return; }
+    const { w, h, data } = m.picture, img = new ImageData(w, h);
+    for (let i = 0; i < w * h; i++) { const v = data[i * 4]; img.data[i * 4 + 3] = Math.round(200 * (1 - Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0)))); }
+    if (dimmer.width !== w || dimmer.height !== h) { dimmer.width = w; dimmer.height = h; }
+    dimmer.getContext('2d').putImageData(img, 0, 0);
+    const r = box.getBoundingClientRect(), host = $('gizmos').getBoundingClientRect(), v = canvasView(), page = m.page || [v.w, v.h];
+    // (the grid covers the page; the canvas shows a part of it of v.w by v.h css pixels, from its top left)
+    const sx = r.width / v.w, sy = r.height / v.h;
+    Object.assign(dimmer.style, { left: r.left - host.left + 'px', top: r.top - host.top + 'px', width: page[0] * sx + 'px', height: page[1] * sy + 'px' });
+    dimmer.hidden = false;
+  });
+}
 
 // ------------------------------------------------------------------- panel
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -729,6 +817,12 @@ function drawClock() {
     for (const f of S.cached) c.fillRect(Math.round(x(f / 60)) - 1, 0, 2, 4);
     c.globalAlpha = 1;
   }
+  // The steps where a Director's cue fired or an Event let one through (signals): a small lime tick at the top.
+  if (S.mode === 'graph' && S.signals?.nodes) {
+    c.fillStyle = token('--accent'); c.globalAlpha = 0.85;
+    for (const n of Object.values(S.signals.nodes)) for (const f of n.ticks || []) { const px = Math.round(x(f / 60)); if (px >= 0 && px <= w) c.fillRect(px, 0, 1, 7); }
+    c.globalAlpha = 1;
+  }
   if (ghost != null) { c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(Math.round(x(ghost)), 0, 1, h); }
   c.fillStyle = token('--playhead'); c.fillRect(Math.round(x(t)) - 1, 0, 2, h);       // the playhead
   c.beginPath(); c.moveTo(x(t) - 5, 0); c.lineTo(x(t) + 5, 0); c.lineTo(x(t), 6); c.fill();
@@ -782,7 +876,22 @@ function seek(frame) {
      else drawLine();
   };
   ruler.addEventListener('keydown', (e) => { if (e.key === 'Escape' && grip) { letGrip(e, false); e.preventDefault(); e.stopPropagation(); } });
-  ruler.onpointerdown = (e) => { if (!S.page) return; ruler.setPointerCapture(e.pointerId); grip = e.button === 0 ? gripAt(e) : null; if (grip) { ruler.focus({ preventScroll: true }); return; } ghost = at(e); scrub(); drawClock(); };
+  // A right click on the line: go there, the part that plays, the loop (studio/menu.js). It does not move the time itself.
+  onMenu(ruler, (e) => {
+    if (!S.page) return null;
+    const f = Math.round(at(e) * 60), end = Math.round(seconds() * 60), part = range(), graph = S.mode === 'graph' && !!S.graph;
+    const [a, b] = part || [0, end], tell = (s) => `${(s / 60).toFixed(2)} s`;
+    return { head: 'Timeline at ' + tell(f), items: [
+      { label: 'Go to this time', run: () => seek(f) },
+      { sep: true },
+      { label: 'Start the part that plays here', title: 'The part that plays again and again begins here', run: () => setRange([f, b]), off: !graph || f > b - LEAST_RANGE },
+      { label: 'End the part that plays here', run: () => setRange([a, f]), off: !graph || f < a + LEAST_RANGE },
+      { label: 'Play all of it', title: 'No part: the whole length plays', run: () => setRange(null), off: !part },
+      { sep: true },
+      { label: line().loop ? 'Loop off' : 'Loop', run: () => $('t-loop').click() },
+    ] };
+  });
+  ruler.onpointerdown = (e) => { if (!S.page || e.button === 2) return; ruler.setPointerCapture(e.pointerId); grip = e.button === 0 ? gripAt(e) : null; if (grip) { ruler.focus({ preventScroll: true }); return; } ghost = at(e); scrub(); drawClock(); };
   ruler.onpointermove = (e) => { if (grip) { if (pulled || Math.abs(e.clientX - grip.x) > 3) pull(e); return; } ruler.style.cursor = ghost == null && gripAt(e) ? 'col-resize' : ''; if (ghost != null) { ghost = at(e); scrub(); drawClock(); } };
   ruler.onpointerup = (e) => { if (grip) { letGrip(e, true); return; } if (ghost == null) return; const t = at(e); ghost = null; seek(t * 60); drawClock(); };
   ruler.onpointercancel = (e) => { if (grip) { letGrip(e, false); return; } ghost = null; drawClock(); };
@@ -1058,6 +1167,39 @@ function floorKey(e) {
   return true;
 }
 $('b-floor').onclick = flipFloor;
+// The menu of the browser never shows in the studio, also not over the picture, except in a text field (studio/menu.js).
+quietBrowserMenu(document);
+frame.addEventListener('load', () => { try { quietBrowserMenu(frame.contentDocument); pictureMenu(frame.contentWindow); } catch { /* another address */ } });
+// A right click on the picture that does not move (a right drag, or Alt with it, stays the camera's) has a menu: probe
+// here, the colour, compare, the Output, all formats. None in Play mode: the work has the mouse then.
+function pictureMenu(win) {
+  let down = null;
+  win.addEventListener('pointerdown', (e) => { if (e.button === 2) down = [e.clientX, e.clientY]; }, true);
+  win.addEventListener('contextmenu', (e) => {
+    const still = down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5; down = null;
+    if (!still || e.altKey || UI.play || !S.page || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable) return;
+    e.preventDefault();
+    const f = frame.getBoundingClientRect(), b = box.getBoundingClientRect(), cx = f.left + e.clientX, cy = f.top + e.clientY;
+    const at = [(cx - b.left) / b.width, (cy - b.top) / b.height].map((v) => Math.min(1, Math.max(0, v)));
+    const m = pictureItems(at);
+    showMenu(document, cx, cy, m.items, m);
+  });
+}
+function pictureItems(at) {
+  const graph = S.mode === 'graph' && !!editor && !!S.graph, picked = graph && editor.selected;
+  const colour = () => { const c = canvasNow(); if (!c) return null; const d = c.getContext('2d').getImageData(Math.min(c.width - 1, Math.floor(at[0] * c.width)), Math.min(c.height - 1, Math.floor(at[1] * c.height)), 1, 1).data; return '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join(''); };
+  return { head: `Picture at ${Math.round(at[0] * 100)} %, ${Math.round(at[1] * 100)} %`, items: [
+    { label: 'Go to the node that made this', title: 'Walk back from the picture and select the node this pixel comes from (flat pictures; a 3D render stops at the node that renders)', off: !graph || !editor.pixelStart(),
+      run: async () => { const r = await whoMade({ editor, reader, at }); if (r.made) editor.focus(r.made); S.madeBy = r; } },
+    { label: 'Probe here', title: picked ? 'What every node on the way to the picture is at this point (the summary of the selected node)' : 'Select a node first: the probe follows its chain', off: !picked,
+      run: () => { if (!UI.library) context.pick(UI.view || 'inspect'); context.now.probe(at); } },
+    { label: 'Copy colour', title: 'The colour here as the screen has it, as #rrggbb', run: () => { const c = colour(); if (c) navigator.clipboard?.writeText(c).catch(() => {}); } },
+    { label: compare.held ? 'Stop comparing' : 'Compare with now', key: 'C', title: 'Hold the picture as it is and compare it with the picture now', run: () => compare.toggle() },
+    { sep: true },
+    { label: 'Show Output', title: 'Show the Output instead of the node with the display flag', run: () => editor.setView(null), off: !graph || !S.graph.view },
+    { label: 'All formats', key: 'S', title: 'The work live in every format side by side', run: () => wall.toggle() },
+  ] };
+}
 frame.addEventListener('load', () => { try { frame.contentWindow.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') && !e.target?.isContentEditable && floorKey(e)) e.preventDefault(); }); } catch { /* another address */ } });
 // What lies over the bottom of the work: the overview and the line with a mistake stay above it.
 { const over = new ResizeObserver(() => { work.style.setProperty('--tracks', $('t-tracks').offsetHeight + 'px'); work.style.setProperty('--mistake', $('g-error').offsetHeight + 'px'); }); over.observe($('t-tracks')); over.observe($('g-error')); }
@@ -1116,7 +1258,8 @@ function showViewing() {
     : `Showing <b>${names.map(escapeHtml).join(' › ')}</b> instead of the Output · click to show the Output`;
 }
 // Where you are, on the upper edge of the graph: <the project> › Glow, and behind it the networks you can dive into from
-// here, the largest first. Every crumb goes back to its level. Without a subnet anywhere there is nothing to say.
+// here, the largest first. Every crumb goes back to its level. It is the one place the name of the project stands; at the
+// top level a click on it renames it.
 let pathNow = '', allNets = false;
 function drawPath() {
   const host = $('g-path');
@@ -1125,9 +1268,11 @@ function drawPath() {
   if (key === pathNow) return; // (this runs at every draw)
   if (path.join(PATH) !== host.dataset.at) { host.dataset.at = path.join(PATH); allNets = false; }
   pathNow = key;
-  host.hidden = !titles.length && !nets.length;
+  host.hidden = false;
+  host.classList.toggle('plain', !titles.length && !nets.length);
   const next = () => el('i', { textContent: '›' }), shown = allNets || nets.length <= 4 ? nets : nets.slice(0, 3);
   host.replaceChildren(...[name, ...titles].flatMap((t, i, all) => {
+    if (!i && !titles.length) return [el('span', { id: 'scene', className: 'here', role: 'button', tabIndex: 0, textContent: t, title: t + ' (click to rename)', onclick: renameScene, onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) { e.preventDefault(); e.stopPropagation(); renameScene(); } } })];
     const b = el('button', { type: 'button', textContent: t, disabled: i === all.length - 1, title: i === all.length - 1 ? t + ': you are here' : i === 0 ? 'Back to the top level of ' + t : 'Back to ' + t + (i === all.length - 2 ? ' (U)' : ''), onclick: () => editor.leave(i) });
     return i ? [next(), b] : [b];
   }), ...(nets.length ? [next()] : []), ...shown.map((n) => el('button', { type: 'button', className: 'dive', title: `Dive into ${n.title}: ${n.count} nodes are inside`, onclick: () => editor.enter(n.id) }, n.title, el('small', { textContent: n.count }))),
@@ -1364,7 +1509,7 @@ document.addEventListener('fullscreenchange', () => { const on = document.fullsc
 // Each shows the choice it holds; the choices are the buttons of the menu inside.
 {
   const drops = [...document.querySelectorAll('.drop2')];
-  const label = (d) => { for (const seg of d.querySelectorAll('[data-cur]')) { const on = seg.querySelector('button.on'); $(seg.dataset.cur).textContent = on ? on.dataset.label || on.textContent : ''; } };
+  const label = (d) => { for (const seg of d.querySelectorAll('[data-cur]')) { const on = seg.querySelector('button.on'); $(seg.dataset.cur).textContent = on && !('quiet' in on.dataset) ? on.dataset.label || on.textContent : ''; } }; // (what is chosen by itself is not named)
   for (const d of drops) {
     d.querySelector('.dropbtn').onclick = (e) => { e.stopPropagation(); for (const o of drops) if (o !== d) o.classList.remove('open'); d.classList.toggle('open'); };
     d.querySelector('.menu').onclick = (e) => { if (!d.classList.contains('stay') && e.target.closest('button')) setTimeout(() => d.classList.remove('open'), 0); };
@@ -1563,6 +1708,7 @@ function valueRow({ name, help, value, base, range, step, limit = null, put, don
     undo.onclick = () => { pick.value = text.value = toHex(base); set([...base], true); };
     label.htmlFor = pick.id = 'p-' + ++rowIds; // the same name can be on screen twice, with a pinned panel
     row.follow = (v) => { if (same(v, now) || text.ownerDocument.activeElement === text) return; now = v; pick.value = text.value = toHex(v); row.classList.toggle('changed', !same(now, base)); };
+    row.set = (v) => { pick.value = text.value = toHex(v); set(v, true); };
     if (anim) row.classList.add('canmove');
     row.append(label, pick, text, ...(anim ? [anim(row)] : []), undo);
   } else {
@@ -1591,6 +1737,7 @@ function valueRow({ name, help, value, base, range, step, limit = null, put, don
     const show = (v) => { const was = lo + '|' + hi; if (v < lo) lo = v; if (v > hi) hi = v; if (grown && was !== lo + '|' + hi) grown(lo, hi); num.value = tidy(v); paint(); dial?.draw(v); };
     const snap = (v) => { const st = stepOf(); return tidy(Math.round(v / st) * st); };
     const commit = (v, finished) => { if (limit) { v = Math.min(limit[1], Math.max(limit[0], Math.round(v))); if (v === now && !finished) return; } set(v, finished); show(v); };
+    row.set = (v) => commit(v, true);
     // dragging
     field.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || num.disabled || field.classList.contains('editing')) return;
@@ -1788,7 +1935,7 @@ function costLater(graph) {
 }
 function drawCost() {
   const box = $('o-cost'), b = S.mode === 'graph' && S.page?.beyond, amber = b ? b.nodes.length : 0, gb = costBytes / 1e9;
-  const text = [amber ? `\u25F7 ${amber}` : '', S.mode === 'graph' && gb >= 0.05 ? `${gb < 10 ? gb.toFixed(1) : Math.round(gb)} GB` : ''].filter(Boolean).join(' ');
+  const text = [amber ? `\u25F7 ${amber}` : '', S.mode === 'graph' && gb >= 1 ? `${gb < 10 ? gb.toFixed(1) : Math.round(gb)} GB` : ''].filter(Boolean).join(' ');
   box.hidden = !text;
   if (!text) return;
   const t = ' \u00B7 ' + text;
@@ -2017,7 +2164,7 @@ function numbersOf(g, prefix, id) {
 // again when you let go. With the clock stopped a drag makes a key, as a slider does.
 let hand = null; // { id, values, lent } (lent: the sliders that were taken from their keys)
 function inSpace(id) {
-  const kind = (editor.def(id)?.gizmo || promotedGizmo(id)?.def.gizmo)?.kind;
+  const kind = (spaceGizmo(editor.graph.nodes[id] || {}, editor.def(id))?.gizmo || promotedGizmo(id)?.def.gizmo)?.kind;
   return kind === 'space' || kind === 'light' && !viewOf(id).flat;
 }
 function byHand(id, k, t, v) {
@@ -2250,11 +2397,13 @@ const masks = createMasks($('gizmos'), {
   graph.addEventListener('pointermove', (e) => { graph.classList.toggle('overmask', open() && masks.hover(e)); });
 }
 let exportLater = 0;
+// A node that can stand in space by a choice (a Falloff "in space") gets the arrows of what stands in space then.
+const spaceGizmo = (node, def) => (def?.gizmo?.inSpace && (node.params?.[def.gizmo.inSpace] ?? def.params[def.gizmo.inSpace]?.v) === 'space' ? { ...def, gizmo: { kind: 'space' } } : def);
 const gizmos = createGizmos($('gizmos'), {
   masks,
   frame: () => { const r = box.getBoundingClientRect(), v = canvasView(); return { left: r.left, top: r.top, width: r.width, height: r.height, cssWidth: v.w, cssHeight: v.h }; },
   node: () => {
-    const id = editor?.selected, node = S.mode === 'graph' && S.graph && id && editor.graph.nodes[id], def = node && editor.def(id);
+    const id = editor?.selected, node = S.mode === 'graph' && S.graph && id && editor.graph.nodes[id], def = node && spaceGizmo(node, editor.def(id));
     // The default light of a Light Cast has its arrow only while no Light is wired in.
     if (def?.gizmo?.kind === 'sun' && editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === 'light')) return null;
     // With the floor grid a flat picture stands in space as a card, so the handles of a flat node would be in the wrong place.
@@ -2299,6 +2448,7 @@ const gizmos = createGizmos($('gizmos'), {
   lookThrough: (id) => { if (editor.graph.nodes[id]?.type === 'cameraview' && !seenThrough().direct.includes(id)) editor.setCamera(id); },
   visible: () => S.mode === 'graph' && UI.graph && !UI.play,
   set: gizmoSet, done: gizmoDone,
+  pointPicked: () => drawNodePanel(),
 });
 function gizmoSet(id, k, v) {
     const via = promotedGizmo(id);
@@ -2456,7 +2606,7 @@ frame.addEventListener('load', () => {
 });
 
 function graphChanged({ rebuild }) {
-  sayNavPlain();
+  sayNavPlain(); context.states(); // (a Director came or went: the States view)
   dressHere(S.graph, project().style); // (what was pasted takes the style of this project)
   followTempo();
   pushHistory();
@@ -2617,6 +2767,7 @@ function drawNodePanel() {
   // A pinned node that is gone lets go of the pin: a new node can get the same id.
   if (S.pin && S.graph && S.page?.library && !levelAt(S.graph, S.pin.path ? S.pin.path.split(PATH) : [], S.page.library)?.g.nodes[S.pin.id]) S.pin = null;
   const pin = pinHere(), id = editor?.selected;
+  context.selected(id);
   // A Blend Space of a graph from before gets places that are numbers once you look into it: without them the plane
   // does not know where the stick is, and cannot hold it. The picture stays the same.
   for (const n of [pin, id].map((k) => k && editor?.graph?.nodes[k])) if (n?.type === 'blendspace' && !editor.level.locked && n.params?.places !== 'live') { (n.params ||= {}).places = 'live'; sendGraph(); }
@@ -2655,19 +2806,26 @@ function channelRows(id, node, locked) {
   fold.ontoggle = () => { openChannels.on = fold.open; placeFloat(); };
   return [fold, tools];
 }
-// The menu of a right click on a parameter row. A click outside, Escape or a second one takes it away.
-let rowMenuOff = null;
-function rowMenu(doc, x, y, items) {
-  rowMenuOff?.();
-  const box = el('div', { className: 'rowmenu' }, ...items.map((it) => el('button', { type: 'button', textContent: it.label, title: it.title, disabled: !it.mine, onclick: () => { rowMenuOff?.(); it.run(); } })));
-  const away = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !box.contains(e.target)) rowMenuOff?.(); };
-  rowMenuOff = () => { rowMenuOff = null; box.remove(); doc.removeEventListener('pointerdown', away, true); doc.removeEventListener('keydown', away, true); };
-  doc.body.append(box);
-  const w = doc.defaultView;
-  box.style.left = Math.max(4, Math.min(x, w.innerWidth - box.offsetWidth - 4)) + 'px';
-  box.style.top = Math.max(4, Math.min(y, w.innerHeight - box.offsetHeight - 4)) + 'px';
-  doc.addEventListener('pointerdown', away, true); doc.addEventListener('keydown', away, true);
+// A field that is being typed in keeps the menu of the browser, for copy and paste.
+const typingIn = (t) => t === t.ownerDocument.activeElement && t.matches('textarea, input:not([type=range]):not([type=checkbox]):not([type=color]):not([type=button])');
+// A value copied from one parameter row, to paste on another, and the slider chosen as driver (by node and name).
+let copied = null, driver = null;
+// The point of a Draw that was touched on the canvas (studio/gizmo.js): its kind, a cut and a delete.
+function penPoint() {
+  const now = gizmos?.point();
+  if (!now) return el('p', { className: 'nodehelp penpoint', textContent: 'Click a point on the canvas to make it smooth, corner or sharp.' });
+  const button = (text, what, title, on, off) => el('button', { type: 'button', className: on ? 'on' : '', textContent: text, title, disabled: !!off, onclick: () => gizmos.pointDo(what) });
+  return el('div', { className: 'penpoint' },
+    el('div', { className: 'param line' }, el('label', { textContent: 'Point', title: 'The point you touched on the canvas' }), el('div', { className: 'seg wide' },
+      button('Smooth', 'smooth', 'Two handles in one line: the path flows through', now.type === 'smooth'),
+      button('Corner', 'corner', 'Two handles, each on its own', now.type === 'corner'),
+      button('Sharp', 'sharp', 'No handles: straight lines meet here', now.type === 'sharp'))),
+    el('div', { className: 'buttons' },
+      button('Cut here', 'cut', 'Break the line at this point: a closed path opens, an open one falls apart in two', false, !now.cut),
+      button('Delete point', 'delete', 'Take this point away (Delete)')));
 }
+// The menu of a right click on a parameter row. A click outside, Escape or a second one takes it away.
+const rowMenu = (doc, x, y, items, opts) => showMenu(doc, x, y, items, opts);
 function drawPanel(id, host, float) {
   let outInfo = null; // (an Output) writes the line that says what its render will be
   const node = S.mode === 'graph' && S.graph && editor && id && editor.graph.nodes[id], d = node && editor.def(id);
@@ -2677,10 +2835,24 @@ function drawPanel(id, host, float) {
   if (!level.locked) node.params ||= {};
   // A parameter of a subnet is a parameter of a node inside it (or a knob of
   // its Input): tgt says where its value is kept and what the runtime calls it.
-  const tgt = (k) => aim(id, k);
+  // Inside a subnet a parameter that the subnet shows is the same one as outside: a hand on it here changes it there.
+  // A wire from the Input counts only when it passes the number as it is.
+  const shownAs = (k) => {
+    if (!level.owner || level.locked || end) return null;
+    const wires = editor.graph.wires.filter((w) => w.to[0] === id && w.to[1] === PORT + k), w = wires.length === 1 ? wires[0] : null;
+    if (w) return !w.add && !w.delay && (!w.range || (w.range[0] === 0 && w.range[1] === 1)) && editor.graph.nodes[w.from[0]]?.type === 'subin' ? w.from[1] : null;
+    return (level.owner.refs || []).find((r) => r.node === id && r.param === k)?.name ?? null;
+  };
+  const outer = (k) => {
+    const name = shownAs(k), up = name && levelOf(S.graph, level.path.slice(0, -1), lib), t = up && aim(level.path[level.path.length - 1], name, up.prefix, up.g);
+    return t ? Object.assign(t, { outer: { name, up } }) : null;
+  };
+  // (what the subnet starts it with, when it has no value of its own for it)
+  const knobOf = (name) => Object.values(editor.graph.nodes).find((n) => n.type === 'subin')?.knobs?.find((x) => x.name === name);
+  const tgt = (k) => outer(k) || aim(id, k);
   const here = screenNow(); // (on a tall screen or a tablet a slider with a value of its own for it shows and changes that one)
   const tallOn = (t) => !!t && here !== 'wide' && t.node.screens?.[here]?.[t.param] !== undefined;
-  const val = (k, p) => { const t = tgt(k); if (tallOn(t)) return t.node.screens[here][t.param]; return (t && keys.value(t)) ?? node.params?.[k] ?? p.v; };
+  const val = (k, p) => { const t = tgt(k); if (tallOn(t)) return t.node.screens[here][t.param]; if (t?.outer) return keys.value(t) ?? t.node.params?.[t.param] ?? knobOf(t.outer.name)?.v ?? node.params?.[k] ?? p.v; return (t && keys.value(t)) ?? node.params?.[k] ?? p.v; };
   let preset = null; // the row with the presets, which follows the sliders
   const put = (k, v) => { write(k, v); preset?.show(); };
   const write = (k, v) => { const t = tgt(k) || { node, param: k }; if (tallOn(t)) { writeScreen(t, here, v); return; } if (keys.awake(t) && (same(keys.value(t), v) || keys.write(t, v))) return; writeParam(t, v); if (k === STATE) keys.follow(true); };
@@ -2720,6 +2892,9 @@ function drawPanel(id, host, float) {
   }
   head.title = pinned ? 'Drag to put the parameters somewhere else, click to go to the node' : 'Drag to put the parameters somewhere else';
   const block = el('section', { className: 'block' }, head, el('div', { className: 'nodewrong', hidden: true }), info.text, el('div', { className: 'nodelower', hidden: true }));
+  block.addEventListener('contextmenu', (e) => { if (!typingIn(e.target)) e.preventDefault(); });
+  // The head has the menu of the node, as a right click on the node itself (only this node, whatever is selected).
+  if (!end) onMenu(head, () => editor.nodeMenu(id, true));
   if (editor.isIdle(id)) block.append(el('p', { className: 'nodehelp', innerHTML: '<span class="warn">Not on the way to the displayed node, so it does nothing.</span>' }));
   // Where the look of a surface is set: on the node that makes it, and the light on the Shade. Each panel says so.
   const go = (to) => el('button', { type: 'button', className: 'make', textContent: 'Go to ' + nodeName(editor.level.prefix + to), onclick: () => editor.focus(to) });
@@ -2730,6 +2905,8 @@ function drawPanel(id, host, float) {
     const by = node.type !== 'shade' && at.wires.find((w) => w.from[0] === id && w.from[1] === 'surface' && at.nodes[w.to[0]]?.type === 'shade')?.to[0];
     if (by) block.append(el('p', { className: 'nodehelp looks' }, 'Its look is set here. The lamps and what is behind it are those of the Shade. ', go(by)));
   }
+  // A Draw: what the point you touched on the canvas is, and what can be done with it.
+  if (d.gizmo?.kind === 'pen' && !level.locked && id === editor.selected) block.append(penPoint());
   // A Camera that the picture is not seen through: its numbers move, the picture does not. Say so, with the way out.
   if (node.type === 'cameraview' && !level.locked) {
     const { direct, blended } = seenThrough();
@@ -2784,28 +2961,63 @@ function drawPanel(id, host, float) {
     const key = t.key || `${id}_${k}`, own = (c) => t.node.screens?.[c]?.[t.param];
     if (!(key in S.page.values) && !p.dom) return [];
     const shown = (v) => (Array.isArray(v) ? toHex(v) : String(tidy(+v)));
-    const WHO = { tall: ['tall screens', 'a phone held upright, 9:16', '9:16'], tablet: ['tablets', 'between wide and tall, 4:3', '4:3'] };
-    // On a wide canvas: each screen with a value of its own. On a tall one or a tablet: that one.
-    return (here === 'wide' ? ['tablet', 'tall'].filter((c) => own(c) !== undefined) : [here]).map((c) => {
-      const has = own(c) !== undefined, mine = here === c, [them, like, format] = WHO[c];
+    const WHO = { tall: ['tall screens', 'a phone held upright, 9:16', '9:16', '1080x1920'], tablet: ['tablets', 'between wide and tall, 4:3', '4:3', '1440x1080'] };
+    // On a tall canvas or a tablet: that screen. On a wide one: every screen there is (a Layout without a "tablet" text has
+    // no tablets), and giving a value there also shows the format it is for.
+    const l = layoutsNow()[0];
+    const all = ['tablet', 'tall'].filter((c) => own(c) !== undefined || c === 'tall' || !l || hasTablet(l));
+    return (here === 'wide' ? all : [here]).map((c) => {
+      const has = own(c) !== undefined, mine = here === c, [them, like, format, size] = WHO[c];
       return { c, has, mine,
-        label: !mine ? `Other on ${them}: ${shown(own(c))} (see it on ${format})` : has ? `Same on ${them} as on the wide screen again` : `Own value for ${them}`,
-        title: mine ? (has ? `Other on ${them}: ${shown(own(c))}. Click to make it the same as on the wide screen again` : `Give it a value of its own on ${them} (${like}): what you set now is only for them`)
-          : `Other on ${them}: ${shown(own(c))} (see it with ${format}, or All formats side by side)`,
+        label: has ? `Same on ${them} as on the wide screen again` + (mine ? '' : ` (now ${shown(own(c))})`) : `Own value for ${them}` + (mine ? '' : ` (shows ${format})`),
+        title: has ? `Other on ${them}: ${shown(own(c))} (see it with ${format}, or All formats side by side)` : `Give it a value of its own on ${them} (${like}): what you set there is only for them`,
         run: () => {
-          if (!mine) return;
           if (has) { writeScreen(t, c, null); say('set', { params: { [`${key}@${c}`]: null } }); } else { const v = val(k, p); writeScreen(t, c, Array.isArray(v) ? [...v] : v); say('set', { params: { [`${key}@${c}`]: v } }); }
-          pushHistory(); drawExport(); drawNodePanel();
+          pushHistory(); drawExport();
+          if (!has && !mine) document.querySelector(`#sizes [data-size="${size}"]`)?.click();
+          drawNodePanel();
         } };
     });
   }
-  function screenValue(row, k, p) {
-    const items = screenItems(k, p);
-    for (const it of items) if (it.has) row.append(el('button', { type: 'button', className: 'tallmark on', textContent: it.c, title: it.title, ariaLabel: it.title, onclick: it.run }));
-    if (!items.length) return;
+  // A right click on a parameter row is the studio's, never the menu of the browser. It offers what the small buttons of the
+  // row do (they are pressed for you), copy and paste, two sliders that are one, and a value per screen.
+  function rowItems(row, k, p) {
+    const items = [], press = (label, at, title) => { const b = row.querySelector(at); if (b && !b.disabled) items.push({ label, title: title ?? b.title, run: () => b.click() }); };
+    const gap = () => { if (items.length && !items[items.length - 1].sep) items.push({ sep: true }); };
+    const wired = row.classList.contains('driven'), still = !!row.querySelector('.field.off'), number = !!row.querySelector('.field');
+    const gem = row.querySelector('.anim .gem');
+    if (gem) {
+      press(row.classList.contains('onkey') ? 'Remove the key here' : 'Set a key here', '.anim .gem');
+      if (row.classList.contains('keyed') && !level.locked) items.push({ label: 'Remove all keys', run: () => gem.clearAll?.() });
+    }
+    press('Drive by a rule…', '.anim .tilde');
+    gap();
+    const value = () => { const v = val(k, p); return Array.isArray(v) ? [...v] : v; };
+    items.push({ label: 'Copy value', run: () => { copied = value(); navigator.clipboard?.writeText(Array.isArray(copied) ? toHex(copied) : String(tidy(+copied))).catch(() => {}); } });
+    if (row.set && !level.locked) items.push({ label: 'Paste value', off: still || copied === null || Array.isArray(copied) !== Array.isArray(value()), title: 'What "Copy value" took', run: () => row.set(Array.isArray(copied) ? [...copied] : copied) });
+    if (row.classList.contains('changed') && !level.locked && !still) press('Reset to default', ':scope > .undo');
+    if (number && !level.locked && !end && portable(p)) {
+      gap();
+      items.push({ label: 'Set as driver', title: 'Another slider of this level can then follow this one ("Set as driven" there)', run: () => { driver = { path: level.path.join(PATH), id, k }; } });
+      const d = driver && driver.path === level.path.join(PATH) && editor.graph.nodes[driver.id] ? driver : null;
+      if (d && (d.id !== id || d.k !== k)) items.push({ label: `Set as driven by ${nodeName(level.prefix + d.id)} · ${d.k}`, title: 'One number then feeds both: a Value node on the graph (or what already feeds the driver)',
+        run: () => { if (editor.link([d.id, d.k], [id, k])) { pushHistory(); drawExport(); drawNodePanel(); } } });
+      if (wired) press('Unlink (take the wire away)', ':scope > .toport', 'Take the wire and the port away: the slider counts again');
+      else press(row.classList.contains('ported') ? 'Take the port away' : 'Make a port on the node', ':scope > .toport');
+      press('Send to Conductor', '.chsend button');
+    }
+    press(level.owner ? (row.classList.contains('isout') ? 'Take back from the subnet panel' : 'Show on the subnet panel') : (row.classList.contains('isout') ? 'Take back inside this comp' : 'Show outside this comp'), ':scope > .toout');
+    const screens = screenItems(k, p);
+    if (screens.length) { gap(); items.push(...screens); }
+    while (items[items.length - 1]?.sep) items.pop();
+    return items;
+  }
+  function paramMenu(row, k, p) {
+    // (the dot of a value of its own; on a wide canvas it only says that there is one)
+    for (const it of screenItems(k, p)) if (it.has) row.append(el('button', { type: 'button', className: 'tallmark on', textContent: it.c, title: it.title, ariaLabel: it.title, onclick: () => { if (it.mine) it.run(); } }));
     row.addEventListener('contextmenu', (e) => {
-      if (e.defaultPrevented || e.target === row.ownerDocument.activeElement) return; // (the diamond, and a field being typed in)
-      e.preventDefault(); rowMenu(row.ownerDocument, e.clientX, e.clientY, screenItems(k, p));
+      if (e.defaultPrevented || typingIn(e.target)) return; // (the diamond, and a field being typed in)
+      e.preventDefault(); rowMenu(row.ownerDocument, e.clientX, e.clientY, rowItems(row, k, p));
     });
   }
   // A subnet of your own has a name.
@@ -3118,7 +3330,7 @@ function drawPanel(id, host, float) {
       into.append(el('div', { className: 'codebox' }, text,
         el('div', { className: 'buttons' }, el('button', { type: 'button', textContent: 'Apply', title: 'Ctrl+Enter', onclick: apply }))));
     } else {
-      const base = startOf(d, k);
+      const two = !!outer(k), base = two ? knobOf(shownAs(k))?.v ?? startOf(d, k) : startOf(d, k);
       let value = val(k, p);
       if (isColour(base) && typeof value === 'string') value = fromHex(value);
       const numRow = valueRow({
@@ -3139,11 +3351,11 @@ function drawPanel(id, host, float) {
           if (p.out) { outInfo?.(); layout(); renders.draw(); }
         },
         done: () => { if (keys.finish()) pushHistory(); },
-        anim: !level.locked && !end && keys.keyable(p) ? (row) => keys.controls(id, k, p, row) : null,
+        anim: !level.locked && !end && keys.keyable(p) && !two ? (row) => keys.controls(id, k, p, row) : null, // (keys of a shown one are set outside)
         port: !isColour(base) && portable(p) ? {
-          on: !!node.ports?.includes(k), wired: editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k),
+          on: !!node.ports?.includes(k), wired: !two && editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k),
           toggle: () => editor.togglePort(id, k),
-          wire: editor.graph.wires.find((w) => w.to[0] === id && w.to[1] === PORT + k),
+          wire: two ? undefined : editor.graph.wires.find((w) => w.to[0] === id && w.to[1] === PORT + k),
           rangeDone: () => { pushHistory(); sendGraph(); drawExport(); }, redraw: () => drawNodePanel(),
           // Another delay needs no new kernels, the first one and the last one do (runtime/src/graph/delay.js).
           late: (was, finished) => {
@@ -3158,7 +3370,12 @@ function drawPanel(id, host, float) {
         lastGroup.box.append(numRow); lastGroup.long = Math.max(lastGroup.long || 0, (p.label || k).length); lastGroup.box.style.setProperty('--least', `${80 + 6 * lastGroup.long}px`);
       } else into.append(numRow);
       made1 = numRow;
-      screenValue(numRow, k, p);
+      if (two) { // moved outside by a wire or a Drive: here it only shows
+        const t = tgt(k), up = t.outer.up;
+        numRow.classList.add('outer');
+        if ((drives.of(t) && !drives.of(t).add) || up.g.wires.some((w) => w.to[0] === level.path[level.path.length - 1] && w.to[1] === PORT + t.outer.name && !w.add)) numRow.still();
+      }
+      paramMenu(numRow, k, p);
       if (!level.locked && !end && keys.keyable(p) && portable(p)) {
         const t = tgt(k), dr = t && !editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k && !w.add) && drives.of(t);
         if ((dr && !dr.add && !t.node.mute?.[t.param]) || (p.states && byPoint(node))) numRow.still();
@@ -3181,7 +3398,7 @@ function drawPanel(id, host, float) {
       const out = editor.promoted(id, k);
       made[0].classList.add('canout'); made[0].classList.toggle('isout', out);
       made[0].append(el('button', { type: 'button', className: 'toout', textContent: '↗', onclick: () => editor.promote(id, k),
-        title: out ? `Shown on ${level.titles[level.titles.length - 1]}. Click to take it back in.` : `Show this parameter on ${level.titles[level.titles.length - 1]}` + (portable(p) ? ' (a wire from its Input then drives it)' : '') }));
+        title: out ? `Shown on ${level.titles[level.titles.length - 1]}${outer(k) ? ': the same value here and there' : ''}. Click to take it back in.` : `Show this parameter on ${level.titles[level.titles.length - 1]}` + (portable(p) ? ' (a wire from its Input then drives it)' : '') }));
     }
     // At the top of a comp, in a project with more comps: the arrow puts a parameter outside the comp, where every Comp node that shows it has its own value
     // (a number as a knob of its Input node, a colour, a text or a choice by its name).
@@ -3465,11 +3682,11 @@ let drawnName = '';
 function drawScene() {
   const name = S.mode !== 'graph' ? '' : sceneName();
   if (name && name !== drawnName) { drawnName = name; floats?.sync(); } // (its panels stand where this project had them)
-  for (const e of [$('scene'), $('scene2')]) { e.textContent = name; if (name) e.title = e === $('scene') ? name + ' (click to rename)' : name; }
+  $('scene2').textContent = name; if (name) $('scene2').title = name;
   if (editor) drawPath(editor.level.titles);
 }
 // Click the name to rename it: Enter keeps it, Escape leaves it, an empty name goes back to the file's name.
-$('scene').onclick = () => {
+function renameScene() {
   const host = $('scene'); if (host.querySelector('input') || !S.page) return;
   const was = sceneName(), field = el('input', { type: 'text', value: was, spellcheck: false, maxLength: 80, ariaLabel: 'Name of the project' });
   let done = false;
@@ -3477,12 +3694,12 @@ $('scene').onclick = () => {
     if (done) return; done = true;
     const name = field.value.trim();
     if (keep && name !== was) { setScene(name); floats.renamed(was, sceneName()); }
-    drawScene(); drawExport();
+    pathNow = ''; drawScene(); drawExport(); // (the field goes, also when the name stayed)
   };
   field.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); };
   field.onblur = () => finish(true);
   host.replaceChildren(field); field.focus(); field.select();
-};
+}
 function drawExport() {
   if (!S.page) return;
   drawScene();
@@ -3769,7 +3986,7 @@ async function offerKept() {
 }
 addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(e.shiftKey); }
-  // The destination with one key: Alt+1 Web, Alt+2 Screen, Alt+3 Film, Alt+0 Auto.
+  // The destination with one key: Alt+1 Web, Alt+2 Screen, Alt+3 Render, Alt+0 Auto.
   const dest = e.altKey && !e.ctrlKey && !e.metaKey && S.page && { Digit0: 'auto', Digit1: 'low', Digit2: 'high', Digit3: 'ultra' }[e.code];
   if (dest && (dest === 'auto' || S.page.qualities.includes(dest))) { e.preventDefault(); if (dest !== S.page.qualityAsked) restart(dest); }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'o' && S.page) { e.preventDefault(); if (projects.shown) projects.hide(); else projects.show(); }
@@ -4086,8 +4303,13 @@ const fitBars = () => {
     root.style.setProperty('--gbar', Math.max(stack, step === 4 ? pane.width - 28 - $('gorg').offsetWidth : room - 8) + 'px');
     if (room >= (!beside ? 0 : step < 2 ? line : stack)) break;
   }
-  // (the path: just under the top edge of the graph, unless the bar of the graph lies over it)
-  { const g = $('graphpane').getBoundingClientRect(), b = bar.getBoundingClientRect(); root.style.setProperty('--path', (bar.offsetHeight && b.bottom > g.top ? Math.max(10, b.bottom - g.top + 8) : 10) + 'px'); } root.style.setProperty('--under', top.offsetHeight + 18 + 'px'); root.style.setProperty('--low', top.offsetHeight + 28 + bar.offsetHeight + 'px');
+  // (in a graph too narrow for both, the buttons at its top right go under the bar of the graph)
+  const gorg = $('gorg');
+  root.style.removeProperty('--gorg-top'); root.style.removeProperty('--gorg-low');
+  { const b = bar.getBoundingClientRect(), o = gorg.getBoundingClientRect(), at = gorg.offsetParent?.getBoundingClientRect();
+    if (at && o.width && b.width && b.left < o.right && o.left < b.right && b.top < o.bottom && o.top < b.bottom) { root.style.setProperty('--gorg-top', b.bottom - at.top + 8 + 'px'); root.style.setProperty('--gorg-low', gorg.offsetTop + gorg.offsetHeight + 8 + 'px'); } }
+  // (the path: just under the top edge of the graph, unless the bar of the graph or those buttons lie over it)
+  { const g = $('graphpane').getBoundingClientRect(), b = bar.getBoundingClientRect(), o = root.style.getPropertyValue('--gorg-top') ? gorg.getBoundingClientRect() : null, low = Math.max(bar.offsetHeight ? b.bottom : 0, o ? o.bottom : 0); root.style.setProperty('--path', (low > g.top ? Math.max(10, low - g.top + 8) : 10) + 'px'); } root.style.setProperty('--under', top.offsetHeight + 18 + 'px'); root.style.setProperty('--low', top.offsetHeight + 28 + bar.offsetHeight + 'px');
 };
 { const see = new ResizeObserver(fitBars); for (const x of [$('topbar'), $('work'), $('graphpane'), ...document.querySelectorAll('.gbar > *')]) see.observe(x); }
 
@@ -4113,7 +4335,7 @@ floats = createFloats({
   changed: () => drawNodePanel(), // its button, and its place
 });
 floats.sync();
-window.studio = { S, preset, load, say, seek, context, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, projects, rememberWork, room: liveRoom, get editor() { return editor; } };
+window.studio = { S, preset, load, say, seek, context, stops, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, projects, rememberWork, room: liveRoom, get editor() { return editor; }, get floats() { return floats; } };
 
 // ------------------------------------------------------------------- start
 $('address').onsubmit = (e) => { e.preventDefault(); load($('url').value); };

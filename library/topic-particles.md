@@ -3,7 +3,9 @@
 ## Recipes (small graphs to begin from)
 - "Letters one after another": The Stagger gives every letter its own moment; the Point Style says where it comes from.
 - "Ripple from the click": A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first, the wave runs out from there …
+- "Dots that ripple from a click": A calm grid of dots.
 - "Text made of dust": Points lie on the letters, and a noise makes them restless.
+- "Differential growth": A ring of points in a Points block that grows: Point Insert puts a new point in every piece longer than "longest", Point Neighbours keeps the points …
 - "Flock": Every point looks at the points near it (Point Neighbours): it goes to their middle, turns the way they go and keeps some room.
 - "Cards you can grab and throw": Every card is a point in a block, laid out by a Point Pattern; the Text with its rows of the Table in "data" goes into "type" of the Render Type, …
 - "It rests, and wakes when touched": The words drift on a stream (Point Noise) and away from the mouse (Point Force on the flow of the Pointer).
@@ -22,6 +24,7 @@
 - "Lines that flow": Out of every point of a ball a line goes along with a noise in space, and a Shade lights them as threads.
 - "A landscape of points": A grid of points that a noise lifts, drawn as one closed surface in the light.
 - "Shapes that open one after another": One Shape on every point.
+- "Wandering spots": A few points by chance walk in straight lines (Point Noise "lines", "snap" 4 ways), Points to Field makes soft spots of them, Mono to SDF the …
 - "Shapes that answer the mouse": A Falloff on the pointer drives a Point Style: the copies near it get small and turn.
 - "Letters that break where you click": The letters themselves cut into pieces: Cells to Points keeps every cell of the Cellular Noise that has any part in a letter, and Render Cells draws …
 - "Trails of light": Every point of a Points block draws the way it has come.
@@ -52,6 +55,8 @@
 - pointtarget: Point Target (points, target, mask -> out points). Brings every point to a place of its own, between Points Begin and Points End.
 - pointkill: Point Kill (points, mask -> out points). Ends the life of points, between Points Begin and Points End.
 - renderpoints: Render Points (points, stamp, camera -> out color, surface surface, depth mono, normal color, thickness mono, motion vector, id mono). Draws points as a picture: every point a dot of its own size and colour.
+- scatteronsurface: Scatter on Surface (mesh, density -> out points). Spreads points over the surface of a mesh: as many on a part as it is large, each with the normal of the surface where it lies and its colour.
+- copytopoints: Copy to Points (mesh, points -> mesh mesh). Puts the mesh on every point: its triangles once for each point, moved to the point.
 - cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
 - surfacewalk: Surface Walk (points, volume -> out points). Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run down, paint that creeps.
 - cellpoints: Cells to Points (cells, colour, mask -> out points). Gives every cell of a pattern a point in its middle, as large as the cell.
@@ -105,6 +110,8 @@
 - "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Points: a soft shadow on the floor under them": pattern, lfo, cameraview, renderpoints, floorshadow, colour, blend
+- "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it": pattern, pointsbegin, pointer, pointforce, pointcollide, pointsend, links, linklines, renderlines
+- "Light through a cloud: a sphere falloff in space passes through points from back to front": pattern, lfo, falloff, pointstyle, cameraview, renderpoints
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
 - "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender": text, scatter, pointattribute, pointmerge, subnet, fluid3d, cameraview, colour, fluidsurface

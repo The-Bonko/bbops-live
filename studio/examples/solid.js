@@ -101,6 +101,149 @@ export const EXAMPLES = {
         w('s1', 'surface', 'n5', 'surface'), w('u1', 'out', 'n5', 'world'), w('l1', 'light', 'l2', 'lights'), w('l2', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
     },
   },
+  meshdrawn: {
+    title: 'Render Mesh: a model drawn as triangles, lit like everything else',
+    short: 'Mesh drawn', added: '2026-12-27',
+    // The same avocado as "Mesh In", but drawn from its triangles: the outline is as sharp as the model and its picture
+    // keeps every detail. Render Mesh gives a surface like Volume Surface does, so the one Shade lights the avocado and
+    // the floor with the same lamps. The volume of the Mesh In is still there: it is the world for shadows and mirrors.
+    ledger: { technique: 'render mesh', ground: 'lilac floor', composition: 'one object, mirrored', motion: 'turn', input: 'file' },
+    tips: [
+      { at: 'r1', text: 'Facets: flat shows every triangle, smooth rounds them. Give the Mesh In your own .glb to draw it the same way.' },
+      { at: 'n5', text: 'One Shade for both: the mesh and the floor share the lamps, the shadow and the mirror.' },
+    ],
+    graph: {
+      format: 2, ground: '#bd91d2',
+      nodes: {
+        m1: { type: 'meshin', x: 40, y: 80, params: { src: 'meshes/avocado.glb', x: 50, y: 48, z: 6, size: 62, tilt: -8 },
+          keys: { turn: [{ f: 0, v: -180, to: 'linear' }, { f: 1440, v: 180 }] }, after: { turn: 'loop' } },
+        p1: { type: 'shape3d', x: 40, y: 420, params: { shape: 'box', x: 50, y: 80, z: 0, width: 4000, height: 3, depth: 4000, colour: [0.74, 0.57, 0.82] } },
+        u1: { type: 'volumecombine', x: 300, y: 260 },
+        c1: { type: 'cameraview', x: 300, y: 500, params: { turn: 0, tilt: -22, distance: 230, fog: 0 } },
+        r1: { type: 'rendermesh', x: 560, y: 80 },
+        n2: { type: 'volumesurface', x: 560, y: 380, params: { steps: '128', grid: 'fine' } },
+        l1: { type: 'lightsrc', x: 820, y: 420, params: { x: 24, y: 4, height: 70, radius: 150, colour: [1.0, 0.95, 0.88], intensity: 2.4, softness: 0.35 } },
+        l2: { type: 'lightsrc', x: 820, y: 640, params: { x: 82, y: 30, height: 40, radius: 110, colour: [0.78, 1.0, 0.2], intensity: 1.4, softness: 0.5 } },
+        n5: { type: 'shade', x: 1080, y: 80, params: { tone: 'film', environment: [0.9, 0.86, 0.95], ambient: 0.5, reflections: 0.15 } },
+        n6: { type: 'output', x: 1340, y: 80 },
+      },
+      wires: [w('m1', 'mesh', 'r1', 'mesh'), w('c1', 'out', 'r1', 'camera'), w('p1', 'out', 'n2', 'volume'), w('c1', 'out', 'n2', 'camera'),
+        w('r1', 'surface', 'n5', 'surface'), w('n2', 'surface', 'n5', 'surface2'), w('m1', 'out', 'u1', 'a'), w('p1', 'out', 'u1', 'b'), w('u1', 'out', 'n5', 'world'),
+        w('l1', 'light', 'l2', 'lights'), w('l2', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  island: {
+    title: 'A low-poly island: turn it with the mouse, the lighthouse answers the pointer',
+    short: 'Island', added: '2026-12-27',
+    // A model of many named objects (made by tools/island.mjs, CC0), drawn as triangles with flat facets. The Camera has a
+    // hand: drag to turn the island, the wheel or two fingers come nearer. Object Pick feels the lighthouse by its name:
+    // the pointer over it turns on the warm light beside it. One Shade lights it all; the volume of the same Mesh In is
+    // the world for the shadows.
+    ledger: { technique: 'render mesh, object pick, camera hand', ground: 'sea', composition: 'island seen from above', motion: 'hand', input: 'pointer' },
+    tips: [
+      { at: 'pk', text: 'Type another name into object: houses, red house, boat, trees. A group of the file stands for all it holds.' },
+      { at: 'c0', text: 'Hand: orbit turns the island with a drag. Set it to walk and mode to free to walk over it with W A S D.' },
+    ],
+    graph: {
+      format: 2, ground: '#9fc6dc', detail: 'fine',
+      nodes: {
+        mi: { type: 'meshin', x: 40, y: 80, params: { src: 'meshes/island.glb', x: 50, y: 52, z: 0, size: 150 } },
+        c0: { type: 'cameraview', x: 40, y: 420, params: { turn: 20, tilt: -38, distance: 300, fog: 0, hand: 'orbit' } },
+        rm: { type: 'rendermesh', x: 300, y: 80, params: { facets: 'flat' } },
+        pk: { type: 'objectpick', x: 560, y: 320, params: { object: 'lighthouse' } },
+        fo: { type: 'follow', x: 820, y: 320, params: { time: 0.25 } },
+        l1: { type: 'lightsrc', x: 820, y: 520, params: { x: 20, y: 5, height: 90, radius: 160, colour: [1.0, 0.96, 0.9], intensity: 2.2, softness: 0.3 } },
+        l2: { type: 'lightsrc', x: 820, y: 720, params: { x: 64, y: 38, height: 30, radius: 45, colour: [1.0, 0.75, 0.35], intensity: 0, softness: 0.6 } },
+        sh: { type: 'shade', x: 1080, y: 80, params: { tone: 'film', environment: [0.75, 0.85, 0.95], ambient: 0.55, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on' } },
+        o: { type: 'output', x: 1340, y: 80 },
+      },
+      wires: [w('mi', 'mesh', 'rm', 'mesh'), w('c0', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('mi', 'out', 'sh', 'world'),
+        w('rm', 'id', 'pk', 'id'), w('pk', 'over', 'fo', 'source'), { ...w('fo', 'out', 'l2', 'p:intensity'), range: [0, 3] },
+        w('l2', 'light', 'l1', 'lights'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    },
+  },
+  forest: {
+    title: 'A forest on the island: points on the land, a tree on every point',
+    short: 'Forest island', added: '2026-12-27',
+    // Scatter on Surface puts points on the ground of the island only ("on": ground), on the flat parts ("up"), and more
+    // where the Noise is light (read from above). Copy to Points stands the little tree of tree.glb on every point, each
+    // turned another way; it is one mesh, so one Render Mesh draws the whole forest. Drag to turn the island.
+    ledger: { technique: 'scatter on surface, copy to points', ground: 'sea', composition: 'island seen from above', motion: 'hand', input: 'pointer' },
+    tips: [
+      { at: 'sc', text: 'Count is how many trees try a place; up keeps them off the slopes. Set on to beach for trees on the sand.' },
+      { at: 'nz', text: 'The light parts of this Noise get trees, the dark parts stay open: change scale for larger woods.' },
+    ],
+    graph: {
+      format: 2, ground: '#9fc6dc', detail: 'fine',
+      nodes: {
+        mi: { type: 'meshin', x: 40, y: 80, params: { src: 'meshes/island.glb', x: 50, y: 52, z: 0, size: 150 } },
+        nz: { type: 'noise', version: 2, x: 40, y: 300, params: { scale: 260, seed: 3 } },
+        sc: { type: 'scatteronsurface', x: 300, y: 300, params: { count: 500, on: 'ground', up: 0.8, seed: 2 } },
+        tr: { type: 'meshin', x: 300, y: 520, params: { src: 'meshes/tree.glb', x: 50, y: 48, z: 0, size: 4 } },
+        cp: { type: 'copytopoints', x: 560, y: 380, params: { align: 'upright', spin: 180 } },
+        c0: { type: 'cameraview', x: 40, y: 560, params: { turn: 20, tilt: -38, distance: 300, fog: 0, hand: 'orbit' } },
+        rm: { type: 'rendermesh', x: 560, y: 80 },
+        rt: { type: 'rendermesh', x: 820, y: 380 },
+        l1: { type: 'lightsrc', x: 820, y: 620, params: { x: 20, y: 5, height: 90, radius: 160, colour: [1.0, 0.96, 0.9], intensity: 2.2, softness: 0.3 } },
+        sh: { type: 'shade', x: 1080, y: 80, params: { tone: 'film', environment: [0.75, 0.85, 0.95], ambient: 0.55, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on' } },
+        o: { type: 'output', x: 1340, y: 80 },
+      },
+      wires: [w('mi', 'mesh', 'rm', 'mesh'), w('c0', 'out', 'rm', 'camera'), w('mi', 'mesh', 'sc', 'mesh'), w('nz', 'out', 'sc', 'density'),
+        w('tr', 'mesh', 'cp', 'mesh'), w('sc', 'out', 'cp', 'points'), w('cp', 'mesh', 'rt', 'mesh'), w('c0', 'out', 'rt', 'camera'),
+        w('rm', 'surface', 'sh', 'surface'), w('rt', 'surface', 'sh', 'surface2'), w('mi', 'out', 'sh', 'world'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    },
+  },
+  islandwalk: {
+    title: 'Walk on the island: click the lighthouse, the houses and the boat',
+    short: 'Island walk', added: '2026-12-27',
+    // A low-poly world as a tool would hold it: one model (Mesh In), drawn as triangles (Render Mesh) into the one Shade,
+    // with sharp shadows of the triangles from the sun (point shadows), a forest scattered on the ground and a tree copied
+    // onto every point, Fog over all of it, and a Camera you walk with: W A S D or the arrows, drag to look around.
+    // Five objects of the model are clickable: an Object Pick each, a Toggle, and a lamp that comes on beside it.
+    ledger: { technique: 'mesh, object pick, scatter, copy to points, mesh shadows, fog, walk', ground: 'sea and sky', composition: 'first person on an island', motion: 'hand', input: 'pointer and keys' },
+    tips: [
+      { at: 'c0', text: 'hand walk: W A S D or the arrows to walk, drag to look around. pace is how fast.' },
+      { at: 'plh', text: 'An Object Pick feels one object of the model by its name: click the lighthouse to turn its lamp on. Its x, y and z hang the lamp where the object stands, ahead and above put it in front.' },
+      { at: 'sh', text: 'point shadows gives the triangles sharp shadows of the first Light, the sun.' },
+      { at: 'fg', text: 'Fog lies over what the Shade lit, by its depth: far things fade into the air.' },
+    ],
+    graph: {
+      format: 2, ground: '#a9c8dc', detail: 'fine',
+      nodes: {
+        mi: { type: 'meshin', x: 40, y: 80, params: { src: 'meshes/island.glb', x: 50, y: 52, z: 0, size: 150 } },
+        c0: { type: 'cameraview', x: 40, y: 300, params: { mode: 'free', turn: 0, tilt: -12, right: -8, up: 2, back: 44, lens: 120, fog: 0, hand: 'walk', pace: 25 } },
+        rm: { type: 'rendermesh', x: 300, y: 80, params: { facets: 'flat' } },
+        nz: { type: 'noise', version: 2, x: 40, y: 520, params: { scale: 260, seed: 3, basis: 'simplex' } },
+        sc: { type: 'scatteronsurface', x: 300, y: 520, params: { count: 400, on: 'ground', up: 0.8, seed: 2 } },
+        tr: { type: 'meshin', x: 300, y: 740, params: { src: 'meshes/tree.glb', x: 50, y: 48, z: 0, size: 4 } },
+        cp: { type: 'copytopoints', x: 560, y: 620, params: { align: 'upright', spin: 180 } },
+        rt: { type: 'rendermesh', x: 560, y: 300, params: { facets: 'flat' } },
+        l1: { type: 'lightsrc', x: 1600, y: 300, params: { kind: 'sun', angle: -110, elevation: 30, colour: [1.0, 0.95, 0.85], intensity: 1.5, softness: 0.2 } },
+        sh: { type: 'shade', x: 820, y: 80, params: { tone: 'film', environment: [0.72, 0.82, 0.95], ambient: 0.25, pointShadows: 0.85, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on' } },
+        fg: { type: 'fog', x: 1080, y: 80, params: { tone: 'film', amount: 0.15, colour: [0.72, 0.82, 0.95], reach: 600 } },
+        o: { type: 'output', x: 1340, y: 80 },
+        plh: { type: 'objectpick', x: 820, y: 520, params: { object: 'lighthouse', ahead: 7, above: 2 } },
+        llh: { type: 'lightsrc', x: 1600, y: 520, params: { radius: 10, colour: [1.0, 0.8, 0.45], intensity: 0, softness: 0.5 } },
+        prh: { type: 'objectpick', x: 820, y: 690, params: { object: 'red house', ahead: 7, above: 2 } },
+        lrh: { type: 'lightsrc', x: 1600, y: 690, params: { radius: 10, colour: [1.0, 0.6, 0.4], intensity: 0, softness: 0.5 } },
+        pbh: { type: 'objectpick', x: 820, y: 860, params: { object: 'blue house', ahead: 7, above: 2 } },
+        lbh: { type: 'lightsrc', x: 1600, y: 860, params: { radius: 10, colour: [0.6, 0.75, 1.0], intensity: 0, softness: 0.5 } },
+        pyh: { type: 'objectpick', x: 820, y: 1030, params: { object: 'yellow house', ahead: 7, above: 2 } },
+        lyh: { type: 'lightsrc', x: 1600, y: 1030, params: { radius: 10, colour: [1.0, 0.9, 0.5], intensity: 0, softness: 0.5 } },
+        pbt: { type: 'objectpick', x: 820, y: 1200, params: { object: 'boat', ahead: 6, above: 3 } },
+        lbt: { type: 'lightsrc', x: 1600, y: 1200, params: { radius: 10, colour: [1.0, 0.85, 0.7], intensity: 0, softness: 0.5 } },
+      },
+      wires: [w('mi', 'mesh', 'rm', 'mesh'), w('c0', 'out', 'rm', 'camera'), w('mi', 'mesh', 'sc', 'mesh'), w('nz', 'out', 'sc', 'density'),
+        w('tr', 'mesh', 'cp', 'mesh'), w('sc', 'out', 'cp', 'points'), w('cp', 'mesh', 'rt', 'mesh'), w('c0', 'out', 'rt', 'camera'),
+        w('rm', 'surface', 'sh', 'surface'), w('rt', 'surface', 'sh', 'surface2'), w('llh', 'light', 'sh', 'light'), w('l1', 'light', 'lbt', 'lights'),
+        w('sh', 'out', 'fg', 'source'), w('sh', 'depth', 'fg', 'depth'), w('c0', 'out', 'fg', 'camera'), w('fg', 'out', 'o', 'source'),
+        w('rm', 'id', 'plh', 'id'), { ...w('plh', 'on', 'llh', 'p:intensity'), range: [0, 10] }, w('plh', 'x', 'llh', 'p:x'), w('plh', 'y', 'llh', 'p:y'), w('plh', 'z', 'llh', 'p:height'), w('mi', 'mesh', 'plh', 'mesh'),
+        w('rm', 'id', 'prh', 'id'), { ...w('prh', 'on', 'lrh', 'p:intensity'), range: [0, 10] }, w('prh', 'x', 'lrh', 'p:x'), w('prh', 'y', 'lrh', 'p:y'), w('prh', 'z', 'lrh', 'p:height'), w('mi', 'mesh', 'prh', 'mesh'), w('lrh', 'light', 'llh', 'lights'),
+        w('rm', 'id', 'pbh', 'id'), { ...w('pbh', 'on', 'lbh', 'p:intensity'), range: [0, 10] }, w('pbh', 'x', 'lbh', 'p:x'), w('pbh', 'y', 'lbh', 'p:y'), w('pbh', 'z', 'lbh', 'p:height'), w('mi', 'mesh', 'pbh', 'mesh'), w('lbh', 'light', 'lrh', 'lights'),
+        w('rm', 'id', 'pyh', 'id'), { ...w('pyh', 'on', 'lyh', 'p:intensity'), range: [0, 10] }, w('pyh', 'x', 'lyh', 'p:x'), w('pyh', 'y', 'lyh', 'p:y'), w('pyh', 'z', 'lyh', 'p:height'), w('mi', 'mesh', 'pyh', 'mesh'), w('lyh', 'light', 'lbh', 'lights'),
+        w('rm', 'id', 'pbt', 'id'), { ...w('pbt', 'on', 'lbt', 'p:intensity'), range: [0, 10] }, w('pbt', 'x', 'lbt', 'p:x'), w('pbt', 'y', 'lbt', 'p:y'), w('pbt', 'z', 'lbt', 'p:height'), w('mi', 'mesh', 'pbt', 'mesh'), w('lbt', 'light', 'lyh', 'lights')],
+    },
+  },
   rusted: {
     title: 'Weathering: iron letters that rust while you look',
     // The recipe Weathering: a Surface Flow lets rust start at the edges, in patches, and run down the letters in streaks;
@@ -404,7 +547,7 @@ export const EXAMPLES = {
   gem: {"title":"Dispersion: a gem that splits light into a rainbow","short":"Gem","added":"2026-12-24","graph":{"format":2,"nodes":{"b2":{"type":"shape3d","x":40,"y":240,"params":{"shape":"octahedron","width":44,"height":56,"depth":44,"x":52,"y":54,"z":0,"turn":25,"colour":[0.95,0.96,1]}},"f1":{"type":"shape3d","x":40,"y":600,"params":{"shape":"box","y":84,"width":4000,"height":6,"depth":4000,"round":0.5,"colour":[0.925,0.886,0.922]}},"v3":{"type":"volumecombine","x":560,"y":500},"c1":{"type":"cameraview","x":560,"y":680,"params":{"turn":14,"tilt":-24,"distance":230,"fog":0}},"s1":{"type":"volumesurface","x":820,"y":60,"params":{"steps":"128","grid":"picture"}},"s2":{"type":"volumesurface","x":820,"y":280,"params":{"steps":"128","grid":"picture"}},"g1":{"type":"surface","x":1080,"y":60,"params":{"clear":0.95,"rough":0.12,"fresnel":0.8,"refraction":0,"reach":160}},"l1":{"type":"lightsrc","x":1080,"y":680,"params":{"x":78,"y":0,"height":60,"radius":210,"colour":[1,0.97,0.92],"intensity":2.8,"softness":0.05}},"n5":{"type":"shade","x":1340,"y":280,"params":{"edges":"smooth","tone":"film","glass":"real","glassShadow":"clear","glassCaustics":1,"index":1.5,"environment":[1,0.85,0.78],"ambient":0.28,"dispersion":0.2}},"deep":{"type":"kernel","x":1340,"y":600,"params":{"code":"let dep: f32 = a.x;\nlet hit: f32 = select(0.0, 1.0, dep > 0.0 && dep < 100000.0);\nlet gap: f32 = max(k1 * 24.0, 0.5);\nlet f: f32 = dep / gap;\nlet band: f32 = (0.5 - abs(fract(f) - 0.5)) * gap;\nlet lit: f32 = (1.0 - smoothstep(0.6, 1.6, band)) * hit;\nlet g: vec3f = mix(vec3f(0.980, 0.860, 0.800) * 0.5, vec3f(0.980, 0.860, 0.800), hit * (1.0 - fract(f) * 0.6));\nreturn vec4f(mix(g, vec3f(0.030, 0.035, 0.045), lit), 1.0);","k1":0.5}},"lens":{"type":"lens","x":1600,"y":280},"grab":{"type":"pointer","x":300,"y":940},"grabx":{"type":"math","x":560,"y":940,"params":{"op":"expression","expr":"mix(78, clamp(a * 100, 0, 100), b)"}},"glidex":{"type":"follow","x":820,"y":940,"params":{"time":0.25}},"graby":{"type":"math","x":560,"y":1100,"params":{"op":"expression","expr":"mix(0, clamp(a * 100, -30, 100), b)"}},"glidey":{"type":"follow","x":820,"y":1100,"params":{"time":0.25}},"n6":{"type":"output","x":1860,"y":280}},"wires":[{"from":["b2","out"],"to":["v3","a"]},{"from":["f1","out"],"to":["v3","b"]},{"from":["b2","out"],"to":["s1","volume"]},{"from":["c1","out"],"to":["s1","camera"]},{"from":["f1","out"],"to":["s2","volume"]},{"from":["c1","out"],"to":["s2","camera"]},{"from":["s1","surface"],"to":["g1","surface"]},{"from":["g1","surface"],"to":["n5","surface"]},{"from":["s2","surface"],"to":["n5","surface2"]},{"from":["v3","out"],"to":["n5","world"]},{"from":["l1","light"],"to":["n5","light"]},{"from":["n5","out"],"to":["lens","picture"]},{"from":["s1","depth"],"to":["deep","a"]},{"from":["deep","out"],"to":["lens","under"]},{"from":["lens","out"],"to":["n6","source"]},{"from":["grab","x"],"to":["grabx","a"]},{"from":["grab","down"],"to":["grabx","b"]},{"from":["grabx","out"],"to":["glidex","source"]},{"from":["glidex","out"],"to":["l1","p:x"]},{"from":["grab","y"],"to":["graby","a"]},{"from":["grab","down"],"to":["graby","b"]},{"from":["graby","out"],"to":["glidey","source"]},{"from":["glidey","out"],"to":["l1","p:y"]}],"style":{"colours":{"ground":"#ff5c33","text":"#08090b","accent":"#dce6ff"},"type":{"title":{"font":"Anybody, system-ui, sans-serif","weight":800,"stretch":"expanded"}}},"notes":{"tip1":{"kind":"note","x":40,"y":120,"w":210,"h":100,"text":"Set shape to sphere or capsule: the light it bends on the floor changes with it.","colour":"yellow","at":"b2"},"tip2":{"kind":"note","x":1080,"y":560,"w":210,"h":100,"text":"Move the lamp with x and y: the bright lines under the glass move along.","colour":"yellow","at":"l1"}},"draw":"full","detail":"fine","ground":"#ece2eb"},"tips":[{"at":"n5","text":"dispersion bends violet more than red: rainbow edges in the gem, and in the light it throws (glass caustics)."}]},
   spray: {"title":"Soft spray: a ball eaten by folded gyroid noise, turned with the mouse","short":"Soft spray","added":"2026-12-25","graph":{"format":2,"detail":"fine","ground":"#08090b","nodes":{"s":{"type":"shape3d","x":40,"y":40,"params":{"shape":"sphere","width":60,"height":60,"depth":60}},"n":{"type":"volumenoise","x":300,"y":40,"params":{"noise":"gyroid","type":"billow","mould":"carve","depth":20,"whole":0.28,"bound":"tight","scale":18,"layers":"6","push":2,"colour":[0.95,0.94,0.95]}},"pt":{"type":"pointer","x":40,"y":300},"c":{"type":"cameraview","x":300,"y":300,"params":{"turn":25,"tilt":-20,"distance":230,"fog":0}},"vs":{"type":"volumesurface","x":560,"y":40,"params":{"steps":"128","grid":"full","dither":"settle","stop":"skin"}},"sh":{"type":"shade","x":820,"y":40,"params":{"tone":"film","ambient":0.8,"ambientFrom":"sky","environment":[0.93,0.9,0.95],"ground":[0.3,0.28,0.32],"fresnel":0.6}},"o":{"type":"output","x":1080,"y":40},"l":{"type":"lightsrc","x":560,"y":300,"params":{"x":40,"y":-30,"height":160,"radius":300,"intensity":0.9,"softness":0.5}}},"wires":[{"from":["s","out"],"to":["n","inside"]},{"from":["n","out"],"to":["vs","volume"]},{"from":["c","out"],"to":["vs","camera"]},{"from":["pt","x"],"to":["c","p:turn"],"range":[-160,160]},{"from":["pt","y"],"to":["c","p:tilt"],"range":[-80,80]},{"from":["vs","surface"],"to":["sh","surface"]},{"from":["sh","out"],"to":["o","source"]},{"from":["l","light"],"to":["sh","light"]}]},"tips":[{"at":"n","text":"billow folds every layer of the gyroid, push lets the fine layers follow the coarse ones, and carve eats it into the ball as deep as depth. whole leaves the ball smooth where the noise is low."},{"at":"pt","text":"The pointer turns the camera: x around, y up and down. The range on each wire says how far."},{"at":"vs","text":"dither settle: a few short steps per picture that settle into a sharp surface when the mouse stands still. stop on skin: the ray goes on to the skin itself, so the ball is the same shape on every grid (try grid picture for a sharper one) and no holes open when depth goes up."}]},
   // Worley cells in a volume (plan/soft-spray-25-dec-2026.md).
-  froth: {"title":"Froth: a ball of bubble skins from worley cells, turned with the mouse","short":"Froth","added":"2026-12-26","graph":{"format":2,"detail":"fine","ground":"#08090b","nodes":{"s":{"type":"shape3d","x":40,"y":40,"params":{"shape":"sphere","width":62,"height":62,"depth":62}},"n":{"type":"volumenoise","x":300,"y":40,"params":{"noise":"worley","bound":"tight","fill":"walls","wall":0.06,"scale":20,"layers":"1","speed":0.25,"seed":4,"colour":[0.867,1,0.459]}},"pt":{"type":"pointer","x":40,"y":300},"c":{"type":"cameraview","x":300,"y":300,"params":{"turn":25,"tilt":-20,"distance":230,"fog":0}},"vs":{"type":"volumesurface","x":560,"y":40,"params":{"steps":"128","grid":"full","dither":"settle","grain":"blue","stop":"skin"}},"sh":{"type":"shade","x":820,"y":40,"params":{"tone":"film","ambient":0.7,"ambientFrom":"sky","environment":[0.93,0.9,0.95],"ground":[0.3,0.28,0.32],"fresnel":0.6,"gloss":0.6,"rough":0.35}},"o":{"type":"output","x":1080,"y":40},"l":{"type":"lightsrc","x":560,"y":300,"params":{"x":40,"y":-30,"height":160,"radius":300,"intensity":0.9,"softness":0.5}}},"wires":[{"from":["s","out"],"to":["n","inside"]},{"from":["n","out"],"to":["vs","volume"]},{"from":["c","out"],"to":["vs","camera"]},{"from":["pt","x"],"to":["c","p:turn"],"range":[-160,160]},{"from":["pt","y"],"to":["c","p:tilt"],"range":[-80,80]},{"from":["vs","surface"],"to":["sh","surface"]},{"from":["sh","out"],"to":["o","source"]},{"from":["l","light"],"to":["sh","light"]}]},"tips":[{"at":"n","text":"noise worley: one point in every cell, and the noise is how near the nearest one is. fill walls keeps a thin skin around each point: bubbles. speed lets the points swing, so the froth breathes."},{"at":"vs","text":"stop on skin: a ray that runs out of steps goes on in longer strides, so no bubble is left open, and the bubbles are the same on every grid."}]},
+  froth: {"title":"Froth: a ball of bubble skins from worley cells, turned with the mouse","short":"Froth","added":"2026-12-26","graph":{"format":2,"detail":"fine","ground":"#08090b","nodes":{"s":{"type":"shape3d","x":40,"y":40,"params":{"shape":"sphere","width":62,"height":62,"depth":62}},"n":{"type":"volumenoise","x":300,"y":40,"params":{"noise":"worley","range":"full","bound":"tight","fill":"walls","wall":0.09,"scale":20,"layers":"1","speed":0.25,"seed":4,"colour":[0.867,1,0.459]}},"pt":{"type":"pointer","x":40,"y":300},"c":{"type":"cameraview","x":300,"y":300,"params":{"turn":25,"tilt":-20,"distance":230,"fog":0}},"vs":{"type":"volumesurface","x":560,"y":40,"params":{"steps":"128","grid":"full","dither":"settle","grain":"blue","stop":"skin"}},"sh":{"type":"shade","x":820,"y":40,"params":{"tone":"film","ambient":0.7,"ambientFrom":"sky","environment":[0.93,0.9,0.95],"ground":[0.3,0.28,0.32],"fresnel":0.6,"gloss":0.6,"rough":0.35}},"o":{"type":"output","x":1080,"y":40},"l":{"type":"lightsrc","x":560,"y":300,"params":{"x":40,"y":-30,"height":160,"radius":300,"intensity":0.9,"softness":0.5}}},"wires":[{"from":["s","out"],"to":["n","inside"]},{"from":["n","out"],"to":["vs","volume"]},{"from":["c","out"],"to":["vs","camera"]},{"from":["pt","x"],"to":["c","p:turn"],"range":[-160,160]},{"from":["pt","y"],"to":["c","p:tilt"],"range":[-80,80]},{"from":["vs","surface"],"to":["sh","surface"]},{"from":["sh","out"],"to":["o","source"]},{"from":["l","light"],"to":["sh","light"]}]},"tips":[{"at":"n","text":"noise worley: one point in every cell, and the noise is how near the nearest one is. fill walls keeps a thin skin around each point: bubbles. speed lets the points swing, so the froth breathes."},{"at":"vs","text":"stop on skin: a ray that runs out of steps goes on in longer strides, so no bubble is left open, and the bubbles are the same on every grid."}]},
   // Exact rays, a shape as the lamp and a material per shape (plan/exact-shapes-25-dec-2026.md).
   cornell: {"title":"Cornell Box: a room lit by one lamp in its ceiling","short":"Cornell Box","added":"2026-12-25","graph":{"format":2,"detail":"fine","ground":"#08090b","nodes":{"floor":{"type":"shape3d","x":40,"y":40,"params":{"shape":"box","x":50,"y":93,"z":0,"width":92,"height":6,"depth":92,"colour":[0.73,0.73,0.73]}},"ceil":{"type":"shape3d","x":40,"y":200,"params":{"shape":"box","x":50,"y":7,"z":0,"width":92,"height":6,"depth":92,"colour":[0.73,0.73,0.73]}},"back":{"type":"shape3d","x":40,"y":360,"params":{"shape":"box","x":50,"y":50,"z":-43,"width":92,"height":92,"depth":6,"colour":[0.73,0.73,0.73]}},"left":{"type":"shape3d","x":40,"y":520,"params":{"shape":"box","x":25.81,"y":50,"z":0,"width":6,"height":92,"depth":92,"colour":[0.65,0.05,0.05]}},"right":{"type":"shape3d","x":40,"y":680,"params":{"shape":"box","x":74.19,"y":50,"z":0,"width":6,"height":92,"depth":92,"colour":[0.12,0.45,0.15]}},"lamp":{"type":"shape3d","x":40,"y":840,"params":{"shape":"box","x":50,"y":10.399999999999999,"z":0,"width":26,"height":1,"depth":26,"colour":[1,0.93,0.8],"glow":25}},"tall":{"type":"shape3d","x":40,"y":1000,"params":{"shape":"box","x":42.69,"y":66,"z":-12,"width":24,"height":48,"depth":24,"colour":[0.73,0.73,0.73],"turn":17}},"ball":{"type":"shape3d","x":40,"y":1160,"params":{"shape":"sphere","x":57.88,"y":77,"z":12,"width":26,"height":26,"depth":26,"colour":[0.95,0.97,1],"material":"glass"}},"all":{"type":"volumecombine","x":300,"y":40},"c1":{"type":"cameraview","x":300,"y":360,"params":{"turn":0,"tilt":0,"distance":150,"zoom":1,"fog":0}},"s1":{"type":"volumesurface","x":560,"y":40,"params":{"steps":"128","grid":"picture","rays":"exact"}},"n5":{"type":"shade","x":820,"y":40,"params":{"tone":"film","gloss":0.05,"rough":0.8,"fresnel":0,"environment":[0,0,0],"ambient":0,"intensity":0,"bounce":1,"denoise":1,"edges":"smooth","glass":"real","index":1.5}},"n6":{"type":"output","x":1080,"y":40}},"wires":[{"from":["floor","out"],"to":["all","a"]},{"from":["ceil","out"],"to":["all","b"]},{"from":["back","out"],"to":["all","c"]},{"from":["left","out"],"to":["all","d"]},{"from":["right","out"],"to":["all","e"]},{"from":["lamp","out"],"to":["all","f"]},{"from":["tall","out"],"to":["all","g"]},{"from":["ball","out"],"to":["all","h"]},{"from":["all","out"],"to":["s1","volume"]},{"from":["c1","out"],"to":["s1","camera"]},{"from":["s1","surface"],"to":["n5","surface"]},{"from":["all","out"],"to":["n5","world"]},{"from":["n5","out"],"to":["n6","source"]}]},"tips":[{"at":"lamp","text":"A box with glow is the only light. At target Render every place asks this lamp for its light, so the picture is clean in a few passes."},{"at":"ball","text":"material glass: paths of light go into the ball, bend, and come out as the bright spot under it. Live the ball is dark, as light from a glowing shape is only followed through glass at target Render."},{"at":"n5","text":"bounce carries the red and the green of the walls onto the white ones. Set the target of the project to Render and pause: it settles by itself."},{"at":"s1","text":"rays exact: where a ray meets a box or a ball is worked out, not walked. Sharp at any distance."}]},
   exactshapes: {"title":"Exact shapes: seven solids, each with a material of its own, under one lamp","short":"Exact shapes","added":"2026-12-25","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"floor":{"type":"shape3d","x":40,"y":40,"params":{"shape":"box","y":79,"width":600,"height":6,"depth":600,"colour":[0.925,0.886,0.922]}},"ball":{"type":"shape3d","x":40,"y":200,"params":{"shape":"sphere","x":20.75,"y":63,"z":6,"width":26,"height":26,"depth":26,"colour":[0.9,0.9,0.9],"material":"chrome"}},"cube":{"type":"shape3d","x":40,"y":360,"params":{"shape":"box","x":39.88,"y":64,"z":-22,"width":24,"height":24,"depth":24,"colour":[1,0.36,0.2],"turn":24}},"soft":{"type":"shape3d","x":40,"y":520,"params":{"shape":"box","x":59,"y":65,"z":14,"width":22,"height":22,"depth":22,"colour":[0.867,1,0.459],"round":0.35,"turn":-18,"material":"soft plastic"}},"tube":{"type":"shape3d","x":40,"y":680,"params":{"shape":"cylinder","x":78.13,"y":60,"z":-18,"width":20,"height":32,"depth":20,"colour":[0.23,0.36,1]}},"pill":{"type":"shape3d","x":40,"y":840,"params":{"shape":"capsule","x":27.5,"y":58,"z":40,"width":16,"height":36,"depth":16,"colour":[0.95,0.97,1],"material":"glass"}},"cone":{"type":"shape3d","x":40,"y":1000,"params":{"shape":"cone","x":75.88,"y":61,"z":30,"width":22,"height":30,"depth":22,"colour":[0.741,0.569,0.824]}},"ring":{"type":"shape3d","x":40,"y":1160,"params":{"shape":"torus","x":46.63,"y":73,"z":36,"width":28,"height":28,"depth":6,"colour":[1,0.8,0.3],"tilt":90,"material":"own","gloss":1.2,"rough":0.25,"metal":1,"clear":0}},"lamp":{"type":"shape3d","x":40,"y":1320,"params":{"shape":"box","x":44,"y":4,"z":10,"width":70,"height":2,"depth":50,"colour":[1,0.95,0.88],"glow":14}},"all":{"type":"volumecombine","x":300,"y":40},"c1":{"type":"cameraview","x":300,"y":360,"params":{"turn":16,"tilt":-22,"distance":230,"fog":0}},"s1":{"type":"volumesurface","x":560,"y":40,"params":{"steps":"128","grid":"picture","rays":"exact"}},"n5":{"type":"shade","x":820,"y":40,"params":{"tone":"film","gloss":0.2,"rough":0.6,"fresnel":0.3,"environment":[0.55,0.62,0.8],"ambient":0.5,"intensity":0,"bounce":1,"denoise":1,"edges":"smooth","glass":"real","index":1.5}},"f1":{"type":"depthoffield","x":1080,"y":40,"params":{"focusOn":"centre","blur":9,"sharp":0.2}},"n6":{"type":"output","x":1340,"y":40}},"wires":[{"from":["floor","out"],"to":["all","a"]},{"from":["ball","out"],"to":["all","b"]},{"from":["cube","out"],"to":["all","c"]},{"from":["soft","out"],"to":["all","d"]},{"from":["tube","out"],"to":["all","e"]},{"from":["pill","out"],"to":["all","f"]},{"from":["cone","out"],"to":["all","g"]},{"from":["ring","out"],"to":["all","h"]},{"from":["lamp","out"],"to":["all","i"]},{"from":["all","out"],"to":["s1","volume"]},{"from":["c1","out"],"to":["s1","camera"]},{"from":["s1","surface"],"to":["n5","surface"]},{"from":["all","out"],"to":["n5","world"]},{"from":["n5","out"],"to":["f1","source"]},{"from":["n5","depth"],"to":["f1","depth"]},{"from":["f1","out"],"to":["n6","source"]}]},"tips":[{"at":"s1","text":"rays exact: a sphere, box, rounded box, capsule, cylinder and cone are met in one go; the ring walks only itself."},{"at":"ball","text":"Every shape picks its own material in the tab Material: chrome, glass, soft plastic, or sliders of its own."},{"at":"lamp","text":"A flat box with glow hangs above as the lamp. At target Render its light has soft shadows that are sharp where a shape stands."},{"at":"f1","text":"focus on centre: what is in the middle of the picture is sharp. Turn the camera and the focus follows."}]},

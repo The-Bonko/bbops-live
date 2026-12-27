@@ -212,6 +212,7 @@ export function createNow(root, { reader, editor, spot, onPin, library, changed 
 
   return {
     show, clear() { place = null; past.clear(); },
+    probe: (at) => put(at), // (the menu of a right click on the picture)
     get next() { return root.hidden ? [] : offers; }, get subject() { return subject; },
     // For the tests: what is on screen, and of which step.
     get state() { return last && { frame: last.m.frame, clip: last.clip, axis: last.m.axis, items: last.m.items.map(({ node, out, lo, hi, at }) => ({ node, out, lo, hi, at })) }; },

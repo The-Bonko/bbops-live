@@ -16,6 +16,7 @@
 import { createInspector } from './inspect.js';
 import { createAudioView } from './audioview.js';
 import { createNow } from './now.js';
+import { createStates } from './states.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const NUMBERS = ['value', 'mono', 'vector', 'color', 'points'];
@@ -23,6 +24,7 @@ const NUMBERS = ['value', 'mono', 'vector', 'color', 'points'];
 export const VIEWS = [
   { id: 'browse', title: 'Library', shape: 'column', fits: () => true, help: 'Everything there is to add (Shift+Tab)' },
   { id: 'inspect', title: 'Inspect', shape: 'column', fits: (type) => NUMBERS.includes(type), help: 'What runs through a wire, as numbers: the one you select, and those you pinned' },
+  { id: 'states', title: 'States', shape: 'column', fits: () => true, help: 'A Director as a state machine: its states as boxes, its cues as arrows, the state it is in lit. Drag from one state to another to make a cue' },
   { id: 'audio', title: 'Audio', shape: 'column', fits: (type) => type === 'audio', help: 'The sound of an Audio In over the timeline: its waveform, its spectrum and its Bands as boxes you drag' },
   // A strip lies above the line of the timeline and shares its ruler (motion.js); its tab opens and closes it, and a click on another
   // tab closes it too. (The button at the timeline opens it beside the view that is there.)
@@ -35,18 +37,19 @@ const keyOf = (s) => s.flat?.join('|') || s.from.join('|');
 // on a view (null: closed); letGo(): no wire selected any more; go(flat): to the node of an output;
 // spots: marks a point in the picture (points.js).
 // audio: what the Audio view needs (audioview.js). strip: { open(), toggle() } of the Motion strip.
-export function createContext({ host, quick, reader, pick, letGo, go, spots, audio, strip = null, summary }) {
+export function createContext({ host, quick, reader, pick, letGo, go, spots, audio, strip = null, summary, states: statesIo = null }) {
   const tabs = el('div', { className: 'ctabs', role: 'tablist', ariaLabel: 'What this panel shows' });
   const inspect = el('div', { className: 'cinspect', id: 'inspect' }), hint = el('p', { className: 'hint', textContent: 'Select a wire or a node to see what comes out of it. Pin it to keep it here while you look at something else.' });
-  const sound = el('div', { className: 'cinspect caudio' }), body = { browse: host.querySelector('#library'), inspect, audio: sound };
+  const sound = el('div', { className: 'cinspect caudio' }), machine = el('div', { className: 'cinspect cmachine' }), body = { browse: host.querySelector('#library'), inspect, audio: sound, states: machine };
   const heard = createAudioView(sound, audio);
   host.prepend(el('div', { className: 'rhead' }, tabs, el('span', { className: 'grow' }), el('button', { type: 'button', className: 'rclose', textContent: '×', title: 'Close this panel', ariaLabel: 'Close this panel', onclick: () => pick(null) })));
   const top = el('div', { className: 'cnow' }); host.querySelector('.rhead').after(top);
-  host.append(inspect, sound);
+  host.append(inspect, sound, machine);
+  const schema = statesIo ? createStates(machine, statesIo) : null;
 
   let view = null, active = false, subject = null; // subject: what the selection points at
   const pins = new Map(); // key -> { s, card }
-  const card = (root, keep) => createInspector(root, { go: (s) => go(s.flat), spots, ...keep });
+  const card = (root, keep) => createInspector(root, { go: (s) => go(s.flat), spots, stopRow: statesIo?.stopRow, ...keep });
   const small = card(quick, { onClose: letGo, onPin: pin });
   const followBox = el('div', { className: 'icard follow' }), followed = card(followBox, { onPin: pin });
   inspect.append(followBox, hint);
@@ -80,7 +83,8 @@ export function createContext({ host, quick, reader, pick, letGo, go, spots, aud
     host.hidden = !view;
     for (const k in body) if (k !== 'browse') body[k].hidden = view !== k; // (the library hides itself, see show() there)
     sounding = hasSound();
-    tabs.replaceChildren(...VIEWS.filter((v) => (v.id !== 'audio' || sounding || view === 'audio') && (v.shape !== 'strip' || strip)).map((v) => v.shape === 'strip'
+    const machines = !!schema?.has();
+    tabs.replaceChildren(...VIEWS.filter((v) => (v.id !== 'audio' || sounding || view === 'audio') && (v.id !== 'states' || machines || view === 'states') && (v.shape !== 'strip' || strip)).map((v) => v.shape === 'strip'
       ? el('button', { type: 'button', className: 'strip' + (strip.open() ? ' on' : ''), ariaPressed: String(strip.open()), title: v.help, textContent: v.title, onclick: () => strip.toggle() })
       : el('button', { type: 'button', role: 'tab', className: v.id === view ? 'on' : '', ariaSelected: String(v.id === view), title: v.help, textContent: v.title + (v.id === 'inspect' && pins.size ? ` ${pins.size}` : ''), onclick: () => { if (strip?.open()) strip.toggle(); pick(v.id); } })));
     use('quick', small, active && !here && subject?.to ? subject : null);
@@ -91,13 +95,15 @@ export function createContext({ host, quick, reader, pick, letGo, go, spots, aud
     for (const [key, p] of pins) p.box.classList.toggle('sel', !!twin && key === keyOf(subject));
     hint.hidden = !!subject || pins.size > 0;
     heard.follow(subject); heard.show(view === 'audio' && active);
+    schema?.show(view === 'states' && active);
   }
   return {
     pick,
+    pin, // keep an output in the Inspect view (the menu of a port)
     // What the layout says: the view that is open (null: none), and whether there is a graph to look at.
     show(v, on) { if (v !== view || on !== active) { view = v; active = on; sync(); } },
     // What the selection points at, or null.
-    follow(s) { if (JSON.stringify(s) !== JSON.stringify(subject)) { subject = s; sync(); } else if (view && active) now.show(subject); }, // (its wires may have changed)
+    follow(s) { if (JSON.stringify(s) !== JSON.stringify(subject)) { subject = s; sync(); } else { if (subject && followed.open) followed.show(subject, readable(subject)); if (view && active) now.show(subject); } }, // (its wires may have changed)
     now,
     // Another project: its outputs have other names.
     clear() { now.clear(); for (const key of [...pins.keys()]) unpin(key); },
@@ -105,5 +111,9 @@ export function createContext({ host, quick, reader, pick, letGo, go, spots, aud
     refresh: () => sync(), // the strip opened or closed
     // Draw the Audio view again (the timeline moved, a file was read).
     paint: () => { if (hasSound() !== sounding) sync(); heard.paint(); },
+    // The States view: the selected node, what the page says about the Directors, and a graph that changed.
+    selected: (id) => schema?.follow(id),
+    signals: (m) => schema?.heard(m),
+    states: () => { if (!!schema?.has() !== tabs.textContent.includes('States')) sync(); else schema?.draw(); },
   };
 }

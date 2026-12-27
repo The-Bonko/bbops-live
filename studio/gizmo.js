@@ -23,14 +23,15 @@ const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 // api: { frame(): the canvas as a rectangle on the screen with its size in
 // CSS pixels, node(): { id, node, def } of the selected node or null, set(id,
 // patch), done(id): the drag is over, view(id): the camera a node in space is seen through ({ cam } its numbers or null,
-// { lost } a wire moves it, { flat } no depth at all), spots(): the other things in space, select(id) }.
+// { lost } a wire moves it, { flat } no depth at all), spots(): the other things in space, select(id), pointPicked(): another
+// point of a Draw is in the hand (the panel shows what it is) }.
 import { STRETCH, familyOf, onFont, setSize } from '../runtime/src/graph/textfit.js';
 import { anchorIn, dragEdge, middleIn, pinOf, screen, within } from '../runtime/src/graph/layout.js';
 import { shownComp } from '../runtime/src/graph/project.js';
 import { PORT } from '../runtime/src/graph/types.js';
 import { readPlaces } from '../runtime/src/graph/pixeltrackers.js';
 import { alongLine, dot, eyeOf, onPlane, plus, turned } from './view3d.js';
-import { anchorsOf, writePen } from '../runtime/src/graph/draw.js';
+import { anchorsOf, writePen, pointType, setPoint, setArm, canCut, cutAt, removeAt, joinEnds, closeEnds, samePlace } from '../runtime/src/graph/draw.js';
 export function createGizmos(host, api) {
   const svg = sv('svg', { class: 'gizmo' });
   host.append(svg);
@@ -60,7 +61,13 @@ export function createGizmos(host, api) {
 
   // Each kind: build(n, f) gives { lines: [...], handles: [{ name, x, y, cursor }] } and
   // move(n, f, name, p, start, e) gives the parameters to write for a pointer at p.
-  const penOpen = new Map(); // a Draw -> the path its next anchor goes on (-1: a new one)
+  const penOpen = new Map(); // a Draw -> { k, head }: the path its next anchor goes on, at its start or its finish (-1: a new one)
+  let picked = null; // the point of a Draw that was touched last: { id, k, i }
+  const loose = new Set(); // points chosen as "corner" whose handles still happen to lie in one line
+  const spotOf = (id, q) => `${id} ${q.x.toFixed(2)} ${q.y.toFixed(2)}`;
+  const perPct = (f) => [f.css[0] / 100, f.css[1] / 100]; // pixels of the canvas in one % of it
+  const typeOf = (id, q, f) => { const t = pointType(q, ...perPct(f)); return t === 'smooth' && loose.has(spotOf(id, q)) ? 'corner' : t; };
+  const pick = (p) => { if (JSON.stringify(p) === JSON.stringify(picked)) return; picked = p; queueMicrotask(() => api.pointPicked?.()); };
   let taken = null; // a point of a Point Tracker in the hand: { id, i, x, y } in % of the canvas
   const KINDS = {
     // The points of a Point Tracker. While the picture moves they are not there (they would run behind it).
@@ -86,72 +93,136 @@ export function createGizmos(host, api) {
     },
     // The pen of a Draw (graph/draw.js): its anchors and grips, and the canvas itself, where a click adds an anchor.
     pen: {
-      // The path the next click goes on: the one it went on last, while it is open; else the last one, when that is open.
+      // Where the next click goes on: the path and end it went on last, while that is open ("drawing": you are at it);
+      // else the finish of the last one, when that is open.
       open(n, paths) {
         const was = penOpen.get(n.id);
-        if (was === -1) return -1;
-        if (was >= 0 && paths[was] && !paths[was].closed) return was;
-        return paths.length && !paths[paths.length - 1].closed ? paths.length - 1 : -1;
+        if (was === -1) return null;
+        if (was && paths[was.k] && !paths[was.k].closed) return { ...was, drawing: true };
+        return paths.length && !paths[paths.length - 1].closed ? { k: paths.length - 1, head: false, drawing: false } : null;
+      },
+      // What a click on point i of path k does besides picking it: 'close', 'join', 'go on' (from that end), or nothing.
+      meets(n, f, paths, k, i) {
+        const path = paths[k], last = (p) => p.pts.length - 1;
+        if (!path || path.closed || (i !== 0 && i !== last(path))) return null;
+        const now = this.open(n, paths), at = (p, head) => p.pts[head ? 0 : last(p)];
+        if (!now?.drawing) return { what: 'go on', k, head: i === 0 && last(path) > 0 };
+        const own = at(paths[now.k], now.head), [sx, sy] = perPct(f);
+        let j = k, head = i === 0;
+        if (k === now.k && i === (now.head ? 0 : last(path))) {
+          // The end you are at: another end may lie exactly on it (after a cut), and then that one is meant.
+          const other = paths.flatMap((p, m) => (p.closed ? [] : [true, false].map((h) => ({ m, h, q: at(p, h) })))).find((e) => e.q !== own && samePlace(e.q, own, sx, sy));
+          if (!other) return null;
+          j = other.m; head = other.h;
+        }
+        if (j !== now.k) return { what: 'join', k: now.k, head: now.head, j, jHead: head };
+        return paths[j].pts.length > 2 ? { what: 'close', k: j } : null;
       },
       build(n, f) {
         const paths = anchorsOf(val(n, 'path')), at = (x, y) => [f.l + x / 100 * f.w, f.t + y / 100 * f.h], open = this.open(n, paths);
         const shapes = [], handles = [], parts = [sv('rect', { x: f.l, y: f.t, width: f.w, height: f.h, class: "sheet pen" })];
         paths.forEach(({ closed, pts }, k) => {
           const d = pts.map((q, i) => (i ? `C ${at(pts[i - 1].ox, pts[i - 1].oy)} ${at(q.ix, q.iy)} ${at(q.x, q.y)}` : `M ${at(q.x, q.y)}`)).join(' ') + (closed ? ` C ${at(pts[pts.length - 1].ox, pts[pts.length - 1].oy)} ${at(pts[0].ix, pts[0].iy)} ${at(pts[0].x, pts[0].y)} Z` : '');
-          shapes.push(sv('path', { d, fill: 'none' }));
+          const line = sv('path', { d, fill: 'none' }); line.dataset.solid = '1'; shapes.push(line);
           pts.forEach((q, i) => {
-            const a = at(q.x, q.y), first = i === 0 && k === open && pts.length > 2;
-            handles.push({ name: `a${k}.${i}`, at: a, cursor: first ? 'pointer' : 'move', title: first ? 'Click to close the path' : 'Anchor: drag to move it, double-click to take it away' });
+            const a = at(q.x, q.y), meets = this.meets(n, f, paths, k, i)?.what, on = picked?.id === n.id && picked.k === k && picked.i === i;
+            const grips = [];
             for (const [side, gx, gy] of [['i', q.ix, q.iy], ['o', q.ox, q.oy]]) {
               if (Math.hypot(gx - q.x, gy - q.y) < 1e-6) continue;
-              const g = at(gx, gy);
-              shapes.push(sv('line', { x1: a[0], y1: a[1], x2: g[0], y2: g[1] }));
-              handles.push({ name: `${side}${k}.${i}`, at: g, cursor: 'crosshair', title: 'Grip: drag to bend (Alt: this side only), double-click for a corner' });
+              const g = at(gx, gy), arm = sv('line', { x1: a[0], y1: a[1], x2: g[0], y2: g[1] }); arm.dataset.solid = '1';
+              shapes.push(arm);
+              grips.push({ name: `${side}${k}.${i}`, at: g, cursor: 'crosshair', small: true, title: 'Handle: drag to bend (Alt: this side only), double-click for a sharp point' });
             }
+            handles.push({ name: `a${k}.${i}`, at: a, square: true, on, cursor: meets ? 'pointer' : 'move', title: meets === 'close' ? 'Click to close the path' : meets === 'join' ? 'Click to join the two lines' : meets === 'go on' ? 'Click to go on from this end, drag to move it' : 'Point: drag to move it, double-click or Alt + click for sharp or smooth, Delete takes it away, Alt + drag pulls out new handles' }, ...grips);
           });
         });
         return { shapes, parts, handles };
       },
-      // A press on the first anchor of the open path closes it.
-      start(n, f, p, name) {
+      // How a handle moves is settled here, when it is pressed.
+      start(n, f, p, name, e) {
         if (!name) return {};
-        const paths = anchorsOf(val(n, 'path')), [, k, i] = /^a(\d+)\.(\d+)$/.exec(name) || [];
-        if (k !== undefined && +i === 0 && +k === this.open(n, paths) && paths[k].pts.length > 2) {
-          paths[k].closed = true; penOpen.set(n.id, -1);
-          api.set(n.id, 'path', writePen(paths)); api.done(n.id);
-        }
-        return { paths };
+        const paths = anchorsOf(val(n, 'path')), [, side, k, i] = /^([aio])(\d+)\.(\d+)$/.exec(name) || [];
+        const q = paths[k]?.pts[i];
+        if (!q) return {};
+        pick({ id: n.id, k: +k, i: +i });
+        return { linked: side !== 'a' && typeOf(n.id, q, f) === 'smooth', pull: side === 'a' && !!e?.altKey };
       },
       move(n, f, name, p, s, e) {
         const paths = anchorsOf(val(n, 'path')), [, side, k, i] = /^([aio])(\d+)\.(\d+)$/.exec(name) || [];
         const q = paths[k]?.pts[i];
         if (!q) return {};
         const x = Math.min(110, Math.max(-10, (p[0] - f.l) / f.w * 100)), y = Math.min(110, Math.max(-10, (p[1] - f.t) / f.h * 100));
-        if (side === 'a') { const dx = x - q.x, dy = y - q.y; Object.assign(q, { x, y, ix: q.ix + dx, iy: q.iy + dy, ox: q.ox + dx, oy: q.oy + dy }); }
-        else {
-          const [mine, other] = side === 'o' ? ['o', 'i'] : ['i', 'o'];
-          q[mine + 'x'] = x; q[mine + 'y'] = y;
-          if (!e?.altKey) { q[other + 'x'] = 2 * q.x - x; q[other + 'y'] = 2 * q.y - y; }
+        const [sx, sy] = perPct(f), arm = [(x - q.x) * sx, (y - q.y) * sy];
+        if (side === 'a' && s.pull) { setArm(q, 'o', arm, sx, sy); setArm(q, 'i', [-arm[0], -arm[1]], sx, sy); loose.delete(spotOf(n.id, q)); }
+        else if (side === 'a') {
+          const dx = x - q.x, dy = y - q.y, was = loose.delete(spotOf(n.id, q));
+          Object.assign(q, { x, y, ix: q.ix + dx, iy: q.iy + dy, ox: q.ox + dx, oy: q.oy + dy });
+          if (was) loose.add(spotOf(n.id, q));
+        } else {
+          const other = side === 'o' ? 'i' : 'o';
+          setArm(q, side, arm, sx, sy);
+          if (e?.altKey || s.linked === false) loose.add(spotOf(n.id, q));
+          // A new point (no "linked" yet): both handles alike. A smooth one: they stay in line, each as long as it was.
+          else if (s.linked === undefined) setArm(q, other, [-arm[0], -arm[1]], sx, sy);
+          else if (Math.hypot(...arm) > 0.5) {
+            const len = Math.hypot((q[other + 'x'] - q.x) * sx, (q[other + 'y'] - q.y) * sy) / Math.hypot(...arm);
+            setArm(q, other, [-arm[0] * len, -arm[1] * len], sx, sy);
+          }
         }
         return { path: writePen(paths) };
       },
-      // A click on the canvas: an anchor on the open path, or the first of a new one (Shift, or none is open). Dragging
-      // on from there pulls out its grips.
+      // A click on the canvas: an anchor at the end of the open path you are on, or the first of a new one (Shift, or
+      // none is open). Dragging on from there pulls out its grips.
       click(n, f, p, e) {
         const paths = anchorsOf(val(n, 'path')), x = (p[0] - f.l) / f.w * 100, y = (p[1] - f.t) / f.h * 100, pt = { x, y, ix: x, iy: y, ox: x, oy: y };
-        let k = e?.shiftKey ? -1 : this.open(n, paths);
-        if (k < 0) { paths.push({ closed: false, pts: [pt] }); k = paths.length - 1; } else paths[k].pts.push(pt);
-        penOpen.set(n.id, k);
+        const now = e?.shiftKey ? null : this.open(n, paths), head = !!now?.head;
+        let k = now ? now.k : paths.length;
+        if (!now) paths.push({ closed: false, pts: [pt] }); else paths[k].pts[head ? 'unshift' : 'push'](pt);
+        const i = head ? 0 : paths[k].pts.length - 1;
+        penOpen.set(n.id, { k, head });
+        pick({ id: n.id, k, i });
         api.set(n.id, 'path', writePen(paths)); api.done(n.id);
-        return { drag: `o${k}.${paths[k].pts.length - 1}` };
+        return { drag: `${head ? 'i' : 'o'}${k}.${i}` }; // (the handle that points the way you are drawing)
       },
-      gone(n, name) {
-        const paths = anchorsOf(val(n, 'path')), [, side, k, i] = /^([aio])(\d+)\.(\d+)$/.exec(name) || [];
-        const path = paths[k];
-        if (!path) return;
-        if (side === 'a') { path.pts.splice(+i, 1); if (path.pts.length < 3) path.closed = false; if (!path.pts.length) { paths.splice(+k, 1); penOpen.delete(n.id); } }
-        else { const q = path.pts[i]; Object.assign(q, { ix: q.x, iy: q.y, ox: q.x, oy: q.y }); }
+      // Twice on a point swaps sharp and smooth, on a handle takes both away.
+      gone(n, name, f) {
+        const [, side, k, i] = /^([aio])(\d+)\.(\d+)$/.exec(name) || [];
+        const q = anchorsOf(val(n, 'path'))[k]?.pts[i];
+        if (!q) return;
+        this.change(n, f, +k, +i, side === 'a' && typeOf(n.id, q, f) === 'sharp' ? 'smooth' : 'sharp');
+      },
+      // A click on a point, without a drag. Alt: sharp or smooth. On an end of an open line: close, join or go on.
+      // True when the points got other numbers, so that a second click is not taken for a double click.
+      tap(n, name, f, e) {
+        const [, k, i] = /^a(\d+)\.(\d+)$/.exec(name) || [];
+        if (k === undefined) return false;
+        if (e.altKey) { this.gone(n, name, f); return false; }
+        const paths = anchorsOf(val(n, 'path')), m = this.meets(n, f, paths, +k, +i), [sx, sy] = perPct(f);
+        if (!m) return false;
+        if (m.what === 'go on') { penOpen.set(n.id, { k: m.k, head: m.head }); draw(); return false; }
+        if (m.what === 'close') {
+          if (!closeEnds(paths[m.k], sx, sy)) return false;
+          penOpen.set(n.id, -1); pick({ id: n.id, k: m.k, i: Math.min(+i, paths[m.k].pts.length - 1) % paths[m.k].pts.length });
+        } else {
+          const to = joinEnds(paths, m.k, m.head, m.j, m.jHead, sx, sy);
+          penOpen.set(n.id, { k: to, head: m.head }); pick({ id: n.id, k: to, i: m.head ? 0 : paths[to].pts.length - 1 });
+        }
+        api.set(n.id, 'path', writePen(paths)); api.done(n.id); draw();
+        return m.what === 'join';
+      },
+      // What the panel and the keys do to point i of path k: 'smooth', 'corner', 'sharp', 'cut' or 'delete'.
+      change(n, f, k, i, what) {
+        const paths = anchorsOf(val(n, 'path')), q = paths[k]?.pts[i];
+        if (!q) return;
+        if (what === 'delete') { if (removeAt(paths, k, i)) penOpen.delete(n.id); pick(null); }
+        else if (what === 'cut') { if (!cutAt(paths, k, i)) return; penOpen.set(n.id, -1); pick(null); }
+        else {
+          loose.delete(spotOf(n.id, q));
+          setPoint(paths[k], i, what, ...perPct(f));
+          if (what === 'corner') loose.add(spotOf(n.id, q));
+        }
         api.set(n.id, 'path', writePen(paths)); api.done(n.id);
+        draw();
       },
     },
     box: {
@@ -204,32 +275,43 @@ export function createGizmos(host, api) {
         return { turn: t };
       },
     },
-    // A Falloff: the shape where it counts fully, and how far it fades around it ("reach").
+    // A Falloff: two contours in a neutral colour, where it counts fully (the shape grown by "offset") and where it has
+    // faded to nothing ("reach" further); the handles move and size the shape, the one on the outer contour sets the reach.
     falloff: {
+      neutral: true,
       geo(n, f) {
-        const linear = val(n, 'shape') === 'linear', g = KINDS.box.geo(n, f), r = val(n, 'reach') * f.k;
-        return { ...g, linear, r, far: g.at((linear ? 0 : g.hw) + r, 0) };
+        const linear = val(n, 'shape') === 'linear', g = KINDS.box.geo(n, f), r = val(n, 'reach') * f.k, o = (+val(n, 'offset') || 0) * f.k;
+        return { ...g, linear, r, o, far: g.at((linear ? 0 : g.hw) + o + r, 0) };
+      },
+      // The contour where the distance to the shape is c (screen pixels; below 0 inside).
+      contour(n, g, c, dash) {
+        const turned = `rotate(${g.t} ${g.c[0]} ${g.c[1]})`, small = Math.max(Math.min(g.hw, g.hh), 1), shape = val(n, 'shape');
+        const s = shape === 'circle'
+          ? sv('ellipse', { cx: g.c[0], cy: g.c[1], rx: Math.max(g.hw * (1 + c / small), 1), ry: Math.max(g.hh * (1 + c / small), 1), transform: turned })
+          : sv('rect', { x: g.c[0] - Math.max(g.hw + c, 0.5), y: g.c[1] - Math.max(g.hh + c, 0.5), width: Math.max(g.hw + c, 0.5) * 2, height: Math.max(g.hh + c, 0.5) * 2, rx: Math.max(c, 0) + (+val(n, 'round') || 0) * small, transform: turned });
+        if (dash) s.setAttribute('stroke-dasharray', '3 5'); else s.dataset.solid = '1';
+        return s;
       },
       build(n, f) {
         if (n.wired?.has('distance')) return { shapes: [], handles: [] };
         const g = this.geo(n, f), edge = { name: 'reach', at: g.far, cursor: 'ew-resize', title: 'How far it fades (reach)' };
         if (g.linear) {
-          const bar = (x, l) => { const a = g.at(x, -l), b = g.at(x, l); return sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }); }, grip = g.at(0, -60);
-          return { shapes: [bar(0, 60), bar(g.r, 40), sv('line', { x1: g.c[0], y1: g.c[1], x2: g.far[0], y2: g.far[1] })],
+          const bar = (x, l, dash) => { const a = g.at(x, -l), b = g.at(x, l), s = sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }); if (dash) s.setAttribute('stroke-dasharray', '3 5'); else s.dataset.solid = '1'; return s; }, grip = g.at(0, -60);
+          return { shapes: [bar(g.o, 60), bar(g.o + g.r, 40, true), sv('line', { x1: g.c[0], y1: g.c[1], x2: g.far[0], y2: g.far[1] })],
             handles: [{ name: 'move', at: g.c, cursor: 'move', title: 'Move (x, y)' }, edge, { name: 'turn', at: grip, cursor: 'grab', title: 'Turn (Shift snaps to 15 degrees)' }] };
         }
-        const own = KINDS.box.build(n, f), w = g.hw + g.r, h = g.hh + g.r, turned = `rotate(${g.t} ${g.c[0]} ${g.c[1]})`;
-        own.shapes.push(val(n, 'shape') === 'circle' ? sv('ellipse', { cx: g.c[0], cy: g.c[1], rx: Math.max(g.hw * (1 + g.r / Math.max(Math.min(g.hw, g.hh), 1)), 1), ry: Math.max(g.hh * (1 + g.r / Math.max(Math.min(g.hw, g.hh), 1)), 1), transform: turned, 'stroke-dasharray': '3 5' })
-          : sv('rect', { x: g.c[0] - w, y: g.c[1] - h, width: w * 2, height: h * 2, rx: g.r, transform: turned, 'stroke-dasharray': '3 5' }));
-        if (val(n, 'shape') === 'circle') edge.at = g.at(g.hw * (1 + g.r / Math.max(Math.min(g.hw, g.hh), 1)), 0);
-        return { shapes: own.shapes, handles: [...own.handles, edge] };
+        const own = KINDS.box.build(n, f);
+        // (the shape itself stays as the thin line the handles sit on only when "offset" moves the full contour away from it)
+        const shapes = [...(g.o ? own.shapes : own.shapes.slice(1)), this.contour(n, g, g.o, false), this.contour(n, g, g.o + g.r, true)];
+        if (val(n, 'shape') === 'circle') edge.at = g.at(g.hw * (1 + (g.o + g.r) / Math.max(Math.min(g.hw, g.hh), 1)), 0);
+        return { shapes, handles: [...own.handles, edge] };
       },
       start: (n) => KINDS.box.start(n),
       move(n, f, name, p, s, e) {
         if (name !== 'reach') return KINDS.box.move(n, f, name, p, s, e);
         const g = this.geo(n, f), d = [p[0] - g.c[0], p[1] - g.c[1]], u = turnBy(1, 0, g.t), x = d[0] * u[0] + d[1] * u[1], small = Math.max(Math.min(g.hw, g.hh), 1);
         const far = g.linear ? x : val(n, 'shape') === 'circle' ? (Math.abs(x) / Math.max(g.hw, 1) - 1) * small : Math.abs(x) - g.hw;
-        return { reach: Math.max(1, far / f.k) };
+        return { reach: Math.max(1, (far - g.o) / f.k) };
       },
     },
     ramp: {
@@ -484,8 +566,16 @@ export function createGizmos(host, api) {
         // How large the shape is: the source of a smoke is often not in the picture itself.
         if ((n.def.params.width || n.def.params.size?.tab === 'Place') && n.def.params.turn) { // (a Mesh In: the cube its model lies in)
           const size = n.def.params.width ? ['width', 'height', 'depth'].map((k) => val(n, k) / 2) : [0, 0, 0].map(() => val(n, 'size') / 2), turn = { turn: val(n, 'turn'), tilt: val(n, 'tilt'), roll: val(n, 'roll') };
-          if (val(n, 'shape') === 'sphere') shapes.push(sv('circle', { cx: c[0], cy: c[1], r: Math.max(1, (size[0] * here.s * f.h) / 100) }));
-          else for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) if (!(i & bit)) {
+          const solid = val(n, 'solid') ?? val(n, 'shape'); // (a Falloff in space calls its shape "solid")
+          if (solid === 'sphere') {
+            shapes.push(sv('circle', { cx: c[0], cy: c[1], r: Math.max(1, (size[0] * here.s * f.h) / 100) }));
+            // a Falloff: where it has faded to nothing, "offset" and "reach" further out (pixels of the canvas)
+            if (n.def.params.reach) {
+              const far = size[0] + (((+val(n, 'offset') || 0) + val(n, 'reach')) / f.css[1]) * 100, rf = Math.max(1, (far * here.s * f.h) / 100), ring = sv('circle', { cx: c[0], cy: c[1], r: rf }), rs = Math.max(1, (size[0] * here.s * f.h) / 100);
+              ring.setAttribute('stroke-dasharray', '3 5'); shapes.push(ring);
+              handles.push({ name: 'size', at: [c[0] + rs, c[1]], cursor: 'ew-resize', title: 'Size: where it counts fully (width, height and depth together)' }, { name: 'reach', at: [c[0] + rf, c[1]], cursor: 'ew-resize', title: 'How far it fades (reach)' });
+            }
+          } else if (solid === 'wipe') { /* a plane without an edge: only the arrows */ } else for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) if (!(i & bit)) {
             const [p, q] = [i, i | bit].map((k) => at(plus(P, turned(size.map((h, j) => (k & (1 << j) ? h : -h)), turn))));
             if (p && q) shapes.push(sv('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1] }));
           }
@@ -521,7 +611,7 @@ export function createGizmos(host, api) {
       },
       start(n, f, p, name) {
         const eye = eyeOf(api.view(n.id).cam), P = this.place(n, f);
-        return { P, look: eye.look, grip: p && name !== 'end' && this.grip(this.ray(f, eye, p), P, name, eye.look) };
+        return { P, look: eye.look, grip: p && !['end', 'size', 'reach'].includes(name) && this.grip(this.ray(f, eye, p), P, name, eye.look) };
       },
       // The place on the axis or the plane that the pointer is at.
       grip(ray, P, name, look) {
@@ -531,6 +621,13 @@ export function createGizmos(host, api) {
       move(n, f, name, p, s, e) {
         const eye = eyeOf(api.view(n.id).cam);
         if (name === 'end') { const here = eye.to(this.place(n, f)), c = here && this.screen(f, here.at); return c ? { radius: (Math.hypot(p[0] - c[0], p[1] - c[1]) / f.h / here.s) * 100 } : {}; }
+        // (a Falloff in space: its size, as much each way, and its reach, in % of the canvas height on the screen at its depth)
+        if (name === 'size' || name === 'reach') {
+          const here = eye.to(this.place(n, f)), c = here && this.screen(f, here.at); if (!c) return {};
+          const pct = (Math.hypot(p[0] - c[0], p[1] - c[1]) / f.h / here.s) * 100, k = (v) => Math.max(0, Math.round(v * 10) / 10);
+          if (name === 'size') return { width: k(pct * 2), height: k(pct * 2), depth: k(pct * 2) };
+          return { reach: Math.max(1, Math.round(((pct - val(n, 'width') / 2) / 100) * f.css[1] - (+val(n, 'offset') || 0))) };
+        }
         const now = s.grip && this.grip(this.ray(f, eye, p), s.P, name, s.look);
         if (!now) return {};
         const to = this.params(n, f, plus(s.P, plus(now, s.grip, -1))), out = {};
@@ -653,6 +750,7 @@ export function createGizmos(host, api) {
   function draw() {
     if (editing) return;
     svg.replaceChildren();
+    if (picked && api.node()?.id !== picked.id) pick(null);
     if (!api.visible()) { api.masks.rest(); api.askMasks(false); return; }
     const f = F();
     if (f.w < 8 || f.h < 8) return;
@@ -670,14 +768,21 @@ export function createGizmos(host, api) {
   }
   function drawNode(n, kind, f) {
     const built = kind.build(n, f);
-    for (const s of built.shapes) { if (!s.classList.contains('body')) s.setAttribute('class', 'gline'); svg.append(s); }
+    // Under every line a darker, wider one, so it reads on any picture, also a white or a lime one.
+    for (const s of built.shapes) { const under = s.cloneNode(); under.removeAttribute('data-h'); under.setAttribute('class', 'ghalo'); svg.append(under); }
+    for (const s of built.shapes) { if (!s.classList.contains('body')) s.setAttribute('class', (s.dataset.solid ? 'gline solid' : 'gline') + (kind.neutral ? ' neutral' : '')); svg.append(s); }
     for (const s of built.parts || []) svg.append(s);
     // A node that shows only some of its parameters (a subnet) gets only the
     // handles that write one of those: n.only is the list.
     const writes = (h) => { try { return Object.keys(kind.move(n, f, h.name, [h.at[0] + 4, h.at[1] + 4], { ...kind.start(n, f), x: val(n, 'x'), y: val(n, 'y') }, {})); } catch { return []; } };
     for (const h of built.handles) {
       if (n.only && !writes(h).some((k) => n.only.includes(k))) continue;
-      const knob = sv('circle', { cx: h.at[0], cy: h.at[1], r: h.name === 'move' ? 7 : 6, class: 'ghandle' + (h.name === 'move' ? ' main' : ''), 'data-h': h.name });
+      const r = h.name === 'move' ? 7 : h.small ? 4 : 6, shape = (size) => (h.square ? sv('rect', { x: h.at[0] - size + 1.5, y: h.at[1] - size + 1.5, width: 2 * size - 3, height: 2 * size - 3 }) : sv('circle', { cx: h.at[0], cy: h.at[1], r: size }));
+      const knob = shape(r), under = shape(r);
+      under.setAttribute('class', 'ghalo');
+      knob.setAttribute('class', 'ghandle' + (h.name === 'move' ? ' main' : '') + (h.square ? ' anchor' : '') + (h.small ? ' grip' : '') + (h.on ? ' on' : ''));
+      knob.setAttribute('data-h', h.name);
+      svg.append(under);
       knob.style.cursor = h.cursor;
       const t = sv('title'); t.textContent = h.title; knob.append(t);
       svg.append(knob);
@@ -710,6 +815,26 @@ export function createGizmos(host, api) {
     svg.classList.toggle('yield', node);
   });
 
+  // The point in the hand of a Draw, for the panel and the keys.
+  function point() {
+    const n = api.node();
+    if (!picked || n?.id !== picked.id || n.def.gizmo?.kind !== 'pen') return null;
+    const f = areaOf(n, F()), path = anchorsOf(val(n, 'path'))[picked.k], q = path?.pts[picked.i];
+    return q ? { n, f, type: typeOf(n.id, q, f), cut: canCut(path, picked.i) } : null;
+  }
+  const pointDo = (what) => { const now = point(); if (now) KINDS.pen.change(now.n, now.f, picked.k, picked.i, what); };
+  // Delete and Escape are for the point first, and only then for the node (the graph has the same keys).
+  window.addEventListener('keydown', (e) => {
+    if (!['Delete', 'Backspace', 'Escape', 'Enter'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey || !api.visible()) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || !point()) return;
+    if (e.key === 'Enter' && e.target.tagName === 'BUTTON') return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Delete' || e.key === 'Backspace') pointDo('delete');
+    else { penOpen.set(picked.id, -1); pick(null); draw(); } // the path is done: the next click begins another
+  }, true);
+  // Work in the graph lets go of the point, so that Delete there means the node.
+  window.addEventListener('pointerdown', (e) => { if (picked && e.target.closest?.('#graph')) { pick(null); draw(); } }, true);
+
   function pointer(e) { const r = host.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   let pressed = null; // (the svg holds the pointer from the first press on, so a double-click never reaches the handle)
   function begin(e, n, kind, name) {
@@ -717,11 +842,11 @@ export function createGizmos(host, api) {
     e.preventDefault(); e.stopPropagation();
     const twice = kind.gone && pressed?.id === n.id && pressed.name === name && e.timeStamp - pressed.at < 400;
     pressed = { id: n.id, name, at: e.timeStamp };
-    if (twice) { pressed = null; drag = null; kind.gone(n, name); return; }
+    if (twice) { pressed = null; drag = null; kind.gone(n, name, areaOf(n, F())); return; }
     const p = pointer(e);
     // Alt + drag is for the camera, also when it begins on an arrow.
     if (e.altKey && (kind === KINDS.space || kind === KINDS.light) && api.camera()) { turning = { x: e.clientX, y: e.clientY }; svg.setPointerCapture?.(e.pointerId); navigate({ phase: 'start', button: 0 }); return; }
-    drag = { n, kind, name, start: { ...kind.start(n, areaOf(n, F()), p, name), x: val(n, 'x'), y: val(n, 'y'), p }, id: n.id, moved: false, x0: e.clientX, y0: e.clientY };
+    drag = { n, kind, name, start: { ...kind.start(n, areaOf(n, F()), p, name, e), x: val(n, 'x'), y: val(n, 'y'), p }, id: n.id, moved: false, x0: e.clientX, y0: e.clientY };
     svg.setPointerCapture?.(e.pointerId); // the handle is drawn again while it moves, so the svg holds the pointer
   }
   svg.addEventListener('pointermove', (e) => {
@@ -740,6 +865,8 @@ export function createGizmos(host, api) {
   const end = (e) => {
     if (turning) { turn('end', e); turning = null; return; }
     const d = drag; drag = null;
+    if (d && !d.moved && e.type === 'pointerup' && d.kind.tap?.(d.n, d.name, areaOf(d.n, F()), e)) pressed = null;
+    if (d?.moved) pressed = null; // (a drag is not half of a double click)
     if (d?.moved) { if (d.kind.drop) d.kind.drop(d.n, d.name); else api.done(d.id); draw(); }
   };
   onFont(() => { if (!editing) draw(); }); // the letters got another shape
@@ -806,5 +933,5 @@ export function createGizmos(host, api) {
     return [x + f.ox, y + f.oy];
   }
 
-  return { follow, middle, frame: F, nav: navigate, canNav: () => !!api.camera?.(), draw, edit: () => { const n = api.node(); if (n?.def.gizmo?.kind === 'text') edit(n); }, get busy() { return !!drag || !!editing; } };
+  return { follow, middle, point, pointDo, frame: F, nav: navigate, canNav: () => !!api.camera?.(), draw, edit: () => { const n = api.node(); if (n?.def.gizmo?.kind === 'text') edit(n); }, get busy() { return !!drag || !!editing; } };
 }

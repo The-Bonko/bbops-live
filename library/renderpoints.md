@@ -34,6 +34,7 @@ Draws points as a picture: every point a dot of its own size and colour. "add" s
 - path = "auto" (one of auto | straight | curved): for "blur": "curved" bends the smear along the way the point really went (it remembers two steps), so a point in a whirl leaves an arc; "straight" is a line and costs less. "auto" is curved on Desktop and Render, straight on Web
 
 ## Used in
+- recipe "Dots that ripple from a click"
 - recipe "Text made of dust"
 - recipe "Flock"
 - recipe "It spreads from point to point"
@@ -45,4 +46,3 @@ Draws points as a picture: every point a dot of its own size and colour. "add" s
 - recipe "A picture in dots"
 - recipe "A flock of points"
 - recipe "Burst from the click"
-- recipe "A splat capture that turns into another"

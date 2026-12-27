@@ -59,12 +59,12 @@
 <article>
 <p class="kicker">Page node · <a href="topic-interaction.html">Interaction</a></p>
 <h1>Event Out</h1>
-<p class="lead">Tells the page when something happens: every time <code>source</code> fires (see Toggle), the document gets the event <code>bbops-live:event</code> with { name, count, value } in its detail, for a kiosk that has to navigate or a page that listens. It also gives the number of times it fired. It looks a few times per second.</p>
+<p class="lead">Tells the page when something happens: every time <code>source</code> fires (see Toggle), the document gets the event <code>bbops-live:event</code> with { name, count, value } in its detail, for a kiosk that has to navigate or a page that listens. It also gives the number of times it fired. It looks a few times per second. Inside the project it is heard as well: every Page In with the same name, here or in a comp a Comp node shows, gives that count at the next step (four steps later when what fires it is known only to the video card), and its age starts again.</p>
 <p><a class="button" href="/studio/?open=eventout">Open in the studio</a></p>
 
 <h2>In and out</h2>
 <div class="ports">
-<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>source</b> <small>any</small><span>an age that falls back to 0 on an event, or a level</span></li></ul></div>
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>event</b> <small>any</small><span>an age that falls back to 0 on an event, or a level</span></li></ul></div>
 <div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>out</b> <small>value</small></li></ul></div>
 </div>
 <h2>Sliders</h2>

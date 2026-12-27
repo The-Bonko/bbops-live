@@ -3,6 +3,8 @@ Shelf: Volume
 
 Makes a true distance out of any volume: how far every place is from its surface, in the whole box and not only near the shape. Put it behind a Math or a noise on a distance, behind a Volume Code that only says inside or outside, or behind smoke ("from: density") to make a solid of it. Then a Volume Surface, soft shadows, a round seam of a Volume Combine and points that collide work as they should. It is kept in a box of cells and finds the distance in about eight steps, so a shape that moves is followed a few steps behind. It asks the volume before it 7 times: a Cache or a Block before it keeps that cheap.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - volume (volume): the volume: a shape whose distance is no longer true, or a density
 - the sliders level, as "p:<name>"

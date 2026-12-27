@@ -31,15 +31,15 @@ Makes points in a pattern. Flat, in the plane of the canvas: a grid, a hex grid,
 - seed = 1 (0 to 99): for "random" and "ball": another seed, other places
 
 ## Used in
+- recipe "Dots that ripple from a click"
 - recipe "Type around a cylinder"
 - recipe "Type on a ribbon in space"
 - recipe "Letters on a helix in space"
 - recipe "Real letters round a drum"
+- recipe "Differential growth"
 - recipe "Flock"
 - recipe "Cards you can grab and throw"
 - recipe "Click and they fall into place"
 - recipe "It spreads from point to point"
 - recipe "Fireflies"
 - recipe "A thousand sparks light a wall"
-- recipe "Sparks that light a word"
-- recipe "Sparks in smoke"

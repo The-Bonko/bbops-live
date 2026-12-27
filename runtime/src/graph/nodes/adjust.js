@@ -1,6 +1,6 @@
 // bbops live — the node library, part "adjust, filter and combine". runtime/src/graph/nodes.js puts the parts together.
 
-import { MATH, straight, covered, RAMP_STOPS, upTo, RAMP_WAYS, rampStops, HOUSE, RAMP_MAX, SPOT, TURN, DRIVE_IN, DRIVE, driven, falloffPlain, falloffOld, falloffNew, falloffDist, BLEND, blurPass, UNREACHED } from '../nodekit.js';
+import { MATH, straight, covered, RAMP_STOPS, upTo, RAMP_WAYS, rampStops, HOUSE, RAMP_MAX, SPOT, TURN, DRIVE_IN, DRIVE, driven, falloffPlain, falloffOld, falloffNew, falloffDist, falloffDist3, BLEND, blurPass, UNREACHED, FIELD_AT } from '../nodekit.js';
 import { EXPR_HELP, parseExpression } from '../expr.js';
 import { EDGE, SMOOTH_EDGE, smoothAt } from '../smoothedge.js';
 import { codeSliders, unnamed, inputNames } from '../codesliders.js';
@@ -330,30 +330,38 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
     } },
   },
   falloff: {
-    group: 'Adjust', title: 'Falloff', also: ['Influence', 'Weight', 'Soft spot', 'Radial falloff', 'Linear falloff', 'Field', 'Soft mask', 'Vignette', 'Ripples', 'Rings', 'Ragged edge', 'Grow'], gizmo: { kind: 'falloff' },
+    group: 'Adjust', title: 'Falloff', also: ['Influence', 'Weight', 'Soft spot', 'Radial falloff', 'Linear falloff', 'Field', 'Soft mask', 'Vignette', 'Ripples', 'Rings', 'Ragged edge', 'Grow', 'Falloff 3D', '3D falloff', 'Sphere falloff', 'Wipe', 'Falloff in space'], gizmo: { kind: 'falloff', inSpace: 'in' },
+    // ("in space": the points and volumes that read it hand over their xyz, see place3 in compile.js)
+    spaceIn: (n) => n.params?.in === 'space',
     moves: ['grow', 'evolve', 'speed'], // it only changes by itself while one of these is above 0 (or wired)
     fresh: { ease: 'smooth' }, // a new one fades without a kink at either end; an older one keeps "linear"
     help: 'Says where something counts: 1 inside a shape, fading to 0 over "reach". Drag the shape on the canvas, or wire the "pos" of a Pointer into it. ' +
       'Wire it into the "drive" of a Point Style and only the copies near it change, or into the "mask" of any node. ' +
       'With a "distance" wired in (of a Shape, or of the Distance node) that is the shape: 1 where it is 0 and inside. ' +
-      'Under Edge the rim gets ragged with noise, under Rings it becomes ripples, under Grow it spreads out from a moment on. Wire another Falloff into "with" to put two together.',
+      'Under Edge the rim gets ragged with noise, under Rings it becomes ripples, under Grow it spreads out from a moment on. Wire another Falloff into "with" to put two together. ' +
+      'With "in" on space it is a sphere, a box or a wipe that stands in space: points, and the places of a volume, read it where they are in depth too, so a ball of light can pass through a cloud of points.',
     in: [{ name: 'distance', type: 'mono', label: 'distance', default: 'vec4f(1000000.0)', help: 'in pixels: a shape of your own in the place of the one below' },
       { name: 'pos', type: 'vector', help: 'where the middle is, as a part of the canvas (0 to 1, y downwards: the "pos" of a Pointer). It replaces x and y' },
       { name: 'with', type: 'mono', label: 'mask', aside: true, help: 'another Falloff (or any mask) to put together with this one, as "combine" says' }],
     types: { out: { type: 'mono', label: 'mask' }, distance: { type: 'mono', label: 'distance' }, direction: { type: 'vector', label: 'direction' } },
     outs: {
       distance: { help: 'how far each place is from the edge of the shape, in pixels, below 0 inside: with "offset", Grow and a ragged edge in it' },
-      direction: { help: 'the way away from the shape, with length 1: to push points out, or for a Warp' },
+      direction: { help: 'the way away from the shape, with length 1: to push points out, or for a Warp. In space it is the way in x, y and z' },
     },
     tabs: { Edge: false, Rings: false, Grow: false },
     params: {
-      shape: { without: 'distance', v: 'circle', choice: ['circle', 'box', 'linear'], help: '"circle" and "box" are 1 inside and fade all around. "linear" is 1 on one side of a line and fades on the other' },
+      in: { without: 'distance', v: 'canvas', choice: ['canvas', 'space'], help: '"canvas": a shape on the flat picture. "space": a sphere, a box or a wipe in space; points and volumes read it at their own depth (x, y and z), a flat picture reads it on the plane of the canvas' },
+      shape: { without: 'distance', show: { in: ['canvas'] }, v: 'circle', choice: ['circle', 'box', 'linear'], help: '"circle" and "box" are 1 inside and fade all around. "linear" is 1 on one side of a line and fades on the other' },
+      solid: { without: 'distance', when: { in: ['space'] }, v: 'sphere', choice: ['sphere', 'box', 'wipe'], help: 'in space: "sphere" and "box" are 1 inside and fade all around, "wipe" is 1 on one side of a plane and fades on the other' },
       x: { without: 'distance', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas width' },
       y: { without: 'distance', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas height' },
-      width: { without: 'distance', show: { shape: ['circle', 'box'] }, v: 20, min: 0, max: 300, soft: [0, 100], help: 'the part where it counts fully, in % of the canvas height' },
-      height: { without: 'distance', show: { shape: ['circle', 'box'] }, v: 20, min: 0, max: 300, soft: [0, 100], help: 'the part where it counts fully, in % of the canvas height' },
+      z: { without: 'distance', when: { in: ['space'] }, port: true, v: 0, min: -400, max: 400, soft: [-100, 100], help: 'in space: where the middle is in depth, in % of the canvas height; above 0 is towards you' },
+      width: { without: 'distance', show: { shape: ['circle', 'box'], solid: ['sphere', 'box'] }, v: 20, min: 0, max: 300, soft: [0, 100], help: 'the part where it counts fully, in % of the canvas height' },
+      height: { without: 'distance', show: { shape: ['circle', 'box'], solid: ['sphere', 'box'] }, v: 20, min: 0, max: 300, soft: [0, 100], help: 'the part where it counts fully, in % of the canvas height' },
+      depth: { without: 'distance', when: { in: ['space'] }, port: true, show: { solid: ['sphere', 'box'] }, v: 20, min: 0, max: 300, soft: [0, 100], help: 'in space: how deep the part is where it counts fully, in % of the canvas height' },
       round: { without: 'distance', show: { shape: ['box'] }, wakes: true, late: true, v: 0, min: 0, max: 1, help: 'rounds the corners of the box: 1 is as round as it can be' },
       turn: { without: 'distance', v: 0, min: -180, max: 180, help: 'degrees; for "linear" the way it fades: 0 is to the right, 90 is down' },
+      tilt: { without: 'distance', when: { in: ['space'] }, port: true, show: { solid: ['wipe'] }, v: 0, min: -90, max: 90, help: 'in space, for "wipe": degrees the way it fades turns out of the canvas, towards you; 90 fades from the back to the front' },
       reach: { v: 120, min: 1, max: 2000, help: 'pixels over which it fades' },
       ease: { v: 'linear', choice: ['linear', 'smooth', 'smoother', 'ease in', 'ease out'], help: 'how it fades from 1 to 0: "smooth" eases in and out, so there is no kink where the fade starts and ends (which shows when it moves); "linear" has one at both ends' },
       curve: { v: 1, min: 0.1, max: 6, help: 'above 1 it stays close to the edge, below 1 it reaches further' },
@@ -375,7 +383,14 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
     out: {
       out: (c) => (falloffPlain(c) ? falloffOld(c) : falloffNew(c)),
       distance: (c) => `  return vec4f(${falloffDist(c)}(p));`,
-      direction: (c) => { const f = falloffDist(c); return `  let g: vec2f = vec2f(${f}(p + vec2f(1.0, 0.0)) - ${f}(p - vec2f(1.0, 0.0)), ${f}(p + vec2f(0.0, 1.0)) - ${f}(p - vec2f(0.0, 1.0)));
+      direction: (c) => {
+        if (c.choice('in') === 'space' && !c.wired('distance')) { // (the way away from it in space: x, y and z)
+          const f = falloffDist3(c);
+          return `  let x: vec3f = ${c.space3()};
+  let g: vec3f = vec3f(${f}(p, x + vec3f(1.0, 0.0, 0.0)) - ${f}(p, x - vec3f(1.0, 0.0, 0.0)), ${f}(p, x + vec3f(0.0, 1.0, 0.0)) - ${f}(p, x - vec3f(0.0, 1.0, 0.0)), ${f}(p, x + vec3f(0.0, 0.0, 1.0)) - ${f}(p, x - vec3f(0.0, 0.0, 1.0)));
+  return vec4f(g / max(length(g), 0.000001), 0.0);`;
+        }
+        const f = falloffDist(c); return `  let g: vec2f = vec2f(${f}(p + vec2f(1.0, 0.0)) - ${f}(p - vec2f(1.0, 0.0)), ${f}(p + vec2f(0.0, 1.0)) - ${f}(p - vec2f(0.0, 1.0)));
   return vec4f(g / max(length(g), 0.000001), 0.0, 0.0);`; },
     },
   },
@@ -447,7 +462,8 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
     group: 'Filter', title: 'Warp', also: ['Distort', 'Displace', 'Distortion', 'Offset by noise', 'Ripple'], help: 'Shows the input pushed aside: at every place it looks up the input a bit further on, in the direction "by" gives.',
     in: [{ name: 'source' }, { name: 'by', type: 'vector', label: 'direction', help: 'a direction (x, y), for example from Slope' }],
     types: { out: { from: 'source' } },
-    params: { amount: { v: 40, min: 0, max: 400, px: true, help: 'how far, in pixels, for a direction of length 1' } },
+    params: { amount: { v: 40, min: 0, max: 400, px: true, perPixel: true, help: 'how far, in pixels, for a direction of length 1. A field wired into it is read at every pixel: a Falloff pushes only where it counts' }, fieldat: FIELD_AT },
+    fresh: { fieldat: 'each' },
     out: { out: (c) => `  let by: vec4f = ${c.in('by')};
   return ${c.in('source', `p + by.xy * ${c.u('amount')}`)};` },
   },
@@ -474,12 +490,13 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
     in: [{ name: 'source' }, { name: 'drive', type: 'mono', help: 'how much of the radius, per place (see Drive)' }],
     types: { out: { from: 'source' } },
     params: {
-      radius: { v: 12, min: 0, max: 300, px: true, help: 'how soft, in pixels (or in % of the canvas: "unit")' },
+      radius: { v: 12, min: 0, max: 300, px: true, perPixel: true, help: 'how soft, in pixels (or in % of the canvas: "unit"). A field wired into it is read at every pixel: a Falloff blurs only where it counts' },
       unit: unitPct('"radius"'),
       drive: { v: 1, min: -2, max: 2, help: 'how strongly "drive" steers the radius: 0 is off, 1 is radius times drive, negative turns it around' },
+      fieldat: FIELD_AT,
       grid: { v: 'full', choice: ['auto', 'fine', 'full', 'half', 'quarter'], help: 'the resolution it blurs at; "fine" is twice as sharp as the canvas grid, for a small blur over letters or thin lines (four times the work). "auto" is fine for a small blur over letters and full otherwise' },
     },
-    fresh: { grid: 'auto' }, // what a Blur made in the editor starts with; an older graph keeps "full"
+    fresh: { grid: 'auto', fieldat: 'each' }, // what a Blur made in the editor starts with; an older graph keeps "full" (and a field in "radius" as one number)
     hold: {
       prec: 'f16',
       scale: (c) => (c.choice('grid') === 'auto' ? (c.fromText('source') && +c.choice('radius') * (c.choice('unit') === '%' ? 10.8 : 1) < 24 ? 0.5 : 1) : ({ fine: 0.5, half: 2, quarter: 4 })[c.choice('grid')] || 1),

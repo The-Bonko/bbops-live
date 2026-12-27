@@ -1,6 +1,6 @@
 # Showcase
 
-148 whole demos made in bbops live. Open one in the studio to take it apart.
+157 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -82,6 +82,7 @@
 - [Point Switch: a headline that sets itself anew on every tap](https://bbops.live/library/example-layouts.md): An example: 10 nodes.
 - [LOUDER: rows of type that swell with the music](https://bbops.live/library/example-louder.md): An example: 6 nodes.
 - [Tiles: a wall that turns over into another picture](https://bbops.live/library/example-tilewall.md): An example: 19 nodes.
+- [Director: a button that opens and springs back, as a small state machine](https://bbops.live/library/example-springbutton.md): An example: 8 nodes.
 - [Points: a soft shadow on the floor under them](https://bbops.live/library/example-floorshadow.md): An example: 8 nodes.
 - [Curves: soft edges that are worked out from the path, not blurred](https://bbops.live/library/example-feather.md): An example: 3 nodes.
 - [HTML: an info panel of your own HTML and CSS, on a living ground](https://bbops.live/library/example-infopanel.md): An example: 8 nodes.
@@ -92,6 +93,14 @@
 - [Shuffle: three masks packed in one picture, the channels swapped round](https://bbops.live/library/example-shuffle.md): An example: 6 nodes.
 - [Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map](https://bbops.live/library/example-linkmap.md): An example: 14 nodes.
 - [Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to](https://bbops.live/library/example-owncards.md): An example: 13 nodes.
+- [Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it](https://bbops.live/library/example-plexus.md): An example: 16 nodes.
+- [Light through a cloud: a sphere falloff in space passes through points from back to front](https://bbops.live/library/example-lightthrough.md): An example: 7 nodes.
+- [Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it](https://bbops.live/library/example-insidesphere.md): An example: 10 nodes.
+- [Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow](https://bbops.live/library/example-nearthemouse.md): An example: 8 nodes.
+- [Render Mesh: a model drawn as triangles, lit like everything else](https://bbops.live/library/example-meshdrawn.md): An example: 9 nodes.
+- [A low-poly island: turn it with the mouse, the lighthouse answers the pointer](https://bbops.live/library/example-island.md): An example: 8 nodes.
+- [A forest on the island: points on the land, a tree on every point](https://bbops.live/library/example-forest.md): An example: 10 nodes.
+- [Walk on the island: click the lighthouse, the houses and the boat](https://bbops.live/library/example-islandwalk.md): An example: 21 nodes.
 - [Cracks: break through a palette of glass](https://bbops.live/library/example-shatter.md): An example: 48 nodes.
 - [Paths of light: a closed room, lit by one slot of sun](https://bbops.live/library/example-room.md): An example: 17 nodes.
 - [Volume Noise: a coral of gyroid walls inside a ball, lit from the sky](https://bbops.live/library/example-gyroidcoral.md): An example: 8 nodes.

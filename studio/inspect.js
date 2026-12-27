@@ -70,7 +70,7 @@ export function paint(m, scale = null) {
 }
 
 // One card. go(subject): its name was clicked; onPin, onClose: the buttons, left out when there is none.
-export function createInspector(root, { onClose, onPin, go, pinned = false, spots = null }) {
+export function createInspector(root, { onClose, onPin, go, pinned = false, spots = null, stopRow = null }) {
   const head = el('div', { className: 'ihead' });
   const buttons = [
     ...(onPin ? [el('button', { type: 'button', className: 'icon pinbtn', title: 'Pin: keep this output in the panel while you select something else', ariaLabel: 'Pin this output', innerHTML: PIN, onclick: () => onPin(info) })] : []),
@@ -83,7 +83,8 @@ export function createInspector(root, { onClose, onPin, go, pinned = false, spot
   const stats = el('table', { className: 'istats' });
   const note = el('p', { className: 'inote' });
   const table = createTable({ spots });
-  root.replaceChildren(head, route, big, view, line, read, stats, table.root, note);
+  const stopBox = el('div', { className: 'istops' }); // (stop here: stops.js)
+  root.replaceChildren(head, route, big, view, line, read, stats, table.root, note, stopBox);
 
   let info = null, shown = '', last = null, hist = [], over = null;
 
@@ -96,6 +97,8 @@ export function createInspector(root, { onClose, onPin, go, pinned = false, spot
   }
   function show(i, canRead = true) {
     const key = JSON.stringify([i, canRead]);
+    // (the row of "stop here" is asked again each time: what it can stop on depends on the graph, not only on the wire)
+    const row = stopRow?.(i); stopBox.replaceChildren(...(row ? [row] : []));
     if (key === shown) return; // the same once more keeps its line
     shown = key; info = i; last = null; hist = []; over = null; named = '';
     root.hidden = false;

@@ -187,7 +187,7 @@ export const CONVERT = {
   // States with cues between them (director.js): which state it is in is kept by the runtime, worked out at every
   // fixed step in plain code. It fills the hidden numbers, as for a Page In; what comes out are numbers.
   director: {
-    moves: true,
+    moves: true, memory: true, // (which state it is in: kept by the runtime, step after step)
     group: 'Utility', title: 'Director', also: ['States', 'Cues', 'Flow', 'Navigation', 'Router', 'Menu logic', 'Story', 'Pages', 'Screens', 'Logic'],
     help: 'Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as "home > smoke on a if b = 0": from home to smoke when a click comes in on a, while b is 0. ' +
       'Wire its "state" into the "pick" of a Scenes and the Scenes shows the scene of that state, with a fade or a wipe that a cue may give ("with wipe 0.8"). "age" is the seconds in this state, "on0" to "on7" are 1 while it is in that state. ' +

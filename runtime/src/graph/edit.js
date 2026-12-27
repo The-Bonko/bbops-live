@@ -83,7 +83,7 @@ export function typesAt(at, flat = flatten(at.root, at.library)) {
 }
 // Points, a camera, a light, a surface and curves only go into an input that asks for them, and such an input takes nothing else.
 // takes: a type that input takes besides (the Points of an Adjust node).
-export const fits = (a, b, takes) => takesIt(takes, a) || !['points', 'camera', 'light', 'surface', 'cells', 'curves', 'volume', 'audio'].some((t) => (a === t) !== (b === t));
+export const fits = (a, b, takes) => takesIt(takes, a) || !['points', 'camera', 'light', 'surface', 'cells', 'curves', 'volume', 'audio', 'mesh'].some((t) => (a === t) !== (b === t));
 
 // ---------------------------------------------------------------- nodes
 // Can a node of this type be added here? An Output only at the top (there may be
@@ -303,6 +303,24 @@ export function setParam(at, id, k, v) {
   writeParam(t, v);
   return true;
 }
+// Every parameter of some nodes back to where a new node of that type starts (its `fresh` values, else the default).
+// Files and meshes stay, and so do wires, keys and drives: they sit beside the value. Says whether anything changed.
+export function resetParams(at, ids) {
+  if (at.locked) return false;
+  let any = false;
+  for (const id of ids) {
+    const n = at.g.nodes[id], d = def(at, id);
+    if (!n?.params || !d || isEnd(n) || n.type === 'subnet' || n.type === 'comp') continue;
+    for (const [k, p] of Object.entries(d.params)) {
+      if (p.file || p.asset || !(k in n.params)) continue;
+      const v = d.fresh && k in d.fresh ? structuredClone(d.fresh[k]) : undefined;
+      if (JSON.stringify(n.params[k]) === JSON.stringify(v)) continue;
+      if (v === undefined) delete n.params[k]; else n.params[k] = v;
+      any = true;
+    }
+  }
+  return any;
+}
 // The same for a target that is known already: { node, param }, with "state" the state a change goes into when it is
 // not the one where the slider "state" stands. In a node with states a slider that differs is written into that
 // state. What it was is remembered until you go to another state: a new state leaves this one as it was.
@@ -447,6 +465,30 @@ export function togglePort(at, id, k) {
   if (src?.type === 'subin' && owner && g.wires.filter((x) => x.from[0] === w.from[0] && x.from[1] === w.from[1]).length === 1) moveMotion(owner, w.from[1], n, k);
   g.wires = g.wires.filter((x) => !(x.to[0] === id && x.to[1] === PORT + k));
   return { wires: g.wires.length !== before };
+}
+// Two sliders that are one ("set driver", "set driven" in the studio): one number feeds both. It is what already feeds the
+// first one, else a Value node made for it with the number (and the keys or the Drive) of the first. from and to are
+// [node, parameter] on this level. Gives { value: id of the Value node or null }, or null when it cannot be.
+export function linkParams(at, from, to) {
+  const { g } = at, [a, k] = from, [b, j] = to, n = g.nodes[a], m = g.nodes[b];
+  if (at.locked || !n || !m || (a === b && k === j)) return null;
+  const p = def(at, a)?.params?.[k], q = def(at, b)?.params?.[j];
+  if (!portable(p) || !portable(q)) return null;
+  const fed = g.wires.find((w) => w.to[0] === a && w.to[1] === PORT + k && !w.add);
+  if (fed && fed.from[0] === b) return null;
+  let source = fed?.from, made = null;
+  if (!source) {
+    made = addNode(at, 'value', n.x - (NODE_WIDE + ROOM), n.y, { value: n.params?.[k] ?? p.v });
+    moveMotion(n, k, g.nodes[made], 'value');
+    if (!n.ports?.includes(k)) togglePort(at, a, k);
+    source = [made, 'out'];
+    if (!connect(at, source, [a, PORT + k])) return null;
+  }
+  g.wires = g.wires.filter((w) => !(w.to[0] === b && w.to[1] === PORT + j && !w.add));
+  if (!m.ports?.includes(j)) togglePort(at, b, j);
+  if (!connect(at, source, [b, PORT + j])) return null;
+  if (fed?.range) g.wires[g.wires.length - 1].range = [...fed.range];
+  return { value: made };
 }
 // A free place in front of a node, for what is going to feed it.
 function before(g, n) {

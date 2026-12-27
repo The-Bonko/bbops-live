@@ -28,6 +28,8 @@ export const FRONTS = {
   blockbegin: (n, lib, ask) => { const e = ask?.node(n.block); return (e?.type === 'blockend' && word(e, 'type', lib) === 'volume') || (!e && ask?.into('init') === 'volume') ? { type: 'volblockbegin' } : null; },
   // A Transform with Points in it moves every point (pointtransform.js); with a volume it is the engine of onVolume.
   transform: (n, lib, ask) => (ask?.into('source') === 'points' ? { type: 'pointtransform' } : null),
+  // A Links that finds its nearest points again in every step (links.js).
+  links: (n, lib) => (word(n, 'join', lib) === 'nearest' && word(n, 'live', lib) === 'on' ? { type: 'linkslive' } : null),
   pointer: (n, lib, ask) => (ask && ['glow', 'motion'].some(ask.reads) && !['pos', 'x', 'y', 'down', 'click', 'release', 'speed', 'inside'].some(ask.reads) ? { type: 'cursor' } : null),
 };
 // The round of 25 December (plan/tight-nodes-25-dec-2026.md): one node where two did nearly the same. These go first
@@ -121,7 +123,7 @@ const MERGED = {
 export const ENGINES = Object.keys(MERGED);
 // Every engine a node of the library can become, and the reverse for older graphs: a library that holds only the nodes
 // of one work (tools/slim.mjs) keeps them together. (FRONTS above says which, by what the node is set to.)
-export const ENGINES_OF = { blockend: ['volblockend'], blockbegin: ['volblockbegin'], transform: ['pointtransform'] };
+export const ENGINES_OF = { blockend: ['volblockend'], blockbegin: ['volblockbegin'], transform: ['pointtransform'], links: ['linkslive'] };
 for (const [engine, { type }] of Object.entries(MERGED)) (ENGINES_OF[type] ||= []).push(engine);
 // (one whose states hold a slider that the library node cannot hold in a state, where the engine could, stays as it was)
 const stated = (n, m, library) => n.states?.some((s) => Object.keys(s.params || {}).some((k) => { const p = library[m.type].params[m.rename?.[k] || k], was = library[n.type].params[k]; return !p || (!was?.choice && !was?.when && (p.choice || p.when)); }));

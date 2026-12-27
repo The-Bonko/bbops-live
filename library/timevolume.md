@@ -3,6 +3,8 @@ Shelf: Volume
 
 Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back. Something that moves becomes a solid of its way through time. Look at it with a Volume Surface and a Shade (the solid where the picture is brighter than "threshold"), or with a Volume Render as glowing smoke, and turn a Camera around it. In the tab Cut, a plane takes the front away: at a slant its face shows every place of the picture at another moment, a slit-scan in space. Set "threshold" and "bright" to 0 to keep a whole film as a solid block. "threshold" and "bright" work on the moments that are kept from then on.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (color): the picture that is kept: a moving Text, a film, a camera
 - every slider with a number, as "p:<name>", but threshold, bright, reach

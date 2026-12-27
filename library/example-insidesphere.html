@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it · bbops live library</title>
+<meta name="description" content="Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it: an example made in bbops live, with Text, Extrude, Camera, Volume Surface.">
+<link rel="canonical" href="https://bbops.live/library/example-insidesphere.html">
+<link rel="alternate" type="text/markdown" href="example-insidesphere.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it">
+<meta property="og:description" content="Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it: an example made in bbops live, with Text, Extrude, Camera, Volume Surface.">
+<meta property="og:url" content="https://bbops.live/library/example-insidesphere.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-insidesphere.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it","item":"https://bbops.live/library/example-insidesphere.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-light.html">Light</a></p>
+<h1>Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it</h1>
+<p class="lead">A Falloff in space colours lit 3D letters only where they lie inside it. A demo of 10 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-insidesphere.json">
+  <img src="pics/example-insidesphere.webp" alt="Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Finsidesphere">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Falloff</b> A Falloff with &quot;in&quot; on space: a sphere that stands in space. The Shade asks it at the place in space of every pixel of the letters, so only the parts of the letters inside the sphere get 1.</li><li><b>Surface</b> The Surface takes its colours from a Ramp of the Falloff, ink to lime, and gives the letters a glossy look: inside the sphere they are lime.</li><li><b>Oscillator</b> An LFO slides the sphere through the word. Turn the camera with Alt + drag: the lime stays on the same letters.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 -95 1526 715" style="width:max(100%, 946px)" role="img" aria-label="The graph: 11 nodes"><g class="wires"><path data-a="tx" data-b="ex" d="M212 60C256 60 256 60 300 60" stroke="#B8BEC9"/><path data-a="ex" data-b="vs" d="M472 60C516 60 516 60 560 60" stroke="#5FE0D0"/><path data-a="cv" data-b="vs" d="M472 380C516 380 516 60 560 60" stroke="#B9A3FF"/><path data-a="lx" data-b="fo" d="M212 580C256 580 256 580 300 580" stroke="#8FE08A"/><path data-a="fo" data-b="ra" d="M472 580C516 580 516 580 560 580" stroke="#B8BEC9"/><path data-a="vs" data-b="su" d="M732 60C776 60 776 60 820 60" stroke="#E8C9A0"/><path data-a="ra" data-b="su" d="M732 580C776 580 776 60 820 60" stroke="#F08AD2"/><path data-a="su" data-b="sh" d="M992 60C1036 60 1036 60 1080 60" stroke="#E8C9A0"/><path data-a="ex" data-b="sh" d="M472 60C776 60 776 60 1080 60" stroke="#5FE0D0"/><path data-a="li" data-b="sh" d="M992 380C1036 380 1036 60 1080 60" stroke="#FFB347"/><path data-a="sh" data-b="o" d="M1252 60C1296 60 1296 60 1340 60" stroke="#F08AD2"/></g><a href="text.html"><g class="gn" data-id="tx" transform="translate(40 40)"><title>Text: Real text on the canvas: drawn by the browser, so sharp at every size.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Text</text></g></a><a href="extrude.html"><g class="gn" data-id="ex" transform="translate(300 40)"><title>Extrude: Gives a flat shape a thickness, or turns it around as on a lathe (&quot;as&quot;): it becomes a solid, as a volume.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Extrude</text></g></a><a href="cameraview.html"><g class="gn" data-id="cv" transform="translate(300 360)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="volumesurface.html"><g class="gn" data-id="vs" transform="translate(560 40)"><title>Volume Surface: Shows the surface of a volume: one ray per cell walks to it.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Surface</text></g></a><a href="lfo.html"><g class="gn" data-id="lx" transform="translate(40 560)"><title>Oscillator: A number that goes up and down between &quot;min&quot; and &quot;max&quot;, again and again.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Oscillator</text></g></a><a href="falloff.html"><g class="gn" data-id="fo" transform="translate(300 560)"><title>Falloff: Says where something counts: 1 inside a shape, fading to 0 over &quot;reach&quot;.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Falloff</text></g></a><g class="gn" data-id="ra" transform="translate(560 560)"><title>Colour ramp: Turns a value into a colour: 0 becomes the first colour, 1 the last, with up to six colours between them.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Colour ramp</text></g><a href="surface.html"><g class="gn" data-id="su" transform="translate(820 40)"><title>Surface: Gives a surface a look of its own, for a Shade that lights several surfaces together.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Surface</text></g></a><a href="lightsrc.html"><g class="gn" data-id="li" transform="translate(820 360)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="shade.html"><g class="gn" data-id="sh" transform="translate(1080 40)"><title>Shade: Lights what has depth.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Shade</text></g></a><g class="gn" data-id="o" transform="translate(1340 40)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(286 411)"><path class="stem" d="M28 135 L28 149"/><rect width="200" height="135" rx="3"/><text x="10" y="22">A Falloff with &quot;in&quot; on space:</text><text x="10" y="39">a sphere that stands in space.</text><text x="10" y="56">The Shade asks it at the place</text><text x="10" y="73">in space of every pixel of the</text><text x="10" y="90">letters, so only the parts of</text><text x="10" y="107">the letters inside the sphere</text><text x="10" y="124">get 1.</text></g><g class="note" transform="translate(806 -75)"><path class="stem" d="M28 101 L28 115"/><rect width="200" height="101" rx="3"/><text x="10" y="22">The Surface takes its colours</text><text x="10" y="39">from a Ramp of the Falloff,</text><text x="10" y="56">ink to lime, and gives the</text><text x="10" y="73">letters a glossy look: inside</text><text x="10" y="90">the sphere they are lime.</text></g><g class="note" transform="translate(26 445)"><path class="stem" d="M28 101 L28 115"/><rect width="200" height="101" rx="3"/><text x="10" y="22">An LFO slides the sphere</text><text x="10" y="39">through the word. Turn the</text><text x="10" y="56">camera with Alt + drag: the</text><text x="10" y="73">lime stays on the same</text><text x="10" y="90">letters.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="text.html">Text</a><span>Real text on the canvas: drawn by the browser, so sharp at every size.</span></li><li><a href="extrude.html">Extrude</a><span>Gives a flat shape a thickness, or turns it around as on a lathe (&quot;as&quot;): it becomes a solid, as a volume.</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="volumesurface.html">Volume Surface</a><span>Shows the surface of a volume: one ray per cell walks to it.</span></li><li><a href="lfo.html">Oscillator</a><span>A number that goes up and down between &quot;min&quot; and &quot;max&quot;, again and again.</span></li><li><a href="falloff.html">Falloff</a><span>Says where something counts: 1 inside a shape, fading to 0 over &quot;reach&quot;.</span></li><li><a href="#">Colour ramp</a><span>Turns a value into a colour: 0 becomes the first colour, 1 the last, with up to six colours between them.</span></li><li><a href="surface.html">Surface</a><span>Gives a surface a look of its own, for a Shade that lights several surfaces together.</span></li><li><a href="lightsrc.html">Light</a><span>A lamp.</span></li><li><a href="shade.html">Shade</a><span>Lights what has depth.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-insidesphere.json">graphs/example-insidesphere.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="example-insidesphere.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

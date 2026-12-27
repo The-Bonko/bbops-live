@@ -3,6 +3,8 @@ Shelf: Filter
 
 Keeps one line of the picture every step and lays the lines side by side: along one way the picture is time, along the other the line. What stands still becomes stripes, and what passes the line is drawn as it passes, stretched or squeezed by its speed: a dancer, a face that turns, a train. It reaches back many seconds at the full sharpness of the line, for little memory. "scroll" moves the picture on, the newest line at one side; "wipe" writes the lines in place, like a scanner.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (color): the picture whose line is kept: a camera, a film, a moving Text
 - mask (mono): where the node works: 1 is fully, 0 leaves the source as it was

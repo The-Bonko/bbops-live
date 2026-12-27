@@ -3,6 +3,8 @@ Shelf: Simulate
 
 Grows out of what you put in: coral, moss, ice flowers or fine veins. "out" is where it grew, as a mask or a height; "colour" carries the colour of the source along; "age" is 0 where it just grew and goes to 1, for a Ramp. With "where" it only grows in the light parts of a picture. It has a memory, so it starts at nothing.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (color): where it starts: letters, a Shape, a Brush
 - where (mono) "mask": where it can grow: light is good ground, dark is none

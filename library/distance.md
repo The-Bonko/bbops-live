@@ -4,6 +4,8 @@ Write "version": 2 beside its "type"
 
 How far every place is from the seed, in pixels, going around what is expensive. It is a map, not a simulation: nothing in it travels, a Wave behind it does that. The method "steady" gets there in many small steps; "fast" has the whole map in every picture, so it follows a seed that moves. "direction" points the way back to the seed. "cost" is how hard a place is to cross: 1 is normal, 6 is slow ground.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - seed (mono) "mask": where the distance is 0: every place above 0.5
 - cost (mono): how hard each place is to cross

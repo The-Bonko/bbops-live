@@ -5,6 +5,8 @@ The start of a block. It gives what its Block End held one step ago, so the node
 
 It is one of a pair: give it "block": "<id of its Block End>" beside its "type", or it remembers nothing.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - init (any): what the block starts from; nothing wired is empty
 

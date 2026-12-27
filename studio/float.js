@@ -17,6 +17,8 @@
 //   floats.isOut(id)         in a window of its own now
 //   floats.toggle(id)        to a window of its own, or back
 
+import { quietBrowserMenu } from './menu.js';
+
 const ICONS = {
   float: '<path d="M9 4h11v11H9z"/><path d="M5 9H4v11h11v-1"/>',
   window: '<path d="M13 5h6v6M19 5l-8 8"/><path d="M17 14v5H5V7h5"/>',
@@ -108,6 +110,7 @@ export function createFloats({ panels, project, store, keep, changed }) {
     doc.body.replaceChildren(p.el);
     if (p.empty) doc.body.append(Object.assign(doc.createElement('p'), { className: 'floathint', textContent: p.empty }));
     p.out = win;
+    quietBrowserMenu(doc); // (no menu of the browser there either, except in a text field: menu.js)
     // Undo, redo, save and pause work from there too.
     win.addEventListener('keydown', (e) => {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;

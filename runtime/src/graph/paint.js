@@ -215,6 +215,10 @@ export const wetPaintNode = {
   state: {
     prec: 'f32', scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
     steps: (c) => [
+      // How well every cell of the paper holds water (holding), once per step: the four rounds of the spread below ask it
+      // for a cell and its four neighbours, five value noises each time. The same text at the same place gives the same
+      // number, so what is read here is what those rounds worked out themselves before.
+      { to: 'paper', derived: true, body: (k) => `  return vec4f(${holding(k)}(p), 0.0, 0.0, 1.0);` },
       // "at the end": how long ago paint was laid at each place, so dry paint can stay as it is until its time has come.
       ...(c.choice('fades') === 'at the end' ? [{ to: 'age', body: (k) => `  if (${k.u('clear')} > 0.5) { return vec4f(0.0); }
   let paint: vec4f = ${k.in('paint')};
@@ -246,10 +250,10 @@ ${leaves(k)}  w = vec4f(w.rgb * (1.0 - part), max(w.a - gone, 0.0));
     w = vec4f(mix(w.rgb, ink * w.a / most, cover * (0.06 + 0.5 * ${k.u('thick')})), w.a);
   }
   return w;` },
-      { to: '', times: 4, body: (k) => `  var w: vec4f = ${k.grid}Raw(c);
+      { to: '', times: 4, body: (k) => { k.read(`${k.grid}_paper`); return `  var w: vec4f = ${k.grid}Raw(c);
   if (${k.u('spread')} <= 0.0) { return w; }
   let last: vec2i = vec2i(ceil(U.grid / ${k.scaleOfState})) - vec2i(1);
-  let mine: f32 = ${holding(k)}(p);
+  let mine: f32 = ${k.grid}_paperRaw(c).x;
   let pace: f32 = 0.05 + 0.17 * ${k.u('spread')};
   let was: vec4f = w;
   for (var j: i32 = 0; j < 4; j++) {
@@ -259,7 +263,11 @@ ${leaves(k)}  w = vec4f(w.rgb * (1.0 - part), max(w.a - gone, 0.0));
     let top: f32 = max(n.a, was.a);
     if (top <= 0.0) { continue; }
     // The paper holds the water until there is more of it than it is rough here: that is the border.
-    let holds: f32 = (0.03 + 0.5 * mix(0.5, (mine + ${holding(k)}(p + vec2f(o) * ${k.scaleOfState})) * 0.5, ${k.u('rough')})) * (1.15 - ${k.u('spread')});
+    // (the paper of the neighbour as kept above; past the edge of the grid it is worked out here, as before)
+    let at: vec2i = c + o;
+    var theirs: f32 = 0.0;
+    if (at.x >= 0 && at.y >= 0 && at.x <= last.x && at.y <= last.y) { theirs = ${k.grid}_paperRaw(at).x; } else { theirs = ${holding(k)}(p + vec2f(o) * ${k.scaleOfState}); }
+    let holds: f32 = (0.03 + 0.5 * mix(0.5, (mine + theirs) * 0.5, ${k.u('rough')})) * (1.15 - ${k.u('spread')});
     let both: f32 = smoothstep(0.01, 0.05, min(n.a, was.a));
     let f: f32 = pace * (n.a - was.a) * max(both * 0.6, smoothstep(holds, holds + 0.05, top));
     w = w + vec4f(select(was.rgb / max(was.a, 0.001), n.rgb / max(n.a, 0.001), f > 0.0) * f, f);
@@ -267,7 +275,7 @@ ${leaves(k)}  w = vec4f(w.rgb * (1.0 - part), max(w.a - gone, 0.0));
     let z: f32 = both * 0.2 * ${k.u('edge')} * clamp((n.a - was.a) * 6.0, -1.0, 1.0);
     w = vec4f(w.rgb + select(was.rgb, n.rgb, z > 0.0) * z, w.a);
   }
-  return max(w, vec4f(0.0));` },
+  return max(w, vec4f(0.0));`; } },
     ],
   },
   out: {

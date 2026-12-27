@@ -12,8 +12,8 @@ The mouse or a finger as numbers. "x" and "y" run from 0 to 1 over the canvas (y
 - x (value)
 - y (value)
 - down (value)
-- click (value)
-- release (value)
+- click (value) "event"
+- release (value) "event"
 - speed (value)
 - inside (value)
 - pressure (value)
@@ -39,6 +39,7 @@ The mouse or a finger as numbers. "x" and "y" run from 0 to 1 over the canvas (y
 ## Used in
 - recipe "Delay per letter on the mouse"
 - recipe "Ripple from the click"
+- recipe "Dots that ripple from a click"
 - recipe "It rests, and wakes when touched"
 - recipe "Click and they fall into place"
 - recipe "Cracks that grow where you click"
@@ -48,4 +49,3 @@ The mouse or a finger as numbers. "x" and "y" run from 0 to 1 over the canvas (y
 - recipe "Burst from the click"
 - recipe "Letters that bounce off a shape"
 - recipe "Sand on a plate"
-- recipe "Hair that swings"

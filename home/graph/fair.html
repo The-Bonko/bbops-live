@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>bbops.live: the graph home, measured fairly</title>
+<link rel="icon" href="/studio/icons/studio-192.png">
+<link rel="preload" href="fair.live.json" as="fetch" crossorigin>
+<style>
+  html { background: #ECE2EB; height: 100%; }
+  body { margin: 0; height: 100%; overflow: hidden; touch-action: none; font: 15px/1.4 system-ui, sans-serif; color: #08090B; }
+  #stage { position: fixed; inset: 0; }
+</style>
+</head>
+<body>
+<main id="stage" aria-label="The cards of bbops live on one flow field"></main>
+<script type="module">
+  // A yardstick, not a page to visit: the job of the home in code (262 cards on one flow field) built from the nodes of
+  // the graph home, written by tools/homefair.mjs. tools/phone/homes.html measures it beside both homes.
+  import { mount } from '../../runtime/src/core/live.js';
+  window.bbopsHome = await mount({ into: '#stage', src: 'fair.live.json', urlParams: true, head: true });
+</script>
+</body>
+</html>

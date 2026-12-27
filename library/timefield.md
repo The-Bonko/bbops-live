@@ -3,6 +3,8 @@ Shelf: Filter
 
 Every place shows the picture from its own moment: the field says how far back, from now (0) to "depth" seconds ago (1). A field that goes from left to right gives the old slit-scan, where a moving person is smeared like a wave; a field of your own (a Noise, a Distance, the glow of the pointer) lets time ripple as water does. It keeps a ring of small pictures, as many as "frames", so what it shows is a little softer than the picture itself.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (color): the picture that is kept and looked back in
 - field (mono): how far back every place looks, from 0 (now) to 1 (depth seconds ago). Nothing wired: one of the sweeps of "shape"

@@ -3,6 +3,8 @@ Shelf: Simulate
 
 A thin film of water over the canvas: waves that run, bounce off the edges and fade. The pointer pushes the water where it moves, a press drops a stone (one clear ring), and a slow rain keeps it alive by itself. "out" shows what is wired into "under" (letters, a photo) seen through the water: bent by its slope and lit a little where it tilts. "height", "slope" and "light" are the water on its own: a slope into a Warp, a light into a Math. Anything wired into "push" makes waves too, where it is bright.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - under (color): what lies under the water, seen through it in "out"
 - push (mono): where something else pushes the water down, while it is bright (a mask that moves, a sound)

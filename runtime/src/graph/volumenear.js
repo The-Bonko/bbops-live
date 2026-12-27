@@ -51,7 +51,7 @@ export const volumeBlur = {
       const all = c.choice('neighbours') === '26', list = all ? AROUND26 : AROUND6;
       // (a tent: the middle counts double per axis, so 26 neighbours are 4, 2 and 1 against 8, and 6 are 1 against 2)
       const w = (v) => (all ? 2 ** (3 - v.filter(Boolean).length) : 1), total = (all ? 8 : 2) + list.reduce((s, v) => s + w(v), 0);
-      const mask = !c.wired('mask') ? '' : c.typeOf('mask') === 'volume' ? `${c.vol('mask', 'density')}(p).x` : `${c.in('mask', 'p.xy')}.x`;
+      const mask = !c.wired('mask') ? '' : c.typeOf('mask') === 'volume' ? `${c.vol('mask', 'density')}(p).x` : `${c.in('mask', 'p.xy', 'p')}.x`;
       return `  let r: f32 = ${c.u('radius')} * ${UNIT};
   let here: vec4f = ${src('p')};
   var s: vec4f = here * ${num(all ? 8 : 2)};

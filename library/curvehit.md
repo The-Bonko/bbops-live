@@ -11,7 +11,7 @@ Curves that feel the pointer: the bars of a chart, the icons of a menu, a line o
 - out (curves)
 - hover (value)
 - down (value)
-- click (value)
+- click (value) "event"
 - which (value)
 - chosen (value)
 

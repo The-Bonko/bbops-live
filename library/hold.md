@@ -3,6 +3,8 @@ Shelf: Simulate
 
 Keeps a number until it is time for a new one. With mode "event" it takes the number at "source" each time something happens in "event" (see Toggle); with "timer" every few seconds. Behind a Wander it makes a random number that changes on every click.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (any): the number to take (of a field: the number at the middle of the canvas)
 - event (any): an age that falls back to 0 on an event, or a level (mode "event")

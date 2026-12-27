@@ -19,7 +19,13 @@ const KINDS = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint1
 const NORM = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535, 5125: 1, 5126: 1 };
 const UNREAD = ['KHR_draco_mesh_compression', 'EXT_meshopt_compression', 'KHR_meshopt_compression'];
 
-export async function readGltf(bytes, { base = '', fetchBytes = null } = {}) {
+export async function readGltf(bytes, opts = {}) {
+  const { json, read, looks, plain, images } = await openGltf(bytes, opts);
+  return soupOf(json, read, looks, plain, images);
+}
+
+// The file itself: its description, a reader of its accessors, its materials and its pictures.
+async function openGltf(bytes, { base = '', fetchBytes = null } = {}) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   let json, bin = null;
   if (u8.length >= 12 && new DataView(u8.buffer, u8.byteOffset).getUint32(0, true) === 0x46546c67) { // "glTF"
@@ -78,8 +84,11 @@ export async function readGltf(bytes, { base = '', fetchBytes = null } = {}) {
     return { uri: im.uri ? new URL(im.uri, base || 'file:///').href : '', type: im.mimeType || '' };
   });
   if (fetchBytes) for (const im of images) if (im.uri && !im.bytes) { try { im.bytes = new Uint8Array(await fetchBytes(im.uri)); } catch { im.bytes = null; } }
+  return { json, read, looks, plain, images };
+}
 
-  // Every mesh where the nodes of the scene put it.
+// Every mesh where the nodes of the scene put it, as one soup of triangles (Mesh In as a volume).
+function soupOf(json, read, looks, plain, images) {
   const pos = [], col = [], uv = [], nor = [], idx = [], mat = [];
   let corners = 0;
   const scene = json.scenes?.[json.scene ?? 0];
@@ -148,4 +157,82 @@ function matrixOf(n) {
     2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0,
     tx, ty, tz, 1,
   ];
+}
+
+// The model as objects (Mesh In as triangles, meshtris.js): every mesh of the file once, and every node of the scene that
+// shows one as an object of its own, with its name, its parent and its transform worked out down the tree. Two nodes that
+// show the same mesh share its triangles.
+//
+//   meshes     per mesh: { corners: Float32Array x y z (the space of the mesh, y upwards as the file has it), normals
+//              (0 0 0 where it has none), uvs, colors (r g b, COLOR_0 in linear light, 1 without), indices, materials }
+//   objects    per node with a mesh: { name, parent (the index of the nearest object above it, -1 for none), mesh, matrix
+//              (column-major, from the space of the mesh to the space of the scene, y upwards) }
+//   materials  per material: { name, color (r g b a, linear), rough, metal, texture (the index of its base colour picture or
+//              -1), uv (which TEXCOORD it reads), normals (the index of its normal map or -1) and bumps (its scale), glow
+//              (the light it gives of itself, r g b in linear light, times KHR_materials_emissive_strength) and glows (the
+//              index of that picture or -1) }, and one more for a primitive without a material
+//   images     as readGltf gives them
+export async function readGltfObjects(bytes, opts = {}) {
+  const { json, read, images } = await openGltf(bytes, opts);
+  const materials = (json.materials || []).map((m, i) => {
+    const p = m.pbrMetallicRoughness || {}, t = p.baseColorTexture;
+    const src = (x) => (x ? json.textures?.[x.index]?.source ?? -1 : -1), nt = m.normalTexture, et = m.emissiveTexture;
+    const strength = m.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1;
+    return { name: m.name || `material ${i + 1}`, color: (p.baseColorFactor || [1, 1, 1, 1]).slice(0, 4), rough: p.roughnessFactor ?? 1, metal: p.metallicFactor ?? 1,
+      texture: src(t), uv: t?.texCoord || 0,
+      normals: src(nt), bumps: nt?.scale ?? 1, glow: (m.emissiveFactor || [0, 0, 0]).map((v) => v * strength), glows: src(et) };
+  });
+  const plain = materials.length;
+  materials.push({ name: 'none', color: [1, 1, 1, 1], rough: 0.6, metal: 0, texture: -1, uv: 0, normals: -1, bumps: 1, glow: [0, 0, 0], glows: -1 });
+  const meshes = new Map(); // index of the mesh in the file -> its triangles
+  const meshOf = (k) => {
+    if (meshes.has(k)) return meshes.get(k);
+    const pos = [], nor = [], uv = [], col = [], idx = [], mat = [];
+    let corners = 0;
+    for (const prim of json.meshes[k].primitives || []) {
+      const mode = prim.mode ?? 4;
+      if (mode < 4 || prim.attributes?.POSITION === undefined) continue; // points and lines have no surface
+      if (prim.extensions && UNREAD.some((e) => e in prim.extensions)) throw new Error('this model is compressed, which is not read yet: export it again without compression');
+      const p = read(prim.attributes.POSITION), count = p.length / 3, m = materials[prim.material ?? plain] || materials[plain];
+      const c = prim.attributes.COLOR_0 !== undefined ? read(prim.attributes.COLOR_0) : null, cn = c ? c.length / count : 0;
+      const t = prim.attributes['TEXCOORD_' + m.uv] !== undefined ? read(prim.attributes['TEXCOORD_' + m.uv]) : null;
+      const f = prim.attributes.NORMAL !== undefined ? read(prim.attributes.NORMAL) : null;
+      for (let v = 0; v < count; v++) {
+        pos.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]);
+        nor.push(f ? f[v * 3] : 0, f ? f[v * 3 + 1] : 0, f ? f[v * 3 + 2] : 0);
+        uv.push(t ? t[v * 2] : 0, t ? t[v * 2 + 1] : 0);
+        col.push(c ? c[v * cn] : 1, c ? c[v * cn + 1] : 1, c ? c[v * cn + 2] : 1);
+      }
+      let list = prim.indices !== undefined ? Array.from(read(prim.indices)) : Array.from({ length: count }, (_, j) => j);
+      if (mode === 5) list = list.slice(2).flatMap((_, j) => (j % 2 ? [list[j + 1], list[j], list[j + 2]] : [list[j], list[j + 1], list[j + 2]])); // a strip
+      if (mode === 6) list = list.slice(2).flatMap((_, j) => [list[0], list[j + 1], list[j + 2]]); // a fan
+      for (let j = 0; j + 2 < list.length; j += 3) { idx.push(list[j] + corners, list[j + 1] + corners, list[j + 2] + corners); mat.push(prim.material ?? plain); }
+      corners += count;
+    }
+    const got = idx.length ? { corners: new Float32Array(pos), normals: new Float32Array(nor), uvs: new Float32Array(uv), colors: new Float32Array(col), indices: new Uint32Array(idx), materials: new Uint16Array(mat) } : null;
+    meshes.set(k, got);
+    return got;
+  };
+  const objects = [], order = []; // order: the meshes in the order they are first shown
+  const scene = json.scenes?.[json.scene ?? 0];
+  const roots = scene ? scene.nodes || [] : (json.nodes || []).map((_, i) => i).filter((i) => !(json.nodes || []).some((n) => (n.children || []).includes(i)));
+  // (path: the names from the root down to it, also of the nodes without a mesh that hold it, so a group such as "door"
+  // can be picked by its name. The walk goes depth first, so what a node holds are objects one after another.)
+  const visit = (i, parent, above, seen, path) => {
+    if (seen.has(i)) return;
+    seen.add(i);
+    const node = json.nodes[i], m = mul(parent, matrixOf(node)), here = node.name ? [...path, node.name] : path;
+    let me = above;
+    if (node.mesh !== undefined && meshOf(node.mesh)) {
+      if (!order.includes(node.mesh)) order.push(node.mesh);
+      me = objects.length;
+      const name = node.name || json.meshes[node.mesh].name || `object ${objects.length + 1}`;
+      objects.push({ name, parent: above, mesh: node.mesh, matrix: m, path: node.name ? here : [...here, name] });
+    }
+    for (const ch of node.children || []) visit(ch, m, me, seen, here);
+  };
+  const seen = new Set();
+  for (const r of roots) visit(r, IDENTITY, -1, seen, []);
+  if (!objects.length) throw new Error('this model has no triangles');
+  return { meshes: order.map((k) => ({ index: k, ...meshes.get(k) })), objects: objects.map((o) => ({ ...o, mesh: order.indexOf(o.mesh) })), materials, images };
 }

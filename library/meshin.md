@@ -1,7 +1,7 @@
 # meshin: Mesh In
 Shelf: Volume
 
-A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address. It is turned into a volume once, beside the picture, with its colour (that of its corners, its material or its picture). Then it is a volume like a Shape 3D: look at it with a Volume Surface and a Shade, lay a texture on it with a Map, dent it with a Volume Displace, find its edges with Surface Masks. Select it and drag the arrows in the picture to move it. It is as sharp as its cells, which follow the target (Web 128, Desktop 256, Render 384 each way): a thin part thinner than a cell falls away. A chosen file stays in this browser, as a film does.
+A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address. It is turned into a volume once, beside the picture, with its colour (that of its corners, its material or its picture). Then it is a volume like a Shape 3D: look at it with a Volume Surface and a Shade, lay a texture on it with a Map, dent it with a Volume Displace, find its edges with Surface Masks. Select it and drag the arrows in the picture to move it. It is as sharp as its cells, which follow the target (Web 128, Desktop 256, Render 384 each way): a thin part thinner than a cell falls away. A chosen file stays in this browser, as a film does. Its "mesh" gives the triangles themselves, every object of the file apart, with its colour and material: draw them sharp with a Render Mesh, and keep this volume for the shadows and mirrors of a Shade (its "world").
 
 ## In
 - nothing
@@ -9,6 +9,7 @@ A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an
 
 ## Out
 - out (volume)
+- mesh (mesh)
 
 ## Sliders (name = start value, range)
 - src = "" (text): the address of a .glb or .gltf, or choose a file. A .gltf with files beside it only works from an address; a chosen .glb holds everything
@@ -26,6 +27,11 @@ A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an
 - rough = 0.4 (0.05 to 1) [takes no wire] [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
 - metal = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
 - clear = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how far you look through it, as through glass
+- triangles = "target" (one of target | 16384 | 65536 | 262144 | 1048576): for "mesh": how many triangles of the model are kept at most. "target" follows the target of the project: Web 65536, Desktop 262144, Render 1048576. A model with more says so
 
 ## Used in
 - example "Mesh In: a model of your own in the light"
+- example "Render Mesh: a model drawn as triangles, lit like everything else"
+- example "A low-poly island: turn it with the mouse, the lighthouse answers the pointer"
+- example "A forest on the island: points on the land, a tree on every point"
+- example "Walk on the island: click the lighthouse, the houses and the boat"

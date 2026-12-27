@@ -48,7 +48,9 @@ export const linkFocusNode = {
     prec: 'f32', size: (c) => [1, Math.min(MOST, c.room('points')) + 1],
     step: (c) => {
       const pts = c.pts('points'), picks = c.wired('pick');
-      return `  let n: i32 = min(i32(${c.many('points')}), ${MOST});
+      // (counts the compiler cannot know: with a number it knows, the one under WebGL2 writes a loop out once per point,
+      // and this kernel alone took five seconds to build for 435 points)
+      return `  let n: i32 = min(min(i32(${c.many('points')}), ${MOST}), i32(U.view.x) + ${MOST});
   let g: vec4f = ${c.grid}Raw(vec2i(0, n));
   if (c.y > n) { return vec4f(0.0); }
   if (c.y == n) {
@@ -85,7 +87,7 @@ ${picks ? `    let asked: f32 = floor(${c.in('pick', 'U.grid * 0.5')}.x + 0.5) -
   if (i32(g.x + 0.5) == c.y && g.x >= 0.0) { far = 0.0; }
   else if (round) {
     var best: f32 = ${FAR}.0;
-${c.wired('links') ? `    let links: i32 = i32(${c.many('links')});
+${c.wired('links') ? `    let links: i32 = min(i32(${c.many('links')}), i32(U.view.x) + i32(${c.many('links')}));
     for (var k: i32 = 0; k < links; k++) {
       let l: Point = ${c.pts('links')}(u32(k));
       if (l.size <= 0.0) { continue; }

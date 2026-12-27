@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>bbops live: a graph, for testing</title>
+<link rel="icon" href="data:,">
+<style>
+  html { background: #08090b; color: #fff; height: 100%; }
+  body { margin: 0; height: 100%; overflow: hidden; }
+  #hud { display: none; }
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<script type="module">
+  // ?feature=graph:<name> mounts one of the graphs in tools/graphs.js, or one
+  // of the examples of the studio, or a file beside this server
+  // (graph:/some/folder/name.live.json). tools/test.mjs steps it and compares.
+  import { mount } from '../runtime/src/core/live.js';
+  // tools/graphs.js reads the reference scenes, which are not on the public site: there this page still opens the
+  // examples of the studio and files beside it (tools/phone/all.html measures them on a phone).
+  const { GRAPHS, SCRIPTS } = await import('./graphs.js').catch((e) => (console.warn('tools/graphs.js did not load:', e.message), { GRAPHS: {}, SCRIPTS: {} }));
+  import { EXAMPLES } from '../studio/examples.js';
+  import { hasCamera, feed } from './camstand.js';
+  // ?feature=example:<name> is an example of the studio and nothing else: eight of them have the name of a graph in
+  // tools/graphs.js, which "graph:<name>" finds first.
+  const asked = new URLSearchParams(location.search).get('feature') || 'graph:all', name = asked.replace(/^(graph|example):/, '');
+  let graph = asked.startsWith('example:') ? EXAMPLES[name]?.graph : GRAPHS[name] || EXAMPLES[name]?.graph || (name.endsWith('.json') ? (await (await fetch(name)).json()).graph : null);
+  if (!graph) throw new Error('no graph "' + name + '"');
+  // An example can bring comps of its own, that its Comp nodes show.
+  const comps = asked.startsWith('example:') || !GRAPHS[name] ? EXAMPLES[name]?.comps || null : null;
+  // An example names its files as the studio finds them (fonts/...): this page then looks from there as well.
+  if (asked.startsWith('example:')) document.head.append(Object.assign(document.createElement('base'), { href: new URL('../studio/', location.href).href }));
+  // A test has no camera: a graph that looks through one looks at a film in its place (camstand.js).
+  let models;
+  if (hasCamera({ graph })) { ({ graph, models } = feed({ graph }, { steady: true })); window.__camfeed = true; }
+  // ?roundtrip=1 plays the graph as a saved file: written out and read back
+  // as JSON (what Save and Open do). The graph must be plain JSON, the mount
+  // must not change it, and the checksum has to stay that of the graph itself.
+  const roundtrip = new URLSearchParams(location.search).has('roundtrip');
+  const sent = JSON.stringify(graph);
+  if (roundtrip) {
+    const lost = [];
+    (function walk(v, path) {
+      if (typeof v === 'number' && !Number.isFinite(v)) lost.push(path + ' = ' + v);
+      else if (v === undefined) lost.push(path + ' = undefined');
+      else if (v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype) lost.push(path + ' is a ' + v.constructor?.name);
+      else if (v && typeof v === 'object') for (const k in v) walk(v[k], path + '.' + k);
+    })(graph, name);
+    if (lost.length) console.error('not plain JSON: ' + lost.slice(0, 5).join('; '));
+    graph = JSON.parse(sent);
+  }
+  // A graph that reacts to the visitor is played its script: the events of
+  // the window, just before the frame they belong to (see SCRIPTS).
+  const script = SCRIPTS[name];
+  // ?keep=N builds the graph again after N steps, as the studio does when a
+  // wire changes while the clock runs: a Null is put in front of the Output
+  // (twice in a row with &twice=1, without a step in between). No solver or
+  // block is touched by that, so the checksum has to stay that of one run.
+  const keepAt = +new URLSearchParams(location.search).get('keep') || 0;
+  const again = async (k) => {
+    const g = JSON.parse(JSON.stringify(graph)), out = Object.keys(g.nodes).find((id) => g.nodes[id].type === 'output');
+    for (let j = 0; j < k; j++) {
+      const wire = g.wires.find((x) => x.to[0] === out), id = 'keep' + j;
+      g.nodes[id] = { type: 'null' };
+      g.wires.push({ from: wire.from, to: [id, 'source'] }); wire.from = [id, 'out'];
+    }
+    const frame = window.bbopsLive.st.frame;
+    await mount({ graph: g, urlParams: true, previews: new URLSearchParams(location.search).has('previews'), keep: true, ...(comps ? { comps } : null), models });
+    window.bbopsLive.st.frame = frame;
+  };
+  if (script || keepAt) {
+    window.bbopsScripted = async (n) => {
+      for (let i = 0; i < n; i++) {
+        if (keepAt && i === keepAt) { await again(1); if (new URLSearchParams(location.search).has('twice')) await again(2); }
+        for (const e of script || []) {
+          if (e.at !== i) continue;
+          if (e.type.startsWith('pointer')) window.dispatchEvent(new PointerEvent(e.type, { clientX: e.x, clientY: e.y, pointerType: 'mouse', bubbles: true }));
+          else if (e.type.startsWith('key')) window.dispatchEvent(new KeyboardEvent(e.type, { key: e.key, bubbles: true }));
+          else if (e.type === 'wheel') window.dispatchEvent(new WheelEvent('wheel', { deltaY: e.dy, bubbles: true }));
+        }
+        await window.bbopsLive.run(1);
+      }
+    };
+  }
+  window.mounted = mount({ graph, urlParams: true, previews: new URLSearchParams(location.search).has('previews'), ...(comps ? { comps } : null), models })
+    .then((r) => { if (roundtrip && JSON.stringify(graph) !== sent) console.error('mounting changed the graph'); return r; })
+    .catch((e) => { console.error(e.message); window.bbopsLive = { st: { backend: 'failed', tried: [e.message] } }; });
+</script>
+</body>
+</html>

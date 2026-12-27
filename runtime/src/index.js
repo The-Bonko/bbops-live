@@ -31,7 +31,7 @@ import { midiReads } from './core/midiname.js';
 import { TABLE_W, tableRows, valueAt } from './graph/tracks.js';
 import { createDelays } from './graph/delay.js';
 import { mixAt } from './graph/states.js';
-import { createScenes } from './graph/scenes.js';
+import { createScenes, restAtStart } from './graph/scenes.js';
 import { createSpaces } from './graph/spacelog.js';
 import { numbersOf, piecesOf, pointsOf, reachOf as farOf, readNumbers } from './graph/blendspace.js';
 import { createAreas, screen as looked, spreadRepeats } from './graph/layout.js';
@@ -40,6 +40,7 @@ import { cssOf } from './graph/tokens.js';
 import { createMenus, hearMenus } from './graph/menu.js';
 import { createHtmls } from './graph/html.js';
 import { createDirectors, laterOf, reachOf } from './graph/director.js';
+import { namesHeard } from './graph/event.js';
 import { createSayLogs } from './graph/says.js';
 import { createRenewal } from './graph/flowing.js';
 import { anySeed, seedOf, spreadSeeds } from './graph/vary.js';
@@ -160,6 +161,40 @@ function rememberSlow(slow = true) {
   if (slow) slowHere = true;
   try { if (slow) localStorage.setItem(SLOW_KEY, String(Date.now())); else localStorage.removeItem(SLOW_KEY); } catch { /* a page without storage finds it out each time */ }
 }
+// Less to simulate (see govern): the share of the points, the smoke and the cloth that the governor came to for a
+// graph. On this page by the simulations it has (their node ids), so the studio does not have to find it out again after
+// every change; on this computer for 30 days by those and the number of nodes, so a laptop does not find it out again on
+// every visit to the same demo (forgotten when that demo runs fast with it). ?points=0.5 asks it by hand.
+const pointsHere = new Map(), FEWER_KEY = 'bbops-live:fewer', SIM_TYPES = ['fluid3d', 'pointsbegin', 'smoke3d', 'cloth'];
+function simKey(graph) {
+  const ids = [];
+  (function walk(g, at) { for (const [id, n] of Object.entries(g?.nodes || {})) { if (SIM_TYPES.includes(n.type)) ids.push(at + id + ':' + n.type); if (n.graph) walk(n.graph, at + id + '/'); } })(graph, '');
+  return ids.sort().join(',');
+}
+const storeKey = (graph) => { const k = simKey(graph); return k && `${k}|${Object.keys(graph?.nodes || {}).length}`; };
+function fewerStored() { try { return JSON.parse(localStorage.getItem(FEWER_KEY) || '{}') || {}; } catch { return {}; } }
+function storedShare(graph) {
+  const k = storeKey(graph), e = k && fewerStored()[k];
+  return Array.isArray(e) && e[0] > 0 && e[0] < 1 && Date.now() - e[1] < SLOW_DAYS * 864e5 ? e[0] : 0;
+}
+function rememberFewer(graph, share) {
+  const page = simKey(graph), k = storeKey(graph);
+  if (!page) return;
+  if (share < 1) pointsHere.set(page, share); else pointsHere.delete(page);
+  try {
+    const all = fewerStored(), now = Date.now();
+    for (const [x, e] of Object.entries(all)) if (!Array.isArray(e) || now - e[1] > SLOW_DAYS * 864e5) delete all[x];
+    if (share < 1) all[k] = [share, now]; else delete all[k];
+    localStorage.setItem(FEWER_KEY, JSON.stringify(all));
+  } catch { /* a page without storage finds it out each time */ }
+}
+function shareOf(options) {
+  if (options.offline || !options.graph) return 1;
+  const qs = new URLSearchParams(options.urlParams ? location.search : ''), asked = +qs.get('points');
+  if (asked > 0 && asked < 1) return asked;
+  if (['low', 'high', 'ultra'].includes(qs.get('q') || options.quality || 'auto')) return 1;
+  return options._points || pointsHere.get(simKey(options.graph)) || storedShare(options.graph) || 1;
+}
 const PHONE_RATIO = 1.5; // pixels of the picture per CSS pixel that a phone starts with, where a graph asks for every pixel
 // The quality, the tone and the numbers a feature starts with.
 function settings(feature, options) {
@@ -187,6 +222,7 @@ function settings(feature, options) {
 }
 // A backend with the kernels of a feature, on a canvas that is not on the page yet. None when nothing can run it:
 // tried then says why, and wrong which kernels did not build, by the node they came from (graphs).
+const mark = (name) => { try { if (!performance.getEntriesByName(name).length) performance.mark(name); } catch { /* no marks here */ } };
 async function raise(feature, options, { qs, qName, tone, opt }) {
   const prog = compile(feature, opt), tried = [], wrong = [];
   const want = qs.get('backend') || options.backend || 'auto';
@@ -195,7 +231,9 @@ async function raise(feature, options, { qs, qName, tone, opt }) {
     const canvas = document.createElement('canvas');
     try {
       const { create } = await backends[name]();
-      const backend = await create(canvas, prog, opt, false, !!options.later);
+      mark('bbops:compiled');
+      const backend = await create(canvas, prog, opt, false, !!options.later, false, options.later || options.offline ? null : restAtStart(feature, opt));
+      mark('bbops:built');
       return { prog, backend, canvas, create, tried, wrong };
     } catch (e) {
       tried.push(`${name}: ${e.message}`);
@@ -266,7 +304,8 @@ async function mountNow(options) {
     const seed = (options.fresh || options.seed === 'new') && !options.offline ? anySeed() : seedOf(options.seed); // the seed of the project (graph/vary.js)
     if (seed) options = { ...options, seed, graph: { ...options.graph, seed }, comps: options.comps?.map((c) => ({ ...c, graph: { ...c.graph, seed } })) };
     showComps(options.comps); // (the knobs of the comps that Comp nodes show are numbers of those nodes)
-    try { feature = compileGraph(options.graph, { previews: !!options.previews, meters: !!options.previews, floor: !!options.floor && !options.offline, awake: options.awake, level: levelOf(options), proxy: options.proxy ?? !options.offline, jitter: !!options.offline && !!options.jitter }); } catch (e) { throw Object.assign(new Error('bbops live: ' + e.message), { nodes: e.nodes }); }
+    mark('bbops:read'); // (marks of the start, for who measures a first visit: tools/phone/homes.html)
+    try { feature = compileGraph(options.graph, { listen: namesHeard(options.graph, options.comps), watch: !!options.watch, previews: !!options.previews, meters: !!options.previews, floor: !!options.floor && !options.offline, awake: options.awake, level: levelOf(options), points: shareOf(options), proxy: options.proxy ?? !options.offline, jitter: !!options.offline && !!options.jitter }); } catch (e) { throw Object.assign(new Error('bbops live: ' + e.message), { nodes: e.nodes }); }
   } else {
     feature = typeof options.feature === 'object' ? options.feature : features[options.feature || 'flow'];
     if (!feature) throw new Error(`bbops live: no feature "${options.feature}" (there is ${Object.keys(features).join(', ')})`);
@@ -327,6 +366,7 @@ async function mountNow(options) {
     maskMs: 0, maskBuilds: 0, letterEls: 0, fontErr: { words: 0, mean: 0, max: 0 },
     debugMask: false, paused: false, away: false, frameTimes: [], steps: [],
     inspect: -1, // the wire the probe shows (graphs), as an index into probes
+    stopped: null, // where "stop here" stopped the clock last: { kind, frame, … } (setStops)
     probed: -1,  // the wire the probe grid was last drawn for
     drawn: 0,    // how many times the picture was drawn, but for what thumbs() does
   };
@@ -384,7 +424,7 @@ async function mountNow(options) {
   // The comps that Comp nodes show: each built once, beside this backend (graph/instances.js). Only graphs with one load it.
   // Only once the graph before has gone: built beside it, a comp gave other bits on WebGL2 (tools/instances.mjs, part 6).
   let again = () => {}; // draws the picture once more, once there is one
-  const instances = feature.comps?.length ? await (await import('./graph/instances.js')).createInstances({ feature, comps: options.comps, offline: !!options.offline, backend, create: createBackend, canvas, quality: qName, tone, compileGraph: (await import('./graph/compile.js')).compileGraph, later: options.ahead === false ? null : laterOf(feature, opt), redraw: () => again() }) : null;
+  const instances = feature.comps?.length ? await (await import('./graph/instances.js')).createInstances({ feature, comps: options.comps, offline: !!options.offline, backend, create: createBackend, canvas, quality: qName, tone, compileGraph: (await import('./graph/compile.js')).compileGraph, listen: namesHeard(options.graph, options.comps), later: options.ahead === false ? null : laterOf(feature, opt), redraw: () => again() }) : null;
   if (current !== api) { instances?.destroy(); backend.destroy(); design?.destroy(); posterGone(true); earlyInput?.destroy(); return api; } // replaced while they were built
 
   // A block starts from its "init" on its first step. That is the first step
@@ -533,7 +573,7 @@ async function mountNow(options) {
   // Films and cameras (graphs): each fills a texture of its own before a frame is drawn.
   let turn = 0; // of the comps that hold a film: which of them ask in the same step
   // The models of the Mesh In nodes: read beside the picture, which is drawn again once one is there.
-  const meshes = meshKit?.createMeshes(feature.meshes, { backend, opt, changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } }) || null;
+  const meshes = meshKit?.createMeshes(feature.meshes, { backend, opt, picks: feature.picks, changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } }) || null;
   // The simulations of the Cache In nodes (core/caches.js): the pictures a step looks at are put in their grids before it.
   const caches = cacheKit?.createCaches(feature.caches, { backend, opt, DT, value: (k, step) => (tracks.has(k) ? valueAt(tracks.get(k), step, bounds(k)) : opt[k]), changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } }) || null;
   // In a take with the picture of a live camera that camera is the film the take made: the same pictures at the same steps.
@@ -697,7 +737,11 @@ async function mountNow(options) {
   // The Directors (graph/director.js): which state each one is in, worked out at every step. "at end" asks how long the
   // comps last that are in view in a state: the longest of them.
   const lengthOf = (id, s) => Math.max(0, ...reachOf(feature, id, s, opt).map((x) => { const c = feature.comps?.find((y) => y.id === x), g = (options.comps || []).find((y) => y.name === c?.comp || y.id === c?.comp)?.graph; return +g?.duration || 0; }));
-  const directors = feature.directors ? createDirectors(feature.directors, { backend, opt, inputsAt, lengthOf }) : null;
+  // (an Event is worked out by the same clock: graph/event.js)
+  // (an Event Out that a Page In of the project listens to is an Event of its own: what it lets through is given to the
+  // page at the next step, event.js)
+  const hear = (d, count, step) => input.giveAt(d.heard, count, (step + 1) * DT);
+  const directors = feature.directors || feature.eventNodes || feature.heard || feature.watched ? createDirectors([...(feature.eventNodes || []), ...(feature.heard || []), ...(feature.watched || []), ...(feature.directors || [])], { backend, opt, inputsAt, lengthOf, told: hear }) : null;
   directors?.take(kept.directors);
   // The Menus (graph/menu.js): what is open and chosen, worked out at every step. In a still image a click counts at once.
   const menus = feature.menus ? createMenus(feature.menus, { bar: design.bar, put: (k, v) => { opt[k] = v; }, direct: () => st.still && !manual,
@@ -726,20 +770,42 @@ async function mountNow(options) {
   // into a state of a Director whose comps are still being built (they are built one cue ahead, so mostly they are there).
   const nearSig = { v: '' };
   function canStep(f, n) {
-    n = Math.min(n, scenes ? scenes.ready(f) : Infinity, directors ? directors.ready(f) : Infinity);
+    n = Math.min(n, scenes ? scenes.ready(f) : Infinity, directors ? directors.ready(f) : Infinity, instances ? instances.ready() : Infinity);
     if (!directors || !instances?.pending().length) return n;
     for (let k = 0; k < n; k++) {
       inputsAt(f + k); directors.at(f + k);
-      const ids = feature.directors.flatMap((d) => reachOf(feature, d.id, directors.stateAt(d.id, f + k), opt));
+      const ids = (feature.directors || []).flatMap((d) => reachOf(feature, d.id, directors.stateAt(d.id, f + k), opt));
       if (instances.waits(ids)) { instances.prepare(ids); return k; }
     }
+    return n;
+  }
+  // "Stop here" (the studio, CONCEPT.md "Debugging can stop the clock"): the clock stops on exactly the step where a cue
+  // fires, an Event lets one through, an input of one fires, or a number the runtime knows passes a threshold. The steps
+  // a picture takes are looked at before it takes them (the Directors are worked out ahead, as canStep does), so the
+  // picture that stays is the one of that step. stops: [{ kind: 'cue', node, cue (-1: any) } | { kind: 'event', node }
+  // | { kind: 'fire', node, input } | { kind: 'pass', key, value }], by the ids of the flat graph.
+  let stops = [], stopsAll = []; // (stopsAll: also those inside comps, instances.js)
+  const passed = (key, g) => { if (g <= 0) return false; inputsAt(g - 1); directors?.at(g - 1); const a = +opt[key]; inputsAt(g); directors?.at(g); const b = +opt[key], v = stops.find((x) => x.key === key)?.value; return Number.isFinite(a) && Number.isFinite(b) && (a < v) !== (b < v); };
+  function stopAt(g) {
+    for (const s of stops) {
+      if (s.kind === 'cue') { const c = directors?.firedAt(s.node, g); if (c && (s.cue < 0 || s.cue === c[2])) return { ...s, frame: g, state: c[1] }; }
+      else if (s.kind === 'event') { if (directors?.firedAt(s.node, g)) return { ...s, frame: g }; }
+      else if (s.kind === 'fire') { if (directors?.firedAt(s.node, g, s.input)) return { ...s, frame: g }; }
+      else if (s.kind === 'pass' && s.key in opt && passed(s.key, g)) return { ...s, frame: g };
+    }
+    return null;
+  }
+  // How many of the next n steps to take: up to and with the first one that stops (st.stopped says which).
+  function stopIn(f, n) {
+    if (!stops.length || n <= 0) return n;
+    for (let k = 0; k < n; k++) { inputsAt(f + k); directors?.at(f + k); const why = stopAt(f + k); if (why) { st.stopped = why; return k + 1; } }
     return n;
   }
   // After the steps: build the comps one cue away from where each Director is now, beside the picture.
   function buildNear() {
     if (!directors || !instances?.pending().length) return;
     // (a Director with ahead "asked" builds a state only when a cue goes there: canStep)
-    const near = new Map([...directors.near()].filter(([id]) => feature.directors.find((d) => d.id === id)?.ahead !== false)), sig = JSON.stringify([...near]);
+    const near = new Map([...directors.near()].filter(([id]) => feature.directors?.find((d) => d.id === id)?.ahead !== false)), sig = JSON.stringify([...near]);
     if (sig === nearSig.v) return;
     nearSig.v = sig;
     instances.prepare([...near].flatMap(([id, list]) => list.flatMap((s) => reachOf(feature, id, s, opt))));
@@ -759,7 +825,7 @@ async function mountNow(options) {
     (feature.blocks || []).forEach((b) => fresh.add(b)); carried = []; warm = false;
     evLast.clear(); sigView = ''; // the mask went with the grids
     curves?.forget(); tableSent = ''; lettersSent = ''; orders?.forget(); meshes?.forget(); caches?.forget();
-    scenes?.reset(); directors?.reset(); menus?.reset(); modes?.reset(); sayLogs?.reset(); mixers?.reset(); depths?.again(); instances?.reset();
+    scenes?.reset(); directors?.reset(); input.unsay(); menus?.reset(); modes?.reset(); sayLogs?.reset(); mixers?.reset(); depths?.again(); instances?.reset();
   }
 
   // ----------------------------------------------------------- the sim cache
@@ -767,7 +833,7 @@ async function mountNow(options) {
   // grids (feature.memory), as a rebuild that keeps the simulation carries them over. Only for a graph whose memory is
   // all in its grids: the parts below keep a state of their own over steps, and have no copy (yet).
   const cacheWhy = !feature.graph ? 'no graph' : pure ? 'no memory: every step is there at once' : offline ? 'a render' : backend.N ? 'a page with roles'
-    : feature.lightMemory ? 'light that settles' : instances ? 'comps' : scenes ? 'a Scenes' : directors ? 'a Director' : menus ? 'a Menu' : modes ? 'modes' : sayLogs ? 'Texts that keep what they said' : mixers ? 'a mixer' : !backend.keep ? 'this backend' : '';
+    : feature.lightMemory ? 'light that settles' : instances ? 'comps' : scenes ? 'a Scenes' : directors && (feature.directors || feature.eventNodes || feature.heard) ? (feature.directors ? 'a Director' : 'an Event') : menus ? 'a Menu' : modes ? 'modes' : sayLogs ? 'Texts that keep what they said' : mixers ? 'a mixer' : !backend.keep ? 'this backend' : '';
   const cache = cacheWhy ? null : createSimCache({ backend, grids: Object.keys(feature.memory || {}), budget: ({ low: 192, high: 768, ultra: 2048 }[qName] || 768) * 2 ** 20,
     disk: { budget: 16 * 2 ** 30, every: 120 } }); // (a simulation whose one copy does not fit: on disk, see simcache.js)
   // What the steps hold besides the grids.
@@ -885,7 +951,7 @@ async function mountNow(options) {
     if (instances && !feed) {
       for (const [k, track] of tracks) if (instances.knobs.has(k)) opt[k] = valueAt(track, at, bounds(k)); // the keys on their knobs, for this step
       if (blocked) spreadBlocks(at); // the size of the blocks they stand in
-      instances.step({ advance: dt > 0 && steps > 0, view: views?.[0] || null, opt, again: moved, said: said(filmStep), env: {
+      instances.step({ advance: dt > 0 && steps > 0, view: views?.[0] || null, opt, again: moved, said: said(filmStep), frame: at, page: input.pageAt, tell: input.giveAt, env: {
         viewW: pane.w, viewH: pane.h, rw, rh, debugMask: false, lamp: scene.lamp, sources: scene.sources, pointer: input.pointer, scrollVel: input.scrollVel,
         audio: levels, pulses, marks, scrollX: pane.scrollX, scrollY: pane.scrollY, ink: tone === 'light' ? 1 : 0, still: st.paused || st.still, offline, playing: !manual && !st.paused && !st.still && !offline, turn: ++turn, word: (name) => input.wordAt(name, st.frame * DT) } });
     }
@@ -988,10 +1054,11 @@ async function mountNow(options) {
   // If the device cannot hold 60, first fewer pixels in the picture, down to one for every CSS pixel, so a sharp screen
   // gives some of its sharpness first. The grids and the simulation stay as they are: the same picture, drawn with fewer
   // pixels. Then, for a graph on "auto" at the Desktop level, the Web level (weblimits.js): the graph is built again with
-  // what it holds kept, and the computer remembers it (slowDevice). Then fewer particles. Then fewer pixels than CSS
-  // pixels, down to half of them each way: softer, but it moves. These two only below 28 a second, not at 30: a laptop on
-  // its battery may hold the browser at 30, and neither would help then. Only if all that does not help and it stays
-  // under 30 fps, a still image.
+  // what it holds kept, and the computer remembers it (slowDevice). Then, for a fluid, half and a quarter of its points
+  // (weblimits.js fewerPoints), and fewer particles. Then fewer pixels than CSS pixels, down to half of them each way:
+  // softer, but it moves. These only below 28 a second, not at 30: a laptop on its battery may hold the browser at 30,
+  // and none would help then. Then fewer steps of the simulation for each picture. Only if all that does not help and
+  // it stays under 16 a second, a still image.
   // A step takes away a quarter of the pixels each way, or up to half where the pictures take far longer than they may: the
   // time of a slow picture goes with its pixels, so a slow phone is at the size it can hold after one window, not three.
   // The governor looks at windows of at least 1.5 seconds and 8 pictures, and at the middle one of each (the median):
@@ -1004,6 +1071,20 @@ async function mountNow(options) {
   const autoLevel = onAuto && qName === 'high', byMemory = onAuto && qName === 'low' && !coarseNow() && !slowHere;
   const SOFTEST = 0.5; // the fewest pixels per CSS pixel, each way
   const liveCamera = !offline && (feature.films || []).some((l) => l.kind === 'camera');
+  const fewerLeft = onAuto && qName === 'low' && !!feature.fewer && feature.fewer.share > 0.25 && !!simKey(pageOptions?.graph);
+  // (less to simulate by the memory of this computer, not by this page: forgotten again when it runs fast with it)
+  const fewerByMemory = onAuto && feature.fewer?.share < 1 && !pageOptions?._points && !pointsHere.has(simKey(pageOptions?.graph));
+  // The same graph built again in its place, with the scale the governor has come to. keep: what it holds goes along,
+  // and the clock goes on where it was, as the studio does after a change; numbers that came while it was built go along too.
+  function rebuildHere(extra) {
+    const was = pageOptions, scale = opt.scale;
+    setTimeout(() => {
+      if (current !== api) return;
+      mount({ ...was, params: { ...was.params, ...given }, _scale: scale, stale: () => current !== api, ...extra })
+        .then((next) => { if (next && next !== api && next.st) { if (extra.keep) next.st.frame = Math.max(next.st.frame, st.frame); if (Object.keys(given).length) next.set({ ...given }, true); } })
+        .catch(() => {});
+    }, 0);
+  }
   function govern(ms) {
     if (gov.off || (manual && !manualGoverned) || !(ms > 0)) return;
     ms = Math.min(ms, 1000); // (a picture that took longer is a hitch, or this device is far too slow either way)
@@ -1014,7 +1095,12 @@ async function mountNow(options) {
     const mid = gov.win.sort((a, b) => a - b)[gov.win.length >> 1];
     gov.win.length = 0; gov.sum = 0;
     if (byMemory && mid < 8 && opt.scale >= gov.scale * 0.99) rememberSlow(false); // (fast at the Web level: maybe not at Desktop)
+    if (fewerByMemory && mid < 8 && opt.scale >= gov.scale * 0.99) { rememberFewer(pageOptions.graph, 1); pointsHere.set(simKey(pageOptions.graph), feature.fewer.share); } // (fast with less: maybe with all of it, on the next visit; on this page it stays)
     if (mid <= 21) { gov.slow = 0; return; }
+    // The first slow window within six seconds of the start gets a second look: on a first visit the video card still
+    // builds what it draws for the first time and the pictures of the page still come in, and what is turned down for
+    // that never comes back (the S24, 26 Dec 2026: 13 pictures a second on a first visit, 50 on the second).
+    if (gov.start < 6000 && !gov.early) { gov.early = true; return; }
     if (!gov.base) gov.base = mid; // this slow at full quality
     const dpr = Math.min(devicePixelRatio || 1, opt.maxDpr), least = 1 / dpr;
     if (!pixelRatio && opt.scale > least * 1.01) {
@@ -1024,14 +1110,21 @@ async function mountNow(options) {
       // the same graph again, at the Web level: what it holds goes along (keep), and so does the scale it has come to
       gov.off = true; st.drops++; st.govNote = 'the Web level: this device could not keep up at the Desktop level';
       rememberSlow();
-      const was = pageOptions, scale = opt.scale;
-      setTimeout(() => {
-        if (current !== api) return;
-        mount({ ...was, params: { ...was.params, ...given }, keep: true, _scale: scale, stale: () => current !== api })
-          // (the clock goes on where it was, as the studio does after a change; numbers that came while it was built go along too)
-          .then((next) => { if (next && next !== api && next.st) { next.st.frame = Math.max(next.st.frame, st.frame); if (Object.keys(given).length) next.set({ ...given }, true); } })
-          .catch(() => {});
-      }, 0);
+      // Far too slow (under 10 a second) with a fluid: half of its points in the same build, which saves a build of
+      // some seconds on the computers that can least spare them (the simulation starts again, as below).
+      if (mid > 100 && feature.fewer && simKey(pageOptions?.graph)) {
+        st.govNote += ', and half as much to simulate';
+        rememberFewer(pageOptions.graph, 0.5);
+        rebuildHere({ keep: false, _points: 0.5 });
+      } else rebuildHere({ keep: true });
+    } else if (fewerLeft && mid > 36 && current === api) {
+      // At the Web level and still too slow, where the cost is points that pour into a Fluid 3D: half of them, then a
+      // quarter, each larger, so they fill the same shape (weblimits.js fewerPoints). The simulation starts again with
+      // them: what it held has the points it had. Before softer pixels, which do nothing for a simulation.
+      const share = feature.fewer.share / 2;
+      gov.off = true; st.drops++; st.govNote = `${share === 0.5 ? 'half' : 'a quarter'} as much to simulate: this device could not keep up`;
+      rememberFewer(pageOptions.graph, share);
+      rebuildHere({ keep: false, _points: share });
     } else if (backend.N && st.targetN > gov.floor) {
       st.targetN = Math.max(gov.floor, st.targetN * 0.7); st.drops++;
     } else if (!pixelRatio && mid > 36 && opt.scale > least * SOFTEST * 1.01) {
@@ -1042,7 +1135,8 @@ async function mountNow(options) {
       // Not where a live camera is watched: there the picture has to keep up with the person in front of it (a hand that
       // paints would leave its paint behind), and a picture that costs less helps nothing when the camera is the cost.
       gov.most = gov.most >> 1; st.drops++; st.govNote = `${gov.most} step${gov.most > 1 ? 's' : ''} of the simulation at most for each picture: this device could not keep up`;
-    } else if (mid > 34 && !liveCamera) { // (a still picture of a camera is no use either)
+    } else if (mid > 60 && !liveCamera) { // (a still picture of a camera is no use either)
+      // Only under 16 a second: a fluid at 20 a second, in slow motion, is better than a picture that stands (27 Dec 2026).
       if (++gov.slow >= 2) api.setStill(true, 'too slow');
     } else if (backend.N && mid > gov.base * 0.9) {
       // Fewer particles made no difference: the display or the browser caps
@@ -1151,8 +1245,11 @@ async function mountNow(options) {
       if (everyStep && steps > 1) { steps = 1; acc = 0; } // never more than real time, never a step unseen
       if (!manual) steps = Math.min(steps, endAt() - st.frame); // the last step before the end is shown, then it starts again
       { const can = canStep(st.frame, steps); if (steps > can) { acc += (steps - can) * DT; steps = can; } } // a step waits for its number
+      const stopsAt = stops.length && !manual ? stopIn(st.frame, steps) : steps; if (stopsAt < steps) steps = stopsAt;
       st.activeN += (st.targetN - st.activeN) * 0.05;
       simFrame(steps, DT, true);
+      if (st.stopped && st.stopped.frame === st.frame - 1 && !st.stopped.held) { st.stopped.held = true; api.setPaused(true); acc = 0; } // (stop here: this picture stays)
+      { const own = instances?.stopped(); if (own && !manual) { st.stopped = { ...own, held: true }; api.setPaused(true); acc = 0; } } // (… or inside a comp: after the step it fired at)
       if (!manual) depths?.live(st.frame, scenes?.view?.runs);
       pollEvents();
       st.steps.push([now, steps]); if (st.steps.length > 600) st.steps.shift();
@@ -1254,13 +1351,17 @@ async function mountNow(options) {
       if (movePoints(k, v)) continue; // the points of a Blend Space
       if (setMixed(k, v)) continue;
       if (instances?.has(k)) { instances.set(k, v); continue; } // what a comp puts outside that lives on the page (the words of a Text)
+      // took: one of these had it (the words of a Text, a name), so it is no unknown parameter when it has no number too
+      let took = true;
       if (['particles', 'cell', 'scale', 'maxDpr'].includes(k)) console.warn(`bbops live: "${k}" needs a new mount()`);
       else if (design?.has(k)) design.set(k, v);
       else if (feature.image && k === feature.image.id + '_src') pictureLoad = loadPicture(feature.image.id, String(v));
       else if (feature.inputs?.some((e) => e.key === k && !e.midi)) { const e = feature.inputs.find((q) => q.key === k && !q.midi); e.name = e.osc ? oscName(String(v), e.arg) : String(v); }
       else if (feature.inputs?.some((e) => e.midi && Object.values(e.keys).includes(k))) { const e = feature.inputs.find((q) => q.midi && Object.values(q.keys).includes(k)); e.cfg[k.slice(e.id.length + 1)] = v; }
       else if (feature.events?.some((e) => e.key === k)) feature.events.find((e) => e.key === k).name = String(v);
-      else { setParam(opt, k, v, quiet); if (st.paused) { scenes?.touch(k); directors?.touch(k); } }
+      else took = false;
+      if (feature.heard?.some((e) => e.key === k)) feature.heard.find((e) => e.key === k).heard = String(v);
+      else { setParam(opt, k, v, quiet || took); if (st.paused) { scenes?.touch(k); directors?.touch(k); } }
     }
   }
   // Whether a take is made now, and whether one plays (core/take.js).
@@ -1347,6 +1448,10 @@ async function mountNow(options) {
     // computed ahead: the picture stays exactly where it was. run(1) while
     // paused is one step forward.
     setPaused(paused) { st.paused = !!paused; refine = st.paused ? refines : 0; schedule(); },
+    // Stop the clock on the step where something happens (see stopIn above); [] lets it play on. stopped(): the last one.
+    setStops(list) { const all = Array.isArray(list) ? list.filter((s) => s && s.kind) : []; stops = all.filter((s) => !s.comp); instances?.setStops(all.filter((s) => s.comp)); stopsAll = all; },
+    get stopsAsked() { return stopsAll; },
+    get stops() { return stops; },
     // Fire a trigger by hand: the element must have data-live="trigger".
     pulse(el) { input.fire(el); schedule(); },
     // For testing: obstacles as boxes instead of letters, and the mask on screen.
@@ -1360,7 +1465,7 @@ async function mountNow(options) {
       manual = true; manualGoverned = governed; st.catching = null;
       let t = lastNow || 1000;
       if (feature.probe && st.inspect >= 0) await backend.prepare(feature.probe.passOf(st.inspect));
-      for (let i = 0; i < n && !dead; i++) { t += msPerFrame; await filmsAt(st.frame); await scenes?.settle(); if (directors) await directors.settle(); if (sayLogs) await sayLogs.settle(); if (htmls) await htmls.settle(); if (mixers) await mixers.settle(); if (dead) break; await depths?.exact(st.frame); if (dead) break;
+      for (let i = 0; i < n && !dead; i++) { t += msPerFrame; await filmsAt(st.frame); await scenes?.settle(); if (directors) await directors.settle(); if (instances) await instances.settleHeard(); if (sayLogs) await sayLogs.settle(); if (htmls) await htmls.settle(); if (mixers) await mixers.settle(); if (dead) break; await depths?.exact(st.frame); if (dead) break;
         if (depths) { lastNow = 0; acc = 0; } // (a model looks at every step: one tick is one step, as in step())
         tick(t, true); await backend.done(); if (type) await type.settle(); }
       manual = false;
@@ -1374,7 +1479,7 @@ async function mountNow(options) {
       manual = true; manualGoverned = false;
       if (feature.probe && st.inspect >= 0) await backend.prepare(feature.probe.passOf(st.inspect));
       for (let i = 0; i < n && !dead; i++) {
-        await filmsAt(st.frame); await scenes?.settle(); if (directors) await directors.settle(); if (sayLogs) await sayLogs.settle(); if (htmls) await htmls.settle(); if (mixers) await mixers.settle(); if (instances?.pending().length) await instances.settle(); if (dead) break;
+        await filmsAt(st.frame); await scenes?.settle(); if (directors) await directors.settle(); if (instances) await instances.settleHeard(); if (sayLogs) await sayLogs.settle(); if (htmls) await htmls.settle(); if (mixers) await mixers.settle(); if (instances?.pending().length) await instances.settle(); if (dead) break;
         await depths?.exact(st.frame); if (dead) break;
         if (i === n - 1) { remembered = remember && st.frame > 0; if (remembered) backend.remember(feature.blends || []); }
         lastNow = 0; acc = 0; // so this tick is one step, not what the time since the last one makes of it
@@ -1464,6 +1569,7 @@ async function mountNow(options) {
       if (st.still && st.stillWhy === 'too slow') add(null, 'motion', 'moving', 'still', 'device', 'It is a still image, because this device could not keep up.');
       if (backend?.coarse) add(null, 'adding', '32 bits', '16 bits', 'device', 'Points are added up in 16 bits, because this device cannot do it in 32: where very many come together, some are not counted.');
       if (st.levelWhy) add(null, 'level', 'high', 'low', 'device', 'It plays at the Web level, because this device could not keep up at the Desktop level.');
+      if (feature.fewer?.share < 1) add(null, 'points', 1, feature.fewer.share, 'device', `It simulates ${feature.fewer.share === 0.5 ? 'half' : feature.fewer.share === 0.25 ? 'a quarter' : Math.round(feature.fewer.share * 100) + ' %'} as much (fewer, larger points in a fluid or a block of points, a coarser smoke or cloth), because this device could not keep up.`);
       if (st.opt.particles && st.targetN < backend.N) add(null, 'particles', backend.N, Math.round(st.targetN), 'device', `It draws ${Math.round(st.targetN)} of ${backend.N} particles, because this device could not keep up.`);
       const full = Math.round(pane.cssW * (pixelRatio || devicePixelRatio || 1));
       if (st.renderW && st.renderW < full - 1) add(null, 'picture', full, st.renderW, 'target', `The picture is worked out ${st.renderW} pixels wide and shown at ${full}.`);
@@ -1619,6 +1725,8 @@ async function mountNow(options) {
     _menus: menus,
     _directors: directors, // … and where the Directors are
     _read: (grid) => backend.readGrid(grid), // for the tests: what a grid holds
+    _prog: prog, // … and the program the backend runs (tools/cpuproof.mjs runs its point kernels on the processor as well)
+    _watch(f) { const frame = backend.frame.bind(backend); backend.frame = (x) => { f(x); return frame(x); }; }, // … and every frame the backend is given, before it runs it
     // Checksum over the whole state: two equal runs give the same number.
     async checksum() {
       // feature.state: the grid to read, or several (a graph: all its grids).

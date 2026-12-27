@@ -9,7 +9,7 @@ A number that comes in over OSC, such as a fader of TouchOSC or a sensor. A brow
 
 ## Out
 - out (value)
-- age (value)
+- age (value) "event"
 
 ## Sliders (name = start value, range)
 - address = "/fader" (text): the OSC address it listens to, such as /1/fader1

@@ -66,6 +66,7 @@ export const pointNeighboursNode = {
     together: { tab: 'Flock', v: 0, min: -4000, max: 4000, soft: [0, 400], help: 'how hard a point is pulled to the middle of its neighbours. Below 0 it flees from them' },
     align: { tab: 'Flock', v: 0, min: 0, max: 30, soft: [0, 8], help: 'how fast a point takes over the speed and the direction of its neighbours: the higher, the more they move as one' },
     apart: { tab: 'Flock', v: 0, min: 0, max: 20000, soft: [0, 2000], help: 'how hard a point is pushed away from neighbours that are closer than "room"' },
+    chain: { tab: 'Flock', late: true, v: 'off', choice: ['off', '1', '2', '3', '4', '6', '8'], help: 'for a line whose points lie in the order of their rows (differential growth, a rope): a point does not look at this many rows before and after it, its neighbours on the line itself. So "apart" pushes only parts of the line that come near each other, and the line crosses itself less' },
     room: { tab: 'Flock', v: 24, min: 1, max: 400, soft: [2, 120], px: true, help: 'for "apart": the room every point wants around it, in pixels' },
     share: { tab: 'Number', v: 'off', choice: ['off', 'mean', 'highest'], help: '"mean": a number of every point goes to the mean of its neighbours, so differences even out. "highest": it goes to the highest among them, so a 1 spreads to all. "off": no number is touched' },
     name: { tab: 'Number', show: { share: ['mean', 'highest'] }, v: 'value', code: true, line: true, help: 'for "share": the name of the number (a, b, c or d: that number itself)' },
@@ -103,7 +104,8 @@ ${row(c)}  let q: Point = ${c.pts('points')}(u32(i));
   var top: f32 = mine.w;
   var many: f32 = 0.0;
 ${kinds(c) ? '  var life: vec3f = vec3f(0.0);\n' : ''}${near.each(c, 'me', (j) => `      if (${j} == i) { continue; }
-      let b: vec4f = ${at(p, j)};
+${c.choice('chain') && c.choice('chain') !== 'off' ? `      if (abs(${j} - i) <= ${+c.choice('chain')}) { continue; } // (its neighbours on the line itself)
+` : ''}      let b: vec4f = ${at(p, j)};
       if (b.w < -0.5) { continue; }
       let d: vec3f = b.xyz - me;
       let l: f32 = length(d);

@@ -62,7 +62,8 @@ const atTime = (c) => c.fn('then', 'vec4f', () => {
 const guess = (c) => c.fn('guess', 'f32', () => `  return ${ringTile(c)}(p, slot).a;`, ', slot: i32');
 // The same, read smoothly (a cubic B-spline over 4 x 4 pixels of the tile). Mixed straight between four pixels, as
 // "guess" does, the distance bends at every pixel, and a surface lit from the side shows those pixels as dimples; this one
-// does not bend, and costs four times the reads, so it is only asked near the surface.
+// does not bend, and costs four times the reads, so it is only asked near the surface. (The 16 reads are written out: a
+// weight picked by a number that changes in a loop is slow on WebGL2, where the vector is copied to an array first.)
 const smooth = (c) => c.fn('smooth', 'f32', () => {
   const r = ring(c);
   return `  let k: i32 = ((slot % ${r.n}) + ${r.n}) % ${r.n};
@@ -74,10 +75,7 @@ const smooth = (c) => c.fn('smooth', 'f32', () => {
   let wx: vec4f = vec4f(g.x * g.x * g.x, 3.0 * f.x * f.x * f.x - 6.0 * f.x * f.x + 4.0, -3.0 * f.x * f.x * f.x + 3.0 * f.x * f.x + 3.0 * f.x + 1.0, f.x * f.x * f.x) / 6.0;
   let wy: vec4f = vec4f(g.y * g.y * g.y, 3.0 * f.y * f.y * f.y - 6.0 * f.y * f.y + 4.0, -3.0 * f.y * f.y * f.y + 3.0 * f.y * f.y + 3.0 * f.y + 1.0, f.y * f.y * f.y) / 6.0;
   var sum: f32 = 0.0;
-  for (var j: i32 = 0; j < 16; j++) {
-    let e: vec2i = clamp(c0 + vec2i(j % 4 - 1, j / 4 - 1), vec2i(0), vec2i(${r.w - 1}, ${r.h - 1}));
-    sum = sum + ${c.grid}Raw(o + e).a * wx[j % 4] * wy[j / 4];
-  }
+${Array.from({ length: 16 }, (_, j) => `  sum = sum + ${c.grid}Raw(o + clamp(c0 + vec2i(${j % 4 - 1}, ${(j >> 2) - 1}), vec2i(0), vec2i(${r.w - 1}, ${r.h - 1}))).a * wx.${'xyzw'[j % 4]} * wy.${'xyzw'[j >> 2]};`).join('\n')}
   return sum;`;
 }, ', slot: i32');
 
@@ -107,11 +105,29 @@ const morph = (c) => c.fn('morph', 'f32', () => {
   // never below 0, so it never overshoots into a ghost.)
   let h: f32 = 1.0 - f;
   let w: vec4f = vec4f(h * h * h, 3.0 * f * f * f - 6.0 * f * f + 4.0, -3.0 * f * f * f + 3.0 * f * f + 3.0 * f + 1.0, f * f * f) / 6.0;
-  let b: f32 = ${g}(uv, sb);
-  let cc: f32 = ${g}(uv, sc);
-  var m: f32 = dot(w, vec4f(${g}(uv, sa), b, cc, ${g}(uv, sd)));
+  // The four moments, each asked from one place in the text, in a loop with a count the compiler does not know: the compiler
+  // under WebGL2 on Windows writes a function out for every place it is asked from (plan/shade-build-webgl2-26-dec-2026.md).
+  let four: i32 = min(4, i32(U.view.x) + 4);
+  var gs: vec4f = vec4f(0.0);
+  for (var j: i32 = 0; j < four; j++) {
+    var slot: i32 = sa;
+    if (j == 1) { slot = sb; } else if (j == 2) { slot = sc; } else if (j == 3) { slot = sd; }
+    let one1: f32 = ${g}(uv, slot);
+    if (j == 0) { gs.x = one1; } else if (j == 1) { gs.y = one1; } else if (j == 2) { gs.z = one1; } else { gs.w = one1; }
+  }
+  let b: f32 = gs.y;
+  let cc: f32 = gs.z;
+  var m: f32 = dot(w, gs);
   // Near the surface, the same read smoothly, so the light shows no pixels of the kept pictures.
-  if (abs(m) < 3.0 * U.grid.x / ${r.w}.0) { m = dot(w, vec4f(${sm}(uv, sa), ${sm}(uv, sb), ${sm}(uv, sc), ${sm}(uv, sd))); }
+  if (abs(m) < 3.0 * U.grid.x / ${r.w}.0) {
+    for (var j: i32 = 0; j < four; j++) {
+      var slot: i32 = sa;
+      if (j == 1) { slot = sb; } else if (j == 2) { slot = sc; } else if (j == 3) { slot = sd; }
+      let one1: f32 = ${sm}(uv, slot);
+      if (j == 0) { gs.x = one1; } else if (j == 1) { gs.y = one1; } else if (j == 2) { gs.z = one1; } else { gs.w = one1; }
+    }
+    m = dot(w, gs);
+  }
   // Along time the distance can change by much more than the moments lie apart (a fast shape): divided by how steep it
   // is there, it is nearer a distance a ray can trust.
   // And far from the solid in this moment, it may lie near in the next: a ray walks at most a moment and a half at once.

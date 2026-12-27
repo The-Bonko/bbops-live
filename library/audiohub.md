@@ -12,7 +12,7 @@ A sound and the numbers you use most of it, at once: "level" how loud it is, "ba
 - bass (value)
 - mid (value)
 - high (value)
-- hit (value)
+- hit (value) "event"
 - phase (value)
 - tempo (value)
 - audio (audio)

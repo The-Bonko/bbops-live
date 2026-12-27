@@ -23,7 +23,7 @@
 //       name()                 a name for the open work
 //       kept()                 [{ id, at, comps, size, open }] of keep.js;  restore(id) opens one of those
 //       said(html)             a short word in the note of the studio
-//       destination()          what the project is made for now: 'low' (Web), 'high' (Screen), 'ultra' (Film), 'auto'
+//       destination()          what the project is made for now: 'low' (Web), 'high' (Screen), 'ultra' (Render), 'auto'
 //       destine(q)             make it that (the graph is built again) }
 
 import { isLocal, keepFile, readFile } from '../runtime/src/core/files.js';
@@ -205,12 +205,12 @@ export function createProjects({ host, io }) {
     body.replaceChildren(...out);
   }
   // A new project says what it is made for, where it starts: that is the destination, the rest follows from it.
-  const DESTINATIONS = [['low', 'Web', 'A page on any device: inside the budget of a phone'], ['high', 'Screen', 'Realtime on a known desktop card: a screen of its own, a kiosk, a show'], ['ultra', 'Film', 'Rendered offline: the heaviest look, fast while it plays and full when it stands still']];
+  const DESTINATIONS = [['low', 'Web', 'A page on any device: inside the budget of a phone'], ['high', 'Screen', 'Realtime on a known desktop card: a screen of its own, a kiosk, a show'], ['ultra', 'Render', 'Rendered offline: the heaviest look, fast while it plays and full when it stands still']];
   function ask() {
     body.querySelector('.pjask')?.remove();
     const name = el('input', { type: 'text', id: 'pj-name', value: io.name(), ariaLabel: 'Name of the project' });
     let dest = ['low', 'high', 'ultra'].includes(io.destination()) ? io.destination() : 'high';
-    const seg = el('span', { className: 'pjdest', role: 'group', ariaLabel: 'Made for' }, ...DESTINATIONS.map(([q, label, tip]) => el('button', {
+    const seg = el('span', { className: 'pjdest', role: 'group', ariaLabel: 'Target' }, ...DESTINATIONS.map(([q, label, tip]) => el('button', {
       type: 'button', textContent: label, title: tip, className: q === dest ? 'on' : '', onclick: (e) => { dest = q; for (const b of seg.children) b.classList.toggle('on', b === e.currentTarget); },
     })));
     const go = async () => {
@@ -218,7 +218,7 @@ export function createProjects({ host, io }) {
       saveNew(name.value).catch((e) => io.said(`<p><b>Could not save the project.</b> ${e.message}</p>`));
     };
     name.onkeydown = (e) => { if (e.key === 'Enter') go(); };
-    body.prepend(el('div', { className: 'pjask' }, el('span', { textContent: 'Name' }), name, el('span', { textContent: 'made for' }), seg, el('button', { type: 'button', className: 'go', textContent: 'Save', onclick: go })));
+    body.prepend(el('div', { className: 'pjask' }, el('span', { textContent: 'Name' }), name, el('span', { textContent: 'target' }), seg, el('button', { type: 'button', className: 'go', textContent: 'Save', onclick: go })));
     name.focus(); name.select();
   }
   async function show() { await ready; open = true; host.hidden = false; view = null; await draw(); host.querySelector('#pj-search')?.focus(); }

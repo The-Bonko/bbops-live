@@ -12,6 +12,7 @@
 //            before the kernels are written (camerarig.js, lightrig.js, surfacerig.js)
 //   cells    what a pattern knows of its cells (only fits an input that asks for cells); gone before the kernels too (cells.js)
 //   volume   something at every place in space   (only fits an input that asks for a volume; see volume.js)
+//   mesh     triangles by number              (only fits an input that asks for a mesh; see mesh.js)
 //   audio    the sound of an Audio In             (only fits an input that asks for audio, a Band: see audio.js)
 //
 // On top of that an output can carry a label that says what the numbers mean
@@ -127,6 +128,9 @@ function migrateMaps(g, refs = []) {
 const oldEdges = (n) => (n?.type === 'shape' || n?.type === 'box' || n?.type === 'text') && (n.version || 1) < 2;
 // A Render Points and a Render Lines drew on "fine" unless told otherwise; now on "picture". One made before keeps "fine".
 const oldGrid = (n) => (n?.type === 'renderpoints' || n?.type === 'renderlines') && (n.version || 1) < 2;
+// A closed Point Smooth went round over every row, also the rows that wait behind the last point; now over the rows in
+// use. One made before keeps every row ("rows: all").
+const oldSmooth = (n) => n?.type === 'pointsmooth' && (n.version || 1) < 2 && n.params?.ends === 'closed';
 // The choice a subnet shows of a Noise inside it goes by its new name as well.
 function migrateNoises(g) {
   for (const [id, n] of Object.entries(g?.nodes || {})) {
@@ -174,6 +178,7 @@ export function migrate(graph, library) {
   if (anyNode(graph, oldMap)) { migrateMaps(graph); any = true; }
   everyNode(graph, (n) => { if (oldEdges(n)) { n.version = 2; (n.params ||= {}).edges = 'soft'; any = true; } });
   everyNode(graph, (n) => { if (oldGrid(n)) { n.version = 2; (n.params ||= {}).grid ??= 'fine'; any = true; } });
+  everyNode(graph, (n) => { if (oldSmooth(n)) { n.version = 2; n.params.rows = 'all'; any = true; } });
   if (library.letterwalk && anyWalk(graph)) { migrateWalks(graph); any = true; }
   if (anyMerged(graph, library)) { mergeFronts(graph, library); any = true; }
   for (const w of graph?.wires || []) {

@@ -97,6 +97,24 @@ export function resolveScenes(graph) {
 // keysOf(name): the keys of a slider while it runs.
 // inspected(): the number of the wire that is looked at, or -1.
 // cutOf(director, step): the transition the cue of a Director asked for (director.js), for a Scenes it drives.
+// The passes that only scenes use that are not in view when a graph begins: the backend builds those after the first
+// picture instead of before it (a page with seven scenes showed nothing until the kernels of all seven were built).
+// A guess is enough: a pass that is asked for before it is built is built at that moment, so the pictures are the same.
+// What begins in view is what advance() below enters: the number of "pick" as the page knows it at step 0.
+export function restAtStart(feature, opt) {
+  try {
+    const kit = feature.scenes, plain = kit?.list.filter((s) => !s.space) || [];
+    if (!plain.length || kit.list.length !== plain.length) return null; // (a Blend Space mixes several at once: all of them from the start)
+    const first = (s) => { const own = +opt[s.id + '_pick'] || 0, v = s.from ? +opt[s.from.key] || 0 : 0, x = s.from ? (s.from.range ? +s.from.range[0] + (s.from.range[1] - s.from.range[0]) * v : v) : own; return Math.min(s.count - 1, Math.max(0, Math.floor((s.from?.add ? own + x : x) + 0.5))); };
+    const begin = Object.fromEntries(plain.map((s) => [s.id, first(s)]));
+    const passes = (now) => { const view = { runs: kit.needs(Object.fromEntries(plain.map((s) => [s.id, [now[s.id]]]))), clear: [], fresh: [], numbers: {}, texts: null, show: Object.fromEntries(plain.map((s) => [s.id, [[now[s.id], s.grid]]])) };
+      return [0, 1].flatMap((steps) => feature.plan({ steps, present: true, o: opt, views: [view] })).map((it) => it.pass).filter(Boolean); };
+    const used = new Set(passes(begin)), rest = new Set();
+    for (const s of plain) for (let i = 0; i < s.count; i++) if (i !== begin[s.id]) for (const p of passes({ ...begin, [s.id]: i })) if (!used.has(p)) rest.add(p);
+    return rest.size ? rest : null;
+  } catch { return null; }
+}
+
 export function createScenes(kit, { backend, opt, setAt, pure, keysOf = () => null, inspected: lookedAt = () => -1, cutOf = () => null }) {
   const blank = () => ({ cur: -1, prev: -1, at: 0, flip: 0, since: Array(SCENE_SLOTS).fill(null), first: true, base: null, last: -1, known: new Map(), slots: [-1, -1, -1], w: [0, 0, 0] });
   let states = {}, ran = new Set(), next = null, runs = null, view = null, epoch = 0, stale = false;

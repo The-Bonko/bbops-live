@@ -28,6 +28,7 @@ Combines two fields. With nothing wired into b it uses the number. "brighten" is
 - value = 1 (-5 to 5): b, when nothing is wired into b
 
 ## Used in
+- recipe "Dots that ripple from a click"
 - recipe "Moves to the music"
 - recipe "Recursive grid"
 - recipe "Loops that turn, with light running through"
@@ -39,4 +40,3 @@ Combines two fields. With nothing wired into b it uses the number. "brighten" is
 - example "Smoke: light smoke that rises around two lime shapes, on deep green"
 - example "Feedback in a block: a square that repeats itself into a tunnel"
 - example "Points with memory: a crowd that makes room"
-- example "Light: cut shapes under a lamp that follows the pointer"

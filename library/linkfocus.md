@@ -3,6 +3,8 @@ Shelf: Points
 
 Says for every point how near it is, along the links, to the point that is pointed at, as a number under the name "focus": 1 for that point itself, "falloff" times less for every link further, and down to -1 for the points outside it while something is pointed at; 0 for all when nothing is. Wire the points (out of the Points End), the Links that join them, and into "at" the "pos" of a Pointer. A Point Style on "focus" from 0 to 1 makes what belongs together larger, a second one from 0 to -1 makes the rest pale; a Link Lines behind it takes the colours along, so the wires fade with their points. It spreads one link every "delay" seconds, so the neighbours come up one after another. With a number in "pick" (a row, counted from 1; 0 is none) that row is the picked one instead: a search, a step of a story.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - points (points): the points, as they are onto: out of the Points End
 - links (points): the pairs that belong together: a Links

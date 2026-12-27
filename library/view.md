@@ -3,6 +3,8 @@ Shelf: Input
 
 The view of a flat world that is larger than the canvas: a swarm of cards, a map, a wall. The wheel and two fingers zoom in at the place of the pointer, a drag on the ground moves the view. Wire "scale", "x" and "y" into a Transform behind the Points End, and the same three into the "zoom", "view x" and "view y" of a Pointer and a Point Grab, so they push and grab the points where they are drawn. Wire the points of the world (out of the Points End, in front of that Transform) into "points": when "go" fires the view glides until they fill the canvas (it starts there), and a press on one of them does not move the view. Once the hand moves the view it stays where the hand left it, until "go" fires again.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - points (points): the points of the world, as they are in front of the Transform: what "go" brings into view, and what a press does not move the view on
 - go (value): an age that falls back to 0 (the "click" of a Menu or a Pointer): for "follow" seconds after it, and after the start, the view glides to where all points fill the canvas

@@ -62,6 +62,7 @@ export function resolveSurfaces(graph, library, inferTypes, clear = false) {
     // (a Volume Surface on grid "picture" also says how near its rays passed a thing, for the smooth edges of a Shade: "edge")
     if (n.type === 'renderpoints' || n.type === 'volumesurface') return n.bypass ? null : { ...Object.fromEntries(Object.entries(n.type === 'volumesurface' ? SOLID : FIELDS).map(([k, out]) => [k, [id, out]])), ...(n.type === 'volumesurface' && looked(graph, id) ? { vlook: [id, 'vlook'] } : null), ...(n.type === 'volumesurface' && n.params?.grid === 'picture' && smooth ? { edge: [id, 'edge'] } : null) };
     if (n.type === 'rendersheet') return n.bypass ? null : { color: [id, 'out'], depth: [id, 'depth'], normal: [id, 'normal'] };
+    if (n.type === 'rendermesh') return n.bypass ? null : { color: [id, 'plain'], depth: [id, 'depth'], normal: [id, 'normal'], look: [id, 'look'], metal: [id, 'metal'], ...(n.params?.emission === 'off' ? null : { glow: [id, 'glow'] }) }; // (mesh.js: its material, pixel by pixel, and the light it gives of itself)
     if (n.type === 'renderlines') return n.bypass ? null : { color: [id, 'out'], lines: [id, 'out'] }; // (lineslight.js draws them in the light of the Shade)
     if (n.type !== 'surface') return null;
     const base = into(id, 'surface') && follow(into(id, 'surface'), seen);

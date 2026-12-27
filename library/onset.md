@@ -9,7 +9,7 @@ A tick when something starts: a drum hit, a note, a sudden rise. "hit" is the se
 - no slider takes a wire
 
 ## Out
-- hit (value)
+- hit (value) "event"
 - count (value)
 
 ## Sliders (name = start value, range)

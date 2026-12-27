@@ -100,6 +100,8 @@ export function connect({ origin, mount, features, contract, live, options }) {
       still: l.st.still, stillWhy: l.st.stillWhy, mask: l.st.debugMask, paused: l.st.paused,
       frame: l.shown(),
       beyond: f.beyond || null, // the nodes past the "live" bound, and whether they play at it (graph/live.js)
+      // what keeps something from one step to the next, by the ids of the flat graph: the studio marks those nodes
+      memory: [...new Set([...Object.keys(f.memory || {}), ...(f.directors || []).map((d) => d.id), ...(f.eventNodes || []).map((d) => d.id)])],
     };
   }
 
@@ -210,7 +212,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
   let wantThumbs = false, thumbBusy = false, thumbWait = 0, thumbEvery = 200;
   // (The studio sends its graphs with the style already in them: the style the page began with is an old one by then.)
   let proxied = false; // the studio plays the nodes past their "live" bound at that bound (graph/live.js)
-  const again = (extra) => mount({ ...options(), src: undefined, style: undefined, previews: true, later: true, hold: !!live()?.st.paused, _instant: true, stale: undefined, proxy: proxied, ...extra });
+  const again = (extra) => mount({ ...options(), src: undefined, style: undefined, previews: true, watch: true, later: true, hold: !!live()?.st.paused, _instant: true, stale: undefined, proxy: proxied, ...extra });
   setInterval(() => {
     const l = live();
     if (!wantThumbs || thumbBusy || late || !l?.graph) return; // late: another graph is on its way, this one is not started again
@@ -327,6 +329,21 @@ export function connect({ origin, mount, features, contract, live, options }) {
     } catch { /* started again in the meantime */ } finally { setBusy = false; }
   }
   setInterval(togetherTick, 25);
+  // What the Directors and Events did (graph/director.js): the state each one is in, the cue that fired last, the
+  // steps they fired, for the States view, the wires that flash and the ticks on the timeline. Sent when it changed.
+  let signalsSig = '', stopsAsked = [], stoppedSeen = null;
+  setInterval(() => {
+    const l = live(), d = l?._directors;
+    // (a graph that was built again keeps the stops the studio asked for; one that stopped says where)
+    if (l && l.stops !== undefined && stopsAsked.length && !l.stopsAsked?.length) l.setStops(stopsAsked);
+    if (l?.st.stopped && l.st.stopped !== stoppedSeen && l.st.stopped.held) { stoppedSeen = l.st.stopped; send('stopped', { ...l.st.stopped }); stats(); }
+    // (and those inside the comps that Comp nodes show: each instance on its own time, instances.js)
+    const comps = l?._instances?.signals() || null, any = comps && Object.keys(comps).length;
+    if (!d && !any) { if (signalsSig) { signalsSig = ''; send('signals', { frame: 0, nodes: {} }); } return; }
+    const frame = Math.max(0, l.shown()), nodes = d ? d.signals(frame) : {}, sig = JSON.stringify([nodes, comps]) + frame;
+    if (sig === signalsSig) return;
+    signalsSig = sig; send('signals', { frame, nodes, ...(any ? { comps } : null) });
+  }, 66);
   const channels = { mono: [0], value: [0], color: [0, 1, 2] }; // a vector counts by its length
   const fine = (v) => Number.isFinite(v) && Math.abs(v) <= 1e8;
   const spanOf = (m) => (m.type === 'vector' ? m.length : [Math.min(...channels[m.type].map((k) => m.lo[k])), Math.max(...channels[m.type].map((k) => m.hi[k]))]);
@@ -412,6 +429,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       case 'still': l?.setStill(!!m.on); break;
       case 'mask': l?.setDebugMask(!!m.on); break;
       case 'pause': if (late) late.paused = !!m.on; l?.setPaused(!!m.on); stats(); break;
+      case 'stops': stopsAsked = Array.isArray(m.list) ? m.list : []; l?.setStops(stopsAsked); break; // (stop here: the clock stops on the step where it happens)
       case 'step': if (l?.st.paused) { await l.run(Math.max(1, m.n | 0)); stats(); } break;
       case 'seek': await seekTo(Math.max(0, m.frame | 0)); break;
       case 'timeline': {

@@ -48,6 +48,7 @@ export const holdTogetherNode = {
     { name: 'links', type: 'points', aside: true, help: 'for "links": the pairs that hold together, from a Links node' },
   ],
   types: { out: 'points', hangs: 'value' }, mask: false,
+  onAsk: ['hangs'], // (its pass is made only when something reads it: holdsheet.js)
   names: (get, speaks) => (get('as') === 'sheet' && speaks('breaks') ? [{ name: 'loose', slot: 'c' }] : []),
   params: {
     // "shape" is the Hold Shape (holdshape.js), its engine (fronts.js).

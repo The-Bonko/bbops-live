@@ -3,6 +3,8 @@ Shelf: Simulate
 
 Draws the way that points go, as strokes of a brush with hairs: thin where it is fast, and drier the further it goes. With nothing wired in, the mouse or a finger is the brush (switch on Play in the studio, and drag on the canvas). Points in a Points block, a Hand Tracker or a point that an Oscillator moves draw too. "out" are the strokes as they stay on the canvas; wire it into a Wet Paint and the paint flows and dries.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - points (points): the points that draw, each with its size and colour. A point with size 0 is a brush that is lifted. Nothing wired: the mouse or a finger
 - every slider with a number, as "p:<name>"

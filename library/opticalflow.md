@@ -3,6 +3,8 @@ Shelf: Filter
 
 Says for every place of a film or a camera which way the picture moves there and how fast, in pixels a second. "flow" pushes a Smoke or a Trail, or carries points (a Point Flow with "speed" on 1). "mask" is white where something moves. For one thing that has to be held on to for long, use a Point Tracker.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (color): the picture to look at: a Film In, a Camera In or anything that moves
 - every slider with a number, as "p:<name>"

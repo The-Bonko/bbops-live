@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scatter on Surface, a points node · bbops live library</title>
+<meta name="description" content="Spreads points over the surface of a mesh: as many on a part as it is large, each with the normal of the surface where it lies and its colour.">
+<link rel="canonical" href="https://bbops.live/library/scatteronsurface.html">
+<link rel="alternate" type="text/markdown" href="scatteronsurface.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Scatter on Surface, a points node">
+<meta property="og:description" content="Spreads points over the surface of a mesh: as many on a part as it is large, each with the normal of the surface where it lies and its colour.">
+<meta property="og:url" content="https://bbops.live/library/scatteronsurface.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-forest.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Scatter on Surface, a points node","item":"https://bbops.live/library/scatteronsurface.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Scatter on Surface</h1>
+<p class="lead">Spreads points over the surface of a mesh: as many on a part as it is large, each with the normal of the surface where it lies and its colour. Wire a field into <code>density</code> for many where it is 1 and none where it is 0, read where the point lies: seen from above (map <code>top</code>: x and depth of the world on the canvas), from the front, or by the uv of the model. <code>up</code> keeps only the places that face up (1: only flat ground), for grass and trees on the land and not on walls. Put a Copy to Points behind it to stand a model on every point.</p>
+<figure class="live" data-graph="graphs/scatteronsurface.json">
+  <img src="pics/scatteronsurface.webp" alt="What Scatter on Surface makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=scatteronsurface">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small><span>the surface: the <code>mesh</code> of a Mesh In</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where more fall: 1 as many as <code>count</code> gives, 0 none. Read where each point lies, by <code>map</code></span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-count"><td><code>count</code></td><td>2000</td><td>1 to 1048576</td><td>how many points try a place on the surface</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>3</td><td>0.5 to 100</td><td>radius of a point, in pixels</td></tr>
+<tr id="p-colours"><td><code>colours</code></td><td><code>surface</code></td><td><code>surface</code> <code>own</code></td><td><code>surface</code>: the colour of the material where it lies, <code>own</code>: <code>colour</code> for all</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>for <code>own</code>: the colour of every point; for <code>surface</code>: times this</td></tr>
+<tr id="p-map"><td><code>map</code></td><td><code>top</code></td><td><code>top</code> <code>front</code> <code>uv</code></td><td>where <code>density</code> is read: <code>top</code> as if seen from above (the canvas is the ground, its top is far away), <code>front</code> where the point is on the canvas, <code>uv</code> by the uv of the model (the picture of its material)</td></tr>
+<tr id="p-up"><td><code>up</code></td><td>0</td><td>0 to 1</td><td>only where the surface faces up: 0 everywhere, 0.7 not on slopes steeper than about 45 degrees, 1 only flat ground</td></tr>
+<tr id="p-on"><td><code>on</code></td><td><code></code></td><td></td><td>only on this object of the model, or this group of the file (its name as in the file, not upper or lower case); empty is all of it</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed, other places</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/forest"><a href="example-forest.html" title="A forest on the island: points on the land, a tree on every point"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9M8 5.300l8 4.500M16 5.300L8 9.800" opacity=".55"/></svg></i><img src="pics/example-forest.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Forest island</b><small>Points on the land, a tree on every point</small></a></li><li class="tile" style="--c:#08090B" data-id="example/islandwalk"><a href="example-islandwalk.html" title="Walk on the island: click the lighthouse, the houses and the boat"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9M8 5.300l8 4.500M16 5.300L8 9.800" opacity=".55"/></svg></i><img src="pics/example-islandwalk.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Island walk</b><small>Click the lighthouse, the houses and the boat</small></a></li></ul>
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="scatteronsurface.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,469 @@
+{
+ "title": "The graph home, measured fairly",
+ "main": "home",
+ "comps": [
+  {
+   "id": "home",
+   "name": "Home",
+   "graph": {
+    "nodes": {
+     "ta": {
+      "type": "table",
+      "x": 40,
+      "y": 40,
+      "params": {
+       "rows": "label; sentence; pic; href; band; l1; l2; l3; tier; is; chain; fresh; weight; core; wired\n\"Text\"; \"Real text on the canvas: drawn by the browser, so sharp at every size.\"; \"pics/text.webp\"; \"../../library/text.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.599; 1.000; 0.540\n\"Colour\"; \"One colour, the same everywhere.\"; \"pics/colour.webp\"; \"../../library/colour.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.532; 0.960; 0.513\n\"Shape\"; \"A circle, box, ring, line, polygon, star, cross or gear on the canvas.\"; \"pics/shape.webp\"; \"../../library/shape.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.503; 0.920; 0.501\n\"Oscillator\"; \"A number that goes up and down between \"\"min\"\" and \"\"max\"\", again and again.\"; \"\"; \"../../library/lfo.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.441; 0.880; 0.476\n\"Ramp\"; \"One ramp, as a picture or as a map.\"; \"pics/rampgen.webp\"; \"../../library/rampgen.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.462; 0.840; 0.485\n\"Noise\"; \"Soft noise between 0 and 1.\"; \"pics/noise.webp\"; \"../../library/noise.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.421; 0.800; 0.469\n\"Camera In\"; \"What the camera of this computer or phone sees, live.\"; \"\"; \"../../library/camerain.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.260; 0.760; 0.404\n\"Time\"; \"Seconds since the start.\"; \"\"; \"../../library/time.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.274; 0.720; 0.409\n\"Line Pattern\"; \"Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other, and Truchet and a maze, where every tile lies one wa\"; \"pics/stripes.webp\"; \"../../library/stripes.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.269; 0.680; 0.408\n\"Image\"; \"A picture as input: a file you choose, or an address.\"; \"\"; \"../../library/image.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.206; 0.640; 0.383\n\"Envelope\"; \"Shapes the seconds since something happened into a pulse: it rises in \"\"attack\"\" seconds, stays for \"\"hold\"\", and dies away in \"\"release\"\".\"; \"\"; \"../../library/envelope.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.189; 0.600; 0.376\n\"Tile Pattern\"; \"Tiles in ten layouts: 1 inside a tile and 0 in the gaps.\"; \"pics/tiles.webp\"; \"../../library/tiles.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.177; 0.560; 0.371\n\"Canvas\"; \"The size of the canvas as numbers: \"\"width\"\" and \"\"height\"\" in pixels (the pixels the other sliders count in), \"\"aspect\"\" is the width over the height (above 1 is wide, below 1\"; \"\"; \"../../library/canvas.html\"; \"#85C4A8\"; 0; 0; 0; card; node; \"\"; known; 0.171; 0.520; 0.368\n\"Box\"; \"A filled rectangle with a line around it and round corners: a panel, a card or a button behind a text.\"; \"pics/box.webp\"; \"../../library/box.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.131; 0.480; 0.352\n\"Cracks\"; \"Cracks that grow, and the pieces between them.\"; \"pics/cracks.webp\"; \"../../library/cracks.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.152; 0.440; 0.361\n\"HTML\"; \"A piece of HTML and CSS of your own, on the page as real HTML: sharp, selectable and read by a screen reader.\"; \"pics/html.webp\"; \"../../library/html.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.132; 0.400; 0.353\n\"Checkerboard\"; \"A checkerboard of 0 and 1, turned around the middle of the canvas.\"; \"pics/checkerboard.webp\"; \"../../library/checkerboard.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.083; 0.360; 0.333\n\"Film In\"; \"A film as input: a file you choose, or an address.\"; \"\"; \"../../library/filmin.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.320; 0.000\n\"Value\"; \"One number, the same everywhere.\"; \"\"; \"../../library/value.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.280; 0.000\n\"Position\"; \"Where on the page: \"\"uv\"\" runs from 0 to 1 over the window, \"\"pixels\"\" is in CSS pixels.\"; \"pics/position.webp\"; \"../../library/position.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.240; 0.000\n\"Cellular Noise\"; \"Cells around random points: \"\"out\"\" is the distance to the nearest point (0 at the point, about 1 at the edge of the cell), or what \"\"type\"\" says.\"; \"pics/cellular.webp\"; \"../../library/cellular.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.200; 0.000\n\"Keys\"; \"A number that follows keys, as a node: one animation for as many sliders as you like.\"; \"\"; \"../../library/keys.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.160; 0.000\n\"Modulate\"; \"A number that moves by a rule, between \"\"from\"\" and \"\"to\"\": choose what it listens to (the clock, a click, the pointer, the sound, the wheel, any number) and what it makes of\"; \"\"; \"../../library/modulate.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.120; 0.000\n\"Standing Wave\"; \"The figure of a plate that rings: \"\"petals\"\" around the middle and \"\"rings\"\" from the middle out.\"; \"pics/standingwave.webp\"; \"../../library/standingwave.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.080; 0.000\n\"Conductor\"; \"One place for the movement and the main sliders of a piece.\"; \"\"; \"../../library/conductor.html\"; \"#85C4A8\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.040; 0.000\n\"Camera\"; \"A camera to look through, apart from the points: wire it into the \"\"camera\"\" input of a Render Points.\"; \"\"; \"../../library/cameraview.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.577; 1.000; 0.531\n\"Point Pattern\"; \"Makes points in a pattern.\"; \"pics/pattern.webp\"; \"../../library/pattern.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.450; 0.985; 0.480\n\"Render Type\"; \"Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.\"; \"pics/rendertype.webp\"; \"../../library/rendertype.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.417; 0.970; 0.467\n\"Points Begin\"; \"The start of a block for points: points that remember where they are.\"; \"\"; \"../../library/pointsbegin.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.391; 0.955; 0.457\n\"Points End\"; \"The end of a block for points.\"; \"\"; \"../../library/pointsend.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.391; 0.940; 0.457\n\"Render Points\"; \"Draws points as a picture: every point a dot of its own size and colour.\"; \"pics/renderpoints.webp\"; \"../../library/renderpoints.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.394; 0.925; 0.457\n\"Point Force\"; \"Pushes points, between Points Begin and Points End: a steady push (gravity, wind), a push read from a picture at the place of each point (\"\"force\"\"), a pull towards a place\"; \"\"; \"../../library/pointforce.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.375; 0.910; 0.450\n\"Point Style\"; \"Reads one number of every point and makes a look of it.\"; \"\"; \"../../library/pointstyle.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.299; 0.896; 0.420\n\"Point Target\"; \"Brings every point to a place of its own, between Points Begin and Points End.\"; \"\"; \"../../library/pointtarget.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.306; 0.881; 0.423\n\"Stagger\"; \"Gives every point its own moment: one after another they go from 0 to 1.\"; \"\"; \"../../library/stagger.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.286; 0.866; 0.414\n\"Render Lines\"; \"Draws points as lines that run through them, from each point to the next.\"; \"pics/renderlines.webp\"; \"../../library/renderlines.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.289; 0.851; 0.416\n\"Scatter\"; \"Spreads points at random where the mask is: many where it is 1, none where it is 0.\"; \"pics/scatter.webp\"; \"../../library/scatter.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.271; 0.836; 0.408\n\"Point Noise\"; \"A noise in space, read at the place of each point (x, y and z) without a picture in between, so points at another depth read something else.\"; \"pics/pointnoise.webp\"; \"../../library/pointnoise.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.272; 0.821; 0.409\n\"Point Relax\"; \"Keeps points apart: every point moves away from the points that are closer to it than \"\"distance\"\".\"; \"pics/pointrelax.webp\"; \"../../library/pointrelax.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.251; 0.806; 0.400\n\"Fluid 3D\"; \"Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.\"; \"pics/fluid3d.webp\"; \"../../library/fluid3d.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.242; 0.791; 0.397\n\"Point Collide\"; \"Keeps points out of a shape, or inside it, between Points Begin and Points End.\"; \"pics/pointcollide.webp\"; \"../../library/pointcollide.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.234; 0.776; 0.393\n\"Fluid Surface\"; \"Makes one liquid skin out of points: water, paint, goo.\"; \"pics/fluidsurface.webp\"; \"../../library/fluidsurface.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.224; 0.761; 0.390\n\"Merge Points\"; \"Two sets of points as one: first all of \"\"points\"\", then all of \"\"more\"\".\"; \"\"; \"../../library/pointmerge.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.231; 0.746; 0.393\n\"Point Attribute\"; \"Writes a number of its own on every point, under a name you choose.\"; \"\"; \"../../library/pointattribute.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.203; 0.731; 0.381\n\"Point Grab\"; \"Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.\"; \"\"; \"../../library/pointgrab.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.204; 0.716; 0.382\n\"Table\"; \"Rows of numbers as points: one row is one point, and its columns are numbers with a name.\"; \"\"; \"../../library/table.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.181; 0.701; 0.372\n\"Text on Curve\"; \"Sets the lines of a Text along curves: the first line along the first path, the second along the second, turned with the curve.\"; \"pics/textoncurve.webp\"; \"../../library/textoncurve.html\"; \"#B2D3B4\"; 0; 0; 0; card; node; \"\"; known; 0.168; 0.687; 0.367\n\"Point Effector\"; \"Changes points with pictures: each point reads the inputs at its own place.\"; \"pics/effector.webp\"; \"../../library/effector.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.140; 0.672; 0.356\n\"Points to Field\"; \"Turns points back into pictures that other nodes can read: \"\"density\"\" is how many points are near each place, \"\"velocity\"\" is the speed they have there, and \"\"spread\"\" points \"; \"pics/pointfield.webp\"; \"../../library/pointfield.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.140; 0.657; 0.356\n\"Splat In\"; \"A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour and size, and also ho\"; \"\"; \"../../library/splatin.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.131; 0.642; 0.352\n\"Cells to Points\"; \"Gives every cell of a pattern a point in its middle, as large as the cell.\"; \"pics/cellpoints.webp\"; \"../../library/cellpoints.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.152; 0.627; 0.361\n\"Render Cells\"; \"Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its cell, wherever it goes, with its size and turn.\"; \"pics/rendercells.webp\"; \"../../library/rendercells.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.152; 0.612; 0.000\n\"Links\"; \"Joins points in pairs: every point to the next one, to one hub, to the rows a column of a Table names, or to its nearest neighbours.\"; \"\"; \"../../library/links.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.136; 0.597; 0.354\n\"Link Lines\"; \"Draws the links of a Links node between points as they are now: for every link a row of points along a curve from one point to the other, which a Render Lines makes a lin\"; \"pics/linklines.webp\"; \"../../library/linklines.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.136; 0.582; 0.000\n\"Point Release\"; \"Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: \"\"time\"\" after \"\"after\"\" seconds, one after another over \"\"spread\"\" se\"; \"\"; \"../../library/pointrelease.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.143; 0.567; 0.357\n\"Render Sheet\"; \"Draws a grid of points as one closed surface with a picture on it.\"; \"pics/rendersheet.webp\"; \"../../library/rendersheet.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.129; 0.552; 0.352\n\"Point Code\"; \"Your own lines of WGSL for every point, like a wrangle.\"; \"pics/pointcode.webp\"; \"../../library/pointcode.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.138; 0.537; 0.355\n\"Link Focus\"; \"Says for every point how near it is, along the links, to the point that is pointed at, as a number under the name \"\"focus\"\": 1 for that point itself, \"\"falloff\"\" times less f\"; \"\"; \"../../library/linkfocus.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; fresh; 0.336; 0.522; 0.434\n\"Point Value\"; \"Gives a number of the point a picture is drawn at, so every copy can be another shape.\"; \"\"; \"../../library/pointvalue.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.092; 0.507; 0.337\n\"Point Blend\"; \"Goes from one set of points to another, point 1 to point 1: their place, and their size, colour and turn.\"; \"\"; \"../../library/pointblend.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.082; 0.493; 0.333\n\"Cache In\"; \"A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.\"; \"\"; \"../../library/cachein.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.083; 0.478; 0.333\n\"Screen to 3D\"; \"Where a place on the screen lies in space: a ray from the Camera through \"\"pos\"\", and where it lands.\"; \"\"; \"../../library/screento3d.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.090; 0.463; 0.336\n\"Depth to Points\"; \"Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera.\"; \"pics/depthtopoints.webp\"; \"../../library/depthtopoints.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.083; 0.448; 0.333\n\"Route\"; \"The shortest way from every start point to the goal, as a row of points.\"; \"pics/route.webp\"; \"../../library/route.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.094; 0.433; 0.338\n\"Strands\"; \"Grows a strand out of every point: a row of points that starts along the way the point faces and bends with a noise in space, a direction you wire in, and gravity.\"; \"pics/strands.webp\"; \"../../library/strands.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.082; 0.418; 0.333\n\"Point Cells\"; \"Cells from your own points: every place joins the point that is nearest, so each point gets a piece of the canvas, and the pieces move with the points.\"; \"pics/pointcells.webp\"; \"../../library/pointcells.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.084; 0.403; 0.334\n\"Strange Attractor\"; \"Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, and wherever it start\"; \"\"; \"../../library/strangeattractor.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.084; 0.388; 0.334\n\"Circle Packing\"; \"Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with circles of many sizes that just touch.\"; \"pics/circlepack.webp\"; \"../../library/circlepack.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.082; 0.373; 0.333\n\"Point Trail\"; \"Draws the way a point has come: behind every point it puts a row of points on the places where it was, as far back as \"\"seconds\"\".\"; \"pics/pointtrail.webp\"; \"../../library/pointtrail.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.083; 0.358; 0.333\n\"Piece Points\"; \"One point for every piece: its first, middle or last row, so you can draw a letter on one point of a Letter Points, or hang something at the end of every strand of a Stra\"; \"\"; \"../../library/piecepoints.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.094; 0.343; 0.338\n\"Letter Points\"; \"Fills every letter of a Text with points that carry the number of the letter (\"\"piece\"\"), for a Hold Shape that keeps each letter whole between Points Begin and Points End:\"; \"pics/letterpoints.webp\"; \"../../library/letterpoints.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.094; 0.328; 0.338\n\"Point Delay\"; \"Every point comes out as it was a moment before: the first as it is now, the next \"\"step\"\" milliseconds later, the one after that twice as late, and so on.\"; \"\"; \"../../library/pointdelay.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.086; 0.313; 0.334\n\"Point Arrange\"; \"Puts the points in another arrangement: in steps from the first to the last, scattered by chance, larger, turned or in a colour.\"; \"\"; \"../../library/pointarrange.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.087; 0.299; 0.335\n\"Points on Edge\"; \"Puts points on the edge of a picture: where it crosses \"\"level\"\" (the outline of a Shape, of letters, a contour line of a Noise).\"; \"pics/edgepoints.webp\"; \"../../library/edgepoints.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.284; 0.000\n\"Point Normal\"; \"Gives every point a normal: the way it faces \"\"outwards\"\".\"; \"\"; \"../../library/pointnormal.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.269; 0.304\n\"Point Smooth\"; \"Evens points out over their neighbours, like a blur for points: the place, the size or the colour of a point becomes the average of the points before and after it.\"; \"pics/pointsmooth.webp\"; \"../../library/pointsmooth.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.254; 0.000\n\"Point Flow\"; \"Lets points go along with a flow, between Points Begin and Points End: each point reads the direction at its own place and takes over that speed, sooner or later.\"; \"\"; \"../../library/pointflow.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.239; 0.304\n\"Point Kill\"; \"Ends the life of points, between Points Begin and Points End.\"; \"\"; \"../../library/pointkill.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.224; 0.304\n\"Camera Blend\"; \"Moves between several cameras (up to 8): \"\"at\"\" 0 is the first, 1 is the last, and in between the picture glides from one camera to the next along the list.\"; \"\"; \"../../library/cameramix.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.209; 0.000\n\"Surface Walk\"; \"Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run down, paint that creeps.\"; \"pics/surfacewalk.webp\"; \"../../library/surfacewalk.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.194; 0.000\n\"Grid Route\"; \"Finds a way over a grid for every point, from its start to its target, in straight lines and without ever touching: a cell belongs to one point at a time, so a point wait\"; \"pics/gridroute.webp\"; \"../../library/gridroute.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.179; 0.304\n\"Hold Together\"; \"Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair or a cord.\"; \"\"; \"../../library/holdtogether.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.164; 0.304\n\"Point Neighbours\"; \"Lets every point take something from the points within \"\"reach\"\" of it.\"; \"\"; \"../../library/pointneighbours.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.149; 0.000\n\"Shape to Sheet\"; \"Makes a closed skin of points out of a flat shape: a front and a back that are sewn together along the edge.\"; \"\"; \"../../library/shapesheet.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.134; 0.304\n\"Point Sort\"; \"Puts the points in another order.\"; \"\"; \"../../library/pointsort.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.119; 0.000\n\"Point Match\"; \"Says who goes where.\"; \"\"; \"../../library/pointmatch.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.104; 0.000\n\"Follow Curve\"; \"Takes every point along a curve: the first point along the first path, the second along the second.\"; \"\"; \"../../library/followcurve.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.090; 0.304\n\"Phases\"; \"One time becomes a few movements after each other.\"; \"\"; \"../../library/phases.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.075; 0.000\n\"Point Measure\"; \"Where a set of points is, as numbers: the box around them (\"\"low\"\" is its left top corner, \"\"high\"\" the right bottom one, \"\"middle\"\" its middle, all three 0 to 1 over the canva\"; \"\"; \"../../library/pointmeasure.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.060; 0.000\n\"Cues\"; \"Says which of a set of points is \"\"now\"\", by a time in seconds that each of them carries: the lines of a song, the captions of a film, the steps of a talk.\"; \"\"; \"../../library/cues.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.045; 0.000\n\"Letter Swap\"; \"Now and then a letter shows another letter for a moment.\"; \"\"; \"../../library/letterswap.html\"; \"#B2D3B4\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.015; 0.000\n\"Shape 3D\"; \"A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.\"; \"pics/shape3d.webp\"; \"../../library/shape3d.html\"; \"#67A69B\"; 0; 0; 0; card; node; \"\"; known; 0.511; 1.000; 0.504\n\"Volume Surface\"; \"Shows the surface of a volume: one ray per cell walks to it.\"; \"pics/volumesurface.webp\"; \"../../library/volumesurface.html\"; \"#67A69B\"; 0; 0; 0; card; node; \"\"; known; 0.479; 0.964; 0.492\n\"Volume Combine\"; \"Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the first without the second, or bot\"; \"pics/volumecombine.webp\"; \"../../library/volumecombine.html\"; \"#67A69B\"; 0; 0; 0; card; node; \"\"; known; 0.469; 0.929; 0.488\n\"Extrude\"; \"Gives a flat shape a thickness, or turns it around as on a lathe (\"\"as\"\"): it becomes a solid, as a volume.\"; \"pics/extrude.webp\"; \"../../library/extrude.html\"; \"#67A69B\"; 0; 0; 0; card; node; \"\"; known; 0.345; 0.893; 0.438\n\"Volume Noise\"; \"A solid made of a noise itself: every place where the noise is below \"\"level\"\" is rock, so there is no shape underneath and it never ends.\"; \"pics/volumenoise.webp\"; \"../../library/volumenoise.html\"; \"#67A69B\"; 0; 0; 0; card; node; \"\"; known; 0.187; 0.857; 0.375\n\"Volume Repeat\"; \"One solid, many times: in a grid, round a ring, or mirrored.\"; \"pics/volumerepeat.webp\"; \"../../library/volumerepeat.html\"; \"#67A69B\"; 0; 0; 0; card; node; \"\"; known; 0.168; 0.821; 0.367\n\"Time Volume\"; \"Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.\"; \"pics/timevolume.webp\"; \"../../library/timevolume.html\"; \"#67A69B\"; 0; 0; 0; card; node; \"\"; known; 0.168; 0.786; 0.367\n\"Smoke 3D\"; \"Smoke that moves in space: it wells up in the volume wired into \"\"source\"\" (a Shape 3D, letters from an Extrude, Points to Volume), rises, curls and fades.\"; \"pics/smoke3d.webp\"; \"../../library/smoke3d.html\"; \"#67A69B\"; 0; 0; 0; card; node; \"\"; known; 0.171; 0.750; 0.368\n\"Volume Detail\"; \"Gives a coarse smoke fine structure: a noise eats wisps out of its edges, puts grain in its thick parts and pushes it about.\"; \"pics/volumedetail.webp\"; \"../../library/volumedetail.html\"; \"#67A69B\"; 0; 0; 0; card; node; \"\"; known; 0.171; 0.714; 0.368\n\"Volume Render\"; \"Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.\"; \"pics/volumerender.webp\"; \"../../library/volumerender.html\"; \"#67A69B\"; 0; 0; 0; card; node; \"\"; known; 0.171; 0.679; 0.368\n\"Volume Blur\"; \"One row of a volume becomes the mean of what lies around each place.\"; \"\"; \"../../library/volumeblur.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.138; 0.643; 0.355\n\"Volume Measure\"; \"What a shape is like at each place, as a number from 0 to 1 in its row \"\"density\"\": whether it faces up (snow), is an edge or a fold, lies in a hollow (rust, dirt), how thi\"; \"\"; \"../../library/volumemeasure.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.138; 0.607; 0.355\n\"Volume Distance\"; \"Makes a true distance out of any volume: how far every place is from its surface, in the whole box and not only near the shape.\"; \"pics/volumedistance.webp\"; \"../../library/volumedistance.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.138; 0.571; 0.355\n\"Volume Deform\"; \"Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water (\"\"warp\"\").\"; \"pics/volumedeform.webp\"; \"../../library/volumedeform.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.136; 0.536; 0.354\n\"Points to Volume\"; \"Makes a volume out of points, kept in a box of cells.\"; \"pics/pointstovolume.webp\"; \"../../library/pointstovolume.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.143; 0.500; 0.357\n\"Mesh In\"; \"A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.\"; \"\"; \"../../library/meshin.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.086; 0.464; 0.334\n\"Volume Code\"; \"Your own shape, written as a distance: a few lines of WGSL that say how far a place is from its surface.\"; \"pics/volumecode.webp\"; \"../../library/volumecode.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.082; 0.429; 0.333\n\"Volume Fold\"; \"Folds space into itself before the shape is asked: mirrored, moved, turned and made larger, again and again, so one ball becomes a crystal, a box a fractal of rooms and a\"; \"pics/volumefold.webp\"; \"../../library/volumefold.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.084; 0.393; 0.334\n\"Volume Pillars\"; \"A field of pillars standing on the floor, one per cell of a grid, each as high as \"\"height\"\" is bright at its cell: a photo becomes a city of columns, a moving Noise a land\"; \"pics/volumepillars.webp\"; \"../../library/volumepillars.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.084; 0.357; 0.334\n\"Volume Advect\"; \"Moves a volume along a speed: a little at a time, 1/60 s of it.\"; \"\"; \"../../library/volumeadvect.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.092; 0.321; 0.337\n\"Point Spheres\"; \"Every point becomes a ball, as a solid: exact and sharp at any distance, and thousands cost about what a few do.\"; \"pics/pointspheres.webp\"; \"../../library/pointspheres.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.084; 0.286; 0.334\n\"Cloud\"; \"Fills a volume with smoke that stands still: thick inside, with a soft edge that a noise in space makes billow.\"; \"pics/cloud.webp\"; \"../../library/cloud.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.093; 0.250; 0.337\n\"Volume Displace\"; \"Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and with a picture or a pattern wired into \"\"height\"\" that \"; \"pics/volumedisplace.webp\"; \"../../library/volumedisplace.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.088; 0.214; 0.335\n\"Volume Damage\"; \"Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn.\"; \"pics/volumedamage.webp\"; \"../../library/volumedamage.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.088; 0.179; 0.335\n\"Volume Lookup\"; \"Asks a volume at another place than where you are.\"; \"pics/volumelookup.webp\"; \"../../library/volumelookup.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.143; 0.000\n\"Surface Filter\"; \"Blurs, grows or shrinks a mask over the surface of a shape, in space: it follows the shape round its edges and never bleeds through a thin wall.\"; \"\"; \"../../library/surfacefilter.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.107; 0.304\n\"Surface Flow\"; \"What \"\"from\"\" makes wet runs down over the surface of a shape, in streaks, and dries: rust streaks under edges, rain down a statue, paint that drips.\"; \"\"; \"../../library/surfaceflow.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.071; 0.304\n\"Volume Slice\"; \"A flat cut through a volume, as a picture: \"\"out\"\" is 1 inside the volume, \"\"distance\"\" is how far every place of the cut is from the surface, in pixels, negative inside.\"; \"pics/volumeslice.webp\"; \"../../library/volumeslice.html\"; \"#67A69B\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.036; 0.000\n\"Block Begin\"; \"The start of a block.\"; \"\"; \"../../library/blockbegin.html\"; \"#72B8BF\"; 0; 0; 0; card; node; \"\"; known; 0.262; 1.000; 0.405\n\"Block End\"; \"The end of a block.\"; \"\"; \"../../library/blockend.html\"; \"#72B8BF\"; 0; 0; 0; card; node; \"\"; known; 0.262; 0.938; 0.405\n\"Counter\"; \"Counts events: \"\"add\"\" is added each time something happens in \"\"event\"\" (see Toggle).\"; \"\"; \"../../library/counter.html\"; \"#72B8BF\"; 0; 0; 0; card; node; \"\"; known; 0.258; 0.875; 0.403\n\"Trail\"; \"Remembers what came in and lets it fade.\"; \"\"; \"../../library/trail.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.138; 0.813; 0.355\n\"Toggle\"; \"Flips between 0 and 1 each time something happens.\"; \"\"; \"../../library/toggle.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.156; 0.750; 0.363\n\"Hold\"; \"Keeps a number until it is time for a new one.\"; \"\"; \"../../library/hold.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.152; 0.688; 0.361\n\"Wave 2D\"; \"A wave that travels over a distance field, worked out (\"\"calculate\"\") or as a surface that moves like water (\"\"simulate\"\").\"; \"\"; \"../../library/wave.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.136; 0.625; 0.354\n\"Smoke 2D\"; \"Smoke that wells up at \"\"source\"\", rises while it is warm, curls, and goes around \"\"walls\"\".\"; \"pics/smoke.webp\"; \"../../library/smoke.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.084; 0.563; 0.334\n\"Water Surface\"; \"A thin film of water over the canvas: waves that run, bounce off the edges and fade.\"; \"\"; \"../../library/watersurface.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.081; 0.500; 0.332\n\"Elastic\"; \"Makes a picture a sheet of rubber.\"; \"\"; \"../../library/elastic.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.089; 0.438; 0.336\n\"Pressure 2D\"; \"Makes a flow behave as a fluid: where it piles up it is pushed aside, so it curls, and it goes around walls.\"; \"\"; \"../../library/pressure.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.375; 0.000\n\"Time Filter\"; \"Smooths a picture or a number over time: every place follows what comes in with a delay.\"; \"pics/timefilter.webp\"; \"../../library/timefilter.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.313; 0.000\n\"Accumulate\"; \"Adds up the number at \"\"source\"\" over time: 90 at the source is 90 more after every second.\"; \"\"; \"../../library/accumulate.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.250; 0.000\n\"Brush\"; \"Draws the way that points go, as strokes of a brush with hairs: thin where it is fast, and drier the further it goes.\"; \"\"; \"../../library/brush.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.188; 0.304\n\"Wet Paint\"; \"Paper that remembers paint: what comes into \"\"paint\"\" is wet, creeps until the paper stops it, mixes as pigment (blue and yellow give green), and dries with a dark edge.\"; \"pics/wetpaint.webp\"; \"../../library/wetpaint.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.125; 0.304\n\"Growth\"; \"Grows out of what you put in: coral, moss, ice flowers or fine veins.\"; \"\"; \"../../library/growth.html\"; \"#72B8BF\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.063; 0.000\n\"Transform\"; \"Moves, turns and scales the input around the middle of the canvas.\"; \"\"; \"../../library/transform.html\"; \"#BD91D2\"; 0; 0; 0; card; node; \"\"; known; 0.269; 1.000; 0.408\n\"Distance\"; \"How far every place is from the seed, in pixels, going around what is expensive.\"; \"pics/distance.webp\"; \"../../library/distance.html\"; \"#BD91D2\"; 0; 0; 0; card; node; \"\"; known; 0.216; 0.972; 0.386\n\"Blur\"; \"Softens the input.\"; \"pics/blur.webp\"; \"../../library/blur.html\"; \"#BD91D2\"; 0; 0; 0; card; node; \"\"; known; 0.175; 0.944; 0.370\n\"Warp\"; \"Shows the input pushed aside: at every place it looks up the input a bit further on, in the direction \"\"by\"\" gives.\"; \"\"; \"../../library/warp.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.135; 0.917; 0.354\n\"Mono to SDF\"; \"The distance to the edge of a shape, in pixels, negative inside: where a mono is above \"\"threshold\"\" is inside.\"; \"pics/monosdf.webp\"; \"../../library/monosdf.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.134; 0.889; 0.353\n\"Holo\"; \"Makes a picture a hologram.\"; \"pics/holo.webp\"; \"../../library/holo.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.126; 0.861; 0.351\n\"Cell Transform\"; \"Lays a picture on the cells of a pattern and moves every cell by itself: it shifts, turns, shrinks, fades or tips over like a card with a thickness and a back.\"; \"pics/celltransform.webp\"; \"../../library/celltransform.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.141; 0.833; 0.356\n\"Live Depth\"; \"Sees depth in a flat picture: an Image, a Film In, a Camera In or anything else.\"; \"\"; \"../../library/livedepth.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.131; 0.806; 0.352\n\"Depth of Field\"; \"Blurs what is out of focus, as a camera lens does: \"\"focus\"\" says which distance is sharp.\"; \"pics/depthoffield.webp\"; \"../../library/depthoffield.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.130; 0.778; 0.352\n\"Polar\"; \"\"\"unwrap\"\" lays a ring of the input out as a rectangle (the angle runs along the width, the distance from the middle up the height, so the bottom of the picture is the midd\"; \"pics/polar.webp\"; \"../../library/polar.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.086; 0.750; 0.334\n\"Hatch\"; \"Draws a picture with lines of ink, as with a pen: the darker a place, the more layers of lines cross over it (\"\"layers\"\", up to four, each at its own angle), and the thicke\"; \"pics/hatch.webp\"; \"../../library/hatch.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.086; 0.722; 0.334\n\"Wet Glass\"; \"Rain on a window in front of the picture: drops land and stay, and where enough water comes together a drop starts to run, each at a speed of its own.\"; \"pics/wetglass.webp\"; \"../../library/wetglass.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.080; 0.694; 0.332\n\"Slit Strip\"; \"Keeps one line of the picture every step and lays the lines side by side: along one way the picture is time, along the other the line.\"; \"pics/slitstrip.webp\"; \"../../library/slitstrip.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.083; 0.667; 0.333\n\"Contour Lines\"; \"Draws the lines of a map: where the field has a round value (every 0.1, say), a line with a width in pixels.\"; \"pics/contourlines.webp\"; \"../../library/contourlines.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.084; 0.639; 0.334\n\"Depth to Normal\"; \"Works out where a surface faces from how far away it is, so a Shade can light it.\"; \"\"; \"../../library/depthtonormal.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.082; 0.611; 0.333\n\"Corner Pin\"; \"Puts a picture in perspective, with its corners on four points: a poster on a wall, a screen in a film.\"; \"pics/cornerpin.webp\"; \"../../library/cornerpin.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.087; 0.583; 0.335\n\"Vector Blur\"; \"Smears a picture along a \"\"flow\"\": every place is drawn out over the way it moves while the shutter is open.\"; \"\"; \"../../library/vectorblur.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.087; 0.556; 0.335\n\"Ink Drop\"; \"A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin ring around the new one, as on a marbling bath.\"; \"\"; \"../../library/inkdrop.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.086; 0.528; 0.334\n\"Ink Comb\"; \"The pointer pulls colour along the way it moves, most on its own line and less further away, as a stylus pulled through ink on water.\"; \"\"; \"../../library/inkcomb.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.086; 0.500; 0.334\n\"Color Regions\"; \"Snaps every place to the nearest pair of colours of a palette, so a blur between two colours becomes the edge between them, and nothing in between stays.\"; \"pics/colorregions.webp\"; \"../../library/colorregions.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.086; 0.472; 0.334\n\"Slope\"; \"The direction in which a field rises (x, y), per 100 pixels.\"; \"pics/slope.webp\"; \"../../library/slope.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.444; 0.000\n\"Edge Detect\"; \"Finds edges: 0 where the input is flat, bright where it changes quickly.\"; \"pics/edge.webp\"; \"../../library/edge.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.417; 0.000\n\"Sharp Edge\"; \"Cuts a soft mask at a level, with an edge one pixel of the screen wide: where it is above \"\"level\"\" it is 1, below it 0.\"; \"\"; \"../../library/sharpedge.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.389; 0.000\n\"Sharpen\"; \"Makes edges crisper: adds what the input has more than its surroundings.\"; \"\"; \"../../library/sharpen.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.361; 0.000\n\"Dilate Erode\"; \"Makes the bright parts wider (\"\"dilate\"\") or narrower (\"\"erode\"\").\"; \"pics/dilate.webp\"; \"../../library/dilate.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.333; 0.000\n\"Mirror\"; \"Mirrors the input across a line, or repeats it side by side (\"\"tile\"\").\"; \"pics/mirror.webp\"; \"../../library/mirror.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.306; 0.000\n\"Crop\"; \"Keeps a rectangle of the input and clears the rest.\"; \"pics/crop.webp\"; \"../../library/crop.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.278; 0.000\n\"ASCII\"; \"Draws a picture as letters, one for every cell: a dense one where it is bright, an empty one where it is dark.\"; \"pics/ascii.webp\"; \"../../library/ascii.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.250; 0.000\n\"Halftone\"; \"Prints a picture with dots, as a newspaper does: the darker a place, the larger the dot.\"; \"pics/halftone.webp\"; \"../../library/halftone.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.222; 0.000\n\"Film Finish\"; \"Finishes a picture as film, a tape or an old screen would show it: grain, dust, a split of the colours, the wobble and colour bleed of a tape, scanlines, a curved glass a\"; \"pics/filmfinish.webp\"; \"../../library/filmfinish.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.194; 0.000\n\"Pixel Sort\"; \"Puts the pixels along a line in order of brightness, in every stretch that lies between \"\"from\"\" and \"\"to\"\": the bright parts of a picture melt into streaks while the rest st\"; \"pics/pixelsort.webp\"; \"../../library/pixelsort.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.167; 0.000\n\"Pixel Stretch\"; \"Pulls pixels out into stripes.\"; \"pics/pixelstretch.webp\"; \"../../library/pixelstretch.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.139; 0.000\n\"Time Field\"; \"Every place shows the picture from its own moment: the field says how far back, from now (0) to \"\"depth\"\" seconds ago (1).\"; \"\"; \"../../library/timefield.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.111; 0.000\n\"Surface Smooth\"; \"Melts the balls of a Render Points into one skin: it smooths a depth, and only joins what lies close together in depth, so a drop in front of the rest stays a drop.\"; \"\"; \"../../library/surfacesmooth.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.083; 0.000\n\"Height to Normal\"; \"Turns a height into a normal: which way every place of a relief faces.\"; \"\"; \"../../library/heighttonormal.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.056; 0.000\n\"Optical Flow\"; \"Says for every place of a film or a camera which way the picture moves there and how fast, in pixels a second.\"; \"\"; \"../../library/opticalflow.html\"; \"#BD91D2\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.028; 0.000\n\"Blend\"; \"Lays b on top of a.\"; \"pics/blend.webp\"; \"../../library/blend.html\"; \"#D3A5C0\"; 0; 0; 0; card; node; \"\"; known; 0.532; 1.000; 0.513\n\"SDF Blend\"; \"Joins two distance fields (a Shape's \"\"distance\"\", or Mono to SDF): \"\"union\"\" is both shapes, \"\"intersect\"\" only where they overlap, \"\"subtract\"\" is a without b.\"; \"\"; \"../../library/sdfblend.html\"; \"#D3A5C0\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.667; 0.000\n\"Depth Composite\"; \"Puts two pictures with a depth together: at every place the nearest one covers the other.\"; \"\"; \"../../library/depthcomposite.html\"; \"#D3A5C0\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.333; 0.000\n\"Math\"; \"Combines two fields.\"; \"pics/math.webp\"; \"../../library/math.html\"; \"#B8A7B9\"; 0; 0; 0; card; node; \"\"; known; 0.507; 1.000; 0.503\n\"Remap\"; \"Moves a range of values to another: \"\"from low\"\" becomes \"\"to low\"\" and \"\"from high\"\" becomes \"\"to high\"\", with everything between in proportion.\"; \"\"; \"../../library/remap.html\"; \"#B8A7B9\"; 0; 0; 0; card; node; \"\"; known; 0.285; 0.923; 0.414\n\"Invert\"; \"One minus the input: what was 1 becomes 0.\"; \"pics/invert.webp\"; \"../../library/invert.html\"; \"#B8A7B9\"; 0; 0; 0; card; node; \"\"; known; 0.255; 0.846; 0.402\n\"Tone Map\"; \"Brings light that is brighter than white back into the picture, the way film does: bright parts roll off softly and keep their colour, where they would clip to flat white\"; \"pics/tonemap.webp\"; \"../../library/tonemap.html\"; \"#B8A7B9\"; 0; 0; 0; card; node; \"\"; known; 0.171; 0.769; 0.000\n\"Function\"; \"A simple function of every value.\"; \"\"; \"../../library/function.html\"; \"#B8A7B9\"; 0; 0; 0; card; node; \"\"; known; 0.174; 0.692; 0.369\n\"Contrast\"; \"Pushes values away from \"\"pivot\"\" (above 1) or towards it (below 1): the light gets lighter and the dark darker.\"; \"pics/contrast.webp\"; \"../../library/contrast.html\"; \"#B8A7B9\"; 0; 0; 0; label; node; \"\"; known; 0.094; 0.615; 0.338\n\"Quantize\"; \"Rounds values to a number of steps between 0 and 1: 2 levels is black and white, 4 gives four greys.\"; \"pics/quantize.webp\"; \"../../library/quantize.html\"; \"#B8A7B9\"; 0; 0; 0; label; node; \"\"; known; 0.094; 0.538; 0.338\n\"As Light\"; \"Draws the input as light: every channel saturates softly by itself and adds to a dark page.\"; \"pics/light.webp\"; \"../../library/light.html\"; \"#B8A7B9\"; 0; 0; 0; label; node; \"\"; known; 0.088; 0.462; 0.335\n\"Clamp\"; \"Keeps values between low and high: anything below becomes low, anything above becomes high.\"; \"\"; \"../../library/clamp.html\"; \"#B8A7B9\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.385; 0.000\n\"HSV Adjust\"; \"Changes a colour as hue, saturation and value: \"\"hue\"\" turns the colours round the wheel (in degrees), \"\"saturation\"\" 0 is grey and 2 twice as vivid, \"\"value\"\" is the brightnes\"; \"\"; \"../../library/hsv.html\"; \"#B8A7B9\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.308; 0.000\n\"Falloff\"; \"Says where something counts: 1 inside a shape, fading to 0 over \"\"reach\"\".\"; \"pics/falloff.webp\"; \"../../library/falloff.html\"; \"#B8A7B9\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.231; 0.304\n\"SDF Adjust\"; \"Changes a distance field: \"\"offset\"\" grows (above 0) or shrinks (below 0) the shape, \"\"shell\"\" keeps only an outline of \"\"thickness\"\", \"\"invert\"\" swaps inside and outside.\"; \"\"; \"../../library/sdfadjust.html\"; \"#B8A7B9\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.154; 0.000\n\"Dither\"; \"Gives a picture only a few values per channel and hides the steps with a pattern: from 2 levels (black and white, or the two colours of \"\"duotone\"\") to 32.\"; \"pics/dither.webp\"; \"../../library/dither.html\"; \"#B8A7B9\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.077; 0.000\n\"Shade\"; \"Lights what has depth.\"; \"pics/shade.webp\"; \"../../library/shade.html\"; \"#E1BD91\"; 0; 0; 0; card; node; \"\"; known; 0.473; 1.000; 0.489\n\"Light\"; \"A lamp.\"; \"\"; \"../../library/lightsrc.html\"; \"#E1BD91\"; 0; 0; 0; card; node; \"\"; known; 0.465; 0.917; 0.486\n\"Surface\"; \"Gives a surface a look of its own, for a Shade that lights several surfaces together.\"; \"\"; \"../../library/surface.html\"; \"#E1BD91\"; 0; 0; 0; card; node; \"\"; known; 0.298; 0.833; 0.419\n\"Glow\"; \"The glow around bright parts, as a lamp or a screen has it: everything brighter than \"\"threshold\"\" shines out over \"\"radius\"\".\"; \"pics/glow.webp\"; \"../../library/glow.html\"; \"#E1BD91\"; 0; 0; 0; card; node; \"\"; known; 0.243; 0.750; 0.397\n\"Studio Light\"; \"A light studio as a panorama, made without a picture: a soft box, two strips, a ring of light or a sky with a low sun.\"; \"pics/studiolight.webp\"; \"../../library/studiolight.html\"; \"#E1BD91\"; 0; 0; 0; label; node; \"\"; known; 0.143; 0.667; 0.357\n\"Map\"; \"Lays a texture on a surface, so it stays in place when the camera moves.\"; \"\"; \"../../library/map.html\"; \"#E1BD91\"; 0; 0; 0; label; node; \"\"; known; 0.142; 0.583; 0.357\n\"Light Cast\"; \"Lights a flat picture as if it had relief: \"\"height\"\" says how high every place stands (white is high), and the node works out the slopes, the shadows that high parts cast,\"; \"pics/lightcast.webp\"; \"../../library/lightcast.html\"; \"#E1BD91\"; 0; 0; 0; label; node; \"\"; known; 0.084; 0.500; 0.334\n\"Surface Masks\"; \"Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.\"; \"\"; \"../../library/surfacemasks.html\"; \"#E1BD91\"; 0; 0; 0; label; node; \"\"; known; 0.096; 0.417; 0.339\n\"Fog\"; \"Air you can see, between the camera and what stands in the picture.\"; \"pics/fog.webp\"; \"../../library/fog.html\"; \"#E1BD91\"; 0; 0; 0; label; node; \"\"; known; 0.084; 0.333; 0.334\n\"Light Gather\"; \"Makes every point a small lamp, for as many points as you like: sparks, embers, fireflies, the letters of a neon word.\"; \"\"; \"../../library/lightgather.html\"; \"#E1BD91\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.250; 0.000\n\"Panorama\"; \"Shows a panorama through a Camera: the surroundings as a backdrop.\"; \"\"; \"../../library/panorama.html\"; \"#E1BD91\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.167; 0.000\n\"Light Spread\"; \"What glows is the light: everything on \"\"emission\"\" shines over the picture, fades with distance and is held back by what stands on \"\"occluder\"\", which casts a shadow.\"; \"\"; \"../../library/lightspread.html\"; \"#E1BD91\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.083; 0.000\n\"SVG In\"; \"An SVG file as curves, with its own fills and lines: a logo, an icon, a drawing.\"; \"\"; \"../../library/svgin.html\"; \"#C59476\"; 0; 0; 0; card; node; \"\"; known; 0.169; 1.000; 0.368\n\"Rasterize\"; \"Draws curves as a picture, at the full sharpness of the canvas or of the render: from here on every other node works on them.\"; \"pics/rasterize.webp\"; \"../../library/rasterize.html\"; \"#C59476\"; 0; 0; 0; card; node; \"\"; known; 0.169; 0.929; 0.368\n\"Curve Duplicate\"; \"Copies curves in a grid, a ring, a line, or along another curve.\"; \"pics/curveduplicate.webp\"; \"../../library/curveduplicate.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.135; 0.857; 0.354\n\"Curve Hit\"; \"Curves that feel the pointer: the bars of a chart, the icons of a menu, a line on a map.\"; \"\"; \"../../library/curvehit.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.137; 0.786; 0.355\n\"Curve Style\"; \"How curves are painted: a fill, a line along them, or both.\"; \"pics/curvestyle.webp\"; \"../../library/curvestyle.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.093; 0.714; 0.337\n\"Draw\"; \"Curves you draw yourself.\"; \"\"; \"../../library/draw.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.081; 0.643; 0.332\n\"Trace\"; \"The outlines in a picture, as curves: everything brighter than \"\"level\"\" gets a closed line around it, holes too.\"; \"pics/trace.webp\"; \"../../library/trace.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.571; 0.000\n\"Lottie In\"; \"A Lottie animation as curves: what After Effects, Figma and LottieFiles write, as .json or .lottie.\"; \"\"; \"../../library/lottiein.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.500; 0.000\n\"Curve Trim\"; \"Keeps a part of every path, measured along its length: wire an Oscillator into \"\"end\"\" and a line draws itself.\"; \"\"; \"../../library/curvetrim.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.429; 0.304\n\"Curve Resample\"; \"Draws every path again through a number of points at equal distances.\"; \"pics/curveresample.webp\"; \"../../library/curveresample.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.357; 0.000\n\"Curve Morph\"; \"Turns the curves of a into those of b, with their colours and lines.\"; \"pics/curvemorph.webp\"; \"../../library/curvemorph.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.286; 0.000\n\"Curve Deform\"; \"Pushes the lines out of shape: \"\"noise\"\" wobbles them, \"\"wave\"\" runs a wave through them, \"\"twist\"\" turns them more the further they are from the middle of the canvas, \"\"bulge\"\" \"; \"pics/curvedeform.webp\"; \"../../library/curvedeform.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.214; 0.000\n\"Points to Curves\"; \"Draws lines between points, as curves: a line through them in row order, a line for every path of a Curves to Points, pairs, or a web in which every point is joined to it\"; \"pics/pointstocurves.webp\"; \"../../library/pointstocurves.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.143; 0.304\n\"Curves to Points\"; \"Puts points on curves at equal distances, in order: the first point is at the start of the first path, the last one at the end of the last.\"; \"pics/curvestopoints.webp\"; \"../../library/curvestopoints.html\"; \"#C59476\"; 0; 0; 0; label; node; \"\"; known; 0.010; 0.071; 0.000\n\"Pointer\"; \"The mouse or a finger as numbers.\"; \"\"; \"../../library/pointer.html\"; \"#8DAEE1\"; 0; 0; 0; card; node; \"\"; known; 0.509; 1.000; 0.503\n\"Audio In\"; \"A sound file as input.\"; \"\"; \"../../library/audioin.html\"; \"#8DAEE1\"; 0; 0; 0; card; node; \"\"; known; 0.240; 0.960; 0.396\n\"Button\"; \"An area that feels the pointer, as a button.\"; \"\"; \"../../library/button.html\"; \"#8DAEE1\"; 0; 0; 0; card; node; \"\"; known; 0.212; 0.920; 0.000\n\"Menu\"; \"A menu: a list of choices, some with choices folded in under them.\"; \"pics/menu.webp\"; \"../../library/menu.html\"; \"#8DAEE1\"; 0; 0; 0; card; node; \"\"; known; 0.204; 0.880; 0.382\n\"Hand Tracker\"; \"Finds hands in a picture and gives their joints as points.\"; \"\"; \"../../library/handtracker.html\"; \"#8DAEE1\"; 0; 0; 0; card; node; \"\"; known; 0.199; 0.840; 0.380\n\"Idle Pointer\"; \"The mouse or a finger, and while nobody touches the canvas a hand of its own: after \"\"after\"\" seconds without a touch it wanders slowly over the canvas and presses in strok\"; \"\"; \"../../library/idlepointer.html\"; \"#8DAEE1\"; 0; 0; 0; card; node; \"\"; known; 0.210; 0.800; 0.384\n\"Spectrum\"; \"The sound as a field: from left to right the frequencies (low to high, as the ear hears them), from top to bottom the last seconds, now at the top.\"; \"\"; \"../../library/spectrum.html\"; \"#8DAEE1\"; 0; 0; 0; label; node; \"\"; known; 0.135; 0.760; 0.354\n\"View\"; \"The view of a flat world that is larger than the canvas: a swarm of cards, a map, a wall.\"; \"\"; \"../../library/view.html\"; \"#8DAEE1\"; 0; 0; 0; label; node; \"\"; fresh; 0.336; 0.720; 0.434\n\"Key\"; \"One key of the keyboard.\"; \"\"; \"../../library/key.html\"; \"#8DAEE1\"; 0; 0; 0; label; node; \"\"; known; 0.087; 0.680; 0.335\n\"Shatter\"; \"break through a palette of glass\"; \"../../studio/demos/shatter.webp\"; \"../../library/example-shatter.html\"; \"#3B5BFF\"; 125; 126; 15; card; demo; \"\"; known; 0.700; 1.000; 0.850\n\"Swatches\"; \"the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row\"; \"../../studio/demos/swatches.webp\"; \"../../library/example-swatches.html\"; \"#08090B\"; 46; 11; 218; card; demo; \"\"; fresh; 0.900; 0.993; 0.950\n\"Paint box\"; \"cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender\"; \"../../studio/demos/paintbox.webp\"; \"../../library/example-paintbox.html\"; \"#5CC8FF\"; 44; 220; 43; card; demo; \"\"; fresh; 0.900; 0.987; 0.950\n\"Goop\"; \"balls that melt into each other\"; \"../../studio/demos/goop.webp\"; \"#goop\"; \"#08090B\"; 107; 38; 33; big; demo; \"\"; known; 1.000; 0.980; 1.000\n\"Caustics\"; \"the light that one glass ring bends together, on orange\"; \"../../studio/demos/caustics.webp\"; \"#caustics\"; \"#5CC8FF\"; 191; 245; 176; big; demo; \"\"; known; 1.000; 0.973; 1.000\n\"Rubber rings\"; \"rings of words that you pull open\"; \"../../studio/demos/rings.webp\"; \"#rings\"; \"#DDFF75\"; 130; 203; 47; big; demo; \"\"; known; 1.000; 0.967; 1.000\n\"Gold ring\"; \"a gold ring in a photo studio\"; \"../../studio/demos/gold.webp\"; \"#gold\"; \"#BD91D2\"; 193; 176; 95; big; demo; \"\"; known; 1.000; 0.960; 1.000\n\"Living paint\"; \"the canvas that is never finished, a word is painted, dries, pales and grows branches\"; \"../../studio/demos/livingpaint.webp\"; \"#livingpaint\"; \"#BD91D2\"; 251; 57; 8; big; demo; \"\"; known; 1.000; 0.953; 1.000\n\"Tile wall\"; \"a wall that turns over into another picture\"; \"../../studio/demos/tilewall.webp\"; \"../../library/example-tilewall.html\"; \"#FF5C33\"; 126; 143; 12; card; demo; \"\"; known; 0.700; 0.947; 0.850\n\"Rock\"; \"a ball becomes a rock, in three steps\"; \"../../studio/demos/rock.webp\"; \"../../library/example-rock.html\"; \"#3B5BFF\"; 115; 194; 191; card; demo; \"\"; known; 0.692; 0.940; 0.846\n\"Splash\"; \"clear water that splashes into a blue dish, with the light it bends\"; \"../../studio/demos/waterfloor.webp\"; \"../../library/example-waterfloor.html\"; \"#5CC8FF\"; 42; 40; 190; card; demo; \"\"; known; 0.692; 0.933; 0.846\n\"Pop\"; \"orange letters of liquid that fall into a glass, on lavender\"; \"../../studio/demos/waterletters.webp\"; \"#waterletters\"; \"#5CC8FF\"; 249; 42; 40; big; demo; \"\"; known; 1.000; 0.927; 1.000\n\"Ball pit\"; \"they bump into each other\"; \"../../studio/demos/ballpit.webp\"; \"../../library/example-ballpit.html\"; \"#BD91D2\"; 141; 39; 32; card; demo; \"\"; known; 0.683; 0.920; 0.842\n\"Lava lamp\"; \"a word in goop\"; \"../../studio/demos/lavalamp.webp\"; \"../../library/example-lavalamp.html\"; \"#08090B\"; 107; 106; 38; card; demo; \"\"; known; 0.683; 0.913; 0.842\n\"Fire\"; \"a fire, and the smoke it leaves\"; \"../../studio/demos/flame.webp\"; \"../../library/example-flame.html\"; \"#BD91D2\"; 100; 101; 102; card; demo; \"\"; known; 0.675; 0.907; 0.838\n\"Kinetic type\"; \"letters that let go and come back\"; \"../../studio/demos/kinetic.webp\"; \"../../library/example-kinetic.html\"; \"#DDFF75\"; 34; 32; 29; card; demo; \"\"; known; 0.675; 0.900; 0.838\n\"Menu bar\"; \"a bar that goes to three scenes\"; \"../../studio/demos/menubar.webp\"; \"../../library/example-menubar.html\"; \"#FF5C33\"; 252; 14; 218; card; demo; \"\"; known; 0.667; 0.893; 0.833\n\"Smoke\"; \"light smoke that rises around two lime shapes, on deep green\"; \"../../studio/demos/smoke.webp\"; \"../../library/example-smoke.html\"; \"#5CC8FF\"; 128; 245; 3; big; demo; \"\"; known; 1.000; 0.887; 1.000\n\"Soundscape\"; \"The music as a landscape of lines\"; \"../../studio/demos/soundscape.webp\"; \"../../library/example-soundscape.html\"; \"#ECE2EB\"; 221; 48; 139; card; demo; \"\"; known; 0.667; 0.880; 0.833\n\"Hair\"; \"Hair that swings, and the mouse combs it\"; \"../../studio/demos/hair.webp\"; \"#hair\"; \"#BD91D2\"; 245; 27; 4; big; demo; \"\"; known; 1.000; 0.873; 1.000\n\"Time sculpture\"; \"A moving dot as a sculpture of its way through time\"; \"../../studio/demos/timesculpture.webp\"; \"../../library/example-timesculpture.html\"; \"#BD91D2\"; 99; 4; 3; card; demo; \"\"; known; 0.667; 0.867; 0.833\n\"Meltdown\"; \"a word runs out into a puddle\"; \"../../studio/demos/meltdown.webp\"; \"../../library/example-meltdown.html\"; \"#08090B\"; 96; 95; 93; card; demo; \"\"; known; 0.667; 0.860; 0.833\n\"Louder\"; \"rows of type that swell with the music\"; \"../../studio/demos/louder.webp\"; \"../../library/example-louder.html\"; \"#DDFF75\"; 44; 216; 245; card; demo; \"\"; known; 0.658; 0.853; 0.829\n\"Charts\"; \"a poster with one big number, and the week in bars beside it\"; \"../../studio/demos/charts.webp\"; \"../../library/example-charts.html\"; \"#FF5C33\"; 8; 176; 1; card; demo; \"\"; known; 0.650; 0.847; 0.825\n\"Countdown\"; \"digits that stretch on every tick\"; \"../../studio/demos/countdown.webp\"; \"../../library/example-countdown.html\"; \"#DDFF75\"; 8; 35; 28; card; demo; \"\"; known; 0.650; 0.840; 0.825\n\"Flow lines\"; \"Threads that flow through a noise\"; \"../../studio/demos/flowlines.webp\"; \"../../library/example-flowlines.html\"; \"#ECE2EB\"; 65; 36; 33; card; demo; \"\"; known; 0.650; 0.833; 0.825\n\"Engraved\"; \"A photo engraved in lines\"; \"../../studio/demos/engraved.webp\"; \"../../library/example-engraved.html\"; \"#ECE2EB\"; 250; 10; 178; card; demo; \"\"; known; 0.650; 0.827; 0.825\n\"Coral\"; \"it grows out of a letter\"; \"../../studio/demos/coral.webp\"; \"../../library/example-coral.html\"; \"#08090B\"; 96; 1; 26; card; demo; \"\"; known; 0.650; 0.820; 0.825\n\"Hologram\"; \"A word in the air as a hologram\"; \"../../studio/demos/hologram.webp\"; \"../../library/example-hologram.html\"; \"#BD91D2\"; 142; 192; 215; card; demo; \"\"; known; 0.642; 0.813; 0.821\n\"Posters\"; \"a photo and a title of its own on every poster, and new ones keep coming in\"; \"../../studio/demos/posters.webp\"; \"../../library/example-posters.html\"; \"#BD91D2\"; 246; 247; 215; card; demo; \"\"; known; 0.633; 0.807; 0.817\n\"Balloons\"; \"pull at them\"; \"../../studio/demos/balloons.webp\"; \"../../library/example-balloons.html\"; \"#BD91D2\"; 4; 1; 414; card; demo; \"\"; known; 0.633; 0.800; 0.817\n\"Maze\"; \"Balls in a round maze that turns\"; \"../../studio/demos/maze.webp\"; \"../../library/example-maze.html\"; \"#08090B\"; 2; 173; 244; card; demo; \"\"; known; 0.633; 0.793; 0.817\n\"Worn\"; \"worn paint and dust on a gear\"; \"../../studio/demos/worn.webp\"; \"../../library/example-worn.html\"; \"#3B5BFF\"; 196; 194; 253; card; demo; \"\"; known; 0.400; 0.787; 0.700\n\"Hand Tracker\"; \"paint in the air with your fingers, or with the mouse\"; \"../../studio/demos/handpaint.webp\"; \"../../library/example-handpaint.html\"; \"#BD91D2\"; 13; 219; 220; card; demo; \"\"; known; 0.400; 0.780; 0.700\n\"Paint over yourself\"; \"paint over yourself with your fingers\"; \"../../studio/demos/selfpaint.webp\"; \"../../library/example-selfpaint.html\"; \"#BD91D2\"; 13; 219; 220; card; demo; \"\"; known; 0.400; 0.773; 0.700\n\"Paint yourself in\"; \"paint yourself onto the paper\"; \"../../studio/demos/paintwindow.webp\"; \"../../library/example-paintwindow.html\"; \"#BD91D2\"; 13; 219; 220; card; demo; \"\"; known; 0.400; 0.767; 0.700\n\"Routes\"; \"the shortest ways over the hills\"; \"../../studio/demos/routes.webp\"; \"../../library/example-routes.html\"; \"#ECE2EB\"; 181; 182; 64; card; demo; \"\"; known; 0.400; 0.760; 0.700\n\"Falling letters\"; \"A word that falls apart into letters\"; \"../../studio/demos/letters.webp\"; \"../../library/example-letters.html\"; \"#08090B\"; 71; 70; 55; card; demo; \"\"; known; 0.400; 0.753; 0.700\n\"Ember\"; \"a glowing ball inside a dark cloud\"; \"../../studio/demos/ember.webp\"; \"../../library/example-ember.html\"; \"#BD91D2\"; 114; 100; 101; card; demo; \"\"; known; 0.400; 0.747; 0.700\n\"Bell\"; \"a bell on a sign that feels the pointer, and rings\"; \"../../studio/demos/bell.webp\"; \"../../library/example-bell.html\"; \"#FF5C33\"; 205; 204; 125; card; demo; \"\"; known; 0.400; 0.740; 0.700",
+       "lay": "down",
+       "find": ""
+      }
+     },
+     "tx": {
+      "type": "text",
+      "x": 40,
+      "y": 300,
+      "params": {
+       "text": "{label}\n{sentence}",
+       "size": 1.4,
+       "weight": 600,
+       "colour": [
+        0.03,
+        0.035,
+        0.045
+       ],
+       "card": "on",
+       "cardwidth": 9,
+       "cardhtml": "<a class=\"card {tier} {is} {fresh}\" href=\"{href}\">\n  <img src=\"{pic}\" alt=\"\" loading=\"lazy\">\n  <h3><i></i>{label}<b class=\"new\" title=\"New\"></b></h3>\n  <p>{sentence}</p>\n  <p class=\"chain\">{chain}</p>\n  <span class=\"go\">Open demo ↗</span>\n</a>",
+       "cardcss": ".card { position: relative; display: block; background: #fbf8fa; border: 1px solid #08090b40; border-radius: 0.5em; overflow: hidden; color: inherit; text-decoration: none;\n  box-shadow: 0 0 0 calc(0.24em * max(var(--kind, 0), 0)) #ddff75, 0 0.12em 0.55em #08090b2e; transition: box-shadow 0.25s, border-color 0.2s; }\n.card:hover { border-color: #08090b; }\n.card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 0.32em solid {band}; }\n.card img:not([src]) { display: none; }\n.card h3 { margin: 0; padding: 0.45em 0.6em 0.1em; font-size: 1em; font-weight: 600; }\n.card h3 i { display: none; width: 0.55em; height: 0.55em; border-radius: 50%; background: {band}; margin-right: 0.4em; vertical-align: 0.05em; }\n.card p { margin: 0; padding: 0 0.75em 0.6em; font-size: 0.72em; font-weight: 400; opacity: 0.8; }\n.card .go { position: absolute; right: 0.5em; top: 0.5em; padding: 0.2em 0.65em; border-radius: 1em; background: #ddff75; font-size: 0.7em; opacity: 0; transition: opacity 0.2s; }\n.card.demo:hover .go, .card.big .go { opacity: 1; }\n.card.label { width: max-content; max-width: 100%; margin: 0 auto; border-radius: 1em; white-space: nowrap; }\n.card.label h3 { padding: 0.3em 0.7em 0.3em 0.55em; overflow: hidden; text-overflow: ellipsis; }\n.card.label h3 i { display: inline-block; }\n.card.label p, .card.label img, .card.label .go { display: none; }\n.card[data-level=\"name\"] { width: max-content; max-width: none; margin: 0; background: transparent; border-color: transparent; box-shadow: none; overflow: visible; white-space: nowrap; font-size: 6.7px; text-shadow: 0 0 0.2em #fbf8fa, 0 0 0.1em #fbf8fa; }\n.card[data-level=\"name\"] img, .card[data-level=\"name\"] p, .card[data-level=\"name\"] .go { display: none; }\n.card[data-level=\"name\"] h3 { padding: 0; }\n.card[data-level=\"name\"] h3 i { display: inline-block; }\n.card[data-level=\"dot\"] { width: 7px; height: 7px; max-width: none; margin: 0; border: 0; border-radius: 50%; background: {band}; box-shadow: none; }\n.card[data-level=\"dot\"] * { display: none; }\n.card .chain { display: none; padding-top: 0.45em; border-top: 1px dashed #08090b33; margin: 0 0.75em; padding-left: 0; padding-right: 0; font-size: 0.62em; opacity: 0.7; }\n.card.recipe:not(.label):not([data-level=\"name\"]):not([data-level=\"dot\"]) .chain { display: block; }\n.card.recipe { border-style: dashed; border-color: #08090b80; }\n.card .new { display: none; width: 0.5em; height: 0.5em; margin-left: 0.4em; border-radius: 50%; background: #ddff75; box-shadow: 0 0 0 1px #08090b; vertical-align: 0.08em; }\n.card.fresh .new { display: inline-block; }\n.card.fresh[data-level=\"dot\"] { background: #ddff75; box-shadow: 0 0 0 1px #08090b; }",
+       "font": "Anybody, Inter, system-ui, sans-serif",
+       "file": "../../studio/fonts/Anybody-Variable.ttf"
+      }
+     },
+     "sc": {
+      "type": "pattern",
+      "x": 300,
+      "y": 40,
+      "params": {
+       "count": 262,
+       "size": 67.5,
+       "colour": [
+        0.03,
+        0.035,
+        0.045
+       ]
+      }
+     },
+     "pb": {
+      "type": "pointsbegin",
+      "block": "pe",
+      "x": 540,
+      "y": 40,
+      "params": {
+       "count": 262,
+       "points": "1024",
+       "life": 0,
+       "stagger": 0,
+       "speed": 0
+      }
+     },
+     "fl": {
+      "type": "pointforce",
+      "x": 780,
+      "y": 40,
+      "params": {
+       "x": 0,
+       "y": 0,
+       "noise": "curl",
+       "push": 60
+      }
+     },
+     "mi": {
+      "type": "pointforce",
+      "x": 780,
+      "y": 200,
+      "params": {
+       "x": 0,
+       "y": 0,
+       "pull": 30
+      }
+     },
+     "po": {
+      "type": "pointer",
+      "x": 540,
+      "y": 360,
+      "ports": [
+       "zoom",
+       "stretch",
+       "viewx",
+       "viewy"
+      ],
+      "params": {
+       "radius": 14
+      }
+     },
+     "pu": {
+      "type": "pointforce",
+      "x": 1020,
+      "y": 200,
+      "params": {
+       "x": 0,
+       "y": 0,
+       "strength": 3,
+       "most": 3000
+      }
+     },
+     "pe": {
+      "type": "pointsend",
+      "x": 1500,
+      "y": 40,
+      "params": {}
+     },
+     "vs": {
+      "type": "math",
+      "x": 1260,
+      "y": 300,
+      "params": {
+       "op": "expression",
+       "expr": "mix(0.065, 0.11, step(0.8, aspect))"
+      }
+     },
+     "st": {
+      "type": "math",
+      "x": 1500,
+      "y": 640,
+      "params": {
+       "op": "expression",
+       "expr": "clamp(0.7 / max(aspect, 0.1), 1.0, 1.3)"
+      }
+     },
+     "vw": {
+      "type": "view",
+      "x": 1500,
+      "y": 300,
+      "ports": [
+       "stretch",
+       "start"
+      ],
+      "params": {
+       "start": 0.2,
+       "least": 0.06,
+       "most": 2.5,
+       "follow": 8,
+       "ease": 0.55,
+       "margin": 4,
+       "above": 8,
+       "below": 13
+      }
+     },
+     "vi": {
+      "type": "transform",
+      "x": 1500,
+      "y": 160,
+      "ports": [
+       "x",
+       "y",
+       "scale",
+       "stretch"
+      ],
+      "params": {}
+     },
+     "rt": {
+      "type": "rendertype",
+      "x": 1740,
+      "y": 40,
+      "ports": [
+       "rankpick"
+      ],
+      "params": {
+       "scale": 0.1333,
+       "letters": "always",
+       "steady": "on",
+       "detail": "by size",
+       "labelbelow": 50,
+       "dotbelow": 12,
+       "numbers": "",
+       "budget": 120,
+       "budgetnarrow": 40,
+       "clear": "on",
+       "dots": "drawn",
+       "cardleast": 84,
+       "rank": "weight, core, wired",
+       "whichrank": "by a wire",
+       "breathe": 4,
+       "lean": 7,
+       "give": 0.08,
+       "lift": 0.08
+      }
+     },
+     "bg": {
+      "type": "colour",
+      "x": 1500,
+      "y": 1600,
+      "params": {
+       "colour": [
+        0.925,
+        0.886,
+        0.922
+       ]
+      }
+     },
+     "ov": {
+      "type": "blend",
+      "x": 1980,
+      "y": 160,
+      "params": {
+       "mode": "over"
+      }
+     },
+     "out": {
+      "type": "output",
+      "x": 2460,
+      "y": 160,
+      "params": {}
+     }
+    },
+    "wires": [
+     {
+      "from": [
+       "ta",
+       "points"
+      ],
+      "to": [
+       "tx",
+       "data"
+      ]
+     },
+     {
+      "from": [
+       "sc",
+       "out"
+      ],
+      "to": [
+       "pb",
+       "source"
+      ]
+     },
+     {
+      "from": [
+       "pb",
+       "out"
+      ],
+      "to": [
+       "fl",
+       "points"
+      ]
+     },
+     {
+      "from": [
+       "fl",
+       "out"
+      ],
+      "to": [
+       "mi",
+       "points"
+      ]
+     },
+     {
+      "from": [
+       "mi",
+       "out"
+      ],
+      "to": [
+       "pu",
+       "points"
+      ]
+     },
+     {
+      "from": [
+       "pu",
+       "out"
+      ],
+      "to": [
+       "pe",
+       "points"
+      ]
+     },
+     {
+      "from": [
+       "po",
+       "motion"
+      ],
+      "to": [
+       "pu",
+       "force"
+      ]
+     },
+     {
+      "from": [
+       "vw",
+       "scale"
+      ],
+      "to": [
+       "po",
+       "p:zoom"
+      ]
+     },
+     {
+      "from": [
+       "vw",
+       "x"
+      ],
+      "to": [
+       "po",
+       "p:viewx"
+      ]
+     },
+     {
+      "from": [
+       "vw",
+       "y"
+      ],
+      "to": [
+       "po",
+       "p:viewy"
+      ]
+     },
+     {
+      "from": [
+       "st",
+       "out"
+      ],
+      "to": [
+       "po",
+       "p:stretch"
+      ]
+     },
+     {
+      "from": [
+       "pe",
+       "out"
+      ],
+      "to": [
+       "vw",
+       "points"
+      ]
+     },
+     {
+      "from": [
+       "st",
+       "out"
+      ],
+      "to": [
+       "vw",
+       "p:stretch"
+      ]
+     },
+     {
+      "from": [
+       "vs",
+       "out"
+      ],
+      "to": [
+       "vw",
+       "p:start"
+      ]
+     },
+     {
+      "from": [
+       "pe",
+       "out"
+      ],
+      "to": [
+       "vi",
+       "source"
+      ]
+     },
+     {
+      "from": [
+       "vw",
+       "scale"
+      ],
+      "to": [
+       "vi",
+       "p:scale"
+      ]
+     },
+     {
+      "from": [
+       "vw",
+       "x"
+      ],
+      "to": [
+       "vi",
+       "p:x"
+      ]
+     },
+     {
+      "from": [
+       "vw",
+       "y"
+      ],
+      "to": [
+       "vi",
+       "p:y"
+      ]
+     },
+     {
+      "from": [
+       "st",
+       "out"
+      ],
+      "to": [
+       "vi",
+       "p:stretch"
+      ]
+     },
+     {
+      "from": [
+       "vi",
+       "out"
+      ],
+      "to": [
+       "rt",
+       "points"
+      ]
+     },
+     {
+      "from": [
+       "tx",
+       "points"
+      ],
+      "to": [
+       "rt",
+       "type"
+      ]
+     },
+     {
+      "from": [
+       "bg",
+       "out"
+      ],
+      "to": [
+       "ov",
+       "a"
+      ]
+     },
+     {
+      "from": [
+       "rt",
+       "out"
+      ],
+      "to": [
+       "ov",
+       "b"
+      ]
+     },
+     {
+      "from": [
+       "ov",
+       "out"
+      ],
+      "to": [
+       "out",
+       "source"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

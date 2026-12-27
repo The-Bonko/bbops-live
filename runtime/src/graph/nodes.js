@@ -223,6 +223,7 @@ import { renderSheetNode, sheetShadow } from './rendersheet.js';
 import { holdTogetherNode } from './holdtogether.js';
 import { pointRelaxNode } from './pointrelax.js';
 import { pointNeighboursNode } from './pointneighbours.js';
+import { pointInsertNode } from './pointinsert.js';
 import { circlePackNode } from './circlepack.js';
 import { pointCellsNode } from './pointcells.js';
 import { pointSpheresNode } from './pointspheres.js';
@@ -230,7 +231,7 @@ import { shuffleNode } from './shuffle.js';
 import { strangeAttractorNode } from './strangeattractor.js';
 import { pointSwitchNode } from './pointswitch.js';
 import { pointTrailNode } from './pointtrail.js';
-import { linksNode, linkLinesNode } from './links.js';
+import { linksNode, linkLinesNode, linksLiveNode } from './links.js';
 import { holdShapeNode } from './holdshape.js';
 import { pointReleaseNode, piecePointsNode } from './pointpieces.js';
 import { inkDropNode, inkCombNode, colorRegionsNode } from './marble.js';
@@ -249,6 +250,7 @@ import { ICON_OF, MENU_OUT, MENU_PARAMS, itemsOf as menuItems } from './menu.js'
 import { FIELD_PARAMS } from './flowing.js';
 import { BLOCK_PARAMS, BY_SHAPE, BY_SLIDER, LAYOUT_OUT, blockPoints, inBlock, pinOf } from './layout.js';
 import { INPUTS as CUE_INPUTS, MOST_STATES } from './director.js';
+import { eventNode, labelEvents } from './event.js';
 import { SAYS } from './holes.js';
 import { DEFAULT_POINTS, METHODS, MOST_NUMBERS, MOST_POINTS, PLACE_PARAMS, SEG as BLEND_SEG, TRI as BLEND_TRI, blendKernel, liveKernel, piecesOf, placeOf, pointsOf, readNumbers } from './blendspace.js';
 import { FLOOR_LIB, floorNodes } from './floor.js';
@@ -259,7 +261,7 @@ import { aroundLit } from './aroundlight.js';
 import { SEEN_BY_LAMP, mapOf, pointShadow } from './pointshadow.js';
 import { standingWave } from './standingwave.js';
 import { lampSoft, lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightPass, lightProbe, lightRays, lightSum, lightSoft, lightStill, lightWhole, lightWide } from './lightmemory.js';
-import { LINEAR, LIT, TONE, lightOf, litLamps, onScreen, SEE, SEE_ID, SHADING, SURF, SURF_METAL, SURF_FILM, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
+import { LINEAR, LIT, TONE, lightOf, litLamps, onScreen, SEE, SEE_ID, SHADING, SURF, SURF_METAL, SURF_FILM, SURF_GLOWS, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
 import { mapNode } from './map.js';
 import { surfaceMasks } from './surfacemasks.js';
 import { STYLIZER_LIBS, STYLIZER_NODES } from './stylizers.js';
@@ -289,6 +291,10 @@ import { VOLUME_LIBS, VOLUME_NODES, collideVolume, volumeRenderNode } from './vo
 import { volumeTransform } from './voltransform.js';
 import { pointTransform } from './pointtransform.js';
 import { meshIn } from './meshin.js';
+import { renderMesh, meshShadow, TRI_LIBS } from './mesh.js';
+import { objectPick } from './objectpick.js';
+import { scatterOnSurface, copyToPoints, MESH_POINT_LIBS } from './meshpoints.js';
+import { cameraHand, HAND_PARAMS } from './camerahand.js';
 import { splatIn, splatAngles, SPLAT_ACROSS, SPLAT_CELLS } from './splatin.js';
 import { cacheIn } from './cachein.js';
 import { SDFKIT, volumeCode } from './volumecode.js';
@@ -311,7 +317,7 @@ import { countPieces } from './letters.js';
 import { TYPE_ROWS } from './type.js';
 import { STRETCH } from './textfit.js';
 import { bent, pulled, AXIS_STEPS, axisFrag, axisSplat } from './typeaxes.js';
-import { TURN, straight, HELD_SPAN, WAVE_GOES, SPOT, UNREACHED, spaceKnobs, spacePush, SPACE_KINDS } from './nodekit.js';
+import { TURN, straight, HELD_SPAN, WAVE_GOES, SPOT, UNREACHED, spaceKnobs, spacePush, SPACE_KINDS, FIELD_AT } from './nodekit.js';
 import { PAGE } from './nodes/page.js';
 import { VISITOR } from './nodes/visitor.js';
 import { GENERATE } from './nodes/generate.js';
@@ -468,7 +474,7 @@ export const LIBS = {
   ...STYLIZER_LIBS, // of ASCII (stylizers.js)
   linear: LINEAR,   // light and the screen, of Shade and Tone Map
   shading: SHADING, // of Shade
-  surf: SURF, surfmetal: SURF_METAL, surffilm: SURF_FILM, sdfkit: SDFKIT,
+  surf: SURF, surfmetal: SURF_METAL, surffilm: SURF_FILM, ...SURF_GLOWS, sdfkit: SDFKIT,
   lit: LIT,
   floor: FLOOR_LIB, // of the floor grid of the studio
   // How much of a pixel a line covers, as a box filter: d is how far the place is outside the edge of the line (negative
@@ -928,6 +934,9 @@ fn waveShape(age: f32, dist: f32, front: f32, trail: f32, bands: f32, bandMix: f
 // input of a Render Points (graph/camerarig.js folds it into the old Camera
 // that sits in the flow before compiling, so both give the same picture).
 const CAMERA_HELP = 'A camera to look through, apart from the points: wire it into the "camera" input of a Render Points. "orbit" turns around the middle of the canvas; "free" is a camera you sit in (drag the handles on the canvas, or fly with the arrow keys; Alt + drag in the picture too). What is nearer is larger. Without a camera you look straight from the front, and depth (z) does not show.';
+// The hand of a Camera: a visitor who turns it, flies it or walks it (camerahand.js, put in by camerarig.js).
+Object.assign(NODES.camera.params, HAND_PARAMS);
+NODES.camerahand = cameraHand;
 NODES.cameraview = {
   group: 'Points', title: 'Camera', also: ['3D', 'Orbit', 'Perspective', 'View', 'Fly', 'First person'], gizmo: { kind: 'camera' },
   help: CAMERA_HELP, in: [], types: { out: 'camera' }, params: { ...NODES.camera.params },
@@ -1327,6 +1336,12 @@ NODES.surface = surfaceNode;
 NODES.map = mapNode;
 NODES.surfacemasks = surfaceMasks;
 NODES.meshin = meshIn;
+NODES.rendermesh = renderMesh;
+NODES.objectpick = objectPick;
+NODES.scatteronsurface = scatterOnSurface;
+NODES.copytopoints = copyToPoints;
+Object.assign(LIBS, MESH_POINT_LIBS);
+Object.assign(LIBS, TRI_LIBS); // (the struct of a triangle, only in a kernel that reads a mesh)
 NODES.splatin = splatIn;
 NODES.cachein = cacheIn;
 NODES.volumecode = volumeCode;
@@ -1679,14 +1694,16 @@ NODES.glow = {
   types: { out: 'color' },
   params: {
     radius: { v: 160, min: 4, max: 1000, px: true, help: 'how far the glow reaches, in pixels' },
-    exposure: { v: 0.5, min: 0, max: 10, help: 'how bright the glow is' },
+    exposure: { v: 0.5, min: 0, max: 10, perPixel: true, help: 'how bright the glow is. A field wired into it is read at every pixel: a Falloff makes it glow only near a place' },
     falloff: { v: 1.4, min: 0.3, max: 2.5, help: 'below 1 the glow stays close to what shines, above 1 it spreads wide' },
-    threshold: { v: 0.5, min: 0, max: 2, help: 'only what is brighter than this glows; 0 lets everything glow' },
+    threshold: { v: 0.5, min: 0, max: 2, perPixel: true, help: 'only what is brighter than this glows; 0 lets everything glow. A field wired into it is read at every pixel' },
     inner: { v: [1.0, 1.0, 1.0], help: 'tints the glow close to what shines' },
     outer: { v: [1.0, 1.0, 1.0], help: 'tints the glow far away' },
     blend: { v: 'add', choice: ['add', 'screen', 'glow only'], help: 'add: the glow on top of the source. screen: the same, and it never clips. glow only: without the source' },
     grid: GRID_CHOICE('half', 'the resolution of the finest glow: "full" keeps a small glow around thin lines sharp (four times the work)'),
+    fieldat: FIELD_AT,
   },
+  fresh: { fieldat: 'each' },
   hold: {
     prec: 'f16',
     scale: gridScale,
@@ -1721,6 +1738,7 @@ NODES.route = routeNode(UNREACHED);
 NODES.strands = strandsNode({ spaceKnobs, spacePush, SPACE_KINDS });
 NODES.holdtogether = holdTogetherNode;
 NODES.pointgrab = pointGrabNode;
+NODES.pointinsert = pointInsertNode; // (a new point where a piece of a line grows too long: pointinsert.js)
 NODES.pointneighbours = pointNeighboursNode; // (a flock, and a number that spreads from point to point: pointneighbours.js, near.js)
 NODES.pointrelax = pointRelaxNode; // (points that keep their distance, with the neighbour grid: pointrelax.js, near.js)
 NODES.pointspheres = pointSpheresNode; // (every point an exact ball, with the neighbour grid: pointspheres.js)
@@ -1733,6 +1751,7 @@ NODES.shapesheet = shapeSheetNode; // (a flat shape as a closed skin: shapesheet
 NODES.pointtrail = pointTrailNode;
 NODES.links = linksNode;
 NODES.linklines = linkLinesNode;
+NODES.linkslive = linksLiveNode; // (the engine of a Links on "nearest" with "live" on: fronts.js)
 NODES.holdshape = holdShapeNode;
 NODES.pointrelease = pointReleaseNode; // (wait at home, then let go: pointpieces.js)
 NODES.piecepoints = piecePointsNode; // (one point per piece)
@@ -1752,6 +1771,7 @@ ICON_OF.node = (k) => NODES[k]?.icon || '';
 // A grid of points as a surface (see rendersheet.js).
 NODES.rendersheet = renderSheetNode;
 NODES.sheetshadow = sheetShadow(mapOf);
+NODES.meshshadow = meshShadow;
 // Your own lines for every point (see pointcode.js).
 NODES.pointcode = pointCodeNode;
 // HTML and CSS of your own, on the page and as a picture (see html.js).
@@ -1877,6 +1897,9 @@ joinPoints(NODES);
 
 // The order of the shelves: first what makes a picture, then what changes
 // one, then what joins two; the larger and rarer things last.
+NODES.event = eventNode; // (the logic of what fires, worked out in plain code: event.js, director.js)
+labelEvents(NODES); // (the `event` label on the ports that give or take a click: event.js)
+
 export const GROUPS = ['Generate', 'Adjust', 'Filter', 'Combine', 'Light', 'Curves', 'Points', 'Volume', 'Simulate', 'Input', 'Page', 'Utility', 'Recipes'];
 
 // Does the compiler add a "mask" input to this node?
@@ -1904,6 +1927,7 @@ export function describe() {
       also: d.also || [], hold: !!d.hold, fresh: d.fresh || null, gizmo: d.gizmo || null, panel: d.panel || null, model: d.model || null, tabs: d.tabs || null,
       params: Object.fromEntries(Object.entries(d.params || {}).filter(([, p]) => p.block === undefined && !p.only).map(([k, p]) => [k, steps(d, k) ? { ...p, steps: true } : { ...p }])), // steps: a choice that can have keys
       state: !!(d.state || d.pool), sink: !!d.sink, moves: d.moves || !!d.state,
+      memory: !!(d.state || d.pool || d.begin || d.end || d.memory), // (keeps something from one step to the next: the mark on a node, `about`)
       begin: !!d.begin, end: !!d.end, pair: d.pair || null, pool: !!d.pool, event: !!d.event,
       net: !!d.net, hidden: !!d.hidden, inside: d.inside || null, grow: d.grow || null, given: d.given || null, ...(d.style ? { style: d.style } : {}), presets: d.presets || null, together: d.together || null,
       ...(d.perState ? { perState: d.perState } : null), ...(d.outBy ? { outBy: d.outBy } : null), // outBy: what it gives by the type of its first input (fronts.js)

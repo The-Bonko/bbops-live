@@ -651,8 +651,20 @@ const bite = (c) => {
   const { n, total } = layersOf(c), own = inOwn(c), tap = c.fn('tap', 'f32', () => `  let v: vec4f = ${c.vol('volume')}(at);
   return ${evenly(c, 'v')};`, ', at: vec3f');
   return c.fn('bite', 'vec2f', () => `  let r: f32 = max(${c.u('reach')}, 0.05);
-  let mean: f32 = (${tap}(p, at + vec3f(r, 0.0, 0.0)) + ${tap}(p, at - vec3f(r, 0.0, 0.0)) + ${tap}(p, at + vec3f(0.0, r, 0.0))
-    + ${tap}(p, at - vec3f(0.0, r, 0.0)) + ${tap}(p, at + vec3f(0.0, 0.0, r)) + ${tap}(p, at - vec3f(0.0, 0.0, r))) / 6.0;
+  // The six places around it, asked from one place in the text, in a loop with a count the compiler does not know: the
+  // compiler under WebGL2 on Windows writes the source out for every place it is asked from (plan/shade-build-webgl2-26-dec-2026.md).
+  // The sum is the same, in the same order.
+  var mean: f32 = 0.0;
+  let around: i32 = min(6, i32(U.view.x) + 6);
+  for (var j: i32 = 0; j < around; j++) {
+    var off: vec3f = vec3f(r, 0.0, 0.0);
+    if (j / 2 == 1) { off = vec3f(0.0, r, 0.0); }
+    if (j / 2 == 2) { off = vec3f(0.0, 0.0, r); }
+    if (j % 2 == 1) { off = -off; }
+    let near1: f32 = ${tap}(p, at + off);
+    if (j == 0) { mean = near1; } else { mean = mean + near1; }
+  }
+  mean = mean / 6.0;
   let wide: f32 = max(${c.u('scale')}, 0.01) * ${UNIT};
   var q: vec3f = at - vec3f(U.grid * 0.5, 0.0);
 ${own ? `  let own: vec4f = ${c.vol('volume', 'own')}(at);

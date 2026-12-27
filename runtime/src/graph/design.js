@@ -296,7 +296,11 @@ export function createDesign(texts, menus = []) {
     const own = t.field ? typeIn(t) : null; if (own !== null) return own;
     const list = listOfRows(t), text = t.params.text;
     if (one(t)) { const n = list.length, at = t.rowIn === undefined ? +t.params.row : t.rowIn + (t.adds ? +t.params.row : 0), k = n ? ((Math.floor(at + 1e-4) % n) + n) % n : 0; return n ? say(t, text, list[k], k) : ''; }
-    if (t.fed) return list.map((q, i) => say(t, text, q, i).replace(/\s*\n\s*/g, ' ') || '\u2013').join('\n'); // (a line for every row, so row 3 is line 3)
+    if (t.fed) { // (a line for every row, so row 3 is line 3; made again only when the rows, the text or what it reads changed)
+      const key = JSON.stringify([text, t.wired, holesOf(text).map((n) => word(n))]);
+      if (!t.rowText || t.rowText.got !== t.got || t.rowText.key !== key) t.rowText = { got: t.got, key, text: list.map((q, i) => say(t, text, q, i).replace(/\s*\n\s*/g, ' ') || '\u2013').join('\n') };
+      return t.rowText.text;
+    }
     return holesOf(text).length ? fillIn(text, { wired: t.wired, word, keep: true }) : text;
   }
   const carded = (t) => t.fed && !one(t) && !t.field && t.params.card === 'on';

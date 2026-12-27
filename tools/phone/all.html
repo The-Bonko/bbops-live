@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bbops live: the slow examples again, on this device</title>
+<link rel="icon" href="data:,">
+<style>
+  html { background: #08090b; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
+  body { margin: 0; padding: 16px; max-width: 560px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { color: #aab; margin: 6px 0; }
+  button { font: inherit; font-weight: 600; padding: 16px 20px; border: 0; border-radius: 12px; background: #c8f03c; color: #08090b; width: 100%; margin: 12px 0; }
+  button:disabled { opacity: .5; }
+  pre { background: #14161a; padding: 12px; border-radius: 8px; white-space: pre-wrap; word-break: break-word; font-size: 14px; }
+  iframe { position: absolute; left: -9999px; width: 800px; height: 600px; border: 0; }
+</style>
+</head>
+<body>
+<h1>The slow examples again</h1>
+<p>Runs the examples that were slower than 16.7 ms on the S24 again, one after another on WebGL2: fire, hanging letters, caustics, rock, worlds, kinetic type and the balloons. For each it writes the build time, the milliseconds per picture and, where this phone can tell, the three passes that take longest. Keep this page open and the screen on until it says "Done" (about five minutes). Press "Copy result" afterwards and paste it into the chat. ?names=all measures every example of the earlier round, ?names=dynamics the examples of 2D dynamics, ?names=mesh the models drawn as triangles (Island walk and the three before it).</p>
+<button id="go">Start the measurement</button>
+<button id="copy" style="background:#2a2d34;color:#fff" disabled>Copy result</button>
+<pre id="out">Not started.</pre>
+<script type="module">
+  // Opens tools/graph.html in a frame of its own for each example, as tools/buildtime.mjs does in a fresh browser, and
+  // writes the result on this page, so a phone needs no cable or terminal. The names are files in tools/phone, or examples
+  // of the studio: ?names=settle,waterfloor,marble measures the scenes with light rays.
+  const ALL = 'infopanel,htmlmelt,posterwall,unveil,balloons,balloons-collide,ballpit,roundballoon,cloner,livingpaint,worn,rock,chipped,twisted,coin,plume,curlsmoke,smoke,focus,kinetic,stagger,caustics,layoutcomps,blendworlds,worlds,charts,flame,hanging';
+  const DEFAULT = 'flame,hanging,caustics,rock,worlds,kinetic,balloons,roundballoon';
+  // ?names=dynamics: the examples of 2D dynamics (studio/examples/dynamics.js).
+  const DYNAMICS = 'swatches,maze,mobile,boxes,shards,stackhome';
+  // ?names=html: the HTML node, as real HTML (infopanel) and as a picture that a Warp bends (htmlmelt).
+  const HTML = 'infopanel,htmlmelt';
+  // ?names=mesh: models drawn as triangles (Render Mesh): the avocado, the island, the forest on it and Island walk.
+  const MESH = 'meshdrawn,island,forest,islandwalk';
+  // ?names=a,b,c measures just those (?names=all: those of ALL); ../graph.html is in tools/, this page in tools/phone/.
+  const asked = new URLSearchParams(location.search).get('names'), names = (asked === 'all' ? ALL : asked === 'dynamics' ? DYNAMICS : asked === 'html' ? HTML : asked === 'mesh' ? MESH : asked || DEFAULT).split(',');
+  // balloons-collide is the balloons example with "pieces" on collide (by itself it passes on Web): the difference with balloons is what letters that collide cost.
+  const FILES = ['balloons-collide'];
+  const copy = document.getElementById('copy');
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(out.textContent); copy.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNode(out); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Select and copy by hand'; } };
+  const out = document.getElementById('out'), go = document.getElementById('go');
+  const lines = [];
+  const show = (extra) => { out.textContent = lines.concat(extra ? [extra] : []).join('\n'); };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let keepAwake = null;
+  go.onclick = async () => {
+    go.disabled = true; lines.length = 0;
+    try { keepAwake = await navigator.wakeLock?.request('screen'); } catch {}
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    lines.push('Device: ' + (dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown GPU'));
+    lines.push(navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 120));
+    lines.push('');
+    for (const name of names) {
+      show('Measuring ' + name + ' ... (this can take a minute)');
+      const frame = document.createElement('iframe');
+      const t0 = performance.now();
+      frame.src = `../graph.html?feature=${FILES.includes(name) ? `graph:phone/${name}.live.json` : `example:${name}`}&backend=webgl2&paused=1&nogov=1&x=${Date.now()}`;
+      frame.style.width = innerWidth + 'px'; frame.style.height = innerHeight + 'px';
+      document.body.append(frame);
+      try {
+        let live = null;
+        while (!(live = frame.contentWindow.bbopsLive) || live.st.backend === 'loading') {
+          if (performance.now() - t0 > 300000) throw new Error('took longer than 5 minutes');
+          await sleep(100);
+          show('Measuring ' + name + ' ... ' + ((performance.now() - t0) / 1000).toFixed(0) + ' s');
+        }
+        const built = performance.now() - t0;
+        await live.run(1);
+        const first = performance.now() - t0, ms = live._buildMs?.() || {};
+        const slow = Object.entries(ms).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)} s`).join(', ');
+        lines.push(`${name}: built in ${(built / 1000).toFixed(1)} s, first picture after ${(first / 1000).toFixed(1)} s (backend ${live.st.backend}${live.st.backend === 'webgl2' ? '' : ' - NOT webgl2'}${live._built ? ', ' + live._built() + ' kernels' : ''})`);
+        if (slow) lines.push('   slowest: ' + slow);
+        // Pictures one after another, and the checksum waits until the card is done with all of them.
+        show('Measuring ' + name + ' ... the speed');
+        await live.run(30); await live.checksum();
+        const t1 = performance.now(); await live.checksum(); const t2 = performance.now();
+        await live.run(90); await live.checksum();
+        const each = (performance.now() - t2 - (t2 - t1)) / 90;
+        lines.push(`   running: ${each.toFixed(1)} ms per picture (${live.st.renderW} x ${live.st.renderH})`);
+        // The passes that take longest, when the card can time them (a WebGL2 without timer queries cannot).
+        try {
+          live.timing(true);
+          for (let i = 0; i < 6; i++) { await live.run(20); await live.checksum(); await sleep(30); }
+          const times = live.times(); live.timing(false);
+          if (times && Object.keys(times).length) lines.push('   passes: ' + Object.entries(times).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v.toFixed(1)} ms`).join(', '));
+          else lines.push('   passes: this phone cannot time them');
+        } catch { lines.push('   passes: this phone cannot time them'); }
+      } catch (e) { lines.push(`${name}: FAILED ${e.message}`); }
+      frame.remove();
+      await sleep(500);
+    }
+    lines.push('', 'Done. Press Copy result and paste it into the chat.');
+    show(); copy.disabled = false; go.disabled = false; go.textContent = 'Measure again';
+    try { await keepAwake?.release(); } catch {}
+  };
+</script>
+</body>
+</html>

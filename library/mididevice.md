@@ -29,7 +29,7 @@ A whole MIDI controller in one node. "k0" to "k15" are sixteen knobs or faders i
 - bend (value)
 - touch (value)
 - gate (value)
-- age (value)
+- age (value) "event"
 
 ## Sliders (name = start value, range)
 - first = 1 (0 to 127): the controller number of k0; the other fifteen follow it

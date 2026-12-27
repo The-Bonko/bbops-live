@@ -23,7 +23,7 @@ Which notes sound in the music, whatever their octave: "c", "cs" (C sharp) and s
 - b (value)
 - root (value)
 - minor (value)
-- age (value)
+- age (value) "event"
 
 ## Sliders (name = start value, range)
 - hold = 0.25 (0 to 2) [takes no wire]: seconds a tone has to last to count: longer leaves out more of a melody and keeps the chords

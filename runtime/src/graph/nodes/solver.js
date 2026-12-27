@@ -39,10 +39,15 @@ export const SOLVER = {
     mask: false,
     params: DISTANCE_CHOICES, // with method "fast" it is built as the node "arrival" (arrival.js)
     state: {
-      prec: 'f32', init: [1e9, 1e9, 1e9, 1e9], repeat: true,
+      prec: 'f32', init: [1e9, 1e9, 1e9, 1e9],
       // Jacobi relaxation without "min with yourself": a distance that is too
       // small (the seed moved, the layout jumped) grows back by itself.
-      step: (c) => `  let cost: f32 = max(${c.in('cost')}.x, 0.05);
+      // The cost and the seed do not change within a step: they are worked out once (the grid "k", derived), and every
+      // round reads them, instead of working out what goes into them again in every round.
+      steps: () => [
+        { to: 'k', derived: true, body: (c) => `  return vec4f(max(${c.in('cost')}.x, 0.05), select(0.0, 1.0, ${c.in('seed')}.x > 0.5), 0.0, 0.0);` },
+        { to: '', plain: true, init: [1e9, 1e9, 1e9, 1e9], repeat: true, body: (c) => { c.read(`${c.grid}_k`); return `  let kept: vec4f = ${c.grid}_kRaw(c);
+  let cost: f32 = kept.x;
   var best: f32 = INF;
   for (var dy: i32 = -1; dy <= 1; dy++) {
     for (var dx: i32 = -1; dx <= 1; dx++) {
@@ -54,8 +59,9 @@ export const SOLVER = {
     }
   }
   best = min(best, INF);
-  if (${c.in('seed')}.x > 0.5) { best = 0.0; }
-  return vec4f(best, 0.0, 0.0, 0.0);`,
+  if (kept.y > 0.5) { best = 0.0; }
+  return vec4f(best, 0.0, 0.0, 0.0);`; } },
+      ],
     },
     out: {
       distance: (c) => `  let d: f32 = ${c.grid}Far(p);
@@ -153,22 +159,39 @@ export const SOLVER = {
       blow: { v: 1.2, min: -10, max: 10, help: 'how hard the flow wells up at "source"; below 0 it is drawn in there. 0 is off' },
     },
     state: {
-      prec: 'f32', repeat: true,
-      step: (c) => `  if (${c.in('walls')}.x > 0.5) { return vec4f(0.0); }
+      prec: 'f32',
+      // Walls, flow and source do not change within a step: what the rounds need of them is worked out once (the grid
+      // "k", derived: x a wall here, y what flows away, z the source, w the walls around as bits), and every round reads
+      // it, instead of working the chains that go into them out again in every round. The same sums in the same order.
+      steps: () => [
+        { to: 'k', derived: true, body: (c) => `  if (${c.in('walls')}.x > 0.5) { return vec4f(1.0, 0.0, 0.0, 0.0); }
   let own: vec2f = ${c.in('flow')}.xy / U.cell;
-  let o: f32 = ${c.grid}Raw(c).x;
-  var sum: f32 = 0.0;
   var away: f32 = 0.0;
+  var bits: u32 = 0u;
   for (var k: i32 = 0; k < 4; k++) {
     let s: i32 = 1 - 2 * (k & 1);
     let d: vec2i = vec2i(s * (1 - k / 2), s * (k / 2));
     let to: vec2f = vec2f(d);
     if (!inGrid(c + d)) { away = away + dot(own, to); continue; } // open: it flows on past the edge, the pressure there is 0
-    if (${c.in('walls', 'p + to')}.x > 0.5) { sum = sum + o; continue; } // nothing goes through a wall
-    sum = sum + ${c.grid}Raw(c + d).x;
+    if (${c.in('walls', 'p + to')}.x > 0.5) { bits = bits | (1u << u32(k)); continue; } // nothing goes through a wall
     away = away + dot((own + ${c.in('flow', 'p + to')}.xy / U.cell) * 0.5, to);
   }
-  return vec4f((sum - away + ${c.in('source')}.x * ${c.u('blow')}) * 0.25);`,
+  return vec4f(0.0, away, ${c.in('source')}.x, f32(bits));` },
+        { to: '', plain: true, repeat: true, body: (c) => { c.read(`${c.grid}_k`); return `  let kept: vec4f = ${c.grid}_kRaw(c);
+  if (kept.x > 0.5) { return vec4f(0.0); }
+  let o: f32 = ${c.grid}Raw(c).x;
+  let bits: u32 = u32(kept.w);
+  var sum: f32 = 0.0;
+  let away: f32 = kept.y;
+  for (var k: i32 = 0; k < 4; k++) {
+    let s: i32 = 1 - 2 * (k & 1);
+    let d: vec2i = vec2i(s * (1 - k / 2), s * (k / 2));
+    if (!inGrid(c + d)) { continue; }
+    if ((bits & (1u << u32(k))) != 0u) { sum = sum + o; continue; }
+    sum = sum + ${c.grid}Raw(c + d).x;
+  }
+  return vec4f((sum - away + kept.z * ${c.u('blow')}) * 0.25);`; } },
+      ],
     },
     out: {
       flow: (c) => `  if (${c.in('walls')}.x > 0.5) { return vec4f(0.0); }

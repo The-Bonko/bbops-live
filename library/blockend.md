@@ -5,6 +5,8 @@ The end of a block. It keeps what comes in, and its Block Begin gives that back 
 
 It is one of a pair: its Block Begin says which End it belongs to, with "block": "<id of this node>" beside its "type".
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - source (any): what the block holds after this step
 - no slider takes a wire

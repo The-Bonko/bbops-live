@@ -18,6 +18,7 @@
 - "Recursive grid": A Tile Pattern that is cut in two again and again, more often where a slow Noise is bright.
 - "A mosaic": Every cell of a Cellular Noise takes the colour the picture has in its middle.
 - "Glass that follows its points": Points that wander, and a Point Cells that gives each of them the part of the canvas nearest to it.
+- "Wandering spots": A few points by chance walk in straight lines (Point Noise "lines", "snap" 4 ways), Points to Field makes soft spots of them, Mono to SDF the …
 - "Beads in the light": Every point is a ball in the light, with a shadow.
 - "A blind that turns to another picture": The stripes of a Line Pattern are cells: each slat tips over and shows the other picture on its back.
 - "A picture engraved in lines": The picture makes the waves of a Line Pattern thicker and thinner.
@@ -47,6 +48,8 @@
 - "HTML: an info panel of your own HTML and CSS, on a living ground": noise, ramp, lfo, pagein, html, blur, colour, mix
 - "HTML: a poster of your own HTML that melts under the pointer": noise, ramp, html, pointer, warp, mix
 - "Shuffle: three masks packed in one picture, the channels swapped round": stripes, noise, checkerboard, function, join, shuffle
+- "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow": text, pointer, falloff, noise, warp, blur, ramp, glow
+- "A forest on the island: points on the land, a tree on every point": meshin, noise, scatteronsurface, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Volume Pillars: a field of columns that rises and falls with a noise": cameraview, volumesurface, lightsrc, shade, noise, ramp, volumepillars
 - "Melting grid: one ball, repeated": shape3d, noise, function, remap, volumerepeat, cameraview, studiolook
 - "Mushrooms: a shape written as code": volumecode, volumerepeat, lfo, cameraview, studiolook

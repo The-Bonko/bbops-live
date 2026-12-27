@@ -142,6 +142,12 @@ export function createInput() {
     const v = typeof value === 'string' && !value.trim() ? NaN : Number(value);
     giving.push([String(name), Number.isFinite(v) ? v : null, String(value)]); // (a word is for the Texts: no Page In counts with it)
   };
+  // What the project says to itself (an Event Out a Page In listens to, event.js): at the time of a step, not when it is
+  // stamped. It is worked out again the same way when the clock runs back, so one at the same time takes the place of the
+  // one that was there.
+  const put = (list, q) => { const k = list.findLastIndex((x) => x.at <= q.at); if (q.self && k >= 0 && list[k].at === q.at && list[k].self) list[k] = q; else list.splice(k + 1, 0, q); if (list.length > 1000) list.shift(); };
+  const giveAt = (name, value, at) => { if (!given.has(name)) given.set(name, []); put(given.get(name), { at, v: value, s: String(value), self: true }); };
+  const unsay = () => { for (const [name, list] of given) { const rest = list.filter((q) => !q.self); if (rest.length) given.set(name, rest); else given.delete(name); } };
   on(document, 'bbops-live:input', (e) => { if (e.detail) give(e.detail.name, e.detail.value); });
   givePinch = (v) => give('bbops-live:pinch', v);
   // What was given last at a time: { at, v, length }, or null. v: the last number, null when only words came. length: of the text.
@@ -152,7 +158,7 @@ export function createInput() {
   // For a take (core/take.js): what comes in is told as it is stamped, and what every name had last.
   let heard = null;
   const listen = (fn) => { heard = fn; };
-  const lastGiven = () => [...given].map(([name, list]) => [name, list.findLast((q) => q.v !== null)?.v ?? null, list[list.length - 1].s]);
+  const lastGiven = () => [...given].map(([name, all]) => [name, all.filter((q) => !q.self)]).filter(([, list]) => list.length).map(([name, list]) => [name, list.findLast((q) => q.v !== null)?.v ?? null, list[list.length - 1].s]);
 
   // Once per frame, with the sim time of the first step of it.
   // What was clicked and typed while nothing ran is not for now.
@@ -167,8 +173,9 @@ export function createInput() {
     if (!wait && todo.release) marks.release = time;
     if (!wait) for (const k of todo.keys) marks.keys[k] = time;
     // (the number the page gave last still counts when time runs back, but then it was always there)
-    for (const [name, list] of given) if (list[list.length - 1].at > time) given.set(name, [{ at: NEVER, v: list.findLast((q) => q.v !== null)?.v ?? null, s: list[list.length - 1].s }]);
-    for (const [name, v, s] of giving) { if (!given.has(name)) given.set(name, []); const list = given.get(name); list.push({ at: time, v, s }); if (list.length > 1000) list.shift(); heard?.(name, v, s, time); }
+    // (what the project said to itself is kept: it is worked out again from the start when the page begins again, unsay)
+    for (const [name, list] of given) { const last = list.findLast((q) => !q.self); if (last && last.at > time) given.set(name, [{ at: NEVER, v: list.findLast((q) => q.v !== null && !q.self)?.v ?? null, s: last.s }, ...list.filter((q) => q.self)]); }
+    for (const [name, v, s] of giving) { if (!given.has(name)) given.set(name, []); put(given.get(name), { at: time, v, s }); heard?.(name, v, s, time); }
     giving = [];
     if (!wait) { todo.press = todo.release = false; todo.keys.clear(); }
     // Time ran backwards (restart, scrubbing): what lies ahead did not happen yet.
@@ -327,7 +334,7 @@ export function createInput() {
   });
 
   return {
-    pointer, pulses, audio, marks, midi, enableMidi, takeMidi, give, pageAt, wordAt, sample, stamp, forget, waitOne, updatePulses, readAudio, fire, listen, lastGiven,
+    pointer, pulses, audio, marks, midi, enableMidi, takeMidi, give, giveAt, unsay, pageAt, wordAt, sample, stamp, forget, waitOne, updatePulses, readAudio, fire, listen, lastGiven,
     get scrollVel() { return scrollVel; },
     api: { midi: { enable: enableMidi, send: takeMidi, get devices() { return midi.devices; }, get error() { return midi.error; } }, mic: useMic, element: useElement, stop: stopAudio, get active() { return audio.active; }, get levels() { return audio.level; }, get error() { return audio.error; },
       // The last samples of what it hears, into a Float32Array (2048 of them, or more for a Notes); false when it hears nothing.

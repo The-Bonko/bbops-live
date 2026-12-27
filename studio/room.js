@@ -23,7 +23,7 @@ import { packBytes, unpackBytes, letters, bytesOf } from './share.js';
 export const MARK = 'room=';
 const KIND = { WHO: 0, WORK: 1, STEER: 2 };
 // The relay on the web (relay/worker.js) once it is deployed; on this computer the one of tools/relay.mjs.
-export const RELAY_WEB = 'wss://relay.bbops.live';
+export const RELAY_WEB = 'wss://bbops-live.bbops.workers.dev';
 const onThisComputer = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 export function usualRelay() {
   try { const own = localStorage.getItem('bbops-relay'); if (own) return own; } catch { /* no storage */ }
@@ -40,7 +40,8 @@ export function roomIn(hash) {
   const [keys, relay] = h.slice(MARK.length).split('~');
   const [id, key, steer] = keys.split('.');
   if (!/^[\w-]{16,64}$/.test(id || '') || !/^[\w-]{22}$/.test(key || '')) return null;
-  return { id, key, steer: steer || null, relay: relay ? decodeURIComponent(relay) : null };
+  // (a link without ~ is one for the relay on the web, also when it is opened on this computer)
+  return { id, key, steer: steer || null, relay: relay ? decodeURIComponent(relay) : RELAY_WEB };
 }
 export function linkOf(base, { id, key, steer, relay }) {
   const url = new URL(base); url.search = '';

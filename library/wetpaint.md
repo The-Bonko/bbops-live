@@ -3,6 +3,8 @@ Shelf: Simulate
 
 Paper that remembers paint: what comes into "paint" is wet, creeps until the paper stops it, mixes as pigment (blue and yellow give green), and dries with a dark edge. Dry paint stays where it is. "push" is what a brush drags along, "flow" a stream that moves the wet paint: a Noise, a swarm, music. "height" and "wet" are for a Light Cast (its "height" and "gloss"): wet paint shines, dry paint is mat. "layer" is the paint without its paper: lay it over anything. "loop" is only what is still wet: send it through a Transform or a Warp back into "paint" for a loop of your own.
 
+It has memory: it keeps something from one step to the next, so a picture depends on every step before it and a graph with it plays from the start (a jump back steps again from 0).
+
 ## In
 - paint (color): the paint that is laid down at this moment: a Brush, a Text, any picture with coverage
 - push (vector) "flow": what drags the wet paint along, in pixels per second: "push" of a Brush
