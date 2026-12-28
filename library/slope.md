@@ -16,5 +16,7 @@ The direction in which a field rises (x, y), per 100 pixels. "curl" turns that a
 - reach = 6 (1 to 60): how far apart it compares
 - gain = 1 (0 to 500): strength
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "Slope blur"

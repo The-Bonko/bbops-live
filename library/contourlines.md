@@ -22,6 +22,8 @@ Draws the lines of a map: where the field has a round value (every 0.1, say), a 
 - thick = 2.5 (1 to 10): how many times as wide a major line is
 - reach = 1.5 (0.5 to 8): how far apart it looks for the slope, in pixels: higher is calmer on a noisy field
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "Lines of a map"
 - example "Water: waves that meet and run through each other"

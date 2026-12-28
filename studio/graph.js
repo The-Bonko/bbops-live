@@ -102,6 +102,7 @@ import { defOf, insideOf, ends, flatten, flatOut, flatIds, levelAt, PATH, SEP } 
 import { beyondOf } from '../runtime/src/graph/live.js';
 import { closeMenu as closeContext, onMenu } from './menu.js';
 import { rankOffers, wireKind, BRIGHT } from './offerrank.js';
+import { swims, SWIMS } from '../runtime/src/graph/hints.js';
 
 const { PLUS, isCam, isEnd, fits } = edit;
 const HOT_MS = 4; // ms on the video card that make a node red in the cost lens (Perf): a quarter of a frame at 60 per second
@@ -136,6 +137,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   let pictured = new Set();   // nodes the page sent a picture for
   let loadCard = 0;           // what the picture takes on the video card in ms, when it is measured
   let load = null;            // node id -> its share of the work (0..1) while the load is shown
+  let cooked = new Map(), cookLens = false; // the cooked mesh nodes, by the names of the flat graph: { cooking, ms, still } (core/cooks.js)
   let loadFlat = null;        // the same as the page gave it: by the names of the flat graph
   let memory = null;          // the flat ids of what keeps something from one step to the next, as the page built it (null: not known)
   let tiles = [];             // the names of the flat graph the page last sent a picture for
@@ -187,6 +189,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // the one at the middle of the canvas; a slider with "perPixel" takes it at every pixel (or point) it works on.
   const FIELDS = new Set(['mono', 'vector', 'color']);
   function fieldNote(id, d, p, used) {
+    // A field in a material input of a Shade or Surface that stands still on the screen (hints.js): say so, and how to keep it on the shape.
+    if (types && used.has(p.name) && swims(graph, library, id, p.name, types)) return [el('em', { className: 'fieldnote swims', textContent: 'on the screen', title: `This field ${SWIMS}.` })];
     if (!p.param || !types || !used.has(p.name) || !FIELDS.has(types.into(id, p.name)?.type)) return [];
     const can = !!d.params[p.param]?.perPixel, each = can && String(graph.nodes[id].params?.fieldat ?? d.params.fieldat?.v) === 'each';
     const note = el('em', { className: 'fieldnote' + (each ? ' each' : '') + (can ? ' can' : ''), textContent: each ? 'per pixel' : 'one number (middle)',
@@ -512,6 +516,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         const size = d && (far ? nameSize(d.title, height(d, n) * (opens(id) ? 0.66 : 1)) + 'px' : Math.min(16, Math.max(13, 10.4 / view.k)).toFixed(1) + 'px');
         if (d && node.style.getPropertyValue('--name') !== size) node.style.setProperty('--name', size); // (the same size styles nothing again)
       }
+      placeKnobLines();
     }
     drawMap();
     onDraw();
@@ -528,6 +533,20 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // Only the selection changed (a click on a node, or on nothing): the cards take or lose their mark, the wires and the
   // overview are drawn again. With a Layout in the graph a selected card can show more (the "to a mask" sign): then
   // everything. Drawing every card again for a click took 30 to 35 ms a click with 97 nodes at 4x.
+  // What keeps memory changed (the page built another graph): only the small marks in the headers change, the cards stay.
+  // (It came with every example a moment after the cards were drawn, and drew them all once more.)
+  function drawMemory() {
+    if (editing) { draw(); return; }
+    for (const node of layer.children) {
+      const id = node.dataset.id, n = id && graph.nodes[id], d = n && defOf(n, library), head = node.querySelector(':scope > header');
+      if (!d || !head) continue;
+      const want = !!(d.state || remembers(id)), mark = head.querySelector(':scope > i.mem');
+      if (want === !!mark) continue;
+      if (mark) { mark.remove(); continue; }
+      const after = head.querySelector(':scope > .beyondcount, :scope > .flag.fold, :scope > .flag.display');
+      head.insertBefore(el('i', { className: 'mem', title: memoryWhy(id, d) }), after);
+    }
+  }
   function drawSelection() {
     if (editing || Object.values(graph.nodes).some((q) => q.type === 'layout')) { draw(); return; }
     for (const node of layer.children) node.classList.toggle('sel', sel.has(node.dataset.id));
@@ -540,6 +559,17 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   }
   // What of a wire in the hand shows on the cards: the node that offers its sliders, and the port aimed at.
   const cardsOf = (w) => `${w.open}|${w.offers?.length}|${w.aim ? `${w.aim.id} ${w.aim.side} ${w.aim.name}` : ''}`;
+  // The marks of a cooked mesh node in its header.
+  function cookMarks(id) {
+    const c = mine(id).map((f) => cooked.get(f)).find(Boolean);
+    if (!c) return [];
+    const out = [];
+    if (c.cooking) out.push(el('span', { className: 'cooking', textContent: 'cooking', title: 'It cooks in the background: what it made before stays drawn until the new one is there' }));
+    else if (cookLens && c.ms >= 30) out.push(el('span', { className: 'load', style: '--heat:1', title: 'How long the last cook took, in the background (no part of a frame)', textContent: Math.round(c.ms) + ' ms cook' }));
+    if (c.still?.length) out.push(el('i', { className: 'still', textContent: 'still', title: `It takes ${c.still.join(' and ')} as a still copy: made again when a number there changes, but what moves there by itself does not move here` }));
+    if (c.left > 0) out.push(el('i', { className: 'still', textContent: '+' + c.left, title: `${c.left} triangles did not fit: give it more at "triangles" (Advanced)` }));
+    return out;
+  }
   function draw() {
     placeView(); drawnK = view.k;
     if (drag?.wire) drag.wire.cards = cardsOf(drag.wire); // (what the cards show now, also when a dwell drew them)
@@ -599,6 +629,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         net ? Object.assign(flag('dive', `Dive in: ${sizeOf(id)} nodes are inside (Enter or I, or a double click)`), { textContent: `${sizeOf(id)}${far ? ' nodes' : ''} ▸` }) : '',
         wrongHere.has(id) ? el('span', { className: 'bad', textContent: '!', title: wrongHere.get(id).map((w) => w.message).join('\n') }) : '',
         load && load.share[id] >= 0.02 ? el('span', { className: 'load', title: load.card ? 'What it takes on the video card per picture' : 'A guess of its share of the work per frame', textContent: load.card ? (load.share[id] * load.card).toFixed(2) + ' ms' : Math.round(load.share[id] * 100) + '%' }) : '',
+        ...cookMarks(id),
         ...movedMarks(id),
         d.params.in?.blocks && !locked && (n.params?.in || (sel.has(id) && Object.values(graph.nodes).some((q) => q.type === 'layout'))) ? el('i', { className: 'inblock' + (n.params?.in ? '' : ' none'), textContent: n.params?.in ? 'in ' + n.params.in : 'to a mask', title: (n.params?.in ? 'It stands in the mask "' + n.params.in + '" of a Layout. ' : '') + 'Drag this onto a mask in the picture: in the middle it fills the mask, near a corner it becomes a detail there' }) : '',
         d.state || remembers(id) ? el('i', { className: 'mem', title: memoryWhy(id, d) }) : '',
@@ -614,6 +645,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         style: `left:${n.x}px;top:${n.y}px;width:${W}px;height:${height(d, n)}px;--name:${far ? nameSize(d.title, height(d, n) * (net ? 0.66 : 1)) : Math.min(16, Math.max(13, 10.4 / view.k)).toFixed(1)}px` + (load && load.share[id] > 0 ? `;--heat:${(load.share[id] / load.max).toFixed(3)}` : ''),
       }, head, inner);
       head.title = d.help + (holdsView(id) ? '\nThe display flag is on a node inside.' : '');
+      if (typeof n.why === 'string' && n.why && !far) node.append(el('p', { className: 'why' + (n.whyBy === 'person' ? ' asked' : ''), textContent: n.why, title: n.whyBy === 'person' ? 'Your sentence for this node: an agent reads it as what this node should do' : 'What this node does and why' })); // (text, never HTML)
       if (beyondNode(n)) {
         node.classList.add('beyond');
         const why = beyondWhy(n);
@@ -641,7 +673,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // The wires, their names and cables, and what goes along with a drag (the new wire, the cut).
   function drawWires(far) {
     plan = planWires(graph.wires, { ...drawn(), open: (w) => w === graph.wires[selWire] || w === drag?.grab });
-    const cabled = new Set(plan.cables.flatMap((c) => c.wires)), flowing = new Set(), tags = []; // (the names after all lines, so no line runs through one)
+    const cabled = new Set(plan.cables.flatMap((c) => c.wires)), flowing = new Set(), tags = [], byNode = {}; // (the names after all lines, so no line runs through one)
     const paths = frames().concat(graph.wires.map((w, i) => {
       if (!def(w.from[0]) || !def(w.to[0])) return '';
       const start = outAt(...w.from), end = inAt(...w.to), d = curve(start, end), named = plan.names.has(i), how = named ? ' named' : cabled.has(i) ? ' cabled' : '';
@@ -652,7 +684,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       if (flows) flowing.add(i);
       const info = types?.wire(w), kind = `t-${info?.from.type || ''}${dead ? ' idle' : ''}${w.mute ? ' muted' : ''}`;
       return (named ? '' : `<path class="hit${how}" data-wire="${i}" d="${d}"/>`) + `<path class="wire ${kind}${how}${selWire === i ? ' sel' : ''}${drag?.over === i ? ' drop' : ''}" data-w="${i}" d="${d}"/>` +
-        (flows && !how ? `<path class="flow" data-w="${i}" d="${d}"/>` : '') + (named && tags.push(nameTag(w, i, end, kind, info?.converts, far)) ? '' : '') +
+        (flows && !how ? `<path class="flow" data-w="${i}" d="${d}"/>` : '') + (named && (far && knobOf(w) ? (byNode[w.to[0]] ||= []).push(i) : tags.push(nameTag(w, i, end, kind, info?.converts, far))) ? '' : '') +
         // Converted on the way in: a mark in the colour of what it becomes.
         (info?.converts ? `<rect class="mark t-${info.to.type}" data-mark="${i}" x="${end[0] - 19}" y="${end[1] - 4.5}" width="9" height="9" rx="2" transform="rotate(45 ${end[0] - 14.5} ${end[1]})"><title>Converted from ${info.from.type} to ${info.to.type}: ${conversion(info.from.type, info.to.type)}. Click to make it a Convert node.</title></rect>` : '');
     }));
@@ -666,6 +698,9 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         `<circle class="count ${kind}" cx="${c.b[0]}" cy="${c.b[1]}" r="8"/><text class="count" x="${c.b[0]}" y="${c.b[1] + 3.5}">${c.wires.length}</text><title>${of.length} wires: ${of.map((w) => escapeXml(w.from[1])).join(', ')}. Click to open them</title></g>`);
     }
     paths.push(...tags);
+    // From far away the sliders that come from outside are one line of names over the node they set, as large on the
+    // screen as when you are near, so they can still be read (by port they would lie on top of each other).
+    for (const [id, list] of Object.entries(byNode)) paths.push(knobLine(id, list));
     // On the wire that is selected: draw it as a name, or as a line again.
     if (selWire != null && !locked && !far && !drag && graph.wires[selWire] && def(graph.wires[selWire].from[0]) && def(graph.wires[selWire].to[0])) {
       const w = graph.wires[selWire], pts = along(outAt(...w.from), inAt(...w.to)), [x, y] = pts[pts.length >> 1], asName = isName(w);
@@ -679,6 +714,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (drag?.cut) paths.push(`<polyline class="cut" points="${drag.cut.map((p) => p.join(',')).join(' ')}"/>`);
     flowFrom();
     wires.innerHTML = paths.join('');
+    if (far) placeKnobLines();
   }
 
   // A wire as a name: where it comes from, beside its input. A click takes the wire, as a click on its line does.
@@ -689,6 +725,25 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const wide = far ? 14 : Math.round(text.length * 5.9 + 14), right = x - (converts ? 24 : 8);
     return `<g class="tag ${kind}" data-tag="${i}"><path class="stub" d="M${right} ${y}L${x} ${y}"/><rect class="hit" data-wire="${i}" x="${right - wide}" y="${y - (far ? 5 : 8)}" width="${wide}" height="${far ? 10 : 16}" rx="${far ? 5 : 8}"/>` +
       (far ? '' : `<text x="${right - wide / 2}" y="${y + 3.7}">${escapeXml(text)}</text>`) + `<title>${escapeXml(whole)}. The wire shows when you point at the node, or click here</title></g>`;
+  }
+  const knobOf = (w) => graph.nodes[w.from[0]]?.type === 'subin' && drawn().knob(w);
+  function knobLine(id, list) {
+    const all = [...new Set(list.map((i) => outName(graph.nodes[graph.wires[i].from[0]], graph.wires[i].from[1])))].join(', ');
+    return `<g class="knobline" data-tags="${list.join(',')}"><text data-of="${id}" data-all="${escapeXml(all)}"></text>` +
+      `<title>Sliders from outside: ${escapeXml(all)}. Zoom in to see where each goes</title></g>`;
+  }
+  // The line of names of a node: over it, or under it when another node lies right over it; as wide as the node at
+  // most, and as large on the screen at every zoom.
+  function placeKnobLines() {
+    const box = (e) => [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight], cards = [...layer.children].filter((e) => e.dataset.id).map((e) => [e.dataset.id, box(e)]);
+    const size = 10.5 / view.k, gap = 4 / view.k;
+    for (const t of wires.querySelectorAll('.knobline text')) {
+      const card = cards.find(([id]) => id === t.dataset.of)?.[1]; if (!card) continue;
+      const [x, y, w, h] = card, over = cards.some(([id, [a, b, c, d]]) => id !== t.dataset.of && a < x + w && a + c > x && b < y && b + d > y - size - gap);
+      const most = Math.max(4, Math.floor(w / (size * 0.56)) - 2), all = t.dataset.all, text = all.length > most ? all.slice(0, most - 1) + '…' : all;
+      t.textContent = '◂ ' + text; t.style.fontSize = size.toFixed(1) + 'px';
+      t.setAttribute('x', x); t.setAttribute('y', over ? y + h + size + gap * 0.5 : y - gap);
+    }
   }
   // Would this wire be a name when it was not the selected one?
   const isName = (w) => planWires(graph.wires, drawn()).names.has(graph.wires.indexOf(w));
@@ -872,6 +927,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     return best;
   }
   const connect = (from, to) => edit.connect(here, from, to);
+  // A wire made by hand: into a slider whose range is not 0 to 1, a mask starts with the range of that slider (startRange).
+  const wireByHand = (from, to) => { const done = connect(from, to); if (done) edit.startRange(here, here.g.wires.findLast((w) => w.to[0] === to[0] && w.to[1] === to[1])); return done; };
   // The small button beside a slider: show the parameter as a port, or take
   // the port (and its wire) away again.
   function togglePort(id, k) { const r = edit.togglePort(here, id, k); if (r) changed(r.wires); }
@@ -970,6 +1027,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   function setViewOut(id, name) { edit.setView(here, id, name); changed(true); }
   function swap(id) { if (edit.swapInputs(here, id)) { selWire = null; changed(true); } }
   function toggleBypass(ids) { if (edit.flagNodes(here, ids, 'bypass')) changed(true); }
+  // The sentence of a node, written by the person here (edit.js setWhy): a wish an agent reads.
+  function setWhy(id, text) { if (edit.setWhy(here, id, text, 'person')) changed(false); }
   function toggleFold(ids) { if (edit.flagNodes(here, ids, 'fold')) changed(false); }
   // A node that hangs on nothing can be dropped on a wire: this is the wire
   // under the cursor, if the node being dragged could go in between.
@@ -1662,19 +1721,19 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       // Dropped on a slider in the parameters: the wire drives that parameter.
       const row = !port && d.wire.fromOut && under?.closest?.('[data-param]');
       if (row && graph.nodes[row.dataset.node] && paramOf(def(row.dataset.node), PORT + row.dataset.param)) {
-        done = connect(d.wire.port, [row.dataset.node, PORT + row.dataset.param]);
+        done = wireByHand(d.wire.port, [row.dataset.node, PORT + row.dataset.param]);
       } else if (d.wire.aim) {
         const p = [d.wire.aim.id, d.wire.aim.name];
-        done = d.wire.fromOut ? connect(d.wire.port, p) : connect(p, d.wire.port);
+        done = d.wire.fromOut ? wireByHand(d.wire.port, p) : wireByHand(p, d.wire.port);
       } else if (port && port.classList.contains(d.wire.fromOut ? 'in' : 'out')) {
         const p = [port.dataset.node, port.dataset.port];
-        done = d.wire.fromOut ? connect(d.wire.port, p) : connect(p, d.wire.port);
+        done = d.wire.fromOut ? wireByHand(d.wire.port, p) : wireByHand(p, d.wire.port);
       } else if (node?.dataset.id && node.dataset.id !== d.wire.port[0]) {
         // Dropped on a node: take its first free input (or its first output).
         const id = node.dataset.id, nd = def(id);
         const free = nd.in.find((i) => !graph.wires.some((w) => w.to[0] === id && w.to[1] === i.name)) || (graph.nodes[id].type === 'subout' ? { name: PLUS } : nd.in[0]);
-        if (d.wire.fromOut && free) done = connect(d.wire.port, [id, free.name]);
-        if (!d.wire.fromOut && nd.out[0]) done = connect([id, nd.out[0]], d.wire.port);
+        if (d.wire.fromOut && free) done = wireByHand(d.wire.port, [id, free.name]);
+        if (!d.wire.fromOut && nd.out[0]) done = wireByHand([id, nd.out[0]], d.wire.port);
       } else if (!node && !d.unplugged && root.contains(under)) {
         draw(); openMenu(e.clientX, e.clientY, d.wire);
         return;
@@ -1847,6 +1906,13 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const flat = flatOut(prefix, graph, w.from[0], w.from[1], library);
     if (flat) dimWait = setTimeout(() => { if (dimmed === key) onDim(flat); }, 160);
   }
+  // What the points of each node carry by name ({ node: { name: slot } }), for the tip on a wire; one build per state.
+  let carriedKey = null, carriedAt = null;
+  function carriedOf(g) {
+    const key = JSON.stringify([g.nodes, g.wires]);
+    if (key !== carriedKey) { carriedKey = key; carriedAt = import('../runtime/src/graph/compile.js').then((m) => m.compileGraph(structuredClone(g)).carried).catch(() => null); }
+    return carriedAt;
+  }
   // Over a wire: what flows through it, with the picture of where it comes from.
   function hover(e) {
     const hit = e.target.closest?.('.hit'), w = hit && graph.wires[+hit.dataset.wire], on = e.target.closest?.('.node')?.dataset.id;
@@ -1872,6 +1938,11 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       const name = (t) => t.type + (t.label ? ' (' + t.label + ')' : '');
       kids.push(el('p', { className: 'kind t-' + info.from.type, textContent: name(info.from) + (info.converts ? `  →  ${info.to.type}: ${conversion(info.from.type, info.to.type)}` : '') }));
       if (info.label) kids.push(el('small', { textContent: `${to.title} expects a ${info.to.label} here. ` }));
+      // (points: the numbers they carry by name, worked out by the compiler once per state of the graph, after the tip shows)
+      if (info.from.type === 'points') {
+        const line = el('small', { className: 'carries', textContent: '' }); kids.push(line);
+        carriedOf(graph).then((c) => { const m = c?.[w.from[0]]; line.textContent = m ? 'Carries ' + Object.entries(m).map(([k, v]) => (k === v ? k : `${k} (${v})`)).join(', ') + '. ' : c ? 'Carries a, b, c, d without names. ' : ''; }, () => {});
+      }
     }
     if (plan.names.has(graph.wires.indexOf(w))) kids.push(el('small', { textContent: 'Drawn as a name; click for the line. ' }));
     kids.push(el('small', { textContent: dead ? 'Not used by the displayed node' : moving.has(w.from[0]) ? 'Changes in time' : 'A still picture' }));
@@ -1919,6 +1990,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       { label: pinned ? 'Let go of the pin' : 'Pin parameters', key: 'Shift P', title: 'Keep the parameters of this node where they are while you select or add another', ...act(() => tools.pin(id), !one || !tools.pin) },
       { label: 'Dive in', key: 'Enter', title: 'Show what is inside this node', ...act(() => enter(id), !one || !opens(id)) },
       { label: 'Help in library', title: 'The page of this node in the library: what it does, its inputs and parameters', ...act(() => tools.help(id), !one || !tools.help || end) },
+      ...(one && n?.type === 'meshout' && tools.saveMesh ? [{ label: 'Save mesh file', title: 'The mesh that comes in, as a GLB or OBJ file (as "format" says)', ...act(() => tools.saveMesh(id)) }] : []),
       { sep: true },
       { label: bypassed ? 'Bypass off' : 'Bypass', key: 'Q', title: 'Pass the first input on unchanged', ...act(() => toggleBypass(ids), locked || !flaggable) },
       { label: 'Reset all parameters', title: 'Every parameter back to where a new node starts (files, wires and keys stay)', ...act(() => { if (edit.resetParams(here, ids)) changed(true); }, locked || !ids.some((x) => Object.keys(graph.nodes[x]?.params || {}).length)) },
@@ -2044,7 +2116,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const spot = () => { const r = root.getBoundingClientRect(), inside = mouse.x > r.left && mouse.x < r.right && mouse.y > r.top && mouse.y < r.bottom; return [inside ? mouse.x : r.left + 80, inside ? mouse.y : r.top + 60]; };
     if (e.key === 'Tab' && e.shiftKey && onLibrary) onLibrary();
     else if (e.key === 'Tab') openMenu(...spot());
-    else if (e.key === 'Escape') { if (sel.size || picked.size || selWire != null) { sel.clear(); selWire = null; onSelect(null); draw(); } } // let go of the selection (and its handles on the canvas)
+    else if (e.key === 'Escape') { if (sel.size || picked.size || selWire != null) { sel.clear(); selWire = null; onSelect(null); draw(); } else if (path.length) leave(); } // let go of the selection (and its handles on the canvas); with nothing selected, back out of a subnet
     else if (e.key === 'Delete' || e.key === 'Backspace') remove();
     else if (mod && key === 'd') { copy(); paste(); }
     else if (mod && key === 'c') copy();
@@ -2108,6 +2180,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     saveMine, exportMine, importMine, mineCount: () => savedNodes().length, def, enter, leave, collapse, makeEditable, promote, promoted, endPort, panel, savePreset,
     opens,
     togglePort, link, openDrive, pullKeys, numbers, conductor,
+    // Inside a Model: a step of its trunk to another place (the strip at the bottom, modelstrip.js).
+    moveStep(id, to) { const done = edit.moveStep(here, id, to); if (done) changed(true); return done; },
+    // Every node of the whole graph that takes a field at the middle where it could per pixel: read it per pixel (one step back undoes it).
+    fieldsPerPixel() { const ids = edit.fieldsPerPixel(edit.levelOf(whole, [], library)); if (ids.length) changed(true); return ids; },
     // A wire from an output of this level into a slider, as dropping it there does (the channels of Motion).
     wireTo(from, to) { const done = connect(from, to); if (done) changed(true); return !!done; },
     get selected() { return sel.size === 1 ? [...sel][0] : null; },
@@ -2209,8 +2285,15 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // What the Directors and Events did (the page says so a few times a second): flashes and the lit state.
     signals(m) { heard = m; applySignals(); },
     // What keeps memory, by the names of the flat graph (the page says so when it has built: "memory" in its state).
-    setMemory(list) { const next = list ? new Set(list) : null; if (JSON.stringify(list || null) === JSON.stringify(memory ? [...memory] : null)) return; memory = next; draw(); },
+    setMemory(list) { const next = list ? new Set(list) : null; if (JSON.stringify(list || null) === JSON.stringify(memory ? [...memory] : null)) return; memory = next; drawMemory(); },
     hasMemory: () => !!memory?.size,
+    // The cooked mesh nodes (the page says so with its stats): "cooking" while one cooks, its time in the cost lens (Perf)
+    // when it took 30 ms or more, and which meshes it takes as a still copy.
+    setCooks(list, lens = false) {
+      const next = new Map(list.map((x) => [x.node, { cooking: x.cooking, ms: x.ms, still: x.still, left: x.left }]));
+      if (lens === cookLens && JSON.stringify([...next]) === JSON.stringify([...cooked])) return;
+      cooked = next; cookLens = lens; draw();
+    },
     setLoad(shares, card = 0) {
       // A measured time is never twice the same: only a change that says something draws the nodes again.
       const near = (a, b) => Math.abs(a * card - b * loadCard) <= Math.max(0.02, 0.1 * b * loadCard);
@@ -2271,6 +2354,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // As a click on the node does: the graph stays where it is.
     select(id) { if (!graph.nodes[id]) return; sel.clear(); sel.add(id); selWire = null; onSelect(id); draw(); },
     deselectWire() { if (selWire != null) { selWire = null; draw(); } },
+    // As Escape or a click on nothing does: let go of the nodes, notes and wire that are selected (studio/away.js).
+    deselect() { if (sel.size || picked.size || selWire != null) { sel.clear(); picked.clear(); selWire = null; onSelect(null); draw(); } },
     // Does this node (an Adjust node) work on points now? Its panel then shows which number of them.
     onPoints: (id) => !!graph.nodes[id] && takesIt(def(id)?.in[0]?.takes, 'points') && levelTypes().into(id, def(id).in[0].name)?.type === 'points',
     // Does a volume go into a node that takes one besides a picture (a Cache)?
@@ -2279,6 +2364,6 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     typeIn: (id) => (graph.nodes[id] && def(id)?.in[0] ? levelTypes().into(id, def(id).in[0].name)?.type ?? null : null),
     onVolume: (id) => !!graph.nodes[id] && takesIt(def(id)?.in[0]?.takes, 'volume') && levelTypes().into(id, def(id).in[0].name)?.type === 'volume',
     nodeMenu: (id, only) => nodeItems(id, only),
-    draw, fit, frameBeyond, beyondCount: () => beyondCount(), tidy, openMenu, palette, closePalette: closeMenu, get paletteOpen() { return !menu.hidden; }, stock, add, toggleFav, ghost, addChain, keepChain, saved: savedNodes, get subject() { const id = alone(); return id && { id, node: graph.nodes[id], seen: seen(here, id, library) }; }, get locked() { return locked; }, follows, recent: () => stored(RECENT), favourites: () => stored(FAVS), isFav: (type) => stored(FAVS).includes(type), setView, setViewOut, setCamera, toggleBypass, toggleFold,
+    draw, fit, frameBeyond, beyondCount: () => beyondCount(), tidy, openMenu, palette, closePalette: closeMenu, get paletteOpen() { return !menu.hidden; }, stock, add, toggleFav, ghost, addChain, keepChain, saved: savedNodes, get subject() { const id = alone(); return id && { id, node: graph.nodes[id], seen: seen(here, id, library) }; }, get locked() { return locked; }, follows, recent: () => stored(RECENT), favourites: () => stored(FAVS), isFav: (type) => stored(FAVS).includes(type), setView, setViewOut, setCamera, toggleBypass, setWhy, toggleFold,
   };
 }

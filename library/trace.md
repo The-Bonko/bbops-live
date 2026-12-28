@@ -21,3 +21,5 @@ The outlines in a picture, as curves: everything brighter than "level" gets a cl
 
 ## Used in
 - recipe "Words around a blob"
+- example "A title with a round bevel and a tube cut through it, cooked as polygons"
+- example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"

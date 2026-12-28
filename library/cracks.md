@@ -28,6 +28,8 @@ Cracks that grow, and the pieces between them. "craquelure" is old paint or drie
 - py = 50 (0 to 100): where they begin, in % of the canvas height
 - reach = 120 (1 to 400): how far from that place they have come at the end, in % of the canvas height
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "Dry mud"
 - recipe "Cracks"

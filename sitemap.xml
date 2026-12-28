@@ -134,6 +134,8 @@
 <url><loc>https://bbops.live/library/rendermesh.html</loc></url>
 <url><loc>https://bbops.live/library/scatteronsurface.html</loc></url>
 <url><loc>https://bbops.live/library/copytopoints.html</loc></url>
+<url><loc>https://bbops.live/library/meshtopoints.html</loc></url>
+<url><loc>https://bbops.live/library/volumetopoints.html</loc></url>
 <url><loc>https://bbops.live/library/meshtransform.html</loc></url>
 <url><loc>https://bbops.live/library/meshmerge.html</loc></url>
 <url><loc>https://bbops.live/library/subdivide.html</loc></url>
@@ -141,6 +143,12 @@
 <url><loc>https://bbops.live/library/meshdeform.html</loc></url>
 <url><loc>https://bbops.live/library/meshgroup.html</loc></url>
 <url><loc>https://bbops.live/library/meshcolor.html</loc></url>
+<url><loc>https://bbops.live/library/boolean.html</loc></url>
+<url><loc>https://bbops.live/library/bevelextrude.html</loc></url>
+<url><loc>https://bbops.live/library/revolve.html</loc></url>
+<url><loc>https://bbops.live/library/sweep.html</loc></url>
+<url><loc>https://bbops.live/library/smooth.html</loc></url>
+<url><loc>https://bbops.live/library/volumetomesh.html</loc></url>
 <url><loc>https://bbops.live/library/splatin.html</loc></url>
 <url><loc>https://bbops.live/library/cachein.html</loc></url>
 <url><loc>https://bbops.live/library/surfacewalk.html</loc></url>
@@ -162,6 +170,7 @@
 <url><loc>https://bbops.live/library/pointneighbours.html</loc></url>
 <url><loc>https://bbops.live/library/pointrelax.html</loc></url>
 <url><loc>https://bbops.live/library/pointcells.html</loc></url>
+<url><loc>https://bbops.live/library/meshout.html</loc></url>
 <url><loc>https://bbops.live/library/strangeattractor.html</loc></url>
 <url><loc>https://bbops.live/library/circlepack.html</loc></url>
 <url><loc>https://bbops.live/library/shapesheet.html</loc></url>
@@ -204,6 +213,7 @@
 <url><loc>https://bbops.live/library/surfaceflow.html</loc></url>
 <url><loc>https://bbops.live/library/timevolume.html</loc></url>
 <url><loc>https://bbops.live/library/pointspheres.html</loc></url>
+<url><loc>https://bbops.live/library/model.html</loc></url>
 <url><loc>https://bbops.live/library/shape3d.html</loc></url>
 <url><loc>https://bbops.live/library/extrude.html</loc></url>
 <url><loc>https://bbops.live/library/cloud.html</loc></url>
@@ -305,6 +315,8 @@
 <url><loc>https://bbops.live/library/edgedamage.html</loc></url>
 <url><loc>https://bbops.live/library/plexusweb.html</loc></url>
 <url><loc>https://bbops.live/library/rainglass.html</loc></url>
+<url><loc>https://bbops.live/library/hologram.html</loc></url>
+<url><loc>https://bbops.live/library/pond.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-letters-that-drift-apart.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-letters-one-after-another.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-delay-per-letter-on-the-mouse.html</loc></url>
@@ -500,6 +512,9 @@
 <url><loc>https://bbops.live/library/example-rainwindow.html</loc></url>
 <url><loc>https://bbops.live/library/example-rainonglass.html</loc></url>
 <url><loc>https://bbops.live/library/example-hologram.html</loc></url>
+<url><loc>https://bbops.live/library/example-hologramblocks.html</loc></url>
+<url><loc>https://bbops.live/library/example-foilblocks.html</loc></url>
+<url><loc>https://bbops.live/library/example-pondblocks.html</loc></url>
 <url><loc>https://bbops.live/library/example-foilcard.html</loc></url>
 <url><loc>https://bbops.live/library/example-timeblock.html</loc></url>
 <url><loc>https://bbops.live/library/example-timesculpture.html</loc></url>
@@ -530,7 +545,13 @@
 <url><loc>https://bbops.live/library/example-cobbles.html</loc></url>
 <url><loc>https://bbops.live/library/example-meshdrawn.html</loc></url>
 <url><loc>https://bbops.live/library/example-panelcube.html</loc></url>
+<url><loc>https://bbops.live/library/example-patternon.html</loc></url>
+<url><loc>https://bbops.live/library/example-tower.html</loc></url>
 <url><loc>https://bbops.live/library/example-twistedtitle.html</loc></url>
+<url><loc>https://bbops.live/library/example-jar.html</loc></url>
+<url><loc>https://bbops.live/library/example-beveltitle.html</loc></url>
+<url><loc>https://bbops.live/library/example-loud.html</loc></url>
+<url><loc>https://bbops.live/library/example-polyrock.html</loc></url>
 <url><loc>https://bbops.live/library/example-island.html</loc></url>
 <url><loc>https://bbops.live/library/example-forest.html</loc></url>
 <url><loc>https://bbops.live/library/example-islandwalk.html</loc></url>

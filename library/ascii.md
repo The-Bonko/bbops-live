@@ -22,5 +22,7 @@ Draws a picture as letters, one for every cell: a dense one where it is bright, 
 - gamma = 1 (0.2 to 3): above 1 makes the picture darker before it is turned into letters
 - invert = "off" (one of off | on): "on": dense letters where it is dark
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "A picture as letters"

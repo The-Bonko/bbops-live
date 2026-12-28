@@ -29,3 +29,4 @@ Pushes the surface of a solid in and out: with a noise in space a ball becomes a
 - recipe "A soft 3D shape on a floor"
 - recipe "Dents on one side only"
 - example "Displace: a ball becomes a rock, in three steps"
+- example "A rock of distances made polygons with sharp facets, ready to save as a GLB"

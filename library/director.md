@@ -35,4 +35,4 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - ahead = "next" (one of next | asked): "next" builds the comps of the states one cue away before the first picture, so a cue never waits for them. "asked" builds only the state it starts in, and the others when a cue goes there (the first picture comes sooner; a cue to a heavy comp then waits for it). For a page with many heavy states
 
 ## Used in
-- example "Director: a button that opens and springs back, as a small state machine"
+- example "Director: hover and click the button, it opens and springs back (a small state machine)"

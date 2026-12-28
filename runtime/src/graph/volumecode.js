@@ -25,7 +25,8 @@
 // The helpers (SDFKIT) are the well-known distances of simple shapes, and smin to join them with a rounded seam.
 
 import { UNIT } from './box.js';
-import { CODE_SLIDERS, codeSliders } from './codesliders.js';
+import { CODE_DEFAULTS, CODE_SLIDERS } from './codesliders.js';
+import { codeBody } from './codebody.js';
 import { MATERIAL, MATERIALS, PLACE, plainRow, turnedTo } from './volume.js';
 
 export const SDFKIT = `
@@ -89,9 +90,11 @@ const asked = (c, row) => c.fn(`prev_${row}`, 'f32', () => `  let size: f32 = ma
   r = vec3f(r.x * cos(az) + r.y * sin(az), r.y * cos(az) - r.x * sin(az), r.z);
   r = r + vec3f(U.grid * vec2f(${c.u('x')}, ${c.u('y')}) * 0.01, ${c.u('z')} * ${UNIT});
   return ${row === 'sdf' ? `${c.vol('volume')}(r).x / size` : `${c.vol('volume', 'density')}(r).x`};`, ', at: vec3f');
+// What the code of a Volume Code has around it, for the names and types it may use (codebody.js).
+const VOLUME_AROUND = 'fn prev(q: vec3f) -> f32 {}\nfn prevDensity(q: vec3f) -> f32 {}\nfn shape() -> vec4f {\nlet size: f32 = 1.0;\nlet t: f32 = 0.0;\nlet CLAY: vec4f = vec4f(0.0);\nlet PLASTIC: vec4f = vec4f(0.0);\nlet CHROME: vec4f = vec4f(0.0);\nlet GLASS: vec4f = vec4f(0.0);\nvar d: f32 = 0.0;\nvar col: vec3f = vec3f(0.0);\nvar look: vec4f = vec4f(0.0);\nvar density: f32 = 0.0;\n-> void {';
 const NOTHING = 'dot(vec3f(0.0), '; // (prev(q) with no volume wired in: 0)
 const body = (c, gives) => {
-  let { text } = codeSliders(c.choice('code'), (k) => c.u(k));
+  let text = codeBody(c.choice('code'), c, { letter: 'k', around: VOLUME_AROUND, given: { U: 'U', q: 'vec3f', p: 'vec3f' } });
   // (the names a code may call: each becomes the function of this node, with the canvas place it wants first)
   if (/\bprevDensity\s*\(/.test(text)) text = text.replace(/\bprevDensity\s*\(/g, c.wired('volume') ? `${asked(c, 'density')}(p.xy, ` : NOTHING);
   if (/\bprev\s*\(/.test(text)) text = text.replace(/\bprev\s*\(/g, c.wired('volume') ? `${asked(c, 'sdf')}(p.xy, ` : NOTHING);
@@ -112,6 +115,7 @@ ${text}
   ${gives}`;
 };
 
+CODE_DEFAULTS.volumecode = START;
 export const volumeCode = {
   group: 'Volume', title: 'Volume Code', gizmo: { kind: 'space' }, also: ['SDF', 'Wrangle', 'Shader', 'Raymarch', 'Custom shape', 'Distance function', 'WGSL', 'Generate shape', 'Illustration'],
   help: 'Your own shape, written as a distance: a few lines of WGSL that say how far a place is from its surface. For shapes that are in no list: a mushroom, a cloud, a little figure. ' +
@@ -119,11 +123,12 @@ export const volumeCode = {
     'Helpers: sdSphere(q, r), sdEllipsoid(q, r3), sdBox(q, half3), sdRoundBox(q, half3, r), sdCapsule(q, a, b, r), sdCone(q, a, b, ra, rb), sdTorus(q, ring, tube), sdCylinder(q, halfHeight, r), sdPlane(q, level), ' +
     'smin(a, b, k) and smax(a, b, k) for rounded joins, nearer(a, b, k) to mix colours along a join, turnX, turnY, turnZ(q, degrees). ' +
     'With a volume wired in, prev(q) is its distance at q and prevDensity(q) its density, at any place: behind a Block Begin that is the block one step ago, so prev(q + vec3f(1.0, 0.0, 0.0)) is the neighbour to the right. Set density for smoke or a rule of your own. ' +
-    'A number written as {name 40} becomes a slider with that name (eight at most); {name 40 0 200} gives it a range. Write every number with a point (2.0) and give every let and var a type.',
+    'A number written as {name 40} becomes a slider with that name (eight at most); {name 40 0 200} gives it a range. bbops fills in what WGSL wants beyond that: the type of a let or var, the point of a whole number (let r = 2 * x is fine), vec3<f32> as vec3f, a name WebGL2 keeps for itself; and it says a name or function it does not know on the node, with its line.',
   in: [{ name: 'volume', type: 'volume', help: 'optional: a volume the code can ask with prev(q) (its distance) and prevDensity(q). Behind a Block Begin that is what the block held one step ago' }], types: { out: 'volume' },
   tinted: (n) => speaks(n, 'col'), looked: (n, metal = false) => speaks(n, 'look') || (metal ? ['chrome', 'own'].includes(n.params?.material) : (n.params?.material ?? 'none') !== 'none'),
   params: {
     code: { v: START, code: true, help: 'the WGSL that sets d, the distance from q to the surface of your shape; see the help of this node for what you have' },
+    slots: { v: '', hidden: true, code: true, help: 'which slot each slider of the code is kept in ("radius:k1 tint:kc1"): written by bbops when the code changes, so a tuned value, a wire or a key stays with its name. A graph without it keeps its sliders by order' },
     ...Object.fromEntries(Array.from({ length: CODE_SLIDERS }, (_, i) => [`k${i + 1}`, { late: true, hidden: true, v: 0, min: -100000, max: 100000, help: 'a slider of your code' }])),
     ...PLACE,
     scale: { tab: 'Place', v: 1, min: 0.01, max: 20, soft: [0.1, 4], help: 'how large the whole shape is: 2 is twice as large' },

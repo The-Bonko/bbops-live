@@ -39,6 +39,8 @@ Tiles in ten layouts: 1 inside a tile and 0 in the gaps. "split" cuts tiles in t
 - seed = 0 (0 to 99): another seed gives every tile another "id", and with "split" other tiles
 - tidy = 0.9 (0 to 1): with a "flow": 0 lets the rows shift and break often, as cobbles laid by hand; 1 keeps them whole where the flow runs straight
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "Slope blur"
 - recipe "Height blend"

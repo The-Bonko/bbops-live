@@ -21,7 +21,7 @@ Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of stran
 ## Sliders (name = start value, range)
 - type = "stripes" (one of stripes | waves | weave | truchet | maze): which lines: "stripes" are straight, "waves" swing, "weave" is cloth, "truchet" is loops of quarter circles, "maze" is walls that go one way or the other
 - period = 60 (4 to 800): from the start of one line to the start of the next, or how large a tile is, in pixels
-- width = 0.5 (0 to 1): how much of the period is a line
+- width = 0.5 (0 to 1): how much of the period is a line. A field wired into it is read at every pixel: a Falloff makes the lines thick near it and thin away from it
 - turn = 0 (-180 to 180): turns the whole pattern around the middle of the canvas, in degrees
 - edge = 1 (0 to 40): how soft the edges are
 - bend = 0.8 (0 to 10) [only when type is waves]: for "waves": how far they swing, in periods
@@ -30,6 +30,8 @@ Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of stran
 - phase = 0 (-100 to 100): how far it has moved: periods for the stripes, the waves and the weave, quarter turns for the tiles of "truchet" and "maze". They lie still at every whole number. For keys
 - tidy = 0.8 (0 to 1): with a "flow": 0 lets the pattern split and end often, as the lines of a finger or a zebra; 1 keeps it whole where the flow runs straight
 - speed = 0 (-10 to 10): how fast it moves by itself, in periods or quarter turns per second
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
 ## Used in
 - recipe "Engraved in lines"

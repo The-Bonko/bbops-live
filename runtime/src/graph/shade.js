@@ -22,6 +22,7 @@ import { traceWide } from './motion.js';
 import { FINER } from '../core/dialect.js';
 import { SHADOW_SLOTS, combOf, veilOf } from './pointshadow.js';
 import { meshVeilText } from './meshlamps.js';
+import { FIELD_AT } from './fieldat.js';
 
 export const NOTHING = '1000000000.0';
 
@@ -40,7 +41,7 @@ const row = (c, r, shift = '0.0') => `${turnRows(c)}  let r: vec3f = ${r};
 ` + (free(c) ? `  return vec4f(r, ${shift} - dot(r, vec3f(${c.u('right')}, -(${c.u('up')}), ${c.u('back')}) * unit));` : '  return vec4f(r, 0.0);');
 // The same sums as the Camera does for a point (see "camera" in nodes.js): change one and change the other.
 export const cameraParts = {
-  lens: (c) => (free(c) ? `  return vec4f(max(${c.u('lens')}, 1.0) * 0.01 * U.grid.y, ${c.u('zoom')}, 1.0, 0.0);`
+  lens: (c) => (free(c) ? `  return vec4f(max(${c.u('lens')}, 1.0) * 0.01 * U.grid.y, ${c.u('zoom')}, ${c.choice('ortho') === 'on' ? '0.0' : '1.0'}, 0.0);`
     : `  return vec4f(max(${c.u('distance')}, 1.0) * 0.01 * U.grid.y, ${c.u('zoom')}, ${c.choice('projection') === 'flat' ? '0.0' : '1.0'}, 0.0);`),
   row0: (c) => row(c, 'a * cos(az) - b * sin(az)'),
   row1: (c) => row(c, 'a * sin(az) + b * cos(az)'),
@@ -318,7 +319,7 @@ const tintText = 'pow(clamp(alb, vec3f(0.001), vec3f(1.0)), vec3f(deep))';
 // how strongly it mirrors, how much of a metal it is and its reach in cells.
 export const panesOf = (c) => {
   if (!real(c) || c.choice('glassShadow') !== 'clear') return [];
-  const own = (vol) => ({ vol, look: lookOf(c), metal: c.has('metal') ? metalOf(c) : null, reach: reachOf(c) });
+  const own = (vol) => ({ vol, look: lookOf(c, 'middle'), metal: c.has('metal') ? metalOf(c, 'middle') : null, reach: reachOf(c) });
   return [...SURFACE_SLOTS.map((_, k) => k).filter((k) => c.wired(`s${k}solid`)).map((k) => (c.wired(`s${k}look`)
     ? { vol: `s${k}solid`, look: c.in(`s${k}look`), metal: c.wired(`s${k}metal`) ? `${c.in(`s${k}metal`)}.x` : null, reach: `${c.in(`s${k}thru`)}.y` } : own(`s${k}solid`))),
   ...(c.wired('solid') ? [own('solid')] : [])];
@@ -388,8 +389,8 @@ const RAYS = { tab: 'Rays', needs: 'world', wakes: true, late: true };
 const OWN = { free: 'light', tab: 'Default light' };
 // What a surface looks like: the same sliders on a Shade and on a Surface.
 const LOOK = {
-  gloss: { tab: 'Surface', v: 0.5, min: 0, max: 5, help: 'how strong the shine of the lamps is' },
-  rough: { tab: 'Surface', v: 0.35, min: 0.05, max: 1, help: 'low is a small sharp shine, high a wide dull one' },
+  gloss: { tab: 'Surface', v: 0.5, min: 0, max: 5, perPixel: true, help: 'how strong the shine of the lamps is. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)' },
+  rough: { tab: 'Surface', v: 0.35, min: 0.05, max: 1, perPixel: true, help: 'low is a small sharp shine, high a wide dull one. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)' },
 };
 // The same on a Shade: the material of what comes in without a Surface.
 export const DEFAULT_LOOK = 'Default material';
@@ -399,12 +400,12 @@ const REACH = { tab: 'Look through', v: 80, min: 1, max: 5000, soft: [10, 400], 
 const HAZE = { tab: 'Look through', v: 0, min: 0, max: 200, soft: [0, 60], px: true, wakes: true, late: true };
 export const HAZE_MOST = 200; // the radius of the hidden Blur (surfacerig.js); every surface takes its part of it
 // The same for metal: its mirror has the colour of the metal, and it scatters no light of its own.
-const METAL = { tab: 'Surface', v: 0, min: 0, max: 1, wakes: true, late: true, help: 'how much of a metal it is: 1 is gold, copper or steel, in the colour of the surface. A metal has no colour of its own but mirrors what is around it in that colour, so give it something to mirror: a picture in "around" of the Shade, or shapes in its "world"' };
+const METAL = { tab: 'Surface', v: 0, min: 0, max: 1, wakes: true, late: true, perPixel: true, help: 'how much of a metal it is: 1 is gold, copper or steel, in the colour of the surface. A metal has no colour of its own but mirrors what is around it in that colour, so give it something to mirror: a picture in "around" of the Shade, or shapes in its "world". A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)' };
 // A thin film on the surface, as on a soap bubble, oil on water or a pearl: what it mirrors and its own colour turn through
 // the rainbow with the angle you look at it.
-const FILM = { tab: 'Surface', v: 0, min: 0, max: 1, wakes: true, late: true, help: 'a thin film on the surface, as on a soap bubble or a pearl: its colours turn through the rainbow with the angle you look at it. 0 is none. It shows best on something round with a little "gloss"' };
+const FILM = { tab: 'Surface', v: 0, min: 0, max: 1, wakes: true, late: true, perPixel: true, help: 'a thin film on the surface, as on a soap bubble or a pearl: its colours turn through the rainbow with the angle you look at it. 0 is none. It shows best on something round with a little "gloss". A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)' };
 const filmy = (c) => c.has('film') || SURFACE_SLOTS.some((_, k) => c.wired(`s${k}film`));
-const filmOf = (c) => (c.has('film') ? `clamp(${c.u('film')}, 0.0, 1.0)` : '0.0');
+const filmOf = (c, xyz) => (c.has('film') ? `clamp(${c.u('film', undefined, xyz)}, 0.0, 1.0)` : '0.0');
 // The text of a look ("over" and "body") with a film on it. film: kernel text for how much, or null for none.
 const filmed = (c, text, film) => (film ? `${text.replace('  let over: vec3f =', '  let over0: vec3f =').replace('  let body: vec3f =', '  let body0: vec3f =')}  let much: f32 = ${film};
   let hue: vec3f = 0.5 + 0.5 * cos(6.2831853 * (vec3f(0.0, 0.33, 0.67) + 1.2 * (1.0 - clamp(dot(n, see), 0.0, 1.0)) + 0.55));
@@ -413,7 +414,7 @@ const filmed = (c, text, film) => (film ? `${text.replace('  let over: vec3f =',
 ` : text);
 // Does any surface here speak of metal? (surfacerig.js wires the metal of a Surface that does.)
 export const metallic = (c) => c.has('metal') || filmy(c) || SURFACE_SLOTS.some((_, k) => c.wired(`s${k}metal`) || c.wired(`s${k}vlook`));
-const metalOf = (c) => (c.has('metal') ? `clamp(${c.u('metal')}, 0.0, 1.0)` : '0.0');
+const metalOf = (c, xyz) => (c.has('metal') ? `clamp(${c.u('metal', undefined, xyz)}, 0.0, 1.0)` : '0.0');
 const hazeOf = (c) => (c.has('haze') ? c.u('haze') : '0.0');
 const MAPS = [{ name: 'roughMap', type: 'mono', help: 'how rough it is at every place, from 0 to 1; it takes the place of "rough"' },
   { name: 'clearMap', type: 'mono', help: 'how see-through it is at every place, from 0 to 1; it takes the place of "clear"' },
@@ -421,9 +422,14 @@ const MAPS = [{ name: 'roughMap', type: 'mono', help: 'how rough it is at every 
 // How high the white of "reliefMap" is.
 const RELIEF = { tab: 'Surface', needs: 'reliefMap', v: 30, min: -1000, max: 1000, soft: [-100, 100], px: true, wakes: true, late: true, help: 'how high the white of "reliefMap" stands above the surface, in pixels; below 0 it goes in. Only the light changes: the outline and the shadows stay those of the shape' };
 const reliefOf = (c) => `${c.in('reliefMap')}.x * ${c.has('relief') ? c.u('relief') : '(30.0 / U.cell)'}`;
-const roughOf = (c) => (c.wired('roughMap') ? `clamp(${c.in('roughMap')}.x, 0.05, 1.0)` : c.u('rough'));
-const clearOf = (c) => (c.wired('clearMap') ? `${c.in('clearMap')}.x` : c.u('clear'));
-const lookOf = (c) => `vec4f(${c.u('gloss')}, ${roughOf(c)}, ${c.u('fresnel')}, clamp(${clearOf(c)}, 0.0, 1.0))`;
+// xyz: the place in space of what is lit (kernel text or a function that makes it), for a field in space wired into a slider
+// or a map; 'middle' reads a slider at the middle of the canvas, as for a ray that lights another place. A map gets the place
+// only on a node that reads its sliders per place ("fieldat" each), so older graphs keep their kernels.
+const eachOf = (c) => c.choice('fieldat') === 'each';
+const mapIn = (c, name, xyz) => (xyz && xyz !== 'middle' && eachOf(c) ? c.in(name, 'p', xyz) : c.in(name));
+const roughOf = (c, xyz) => (c.wired('roughMap') ? `clamp(${mapIn(c, 'roughMap', xyz)}.x, 0.05, 1.0)` : c.u('rough', undefined, xyz));
+const clearOf = (c, xyz) => (c.wired('clearMap') ? `${mapIn(c, 'clearMap', xyz)}.x` : c.u('clear', undefined, xyz));
+const lookOf = (c, xyz) => `vec4f(${c.u('gloss', undefined, xyz)}, ${roughOf(c, xyz)}, ${c.u('fresnel', undefined, xyz)}, clamp(${clearOf(c, xyz)}, 0.0, 1.0))`;
 
 // "lookMap": the look of the surface below and the one of this node, blended by a mask. Below a metal or a film that
 // nobody spoke of is none.
@@ -447,12 +453,14 @@ export const surfaceNode = {
     metal: METAL,
     film: FILM,
     relief: RELIEF,
-    fresnel: { tab: 'Surface', v: 0.5, min: 0, max: 3, help: 'how strongly it mirrors what is around it where it turns away from you, at its rim' },
-    clear: { tab: 'Look through', v: 0, min: 0, max: 1, help: 'how much you see through it of the surfaces behind it, and of the picture in "behind" of the Shade' },
+    fresnel: { tab: 'Surface', v: 0.5, min: 0, max: 3, perPixel: true, help: 'how strongly it mirrors what is around it where it turns away from you, at its rim. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)' },
+    clear: { tab: 'Look through', v: 0, min: 0, max: 1, perPixel: true, help: 'how much you see through it of the surfaces behind it, and of the picture in "behind" of the Shade. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)' },
     refraction: { tab: 'Look through', v: 40, min: -500, max: 500, soft: [-100, 100], px: true, help: 'how far it bends what is behind it, in pixels' },
     reach: { ...REACH, help: 'how thick it is, in pixels, where what is behind it has the colour of the surface; thinner is clearer, thicker is darker' },
     haze: { ...HAZE, help: 'how blurry what is behind it gets where it is thick, in pixels: frosted glass. 0 is clear' },
+    fieldat: FIELD_AT,
   },
+  fresh: { fieldat: 'each' }, // a Surface made in the editor reads a field in its sliders at every place; an older graph keeps the middle
   out: { surface: () => '  return vec4f(0.0);' },
   parts: {
     // "cover" is only there behind a Map (surfacerig.js): a texture has no edge of its own, so it takes that of the surface.
@@ -494,7 +502,7 @@ export const shadeNode = (lampsOf) => ({
   grow: { names: SURFACE_SLOTS, min: 1 }, tabs: { [DEFAULT_LOOK]: true, 'All surfaces': true, Environment: true, Rays: true, Tone: true },
   types: { out: 'color', depth: { type: 'mono', label: 'depth' } },
   // What a Shade made in the editor starts with: its mirror goes by "rough", it adds up in light, its glass is real and lets light through its shadow. An older graph keeps what it had.
-  fresh: { matte: 1, denoise: 1, tone: 'film', glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' },
+  fresh: { matte: 1, denoise: 1, tone: 'film', glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked', fieldat: 'each' },
   params: {
     // The look of what has no Surface of its own: one section, that goes when everything in this light has one ("look", see nodes.js).
     diffuse: { tab: 'All surfaces', v: 1, min: 0, max: 4, help: 'how much light of the lamps the surface scatters' },
@@ -508,9 +516,9 @@ export const shadeNode = (lampsOf) => ({
     softboxSize: { label: 'softbox size', tab: 'Environment', when: { backdrop: ['softbox'] }, late: true, v: 0.45, min: 0, max: 1, help: 'for "softbox": how large the soft light above is: 0 a small lamp, 1 most of the ceiling' },
     ambient: { tab: 'Environment', v: 0.2, min: 0, max: 3, help: 'soft light from all around, so the dark side is not black' },
     ground: { tab: 'Environment', when: { ambientFrom: ['sky'] }, v: [0.36, 0.3, 0.27], help: 'for "ambient from" on sky: the colour of the light from below, as it comes off a floor' },
-    fresnel: { ...PLAIN, look: 'world', v: 0.5, min: 0, max: 3, help: 'how strongly the surface mirrors what is around it where it turns away from you, at its rim' },
+    fresnel: { ...PLAIN, look: 'world', v: 0.5, min: 0, max: 3, perPixel: true, help: 'how strongly the surface mirrors what is around it where it turns away from you, at its rim. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)' },
     ambientFrom: { label: 'ambient from', tab: 'Environment', v: 'colour', choice: ['colour', 'around', 'sky'], help: 'where the soft light from all around comes from. "sky": "environment" from above and "ground" from below, as a sky over a floor, without a panorama. "colour": the one colour "environment", the same on every side. "around": the panorama in "around" is a lamp too, so a surface gets the light of the half of it that it faces: bright under a soft box, in the colour of a strip beside it, darker towards a dark floor. "ambient" is still how much, and "occlusion" what the shapes keep out of it. It needs a picture in "around"' },
-    clear: { ...PLAIN, v: 0, min: 0, max: 1, help: 'how much you see through the surface, in the colour of the surface, of the picture in "behind" and of the surfaces behind it; without a wire into "surface" it needs one into "behind"' },
+    clear: { ...PLAIN, v: 0, min: 0, max: 1, perPixel: true, help: 'how much you see through the surface, in the colour of the surface, of the picture in "behind" and of the surfaces behind it; without a wire into "surface" it needs one into "behind". A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)' },
     refraction: { ...PLAIN, v: 40, min: -500, max: 500, soft: [-100, 100], px: true, help: 'how far the surface bends what is behind it, in pixels' },
     glass: { tab: 'All surfaces', v: 'simple', choice: ['simple', 'real'], help: 'how a clear surface lets light through. "real": what it mirrors is no longer seen through it, more so towards its rim, and a shape that is also in "world" gets deeper in colour where it is thicker (see "reach"). "simple" lays the mirror on top and gives every thickness the same colour, as older graphs do' },
     reach: { ...REACH, ...PLAIN, needs: ['thickness', 'surface', 'world'], wakes: true, late: true, help: 'with a thickness, or "glass" on real: how thick it is, in pixels, where what is behind it has the colour of the surface; thinner is clearer, thicker is darker' },
@@ -547,6 +555,7 @@ export const shadeNode = (lampsOf) => ({
     angle: { ...OWN, v: -135, min: -180, max: 180, help: 'where the light comes from, in degrees: 0 is from the right, -90 from above, -135 from the top left' },
     elevation: { ...OWN, v: 40, min: 1, max: 90, help: 'how far the light stands in front of the canvas, in degrees: 90 shines from where you look' },
     intensity: { ...OWN, v: 1.2, min: 0, max: 10, help: 'how bright' },
+    fieldat: FIELD_AT,
   },
   out: { out: shadeBody(lampsOf),
     // How far the nearest of all its surfaces is, in pixels: for a Depth of Field or a Depth Composite behind it.
@@ -1120,7 +1129,7 @@ function together(c, lampsOf, wired, part = 'out') {
       : c.wired('reliefMap') && !s.has('look') ? c.fn('height', 'vec4f', () => `  return vec4f(${reliefOf(c)});`) : null;
     if (height) t += `  s.n = ${raised(c, k, height, c.fn(`far${k}`, 'f32'))}(p, s.n);\n`;
     return t + `  s.col = ${s.has('color') ? s.get('color', world) : `vec4f(0.8, 0.8, 0.8, 1.0) * ${cover}`};
-  s.look = ${s.has('look') ? s.get('look', world) : shaped(s) ? shapedLook(c, s, k) : lookOf(c)};${ores ? `\n  s.metal = ${s.has('metal') ? `${s.get('metal', world)}.x` : metalOf(c)};${shaped(s) ? `\n  let own: vec4f = ${s.get('vlook')};\n  if (own.y > 0.0) { s.metal = own.z; }` : ''}` : ''}${films ? `\n  s.film = ${s.has('film') ? `${s.get('film')}.x` : s.has('look') ? '0.0' : filmOf(c)};` : ''}
+  s.look = ${s.has('look') ? s.get('look', world) : shaped(s) ? shapedLook(c, s, k) : lookOf(c, world)};${ores ? `\n  s.metal = ${s.has('metal') ? `${s.get('metal', world)}.x` : metalOf(c, world)};${shaped(s) ? `\n  let own: vec4f = ${s.get('vlook')};\n  if (own.y > 0.0) { s.metal = own.z; }` : ''}` : ''}${films ? `\n  s.film = ${s.has('film') ? `${s.get('film', world)}.x` : s.has('look') ? '0.0' : filmOf(c, world)};` : ''}
 ${glows ? `  s.glow = ${s.has('glow') ? `max(${s.get('glow')}.rgb, vec3f(0.0))` : 'vec3f(0.0)'};\n` : ''}${s.has('thru') ? `  let th: vec4f = ${s.get('thru')};\n` : ''}  s.bend = ${s.has('thru') ? 'th.x' : c.u('refraction')};
   s.deep = ${s.has('thick') ? `max(${s.get('thick')}.x / U.cell, 0.0) / max(${s.has('thru') ? 'th.y' : reachOf(c)}, 0.0001)` : '-1.0'};
   // A thin rim hardly bends what is behind it.

@@ -23,6 +23,8 @@ Pushes values away from "pivot" (above 1) or towards it (below 1): the light get
 - amount = 1.5 (0 to 5): 1 leaves it, 0 makes everything the pivot
 - pivot = 0.5 (0 to 1): the value that stays where it is
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "A picture in dots"
 - recipe "A picture engraved in lines"

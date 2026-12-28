@@ -20,6 +20,8 @@ Turns a height into a normal: which way every place of a relief faces. White is 
 - around = 30 (1 to 500): cavities: how far around a place it looks for higher ground, in pixels: low finds cracks and grooves, high whole hollows
 - cavity = 1.5 (0 to 20): cavities: how quickly a hollow is white
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
-- example "Worn type: embossed letters whose rims wear off and whose feet gather dirt, from the height of the text"
+- example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"

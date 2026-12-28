@@ -22,3 +22,5 @@ Keeps values between low and high: anything below becomes low, anything above be
 - tounit = 100 (-4000 to 4000) [takes no wire] [only when to is push x or push y or push height or speed]: how many pixels 1 becomes for "to" (for "speed": pixels per second)
 - low = 0 (-2 to 2): the lowest value that comes out
 - high = 1 (-2 to 2): the highest value that comes out
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}

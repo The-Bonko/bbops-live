@@ -67,6 +67,8 @@
 - "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
 - "Drawn line: words that run along a line drawn with the pen": draw, text, textoncurve, rendertype
 - "A title as polygons that twists along its length, lit with sharp facets": text, extrude, meshdeform, cameraview, rendermesh, lightsrc, shade
+- "A title with a round bevel and a tube cut through it, cooked as polygons": text, trace, bevelextrude, shape3d, boolean, cameraview, rendermesh, lightsrc, shade
+- "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB": text, trace, bevelextrude, shape3d, boolean, audioin, spectrum, polyextrude, meshcolor
 - "Lava lamp: a word in goop": text, extrude, pattern, pointnoise, pointstovolume, volumecombine, volumedeform, cameraview, studiolook
 - "Word morph: one word becomes another": text, extrude, lfo, volumecombine, cameraview, studiolook
 - "Coral: it grows out of a letter": text, extrude, volumegrow, cameraview, studiolook

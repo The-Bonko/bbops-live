@@ -871,5 +871,7 @@ export function createKeys(io) {
   $('t-keys').onclick = () => { UI.tracks = UI.tracks === false; io.keepUI(); draw(); };
   new ResizeObserver(paint).observe(canvas);
 
-  return { value, stateNow, watch, write, keyAt: put, finish, lend, stopped, track, awake, controls, headControl, fresh, also, keyUnder, keyNode, follow, draw, paint, keyable, cuts, dropOnRow, rowAt };
+  // The window over a cut or a key is a popup of the studio (studio/away.js).
+  const popOpen = () => !!(cut || curve), closePops = () => { closeCut(); closeCurve(); };
+  return { popOpen, closePops, value, stateNow, watch, write, keyAt: put, finish, lend, stopped, track, awake, controls, headControl, fresh, also, keyUnder, keyNode, follow, draw, paint, keyable, cuts, dropOnRow, rowAt };
 }

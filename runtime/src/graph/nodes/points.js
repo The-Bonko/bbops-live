@@ -696,6 +696,7 @@ ${has('place') ? '    q.pos = mix(q.pos, pos / sum, t);\n' : ''}${has('size') ? 
       up: { show: { mode: ['free'] }, tab: 'Free', v: 0, min: -1000, max: 1000, help: 'for "free": how high the camera stands above the middle' },
       back: { show: { mode: ['free'] }, tab: 'Free', v: 200, min: -1000, max: 1000, help: 'for "free": how far the camera stands in front of the canvas (towards you)' },
       lens: { show: { mode: ['free'] }, tab: 'Free', v: 200, min: 20, max: 1000, help: 'for "free": a long lens (high) flattens, a short lens (low) is a wide angle' },
+      ortho: { label: 'flat', show: { mode: ['free'] }, tab: 'Free', late: true, port: false, v: 'off', choice: ['off', 'on'], help: 'for "free": no vanishing point, far is as large as near (a flat view from the front, the top or the side); "zoom" says how large. The view camera of the studio uses it' },
       carries: { hidden: true, late: true, port: false, v: 'points', choice: ['points', 'letters'] }, // "letters": for a Render Type whose letters lie in their plane (camerarig.js)
     },
     out: { out: (c) => (c.choice('mode') === 'free' ? `  var q: Point = ${c.pts('points')}(i);
@@ -715,10 +716,11 @@ ${has('place') ? '    q.pos = mix(q.pos, pos / sum, t);\n' : ''}${has('size') ? 
   m = vec3f(m.x * cos(az) - m.y * sin(az), m.x * sin(az) + m.y * cos(az), m.z);
 ${carried(c)}  let d: f32 = max(${c.u('lens')}, 1.0) * unit;
   let w: f32 = -v.z; // how far in front of the camera
-  var s: f32 = 0.0;
+${c.choice('ortho') === 'on' ? `  let s: f32 = ${c.u('zoom')};
+` : `  var s: f32 = 0.0;
   if (w > d * 0.02) { s = ${c.u('zoom')} * d / w; }
-  q.pos = vec3f(mid.xy + v.xy * s, d - w);
-  q.size = q.size * s;${splatTurn(c, 'v')}
+`}  q.pos = vec3f(mid.xy + v.xy * s, d - w);
+  q.size = q.size * s;${splatTurn(c, c.choice('ortho') === 'on' ? 'vec3f(0.0, 0.0, -1.0)' : 'v')}
   q.vel = vec3f(m.xy * s, m.z);
   q.col = q.col * mix(1.0, clamp(1.5 - w / d, 0.0, 1.0), clamp(${c.u('fog')}, 0.0, 1.0));
   return q;` : `  var q: Point = ${c.pts('points')}(i);
@@ -1247,6 +1249,13 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
       lean: { tab: 'Life', late: true, dom: true, v: 0, min: 0, max: 40, soft: [0, 12], help: 'how far a card leans towards the pointer when it comes near (within 220 pixels), in pixels' },
       give: { tab: 'Life', late: true, dom: true, v: 0, min: 0, max: 0.4, soft: [0, 0.15], help: 'how much a card that moves fast gives along its way, and gets its shape back as it slows: 0.08 is 8% longer at speed' },
       lift: { tab: 'Life', late: true, dom: true, v: 0, min: 0, max: 0.5, soft: [0, 0.15], help: 'how much larger a card grows while the pointer is on it: 0.06 is 6%' },
+      enter: { tab: 'Life', late: true, dom: true, v: 0, min: 0, max: 3, soft: [0, 1], help: 'how long a card takes to come in when it first shows, in seconds: it grows from nothing, a little past its size and back (0: it is simply there). Only drawn' },
+      enterstep: { tab: 'Life', late: true, dom: true, v: 0.012, min: 0, max: 0.2, soft: [0, 0.05], help: 'the seconds between one card coming in and the next, in the order of the points: the first point first. Cards that show later come in on their own' },
+      overshoot: { tab: 'Life', late: true, dom: true, v: 0.15, min: 0, max: 0.6, soft: [0, 0.3], help: 'how far past its size a card grows as it comes in, before it settles: 0.15 is 15%' },
+      frost: { tab: 'Cards', late: true, dom: true, v: 0, min: 0, max: 40, soft: [0, 24], help: 'for cards with "numbers": while the first of those numbers is at "frost above" or more on some cards (a Link Focus under the pointer), those cards come to the front and everything else on the page goes under one frosted layer, blurred by this many pixels (0: no frost)' },
+      frostabove: { tab: 'Cards', late: true, dom: true, v: 0.5, min: 0, max: 1, help: 'from which value of the first of the "numbers" a card comes in front of the frost' },
+      frostcolour: { tab: 'Cards', late: true, dom: true, v: '', code: true, line: true, wire: false, port: false, help: 'the colour over the frost, as CSS (#ece2eb); empty: the first background behind the cards that is not see-through, else white' },
+      frostlight: { tab: 'Cards', late: true, dom: true, v: 0.55, min: 0, max: 1, help: 'how much of the colour of the page lies over the frost: 0 only blurs, 1 hides what is behind' },
       seen: { hidden: true, late: true, port: false, v: 'straight', choice: ['straight', 'camera'] }, // "camera": a Camera in front turned the normal and the down along (camerarig.js)
     },
     // The picture of the letters is as large as the image: one texel per pixel, so they are as sharp as the picture.
@@ -1502,6 +1511,7 @@ ${blurs(c) ? blurQuad(c) : ''}${lendsStamp(c) ? lendMore(c, pictureOfBalls(c)) :
   // "back" it swings home. The state is four cells: x and y (the number, its speed, 1, where the hand wants it), the
   // pointer one step ago (x, y, down, 1), and how far this press has moved and when the last tap was.
   drag: {
+    clicks: ['tap'], // (feels a click only when its tap is used: clicks.js)
     group: 'Input', title: 'Drag', also: ['Grab', 'Throw', 'Fling', 'Inertia', 'Momentum', 'Swipe', 'Turn by hand', 'Spin by hand', 'Spin with the mouse', 'Rotate with the mouse', 'Tap', 'Click or drag', 'Trackball'],
     help: 'A number you move by hand: dragging moves "x" and "y" as far as the pointer moves (times "gain"), letting go throws it on, and it slows down over "glide" seconds. ' +
       '"weight" makes it heavy: it comes after the hand and overshoots a little. "back" swings it home to "rest" once it is let go. Wire "x" into the "turn" of a shape to spin it by hand. ' +

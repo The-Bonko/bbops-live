@@ -24,3 +24,5 @@ The figure of a plate that rings: "petals" around the middle and "rings" from th
 - y = 50 (-100 to 200): the middle, in % of the canvas height
 - size = 90 (1 to 400): how wide the plate is, in % of the canvas height
 - width = 6 (0.5 to 200): for "lines": how wide they are, in pixels
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}

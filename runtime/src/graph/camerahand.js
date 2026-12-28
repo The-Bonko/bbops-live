@@ -20,19 +20,23 @@ export const HAND_MODES = ['off', 'orbit', 'fly', 'walk'];
 // The numbers of the Camera the hand changes, and those it is steered by.
 export const HAND_TAKES = ['turn', 'tilt', 'zoom', 'right', 'up', 'back'];
 export const HAND_KNOBS = ['sense', 'pace'];
+// With "wheel" on distance an orbit goes nearer for real (its "distance"), so the perspective grows as you come closer.
+export const handTakes = (params) => (params?.hand === 'orbit' && params?.wheel === 'distance' ? [...HAND_TAKES, 'distance'] : HAND_TAKES);
 
 const bit = (key) => `f32((u32(U.keysHeld) >> ${KEYS.indexOf(key)}u) & 1u)`;
 const held = (...keys) => `min(${keys.map(bit).join(' + ')}, 1.0)`;
-const BASE = (k) => ({ v: k === 'zoom' ? 1 : k === 'back' ? 200 : 0, help: `the "${k}" of the Camera, as it is without the hand` });
+const BASE = (k) => ({ v: k === 'zoom' ? 1 : k === 'back' || k === 'distance' ? 200 : 0, help: `the "${k}" of the Camera, as it is without the hand` });
 
 export const cameraHand = {
+  clicks: false, // (reads a press only to see a drag: clicks.js)
   hidden: true, moves: true, group: 'Points', title: 'Camera hand', help: 'The hand of a Camera: what a visitor does to it (put in by the camera rig).',
-  in: [], types: Object.fromEntries(HAND_TAKES.map((k) => [k, 'value'])),
+  in: [], types: Object.fromEntries([...HAND_TAKES, 'distance'].map((k) => [k, 'value'])),
   params: {
     mode: { v: 'orbit', choice: HAND_MODES.slice(1), fixed: true, help: 'orbit, fly or walk' },
     sense: { v: 1, min: 0, max: 5, help: 'how far a drag turns' },
     pace: { v: 60, min: 0, max: 1000, help: 'how fast it moves' },
-    ...Object.fromEntries(HAND_TAKES.map((k) => ['b' + k, BASE(k)])),
+    wheel: { v: 'zoom', choice: ['zoom', 'distance'], fixed: true, late: true, help: 'orbit: the wheel changes the zoom, or the distance' },
+    ...Object.fromEntries([...HAND_TAKES, 'distance'].map((k) => ['b' + k, BASE(k)])),
   },
   state: {
     prec: 'f32', size: () => [3, 1],
@@ -80,7 +84,9 @@ ${orbit ? `    turn = turn + by.x * k + side * 60.0 * U.dt;
   out: {
     turn: (c) => `  return vec4f(${c.u('bturn')} + ${c.grid}Raw(vec2i(0, 0)).x);`,
     tilt: (c) => `  return vec4f(${c.u('btilt')} + ${c.grid}Raw(vec2i(0, 0)).y);`,
-    zoom: (c) => `  return vec4f(${c.u('bzoom')} * exp(${c.grid}Raw(vec2i(0, 0)).z));`,
+    zoom: (c) => (c.choice('wheel') === 'distance' ? `  return vec4f(${c.u('bzoom')});` : `  return vec4f(${c.u('bzoom')} * exp(${c.grid}Raw(vec2i(0, 0)).z));`),
+    // nearer for real: the distance, as far as a Camera lets it (20 to 2000 % of the height)
+    distance: (c) => `  return vec4f(clamp(${c.u('bdistance')} * exp(-${c.grid}Raw(vec2i(0, 0)).z), 20.0, 2000.0));`,
     right: (c) => `  return vec4f(${c.u('bright')} + ${c.grid}Raw(vec2i(1, 0)).x);`,
     up: (c) => `  return vec4f(${c.u('bup')} + ${c.grid}Raw(vec2i(1, 0)).y);`,
     back: (c) => `  return vec4f(${c.u('bback')} + ${c.grid}Raw(vec2i(1, 0)).z);`,
@@ -93,4 +99,5 @@ export const HAND_PARAMS = {
   hand: { v: 'off', choice: HAND_MODES, late: true, tab: 'Hand', help: 'what a visitor can do with the camera, with the mouse, fingers and keys. "orbit": a drag turns the world around the middle, the wheel and two fingers come nearer. "fly": a drag looks around, the wheel, two fingers, W A S D and the arrow keys move along where it looks (Shift is faster); it sets "mode" to free. "walk": as fly, at the height it stands. The camera\'s own numbers are where it starts' },
   sense: { ...ON, v: 1, min: 0, max: 5, soft: [0, 3], help: 'for a hand: how far a drag turns; 1 turns half around for a drag over the whole canvas' },
   pace: { ...ON, v: 60, min: 0, max: 1000, soft: [0, 300], help: 'for fly and walk: how fast it moves, in % of the canvas height per second (the wheel: per screen it scrolls)' },
+  wheel: { v: 'zoom', choice: ['zoom', 'distance'], late: true, when: { hand: ['orbit'] }, tab: 'Hand', help: 'for orbit: what the wheel and two fingers change. "zoom" makes the picture larger, the perspective stays; "distance" brings the camera nearer, so what is near grows faster than what is far, as when you walk up to it' },
 };

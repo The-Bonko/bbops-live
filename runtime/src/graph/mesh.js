@@ -265,7 +265,8 @@ ${part === 'light' ? `  s.col = vec4f(nw, far);
 ` : part === 'look' ? `  s.col = vec4f(t.look.xy, t.obj, 1.0 + t.copy); // (w: 1, and the number of the copy: Copy to Points)
 ` : `  let uv: vec2f = ${pick('t.ta', 't.tb', 't.tc')};
   s.col = t.col${c.sop ? ` * ${pick('t.ka', 't.kb', 't.kc')}` : ''};${c.sop ? ' // (a graph of the SOP layer: the colour of every corner)' : ''}
-  s.fw = 0.35 + 0.65 * max(dot(nw, normalize(${LAMP})), 0.0);
+${c.tint ? `  if ((t.group & ${c.tint}u) != 0u) { s.col = vec4f(mix(s.col.rgb, vec3f(1.0, 0.11, 0.03), 0.75), s.col.a); } // (the group of the node chosen in the studio, tinted orange)
+` : ''}  s.fw = 0.35 + 0.65 * max(dot(nw, normalize(${LAMP})), 0.0);
   s.more = vec4f(uv, t.picture, 1.0);
 `}  return s;`;
 };

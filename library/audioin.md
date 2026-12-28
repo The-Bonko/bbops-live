@@ -25,4 +25,5 @@ A sound file as input. "audio" is the sound itself, for the blocks that make num
 - example "Sand, gold and glass on music"
 - example "The music as a landscape of lines"
 - example "LOUDER: rows of type that swell with the music"
+- example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"
 - example "Music as the grooves of a record"

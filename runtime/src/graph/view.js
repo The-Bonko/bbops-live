@@ -19,6 +19,7 @@ export const PINCH = 'bbops-live:pinch'; // what input.js gives: how far two fin
 
 export const viewNode = {
   moves: true,
+  clicks: false, // (reads a press only to see a drag: clicks.js)
   group: 'Input', title: 'View', added: '2026-12-26', also: ['Camera 2D', 'Pan', 'Zoom', 'Pan and zoom', 'Fit', 'Frame', 'Zoom to fit', 'Map', 'Canvas view', 'Scroll and zoom', 'Pinch', 'Navigate', 'Viewport', 'Infinite canvas'],
   help: 'The view of a flat world that is larger than the canvas: a swarm of cards, a map, a wall. The wheel and two fingers zoom in at the place of the pointer, a drag on the ground moves the view. ' +
     'Wire "scale", "x" and "y" into a Transform behind the Points End, and the same three into the "zoom", "view x" and "view y" of a Pointer and a Point Grab, so they push and grab the points where they are drawn. ' +

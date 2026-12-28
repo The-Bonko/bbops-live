@@ -124,7 +124,7 @@ function bareDef(node, library) {
   if (node.type === 'subout') {
     return { ...d, in: (node.ports || []).map((p) => ({ name: p.name, help: p.help || '', type: 'any', label: '' })), out: [], outs: {}, params: {} };
   }
-  if (CODED[node.type]) { const names = d.params.names ? inputNames(node, d.in.filter((i) => i.type !== 'points').map((i) => i.name)) : {}; return { ...d, in: d.in.map((i) => (names[i.name] ? { ...i, label: names[i.name] } : i)), params: { ...d.params, ...codeParams(node, d.params, CODED[node.type]) } }; } // (the names its code gives its inputs stand on its ports) // its sliders have the names its code gives them
+  if (CODED[node.type]) { const names = d.params.names ? inputNames(node, d.in.filter((i) => i.type !== 'points').map((i) => i.name)) : {}; return { ...d, ...(typeof node.title === 'string' && node.title.trim() ? { title: node.title.trim().slice(0, 60) } : null), in: d.in.map((i) => (names[i.name] ? { ...i, label: names[i.name] } : i)), params: { ...d.params, ...codeParams(node, d.params, CODED[node.type]) } }; } // (the names its code gives its inputs stand on its ports) // its sliders have the names its code gives them
   if (node.type === 'comp') { const more = compParams(node, library); return Object.keys(more).length ? { ...d, params: { ...d.params, ...more } } : d; } // the knobs of the comp it shows
   if (node.type === 'conductor') { // its channels: sliders and outputs
     const names = channelsOf(node).map((c) => c.name);

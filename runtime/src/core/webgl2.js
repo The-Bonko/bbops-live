@@ -62,6 +62,9 @@ const soon = () => new Promise((done) => { const ch = new MessageChannel(); ch.p
 // One picture of the page painted: the frame after the next (a hidden page has none: then 100 ms at most).
 const painted = () => new Promise((done) => { const t = setTimeout(done, 100); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); done(); })); });
 const breath = () => new Promise((done) => { const t = setTimeout(done, 50); requestAnimationFrame(() => { clearTimeout(t); done(); }); });
+// A turn of the page given back at once (to the studio beside it, to a click), not a picture later: turning many kernels into
+// GLSL was one task of 60 ms and more on a slow processor (tools/editorcalm.mjs).
+const yieldNow = () => (globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((done) => setTimeout(done, 0)));
 // rest: the names of passes that nothing needs at the start (the scenes that are not in view, scenes.js): their programs
 // are handed to the driver after the others and nobody waits for them; one that is asked for before it is done is
 // waited for at that moment.
@@ -93,6 +96,7 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   // readLater: the readings of this turn (batch), and the buffers they go into, kept for the next ones.
   let batch = null;
   const spareBuffers = [];
+  let atlas = null; // (the small pictures of the nodes: atlasBegin)
   function takeBuffer(size) {
     const i = spareBuffers.findIndex((x) => x.size >= size);
     if (i >= 0) return spareBuffers.splice(i, 1)[0];
@@ -113,7 +117,7 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
     (async () => {
       const t0 = performance.now();
       let waiting = true;
-      while (!api.lost && (waiting = gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED) && performance.now() - t0 < 5000) await (performance.now() - t0 < 12 ? soon() : new Promise((r) => setTimeout(r, 2)));
+      while (!api.lost && (waiting = gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED) && performance.now() - t0 < 5000) await (x.calm ? new Promise((r) => setTimeout(r, 8)) : performance.now() - t0 < 12 ? soon() : new Promise((r) => setTimeout(r, 2)));
       if (api.lost || gl.isContextLost()) throw new Error('the context is gone');
       gl.deleteSync(done);
       if (waiting) { gl.deleteBuffer(x.buf.b); throw new Error('the video card did not answer within 5 s'); }
@@ -224,6 +228,7 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   for (const [name, p] of Object.entries(prog.passes).sort((a, b) => order(a[0]) - order(b[0]))) {
     if (gently && programs) await breath();
     if (spread) { await keepUp(); if (performance.now() - turnAt > SPREAD) { await breath(); api.waited++; turnAt = performance.now(); } }
+    else if (!later && performance.now() - turnAt > 30) { await yieldNow(); turnAt = performance.now(); }
     let decl = HEAD;
     for (const r of p.reads) decl += `uniform sampler2D r_${r};\nvec4 ${r}Raw(ivec2 c) { return texelFetch(r_${r}, c, 0); }\n`;
     const body = toGLSL(p.code);
@@ -843,21 +848,63 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
       gl.readPixels(0, 0, g.w, g.h, gl.RGBA, gl.FLOAT, data);
       return { w: g.w, h: g.h, data };
     },
+    // The small pictures of the nodes (index.js thumbsLater): the tiles of the picture just drawn are made small on the video
+    // card, into one atlas, and read back a moment later through a pixel buffer and a fence. (They were copied whole to the
+    // processor once a set, with drawImage of the canvas: 450 to 660 ms in 3 s on a slow processor with 97 nodes.)
+    // atlasBegin(w, h) clears it; atlasTile([x, y, w, h] of the canvas, [x, y, w, h] of the atlas), both from the top left;
+    // atlasRead() gives the RGBA bytes row by row from the top (premultiplied, as the canvas holds them), or null.
+    atlasBegin(w, h) {
+      if (!atlas || atlas.w !== w || atlas.h !== h) {
+        if (atlas) { gl.deleteFramebuffer(atlas.fbo); gl.deleteTexture(atlas.tex); }
+        const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+        const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        atlas = { w, h, tex, fbo };
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, atlas.fbo); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    },
+    atlasTile([x, y, w, h], [dx, dy, dw, dh]) {
+      const H = canvas.height;
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, atlas.fbo);
+      gl.blitFramebuffer(x, H - y - h, x + w, H - y, dx, dy + dh, dx + dw, dy, gl.COLOR_BUFFER_BIT, gl.LINEAR); // (upside down: row 0 of the atlas is the top)
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    },
+    async atlasRead() {
+      if (!atlas || api.lost) return null;
+      const { w, h } = atlas, bytes = w * h * 4, b = gl.createBuffer();
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, atlas.fbo); gl.readBuffer(gl.COLOR_ATTACHMENT0);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes, gl.STREAM_READ);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+      const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+      const t0 = performance.now();
+      while (!api.lost && gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 8));
+      const ok = !api.lost && !gl.isContextLost() && gl.getSyncParameter(done, gl.SYNC_STATUS) === gl.SIGNALED;
+      if (!gl.isContextLost()) gl.deleteSync(done);
+      if (!ok) { if (!gl.isContextLost()) gl.deleteBuffer(b); return null; }
+      const out = new Uint8ClampedArray(bytes);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, out); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.deleteBuffer(b);
+      return { w, h, data: out };
+    },
     // The same without holding up the work that goes on: the numbers come a moment later. rows, cols: only the first ones.
     // The readings asked for in one turn of the page go into one buffer and wait for one fence, and are read from the
     // buffer with one call: each call that reads waits for the video card by itself, and a graph with Scenes, a Director
     // and a Render Type asked six of them a picture (the living home on a phone, 27 Dec 2026). The numbers are the same.
-    readLater(gridName, rows = 0, cols = 0) {
+    // calm: who asks often and is in no hurry (the numbers beside the sliders): the fence is asked every 8 ms, not at once.
+    readLater(gridName, rows = 0, cols = 0, calm = false) {
       const g = grids[gridName];
       if (!g || api.lost) return Promise.reject(new Error(g ? 'the context is gone' : `no grid "${gridName}"`));
       const w = cols || g.w, h = rows || g.h, bytes = w * h * 16;
-      if (!batch || batch.used + bytes > batch.size) { if (batch) sendBatch(); batch = { size: Math.max(bytes, 1 << 18), used: 0, parts: [] }; batch.buf = takeBuffer(batch.size); queueMicrotask(sendBatch); }
+      if (!batch || batch.used + bytes > batch.size) { if (batch) sendBatch(); batch = { size: Math.max(bytes, 1 << 18), used: 0, parts: [], calm: true }; batch.buf = takeBuffer(batch.size); queueMicrotask(sendBatch); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, g.fbo[g.cur]);
       gl.readBuffer(gl.COLOR_ATTACHMENT0);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, batch.buf.b);
       gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, batch.used);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       const part = { at: batch.used / 4, n: w * h * 4, w, h };
+      batch.calm &&= calm;
       batch.used += bytes;
       batch.parts.push(part);
       return new Promise((resolve, reject) => Object.assign(part, { resolve, reject }));

@@ -31,10 +31,10 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 
 ## Sliders (name = start value, range)
 - diffuse = 1 (0 to 4): how much light of the lamps the surface scatters
-- gloss = 0.5 (0 to 5): how strong the shine of the lamps is
-- rough = 0.35 (0.05 to 1): low is a small sharp shine, high a wide dull one
-- metal = 0 (0 to 1): how much of a metal it is: 1 is gold, copper or steel, in the colour of the surface. A metal has no colour of its own but mirrors what is around it in that colour, so give it something to mirror: a picture in "around" of the Shade, or shapes in its "world"
-- film = 0 (0 to 1): a thin film on the surface, as on a soap bubble or a pearl: its colours turn through the rainbow with the angle you look at it. 0 is none. It shows best on something round with a little "gloss"
+- gloss = 0.5 (0 to 5): how strong the shine of the lamps is. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
+- rough = 0.35 (0.05 to 1): low is a small sharp shine, high a wide dull one. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
+- metal = 0 (0 to 1): how much of a metal it is: 1 is gold, copper or steel, in the colour of the surface. A metal has no colour of its own but mirrors what is around it in that colour, so give it something to mirror: a picture in "around" of the Shade, or shapes in its "world". A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
+- film = 0 (0 to 1): a thin film on the surface, as on a soap bubble or a pearl: its colours turn through the rainbow with the angle you look at it. 0 is none. It shows best on something round with a little "gloss". A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
 - relief = 30 (-1000 to 1000): how high the white of "reliefMap" stands above the surface, in pixels; below 0 it goes in. Only the light changes: the outline and the shadows stay those of the shape
 - environment = [0.55,0.7,1] (a list of 3): the colour of what is all around
 - backdrop = "colour" (one of colour | softbox): what a shiny surface mirrors where no shape is in the way. "colour": the one colour "environment". "softbox": a photo studio that is not there: a round soft light straight above, walls in "environment" that get darker downwards, and a dark floor. It is no lamp and costs next to nothing: it only shows in reflections, as the long highlight on a car or a bottle. A panorama in "around" takes its place
@@ -42,9 +42,9 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 - softboxSize = 0.45 (0 to 1) [takes no wire] [only when backdrop is softbox]: for "softbox": how large the soft light above is: 0 a small lamp, 1 most of the ceiling
 - ambient = 0.2 (0 to 3): soft light from all around, so the dark side is not black
 - ground = [0.36,0.3,0.27] (a list of 3) [only when ambientFrom is sky]: for "ambient from" on sky: the colour of the light from below, as it comes off a floor
-- fresnel = 0.5 (0 to 3): how strongly the surface mirrors what is around it where it turns away from you, at its rim
+- fresnel = 0.5 (0 to 3): how strongly the surface mirrors what is around it where it turns away from you, at its rim. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
 - ambientFrom = "colour" (one of colour | around | sky): where the soft light from all around comes from. "sky": "environment" from above and "ground" from below, as a sky over a floor, without a panorama. "colour": the one colour "environment", the same on every side. "around": the panorama in "around" is a lamp too, so a surface gets the light of the half of it that it faces: bright under a soft box, in the colour of a strip beside it, darker towards a dark floor. "ambient" is still how much, and "occlusion" what the shapes keep out of it. It needs a picture in "around"
-- clear = 0 (0 to 1): how much you see through the surface, in the colour of the surface, of the picture in "behind" and of the surfaces behind it; without a wire into "surface" it needs one into "behind"
+- clear = 0 (0 to 1): how much you see through the surface, in the colour of the surface, of the picture in "behind" and of the surfaces behind it; without a wire into "surface" it needs one into "behind". A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
 - refraction = 40 (-500 to 500): how far the surface bends what is behind it, in pixels
 - glass = "simple" (one of simple | real): how a clear surface lets light through. "real": what it mirrors is no longer seen through it, more so towards its rim, and a shape that is also in "world" gets deeper in colour where it is thicker (see "reach"). "simple" lays the mirror on top and gives every thickness the same colour, as older graphs do
 - reach = 80 (1 to 5000): with a thickness, or "glass" on real: how thick it is, in pixels, where what is behind it has the colour of the surface; thinner is clearer, thicker is darker
@@ -80,7 +80,7 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 - elevation = 40 (1 to 90): how far the light stands in front of the canvas, in degrees: 90 shines from where you look
 - intensity = 1.2 (0 to 10): how bright
 
-Always write these in a new graph, as the studio does (the start values above are for older graphs): {"matte":1,"denoise":1,"tone":"film","glass":"real","glassShadow":"clear","edges":"smooth","softShadows":"whole lamp","softOnWeb":"on","bounceFilter":"edges","glowLamps":"asked"}
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"matte":1,"denoise":1,"tone":"film","glass":"real","glassShadow":"clear","edges":"smooth","softShadows":"whole lamp","softOnWeb":"on","bounceFilter":"edges","glowLamps":"asked","fieldat":"each"}
 
 ## Used in
 - recipe "Solid letters in 3D"

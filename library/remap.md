@@ -6,7 +6,7 @@ Moves a range of values to another: "from low" becomes "to low" and "from high" 
 ## In
 - source (any): the values to move
 - mask (mono): where the node works: 1 is fully, 0 leaves the source as it was
-- the sliders fromLow, fromHigh, toLow, toHigh, as "p:<name>"
+- every slider with a number, as "p:<name>", but unit, tounit
 
 ## Out
 - out (as its input)
@@ -27,9 +27,11 @@ Moves a range of values to another: "from low" becomes "to low" and "from high" 
 - limit = "clamp" (one of clamp | none): clamp keeps the result between "to low" and "to high"
 - as = "range" (one of range | levels): "range": from one range to another. "levels": the values between low and high stretched to 0…1 and bent with gamma
 - ends = "by hand" (one of by hand | auto): levels: "by hand" stretches from "low" to "high". "auto" finds the darkest and the brightest of the picture itself, a step later, and stretches those to 0 and 1: a Distance or a cellular F2 that goes above 1, a camera whose light changes. "low" and "high" then cut into that range
-- low = 0 (0 to 1) [takes no wire] [only when as is levels]: levels: this value becomes 0. With "ends: auto": how far into the range that was found black begins
-- high = 1 (0 to 1) [takes no wire] [only when as is levels]: levels: this value becomes 1. With "ends: auto": how far into the range that was found white begins
-- gamma = 1 (0.1 to 5) [takes no wire] [only when as is levels]: levels: above 1 keeps only the peaks
+- low = 0 (0 to 1) [only when as is levels]: levels: this value becomes 0. With "ends: auto": how far into the range that was found black begins
+- high = 1 (0 to 1) [only when as is levels]: levels: this value becomes 1. With "ends: auto": how far into the range that was found white begins
+- gamma = 1 (0.1 to 5) [only when as is levels]: levels: above 1 keeps only the peaks
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
 ## Used in
 - recipe "Letters that melt together"
@@ -37,10 +39,10 @@ Moves a range of values to another: "from low" becomes "to low" and "from high" 
 - recipe "Letters that grow near the mouse"
 - example "Routes: the shortest ways over the hills"
 - example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
+- example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"
 - example "Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest"
 - example "Music as the grooves of a record"
 - example "Melting grid: one ball, repeated"
 - example "Coral from blocks: the same growth, built open"
 - example "Trail: a ball that draws a knot in the air"
 - example "Drift: a letter that is carried off on a flow"
-- example "Reaction: two substances that grow shells inside shells"

@@ -3,7 +3,9 @@
 import { MATH, straight, covered, RAMP_STOPS, upTo, RAMP_WAYS, rampStops, HOUSE, RAMP_MAX, SPOT, TURN, DRIVE_IN, DRIVE, driven, falloffPlain, falloffOld, falloffNew, falloffDist, falloffDist3, BLEND, blurPass, UNREACHED, FIELD_AT } from '../nodekit.js';
 import { EXPR_HELP, parseExpression } from '../expr.js';
 import { EDGE, SMOOTH_EDGE, smoothAt } from '../smoothedge.js';
-import { codeSliders, unnamed, inputNames } from '../codesliders.js';
+import { unnamed, inputNames } from '../codesliders.js';
+import { codeBody } from '../codebody.js';
+import { fromShadertoy } from '../shadertoy.js';
 import { ON } from '../perpoint.js';
 import { unitPct } from '../box.js';
 import { NONE, floodPass } from '../nodes.js'; // (used inside functions only: nodes.js is not done when this file loads)
@@ -20,6 +22,15 @@ function heightWhich(c, a, b) {
   return `clamp((${hb} + ${c.u('offset')} - ${ha}) / max(1.0 - ${c.u('contrast')}, 0.0005) + 0.5, 0.0, 1.0) * ${k}`;
 }
 
+// What the code of a Kernel has around it, for the names and types it may use (codebody.js).
+const KERNEL_AROUND = ['a', 'b', 'c', 'd'].map((n) => `fn ${n.toUpperCase()}(q: vec2f) -> vec4f {}\n`).join('') +
+  'fn kernel(p: vec2f) -> vec4f {\nlet px: vec2f = p;\nlet t: f32 = 0.0;\nlet k1: f32 = 0.0;\nlet k2: f32 = 0.0;\nlet a: vec4f = vec4f(0.0);\nlet b: vec4f = vec4f(0.0);\nlet c: vec4f = vec4f(0.0);\nlet d: vec4f = vec4f(0.0);\n-> vec4f {';
+// A Kernel whose code is Shadertoy GLSL (language: shadertoy, shadertoy.js): what it cannot carry over is said on the node.
+function shadertoyCode(c) {
+  const { code, not } = fromShadertoy(c.choice('code'));
+  if (not.length) throw c.fail(`Shadertoy: ${not.slice(0, 4).map((n) => `line ${n.line}: ${n.what}`).join('; ')}${not.length > 4 ? ` and ${not.length - 4} more` : ''}`);
+  return codeBody(code, c, { letter: 'n', around: KERNEL_AROUND, given: { U: 'U', p: 'vec2f' } });
+}
 export const ADJUST = {
   math: {
     perPoint: {},
@@ -350,10 +361,12 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
       'Wire it into the "drive" of a Point Style and only the copies near it change, or into the "mask" of any node. ' +
       'With a "distance" wired in (of a Shape, or of the Distance node) that is the shape: 1 where it is 0 and inside. ' +
       'Under Edge the rim gets ragged with noise, under Rings it becomes ripples, under Grow it spreads out from a moment on. Wire another Falloff into "with" to put two together. ' +
-      'With "in" on space it is a sphere, a box or a wipe that stands in space: points, and the places of a volume, read it where they are in depth too, so a ball of light can pass through a cloud of points.',
+      'With "in" on space it is a sphere, a box or a wipe that stands in space: points, and the places of a volume, read it where they are in depth too, so a ball of light can pass through a cloud of points. ' +
+      'With "solid" volume the shape is any volume wired into "volume": the corners of a mesh, points and places read how far they are from it.',
     in: [{ name: 'distance', type: 'mono', label: 'distance', default: 'vec4f(1000000.0)', help: 'in pixels: a shape of your own in the place of the one below' },
       { name: 'pos', type: 'vector', help: 'where the middle is, as a part of the canvas (0 to 1, y downwards: the "pos" of a Pointer). It replaces x and y' },
-      { name: 'with', type: 'mono', label: 'mask', aside: true, help: 'another Falloff (or any mask) to put together with this one, as "combine" says' }],
+      { name: 'with', type: 'mono', label: 'mask', aside: true, help: 'another Falloff (or any mask) to put together with this one, as "combine" says' },
+      { name: 'volume', type: 'volume', aside: true, help: 'for "in" space and "solid" volume: the shape, any volume (a Shape 3D, an Extrude of a Text, a Volume Combine). 1 inside it, fading over "reach" outside' }],
     types: { out: { type: 'mono', label: 'mask' }, distance: { type: 'mono', label: 'distance' }, direction: { type: 'vector', label: 'direction' } },
     outs: {
       distance: { help: 'how far each place is from the edge of the shape, in pixels, below 0 inside: with "offset", Grow and a ragged edge in it' },
@@ -363,7 +376,7 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
     params: {
       in: { without: 'distance', v: 'canvas', choice: ['canvas', 'space'], help: '"canvas": a shape on the flat picture. "space": a sphere, a box or a wipe in space; points and volumes read it at their own depth (x, y and z), a flat picture reads it on the plane of the canvas' },
       shape: { without: 'distance', show: { in: ['canvas'] }, v: 'circle', choice: ['circle', 'box', 'linear'], help: '"circle" and "box" are 1 inside and fade all around. "linear" is 1 on one side of a line and fades on the other' },
-      solid: { without: 'distance', when: { in: ['space'] }, v: 'sphere', choice: ['sphere', 'box', 'wipe'], help: 'in space: "sphere" and "box" are 1 inside and fade all around, "wipe" is 1 on one side of a plane and fades on the other' },
+      solid: { without: 'distance', when: { in: ['space'] }, v: 'sphere', choice: ['sphere', 'box', 'wipe', 'volume'], help: 'in space: "sphere" and "box" are 1 inside and fade all around, "wipe" is 1 on one side of a plane and fades on the other, "volume" is the shape of the volume wired into "volume" (where it stands: x, y and z do not move it)' },
       x: { without: 'distance', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas width' },
       y: { without: 'distance', v: 50, min: 0, max: 100, help: 'centre, in % of the canvas height' },
       z: { without: 'distance', when: { in: ['space'] }, port: true, v: 0, min: -400, max: 400, soft: [-100, 100], help: 'in space: where the middle is in depth, in % of the canvas height; above 0 is towards you' },
@@ -763,7 +776,7 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
     group: 'Utility', title: 'Kernel', also: ['Shader', 'GLSL', 'WGSL', 'Fragment shader', 'Pixel shader', 'ShaderToy', 'Own code', 'Code', 'GLSL TOP', 'VOP'],
     help: 'Your own lines of WGSL, like a wrangle. You have a, b, c, d (the inputs here, vec4f), p (the place in cells), ' +
       'px (the place in CSS pixels), t (seconds), k1 and k2 (the sliders), and A(q) … D(q) to ask an input at another place. ' +
-      'End with return vec4f(…). Write every number with a point (2.0) and give every let and var a type: let x: f32 = … ' +
+      'End with return vec4f(…). bbops fills in what WGSL wants beyond that: the type of a let or var, the point of a whole number (let r = 2 * x is fine), vec3<f32> as vec3f, a name WebGL2 keeps for itself; and it says a name or function it does not know on the node, with its line. Functions of your own (fn name(x: f32) -> f32 { … }) go before the lines that use them. With language: shadertoy the code is a Shadertoy (mainImage). ' +
       'Units: a place is in cells, and U.cell is the CSS pixels of a cell, so 10 pixels is 10.0 / U.cell. U.grid is the canvas in cells, so p / U.grid runs from 0 to 1 ' +
       '(the x, y and pos of a Pointer), and U.grid.x / U.grid.y is its shape. U.view is the canvas in CSS pixels, U.render in pixels of the picture. ' +
       'U.pointer is the mouse in cells, U.pointerDown 1 while it is pressed, U.dt the seconds of one step. A colour comes in with its coverage multiplied in (premultiplied). ' +
@@ -772,13 +785,15 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
     types: { out: { param: 'gives' } },
     params: {
       code: { v: 'return a;', code: true },
+      language: { v: 'wgsl', choice: ['wgsl', 'shadertoy'], help: 'how the code is written: wgsl (the lines of a kernel), or shadertoy (GLSL with mainImage(out vec4 fragColor, in vec2 fragCoord), iTime, iResolution, iMouse, and texture(iChannel0, uv) for the input a). What it cannot carry over is said on the node: a struct, an array, out parameters, switch, iDate, texelFetch, the other buffers' },
       gives: { v: 'color', choice: ['color', 'mono', 'vector'], help: 'what your code returns: a picture, one number (in all four), or a direction (x, y)' },
+      slots: { v: '', hidden: true, code: true, help: 'which slot each slider of the code is kept in ("radius:n1 tint:nc1"): written by bbops when the code changes, so a tuned value, a wire or a key stays with its name. A graph without it keeps its sliders by order' },
       names: { v: '', code: true, help: 'names for the inputs, with commas: "ink, flow" names a ink and b flow. In the code ink is then what a is, and ink_at(q) what A(q) is; the name stands on the port' },
       k1: { v: 0.5, min: 0, max: 1, help: 'a number for your code' },
       k2: { v: 0.5, min: 0, max: 1, help: 'a second number' },
     },
     out: { out: (c) => {
-      let code = codeSliders(unnamed(c.choice('code'), inputNames({ params: { names: c.choice('names') } }, ['a', 'b', 'c', 'd'])), (k) => c.u(k), 'n').text; // (names of the inputs, and {name 40}: a slider with a name; codesliders.js)
+      let code = c.choice('language') === 'shadertoy' ? shadertoyCode(c) : codeBody(unnamed(c.choice('code'), inputNames({ params: { names: c.choice('names') } }, ['a', 'b', 'c', 'd'])), c, { letter: 'n', around: KERNEL_AROUND, given: { U: 'U', p: 'vec2f' } }); // (names of the inputs, and {name 40}: a slider with a name; codesliders.js)
       let pre = '  let px: vec2f = p * U.cell;\n  let t: f32 = U.time;\n';
       pre += `  let k1: f32 = ${c.u('k1')};\n  let k2: f32 = ${c.u('k2')};\n`;
       for (const n of ['a', 'b', 'c', 'd']) {

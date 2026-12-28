@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume to Mesh, a points node · bbops live library</title>
+<meta name="description" content="Makes polygons of a volume: its surface in a box, with sharp edges where the volume has them (dual contouring).">
+<link rel="canonical" href="https://bbops.live/library/volumetomesh.html">
+<link rel="alternate" type="text/markdown" href="volumetomesh.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Volume to Mesh, a points node">
+<meta property="og:description" content="Makes polygons of a volume: its surface in a box, with sharp edges where the volume has them (dual contouring).">
+<meta property="og:url" content="https://bbops.live/library/volumetomesh.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-polyrock.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Volume to Mesh, a points node","item":"https://bbops.live/library/volumetomesh.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-3d.html">3D</a></p>
+<h1>Volume to Mesh</h1>
+<p class="lead">Makes polygons of a volume: its surface in a box, with sharp edges where the volume has them (dual contouring). So what was made of distances (a Volume Combine of shapes, a Volume Noise, a Text with depth) can go on as a mesh: through Poly Extrude, a Boolean, or out as a file with Mesh Out. It looks at the volume at <code>detail</code> places each way in the box, on the video card, and makes the polygons in the background. What moves in the volume by itself is taken as a still copy, made again when a number changes.</p>
+<figure class="live" data-graph="graphs/volumetomesh.json">
+  <img src="pics/volumetomesh.webp" alt="What Volume to Mesh makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=volumetomesh">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the volume to make polygons of: its surface, where the distance is 0</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-detail"><td><code>detail</code></td><td><code>64</code></td><td><code>48</code> <code>64</code> <code>96</code> <code>128</code> <code>160</code></td><td>how many places each way it looks at the volume: more follows smaller things and gives more triangles (160 looks at 4 million places)</td></tr>
+<tr id="p-hard"><td><code>hard</code></td><td>35</td><td>0 to 180</td><td>edges where two faces meet at more than this many degrees are hard: a sharp line in the light, kept by Smooth. Below it the light runs smoothly over the edge</td></tr>
+</tbody></table>
+<h3>Box</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-x"><td><code>x</code></td><td>50</td><td>-50 to 150</td><td>the middle of the box, in % of the canvas width</td></tr>
+<tr id="p-y"><td><code>y</code></td><td>50</td><td>-50 to 150</td><td>the middle of the box, in % of the canvas height</td></tr>
+<tr id="p-z"><td><code>z</code></td><td>0</td><td>-100 to 100</td><td>the middle of the box towards you, in % of the canvas height</td></tr>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>1 to 400</td><td>how wide the box is, in % of the canvas height: what lies outside is cut off, and closed there</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>100</td><td>1 to 400</td><td>how high the box is, in % of the canvas height</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>100</td><td>1 to 400</td><td>how deep the box is, in % of the canvas height</td></tr>
+</tbody></table>
+<h3>Material</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-colours"><td><code>colours</code></td><td><code>of the volume</code></td><td><code>of the volume</code> <code>one</code></td><td><code>of the volume</code>: every corner takes the colour of the volume there (a volume with no colours of its own, such as a plain Shape 3D, takes <code>colour</code>). <code>one</code>: the colour below</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(217,217,217)"></span></td><td></td><td>its colour</td></tr>
+<tr id="p-material"><td><code>material</code></td><td><code>none</code></td><td><code>none</code> <code>clay</code> <code>soft plastic</code> <code>chrome</code> <code>glass</code> <code>own</code></td><td>what it is made of: the highlight of clay, soft plastic, chrome or glass for a Shade behind the Render Mesh. <code>own</code> gives it sliders of its own</td></tr>
+<tr id="p-rough"><td><code>rough</code></td><td>0.4</td><td>0.05 to 1</td><td>for <code>own</code>: how wide its highlight is: low is polished, high is dull <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-metal"><td><code>metal</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how much of a metal it is <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-triangles"><td><code>triangles</code></td><td><code>target</code></td><td><code>target</code> <code>16384</code> <code>65536</code> <code>262144</code> <code>1048576</code></td><td>how many triangles the result may have at most. <code>target</code> follows the target of the project: Web 65 536, Desktop 262 144, Render 1 048 576. A result with more says so</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/polyrock"><a href="example-polyrock.html" title="A rock of distances made polygons with sharp facets, ready to save as a GLB"><span class="pic"><i></i><img src="pics/example-polyrock.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Poly rock</b><small>A rock of distances made polygons with sharp facets, ready to save as a GLB</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="volumetomesh.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

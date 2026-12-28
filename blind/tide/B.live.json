@@ -1,0 +1,199 @@
+{
+ "bbopsLive": "0.1",
+ "feature": "graph",
+ "quality": "auto",
+ "graph": {
+  "format": 2,
+  "detail": "fine",
+  "nodes": {
+   "o": {
+    "type": "output",
+    "x": 1340,
+    "y": 40,
+    "why": "Shows the ink with its ripples on the screen."
+   },
+   "drift": {
+    "type": "value",
+    "x": 40,
+    "y": 40,
+    "params": {
+     "value": 1
+    },
+    "title": "Curator: drift speed",
+    "why": "The curator's slider for how fast the ink drifts: 0 holds it still, 1 is calm, higher is faster."
+   },
+   "ripple": {
+    "type": "value",
+    "x": 40,
+    "y": 560,
+    "params": {
+     "value": 1.2
+    },
+    "title": "Curator: ripple strength",
+    "why": "The curator's slider for how hard a hand pushes the ink: 0 is no ripple, higher is stronger."
+   },
+   "clock": {
+    "type": "time",
+    "x": 300,
+    "y": 40,
+    "params": {},
+    "title": "Drift clock",
+    "why": "Counts seconds at the curator's drift speed, so one slider speeds up or slows down all of the ink's movement.",
+    "ports": [
+     "speed"
+    ]
+   },
+   "ink": {
+    "type": "noise",
+    "version": 2,
+    "x": 560,
+    "y": 40,
+    "params": {
+     "basis": "simplex",
+     "scale": 520,
+     "speed": 0.06,
+     "warp": "on",
+     "warpby": 0.9,
+     "warpsize": 0.8,
+     "folds": "2",
+     "driftX": 9,
+     "driftY": -3,
+     "detail": 0.4,
+     "contrast": 1.35
+    },
+    "title": "Soft ink",
+    "why": "A large folded noise that slowly turns and slides, so the ink drifts by itself like a tide."
+   },
+   "tint": {
+    "type": "ramp",
+    "x": 820,
+    "y": 40,
+    "params": {
+     "stops": "4",
+     "interpolation": "smooth",
+     "low": [
+      0.055,
+      0.098,
+      0.169
+     ],
+     "colour1": [
+      0.122,
+      0.263,
+      0.361
+     ],
+     "at1": 0.38,
+     "colour2": [
+      0.373,
+      0.561,
+      0.576
+     ],
+     "at2": 0.66,
+     "high": [
+      0.851,
+      0.812,
+      0.741
+     ]
+    },
+    "title": "Calm colours",
+    "why": "Turns the noise into night blue, sea blue, sage and sand, quiet enough for a museum hall."
+   },
+   "water": {
+    "type": "watersurface",
+    "x": 1080,
+    "y": 40,
+    "params": {
+     "rain": 0,
+     "speed": 22,
+     "fade": 3.5,
+     "drag": 1.2,
+     "reach": 5,
+     "stone": 0.5,
+     "size": 4,
+     "bend": 36,
+     "most": 40,
+     "shine": 0.22
+    },
+    "title": "Ripples under the hand",
+    "why": "A thin film of water over the ink that ripples where the mouse or a hand moves, then settles.",
+    "ports": [
+     "drag"
+    ]
+   },
+   "word": {
+    "type": "html",
+    "x": 1080,
+    "y": 560,
+    "params": {
+     "html": "<h1>TIDE</h1>",
+     "css": "h1 {\n  margin: 0;\n  text-align: center;\n  font-family: Anybody, system-ui, sans-serif;\n  font-size: 1em;\n  font-weight: 700;\n  font-stretch: 120%;\n  letter-spacing: 0.24em;\n  padding-left: 0.24em;\n  line-height: 1;\n  color: #f2eee4;\n  text-shadow: 0 0.04em 0.3em rgba(6, 14, 28, 0.55);\n  pointer-events: none;\n}",
+     "size": 20,
+     "width": 90
+    },
+    "title": "TIDE in real HTML",
+    "why": "The title as a real HTML heading, sharp at any screen size and readable by a screen reader."
+   }
+  },
+  "wires": [
+   {
+    "from": [
+     "drift",
+     "out"
+    ],
+    "to": [
+     "clock",
+     "p:speed"
+    ]
+   },
+   {
+    "from": [
+     "clock",
+     "out"
+    ],
+    "to": [
+     "ink",
+     "time"
+    ]
+   },
+   {
+    "from": [
+     "ink",
+     "out"
+    ],
+    "to": [
+     "tint",
+     "source"
+    ]
+   },
+   {
+    "from": [
+     "tint",
+     "out"
+    ],
+    "to": [
+     "water",
+     "under"
+    ]
+   },
+   {
+    "from": [
+     "ripple",
+     "out"
+    ],
+    "to": [
+     "water",
+     "p:drag"
+    ]
+   },
+   {
+    "from": [
+     "water",
+     "out"
+    ],
+    "to": [
+     "o",
+     "source"
+    ]
+   }
+  ]
+ }
+}

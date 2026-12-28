@@ -6,7 +6,7 @@ A simple function of every value. "low" and "high" are what the function needs: 
 ## In
 - source (any): the values it works on
 - mask (mono): where the node works: 1 is fully, 0 leaves the source as it was
-- the sliders low, high, as "p:<name>"
+- every slider with a number, as "p:<name>", but unit, tounit
 
 ## Out
 - out (as its input)
@@ -23,8 +23,10 @@ A simple function of every value. "low" and "high" are what the function needs: 
 - mode = "abs" (one of abs | floor | ceil | round | fract | sqrt | square | sign | sin | cos | step | smoothstep | exp | above | below): which function; "above" and "below" give 1 where the values are above or below "value" (the Compare of before)
 - low = 0.5 (-5 to 5): step: the edge. smoothstep: where it starts. sin, cos: the frequency. exp: times what (-3 is a decay that is near 0 at 1)
 - high = 1 (-5 to 5): smoothstep: where it ends. sin, cos: the phase
-- value = 0.5 (-2 to 2) [takes no wire] [only when mode is above or below]: above, below: the value to compare with
-- softness = 0 (0 to 1) [takes no wire] [only when mode is above or below]: above, below: the width of the edge; 0 is hard
+- value = 0.5 (-2 to 2) [only when mode is above or below]: above, below: the value to compare with
+- softness = 0 (0 to 1) [only when mode is above or below]: above, below: the width of the edge; 0 is hard
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
 ## Used in
 - example "Shuffle: three masks packed in one picture, the channels swapped round"

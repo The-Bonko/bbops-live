@@ -51,6 +51,7 @@
 
 import { playRange } from './graph/tracks.js';
 import { pane } from './core/pane.js';
+import { driveAt, driveId } from './graph/modulate.js';
 
 const PROTOCOL = 1;
 
@@ -143,6 +144,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       view: [pane.w, pane.h],
       layouts: l.layouts?.() || {}, // how far every Layout is towards its tall arrangement
       models: l.models?.() || [], // how every Live Depth is doing
+      cooks: l.cooks?.() || [], // the cooked mesh nodes: cooking now, how long the last cook took (core/cooks.js)
       fallbacks: l.fallbacks?.() || [], // what runs lower than asked, and why
       often: l._feature.often || [], // chains asked for many times at every place (compile.js)
       problems: l.problems?.() || [], // what went wrong in a node while it runs: [{ node, message }]
@@ -232,11 +234,11 @@ export function connect({ origin, mount, features, contract, live, options }) {
       again({ graph: l.graph, quality: options().quality }).then(() => { if (range) live()?.setTimeline({ range }); }).catch(() => {}).finally(() => { thumbBusy = false; });
       return;
     }
-    const t0 = performance.now(), t = l.thumbs();
-    if (!t) return;
-    window.parent.postMessage({ bbopsLive: 'thumbs', ...t }, origin, [t.bitmap]);
+    // (thumbsLater: on WebGL2 the tiles are made small on the video card and come a moment later, see index.js)
+    const t0 = performance.now();
     thumbBusy = true;
-    l._done().catch(() => {}).finally(() => { thumbBusy = false; thumbEvery = Math.min(4000, Math.max(200, (performance.now() - t0) * 10)); thumbWait = thumbEvery - 200; });
+    // (a page made before thumbsLater, or one that is not a mount of index.js, has only thumbs)
+    Promise.resolve(l.thumbsLater ? l.thumbsLater() : l.thumbs?.()).then((t) => { if (t) window.parent.postMessage({ bbopsLive: 'thumbs', ...t }, origin, [t.bitmap]); return t && l._done(); }).catch(() => {}).finally(() => { thumbBusy = false; thumbEvery = Math.min(4000, Math.max(200, (performance.now() - t0) * 10)); thumbWait = thumbEvery - 200; });
   }, 200);
 
   // What runs through a wire. The runtime draws the wire's values into a
@@ -398,18 +400,39 @@ export function connect({ origin, mount, features, contract, live, options }) {
   }
   // What every Drive gives now, for the number beside its slider and its wave in the timeline.
   // While the Motion view is open (recording) it is asked at every picture, a few questions at a time.
+  // Always read later (on WebGL2 a pixel buffer and a fence): the numbers are those of the frame they were asked at, and
+  // reading them at once waited on the video card sixteen times a second (tools/editorcalm.mjs, 28 Dec 2026).
   let watching = 0, watchedAt = '', recording = false, askedAt = -1, askedWhen = 0;
   const look = async () => {
     const l = live();
     if (watching >= (recording ? 4 : 1) || !l?._feature?.watch || recording && askedAt === l.st.frame && performance.now() - askedWhen < 60) return;
     watching++; askedAt = l.st.frame; askedWhen = performance.now();
     try {
-      const frame = l.shown(), values = await l.readWatch(recording), sig = frame + JSON.stringify(values);
+      const frame = l.shown(), values = await l.readWatch(recording || 'calm'), sig = frame + JSON.stringify(values);
       if (values && sig !== watchedAt) { watchedAt = sig; send('driven', { frame, values }); }
     } catch { /* started again in the meantime */ }
     watching--;
   };
-  setInterval(() => { if (!recording) look(); }, 60);
+  // Only the page knows what a Drive gives that listens to something (a sound, the mouse, a wire): those are read 16 times
+  // a second. One on the clock alone the studio works out itself (driveAt in drive.js): then once a second is enough.
+  // (Each reading costs a turn to the video card's process, also with a pixel buffer: tools/editorcalm.mjs, 28 Dec 2026.)
+  const steady = new WeakMap(), lookedAt = { at: 0 };
+  const onTheClock = (l) => {
+    const f = l?._feature;
+    if (!f?.watch) return false;
+    if (!steady.has(f)) {
+      const g = l.graph, nodes = g?.nodes || {}, into = new Set((g?.wires || []).map((w) => w.to[0])), drives = new Map();
+      for (const [id, n] of Object.entries(nodes)) for (const [k, d] of Object.entries(n.drives || {})) drives.set(driveId(id, k), d);
+      const known = (name) => {
+        const base = name.endsWith('I') && !nodes[name] && !drives.has(name) ? name.slice(0, -1) : name;
+        const d = drives.get(base) || (nodes[base]?.type === 'modulate' && !into.has(base) ? nodes[base].params || {} : null);
+        return !!d && driveAt(d, 0, 4) !== null;
+      };
+      steady.set(f, f.watch.grids.every(({ list }) => list.every(known)));
+    }
+    return steady.get(f);
+  };
+  setInterval(() => { if (recording) return; const l = live(), now = performance.now(); if (onTheClock(l) && now - lookedAt.at < 1000) return; lookedAt.at = now; look(); }, 60);
   // A live Audio In: what it heard lately, ten times a second, for its wave on the node and the Audio view.
   document.addEventListener('bbops-live:midi', (e) => send('midi', e.detail));
   let liveAt = -1;
@@ -435,8 +458,16 @@ export function connect({ origin, mount, features, contract, live, options }) {
         break;
       }
       // The mouse over the empty space of a graph that lies over the picture: it moves the pointer of the work, as a
-      // mouse over the picture itself would (x, y: 0 to 1 over the page). A press stays the graph's.
+      // mouse over the picture itself would (x, y: 0 to 1 over the page). A drag stays the graph's.
       case 'hover': window.dispatchEvent(new PointerEvent('pointermove', { clientX: m.x * innerWidth, clientY: m.y * innerHeight, pointerType: 'mouse', isPrimary: true, bubbles: true })); break;
+      // A click there: a press and, a few frames later, its release, so they are stamped on steps of their own.
+      case 'click': {
+        const at = { clientX: m.x * innerWidth, clientY: m.y * innerHeight, pointerId: 1, pointerType: 'mouse', isPrimary: true, bubbles: true, button: 0 };
+        window.dispatchEvent(new PointerEvent('pointermove', at));
+        window.dispatchEvent(new PointerEvent('pointerdown', { ...at, buttons: 1 }));
+        setTimeout(() => window.dispatchEvent(new PointerEvent('pointerup', { ...at, buttons: 0 })), 60);
+        break;
+      }
       case 'navplain': plainNav = !!m.on; break; // the wheel without Alt dollies the camera (the studio, while it does not play)
       case 'still': l?.setStill(!!m.on); break;
       case 'mask': l?.setDebugMask(!!m.on); break;
@@ -462,6 +493,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
         stats(); break;
       }
       case 'take': { const src = await l?.take?.(!!m.on); send('take', { id: m.id, on: !!m.on, src: m.on ? null : src }); soundSig = ''; break; }
+      case 'meshfile': { try { const f = await l?.meshFile?.(m.id, m.ask || {}); send('meshfile', f ? { file: f } : { wrong: 'there is no Mesh Out with a mesh wired into it' }); } catch (e) { send('meshfile', { wrong: String(e?.message || e) }); } break; } // (Mesh Out: the mesh as a GLB or OBJ)
       // A take of everything from outside (core/take.js): on starts again from step 0, off gives what was kept.
       case 'takerec': {
         const r = await l?.recordTake?.(!!m.on);
@@ -540,7 +572,8 @@ export function connect({ origin, mount, features, contract, live, options }) {
   // which Camera it is for and writes its parameters.
   {
     let nav = null;
-    const sendNav = (phase, e, extra) => send('nav', { phase, button: nav?.button, dx: nav ? e.clientX - nav.x : 0, dy: nav ? e.clientY - nav.y : 0, h: innerHeight, ...extra });
+    // (cx, cy: where the mouse is on the page, for the view camera of the studio, which turns around what is under it)
+    const sendNav = (phase, e, extra) => send('nav', { phase, button: nav?.button, dx: nav ? e.clientX - nav.x : 0, dy: nav ? e.clientY - nav.y : 0, h: innerHeight, cx: nav ? nav.x : e.clientX, cy: nav ? nav.y : e.clientY, shift: e.shiftKey, ...extra });
     window.addEventListener('pointerdown', (e) => {
       if (!e.altKey) return;
       e.preventDefault(); e.stopPropagation();
@@ -552,7 +585,14 @@ export function connect({ origin, mount, features, contract, live, options }) {
     const stop = (e) => { if (!nav) return; e.stopPropagation(); sendNav('end', e); nav = null; };
     window.addEventListener('pointerup', stop, true); window.addEventListener('pointercancel', stop, true);
     window.addEventListener('contextmenu', (e) => { if (e.altKey || nav) e.preventDefault(); }, true);
-    window.addEventListener('wheel', (e) => { if (!e.altKey && !plainNav) return; e.preventDefault(); send('nav', { phase: 'wheel', deltaY: e.deltaY, h: innerHeight }); }, { capture: true, passive: false });
+    // A pinch on a trackpad comes as the wheel with Ctrl: it dollies too, and the browser does not zoom the page for it
+    // (in Play the work hears it as the wheel: a Camera hand). Two fingers sideways (deltaX) turn. The studio tells a mouse
+    // wheel from two fingers on a trackpad (they turn the view camera, viewcam.js); cx, cy: where the mouse is.
+    window.addEventListener('wheel', (e) => {
+      if (e.ctrlKey) e.preventDefault();
+      if (!e.altKey && !plainNav) return;
+      e.preventDefault(); send('nav', { phase: 'wheel', deltaY: e.deltaY, deltaX: e.deltaX, pinch: e.ctrlKey, line: e.deltaMode === 1, deltaMode: e.deltaMode, shift: e.shiftKey, alt: e.altKey, h: innerHeight, cx: e.clientX, cy: e.clientY });
+    }, { capture: true, passive: false });
   }
 
   window.addEventListener('dragenter', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) send('drag'); });

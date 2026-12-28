@@ -24,5 +24,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - detail = "medium" (one of low | medium | high): the size of the kept pictures: low 256, medium 384, high 512 on the long side
 - aspect = "16:9" (one of 16:9 | 4:3 | 1:1 | 3:4 | 9:16): the shape of the kept pictures: choose the shape of your canvas, or they are stretched and softer
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "Time that smears"

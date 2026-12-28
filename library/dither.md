@@ -21,5 +21,7 @@ Gives a picture only a few values per channel and hides the steps with a pattern
 - light = [0.78,0.9,0.55] (a list of 3): the colour for the light dots
 - animate = "off" (one of off | on): "on": the grain changes with every picture
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "A picture in two colours"

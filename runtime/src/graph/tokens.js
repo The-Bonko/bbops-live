@@ -77,8 +77,10 @@ export function fromTokens(file, base = null) {
 
 // The style as variables for the CSS of the page: { '--live-accent': '#ddff75', … }. A page can take them for its own
 // buttons and text, so they go along.
+// A value as it may stand in CSS: no end of a rule, no escape, no address (until nothing more is taken out: u\rl( is url( once the \ goes).
+const plainValue = (v) => { let t = String(v), was; do { was = t; t = t.replace(/[;{}<>\\]/g, '').replace(/url\s*\(|image-set\s*\(/gi, ''); } while (t !== was); return t; };
 export function cssOf(style) {
-  const out = {}, now = inMode(style), put = (name, v) => { out['--live-' + name.toLowerCase().replace(/ +/g, '-')] = String(v); };
+  const out = {}, now = inMode(style), put = (name, v) => { out['--live-' + name.toLowerCase().replace(/ +/g, '-').replace(/[^\w-]/g, '')] = plainValue(v); }; // (a style comes with a project: no address and no end of a rule in it)
   for (const [k, v] of Object.entries(now?.colours || {})) put(k, v);
   for (const [k, t] of Object.entries(now?.type || {})) { put(`${k}-font`, t.font); put(`${k}-weight`, t.weight); put(`${k}-tracking`, t.tracking + 'em'); put(`${k}-leading`, t.leading); }
   for (const [k, b] of Object.entries(now?.boxes || {})) { put(`${k}-fill`, now.colours[b.fill] || b.fill); put(`${k}-line`, now.colours[b.line] || b.line); put(`${k}-thick`, b.thick + 'px'); put(`${k}-corners`, b.corners + 'px'); }

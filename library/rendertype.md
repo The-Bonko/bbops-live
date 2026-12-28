@@ -54,6 +54,13 @@ Draws the letters of a Text on their points: every letter stands where its point
 - lean = 0 (0 to 40) [takes no wire]: how far a card leans towards the pointer when it comes near (within 220 pixels), in pixels
 - give = 0 (0 to 0.4) [takes no wire]: how much a card that moves fast gives along its way, and gets its shape back as it slows: 0.08 is 8% longer at speed
 - lift = 0 (0 to 0.5) [takes no wire]: how much larger a card grows while the pointer is on it: 0.06 is 6%
+- enter = 0 (0 to 3) [takes no wire]: how long a card takes to come in when it first shows, in seconds: it grows from nothing, a little past its size and back (0: it is simply there). Only drawn
+- enterstep = 0.012 (0 to 0.2) [takes no wire]: the seconds between one card coming in and the next, in the order of the points: the first point first. Cards that show later come in on their own
+- overshoot = 0.15 (0 to 0.6) [takes no wire]: how far past its size a card grows as it comes in, before it settles: 0.15 is 15%
+- frost = 0 (0 to 40) [takes no wire]: for cards with "numbers": while the first of those numbers is at "frost above" or more on some cards (a Link Focus under the pointer), those cards come to the front and everything else on the page goes under one frosted layer, blurred by this many pixels (0: no frost)
+- frostabove = 0.5 (0 to 1) [takes no wire]: from which value of the first of the "numbers" a card comes in front of the frost
+- frostcolour = "" (text): the colour over the frost, as CSS (#ece2eb); empty: the first background behind the cards that is not see-through, else white
+- frostlight = 0.55 (0 to 1) [takes no wire]: how much of the colour of the page lies over the frost: 0 only blurs, 1 hides what is behind
 
 ## Used in
 - recipe "Letters that drift apart"

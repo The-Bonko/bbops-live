@@ -29,6 +29,8 @@ A filled rectangle with a line around it and round corners: a panel, a card or a
 - max = 0 (0 to 4000): the highest it gets, in pixels, whatever the mask; its proportions stay. 0 is no limit
 - fit = "fill" (one of fill | size): "fill" is as large as the block. "size" uses width and height, in % of the height of the block
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - example "Menu: a bar that goes to three scenes"
 - example "Style: a whole page goes from day to night"

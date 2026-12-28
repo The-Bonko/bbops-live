@@ -28,6 +28,16 @@ export const TRACKER = {
     wasm: { name: 'vision_wasm_internal.wasm', folder: 'wasm/', bytes: 13793926, sha256: '19a52123f13011bc106556d5c40f5deda922e01220ebb9acca9b2c7292bd0122' },
   },
 };
+// The geometry engine of the cooked mesh nodes (graph/cook.js): booleans, clean outlines and faces filled. Small, and no
+// model: it is fetched by itself the first time a graph cooks with it (core/cooks.js), and kept as the others are.
+export const MANIFOLD = {
+  title: 'Manifold', version: '4.0.0', licence: 'Apache 2.0',
+  from: 'https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/',
+  files: {
+    js: { name: 'manifold.js', bytes: 87465, sha256: '9219875177004a22843907ab8614dcc90f92e615f875a3d92d4ee928c0d6a56d' },
+    wasm: { name: 'manifold.wasm', bytes: 601953, sha256: '9d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695' },
+  },
+};
 const MEDIAPIPE = 'https://storage.googleapis.com/mediapipe-models/';
 export const MODELS = {
   hand: {
@@ -103,7 +113,7 @@ export async function modelState(kind, which) {
 // Every file that is in this browser, for a list: [{ title, name, bytes, sha256, licence }].
 export async function modelFiles() {
   const keys = new Set(await ask('readonly', (s) => s.getAllKeys()));
-  const all = [...[ENGINE, TRACKER].map((e) => [e, Object.values(e.files)]), ...Object.values(MODELS).map((m) => [m, Object.values(m.files)])];
+  const all = [...[ENGINE, TRACKER, MANIFOLD].map((e) => [e, Object.values(e.files)]), ...Object.values(MODELS).map((m) => [m, Object.values(m.files)])];
   return all.flatMap(([m, files]) => files.filter((f) => keys.has(f.sha256)).map((f) => ({ title: m.title, licence: m.licence, name: f.name, bytes: f.bytes, sha256: f.sha256 })));
 }
 
@@ -142,6 +152,20 @@ export async function removeModel(kind, which) {
   tell();
 }
 
+// The bytes of a file of an engine that is fetched without asking (MANIFOLD): out of the storage, else from the folders
+// given (a copy the page brought, the models/ of this site), else from where it comes from, and then kept.
+export async function engineBytes(f, from, folders = []) {
+  const kept = await modelBytes(f, null).catch(() => null);
+  if (kept) return kept;
+  for (const at of [...folders, from]) {
+    try {
+      const bytes = await fetchFile(f, new URL(at.endsWith('/') ? at : at + '/', document.baseURI).href);
+      await ask('readwrite', (s) => s.put(new Blob([bytes]), f.sha256)).catch(() => {});
+      return bytes;
+    } catch (e) { if (at === from) throw e; }
+  }
+  return null;
+}
 // The bytes of a file: of the copy the page brought, or out of the storage. null when it is in neither.
 export async function modelBytes(f, own) {
   const blob = await ask('readonly', (s) => s.get(f.sha256)).catch(() => null);

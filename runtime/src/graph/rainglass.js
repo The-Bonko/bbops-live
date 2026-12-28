@@ -99,12 +99,20 @@ let wy: f32 = A(q.pos.xy + vec2f(0.0, 1.0)).x - A(q.pos.xy - vec2f(0.0, 1.0)).x;
 q.pos = q.pos - vec3f(wx, wy, 0.0) * 18.0;
 // What it leaves behind in its trail, as it runs.
 let lose: f32 = clamp({trail 1}, 0.0, 1.0) * 0.127 * r * r * v * dt;
-r = min(pow(max(r * r * r - lose, 0.0), 1.0 / 3.0), big * 4.0);
+r = min(pow(max(r * r * r - lose, 0.0), 1.0 / 3.0), big * 2.5);
 q.size = r;
 q.vel = vec3f(way * v * U.cell, 0.0);
 let moving: f32 = smoothstep(0.0, 20.0 / U.cell, v);
 // r: how high it stands in its middle (pixels), g: the water it leaves where it was.
 q.col = vec4f(r * U.cell * 0.125, r * U.cell * 0.125 * 0.22 * clamp({trail 1}, 0.0, 1.0) * moving, 0.0, 1.0);`;
+
+// The shape of one drop, as a stamp for Render Points: a dome whose water stands highest in its middle and falls off
+// steeply at its edge (1 - d squared), so the edge bends the view hard and shows as a rim. Its edge is not quite round.
+const DOME = `let domeQ: vec2f = (p - U.grid * 0.5) / (min(U.grid.x, U.grid.y) * 0.5);
+let domeA: f32 = atan2(domeQ.y, domeQ.x);
+let domeR: f32 = 0.92 * (1.0 + 0.05 * sin(3.0 * domeA) + 0.03 * sin(5.0 * domeA + 1.0));
+let domeT: f32 = max(1.0 - dot(domeQ, domeQ) / (domeR * domeR), 0.0);
+return vec4f(domeT, domeT, domeT, 1.0);`;
 
 // The picture: a: the glass, b: the drops (r their height), c: what is behind it.
 const LENS = `let e: f32 = 0.5;
@@ -197,7 +205,8 @@ export function rainGlass() {
     ['size', 'stick', 'seed', 'spread', 'speed', 'wander', 'trail'].forEach((k, n) => g.knob(k, 'drop', 'n' + (n + 1)));
     g.put('end', 8, 1, 'pointsend', { params: { drag: 0, fade: 0 } }); g.wire('drop', 'end', 'points');
     // The picture: the drops as domes of water.
-    g.put('domes', 8, 2, 'renderpoints', { params: { shape: 'disc', soft: 1, scale: 1.25, blend: 'add', grid: 'fine' } }); g.wire('drop', 'domes', 'points');
+    g.put('dome', 8, 4, 'kernel', { title: 'One drop', params: { code: DOME, gives: 'color' } });
+    g.put('domes', 8, 2, 'renderpoints', { params: { shape: 'stamp', blend: 'add', grid: 'fine', streaks: 'on', stretch: 0.012 } }); g.wire('drop', 'domes', 'points'); g.wire('dome', 'domes', 'stamp');
     g.put('trail', 9, 0, 'kernel', { title: 'Trails that bead', params: { code: TRAIL, names: 'glass, drops', gives: 'color' } });
     // (the trail is narrower than the drop: its middle leaves the water)
     g.put('wake', 8, 3, 'renderpoints', { params: { shape: 'disc', soft: 1, blend: 'add', scale: 0.45, grid: 'fine' } }); g.wire('drop', 'wake', 'points');
@@ -209,7 +218,7 @@ export function rainGlass() {
     g.put('out', 12, 1, 'subout', { ports: [{ name: 'out' }] }); g.wire('lens', 'out', 'out');
     g.fold('glasspart', 'Glass that remembers', 'the water and the mist on the glass: rain lands, thin water dries, mist comes back; what the drops take is cut out and what they leave is added', ['glass', 'weather', 'trail', 'kept'], 1, 0);
     g.fold('dropspart', 'Drops that run', 'a drop is born on every peak the rain makes; it takes up the water under it, fuses with the drops it touches, sticks until it is heavy enough and then runs', ['peaks', 'begin', 'take', 'fuse', 'drop', 'end', 'wake'], 3, 1);
-    g.fold('picture', 'The picture', 'every drop a dome of water; glass and drops together are a lens over what is behind, and the dry glass is misted', ['domes', 'lens'], 8, 1);
+    g.fold('picture', 'The picture', 'every drop a dome of water; glass and drops together are a lens over what is behind, and the dry glass is misted', ['dome', 'domes', 'lens'], 8, 1);
     return { nodes: g.nodes, wires: g.wires };
   });
 }

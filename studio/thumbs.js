@@ -50,6 +50,11 @@ export function graphAround(type, d, lib = {}, params = null) {
       const id = 'tx' + i.name;
       nodes[id] = { type: 'text', params: { text: i.name === 'points' ? 'Type' : 'Walk', size: 30, weight: 800 } }; wires.push({ from: [id, 'points'], to: ['n', i.name] });
     }
+    else if (i.type === 'mesh' && kind === 'mesh') { // a mesh node (mesh in, mesh out): a closed box with sharp edges, turned, and a sphere through it for a second one
+      const id = 'me' + i.name, first = i.name === (d.in.find((x) => x.type === 'mesh') || i).name;
+      nodes[id] = { type: 'shape3d', params: first ? { shape: 'box', width: 46, height: 46, depth: 46, turn: 30, tilt: 20, columns: 4 } : { shape: 'sphere', x: 62, y: 40, z: 15, width: 40, height: 40, depth: 40 } };
+      wires.push({ from: [id, 'mesh'], to: ['n', i.name] });
+    }
     else if (i.type === 'mesh') { // a model that ships with the studio: a tree to copy onto points, else the avocado
       const copy = type === 'copytopoints';
       nodes.me = { type: 'meshin', params: copy ? { src: 'meshes/tree.glb', size: 30, tilt: -70 } : { src: 'meshes/avocado.glb', x: 50, y: 48, z: 6, size: 62, tilt: -8 } };

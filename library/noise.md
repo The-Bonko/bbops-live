@@ -50,7 +50,7 @@ Soft noise between 0 and 1. It is fixed to the document, so it scrolls along wit
 - low = 0 (-10 to 10): what comes out where the noise is 0; with "low" above "high" it is turned round
 - high = 1 (-10 to 10): what comes out where the noise is 1
 
-Always write these in a new graph, as the studio does (the start values above are for older graphs): {"basis":"simplex"}
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"basis":"simplex","fieldat":"each"}
 
 ## Used in
 - recipe "Slope blur"

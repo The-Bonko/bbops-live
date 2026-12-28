@@ -27,6 +27,8 @@ Combines two fields. With nothing wired into b it uses the number. "brighten" is
 - expr = "a + b * c" (text): the inputs a to d, t (seconds), aspect (the width of the canvas over its height), pi, tau, numbers, + - * / %, brackets, and min, max, abs, sin, cos, floor, ceil, round, fract, sign, sqrt, exp, log, tan, atan, pow, step, clamp, mix, mod, smoothstep, random, noise
 - value = 1 (-5 to 5): b, when nothing is wired into b
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "Dots that ripple from a click"
 - recipe "Moves to the music"

@@ -12,7 +12,7 @@
 <meta property="og:title" content="Shade, a light node">
 <meta property="og:description" content="Lights what has depth. Wire the &quot;surface&quot; of a Render Points or a Fluid Surface into it, and more of them into the inputs that appear: one light for all of…">
 <meta property="og:url" content="https://bbops.live/library/shade.html">
-<meta property="og:image" content="https://bbops.live/library/share/shade.jpg">
+<meta property="og:image" content="https://bbops.live/library/share/recipe-a-landscape-of-points.jpg">
 <meta property="og:image:width" content="640">
 <meta property="og:image:height" content="360">
 <meta name="twitter:card" content="summary_large_image">
@@ -77,13 +77,13 @@
 <tr id="p-edges"><td><code>edges</code></td><td><code>plain</code></td><td><code>plain</code> <code>smooth</code></td><td>how the outline of a surface is drawn, and the place where one stands in front of another. <code>smooth</code> works every pixel on such an edge out four times, so it has no steps. It is at its best with a Volume Surface on grid <code>picture</code>; <code>plain</code> takes every pixel once, as older graphs do</td></tr>
 </tbody></table>
 <h3>Default material</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
-<tr id="p-gloss"><td><code>gloss</code></td><td>0.5</td><td>0 to 5</td><td>how strong the shine of the lamps is</td></tr>
-<tr id="p-rough"><td><code>rough</code></td><td>0.35</td><td>0.05 to 1</td><td>low is a small sharp shine, high a wide dull one</td></tr>
-<tr id="p-metal"><td><code>metal</code></td><td>0</td><td>0 to 1</td><td>how much of a metal it is: 1 is gold, copper or steel, in the colour of the surface. A metal has no colour of its own but mirrors what is around it in that colour, so give it something to mirror: a picture in <code>around</code> of the Shade, or shapes in its <code>world</code></td></tr>
-<tr id="p-film"><td><code>film</code></td><td>0</td><td>0 to 1</td><td>a thin film on the surface, as on a soap bubble or a pearl: its colours turn through the rainbow with the angle you look at it. 0 is none. It shows best on something round with a little <code>gloss</code></td></tr>
+<tr id="p-gloss"><td><code>gloss</code></td><td>0.5</td><td>0 to 5</td><td>how strong the shine of the lamps is. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)</td></tr>
+<tr id="p-rough"><td><code>rough</code></td><td>0.35</td><td>0.05 to 1</td><td>low is a small sharp shine, high a wide dull one. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)</td></tr>
+<tr id="p-metal"><td><code>metal</code></td><td>0</td><td>0 to 1</td><td>how much of a metal it is: 1 is gold, copper or steel, in the colour of the surface. A metal has no colour of its own but mirrors what is around it in that colour, so give it something to mirror: a picture in <code>around</code> of the Shade, or shapes in its <code>world</code>. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)</td></tr>
+<tr id="p-film"><td><code>film</code></td><td>0</td><td>0 to 1</td><td>a thin film on the surface, as on a soap bubble or a pearl: its colours turn through the rainbow with the angle you look at it. 0 is none. It shows best on something round with a little <code>gloss</code>. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)</td></tr>
 <tr id="p-relief"><td><code>relief</code></td><td>30</td><td>-1000 to 1000</td><td>how high the white of <code>reliefMap</code> stands above the surface, in pixels; below 0 it goes in. Only the light changes: the outline and the shadows stay those of the shape</td></tr>
-<tr id="p-fresnel"><td><code>fresnel</code></td><td>0.5</td><td>0 to 3</td><td>how strongly the surface mirrors what is around it where it turns away from you, at its rim</td></tr>
-<tr id="p-clear"><td><code>clear</code></td><td>0</td><td>0 to 1</td><td>how much you see through the surface, in the colour of the surface, of the picture in <code>behind</code> and of the surfaces behind it; without a wire into <code>surface</code> it needs one into <code>behind</code></td></tr>
+<tr id="p-fresnel"><td><code>fresnel</code></td><td>0.5</td><td>0 to 3</td><td>how strongly the surface mirrors what is around it where it turns away from you, at its rim. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)</td></tr>
+<tr id="p-clear"><td><code>clear</code></td><td>0</td><td>0 to 1</td><td>how much you see through the surface, in the colour of the surface, of the picture in <code>behind</code> and of the surfaces behind it; without a wire into <code>surface</code> it needs one into <code>behind</code>. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)</td></tr>
 <tr id="p-refraction"><td><code>refraction</code></td><td>40</td><td>-500 to 500</td><td>how far the surface bends what is behind it, in pixels</td></tr>
 <tr id="p-reach"><td><code>reach</code></td><td>80</td><td>1 to 5000</td><td>with a thickness, or <code>glass</code> on real: how thick it is, in pixels, where what is behind it has the colour of the surface; thinner is clearer, thicker is darker</td></tr>
 <tr id="p-haze"><td><code>haze</code></td><td>0</td><td>0 to 200</td><td>how blurry what is behind a surface gets where it is thick, in pixels: frosted glass. 0 is clear. It blurs the other surfaces and the picture in <code>behind</code></td></tr>

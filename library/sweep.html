@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sweep, a points node · bbops live library</title>
+<meta name="description" content="Carries a profile of curves along a path of curves: a tube along a line, a neon sign from a handwritten word, a ribbon that twists.">
+<link rel="canonical" href="https://bbops.live/library/sweep.html">
+<link rel="alternate" type="text/markdown" href="sweep.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Sweep, a points node">
+<meta property="og:description" content="Carries a profile of curves along a path of curves: a tube along a line, a neon sign from a handwritten word, a ribbon that twists.">
+<meta property="og:url" content="https://bbops.live/library/sweep.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Sweep, a points node","item":"https://bbops.live/library/sweep.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-3d.html">3D</a></p>
+<h1>Sweep</h1>
+<p class="lead">Carries a profile of curves along a path of curves: a tube along a line, a neon sign from a handwritten word, a ribbon that twists. The profile is taken around its own middle; the path lies in the plane of the canvas. A closed path makes a ring; an open one gets its two ends filled. It is cooked in the background.</p>
+<figure class="live" data-graph="graphs/sweep.json">
+  <img src="pics/sweep.webp" alt="What Sweep makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=sweep">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-curves" title="curves wire"></i><b>profile</b> <small>curves</small><span>the shape that is carried: its closed outlines, around their own middle</span></li><li><i class="w w-curves" title="curves wire"></i><b>path</b> <small>curves</small><span>the way it goes: the first path of these curves</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-size"><td><code>size</code></td><td>1</td><td>0 to 20</td><td>how large the profile is: 1 as it is drawn</td></tr>
+<tr id="p-twist"><td><code>twist</code></td><td>0</td><td>-3600 to 3600</td><td>how far it turns around the path from start to end, in degrees</td></tr>
+<tr id="p-end"><td><code>end</code></td><td>1</td><td>0 to 10</td><td>how large it is at the end, times its size at the start</td></tr>
+<tr id="p-hard"><td><code>hard</code></td><td>30</td><td>0 to 180</td><td>edges where two faces meet at more than this many degrees are hard: a sharp line in the light, kept by Smooth. Below it the light runs smoothly over the edge</td></tr>
+</tbody></table>
+<h3>Material</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(217,217,217)"></span></td><td></td><td>its colour</td></tr>
+<tr id="p-material"><td><code>material</code></td><td><code>none</code></td><td><code>none</code> <code>clay</code> <code>soft plastic</code> <code>chrome</code> <code>glass</code> <code>own</code></td><td>what it is made of: the highlight of clay, soft plastic, chrome or glass for a Shade behind the Render Mesh. <code>own</code> gives it sliders of its own</td></tr>
+<tr id="p-rough"><td><code>rough</code></td><td>0.4</td><td>0.05 to 1</td><td>for <code>own</code>: how wide its highlight is: low is polished, high is dull <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-metal"><td><code>metal</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how much of a metal it is <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-triangles"><td><code>triangles</code></td><td><code>target</code></td><td><code>target</code> <code>16384</code> <code>65536</code> <code>262144</code> <code>1048576</code></td><td>how many triangles the result may have at most. <code>target</code> follows the target of the project: Web 65 536, Desktop 262 144, Render 1 048 576. A result with more says so</td></tr>
+</tbody></table>
+
+
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="sweep.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

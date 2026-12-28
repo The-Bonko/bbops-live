@@ -24,5 +24,7 @@ Rounds values to a number of steps between 0 and 1: 2 levels is black and white,
 - levels = 4 (2 to 64): how many different values are left
 - rounding = "nearest" (one of nearest | down | up): to the nearest step, always down, or always up
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - example "Routes: the shortest ways over the hills"

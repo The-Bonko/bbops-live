@@ -11,6 +11,7 @@
 // The picture makes the lines thinner where it is dark: an engraving.
 
 import { flowPhase, TIDY } from './flowphase.js';
+import { FIELD_AT } from './fieldat.js';
 
 export const LINES = ['stripes', 'waves', 'weave', 'truchet', 'maze'];
 const TILED = ['truchet', 'maze'];
@@ -28,8 +29,18 @@ const phase = (c) => [c.has('phase') && c.u('phase'), c.has('speed') && `U.time 
 const into = (c) => c.fn('periods', 'vec2f', () => `  let v: vec2f = p - U.grid * 0.5;
 ${turned(c, 'v')}  return q / ${size(c)};`);
 
+// A field wired into "width" with "fieldat: each" is read at every pixel. Then the functions that work in periods (where p
+// is not the pixel) take it as an argument "wide", worked out in the body of an output, and a stripe is centred on its
+// place instead of beginning there, so a line grows to both sides and keeps its number. Otherwise the kernel is as before.
+const perWidth = (c) => c.wired('p:width') && c.choice('fieldat') === 'each';
+const wd = (c) => (perWidth(c) ? 'wide' : `clamp(${c.u('width')}, 0.0, 1.0)`);
+const wideLet = (c) => (perWidth(c) ? `  let wide: f32 = clamp(${c.u('width')}, 0.0, 1.0);\n` : '');
+const wideArg = (c) => (perWidth(c) ? ', wide' : '');
+// Where a stripe begins: half a width after the middle of the canvas; with a width per pixel the line lies around it.
+const start = (c) => (perWidth(c) ? '' : ` - clamp(${c.u('width')}, 0.0, 1.0) * 0.5`);
+
 // Half of the width of a line at a place, in periods.
-const half = (c, share = 0.5) => `clamp(${c.u('width')}, 0.0, 1.0) * ${share}${c.wired('picture') ? ' * thin' : ''}`;
+const half = (c, share = 0.5) => `${wd(c)} * ${share}${c.wired('picture') ? ' * thin' : ''}`;
 
 // The waves: how far a line is pushed at a place, and how steep it is there.
 const swing = (c) => c.fn('swing', 'vec2f', () => `  let k: f32 = 6.2831853 / max(${c.u('length')}, 0.5);
@@ -66,7 +77,7 @@ ${phase(c) ? `  let far: f32 = ${phase(c)};
 ` : ''}  return w;`);
 
 const LINE = {
-  stripes: (c) => `  let y: f32 = p.x${phase(c) ? ` - (${phase(c)})` : ''} - clamp(${c.u('width')}, 0.0, 1.0) * 0.5;
+  stripes: (c) => `  let y: f32 = p.x${phase(c) ? ` - (${phase(c)})` : ''}${start(c)};
   let j: f32 = floor(y + 0.5);
   let h: f32 = ${half(c)};
   let d: f32 = abs(y - j) - h;
@@ -121,14 +132,14 @@ const LINE = {
 const flowAt = (c, f) => `${flowPhase(c)}(p, ${size(c)}, ${f} / ${size(c)}, vec2f(cos(${c.u('turn')} * 0.01745329), sin(${c.u('turn')} * 0.01745329)), ${c.u('tidy')}, ${c.has('seed') ? `u32(${c.u('seed')}) * 101u` : '0u'})`;
 
 const MIDDLE = {
-  stripes: (c) => `  let go: f32 = clamp(${c.u('width')}, 0.0, 1.0) * 0.5${phase(c) ? ` + ${phase(c)}` : ''};
+  stripes: (c) => `  let go: f32 = ${perWidth(c) ? '0.0' : `clamp(${c.u('width')}, 0.0, 1.0) * 0.5`}${phase(c) ? ` + ${phase(c)}` : ''};
   return vec2f(floor(p.x - go + 0.5) + go, 0.0);`,
   waves: (c) => `  return vec2f(0.0, floor(p.y + ${swing(c)}(p).x) + 0.5 - ${swing(c)}(vec2f(0.0)).x);`,
   // The middle of a piece is where it lies on top: this tile, or the one that the end under the other strand comes from.
   weave: (c) => `  let q: vec2f = p${passed(c, true)};
   let i: vec2f = floor(q);
   let l: vec2f = q - i - vec2f(0.5);
-  let h: f32 = clamp(${c.u('width')}, 0.0, 1.0) * 0.5;
+  let h: f32 = ${wd(c)} * 0.5;
   let up: bool = abs(i.x + i.y - 2.0 * floor((i.x + i.y) * 0.5)) < 0.5;
   let over: f32 = select(abs(l.y), abs(l.x), up) - h;
   let under: f32 = max(select(abs(l.x), abs(l.y), up) - h, -over);
@@ -160,8 +171,9 @@ LINE.flowwaves = (c) => `  let f: vec2f = ${flowAt(c, `vec2f(1.0, 1.0 / max(${c.
 const lineKind = (c) => (!flowing(c) ? c.choice('type') : ({ stripes: 'flow', waves: 'flowwaves' })[c.choice('type')] || c.choice('type'));
 // Where the line of a kind is looked up: in periods on the canvas, or in the frame of the flow.
 const lookAt = (c) => (!flowing(c) ? `${into(c)}(p)` : c.choice('type') === 'weave' ? `fract(${flowAt(c, 'vec2f(0.25)')}.yx) * 4.0` : 'p');
-const line = (c) => c.fn('line', 'vec4f', () => LINE[lineKind(c)](c), c.wired('picture') ? ', thin: f32' : '');
-const at = (c) => `${line(c)}(${lookAt(c)}${c.wired('picture') ? `, clamp(${c.in('picture')}.x, 0.0, 1.0)` : ''})`;
+const line = (c) => c.fn('line', 'vec4f', () => LINE[lineKind(c)](c), (c.wired('picture') ? ', thin: f32' : '') + (perWidth(c) ? ', wide: f32' : ''));
+const at = (c) => `${line(c)}(${lookAt(c)}${c.wired('picture') ? `, clamp(${c.in('picture')}.x, 0.0, 1.0)` : ''}${wideArg(c)})`;
+const middle = (c, kind) => c.fn('middle', 'vec2f', () => MIDDLE[kind](c), perWidth(c) ? ', wide: f32' : '');
 const plain = (c) => c.choice('type') === 'stripes' && !c.wired('picture') && !phase(c) && !flowing(c);
 
 export const stripes = {
@@ -179,7 +191,7 @@ export const stripes = {
   params: {
     type: { v: 'stripes', choice: LINES, help: 'which lines: "stripes" are straight, "waves" swing, "weave" is cloth, "truchet" is loops of quarter circles, "maze" is walls that go one way or the other' },
     period: { v: 60, min: 4, max: 800, px: true, help: 'from the start of one line to the start of the next, or how large a tile is, in pixels' },
-    width: { v: 0.5, min: 0, max: 1, help: 'how much of the period is a line' },
+    width: { v: 0.5, min: 0, max: 1, perPixel: true, help: 'how much of the period is a line. A field wired into it is read at every pixel: a Falloff makes the lines thick near it and thin away from it' },
     turn: { v: 0, min: -180, max: 180, help: 'turns the whole pattern around the middle of the canvas, in degrees' },
     edge: { v: 1, min: 0, max: 40, px: true, help: 'how soft the edges are' },
     bend: { when: { type: ['waves'] }, port: true, v: 0.8, min: 0, max: 10, soft: [0, 3], help: 'for "waves": how far they swing, in periods' },
@@ -188,7 +200,9 @@ export const stripes = {
     phase: { wakes: true, tab: 'Motion', v: 0, min: -100, max: 100, soft: [0, 4], help: 'how far it has moved: periods for the stripes, the waves and the weave, quarter turns for the tiles of "truchet" and "maze". They lie still at every whole number. For keys' },
     tidy: TIDY,
     speed: { wakes: true, tab: 'Motion', v: 0, min: -10, max: 10, soft: [-1, 1], help: 'how fast it moves by itself, in periods or quarter turns per second' },
+    fieldat: FIELD_AT,
   },
+  fresh: { fieldat: 'each' }, // a Line Pattern made in the editor reads a field in "width" per pixel; an older one keeps the middle
   out: {
     // Every kind is drawn as a box filter over a pixel (lineCover): the edge is "edge" wide, and never less than a pixel of
     // the picture, also when the canvas is shown smaller than its format. A line thinner than that gets fainter instead
@@ -202,18 +216,18 @@ export const stripes = {
   let q: vec2f = vec2f(v.x * cs.x + v.y * cs.y, v.y * cs.x - v.x * cs.y);
   let s: f32 = max(${c.u('period')}, 0.5);
   let hw: f32 = clamp(${c.u('width')}, 0.0, 1.0) * s * 0.5;
-  let x: f32 = q.x - hw;
+  let x: f32 = q.x${perWidth(c) ? '' : ' - hw'};
   let t: f32 = x - s * floor(x / s + 0.5);
   return vec4f(lineCover(abs(t) - hw, hw, ${e}));`;
       const share = c.choice('type') === 'maze' ? 0.35 : 0.5;
-      return `  let h: f32 = clamp(${c.u('width')}, 0.0, 1.0) * ${share}${c.wired('picture') ? ` * clamp(${c.in('picture')}.x, 0.0, 1.0)` : ''} * ${size(c)};
+      return `${wideLet(c)}  let h: f32 = ${wd(c)} * ${share}${c.wired('picture') ? ` * clamp(${c.in('picture')}.x, 0.0, 1.0)` : ''} * ${size(c)};
   return vec4f(lineCover(${at(c)}.x * ${size(c)}, h, ${e}));`;
     },
-    distance: (c) => `  return vec4f(${at(c)}.x * ${size(c)} * U.cell);`,
-    along: (c) => `  return vec4f(${at(c)}.y);`,
-    height: (c) => `  return vec4f(${at(c)}.z);`,
-    id: (c) => `  return vec4f(${at(c)}.w);`,
-    centre: (c) => `  let v: vec2f = ${c.fn('middle', 'vec2f', () => MIDDLE[c.choice('type')](c))}(${into(c)}(p)) * ${size(c)};
+    distance: (c) => `${wideLet(c)}  return vec4f(${at(c)}.x * ${size(c)} * U.cell);`,
+    along: (c) => `${wideLet(c)}  return vec4f(${at(c)}.y);`,
+    height: (c) => `${wideLet(c)}  return vec4f(${at(c)}.z);`,
+    id: (c) => `${wideLet(c)}  return vec4f(${at(c)}.w);`,
+    centre: (c) => `${wideLet(c)}  let v: vec2f = ${middle(c, c.choice('type'))}(${into(c)}(p)${wideArg(c)}) * ${size(c)};
 ${turned(c, 'v', true)}  return vec4f(q / U.grid + vec2f(0.5), 0.0, 0.0);`,
     // (a stripe and a wave have no end: longer than the canvas; along the axes of the pattern)
     size: (c) => {
@@ -221,11 +235,11 @@ ${turned(c, 'v', true)}  return vec4f(q / U.grid + vec2f(0.5), 0.0, 0.0);`,
       if (type === 'stripes') return `  return vec4f(vec2f(${w}, ${long}) * U.cell, 0.0, 0.0);`;
       if (type === 'waves') return `  return vec4f(vec2f(${long}, ${w}) * U.cell, 0.0, 0.0);`;
       if (type !== 'weave') return `  return vec4f(vec2f(${s}) * U.cell, 0.0, 0.0);`;
-      return `  let m: vec2f = floor(${c.fn('middle', 'vec2f', () => MIDDLE.weave(c))}(${into(c)}(p))${passed(c, true)} + vec2f(0.0001));
+      return `${wideLet(c)}  let m: vec2f = floor(${middle(c, 'weave')}(${into(c)}(p)${wideArg(c)})${passed(c, true)} + vec2f(0.0001));
   let up: bool = abs(m.x + m.y - 2.0 * floor((m.x + m.y) * 0.5)) < 0.5;
   let w: f32 = ${w};
   return vec4f(select(vec2f(2.0 * ${s} - w, w), vec2f(w, 2.0 * ${s} - w), up) * U.cell, 0.0, 0.0);`;
     },
-    cells: (c) => `  return vec4f(${at(c)}.w);`, // all of it on one wire (cells.js); seen by itself it is the id
+    cells: (c) => `${wideLet(c)}  return vec4f(${at(c)}.w);`, // all of it on one wire (cells.js); seen by itself it is the id
   },
 };

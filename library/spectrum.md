@@ -17,4 +17,5 @@ The sound as a field: from left to right the frequencies (low to high, as the ea
 
 ## Used in
 - example "The music as a landscape of lines"
+- example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"
 - example "Music as the grooves of a record"

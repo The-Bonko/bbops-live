@@ -1,1 +1,1 @@
-{"title":"Noise","open":"noise","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"noise","params":{"basis":"simplex"}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}
+{"title":"Noise","open":"noise","graph":{"format":2,"detail":"fine","nodes":{"n":{"type":"noise","params":{"basis":"simplex","fieldat":"each"}},"out":{"type":"output"}},"wires":[{"from":["n","out"],"to":["out","source"]}]}}

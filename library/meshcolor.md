@@ -16,8 +16,11 @@ Colours the corners of a mesh by a picture or a field wired into "color", read w
 - colour = [1,1,1] (a list of 3): the colour without a wire in "color", or times what comes in
 - amount = 1 (0 to 1): how much of the new colour: 0 none, 1 all
 - uv = "keep" (one of keep | front | top | side | sphere): a new uv: "keep" as it comes in, "front" as the canvas lies, "top" seen from above, "side" from the left, "sphere" around the middle of the canvas
-- only = "all" (one of all | group): "all": every face. "group": only the faces a Mesh Group put in the group "bit"
+- only = "all" (one of all | group | name): "all": every face. "name": only the faces of the group "named" (made by a Mesh Group, or by a node itself: "top" and "side" of a Poly Extrude, "front", "back", "bevel" and "side" of a Bevel Extrude, "cut" of a Boolean, "caps" of a Revolve or Sweep). "group": only those of a group by its number, 1 to 32
 - bit = 1 (1 to 32) [takes no wire] [only when only is group]: which group, 1 to 32 (as a Mesh Group says it)
+- named = "" (text) [only when only is name]: the name of the group: one a node before it makes (the list) or a Mesh Group wrote
 
 ## Used in
 - example "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light"
+- example "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes"
+- example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"

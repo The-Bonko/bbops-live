@@ -341,9 +341,9 @@ ${FRAME}  let behind: f32 = max(at.z - ${c.in('castBox', 'vec2f(1.5, 0.5)')}.x, 
   let lens: vec4f = ${c.wired('lens') ? c.in('lens', 'U.grid * 0.5') : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'};
   var lit: vec3f = vec3f(0.0);
   var shine: vec3f = vec3f(0.0);
-${lamps(c.u('rough'))}${looked && tinted ? '' : `  let alb: vec3f = ${hue('place')};
-`}  let rim: f32 = pow(1.0 - clamp(dot(n, see), 0.0, 1.0), 5.0) * ${c.u('fresnel')};
-  return vec4f(${inAir(c, lit3('alb', `lit * ${c.u('diffuse')} + ${skyAt('n')} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat('place')}, 0.0))` : ''}`, `shine * ${c.u('gloss')}`, `${sky()} * rim`, 'place', 'n', 'see'), 't')}, max(lens.x - at.z, 0.0001));`,
+${lamps(c.u('rough', undefined, 'middle'))}${looked && tinted ? '' : `  let alb: vec3f = ${hue('place')};
+`}  let rim: f32 = pow(1.0 - clamp(dot(n, see), 0.0, 1.0), 5.0) * ${c.u('fresnel', undefined, 'middle')};
+  return vec4f(${inAir(c, lit3('alb', `lit * ${c.u('diffuse')} + ${skyAt('n')} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat('place')}, 0.0))` : ''}`, `shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * rim`, 'place', 'n', 'see'), 't')}, max(lens.x - at.z, 0.0001));`,
   ', o: vec3f, d: vec3f');
 
   // Rays left to chance: which way each goes comes from the place and the number of the ray. "h" is the way the
@@ -923,8 +923,8 @@ ${lamps('rough', 'softFar')}  var both: Lit;
   both.shine = shine;
   return both;`, ', at: vec3f, n: vec3f, see: vec3f, rough: f32, softFar: f32'); },
       // What a ray shows of the place it met: the colour of the world there in that light, and how far it is from the camera.
-      shown: (end, at, n, see, got) => `vec4f(${lit3(looked && tinted ? '' : hue(end), `${got}.lit * ${c.u('diffuse')} + ${skyAt(n)} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat(end)}, 0.0))` : ''}`, `${got}.shine * ${c.u('gloss')}`, `${sky()} * (pow(1.0 - clamp(dot(${n}, ${see}), 0.0, 1.0), 5.0) * ${c.u('fresnel')})`, end, n, see)}, max(${c.wired('lens') ? c.in('lens', 'U.grid * 0.5') : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'}.x - ${at}.z, 0.0001))`,
-      rough: () => c.u('rough'),
+      shown: (end, at, n, see, got) => `vec4f(${lit3(looked && tinted ? '' : hue(end), `${got}.lit * ${c.u('diffuse')} + ${skyAt(n)} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat(end)}, 0.0))` : ''}`, `${got}.shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * (pow(1.0 - clamp(dot(${n}, ${see}), 0.0, 1.0), 5.0) * ${c.u('fresnel', undefined, 'middle')})`, end, n, see)}, max(${c.wired('lens') ? c.in('lens', 'U.grid * 0.5') : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'}.x - ${at}.z, 0.0001))`,
+      rough: () => c.u('rough', undefined, 'middle'), // (the place a ray meets, not the pixel: one number)
     },
     // How far that ray goes through the shape, in cells; below 0 when the surface is no shape of the world.
     inside: () => c.fn('inside', 'f32', () => `  let m: vec3f = ${toWorld()}(p, vec4f(n, 0.0));

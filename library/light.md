@@ -13,3 +13,5 @@ Draws the input as light: every channel saturates softly by itself and adds to a
 
 ## Sliders (name = start value, range)
 - gain = 1 (0 to 4): brightness
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}

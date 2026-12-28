@@ -9,9 +9,12 @@
 // A name that is written gets one of the four places of the point, the same way a Point Attribute gets it (namesOf in
 // compile.js). Only what the code asks for ends up in the kernel: the fields, the other points, the seconds per step.
 
-import { codeSliders, inputNames, unnamed } from './codesliders.js';
+import { inputNames, unnamed } from './codesliders.js';
+import { codeBody } from './codebody.js';
 
 const SLOTS = ['a', 'b', 'c', 'd'];
+// What the code of a Point Code has around it, for the names and types it may use (codebody.js).
+const POINT_AROUND = 'fn A(q: vec2f) -> vec4f {}\nfn B(q: vec2f) -> vec4f {}\nfn P(i: u32) -> Point {}\nfn O(i: u32) -> Point {}\nlet i: u32 = 0u;\nlet n: f32 = 0.0;\nlet row: f32 = 0.0;\nlet t: f32 = 0.0;\nlet dt: f32 = 0.0;\nlet px: vec2f = vec2f(0.0);\nlet k1: f32 = 0.0;\nlet k2: f32 = 0.0;\nlet a: vec4f = vec4f(0.0);\nlet b: vec4f = vec4f(0.0);\nlet On: f32 = 0.0;\n-> Point {';
 const plain = (code) => String(code ?? '').replace(/\/\*[\s\S]*?\*\//g, (s) => s.replace(/[^\n]/g, '')).replace(/\/\/[^\n]*/g, ''); // without remarks, on the same lines
 const asks = (code, word) => new RegExp(`(^|[^.@\\w])${word}(?!\\w)`).test(code);
 const all = (code, re) => [...new Set([...code.matchAll(re)].map((m) => m[1]))];
@@ -29,7 +32,7 @@ export const pointCodeNode = {
     'a and b (the pictures at the point), A(place) and B(place) for a picture at another place in cells, P(j) for the point of row j as it came in, and rnd(i, 1u, 2u) for a chance. ' +
     'With points wired into "others": O(j) is its point of row j and On how many it has (a second set to look at: a crowd, targets, the points of another Text). ' +
     'The visitor: U.pointer (where the mouse or finger is, in cells, as q.pos.xy), U.pointerVel (cells per second), U.pointerOn (1 while it is over the page), U.pointerDown (1 while pressed), U.pressAt and U.releaseAt (the second it went down and up: t - U.pressAt is how long ago), U.level, U.bass, U.mid and U.high (the sound, 0 to 1). ' +
-    'Write every number with a point (2.0) and give every let and var a type: let x: f32 = … ' +
+    'bbops fills in what WGSL wants beyond that: the type of a let or var, the point of a whole number (let r = 2 * x is fine), vec3<f32> as vec3f, a name WebGL2 keeps for itself; and it says a name or function it does not know on the node, with its line. ' +
     'A number written as {name 40} becomes a slider with that name (eight at most); {name 40 0 200} gives it a range: every number somebody may want to move gets a name. As inputs for a wire they are "p:n1", "p:n2" ... in the order the code names them. Give the node a "title" that says what it does.',
   in: [{ name: 'points', type: 'points', help: 'the points your code runs on, one by one' },
     { name: 'a', help: 'a picture: "a" in your code is what it is at the point, A(place) what it is somewhere else' },
@@ -40,6 +43,7 @@ export const pointCodeNode = {
     code: { v: 'q.pos.y = q.pos.y + sin(row * 6.2831853 + t) * 60.0 * k1 / U.cell;', code: true, help: 'the lines of WGSL that run for every point; q goes on to the next node by itself' },
     k1: { v: 0.5, min: -10, max: 10, soft: [0, 1], help: 'a number for your code' },
     k2: { v: 0.5, min: -10, max: 10, soft: [0, 1], help: 'a second number' },
+    slots: { v: '', hidden: true, code: true, help: 'which slot each slider of the code is kept in ("radius:n1 tint:nc1"): written by bbops when the code changes, so a tuned value, a wire or a key stays with its name. A graph without it keeps its sliders by order' },
     names: { v: '', code: true, help: 'names for the two pictures, with commas: "ink, flow" names a ink and b flow. In the code ink is then what a is, and ink_at(place) what A(place) is; the name stands on the port' },
     n: { v: 0, hidden: true }, // how many points come in, filled in by the runtime
   },
@@ -49,7 +53,7 @@ export const pointCodeNode = {
     return [...(/\.\s*nrm\b/.test(code) ? ['nrm'] : []), ...(/\.\s*home\b/.test(code) ? ['home'] : []), ...all(code, /\.\s*([cd])\b/g), ...named(code)];
   },
   out: { out: (c) => {
-    let code = codeSliders(lettered(c.choice), (k) => c.u(k), 'n').text; // ({name 40}: a slider with a name, codesliders.js)
+    let code = codeBody(lettered(c.choice), c, { letter: 'n', around: POINT_AROUND, given: { U: 'U', q: 'Point' } }); // ({name 40}: a slider with a name, codesliders.js)
     const makes = written(code);
     const need = (word) => asks(code, word);
     let pre = `  var q: Point = ${c.pts('points')}(i);\n`;

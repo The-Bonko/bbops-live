@@ -1,6 +1,6 @@
 # Showcase
 
-166 whole demos made in bbops live. Open one in the studio to take it apart.
+175 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -75,6 +75,9 @@
 - [Rain on a window: drops run, the glass mists over](https://bbops.live/library/example-rainwindow.md): An example: 3 nodes.
 - [Rain on a window, made of blocks: drops are born on the peaks the rain makes](https://bbops.live/library/example-rainonglass.md): An example: 3 nodes.
 - [A word in the air as a hologram](https://bbops.live/library/example-hologram.md): An example: 4 nodes.
+- [A word in the air as a hologram, made of blocks](https://bbops.live/library/example-hologramblocks.md): An example: 4 nodes.
+- [Foil letters of blocks that shine as the pointer moves over them](https://bbops.live/library/example-foilblocks.md): An example: 4 nodes.
+- [A photo under water that the hand stirs, made of blocks](https://bbops.live/library/example-pondblocks.md): An example: 2 nodes.
 - [Foil letters that shine as the pointer moves over them](https://bbops.live/library/example-foilcard.md): An example: 4 nodes.
 - [A slit-scan in space: a block of moments, cut at a slant](https://bbops.live/library/example-timeblock.md): An example: 10 nodes.
 - [A moving dot as a sculpture of its way through time](https://bbops.live/library/example-timesculpture.md): An example: 8 nodes.
@@ -83,7 +86,7 @@
 - [Point Switch: a headline that sets itself anew on every tap](https://bbops.live/library/example-layouts.md): An example: 10 nodes.
 - [LOUDER: rows of type that swell with the music](https://bbops.live/library/example-louder.md): An example: 6 nodes.
 - [Tiles: a wall that turns over into another picture](https://bbops.live/library/example-tilewall.md): An example: 19 nodes.
-- [Director: a button that opens and springs back, as a small state machine](https://bbops.live/library/example-springbutton.md): An example: 8 nodes.
+- [Director: hover and click the button, it opens and springs back (a small state machine)](https://bbops.live/library/example-springbutton.md): An example: 10 nodes.
 - [Points: a soft shadow on the floor under them](https://bbops.live/library/example-floorshadow.md): An example: 8 nodes.
 - [Curves: soft edges that are worked out from the path, not blurred](https://bbops.live/library/example-feather.md): An example: 3 nodes.
 - [HTML: an info panel of your own HTML and CSS, on a living ground](https://bbops.live/library/example-infopanel.md): An example: 8 nodes.
@@ -99,13 +102,19 @@
 - [Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it](https://bbops.live/library/example-insidesphere.md): An example: 10 nodes.
 - [Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow](https://bbops.live/library/example-nearthemouse.md): An example: 8 nodes.
 - [Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them](https://bbops.live/library/example-stonesinsand.md): An example: 14 nodes.
-- [Worn type: embossed letters whose rims wear off and whose feet gather dirt, from the height of the text](https://bbops.live/library/example-worntype.md): An example: 10 nodes.
+- [Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text](https://bbops.live/library/example-worntype.md): An example: 20 nodes.
 - [Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest](https://bbops.live/library/example-autolevels.md): An example: 3 nodes.
 - [Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns](https://bbops.live/library/example-fingerprint.md): An example: 6 nodes.
 - [Cobbles: rows of tiles that bend around a word, laid along the flow of its outline](https://bbops.live/library/example-cobbles.md): An example: 5 nodes.
 - [Render Mesh: a model drawn as triangles, lit like everything else](https://bbops.live/library/example-meshdrawn.md): An example: 9 nodes.
 - [Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light](https://bbops.live/library/example-panelcube.md): An example: 11 nodes.
+- [A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes](https://bbops.live/library/example-patternon.md): An example: 6 nodes.
+- [Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes](https://bbops.live/library/example-tower.md): An example: 14 nodes.
 - [A title as polygons that twists along its length, lit with sharp facets](https://bbops.live/library/example-twistedtitle.md): An example: 7 nodes.
+- [Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall](https://bbops.live/library/example-jar.md): An example: 7 nodes.
+- [A title with a round bevel and a tube cut through it, cooked as polygons](https://bbops.live/library/example-beveltitle.md): An example: 9 nodes.
+- [A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB](https://bbops.live/library/example-loud.md): An example: 18 nodes.
+- [A rock of distances made polygons with sharp facets, ready to save as a GLB](https://bbops.live/library/example-polyrock.md): An example: 8 nodes.
 - [A low-poly island: turn it with the mouse, the lighthouse answers the pointer](https://bbops.live/library/example-island.md): An example: 8 nodes.
 - [A forest on the island: points on the land, a tree on every point](https://bbops.live/library/example-forest.md): An example: 10 nodes.
 - [Walk on the island: click the lighthouse, the houses and the boat](https://bbops.live/library/example-islandwalk.md): An example: 21 nodes.

@@ -73,7 +73,7 @@
 - "Veins: points that follow their own trail into veins": pattern, pointsbegin, pointcode, pointsend, pointfield, trail, rampgen
 - "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
-- "Director: a button that opens and springs back, as a small state machine": shape, button, director, follow, colour, mix
+- "Director: hover and click the button, it opens and springs back (a small state machine)": shape, button, director, follow, colour, mix, text, blend
 - "Squeeze: balloon letters that swell and press each other out of shape": text, lfo, balloon
 - "Cache: two galaxies, worked out once": cachein, time, cameraview, renderpoints, colour, math
 - "Type bands: lines of words that swell one after another": text, stagger, lfo, rendertype, subin

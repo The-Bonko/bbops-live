@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pond, a recipe node · bbops live library</title>
+<meta name="description" content="A thin film of water over what lies under it, made of blocks: waves that run, bounce off the edges and fade.">
+<link rel="canonical" href="https://bbops.live/library/pond.html">
+<link rel="alternate" type="text/markdown" href="pond.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Pond, a recipe node">
+<meta property="og:description" content="A thin film of water over what lies under it, made of blocks: waves that run, bounce off the edges and fade.">
+<meta property="og:url" content="https://bbops.live/library/pond.html">
+<meta property="og:image" content="https://bbops.live/library/share/pond.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Pond, a recipe node","item":"https://bbops.live/library/pond.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-recipes.html">Recipes</a></p>
+<h1>Pond</h1>
+<p class="lead">A thin film of water over what lies under it, made of blocks: waves that run, bounce off the edges and fade. The pointer pushes the water where it moves, a press drops a stone, a slow rain keeps it alive, and anything wired into <code>push</code> makes waves where it is bright. Inside are a Block with a Kernel for one small step of the waves, and Kernels for its height and tilt, a Warp and a Kernel for what is seen through it: press I to see them, and <code>Make editable</code> to change them.</p>
+<figure class="live" data-graph="graphs/pond.json">
+  <img src="pics/pond.webp" alt="What Pond makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=pond">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-color" title="color wire"></i><b>under</b> <small>color</small><span>what lies under the water, seen through it</span></li><li><i class="w w-mono" title="mono wire"></i><b>push</b> <small>mono</small><span>where something else pushes the water down, while it is bright (a mask that moves, a sound); a Math in front makes it push harder</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>height</b> <small>mono</small></li><li><i class="w w-vector" title="vector wire"></i><b>direction</b> <small>vector</small></li><li><i class="w w-mono" title="mono wire"></i><b>light</b> <small>mono</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-speed"><td><code>speed</code></td><td>30</td><td>1 to 200</td><td>how fast a wave runs: % of the shorter side of the canvas a second</td></tr>
+<tr id="p-fade"><td><code>fade</code></td><td>2.5</td><td>0.1 to 60</td><td>about how many seconds a wave takes to die away</td></tr>
+<tr id="p-rain"><td><code>rain</code></td><td>2</td><td>0 to 60</td><td>how many drops fall by themselves a second; 0 none</td></tr>
+<tr id="p-drag"><td><code>drag</code></td><td>1</td><td>0 to 10</td><td>how hard the pointer pushes the water where it moves; 0 not at all</td></tr>
+<tr id="p-bend"><td><code>bend</code></td><td>12</td><td>0 to 100</td><td>how far what lies under the water is bent by its slope, in pixels</td></tr>
+</tbody></table>
+<h3>More</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-edges"><td><code>edges</code></td><td><code>bounce</code></td><td><code>bounce</code> <code>open</code></td><td>what a wave does at the edge of the canvas: it comes back, or it runs out</td></tr>
+<tr id="p-when"><td><code>when</code></td><td><code>always</code></td><td><code>always</code> <code>pressed</code></td><td>the pointer pushes whenever it moves over the water, or only while it is pressed</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>3</td><td>0.2 to 30</td><td>how wide the push of the pointer is, in % of the shorter side</td></tr>
+<tr id="p-stone"><td><code>stone</code></td><td>1</td><td>0 to 10</td><td>how deep the stone of a press goes; 0 drops none</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>3</td><td>0.2 to 30</td><td>how wide the stone is, in % of the shorter side</td></tr>
+<tr id="p-drop"><td><code>drop</code></td><td>0.25</td><td>0 to 5</td><td>how deep a drop of the rain goes</td></tr>
+<tr id="p-dropsize"><td><code>dropsize</code><br><small>drop size</small></td><td>1.2</td><td>0.2 to 20</td><td>how wide a drop of the rain is, in % of the shorter side</td></tr>
+<tr id="p-most"><td><code>most</code></td><td>20</td><td>0 to 200</td><td>how far at most what lies under the water is bent, in pixels, so a steep crest does not tear it</td></tr>
+<tr id="p-shine"><td><code>shine</code></td><td>0.25</td><td>0 to 2</td><td>how much lighter the water is where it tilts towards the light, and darker where it tilts away</td></tr>
+<tr id="p-angle"><td><code>angle</code></td><td>135</td><td>-180 to 180</td><td>where the light comes from, in degrees (135: the top left)</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 99</td><td>another seed, the rain falls elsewhere</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="pond">Pond</h3><p>the water as it comes: a slow rain, waves that bounce and fade</p><p class="small"> · also found as Pond</p>
+<h3 id="still-pool">Still pool</h3><p>no rain, long waves that only the hand makes</p><p class="small"><code>rain</code> 0 · <code>fade</code> 6 · <code>speed</code> 22 · also found as Still pool</p>
+<h3 id="shower">Shower</h3><p>many small drops on fast water</p><p class="small"><code>rain</code> 9 · <code>drop</code> 0.12 · <code>dropsize</code> 0.7 · <code>fade</code> 1.2 · <code>speed</code> 45 · also found as Shower</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/pondblocks"><a href="example-pondblocks.html" title="A photo under water that the hand stirs, made of blocks"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-pondblocks.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Pond of blocks</b><small>A photo under water that the hand stirs, made of blocks</small></a></li></ul>
+<h2>More for Recipes</h2><p class="near"><a href="weathering.html">Weathering</a> <a href="studiolook.html">Studio Look</a> <a href="goop.html">Goop</a> <a href="volumetrail.html">Volume Trail</a> <a href="grow.html">Volume Grow</a> <a href="letterwalk.html">Letter Walk</a> <a href="audiohub.html">Audio Hub</a> <a href="barchart.html">Bar Chart</a> <a href="linechart.html">Line Chart</a> <a href="ringchart.html">Ring Chart</a> <a href="litpoints.html">Lit Points</a> <a href="sandplate.html">Sand Plate</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="pond.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

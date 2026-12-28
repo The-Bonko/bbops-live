@@ -748,7 +748,13 @@ export function createGizmos(host, api) {
       const ring = sv('circle', { cx, cy, r: 6, class: 'spot' }), t = sv('title');
       t.textContent = `${s.title} (${s.id}): click to move it`; ring.append(t);
       ring.dataset.spot = s.id;
-      ring.addEventListener('pointerdown', (e) => { if (e.button === 0 && !e.altKey) { e.preventDefault(); e.stopPropagation(); api.select(ring.dataset.spot); } });
+      ring.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault(); e.stopPropagation();
+        // Alt + drag that begins on a ring moves the camera, as anywhere else in the picture
+        if (e.altKey) { if (api.camera()) { turning = { x: e.clientX, y: e.clientY }; svg.setPointerCapture?.(e.pointerId); navigate({ phase: 'start', button: 0, x: e.clientX, y: e.clientY }); } return; }
+        api.select(ring.dataset.spot);
+      });
       out.append(ring);
     }
   }
@@ -881,7 +887,7 @@ export function createGizmos(host, api) {
     if (twice) { pressed = null; drag = null; kind.gone(n, name, areaOf(n, F())); return; }
     const p = pointer(e);
     // Alt + drag is for the camera, also when it begins on an arrow.
-    if (e.altKey && (kind === KINDS.space || kind === KINDS.light) && api.camera()) { turning = { x: e.clientX, y: e.clientY }; svg.setPointerCapture?.(e.pointerId); navigate({ phase: 'start', button: 0 }); return; }
+    if (e.altKey && (kind === KINDS.space || kind === KINDS.light) && api.camera()) { turning = { x: e.clientX, y: e.clientY }; svg.setPointerCapture?.(e.pointerId); navigate({ phase: 'start', button: 0, x: e.clientX, y: e.clientY }); return; }
     drag = { n, kind, name, start: { ...kind.start(n, areaOf(n, F()), p, name, e), x: val(n, 'x'), y: val(n, 'y'), p }, id: n.id, moved: false, x0: e.clientX, y0: e.clientY };
     svg.setPointerCapture?.(e.pointerId); // the handle is drawn again while it moves, so the svg holds the pointer
   }
@@ -934,6 +940,7 @@ export function createGizmos(host, api) {
   // Alt + drag in the picture, whatever is selected (see runtime/src/studio.js): a Camera on the way to the shown node.
   let nav = null;
   function navigate(m) {
+    if (api.viewNav?.(m)) return; // the view camera of the studio (viewcam.js); locked to the Camera node: on here
     if (m.phase === 'start') {
       const n = api.camera?.();
       nav = n ? { n, s: KINDS.camera.start(n), moved: false } : null;
@@ -945,8 +952,10 @@ export function createGizmos(host, api) {
     const { n, s } = nav, free = val(n, 'mode') === 'free', h = m.h || 600;
     let patch = {};
     if (wheel) {
-      const now = KINDS.camera.start(n);
-      patch = free ? fly(now, now.turn, now.tilt, (-m.deltaY / h) * 60, 0, 0) : dolly(n, now, Math.exp(m.deltaY * 0.0015));
+      // A pinch (the wheel with Ctrl) gives small steps: it counts eight times. Lines (Firefox) are about 16 px.
+      const now = KINDS.camera.start(n), k = (m.pinch ? 8 : 1) * (m.line ? 16 : 1), dy = (m.deltaY || 0) * k, dx = m.pinch ? 0 : (m.deltaX || 0) * k;
+      patch = free ? fly(now, now.turn, now.tilt, (-dy / h) * 60, (dx / h) * 60, 0) : dolly(n, now, Math.exp(dy * 0.0015));
+      if (!free && dx) patch.turn = wrap(now.turn - dx * 0.15); // two fingers sideways turn around the middle
     } else if (m.phase !== 'end') {
       if (m.button === 0) patch = free ? { turn: wrap(s.turn + m.dx * 0.2), tilt: s.tilt - m.dy * 0.2 } : { turn: wrap(s.turn - m.dx * 0.4), tilt: s.tilt + m.dy * 0.4 };
       // nearer and further: to the right or up goes in, to the left or down goes out (as in Maya and Houdini)

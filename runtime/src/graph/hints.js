@@ -1,6 +1,7 @@
 // bbops live — hints: what is right, and could be made in a handier way.
 //
 //   hintsOf(graph, library)    [{ path, id, message }], as advise() of advice.js gives them; [] when there is nothing to say
+//   swims(graph, library, id, input)   does a field in this material input stand still on the screen (no Map in front)?
 //
 // validate() names mistakes and advise() what is most likely not meant. What stands here does what it should, but whoever
 // opens the graph has more to change than needed: keys where one Drive says the same, or a part that was made three times
@@ -8,7 +9,7 @@
 //
 // Reads the graph and leaves it as it is. No page, no GPU.
 
-import { portable } from './types.js';
+import { portable, inferTypes } from './types.js';
 import { defOf } from './subnet.js';
 import { AFTERS, DURATION, FPS, afterOf } from './tracks.js';
 import { isMuted } from './modulate.js';
@@ -117,6 +118,58 @@ export function ownCode({ nodes = {}, wires = [] }, library) {
   }
   return said;
 }
+// A Volume Surface on "stop: near" that looks at a floor far off, in a volume whose value is less than the true distance
+// (a noise, a dent, a twist): a ray that skims such a shape first spends its steps along it, runs out before it reaches the
+// floor and shows the background there, so the end of the floor bends up around the shape (Gyroid coral, 28 Dec 2026).
+// "skin" goes on in longer strides when the steps run out. Only for rays that walk: "exact" and "scan" stop otherwise.
+const SHORT = ['volumenoise', 'volumedisplace', 'volumedamage', 'volumedeform', 'volumecode', 'volumefold'];
+const FLOOR = 1000; // a Shape 3D this wide or deep is a floor that reaches to the horizon
+export function skimming({ nodes = {}, wires = [] }, library) {
+  const said = [], def = library.volumesurface?.params || {};
+  for (const [id, n] of Object.entries(nodes)) {
+    if (n?.type !== 'volumesurface' || n.bypass) continue;
+    if ((n.params?.stop ?? def.stop?.v) !== 'near' || (n.params?.rays ?? def.rays?.v ?? 'walk') !== 'walk') continue;
+    const up = new Set(), todo = wires.filter((w) => w.to[0] === id && w.to[1] === 'volume').map((w) => w.from[0]);
+    while (todo.length) { const k = todo.pop(); if (up.has(k) || !nodes[k] || nodes[k].bypass) continue; up.add(k); for (const w of wires) if (w.to[0] === k) todo.push(w.from[0]); }
+    const all = [...up].map((k) => nodes[k]);
+    const floor = all.some((m) => m.type === 'shape3d' && Math.max(+(m.params?.width ?? 0), +(m.params?.depth ?? 0)) >= FLOOR);
+    const short = all.find((m) => SHORT.includes(m.type));
+    if (floor && short) said.push([id, `has "stop" on near, and its volume has a ${library[short.type]?.title || short.type} over a wide floor. A ray that skims that shape spends its steps along it, runs out before it reaches the floor and shows the background, so the horizon bends up around the shape. Set "stop" to skin: a ray that runs out of steps goes on in longer strides`]);
+  }
+  return said;
+}
+// A field in a material input of a Shade or a Surface that has no place on the shape: a Noise without a Map in front of it
+// is read at the pixel on the screen, so it stands still there and the shape turns under it (it swims). A Map, Surface
+// Masks and the other surface nodes, the outputs of a renderer of a shape and a Falloff in space give a place on the
+// shape; the walk goes up through every node in between (a Remap, a Levels, a Math), so a whole chain counts. The sliders
+// read per place only on a node with "fieldat" each; roughMap, clearMap and reliefMap always do.
+const ON_SHAPE = new Set(['map', 'surfacemasks', 'surfacefilter', 'surfaceflow', 'weathering', 'volumesurface', 'volumeslice', 'renderpoints', 'rendersheet', 'rendermesh', 'fluidsurface', 'surface', 'shade']);
+const MAPS = ['roughMap', 'clearMap', 'reliefMap'], LOOKS = ['gloss', 'rough', 'metal', 'fresnel', 'clear', 'film'];
+const FIELD = new Set(['mono', 'vector', 'color']);
+export function swims(graph, library, id, input, types = null) {
+  const nodes = graph?.nodes || {}, wires = graph?.wires || [], n = nodes[id], d = n && library[n.type];
+  if (!d || n.bypass || (n.type !== 'shade' && n.type !== 'surface')) return false;
+  const k = input.startsWith('p:') ? input.slice(2) : null;
+  if (k ? !LOOKS.includes(k) || (n.params?.fieldat ?? d.params?.fieldat?.v) !== 'each' : !MAPS.includes(input)) return false;
+  const w = wires.find((x) => x.to[0] === id && x.to[1] === input);
+  if (!w || !FIELD.has((types || inferTypes(graph, library)).out(w.from[0], w.from[1])?.type)) return false;
+  const seen = new Set(), todo = [w.from[0]];
+  while (todo.length) {
+    const at = todo.pop(), m = nodes[at];
+    if (seen.has(at) || !m) continue;
+    seen.add(at);
+    // (a Falloff in space by its word: the studio has the library as data, without its functions)
+    if (ON_SHAPE.has(m.type) || (m.type === 'falloff' && m.params?.in === 'space') || library[m.type]?.spaceIn?.(m)) return false;
+    for (const x of wires) if (x.to[0] === at) todo.push(x.from[0]);
+  }
+  return true;
+}
+export const SWIMS = 'stands still on the screen: it is read at the pixel, so the shape turns under it. Put a Map in front of it (its "surface" from the same surface) to keep it on the shape';
+export function swimming(graph, library) {
+  const said = [], types = inferTypes(graph, library);
+  for (const w of graph?.wires || []) if (swims(graph, library, w.to[0], w.to[1], types)) said.push([w.to[0], `the field in "${w.to[1].replace(/^p:/, '')}" (from ${w.from[0]}) ${SWIMS}`]);
+  return said;
+}
 export function hintsOf(root, library) {
   const found = [], end = (root?.duration || DURATION) * FPS;
   (function level(g, path) {
@@ -137,6 +190,8 @@ export function hintsOf(root, library) {
     for (const [id, message] of softened(g || {}, library)) say(id, message);
     for (const [id, message] of lagging(g || {}, library)) say(id, message);
     for (const [id, message] of ownCode(g || {}, library)) say(id, message);
+    for (const [id, message] of skimming(g || {}, library)) say(id, message);
+    for (const [id, message] of swimming(g || {}, library)) say(id, message);
     for (const [id, message] of htmlHints(g || {})) say(id, message);
     for (const same of alike.values()) if (same.length >= MANY) say(same[0].id, `${same.map((s) => `${s.id}.${s.k}`).join(', ')} have the same keys. Put them once on a channel of a Conductor and wire that into all of them; a "delay" (seconds) on a wire lets one come after the other`);
     for (const { ids, size } of repeated(g || {})) say(ids[0], `${ids.join(', ')} are the ends of ${ids.length} parts that are built the same, of ${size} nodes each. Make it once: a comp, shown in a Layout that names its block ${ids.length} times, with what differs by a rule under "vary" (for curves: a Curve Duplicate)`);

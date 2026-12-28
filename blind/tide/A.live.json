@@ -1,0 +1,234 @@
+{
+ "bbopsLive": "0.1",
+ "feature": "graph",
+ "quality": "auto",
+ "graph": {
+  "format": 2,
+  "detail": "fine",
+  "ground": "#12202f",
+  "nodes": {
+   "tide": {
+    "type": "subnet",
+    "title": "Tide",
+    "x": 40,
+    "y": 40,
+    "params": {
+     "drift": 1,
+     "ripple": 1.3
+    },
+    "why": "The whole piece in one node, with the two sliders a curator needs: drift and ripple.",
+    "graph": {
+     "nodes": {
+      "clock": {
+       "type": "time",
+       "x": 40,
+       "y": 40,
+       "params": {
+        "speed": 1
+       },
+       "why": "Counts the time the ink moves by, so one slider makes the whole drift slower or faster."
+      },
+      "ink": {
+       "type": "noise",
+       "version": 2,
+       "x": 280,
+       "y": 40,
+       "why": "Makes large folded clouds that slide and slowly change, like ink spreading in still water.",
+       "params": {
+        "basis": "simplex",
+        "unit": "%",
+        "scale": 60,
+        "speed": 0.05,
+        "driftX": 14,
+        "driftY": 5,
+        "detail": 0.4,
+        "warp": "on",
+        "warpby": 0.8,
+        "warpsize": 0.9,
+        "folds": "2",
+        "contrast": 1.5
+       }
+      },
+      "palette": {
+       "type": "rampgen",
+       "x": 520,
+       "y": 40,
+       "why": "Colours the clouds from deep blue through teal to pale sage, so the hall stays calm.",
+       "params": {
+        "low": [
+         0.063,
+         0.11,
+         0.18
+        ],
+        "high": [
+         0.72,
+         0.76,
+         0.69
+        ],
+        "stops": 4,
+        "interpolation": "smooth",
+        "colour1": [
+         0.14,
+         0.27,
+         0.4
+        ],
+        "at1": 0.34,
+        "colour2": [
+         0.31,
+         0.49,
+         0.52
+        ],
+        "at2": 0.68
+       }
+      },
+      "water": {
+       "type": "watersurface",
+       "x": 760,
+       "y": 40,
+       "why": "Lays still water over the ink, so a moving hand makes ripples that fade and leave it calm again.",
+       "params": {
+        "drag": 1.3,
+        "stone": 0,
+        "rain": 0,
+        "reach": 4,
+        "speed": 24,
+        "fade": 2.5,
+        "bend": 34,
+        "most": 40,
+        "shine": 0.5
+       }
+      },
+      "title": {
+       "type": "html",
+       "x": 760,
+       "y": 320,
+       "why": "Puts the word TIDE over the ink as real HTML, sharp on any screen and readable by a screen reader.",
+       "params": {
+        "html": "<h1>TIDE</h1>",
+        "css": "h1 {\n  margin: 0;\n  font-family: Anybody, system-ui, sans-serif;\n  font-weight: 300;\n  font-size: 1em;\n  line-height: 1;\n  letter-spacing: 0.3em;\n  padding-left: 0.3em;\n  text-align: center;\n  color: #f1eee6;\n  text-shadow: 0 0 0.35em rgba(8, 18, 30, 0.55);\n  pointer-events: none;\n}",
+        "size": 20,
+        "x": 50,
+        "y": 50,
+        "width": 90
+       }
+      },
+      "in": {
+       "type": "subin",
+       "x": -240,
+       "y": 40,
+       "ports": [],
+       "why": "Holds the two sliders for the curator.",
+       "knobs": [
+        {
+         "name": "drift",
+         "v": 1,
+         "min": 0,
+         "max": 4,
+         "help": "How fast the ink drifts: 1 is calm, 0 stands still."
+        },
+        {
+         "name": "ripple",
+         "v": 1.3,
+         "min": 0,
+         "max": 4,
+         "help": "How strong the ripple under a moving hand is: 0 is none."
+        }
+       ]
+      },
+      "out": {
+       "type": "subout",
+       "x": 1000,
+       "y": 40,
+       "ports": [
+        {
+         "name": "out"
+        }
+       ],
+       "why": "Hands the finished picture to the screen."
+      }
+     },
+     "wires": [
+      {
+       "from": [
+        "clock",
+        "out"
+       ],
+       "to": [
+        "ink",
+        "time"
+       ]
+      },
+      {
+       "from": [
+        "ink",
+        "out"
+       ],
+       "to": [
+        "palette",
+        "source"
+       ]
+      },
+      {
+       "from": [
+        "palette",
+        "out"
+       ],
+       "to": [
+        "water",
+        "under"
+       ]
+      },
+      {
+       "from": [
+        "in",
+        "drift"
+       ],
+       "to": [
+        "clock",
+        "p:speed"
+       ]
+      },
+      {
+       "from": [
+        "in",
+        "ripple"
+       ],
+       "to": [
+        "water",
+        "p:drag"
+       ]
+      },
+      {
+       "from": [
+        "water",
+        "out"
+       ],
+       "to": [
+        "out",
+        "out"
+       ]
+      }
+     ]
+    }
+   },
+   "screen": {
+    "type": "output",
+    "x": 300,
+    "y": 40,
+    "why": "Shows the rippled ink on the screen."
+   }
+  },
+  "wires": [
+   {
+    "from": [
+     "tide",
+     "out"
+    ],
+    "to": [
+     "screen",
+     "source"
+    ]
+   }
+  ]
+ }
+}

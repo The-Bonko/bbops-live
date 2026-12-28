@@ -57,6 +57,7 @@
         <hr>
         <button type="button" id="g-share" title="Share: copy a link that holds this work, for someone to open in a studio of their own (nothing goes to a server)">Share a link</button>
         <button type="button" id="g-kept" title="Versions this browser kept of the canvas: go back to one">Versions kept in this browser</button>
+        <button type="button" id="g-perpixel" title="Every node that takes a field on a slider at the middle of the canvas, where it could read it at every pixel, reads it per pixel. Ctrl Z undoes it">Read fields per pixel</button>
         <button type="button" id="g-assets" title="Files of the project: Package it with its films, takes, pictures and fonts in one .live.zip, and link missing files again">Files of the project</button>
       </div></div></div>
     <div class="pill"><div class="drop2 stay" id="d-out" title="Format of the canvas, the target, and how fine the picture is"><button type="button" class="dropbtn"><span id="o-size"></span><i>·</i><span id="o-target"></span><span class="odetail"><i>·</i><span id="o-detail"></span></span><span id="o-cost" hidden></span> ▾</button>
@@ -144,6 +145,7 @@
     <section class="graphpane" id="graphpane" hidden>
       <div id="graph"></div>
       <nav class="crumbs" id="g-path" aria-label="Where you are in the graph" hidden></nav>
+      <nav class="modelstrip" id="g-model" aria-label="The steps of this model" hidden></nav>
       <div class="gorg" id="gorg" role="group" aria-label="Organise the nodes">
         <button type="button" class="ico" id="g-note" title="Add a note (N)"><svg viewBox="0 0 24 24"><path d="M6 4h12a2 2 0 0 1 2 2v8l-6 6H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M20 14h-4a2 2 0 0 0-2 2v4"/></svg></button>
         <button type="button" class="ico" id="g-frame" title="Add a frame: around what is selected, or an empty one (G)"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.500 9.500h17"/></svg></button>

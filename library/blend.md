@@ -7,7 +7,7 @@ Lays b on top of a. "over" covers, "add" adds light, "multiply" darkens, "screen
 - a (any): below
 - b (any): on top
 - mask (mono): where b counts; for "mix": how far from a to b, per place
-- the sliders amount, as "p:<name>"
+- every slider with a number, as "p:<name>"
 
 ## Out
 - out (as its input)
@@ -16,8 +16,10 @@ Lays b on top of a. "over" covers, "add" adds light, "multiply" darkens, "screen
 ## Sliders (name = start value, range)
 - mode = "over" (one of over | add | multiply | screen | max | subtract | pigment | min | mix | height): how b comes on top of a; "mix" fades from a to b by the amount, or per place by what is wired into "mask" (the Mix of before); "height" lays b where it stands higher than a (Height Blend)
 - amount = 1 (0 to 1): how much of b
-- offset = 0 (-1 to 1) [takes no wire] [only when mode is height]: height: lifts b above a (above 0) or sinks it (below 0), so more or less of it comes through
-- contrast = 0.9 (0 to 1) [takes no wire] [only when mode is height]: height: how hard the border is where b comes through a. 0 is a soft fade over the whole range of heights, 1 a sharp edge
+- offset = 0 (-1 to 1) [only when mode is height]: height: lifts b above a (above 0) or sinks it (below 0), so more or less of it comes through
+- contrast = 0.9 (0 to 1) [only when mode is height]: height: how hard the border is where b comes through a. 0 is a soft fade over the whole range of heights, 1 a sharp edge
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
 ## Used in
 - recipe "Height blend"

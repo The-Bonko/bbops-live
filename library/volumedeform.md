@@ -1,7 +1,7 @@
 # volumedeform: Volume Deform
 Shelf: Volume
 
-Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water ("warp"). Its colours and a texture on the object go along. Put it between a Shape 3D, an Extrude or a Volume Combine and a Volume Surface, and wire the same volume into "world" of a Shade for shadows and mirrors. It twists first and bends the twisted shape then; for the other way round put two behind each other. A Volume Displace behind it gives dents that bend along.
+Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water ("warp"). Its colours and a texture on the object go along. Put it between a Shape 3D, an Extrude or a Volume Combine and a Volume Surface, and wire the same volume into "world" of a Shade for shadows and mirrors. It twists first and bends the twisted shape then; for the other way round put two behind each other. A Volume Displace behind it gives dents that bend along. For modelling ("Model") it also mirrors the shape in its middle, rounds its edges and makes it hollow with a wall ("shell"), all before the twist and the bend.
 
 ## In
 - volume (volume): the solid that is twisted and bent
@@ -20,6 +20,9 @@ Twists, bends and warps a solid: letters that lie round a ring, a bar that is wr
 - direction = 0 (-180 to 180): to which side it bends, in degrees around its length. For x and z: 0 is upwards, 90 towards you or sideways. For y: 0 is to the right
 - length = 60 (0.1 to 1000): over how long a stretch it twists and bends, in % of the canvas height. What sticks out at the ends goes on straight
 - middle = 0 (-500 to 500): where the middle of that stretch is, along the shape, in % of the canvas height: 0 is the middle of the shape
+- mirror = "off" (one of off | x | y | z | x and y | x and z | y and z | x, y and z): mirrors the shape in its middle, before it is twisted or bent: "x" puts the right half onto the left, "y" the upper half onto the lower, "z" the near half onto the far one. Its colours mirror along. The middle is that of the shape itself when "attach" is "object" and one shape comes in, else the middle of the canvas (behind a Volume Combine, as in a Model)
+- round = 0 (0 to 400): rounds every edge of the shape by this much, in pixels: the shape grows by as much. 0 leaves it as it is
+- shell = 0 (0 to 400): makes the shape hollow, with a wall this thick, in pixels, inward from its surface: cut it open with a Volume Combine (subtract) to see inside. 0 leaves it solid
 - attach = "object" (one of object | world): "object": it bends along its own axes, also when a Shape 3D or an Extrude is moved or turned. "world": along those of the canvas, from its middle, so a shape that moves goes through the bend. Behind a Volume Combine it is always the world
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"twist":90}

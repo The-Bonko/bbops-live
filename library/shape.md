@@ -32,6 +32,8 @@ A circle, box, ring, line, polygon, star, cross or gear on the canvas. "out" is 
 - line = 12 (0.5 to 200): thickness of a ring or line, in pixels
 - edge = 1 (0.5 to 200): softness of the edge, in pixels: 1 is as sharp as the screen, also after a Transform that makes it larger
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "A bottle from its outline"
 - recipe "Something that follows the mouse"

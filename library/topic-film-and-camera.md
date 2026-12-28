@@ -47,6 +47,7 @@
 - "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
 - "Rain on a window, made of blocks: drops are born on the peaks the rain makes": image, pointer, rainglass
+- "A photo under water that the hand stirs, made of blocks": image, pond
 - "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns": text, edgeflow, stripes, colour, blend

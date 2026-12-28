@@ -320,11 +320,4 @@ export function createTrackers(list, { opt, backend, feed, changed, offline, own
 }
 
 // A graph with a Live Depth and a tracker: both as if they were one. They work in this order.
-export const together = (list) => ({
-  ...Object.fromEntries(['touch', 'film', 'again', 'update', 'live', 'destroy'].map((k) => [k, (...a) => { for (const x of list) x[k](...a); }])),
-  async exact(...a) { for (const x of list) await x.exact(...a); },
-  loaded: () => Promise.all(list.map((x) => x.loaded())),
-  saved: () => Promise.all(list.map((x) => x.saved())),
-  get problems() { return list.flatMap((x) => x.problems); },
-  status: () => list.flatMap((x) => x.status()),
-});
+export { together } from './beside.js';

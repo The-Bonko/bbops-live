@@ -123,7 +123,7 @@ export function contentHTML(project, { heading } = {}) {
     out.push('<ul>' + table.map((r) => {
       const [head, ...rest] = fill(text, r).split('\n'), href = link && r[link], img = pic && r[pic];
       const body = `${img ? `<img src="${esc(img)}" alt="" loading="lazy" width="160" height="90">` : ''}<b>${esc(head)}</b>${rest.length ? ` ${esc(rest.join(' '))}` : ''}`;
-      return `<li>${href ? `<a href="${esc(href)}">${body}</a>` : body}</li>`;
+      return `<li>${href && /^(https?:|mailto:|tel:|#|\/)/i.test(String(href).trim()) ? `<a href="${esc(href)}">${body}</a>` : body}</li>`; // (no javascript: in a page that is published)
     }).join('') + '</ul>');
   }
   return out.join('\n');

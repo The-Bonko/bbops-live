@@ -13,6 +13,14 @@
 //           the way there ro gets smaller by at most curve * s, so s = g * ro / (1 + curve * g) is always free.
 // The two ends and the middle are three pieces, each looked at by itself: the ends are only turned, which changes no distance.
 // So they may lie across each other too, as when a ring closes.
+//
+// Three more for modelling, all on the straight shape, before it is twisted and bent (plan/modelling-step-1-28-dec-2026.md):
+//   mirror  a place on the other side of the middle asks its mirror image: |x| changes no distance by more than x does, so
+//           the distance stays one a ray can walk (it may be less than the real one, never more).
+//   round   the surface moves out by r: d - r, with every edge rounded by r.
+//   shell   only a wall stays, as thick as "shell", inward from the surface: |d + t/2| - t/2.
+// A distance that leans (y, a Volume Displace in front of it) is shaped as x times y, which grows at most y times as fast:
+// so after it, over y again, it is still safe.
 
 import { UNIT } from './box.js';
 
@@ -36,10 +44,19 @@ ${c.has('twist') ? `  let span: f32 = ${stretch(c)};
 
 // How far the twisted shape is from there: x safe, y how fast w can grow at most, z about how far it really
 // is, w a distance that is 0 where the surface is and grows no faster than that (x may be more than w / y).
+const shapes = (c) => c.has('round') || c.has('shell');
+const shapeText = (c) => `  var v: vec4f = v0;
+${c.has('round') ? `  let rr: f32 = max(${c.u('round')}, 0.0);
+  v = vec4f((v.x * lean - rr) / lean, v.y, v.z - rr, select(v.w, v.w - rr, v.w != 0.0));
+` : ''}${c.has('shell') ? `  let hs: f32 = max(${c.u('shell')}, 0.0) * 0.5;
+  if (hs > 0.0) { v = vec4f((abs(v.x * lean + hs) - hs) / lean, v.y, abs(v.z + hs) - hs, select(v.w, abs(v.w + hs) - hs, v.w != 0.0)); }
+` : ''}`;
 const twisted = (c) => c.fn('twisted', 'vec4f', () => {
-  const g = `  let v: vec4f = ${c.vol('volume')}(${world(c)}(p, e, ${HANDED}));
+  const g = (shapes(c) ? `  let v0: vec4f = ${c.vol('volume')}(${world(c)}(p, e, ${HANDED}));
+  let lean: f32 = ${c.leans('volume') ? 'max(v0.y, 1.0)' : '1.0'};
+${shapeText(c)}` : `  let v: vec4f = ${c.vol('volume')}(${world(c)}(p, e, ${HANDED}));
   let lean: f32 = ${c.leans('volume') ? 'max(v.y, 1.0)' : '1.0'};
-  let real: f32 = ${c.leans('volume') ? 'select(v.x, v.z, v.y > 0.5)' : 'v.x'};
+`) + `  let real: f32 = ${c.leans('volume') ? 'select(v.x, v.z, v.y > 0.5)' : 'v.x'};
   let even: f32 = ${c.longer('volume') ? 'select(v.x * lean, v.w, v.w != 0.0)' : 'v.x * lean'};
 `;
   if (!c.has('twist')) return `${g}  return vec4f(v.x, lean, real, even);`;
@@ -54,6 +71,16 @@ const twisted = (c) => c.fn('twisted', 'vec4f', () => {
   return vec4f(select(s, -s, v.x < 0.0), lean * steep, real, even);`;
 }, `, ${FRAME}`);
 
+// "mirror": the place it asks, in the frame of the shape. x keeps the right half, y the upper one (y runs down the canvas),
+// z the near one. Without a mirror it asks o itself, and the kernel text is as it was.
+const MIRRORS = ['off', 'x', 'y', 'z', 'x and y', 'x and z', 'y and z', 'x, y and z'];
+const mirrored = (c) => (c.choice('mirror') || 'off') !== 'off';
+const mirrorText = (c) => {
+  const m = c.choice('mirror') || 'off';
+  if (m === 'off') return '';
+  const on = (k) => m.includes(k);
+  return `  let m: vec3f = vec3f(${on('x') ? 'abs(o.x)' : 'o.x'}, ${on('y') ? '-abs(o.y)' : 'o.y'}, ${on('z') ? 'abs(o.z)' : 'o.z'});\n`;
+};
 // The walk both the distance and the other rows begin with: "here" is the place (a, v, w), "best" what "twisted" says of
 // the piece that is nearest and "from" where in the straight shape that is.
 const pieces = (c) => {
@@ -71,7 +98,7 @@ ${own ? `  let mid: vec4f = ${frame}(p);
     fy = (${frame}(p + vec3f(0.0, 1000.0, 0.0)).xyz - o) * 0.001;
     fz = (${frame}(p + vec3f(0.0, 0.0, 1000.0)).xyz - o) * 0.001;
   }
-` : ''}  var here: vec3f = ${{ x: 'vec3f(o.x, -o.y, o.z)', y: 'vec3f(o.y, o.x, o.z)', z: 'vec3f(o.z, -o.y, o.x)' }[axis]};
+` : ''}${mirrorText(c)}  var here: vec3f = ${{ x: 'vec3f(m.x, -m.y, m.z)', y: 'vec3f(m.y, m.x, m.z)', z: 'vec3f(m.z, -m.y, m.x)' }[axis].replace(/m\./g, mirrored(c) ? 'm.' : 'o.')};
   let way: f32 = ${rad(c, 'direction')};
   here = vec3f(here.x - ${c.u('middle')} * ${UNIT}, here.y * cos(way) + here.z * sin(way), here.z * cos(way) - here.y * sin(way));
 ${c.has('bend') ? `  let whole: f32 = ${rad(c, 'bend')};
@@ -136,9 +163,10 @@ const row = (name) => (c) => (!c.wired('volume') ? '  return vec4f(0.0);' : warp
 const plainSdf = (c) => `${pieces(c)}  return vec4f(best.x / tight, best.y * tight, best.z, best.w);`;
 
 export const volumeDeform = {
-  group: 'Volume', title: 'Volume Deform', also: ['Bend', 'Twist', 'Deform', 'Curl', 'Roll up', 'Wring', 'Screw', 'Spiral', 'Arc', 'Ring', 'Curve', 'Warp'],
+  group: 'Volume', title: 'Volume Deform', also: ['Bend', 'Twist', 'Deform', 'Curl', 'Roll up', 'Wring', 'Screw', 'Spiral', 'Arc', 'Ring', 'Curve', 'Warp', 'Mirror half', 'Shell', 'Hollow', 'Round edges', 'Fillet', 'Bevel'],
   help: 'Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water ("warp"). Its colours and a texture on the object go along. Put it between a Shape 3D, an Extrude or a Volume Combine and a Volume Surface, and wire the same volume into "world" of a Shade for shadows and mirrors. ' +
-    'It twists first and bends the twisted shape then; for the other way round put two behind each other. A Volume Displace behind it gives dents that bend along.',
+    'It twists first and bends the twisted shape then; for the other way round put two behind each other. A Volume Displace behind it gives dents that bend along. ' +
+    'For modelling ("Model") it also mirrors the shape in its middle, rounds its edges and makes it hollow with a wall ("shell"), all before the twist and the bend.',
   in: [{ name: 'volume', type: 'volume', help: 'the solid that is twisted and bent' }],
   types: { out: 'volume' },
   fresh: { twist: 90 },
@@ -152,6 +180,9 @@ export const volumeDeform = {
     direction: { v: 0, min: -180, max: 180, help: 'to which side it bends, in degrees around its length. For x and z: 0 is upwards, 90 towards you or sideways. For y: 0 is to the right' },
     length: { tab: 'Place', v: 60, min: 0.1, max: 1000, soft: [10, 200], help: 'over how long a stretch it twists and bends, in % of the canvas height. What sticks out at the ends goes on straight' },
     middle: { tab: 'Place', v: 0, min: -500, max: 500, soft: [-50, 50], help: 'where the middle of that stretch is, along the shape, in % of the canvas height: 0 is the middle of the shape' },
+    mirror: { tab: 'Model', v: 'off', choice: MIRRORS, help: 'mirrors the shape in its middle, before it is twisted or bent: "x" puts the right half onto the left, "y" the upper half onto the lower, "z" the near half onto the far one. Its colours mirror along. The middle is that of the shape itself when "attach" is "object" and one shape comes in, else the middle of the canvas (behind a Volume Combine, as in a Model)' },
+    round: { tab: 'Model', v: 0, wakes: true, late: true, min: 0, max: 400, soft: [0, 40], px: true, help: 'rounds every edge of the shape by this much, in pixels: the shape grows by as much. 0 leaves it as it is' },
+    shell: { tab: 'Model', v: 0, wakes: true, late: true, min: 0, max: 400, soft: [0, 40], px: true, help: 'makes the shape hollow, with a wall this thick, in pixels, inward from its surface: cut it open with a Volume Combine (subtract) to see inside. 0 leaves it solid' },
     attach: { tab: 'Place', v: 'object', choice: ['object', 'world'], help: '"object": it bends along its own axes, also when a Shape 3D or an Extrude is moved or turned. "world": along those of the canvas, from its middle, so a shape that moves goes through the bend. Behind a Volume Combine it is always the world' },
   },
   out: { out: () => '' },

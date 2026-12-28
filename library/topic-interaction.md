@@ -111,12 +111,14 @@
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
 - "Rain on a window, made of blocks: drops are born on the peaks the rain makes": image, pointer, rainglass
 - "A word in the air as a hologram": text, pointer, holo, glow
+- "A word in the air as a hologram, made of blocks": text, pointer, hologram, glow
+- "Foil letters of blocks that shine as the pointer moves over them": text, noise, pointer, hologram
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
 - "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
-- "Director: a button that opens and springs back, as a small state machine": shape, button, director, follow, colour, mix
+- "Director: hover and click the button, it opens and springs back (a small state machine)": shape, button, director, follow, colour, mix, text, blend
 - "HTML: a poster of your own HTML that melts under the pointer": noise, ramp, html, pointer, warp, mix
 - "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
 - "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle

@@ -17,3 +17,5 @@ Keeps a rectangle of the input and clears the rest. "edge" softens the sides.
 - width = 60 (0 to 200): in % of the canvas width
 - height = 60 (0 to 200): in % of the canvas height
 - edge = 1 (0 to 100): how soft the sides are
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}

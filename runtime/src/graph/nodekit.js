@@ -214,10 +214,7 @@ export const SHAPES = {
   ring: `  let d: f32 = abs((length(q / max(h, vec2f(0.01))) - 1.0) * min(h.x, h.y)) - ${'LINE'} * 0.5;`,
   line: `  let d: f32 = max(abs(q.y) - ${'LINE'} * 0.5, abs(q.x) - h.x);`,
 };
-// Where a slider with "perPixel" reads a field wired into it (u() in compile.js): "middle" takes the one number at the
-// middle of the canvas, as every node made before 27 Dec 2026 does, "each" reads it at every pixel (or point) it works on.
-// A new node starts at "each" (fresh); the word on its port in the graph switches it.
-export const FIELD_AT = { hidden: true, v: 'middle', choice: ['middle', 'each'], help: 'where a field wired into a slider that can take it per pixel is read: "middle" is one number, the one at the middle of the canvas; "each" reads it at every pixel or point' };
+export { FIELD_AT } from './fieldat.js'; // (in a file of its own, so volume.js and shade.js can take it without a loop of imports)
 // ------------------------------------------------------------------ Falloff
 // An older Falloff (none of what came with Edge, Rings, Grow, "with" and the eases) writes the kernel it always wrote,
 // to the letter, so older graphs keep their checksums.
@@ -272,13 +269,17 @@ function falloffSpace(c, at = c.space3()) {
   let s = `  let v3: vec3f = (${at} - vec3f(${falloffCentre(c)}, ${c.u('z')} * 0.01 * U.grid.y)) * U.cell;
 ${TURN(c, 'v3', c.u('turn'))}  let q3: vec3f = vec3f(q, v3.z);
 `;
+  // (a volume: its own distance, in cells, as pixels; where it stands is its own)
+  if (solid === 'volume') return s + `  let d0: f32 = ${c.wired('volume') ? `${c.vol('volume')}(${at}).x * U.cell` : '1000000.0'};
+  var d: f32 = d0;
+`;
   if (solid === 'wipe') return s + `  let up: f32 = ${c.u('tilt')} * 0.01745329;
   let d0: f32 = dot(q3, vec3f(cos(up), 0.0, sin(up)));
   var d: f32 = d0;
 `;
   s += `  let h3: vec3f = max(vec3f(${c.u('width')}, ${c.u('height')}, ${c.u('depth')}) * 0.005 * U.view.y, vec3f(0.5));
 `;
-  if (solid === 'box') return s + `  let r: f32 = clamp(${c.u('round')}, 0.0, 1.0) * min(h3.x, min(h3.y, h3.z));
+  if (solid === 'box') return s + `  let r: f32 = clamp(${c.has('round') ? c.u('round') : '0.0'}, 0.0, 1.0) * min(h3.x, min(h3.y, h3.z));
   let e: vec3f = abs(q3) - h3 + r;
   let d0: f32 = length(max(e, vec3f(0.0))) + min(max(e.x, max(e.y, e.z)), 0.0) - r;
   var d: f32 = d0;

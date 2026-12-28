@@ -19,16 +19,18 @@ Gives a surface a look of its own, for a Shade that lights several surfaces toge
 - surface (surface)
 
 ## Sliders (name = start value, range)
-- gloss = 0.5 (0 to 5): how strong the shine of the lamps is
-- rough = 0.35 (0.05 to 1): low is a small sharp shine, high a wide dull one
-- metal = 0 (0 to 1): how much of a metal it is: 1 is gold, copper or steel, in the colour of the surface. A metal has no colour of its own but mirrors what is around it in that colour, so give it something to mirror: a picture in "around" of the Shade, or shapes in its "world"
-- film = 0 (0 to 1): a thin film on the surface, as on a soap bubble or a pearl: its colours turn through the rainbow with the angle you look at it. 0 is none. It shows best on something round with a little "gloss"
+- gloss = 0.5 (0 to 5): how strong the shine of the lamps is. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
+- rough = 0.35 (0.05 to 1): low is a small sharp shine, high a wide dull one. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
+- metal = 0 (0 to 1): how much of a metal it is: 1 is gold, copper or steel, in the colour of the surface. A metal has no colour of its own but mirrors what is around it in that colour, so give it something to mirror: a picture in "around" of the Shade, or shapes in its "world". A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
+- film = 0 (0 to 1): a thin film on the surface, as on a soap bubble or a pearl: its colours turn through the rainbow with the angle you look at it. 0 is none. It shows best on something round with a little "gloss". A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
 - relief = 30 (-1000 to 1000): how high the white of "reliefMap" stands above the surface, in pixels; below 0 it goes in. Only the light changes: the outline and the shadows stay those of the shape
-- fresnel = 0.5 (0 to 3): how strongly it mirrors what is around it where it turns away from you, at its rim
-- clear = 0 (0 to 1): how much you see through it of the surfaces behind it, and of the picture in "behind" of the Shade
+- fresnel = 0.5 (0 to 3): how strongly it mirrors what is around it where it turns away from you, at its rim. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
+- clear = 0 (0 to 1): how much you see through it of the surfaces behind it, and of the picture in "behind" of the Shade. A field wired into it is read at every place of the surface (put a Map in front of it to keep a pattern on the shape)
 - refraction = 40 (-500 to 500): how far it bends what is behind it, in pixels
 - reach = 80 (1 to 5000): how thick it is, in pixels, where what is behind it has the colour of the surface; thinner is clearer, thicker is darker
 - haze = 0 (0 to 200): how blurry what is behind it gets where it is thick, in pixels: frosted glass. 0 is clear
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
 ## Used in
 - example "Displace: a ball becomes a rock, in three steps"

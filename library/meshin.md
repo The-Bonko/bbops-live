@@ -5,7 +5,7 @@ A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>", but gloss, rough, metal, clear
+- every slider with a number, as "p:<name>"
 
 ## Out
 - out (volume)
@@ -23,10 +23,10 @@ A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an
 - grow = 0 (-200 to 200): makes the whole model thicker (above 0) or thinner, in pixels. A model of thin sheets without an inside (leaves, paper) gets a thickness this way
 - resolution = "target" (one of target | 64 | 128 | 192 | 256 | 384): how many cells the box of the model has each way. "target" follows the target of the project: Web 128, Desktop 256, Render 384. Twice as many is eight times the memory, and a longer wait when it is read
 - material = "none" (one of none | clay | soft plastic | chrome | glass | own): what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them
-- gloss = 0.6 (0 to 3) [takes no wire] [only when material is own]: for "own": how strong its highlight is
-- rough = 0.4 (0.05 to 1) [takes no wire] [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
-- metal = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
-- clear = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how far you look through it, as through glass
+- gloss = 0.6 (0 to 3) [only when material is own]: for "own": how strong its highlight is. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
+- rough = 0.4 (0.05 to 1) [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
+- metal = 0 (0 to 1) [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
+- clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
 - triangles = "target" (one of target | 16384 | 65536 | 262144 | 1048576): for "mesh": how many triangles of the model are kept at most. "target" follows the target of the project: Web 65536, Desktop 262144, Render 1048576. A model with more says so
 
 ## Used in

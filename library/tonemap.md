@@ -17,6 +17,8 @@ Brings light that is brighter than white back into the picture, the way film doe
 - light = "screen" (one of screen | linear): what the numbers of the picture are: "screen" bends them as they come; "linear" first turns them into real light and back again after the curve, for a Shade with "tone" on open
 - white = 4 (1 to 64): for "soft": how bright light has to be to come out white
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - example "Volumes: a glowing ball inside a dark cloud"
 - example "Volumes: a fire, and the smoke it leaves"

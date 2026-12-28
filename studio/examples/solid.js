@@ -66,7 +66,7 @@ export const EXAMPLES = {
         m1: { type: 'map', version: 2, x: 1080, y: 560 },
         g1: { type: 'surface', x: 1340, y: 260, params: { relief: 12, gloss: 0.2, rough: 0.7, fresnel: 0.15 } },
         l1: { type: 'lightsrc', x: 1340, y: 660, params: { x: 22, y: -6, height: 90, radius: 200, colour: [1.0, 0.96, 0.9], intensity: 2.2, softness: 0.35 } },
-        n5: { type: 'shade', x: 1600, y: 260, params: { secondary: 'cached', softShadows: 'whole lamp', tone: 'film', gloss: 0.2, rough: 0.7, environment: [0.8, 0.84, 1.0], ambient: 0.35, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n5: { type: 'shade', x: 1600, y: 260, params: { secondary: 'cached', softShadows: 'whole lamp', softOnWeb: 'on', tone: 'film', gloss: 0.2, rough: 0.7, environment: [0.8, 0.84, 1.0], ambient: 0.35, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
         n6: { type: 'output', x: 1860, y: 260 },
       },
       wires: [w('b2', 'out', 'd2', 'volume'), w('b3', 'out', 'd3', 'volume'), w('b1', 'out', 'v1', 'a'), w('d2', 'out', 'v1', 'b'), w('v1', 'out', 'v2', 'a'), w('f1', 'out', 'v2', 'b'),
@@ -167,6 +167,70 @@ export const EXAMPLES = {
         w('mm', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
     },
   },
+  patternon: {
+    title: 'A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes',
+    short: 'Pattern on pattern', added: '2026-12-28',
+    // Copy to Points takes points as well as a mesh: a line of a Point Pattern (into "shape") stands on every point of a
+    // grid (into "points"), out of its "points" output. A Point Code turns and grows the points of the grid by a Falloff
+    // that wanders over them, and every line turns and grows with its point ("by size"). Render Points draws them all as one set.
+    ledger: { technique: 'copy to points, points on points', ground: 'dark studio', composition: 'grid', motion: 'falloff wander', input: 'none' },
+    tips: [
+      { at: 'cp', text: 'The line goes into "shape", the grid into "points": the "points" output carries every copy, with @copy its number.' },
+      { at: 'pc', text: 'q.turn of a point of the grid turns the line on it, q.size grows it.' },
+    ],
+    graph: {
+      format: 2, ground: '#15161a', detail: 'fine',
+      nodes: {
+        ring: { type: 'pattern', x: 40, y: 80, params: { pattern: 'line', count: 7, width: 5, height: 5, size: 2.5, colour: [0.86, 1.0, 0.46] } },
+        grid: { type: 'pattern', x: 40, y: 300, params: { pattern: 'grid', columns: 11, rows: 6, width: 150, height: 80, size: 2 } },
+        f1: { type: 'falloff', x: 40, y: 520, params: { x: 30, y: 50, width: 30, height: 30, reach: 70, ease: 'smooth' }, drives: { x: { source: 'time', shape: 'pingpong', from: 20, to: 80, every: 10 } } },
+        pc: { type: 'pointcode', x: 300, y: 300, params: { code: 'q.turn = a.x * 1.5708;\nq.size = 2.0 + a.x * 2.0;' } },
+        cp: { type: 'copytopoints', x: 560, y: 80, params: { align: 'upright', spin: 0, bysize: 'yes', base: 2 } },
+        rp: { type: 'renderpoints', x: 820, y: 80, params: { shape: 'glow', gain: 1.2, grid: 'picture' } },
+        o: { type: 'output', x: 1080, y: 80 },
+      },
+      wires: [w('grid', 'out', 'pc', 'points'), w('f1', 'out', 'pc', 'a'), w('ring', 'out', 'cp', 'shape'), w('pc', 'out', 'cp', 'points'), w('cp', 'points', 'rp', 'points'), w('rp', 'out', 'o', 'source')],
+    },
+  },
+  tower: {
+    title: 'Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes',
+    short: 'Group tower', added: '2026-12-28',
+    // The group logic of the SOP layer in one chain. A Mesh Group takes the faces of a flat block that face up ("roof"); a
+    // Poly Extrude pushes them out and names what it makes itself: "top" (the roofs) and "side" (the walls). A second one
+    // works on "top" alone, smaller ("inset"), a third Mesh Group takes every other of those new tops ("index" within
+    // "top"), and a last Poly Extrude raises those as far as a Falloff in space says, which wanders over the block. Mesh
+    // Color paints the last tops. Choose a Mesh Group: its faces show tinted in the picture.
+    ledger: { technique: 'mesh groups, poly extrude chain', ground: 'dark studio', composition: 'one object on a floor', motion: 'falloff wander', input: 'none' },
+    tips: [
+      { at: 'g1', text: 'facing up: the roof of the block. Try "box" or "code" (P.x > 0.0) for other faces.' },
+      { at: 'g2', text: 'index within "top": every second of the new roofs. "every" 3 or "offset" 1 chooses others.' },
+      { at: 'p3', text: 'Only the group "spire", as far as the Falloff says.' },
+    ],
+    graph: {
+      format: 2, ground: '#15161a', detail: 'fine',
+      nodes: {
+        block: { type: 'shape3d', x: 40, y: 80, params: { shape: 'box', x: 50, y: 62, z: 0, width: 60, height: 6, depth: 60, turn: 20, columns: 3, rows: 1, colour: [0.8, 0.8, 0.78], zero: 'nothing' } },
+        g1: { type: 'meshgroup', x: 300, y: 80, params: { by: 'facing', facing: 'up', spread: 30, called: 'roof', mode: 'replace' } },
+        p1: { type: 'polyextrude', x: 560, y: 80, params: { distance: 4, inset: 0.12, only: 'name', named: 'roof', numbers: 'kept' } },
+        p2: { type: 'polyextrude', x: 820, y: 80, params: { distance: 3, inset: 0.3, only: 'name', named: 'top', numbers: 'kept' } },
+        g2: { type: 'meshgroup', x: 1080, y: 80, params: { by: 'index', every: 2, offset: 0, within: 'top', called: 'spire', mode: 'replace' } },
+        f1: { type: 'falloff', x: 1080, y: 320, params: { in: 'space', solid: 'sphere', y: 55, z: 0, width: 22, height: 40, depth: 22, reach: 140, ease: 'smooth' },
+          drives: { x: { source: 'time', shape: 'pingpong', from: 28, to: 72, every: 12 } } },
+        p3: { type: 'polyextrude', x: 1340, y: 80, params: { distance: 16, inset: 0.15, only: 'name', named: 'spire', numbers: 'kept' } },
+        mc: { type: 'meshcolor', x: 1600, y: 80, params: { colour: [0.78, 1.0, 0.24], only: 'name', named: 'top' } },
+        floor: { type: 'shape3d', x: 1340, y: 360, params: { shape: 'box', x: 50, y: 66, width: 600, height: 2, depth: 600, columns: 1, rows: 1, colour: [0.3, 0.31, 0.34], zero: 'nothing' } },
+        mm: { type: 'meshmerge', x: 1860, y: 80 },
+        c1: { type: 'cameraview', x: 1860, y: 360, params: { turn: 0, tilt: -28, distance: 210, fog: 0 }, drives: { turn: { source: 'time', shape: 'spin', every: 40, from: 0, to: 360 } } },
+        rm: { type: 'rendermesh', x: 2120, y: 80, params: { facets: 'flat' } },
+        l1: { type: 'lightsrc', x: 2120, y: 360, params: { kind: 'sun', angle: -130, elevation: 50, colour: [1.0, 0.96, 0.9], intensity: 1.6, softness: 0.2 } },
+        sh: { type: 'shade', x: 2380, y: 80, params: { tone: 'film', environment: [0.42, 0.45, 0.52], ambient: 0.35, pointShadows: 0.85, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' } },
+        o: { type: 'output', x: 2640, y: 80 },
+      },
+      wires: [w('block', 'mesh', 'g1', 'mesh'), w('g1', 'mesh', 'p1', 'mesh'), w('p1', 'mesh', 'p2', 'mesh'), w('p2', 'mesh', 'g2', 'mesh'), w('g2', 'mesh', 'p3', 'mesh'), w('f1', 'out', 'p3', 'amount'),
+        w('p3', 'mesh', 'mc', 'mesh'), w('mc', 'mesh', 'mm', 'a'), w('floor', 'mesh', 'mm', 'b'),
+        w('mm', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    },
+  },
   twistedtitle: {
     title: 'A title as polygons that twists along its length, lit with sharp facets',
     short: 'Twisted title', added: '2026-12-28',
@@ -194,6 +258,151 @@ export const EXAMPLES = {
       wires: [w('t1', 'out', 'e1', 'distance'), w('e1', 'mesh', 'd1', 'mesh'), w('d1', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
     },
   },
+  jar: {
+    title: 'Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall',
+    short: 'Model jar', added: '2026-12-28',
+    // The Model (double click it, or I) holds the jar as steps: a ball, a neck that joins it softly ("op b" union with a
+    // blend), a rim, a handle that the mirror of the Deform doubles, a band that is grooved in and two dots that are
+    // embossed. The Deform mirrors it in x, rounds every edge and makes it hollow ("shell"); the last step cuts a piece out
+    // of the front, so the wall shows. Inside, the strip at the bottom lists the steps: click one to see the jar as it is there.
+    ledger: { technique: 'model, volume combine per input, mirror, shell, round', ground: 'lilac floor', composition: 'one object', motion: 'camera turns', input: 'none' },
+    tips: [
+      { at: 'm', text: 'Double click to go inside: the strip at the bottom lists the steps. Escape comes back out.' },
+      { at: 'c1', text: 'The camera turns slowly, so the cutaway and the hollow wall come round.' },
+    ],
+    graph: {
+      format: 2, ground: '#bd91d1',
+      nodes: {
+        m: { type: 'subnet', kind: 'model', title: 'Jar', x: 40, y: 80, params: { shell: 9, handles: 10 }, graph: {
+          nodes: {
+            in: { type: 'subin', x: -300, y: 0, ports: [], knobs: [{ name: 'shell', v: 9, min: 0, max: 400, soft: [0, 40], help: 'how thick the wall of the jar is, in pixels' }, { name: 'handles', v: 10, min: 0, max: 400, soft: [0, 40], help: 'how softly the handles join the jar, in pixels' }] },
+            body: { type: 'shape3d', x: 0, y: 0, params: { shape: 'sphere', y: 60, width: 40, colour: [0.925, 0.886, 0.922] } },
+            neck: { type: 'shape3d', x: 0, y: 200, params: { shape: 'cylinder', y: 37, width: 17, height: 20, depth: 17, colour: [0.925, 0.886, 0.922] } },
+            rim: { type: 'shape3d', x: 0, y: 400, params: { shape: 'torus', y: 27, width: 21, height: 21, depth: 5, tilt: 90, colour: [0.867, 1, 0.459] } },
+            handle: { type: 'shape3d', x: 0, y: 600, params: { shape: 'torus', x: 61, y: 47, width: 13, height: 13, depth: 4, colour: [1, 0.36, 0.2] } },
+            band: { type: 'shape3d', x: 0, y: 800, params: { shape: 'box', y: 62, width: 80, height: 2.4, depth: 80 } },
+            dot: { type: 'shape3d', x: 0, y: 1000, params: { shape: 'sphere', x: 56, y: 51, z: 17, width: 6, colour: [0.867, 1, 0.459] } },
+            join: { type: 'volumecombine', x: 300, y: 0, params: { opb: 'union', blendb: 24, opc: 'union', blendc: 6, opd: 'union', blendd: 10, ope: 'groove', blende: 6, opf: 'emboss', blendf: 5 } },
+            shape: { type: 'volumedeform', x: 560, y: 0, params: { twist: 0, mirror: 'x', round: 2, shell: 9 } },
+            cutter: { type: 'shape3d', x: 560, y: 220, params: { shape: 'box', x: 40, y: 64, z: 22, width: 26, height: 30, depth: 30, round: 0.2 } },
+            cut: { type: 'volumecombine', x: 820, y: 0, params: { opb: 'subtract', blendb: 3 } },
+            mesh: { type: 'volumetomesh', x: 1080, y: 220 },
+            out: { type: 'subout', x: 1340, y: 0, ports: [{ name: 'volume' }, { name: 'mesh' }] },
+          },
+          wires: [w('body', 'out', 'join', 'a'), w('neck', 'out', 'join', 'b'), w('rim', 'out', 'join', 'c'), w('handle', 'out', 'join', 'd'), w('band', 'out', 'join', 'e'), w('dot', 'out', 'join', 'f'),
+            w('join', 'out', 'shape', 'volume'), w('shape', 'out', 'cut', 'a'), w('cutter', 'out', 'cut', 'b'), w('cut', 'out', 'out', 'volume'), w('cut', 'out', 'mesh', 'volume'), w('mesh', 'mesh', 'out', 'mesh'),
+            w('in', 'shell', 'shape', 'p:shell'), w('in', 'handles', 'join', 'p:blendd')],
+        } },
+        f1: { type: 'shape3d', x: 40, y: 420, params: { shape: 'box', y: 84, width: 4000, height: 6, depth: 4000, colour: [0.74, 0.57, 0.82], zero: 'nothing' } },
+        v1: { type: 'volumecombine', x: 300, y: 80 },
+        c1: { type: 'cameraview', x: 300, y: 420, params: { tilt: -16, distance: 200, fog: 0 }, drives: { turn: { source: 'time', shape: 'pingpong', from: -40, to: 25, every: 16 } } },
+        n3: { type: 'volumesurface', x: 560, y: 80, params: { steps: '128', grid: 'fine', grain: 'blue', rays: 'exact', stop: 'skin' } },
+        g1: { type: 'lightsrc', x: 560, y: 420, params: { x: 26, y: -20, height: 110, radius: 240, colour: [1.0, 0.97, 0.92], intensity: 2.3, softness: 0.3 } },
+        n5: { type: 'shade', x: 820, y: 80, params: { secondary: 'cached', softShadows: 'whole lamp', softOnWeb: 'on', tone: 'film', gloss: 0.3, rough: 0.5, environment: [0.95, 0.9, 0.97], ambient: 0.45, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', bounceFilter: 'edges', glowLamps: 'asked' } },
+        n6: { type: 'output', x: 1080, y: 80 },
+      },
+      wires: [w('m', 'volume', 'v1', 'a'), w('f1', 'out', 'v1', 'b'), w('v1', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'),
+        w('n3', 'surface', 'n5', 'surface'), w('v1', 'out', 'n5', 'world'), w('g1', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  beveltitle: {
+    title: 'A title with a round bevel and a tube cut through it, cooked as polygons',
+    short: 'Bevel title', added: '2026-12-28',
+    // The Text is traced into curves (exact outlines, holes as holes), Bevel Extrude makes them a solid with a round bevel on
+    // both faces, as a title of Cinema 4D, and Boolean cuts a tube of a Shape 3D through all the letters. Those two are
+    // cooked in the background: a slider moved cooks them again while the one before stays. The camera moves live.
+    ledger: { technique: 'cooked mesh, bevel extrude, boolean', ground: 'lime', composition: 'one word', motion: 'camera', input: 'none' },
+    tips: [
+      { at: 'be', text: 'bevel and rows round the edges; the cook takes a few ms, the one before stays drawn meanwhile.' },
+      { at: 'bo', text: 'operation union joins the tube to the letters, intersect keeps only what they share.' },
+    ],
+    graph: {
+      format: 2, ground: '#c8f03c', detail: 'fine',
+      nodes: {
+        t1: { type: 'text', x: 40, y: 80, version: 2, params: { text: 'BEVEL', size: 36, font: 'Anybody, system-ui, sans-serif', colour: [0.0314, 0.0353, 0.0431] } },
+        tr: { type: 'trace', x: 300, y: 80, params: { detail: 'large', simplify: 0.4, smallest: 0.5 } },
+        be: { type: 'bevelextrude', x: 560, y: 80, params: { depth: 12, bevel: 1.4, rows: 5, colour: [0.93, 0.93, 0.9], material: 'soft plastic' } },
+        tb: { type: 'shape3d', x: 560, y: 320, params: { shape: 'cylinder', width: 7, depth: 7, height: 110, roll: 90, columns: 48, rows: 1, zero: 'nothing' } },
+        bo: { type: 'boolean', x: 820, y: 80, params: { op: 'subtract' } },
+        c1: { type: 'cameraview', x: 820, y: 320, params: { turn: 16, tilt: -12, distance: 210, fog: 0 }, drives: { turn: { source: 'time', shape: 'pingpong', from: 18, to: -18, every: 12 } } },
+        rm: { type: 'rendermesh', x: 1080, y: 80, params: { facets: 'as made' } },
+        l1: { type: 'lightsrc', x: 1080, y: 320, params: { x: 28, y: 8, height: 80, radius: 160, colour: [1.0, 1.0, 1.0], intensity: 2.2, softness: 0.3 } },
+        sh: { type: 'shade', x: 1340, y: 80, params: { tone: 'film', environment: [0.85, 0.95, 0.6], ambient: 0.45, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' } },
+        o: { type: 'output', x: 1600, y: 80 },
+      },
+      wires: [w('t1', 'out', 'tr', 'source'), w('tr', 'out', 'be', 'curves'), w('be', 'mesh', 'bo', 'a'), w('tb', 'mesh', 'bo', 'b'), w('bo', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    },
+  },
+  loud: {
+    title: 'A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB',
+    short: 'Loud title', added: '2026-12-28',
+    // The yardstick of the SOP layer. The Text is traced and cooked into a solid with a round bevel (Bevel Extrude), a tube
+    // is cut through it (Boolean): both in the background. Live after it: Poly Extrude pushes out only the group "front"
+    // by a Spectrum of the sound (each face reads the band where it stands, low on the left), Mesh Color paints the group
+    // "cut", and Mesh Out keeps every group as a part of the file. Beside it the same Text as a volume (Extrude) gives points on
+    // its skin (Volume to Points), and those grow into moss (Points to Volume, goop), drawn by a Volume Surface into the same Shade.
+    ledger: { technique: 'cooked mesh, groups, poly extrude on sound, volume to points, goop', ground: 'dark studio', composition: 'one word', motion: 'sound and growth', input: 'sound' },
+    tips: [
+      { at: 'pe', text: 'only name "front": the sides and the bevel stay; the Spectrum gives each face the band where it stands.' },
+      { at: 'mo', text: 'Right click: Save mesh file. The groups front, back, bevel, side, cut and top are parts with a material each.' },
+      { at: 'pv', text: 'scale grows the moss from nothing and back; the points lie on the skin of the letters.' },
+    ],
+    graph: {
+      format: 2, ground: '#15161a', detail: 'fine',
+      nodes: {
+        t1: { type: 'text', x: 40, y: 80, version: 2, params: { text: 'LOUD', size: 40, font: 'Anybody, system-ui, sans-serif', colour: [0.0314, 0.0353, 0.0431] } },
+        tr: { type: 'trace', x: 300, y: 80, params: { detail: 'normal', simplify: 0.6, smallest: 0.5 } },
+        be: { type: 'bevelextrude', x: 560, y: 80, params: { depth: 12, bevel: 1.2, rows: 2, colour: [0.93, 0.93, 0.9], material: 'soft plastic' } },
+        tb: { type: 'shape3d', x: 560, y: 320, params: { shape: 'cylinder', width: 6, depth: 6, height: 110, roll: 90, columns: 32, rows: 1, zero: 'nothing', fieldat: 'each' } },
+        bo: { type: 'boolean', x: 820, y: 80, params: { op: 'subtract' } },
+        au: { type: 'audioin', x: 820, y: 320, params: { src: 'sounds/four-chords-120.mp3' } },
+        sp: { type: 'spectrum', x: 1080, y: 320, params: { length: 0.05, range: 45, gain: 1.5 } },
+        pe: { type: 'polyextrude', x: 1080, y: 80, params: { only: 'name', named: 'front', distance: 8, inset: 0.15, numbers: 'kept' } },
+        mc: { type: 'meshcolor', x: 1340, y: 80, params: { only: 'name', named: 'cut', colour: [0.78, 0.94, 0.24] } },
+        mo: { type: 'meshout', x: 1600, y: 80, params: { format: 'glb', name: 'loud' } },
+        ex: { type: 'extrude', x: 300, y: 560, params: { depth: 12, round: 1, edge: 'smooth', x: 50, y: 50, turn: 0, tilt: 0, roll: 0, scale: 1, fieldat: 'each' } },
+        vp: { type: 'volumetopoints', x: 560, y: 560, params: { count: 260, on: 'surface', size: 5, colours: 'own', colour: [0.78, 0.94, 0.24], seed: 4, width: 110, height: 50, depth: 30 } },
+        pv: { type: 'pointstovolume', x: 820, y: 560, params: { as: 'goop', scale: 1, smooth: 10, tint: 'points', material: 'soft plastic' }, drives: { scale: { source: 'time', shape: 'pingpong', from: 0, to: 1.4, every: 8 } } },
+        c1: { type: 'cameraview', x: 1340, y: 320, params: { turn: 18, tilt: -14, distance: 200, fog: 0 }, drives: { turn: { source: 'time', shape: 'pingpong', from: 20, to: -20, every: 14 } } },
+        rm: { type: 'rendermesh', x: 1860, y: 80, params: { facets: 'as made' } },
+        vs: { type: 'volumesurface', x: 1080, y: 560, params: { grid: 'picture', grain: 'blue', rays: 'walk', stop: 'skin' } },
+        l1: { type: 'lightsrc', x: 1860, y: 320, params: { x: 28, y: 8, height: 80, radius: 160, colour: [1, 1, 1], intensity: 2.2, softness: 0.3 } },
+        sh: { type: 'shade', x: 2120, y: 80, params: { tone: 'film', ambient: 0.4, edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', bounceFilter: 'edges', glowLamps: 'asked', fieldat: 'each' } },
+        o: { type: 'output', x: 2380, y: 80 },
+      },
+      wires: [w('t1', 'out', 'tr', 'source'), w('tr', 'out', 'be', 'curves'), w('be', 'mesh', 'bo', 'a'), w('tb', 'mesh', 'bo', 'b'),
+        w('au', 'audio', 'sp', 'audio'), w('bo', 'mesh', 'pe', 'mesh'), w('sp', 'out', 'pe', 'amount'), w('pe', 'mesh', 'mc', 'mesh'), w('mc', 'mesh', 'mo', 'mesh'),
+        w('mo', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('t1', 'out', 'ex', 'distance'), w('ex', 'out', 'vp', 'volume'), w('vp', 'out', 'pv', 'points'),
+        w('pv', 'out', 'vs', 'volume'), w('c1', 'out', 'vs', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('vs', 'surface', 'sh', 'surface2'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    },
+  },
+  polyrock: {
+    title: 'A rock of distances made polygons with sharp facets, ready to save as a GLB',
+    short: 'Poly rock', added: '2026-12-28',
+    // A ball through a Volume Displace is a rock of distances. Volume to Mesh makes polygons of it (dual contouring, its
+    // facets kept sharp by "hard"), and Mesh Out passes them on: right click on it, "Save mesh file", for Blender or a
+    // game. A Poly Extrude after Volume to Mesh would work on the faces too. The camera turns; the cook is done once.
+    ledger: { technique: 'volume to mesh, mesh out', ground: 'lime', composition: 'one object', motion: 'camera', input: 'none' },
+    tips: [
+      { at: 'vm', text: 'detail 48 gives large facets, 128 follows the noise closely; hard sets where an edge stays a line in the light.' },
+      { at: 'mo', text: 'Right click: Save mesh file. GLB keeps colours and normals; the canvas is "metres" tall in the file.' },
+    ],
+    graph: {
+      format: 2, ground: '#c8f03c', detail: 'fine',
+      nodes: {
+        s1: { type: 'shape3d', x: 40, y: 80, params: { shape: 'sphere', width: 46, height: 40, depth: 44, zero: 'nothing' } },
+        vd: { type: 'volumedisplace', x: 300, y: 80, params: { amount: 11, scale: 30, layers: '2', seed: 3 } },
+        vm: { type: 'volumetomesh', x: 560, y: 80, params: { detail: '48', width: 76, height: 76, depth: 76, hard: 4, colour: [0.32, 0.31, 0.34], material: 'clay' } },
+        mo: { type: 'meshout', x: 820, y: 80, params: { name: 'poly rock' } },
+        c1: { type: 'cameraview', x: 820, y: 320, params: { turn: 20, tilt: -18, distance: 200, fog: 0 }, drives: { turn: { source: 'time', shape: 'spin', every: 30, from: 0, to: 360 } } },
+        rm: { type: 'rendermesh', x: 1080, y: 80, params: { facets: 'as made' } },
+        l1: { type: 'lightsrc', x: 1080, y: 320, params: { x: 26, y: 10, height: 80, radius: 160, colour: [1.0, 1.0, 1.0], intensity: 2.4, softness: 0.3 } },
+        sh: { type: 'shade', x: 1340, y: 80, params: { tone: 'film', environment: [0.85, 0.95, 0.6], ambient: 0.45, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' } },
+        o: { type: 'output', x: 1600, y: 80 },
+      },
+      wires: [w('s1', 'out', 'vd', 'volume'), w('vd', 'out', 'vm', 'volume'), w('vm', 'mesh', 'mo', 'mesh'), w('mo', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    },
+  },
   island: {
     title: 'A low-poly island: turn it with the mouse, the lighthouse answers the pointer',
     short: 'Island', added: '2026-12-27',
@@ -210,7 +419,7 @@ export const EXAMPLES = {
       format: 2, ground: '#9fc6dc', detail: 'fine',
       nodes: {
         mi: { type: 'meshin', x: 40, y: 80, params: { src: 'meshes/island.glb', x: 50, y: 52, z: 0, size: 150 } },
-        c0: { type: 'cameraview', x: 40, y: 420, params: { turn: 20, tilt: -38, distance: 300, fog: 0, hand: 'orbit' } },
+        c0: { type: 'cameraview', x: 40, y: 420, params: { turn: 20, tilt: -38, distance: 300, fog: 0, hand: 'orbit', wheel: 'distance' } },
         rm: { type: 'rendermesh', x: 300, y: 80, params: { facets: 'flat' } },
         pk: { type: 'objectpick', x: 560, y: 320, params: { object: 'lighthouse' } },
         fo: { type: 'follow', x: 820, y: 320, params: { time: 0.25 } },
@@ -243,7 +452,7 @@ export const EXAMPLES = {
         sc: { type: 'scatteronsurface', x: 300, y: 300, params: { count: 500, on: 'ground', up: 0.8, seed: 2 } },
         tr: { type: 'meshin', x: 300, y: 520, params: { src: 'meshes/tree.glb', x: 50, y: 48, z: 0, size: 4 } },
         cp: { type: 'copytopoints', x: 560, y: 380, params: { align: 'upright', spin: 180 } },
-        c0: { type: 'cameraview', x: 40, y: 560, params: { turn: 20, tilt: -38, distance: 300, fog: 0, hand: 'orbit' } },
+        c0: { type: 'cameraview', x: 40, y: 560, params: { turn: 20, tilt: -38, distance: 300, fog: 0, hand: 'orbit', wheel: 'distance' } },
         rm: { type: 'rendermesh', x: 560, y: 80 },
         rt: { type: 'rendermesh', x: 820, y: 380 },
         l1: { type: 'lightsrc', x: 820, y: 620, params: { x: 20, y: 5, height: 90, radius: 160, colour: [1.0, 0.96, 0.9], intensity: 2.2, softness: 0.3 } },
@@ -273,7 +482,7 @@ export const EXAMPLES = {
       format: 2, ground: '#a9c8dc', detail: 'fine',
       nodes: {
         mi: { type: 'meshin', x: 40, y: 80, params: { src: 'meshes/island.glb', x: 50, y: 52, z: 0, size: 150 } },
-        c0: { type: 'cameraview', x: 40, y: 300, params: { mode: 'free', turn: 0, tilt: -12, right: -8, up: 2, back: 44, lens: 120, fog: 0, hand: 'walk', pace: 25 } },
+        c0: { type: 'cameraview', x: 40, y: 300, params: { mode: 'free', turn: 0, tilt: -12, right: -8, up: 2, back: 44, lens: 120, fog: 0, hand: 'walk', pace: 40 } },
         rm: { type: 'rendermesh', x: 300, y: 80, params: { facets: 'flat' } },
         nz: { type: 'noise', version: 2, x: 40, y: 520, params: { scale: 260, seed: 3, basis: 'simplex' } },
         sc: { type: 'scatteronsurface', x: 300, y: 520, params: { count: 400, on: 'ground', up: 0.8, seed: 2 } },
@@ -323,7 +532,7 @@ export const EXAMPLES = {
       format: 2, ground: '#3d4a66', detail: 'fine',
       nodes: {
         mi: { type: 'meshin', x: 40, y: 80, params: { src: 'meshes/island.glb', x: 50, y: 52, z: 0, size: 150 } },
-        c0: { type: 'cameraview', x: 40, y: 300, params: { mode: 'free', turn: 0, tilt: -12, right: -8, up: 2, back: 44, lens: 120, fog: 0, hand: 'walk', pace: 25 } },
+        c0: { type: 'cameraview', x: 40, y: 300, params: { mode: 'free', turn: 0, tilt: -12, right: -8, up: 2, back: 44, lens: 120, fog: 0, hand: 'walk', pace: 40 } },
         rm: { type: 'rendermesh', x: 300, y: 80, params: { facets: 'flat' } },
         nz: { type: 'noise', version: 2, x: 40, y: 520, params: { scale: 260, seed: 3, basis: 'simplex' } },
         sc: { type: 'scatteronsurface', x: 300, y: 520, params: { count: 400, on: 'ground', up: 0.8, seed: 2 } },
@@ -389,7 +598,7 @@ export const EXAMPLES = {
         c1: { type: 'cameraview', x: 820, y: 420, params: { tilt: -20, distance: 210, fog: 0 }, keys: { turn: [{ f: 0, v: -34, to: 'ease' }, { f: 360, v: -14, to: 'ease' }, { f: 720, v: -34 }] }, after: { turn: 'loop' } },
         n3: { type: 'volumesurface', x: 1080, y: 80, params: { steps: '128', grid: 'fine' } },
         g1: { type: 'lightsrc', x: 1080, y: 460, params: { x: 18, y: -10, height: 90, radius: 220, colour: [1.0, 0.96, 0.9], intensity: 2.3, softness: 0.35 } },
-        n5: { type: 'shade', x: 1340, y: 80, params: { secondary: 'cached', softShadows: 'whole lamp', tone: 'film', gloss: 0.9, rough: 0.25, environment: [0.9, 0.86, 0.95], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n5: { type: 'shade', x: 1340, y: 80, params: { secondary: 'cached', softShadows: 'whole lamp', softOnWeb: 'on', tone: 'film', gloss: 0.9, rough: 0.25, environment: [0.9, 0.86, 0.95], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
         n6: { type: 'output', x: 1600, y: 80 },
       },
       wires: [w('t1', 'out', 'n2', 'distance'), w('n2', 'out', 'd1', 'volume'), { ...w('p1', 'x', 'd1', 'p:amount'), range: [0.15, 0.95] }, w('d1', 'out', 'v1', 'a'), w('f1', 'out', 'v1', 'b'), w('v1', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'),
@@ -414,7 +623,7 @@ export const EXAMPLES = {
         c1: { type: 'cameraview', x: 820, y: 420, params: { turn: 14, tilt: -22, distance: 230, fog: 0 } },
         n3: { type: 'volumesurface', x: 1080, y: 80, params: { steps: '128', grid: 'fine' } },
         g1: { type: 'lightsrc', x: 1080, y: 460, params: { x: 30, y: -20, height: 110, radius: 240, colour: [1.0, 0.97, 0.92], intensity: 2.3, softness: 0.3 } },
-        n5: { type: 'shade', x: 1340, y: 80, params: { secondary: 'cached', softShadows: 'whole lamp', tone: 'film', gloss: 0.3, rough: 0.5, environment: [0.9, 0.95, 0.8], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n5: { type: 'shade', x: 1340, y: 80, params: { secondary: 'cached', softShadows: 'whole lamp', softOnWeb: 'on', tone: 'film', gloss: 0.3, rough: 0.5, environment: [0.9, 0.95, 0.8], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
         n6: { type: 'output', x: 1600, y: 80 },
       },
       wires: [w('t1', 'out', 'n2', 'distance'), w('n2', 'out', 'd1', 'volume'), w('d1', 'out', 'v1', 'a'), w('f1', 'out', 'v1', 'b'), w('v1', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'),
@@ -456,7 +665,7 @@ export const EXAMPLES = {
         r1: { type: 'math', x: 1860, y: 80, params: { op: 'expression', expr: '0.45 - a * 0.2 + b * 0.5' } },
         s1: { type: 'surface', x: 2120, y: 80, params: { gloss: 0.7, fresnel: 0.3, relief: -4 } },
         g1: { type: 'lightsrc', x: 2120, y: 460, params: { x: 24, y: 2, height: 70, radius: 140, colour: [1.0, 0.94, 0.86], intensity: 2.6, softness: 0.3 } },
-        n5: { type: 'shade', x: 2380, y: 80, params: { softShadows: 'whole lamp', tone: 'film', environment: [1.0, 0.9, 0.85], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n5: { type: 'shade', x: 2380, y: 80, params: { softShadows: 'whole lamp', softOnWeb: 'on', tone: 'film', environment: [1.0, 0.9, 0.85], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
         n6: { type: 'output', x: 2640, y: 80 },
       },
       wires: [w('n1', 'distance', 'n2', 'distance'), w('n2', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'), w('n3', 'surface', 'k1', 'surface'), w('n3', 'surface', 'm1', 'surface'), w('t1', 'out', 'm1', 'source'),
@@ -489,7 +698,7 @@ export const EXAMPLES = {
         c1: { type: 'cameraview', x: 560, y: 400, params: { turn: 6, tilt: -11, distance: 230, fog: 0 } },
         n2: { type: 'volumesurface', x: 560, y: 60, params: { steps: '128', grid: 'fine' } },
         l1: { type: 'lightsrc', x: 560, y: 700, params: { x: 20, y: -20, height: 140, radius: 300, colour: [1.0, 0.96, 0.9], intensity: 2.4, softness: 0.3 } },
-        n3: { type: 'shade', x: 820, y: 60, params: { softShadows: 'whole lamp', tone: 'film', gloss: 0.6, rough: 0.3, environment: [0.8, 0.88, 1.0], ambient: 0.45, bounce: 0.5, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n3: { type: 'shade', x: 820, y: 60, params: { softShadows: 'whole lamp', softOnWeb: 'on', tone: 'film', gloss: 0.6, rough: 0.3, environment: [0.8, 0.88, 1.0], ambient: 0.45, bounce: 0.5, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
         t1: { type: 'lfo', x: 820, y: 560, params: { shape: 'sine', speed: 0.1, min: 0.05, max: 1 } },
         n4: { type: 'depthoffield', x: 1080, y: 60, params: { blur: 34, highlights: 0.4, near: 0.72, far: 1.62, sharp: 0.06 }, ports: ['focus'] },
         n5: { type: 'output', x: 1340, y: 60 },
@@ -637,7 +846,7 @@ export const EXAMPLES = {
         c1: { type: 'cameraview', x: 300, y: 460, params: { turn: -22, tilt: -8, distance: 52, zoom: 0.85, fog: 0 }},
         s1: { type: 'volumesurface', x: 560, y: 60, params: { steps: '128', grid: 'fine' }},
         l1: { type: 'lightsrc', x: 560, y: 460, params: { kind: 'sun', angle: -120, elevation: 65, colour: [1, 0.96, 0.9], intensity: 3.5, softness: 0.12 }},
-        n5: { type: 'shade', x: 820, y: 60, params: { softShadows: 'whole lamp', tone: 'film', gloss: 0.1, rough: 0.7, fresnel: 0.1, environment: [0.8, 0.84, 1], ambient: 0.05, bounce: 1, denoise: 1 }},
+        n5: { type: 'shade', x: 820, y: 60, params: { softShadows: 'whole lamp', softOnWeb: 'on', tone: 'film', gloss: 0.1, rough: 0.7, fresnel: 0.1, environment: [0.8, 0.84, 1], ambient: 0.05, bounce: 1, denoise: 1 }},
         n6: { type: 'output', x: 1080, y: 60 },
       },
       wires: [...['floor', 'left', 'right', 'back', 'front', 'ceilA', 'ceilB', 'ceilC', 'ceilD', 'block', 'slab', 'ball'].map((id, i) => w(id, 'out', 'all', 'abcdefghijkl'[i])),
@@ -646,8 +855,8 @@ export const EXAMPLES = {
     },
   },
   // After the shaders of Leon Denise (neondelice): a solid of noise, a fold, pillars from a picture, lines of ink.
-  gyroidcoral: {"title":"Volume Noise: a coral of gyroid walls inside a ball, lit from the sky","short":"Gyroid coral","added":"2026-12-24","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"s":{"type":"shape3d","x":40,"y":40,"params":{"shape":"sphere","width":70,"height":70,"depth":70}},"n":{"type":"volumenoise","x":300,"y":40,"params":{"noise":"gyroid","fill":"walls","scale":18,"layers":"2","wall":0.12,"colour":[1,0.3608,0.2]},"drives":{"scale":{"source":"time","shape":"expression","expr":"18 + 2 * sin(t * 0.3)"}}},"f":{"type":"shape3d","x":300,"y":300,"params":{"shape":"box","y":88,"width":4000,"height":6,"depth":4000,"colour":[0.9255,0.8863,0.9216]}},"v":{"type":"volumecombine","x":560,"y":40},"c":{"type":"cameraview","x":560,"y":300,"params":{"turn":20,"tilt":-18,"distance":240,"fog":0}},"vs":{"type":"volumesurface","x":820,"y":40,"params":{"steps":"128","grid":"fine"}},"l":{"type":"lightsrc","x":820,"y":300,"params":{"x":30,"y":-20,"height":110,"radius":240,"intensity":2.3,"softness":0.3}},"sh":{"type":"shade","x":1080,"y":40,"params":{"softShadows":"whole lamp","tone":"film","ambient":0.4,"environment":[0.55,0.7,1],"occlusion":1,"ambientFrom":"sky","ground":[0.5,0.45,0.3],"occludes":"all","fresnel":1}},"o":{"type":"output","x":1340,"y":40}},"wires":[{"from":["s","out"],"to":["n","inside"]},{"from":["n","out"],"to":["v","a"]},{"from":["f","out"],"to":["v","b"]},{"from":["v","out"],"to":["vs","volume"]},{"from":["c","out"],"to":["vs","camera"]},{"from":["vs","surface"],"to":["sh","surface"]},{"from":["v","out"],"to":["sh","world"]},{"from":["l","light"],"to":["sh","light"]},{"from":["sh","out"],"to":["o","source"]}]},"tips":[{"at":"n","text":"A solid made of noise. On walls, gyroid gives the thin membranes of a coral or a sponge; the ball wired into inside keeps it in shape."},{"at":"sh","text":"ambient from sky lights from above and takes the ground colour from below, and occludes all keeps light and mirror out of the hollows."}]},
-  hatchedcoral: {"title":"Hatch: the coral drawn in crossing lines of ink","short":"Hatched coral","added":"2026-12-24","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"s":{"type":"shape3d","x":40,"y":40,"params":{"shape":"sphere","width":70,"height":70,"depth":70}},"n":{"type":"volumenoise","x":300,"y":40,"params":{"noise":"gyroid","fill":"walls","scale":18,"layers":"2","wall":0.12,"colour":[1,0.3608,0.2]},"drives":{"scale":{"source":"time","shape":"expression","expr":"18 + 2 * sin(t * 0.3)"}}},"f":{"type":"shape3d","x":300,"y":300,"params":{"shape":"box","y":88,"width":4000,"height":6,"depth":4000,"colour":[0.9255,0.8863,0.9216]}},"v":{"type":"volumecombine","x":560,"y":40},"c":{"type":"cameraview","x":560,"y":300,"params":{"turn":20,"tilt":-18,"distance":240,"fog":0}},"vs":{"type":"volumesurface","x":820,"y":40,"params":{"steps":"128","grid":"fine"}},"l":{"type":"lightsrc","x":820,"y":300,"params":{"x":30,"y":-20,"height":110,"radius":240,"intensity":2.3,"softness":0.3}},"sh":{"type":"shade","x":1080,"y":40,"params":{"softShadows":"whole lamp","tone":"film","ambient":0.4,"environment":[0.55,0.7,1],"occlusion":1,"ambientFrom":"sky","ground":[0.5,0.45,0.3],"occludes":"all","fresnel":1}},"o":{"type":"output","x":1340,"y":40},"ht":{"type":"hatch","x":1340,"y":200,"params":{"spacing":7,"layers":4,"wobble":0.4}}},"wires":[{"from":["s","out"],"to":["n","inside"]},{"from":["n","out"],"to":["v","a"]},{"from":["f","out"],"to":["v","b"]},{"from":["v","out"],"to":["vs","volume"]},{"from":["c","out"],"to":["vs","camera"]},{"from":["vs","surface"],"to":["sh","surface"]},{"from":["v","out"],"to":["sh","world"]},{"from":["l","light"],"to":["sh","light"]},{"from":["ht","out"],"to":["o","source"]},{"from":["sh","out"],"to":["ht","source"]}]},"tips":[{"at":"ht","text":"The darker a place, the more layers of lines cross it. Wobble bends them like a hand, grain gives the paper a tooth."}]},
+  gyroidcoral: {"title":"Volume Noise: a coral of gyroid walls inside a ball, lit from the sky","short":"Gyroid coral","added":"2026-12-24","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"s":{"type":"shape3d","x":40,"y":40,"params":{"shape":"sphere","width":70,"height":70,"depth":70}},"n":{"type":"volumenoise","x":300,"y":40,"params":{"noise":"gyroid","fill":"walls","scale":18,"layers":"2","wall":0.12,"colour":[1,0.3608,0.2]},"drives":{"scale":{"source":"time","shape":"expression","expr":"18 + 2 * sin(t * 0.3)"}}},"f":{"type":"shape3d","x":300,"y":300,"params":{"shape":"box","y":88,"width":4000,"height":6,"depth":4000,"colour":[0.9255,0.8863,0.9216]}},"v":{"type":"volumecombine","x":560,"y":40},"c":{"type":"cameraview","x":560,"y":300,"params":{"turn":20,"tilt":-18,"distance":240,"fog":0}},"vs":{"type":"volumesurface","x":820,"y":40,"params":{"steps":"128","grid":"fine","stop":"skin"}},"l":{"type":"lightsrc","x":820,"y":300,"params":{"x":30,"y":-20,"height":110,"radius":240,"intensity":2.3,"softness":0.3}},"sh":{"type":"shade","x":1080,"y":40,"params":{"softShadows":"whole lamp","softOnWeb":"on","tone":"film","ambient":0.4,"environment":[0.55,0.7,1],"occlusion":1,"ambientFrom":"sky","ground":[0.5,0.45,0.3],"occludes":"all","fresnel":1}},"o":{"type":"output","x":1340,"y":40}},"wires":[{"from":["s","out"],"to":["n","inside"]},{"from":["n","out"],"to":["v","a"]},{"from":["f","out"],"to":["v","b"]},{"from":["v","out"],"to":["vs","volume"]},{"from":["c","out"],"to":["vs","camera"]},{"from":["vs","surface"],"to":["sh","surface"]},{"from":["v","out"],"to":["sh","world"]},{"from":["l","light"],"to":["sh","light"]},{"from":["sh","out"],"to":["o","source"]}]},"tips":[{"at":"n","text":"A solid made of noise. On walls, gyroid gives the thin membranes of a coral or a sponge; the ball wired into inside keeps it in shape."},{"at":"sh","text":"ambient from sky lights from above and takes the ground colour from below, and occludes all keeps light and mirror out of the hollows."}]},
+  hatchedcoral: {"title":"Hatch: the coral drawn in crossing lines of ink","short":"Hatched coral","added":"2026-12-24","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"s":{"type":"shape3d","x":40,"y":40,"params":{"shape":"sphere","width":70,"height":70,"depth":70}},"n":{"type":"volumenoise","x":300,"y":40,"params":{"noise":"gyroid","fill":"walls","scale":18,"layers":"2","wall":0.12,"colour":[1,0.3608,0.2]},"drives":{"scale":{"source":"time","shape":"expression","expr":"18 + 2 * sin(t * 0.3)"}}},"f":{"type":"shape3d","x":300,"y":300,"params":{"shape":"box","y":88,"width":4000,"height":6,"depth":4000,"colour":[0.9255,0.8863,0.9216]}},"v":{"type":"volumecombine","x":560,"y":40},"c":{"type":"cameraview","x":560,"y":300,"params":{"turn":20,"tilt":-18,"distance":240,"fog":0}},"vs":{"type":"volumesurface","x":820,"y":40,"params":{"steps":"128","grid":"fine","stop":"skin"}},"l":{"type":"lightsrc","x":820,"y":300,"params":{"x":30,"y":-20,"height":110,"radius":240,"intensity":2.3,"softness":0.3}},"sh":{"type":"shade","x":1080,"y":40,"params":{"softShadows":"whole lamp","softOnWeb":"on","tone":"film","ambient":0.4,"environment":[0.55,0.7,1],"occlusion":1,"ambientFrom":"sky","ground":[0.5,0.45,0.3],"occludes":"all","fresnel":1}},"o":{"type":"output","x":1340,"y":40},"ht":{"type":"hatch","x":1340,"y":200,"params":{"spacing":7,"layers":4,"wobble":0.4}}},"wires":[{"from":["s","out"],"to":["n","inside"]},{"from":["n","out"],"to":["v","a"]},{"from":["f","out"],"to":["v","b"]},{"from":["v","out"],"to":["vs","volume"]},{"from":["c","out"],"to":["vs","camera"]},{"from":["vs","surface"],"to":["sh","surface"]},{"from":["v","out"],"to":["sh","world"]},{"from":["l","light"],"to":["sh","light"]},{"from":["ht","out"],"to":["o","source"]},{"from":["sh","out"],"to":["ht","source"]}]},"tips":[{"at":"ht","text":"The darker a place, the more layers of lines cross it. Wobble bends them like a hand, grain gives the paper a tooth."}]},
   foldcrystal: {"title":"Volume Fold: a ball and a ring folded into a crystal that slowly unfolds","short":"Fold crystal","added":"2026-12-24","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"s":{"type":"shape3d","x":40,"y":40,"params":{"shape":"sphere","width":14,"height":14,"depth":14,"colour":[0.2314,0.3569,1]}},"t":{"type":"shape3d","x":40,"y":300,"params":{"shape":"torus","width":30,"height":30,"depth":3,"colour":[1,0.3608,0.2]}},"u":{"type":"volumecombine","x":300,"y":40},"f":{"type":"volumefold","x":560,"y":40,"params":{"folds":4,"shiftX":14,"shiftY":10,"shiftZ":8,"turn":25,"tilt":15,"scale":1.25},"drives":{"turn":{"source":"time","shape":"expression","expr":"25 + 20 * sin(t * 0.5)"}}},"c":{"type":"cameraview","x":560,"y":300,"params":{"turn":20,"tilt":-15,"distance":260,"fog":0}},"vs":{"type":"volumesurface","x":820,"y":40,"params":{"steps":"128","grid":"full"}},"l":{"type":"lightsrc","x":820,"y":300,"params":{"x":30,"y":-20,"height":110,"radius":240,"intensity":2,"softness":0.3}},"sh":{"type":"shade","x":1080,"y":40,"params":{"tone":"film","ambient":0.5,"ambientFrom":"sky","occlusion":1,"occludes":"all"}},"o":{"type":"output","x":1340,"y":40}},"wires":[{"from":["s","out"],"to":["u","a"]},{"from":["t","out"],"to":["u","b"]},{"from":["u","out"],"to":["f","volume"]},{"from":["f","out"],"to":["vs","volume"]},{"from":["c","out"],"to":["vs","camera"]},{"from":["vs","surface"],"to":["sh","surface"]},{"from":["f","out"],"to":["sh","world"]},{"from":["l","light"],"to":["sh","light"]},{"from":["sh","out"],"to":["o","source"]}]},"tips":[{"at":"f","text":"Every fold mirrors, moves, turns and grows space. The turn is driven, so the whole crystal unfolds at once."},{"at":"u","text":"Fold a few shapes together: each one becomes a family of copies."}]},
   pillars: {"title":"Volume Pillars: a field of columns that rises and falls with a noise","short":"Pillars","added":"2026-12-24","graph":{"format":2,"detail":"fine","ground":"#ece2eb","nodes":{"c":{"type":"cameraview","x":560,"y":300,"params":{"turn":30,"tilt":-35,"distance":420,"fog":0}},"vs":{"type":"volumesurface","x":820,"y":40,"params":{"steps":"128","grid":"picture"}},"l":{"type":"lightsrc","x":820,"y":300,"params":{"x":30,"y":-20,"height":110,"radius":240,"intensity":2,"softness":0.3}},"sh":{"type":"shade","x":1080,"y":40,"params":{"tone":"film","ambient":0.5,"ambientFrom":"sky","occlusion":1,"occludes":"all"}},"o":{"type":"output","x":1340,"y":40},"n":{"type":"noise","x":40,"y":40,"params":{"scale":300,"speed":0.2,"contrast":2.2}},"r":{"type":"ramp","x":40,"y":300,"params":{"low":[0.2314,0.3569,1],"colour1":[0.741,0.569,0.824],"at1":0.4,"colour2":[1,0.3608,0.2],"at2":0.7,"high":[0.8667,1,0.4588],"stops":4}},"p":{"type":"volumepillars","x":300,"y":40,"params":{"count":28,"size":160,"height":30,"y":70}}},"wires":[{"from":["n","out"],"to":["p","height"]},{"from":["n","out"],"to":["r","source"]},{"from":["r","out"],"to":["p","color"]},{"from":["p","out"],"to":["vs","volume"]},{"from":["c","out"],"to":["vs","camera"]},{"from":["vs","surface"],"to":["sh","surface"]},{"from":["p","out"],"to":["sh","world"]},{"from":["l","light"],"to":["sh","light"]},{"from":["sh","out"],"to":["o","source"]}]},"tips":[{"at":"vs","text":"grid picture finds every pillar per pixel: a coarser grid blurs the many edges of the pillars into each other."},{"at":"p","text":"One pillar per cell, as high as height is bright there. Wire an Image in for a city, or a Spectrum for bars."},{"at":"r","text":"The same noise through a Ramp gives every pillar its colour."}]},
   lanterns: {"title":"Glow: shapes that light the shapes around them","short":"Lanterns","added":"2026-12-24","graph":{"format":2,"detail":"fine","ground":"#08090b","nodes":{"f":{"type":"shape3d","x":40,"y":40,"params":{"shape":"box","y":80,"width":400,"height":6,"depth":400,"colour":[0.925,0.886,0.922]}},"a":{"type":"shape3d","x":40,"y":200,"params":{"shape":"sphere","x":40,"y":66,"z":10,"width":22,"height":22,"depth":22,"colour":[1,0.36,0.2],"glow":4}},"b":{"type":"shape3d","x":40,"y":360,"params":{"shape":"torus","x":66,"y":64,"z":-14,"width":26,"height":26,"depth":6,"turn":20,"colour":[0.867,1,0.459],"glow":3}},"p1":{"type":"shape3d","x":40,"y":520,"params":{"shape":"box","x":52,"y":56,"z":-4,"width":12,"height":42,"depth":12,"round":0.2,"colour":[0.925,0.886,0.922]}},"p2":{"type":"shape3d","x":40,"y":680,"params":{"shape":"box","x":28,"y":60,"z":-24,"width":12,"height":34,"depth":12,"round":0.2,"colour":[0.925,0.886,0.922]}},"u1":{"type":"volumecombine","x":300,"y":40},"u2":{"type":"volumecombine","x":300,"y":200},"u3":{"type":"volumecombine","x":300,"y":360},"u4":{"type":"volumecombine","x":300,"y":520},"c":{"type":"cameraview","x":300,"y":680,"params":{"turn":14,"tilt":-16,"distance":230,"fog":0}},"vs":{"type":"volumesurface","x":560,"y":40,"params":{"steps":"128","grid":"picture"}},"l":{"type":"lightsrc","x":560,"y":300,"params":{"x":30,"y":-20,"height":110,"radius":240,"intensity":0.12,"softness":0.3}},"sh":{"type":"shade","x":820,"y":40,"params":{"tone":"film","ambient":0.03,"bounce":1}},"o":{"type":"output","x":1080,"y":40}},"wires":[{"from":["f","out"],"to":["u1","a"]},{"from":["a","out"],"to":["u1","b"]},{"from":["u1","out"],"to":["u2","a"]},{"from":["b","out"],"to":["u2","b"]},{"from":["u2","out"],"to":["u3","a"]},{"from":["p1","out"],"to":["u3","b"]},{"from":["u3","out"],"to":["u4","a"]},{"from":["p2","out"],"to":["u4","b"]},{"from":["u4","out"],"to":["vs","volume"]},{"from":["c","out"],"to":["vs","camera"]},{"from":["vs","surface"],"to":["sh","surface"]},{"from":["u4","out"],"to":["sh","world"]},{"from":["l","light"],"to":["sh","light"]},{"from":["sh","out"],"to":["o","source"]}]},"tips":[{"at":"a","text":"glow in the Material tab: the ball shines in its own colour and lights what stands around it."},{"at":"sh","text":"bounce carries that light: a few rays per picture, that settle when nothing moves. Desktop and Render send more."}]},

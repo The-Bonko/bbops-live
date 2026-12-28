@@ -17,6 +17,9 @@
 
 import { UNIT } from './box.js';
 import { MATERIALS } from './volume.js';
+import { GROUPS_MADE, nameOf } from './groups.js';
+
+export { GROUPS_MADE, MOST_GROUPS, groupNamesOf, groupTable, groupsUp } from './groups.js';
 
 // The wide struct of a triangle, and noTri for it.
 const TRI_FIELDS = 'a: vec3f, obj: f32, b: vec3f, copy: f32, c: vec3f, picture: f32, na: vec3f, nb: vec3f, nc: vec3f, sa: vec3f, sb: vec3f, sc: vec3f, ta: vec2f, tb: vec2f, tc: vec2f, col: vec4f, look: vec4f, glow: vec4f';
@@ -72,9 +75,10 @@ const place = (c, k = c.u) => `  let mid: vec3f = vec3f(U.grid * vec2f(${k('x')}
 
 // How many triangles a shape gives for its rows and columns, by its kind.
 export const SHAPE_MESHES = ['box', 'sphere', 'cylinder', 'cone', 'torus'];
-const shapeTris = (shape, cols, rows) => ({ box: 12 * cols * rows, sphere: 2 * cols * rows, cylinder: 2 * cols * rows + 2 * cols, cone: 2 * cols * rows + 2 * cols, torus: 2 * cols * rows })[shape] || 0;
+// (a box has as many quads each way on every side, so the sides meet corner to corner: a closed solid, for a Boolean)
+const shapeTris = (shape, cols, rows) => ({ box: 12 * cols * cols, sphere: 2 * cols * rows, cylinder: 2 * cols * rows + 2 * cols, cone: 2 * cols * rows + 2 * cols, torus: 2 * cols * rows })[shape] || 0;
 const CAP = { low: 65536, high: 262144, ultra: 1048576 };
-export const capOf = (level) => CAP[level] || CAP.high;
+export const capOf = (level) => (level === 'all' ? Infinity : CAP[level] || CAP.high); // ('all': what it would make, for the note at the cap)
 export const shapeCount = (get, input, level) => Math.min(capOf(level), shapeTris(String(get('shape')), Math.max(1, Math.round(get('columns'))), Math.max(1, Math.round(get('rows')))));
 
 // The text of a point on the surface (local, in cells) and its normal, for the kind of shape, at (u, v) from 0 to 1 of the
@@ -131,7 +135,7 @@ export const shapeMesh = (c) => {
   const nrm = c.fn('sopnrm', 'vec3f', () => normalAt(shape), `, side: u32, uv: vec2f, h: vec3f${topArg}`);
   const capped = shape === 'cylinder' || shape === 'cone';
   return `  let C: u32 = u32(max(${c.u('columns')}, 1.0) + 0.5);
-  let R: u32 = u32(max(${c.u('rows')}, 1.0) + 0.5);
+  let R: u32 = ${shape === 'box' ? 'C' : `u32(max(${c.u('rows')}, 1.0) + 0.5)`};
   let quads: u32 = C * R;
   let h: vec3f = vec3f(${c.u('width')}, ${c.u('height')}, ${c.u('depth')}) * 0.5 * ${UNIT};
 ${place(c)}${material(c)}  let sides: u32 = ${shape === 'box' ? '6u' : '1u'};
@@ -191,7 +195,7 @@ ${place(c)}${material(c)}  let sides: u32 = ${shape === 'box' ? '6u' : '1u'};
 };
 const shapeManyOf = (c) => {
   const s = c.choice('shape'), C = `max(${c.u('columns')}, 1.0)`, R = `max(${c.u('rows')}, 1.0)`;
-  const n = { box: `12.0 * ${C} * ${R}`, sphere: `2.0 * ${C} * ${R}`, cylinder: `2.0 * ${C} * ${R} + 2.0 * ${C}`, cone: `2.0 * ${C} * ${R} + 2.0 * ${C}`, torus: `2.0 * ${C} * ${R}` }[s];
+  const n = { box: `12.0 * ${C} * ${C}`, sphere: `2.0 * ${C} * ${R}`, cylinder: `2.0 * ${C} * ${R} + 2.0 * ${C}`, cone: `2.0 * ${C} * ${R} + 2.0 * ${C}`, torus: `2.0 * ${C} * ${R}` }[s];
   return n ? `floor(${n} + 0.5)` : '0.0';
 };
 export const shapeMany = (c) => `  return ${shapeManyOf(c)};`;
@@ -200,8 +204,8 @@ export const uniformPick = (many) => (c) => `  return u32(min(floor(u * ${many(c
 
 // The parameters Shape 3D gets for its mesh.
 export const SHAPE_MESH_PARAMS = {
-  columns: { tab: 'Mesh', late: true, fromOut: 'mesh', port: false, v: 24, min: 1, max: 256, step: 1, help: 'for "mesh": how many quads go around a sphere, a tube, a cone or a torus, or across a side of a box' },
-  rows: { tab: 'Mesh', late: true, fromOut: 'mesh', port: false, v: 12, min: 1, max: 256, step: 1, help: 'for "mesh": how many quads go from top to bottom (around the tube of a torus), or down a side of a box' },
+  columns: { tab: 'Mesh', late: true, fromOut: 'mesh', port: false, v: 24, min: 1, max: 256, step: 1, help: 'for "mesh": how many quads go around a sphere, a tube, a cone or a torus, or each way across every side of a box' },
+  rows: { tab: 'Mesh', late: true, fromOut: 'mesh', port: false, v: 12, min: 1, max: 256, step: 1, help: 'for "mesh": how many quads go from top to bottom (around the tube of a torus); a box has "columns" each way, so its sides meet corner to corner' },
 };
 
 // The output "mesh" of Extrude: its flat shape on a lattice of cells over the canvas, each cell the part of the shape in it
@@ -442,7 +446,7 @@ export const subdivide = {
   icon: '<path d="M12 3 3 20h18z"/><path d="M7.5 11.5h9L12 20z"/>',
   count: (get, input, level) => Math.min(capOf(level), input('mesh') * 4 ** Math.max(1, Math.min(3, Math.round(get('levels'))))),
   out: {
-    mesh: (c) => `  let L: u32 = u32(clamp(${c.u('levels')}, 1.0, 3.0) + 0.5);
+    mesh: (c) => { c.lib('sopkit'); return `  let L: u32 = u32(clamp(${c.u('levels')}, 1.0, 3.0) + 0.5);
   var t: Tri = ${c.tris('mesh')}(i >> (2u * L));
   if (t.obj < 0.5) { return t; }
   // the three corners as weights of a, b and c, and on which edge of the triangle each edge lies (3: inside)
@@ -489,7 +493,7 @@ export const subdivide = {
   if (o2 < 3u) { f = f | (((e >> o2) & 1u) << 2u) | (((e >> (o2 + 3u)) & 1u) << 5u); }
   t.face = sopFace(t, i >> (2u * L));
   t.edge = f32(f);
-  return t;`,
+  return t;`; },
   },
   pick: { mesh: (c) => `  let L: u32 = u32(clamp(${c.u('levels')}, 1.0, 3.0) + 0.5);
   let n: u32 = 1u << (2u * L);
@@ -497,12 +501,18 @@ export const subdivide = {
   many: { mesh: (c) => `  return ${c.trisMany('mesh')} * f32(1u << (2u * u32(clamp(${c.u('levels')}, 1.0, 3.0) + 0.5)));` },
 };
 
+// (named groups: groups.js, apart so that the studio reads it without the library)
+// The mask of a name as a WGSL number, 0u when the graph does not know it.
+const maskOf = (c, name) => { const b = c.groupBit?.(name) || 0; return b ? `${(2 ** (b - 1)) >>> 0}u` : '0u'; };
+
 // How much a node works on a face: 1, or only on the faces of a group, times a mask read at the middle of the face.
 const GROUP_PARAMS = {
-  only: { v: 'all', choice: ['all', 'group'], help: '"all": every face. "group": only the faces a Mesh Group put in the group "bit"' },
+  only: { v: 'all', choice: ['all', 'group', 'name'], help: '"all": every face. "name": only the faces of the group "named" (made by a Mesh Group, or by a node itself: "top" and "side" of a Poly Extrude, "front", "back", "bevel" and "side" of a Bevel Extrude, "cut" of a Boolean, "caps" of a Revolve or Sweep). "group": only those of a group by its number, 1 to 32' },
   bit: { label: 'group', when: { only: ['group'] }, v: 1, min: 1, max: 32, step: 1, port: false, help: 'which group, 1 to 32 (as a Mesh Group says it)' },
+  named: { label: 'named', when: { only: ['name'] }, v: '', text: true, groups: true, help: 'the name of the group: one a node before it makes (the list) or a Mesh Group wrote' },
 };
-const weightOf = (c, at) => `${c.choice('only') === 'group' ? `select(0.0, 1.0, ((t.group >> (u32(${c.u('bit')} + 0.5) - 1u)) & 1u) == 1u)` : '1.0'}${c.wired('amount') ? ` * ${c.in('amount', `${at}.xy`, at)}.x` : ''}`;
+const groupTest = (c) => (c.choice('only') === 'group' ? `((t.group >> (u32(${c.u('bit')} + 0.5) - 1u)) & 1u) == 1u` : c.choice('only') === 'name' ? `(t.group & ${maskOf(c, c.choice('named'))}) != 0u` : 'true');
+const weightOf = (c, at) => `${c.choice('only') === 'all' ? '1.0' : `select(0.0, 1.0, ${groupTest(c)})`}${c.wired('amount') ? ` * ${c.in('amount', `${at}.xy`, at)}.x` : ''}`;
 
 // Poly Extrude: every face pushed out along the way it faces, as far as "distance", with a wall on each of its outer edges.
 // 7 triangles per triangle: the roof (the triangle moved), and two for the wall of each of its three edges; an edge inside the
@@ -511,22 +521,32 @@ export const polyExtrude = {
   ...SOP, group: 'Points', title: 'Poly Extrude',
   also: ['Extrude faces', 'PolyExtrude', 'Push faces', 'Inset', 'Greebles', 'Extrude polygons', 'Faces out', 'Panels'],
   help: 'Pushes every face of the mesh out along the way it faces, with walls around it: the panels of a sci-fi box, a title whose faces pulse, a sphere that grows spikes on a sound. "inset" makes the face smaller before it goes out, "twist" turns it. ' +
-    'Wire a Falloff, a Noise or any mask into "amount" for more where it is light (read at the middle of every face), or a sound into "distance" itself. With "only" on group it works on the faces of a Mesh Group alone. A quad (two triangles) goes out as one face.',
+    'Wire a Falloff, a Noise or any mask into "amount" for more where it is light (read at the middle of every face), or a sound into "distance" itself. With "only" on name it works on the faces of one group alone. A quad (two triangles) goes out as one face, and its roof is a quad again. ' +
+    'The faces it makes are groups of their own: "top" (the roofs) and "side" (the walls), so a second Poly Extrude on group "top" goes on from the roofs, and a third from those: a tower, a greeble.',
   uses: ['the faces of a sphere that push out on the beat of a sound', 'panels of a box that rise where a Falloff passes'],
-  in: [MESH_IN, { name: 'amount', type: 'mono', label: 'mask', help: 'how far each face goes, as a part of "distance": read at its middle (1 fully, 0 not)' }],
+  in: [MESH_IN, { name: 'amount', type: 'mono', label: 'mask', help: 'how far each face goes, as a part of "distance": read at its middle (1 fully, 0 not). It also scales inset and twist' },
+    { name: 'insets', type: 'mono', label: 'mask', aside: true, help: 'how much of "inset" each face gets, read at its middle: a Falloff, a Noise, a Falloff in space with a volume' },
+    { name: 'twists', type: 'mono', label: 'mask', aside: true, help: 'how much of "twist" each face gets, read at its middle' }],
   types: { mesh: 'mesh' },
   params: {
     distance: { v: 5, min: -100, max: 100, soft: [-20, 20], help: 'how far the faces go out, in % of the canvas height; below 0 they go in' },
     inset: { v: 0, min: 0, max: 1, help: 'how much smaller the face gets towards its middle before it goes out: 0 as large, 1 a point' },
     twist: { v: 0, min: -360, max: 360, soft: [-90, 90], help: 'how far the face turns around the way it faces, in degrees' },
     ...GROUP_PARAMS,
+    numbers: { v: 'times four', choice: ['times four', 'kept'], hidden: true, help: 'how the faces it makes are numbered: "kept" (a new node) gives a roof the number of the face it came from and the walls numbers after all those, so the numbers stay as many as the triangles (for "index" of a Mesh Group); "times four" is that of before' },
   },
-  after: ['rendermesh', 'polyextrude'],
+  fresh: { numbers: 'kept' },
+  after: ['rendermesh', 'polyextrude', 'meshgroup'],
   icon: '<path d="M4 16l8 4 8-4-8-4z"/><path d="M8 10l4 2 4-2-4-2z"/><path d="M8 10v4M16 10v4"/>',
   count: (get, input, level) => Math.min(capOf(level), input('mesh') * 7),
   out: {
     mesh: (c) => {
       c.lib('notri'); c.lib('sopkit');
+      // (old ones: walls of faces of other groups that do not go out; every number four times that of before)
+      const only = c.choice('only') === 'name', kept = c.choice('numbers') === 'kept';
+      const top = maskOf(c, 'top'), side = maskOf(c, 'side'), made = top !== '0u' || side !== '0u', made_ = made;
+      const clear = made ? `${(~(c.groupBit('top') ? 2 ** (c.groupBit('top') - 1) : 0) & ~(c.groupBit('side') ? 2 ** (c.groupBit('side') - 1) : 0)) >>> 0}u` : '';
+      const wallId = kept ? 'many + f32(p) * 3.0 + f32(e)' : 'fid * 4.0 + f32(e) + 1.0';
       return `  let p: u32 = i / 7u;
   let k: u32 = i - p * 7u;
   var t: Tri = ${c.tris('mesh')}(p);
@@ -535,18 +555,21 @@ export const polyExtrude = {
   let m: vec3f = sopMid(t);
   let w: f32 = ${weightOf(c, 'm')};
   let go: vec3f = n * ${c.u('distance')} * ${UNIT} * w;
-  let ins: f32 = clamp(${c.u('inset')}, 0.0, 1.0) * w;
-  let ang: f32 = radians(${c.u('twist')}) * w;
+  let ins: f32 = clamp(${c.u('inset')}${c.wired('insets') ? ` * ${c.in('insets', 'm.xy', 'm')}.x` : ''}, 0.0, 1.0) * w;
+  let ang: f32 = radians(${c.u('twist')}) * w${c.wired('twists') ? ` * ${c.in('twists', 'm.xy', 'm')}.x` : ''};
   let ra: vec3f = m + sopSpin((t.a - m) * (1.0 - ins), n, ang) + go;
   let rb: vec3f = m + sopSpin((t.b - m) * (1.0 - ins), n, ang) + go;
   let rc: vec3f = m + sopSpin((t.c - m) * (1.0 - ins), n, ang) + go;
   let fid: f32 = sopFace(t, p);
-  if (k == 0u) {
+${only ? `  if (!(${groupTest(c)})) { if (k == 0u) { return t; } return noTri(i); } // (a face of another group stays as it is, and makes no walls)
+` : ''}${kept ? `  let many: f32 = ${c.trisMany('mesh')};
+` : ''}  if (k == 0u) {
     // the roof: the face, moved; its normals turned with it
     t.a = ra; t.b = rb; t.c = rc;
     t.na = sopSpin(t.na, n, ang); t.nb = sopSpin(t.nb, n, ang); t.nc = sopSpin(t.nc, n, ang);
     t.sa = sopSpin(t.sa, n, ang); t.sb = sopSpin(t.sb, n, ang); t.sc = sopSpin(t.sc, n, ang);
-    t.face = fid * 4.0;
+    t.face = ${kept ? 'fid' : 'fid * 4.0'};${made ? `
+    t.group = (t.group & ${clear}) | ${top}; // (the roofs are "top", and nothing it was: a wall of before)` : ''}
     return t;
   }
   // a wall on edge e, from P to Q: P Q Q' and P Q' P'
@@ -565,9 +588,9 @@ export const polyExtrude = {
   if (length(wn) < 0.0000001) { return noTri(i); }
   wn = normalize(wn);
   var made: Tri;
-  if (!second) { made = sopMake(P, Q, Q1, wn, wn, wn, wn, wn, wn, tp, tq, tq, t.col, t.look, t.glow, fid * 4.0 + f32(e) + 1.0, 11.0); }
-  else { made = sopMake(P, Q1, P1, wn, wn, wn, wn, wn, wn, tp, tq, tp, t.col, t.look, t.glow, fid * 4.0 + f32(e) + 1.0, 22.0); }
-  made.obj = t.obj; made.copy = t.copy; made.picture = t.picture; made.group = t.group;
+  if (!second) { made = sopMake(P, Q, Q1, wn, wn, wn, wn, wn, wn, tp, tq, tq, t.col, t.look, t.glow, ${wallId}, 11.0); }
+  else { made = sopMake(P, Q1, P1, wn, wn, wn, wn, wn, wn, tp, tq, tp, t.col, t.look, t.glow, ${wallId}, 22.0); }
+  made.obj = t.obj; made.copy = t.copy; made.picture = t.picture; made.group = ${made_ ? `(t.group & ${clear}) | ${side}` : 't.group'};
   made.ka = t.ka; made.kb = t.ka; made.kc = t.ka;
   return made;`;
     },
@@ -658,49 +681,113 @@ ${(DEFORMS[mode] || DEFORMS.noise)(c)}`;
 };
 
 // Mesh Group: chooses faces, and puts them in a group (a bit on the triangle), or keeps or deletes them.
+const GROUP_WORDS = ['P', 'N', 'face', 'area', 'rand', 'object', 'uv', 't'];
+const asked = (code, word) => new RegExp(`(^|[^.\\w])${word}(?!\\w)`).test(code);
 export const meshGroup = {
   ...SOP, group: 'Points', title: 'Mesh Group',
-  also: ['Group', 'Select faces', 'Selection', 'Delete faces', 'Blast', 'Keep faces', 'Faces facing', 'Random faces', 'Group by normal'],
-  help: 'Chooses faces of a mesh: those that face a way ("facing": the tops of a world, the front of a title), where a mask is light, at random, or by the name of an object of a file. ' +
-    '"then" puts them in a group (a Poly Extrude or a Mesh Color with "only" on group works on them alone), keeps only them, or deletes them. A quad (two triangles) is chosen as one face.',
-  uses: ['only the faces of a title that face the camera get a Poly Extrude', 'a third of the faces of a sphere deleted at random, for a broken look'],
-  in: [MESH_IN, { name: 'mask', type: 'mono', label: 'mask', help: 'for "by" mask: which faces, where it is above "above", read at the middle of each face' }],
+  also: ['Group', 'Select faces', 'Selection', 'Delete faces', 'Blast', 'Keep faces', 'Faces facing', 'Random faces', 'Group by normal', 'Group expression', 'Group by bounding box', 'Every nth', 'Group range', 'Group by size', 'Group combine'],
+  help: 'Chooses faces of a mesh and puts them in a group by name, keeps only them or deletes them. A face is chosen by the way it faces ("facing", also any direction), where it lies (in a box or ball), where a mask or Falloff is light, at random, every so many by its number, by its size, by the object of a file, or by a line of code. ' +
+    '"within" chooses only among the faces of a group (every third of the "top" of a Poly Extrude), and "mode" puts them in the group, adds them to it, takes them out or keeps those in both. A node after it works on the group with "only" on name; when this node is chosen, its faces show tinted. A quad (two triangles) is chosen as one face.',
+  uses: ['only the faces of a title that face the camera get a Poly Extrude', 'every other roof of a first Poly Extrude goes out again: a tower of floors', 'a third of the faces of a sphere deleted at random, for a broken look'],
+  in: [MESH_IN, { name: 'mask', type: 'mono', label: 'mask', help: 'for "by" mask: which faces, where it is above "above", read at the middle of each face (a Falloff in space reads where the face is)' }],
   types: { mesh: 'mesh' },
   params: {
-    by: { v: 'facing', choice: ['facing', 'mask', 'random', 'name'], help: 'how faces are chosen' },
-    facing: { when: { by: ['facing'] }, v: 'up', choice: ['up', 'down', 'left', 'right', 'front', 'back'], help: 'for "facing": which way (front is towards you)' },
+    by: { v: 'facing', choice: ['facing', 'mask', 'random', 'name', 'box', 'sphere', 'index', 'size', 'group', 'code'], help: 'how faces are chosen: "facing" by the way they face, "mask" where a mask or Falloff is light, "random", "name" by the object of a file, "box" or "sphere" by where their middle lies, "index" every so many by their number, "size" by their area, "group" all those of "within", "code" by a line of code' },
+    facing: { when: { by: ['facing'] }, v: 'up', choice: ['up', 'down', 'left', 'right', 'front', 'back', 'direction'], help: 'for "facing": which way (front is towards you); "direction" the one below' },
+    dx: { label: 'x', when: { by: ['facing'], facing: ['direction'] }, v: 0, min: -1, max: 1, late: true, help: 'for "facing" direction: how much the way goes to the right (x, y and z need not make a length of 1)' },
+    dy: { label: 'y', when: { by: ['facing'], facing: ['direction'] }, v: 1, min: -1, max: 1, late: true, help: 'for "facing" direction: how much it goes up' },
+    dz: { label: 'z', when: { by: ['facing'], facing: ['direction'] }, v: 1, min: -1, max: 1, late: true, help: 'for "facing" direction: how much it goes towards you' },
     spread: { when: { by: ['facing'] }, v: 45, min: 0, max: 180, help: 'for "facing": how far from that way a face may turn and still count, in degrees' },
     above: { when: { by: ['mask'] }, v: 0.5, min: 0, max: 1, help: 'for "mask": a face counts where the mask is above this' },
     part: { when: { by: ['random'] }, v: 0.5, min: 0, max: 1, help: 'for "random": how many of the faces, as a part' },
-    seed: { when: { by: ['random'] }, v: 1, min: 0, max: 99, step: 1, help: 'for "random": another seed, other faces' },
+    seed: { when: { by: ['random', 'code'] }, v: 1, min: 0, max: 99, step: 1, help: 'for "random" (and rand in "code"): another seed, other faces' },
     name: { when: { by: ['name'] }, v: '', text: true, line: true, help: 'for "name": the object or group of the file (as in the file, not upper or lower case)' },
     from: { v: 1, hidden: true }, to: { v: 1000000, hidden: true }, // the numbers of the objects "name" stands for: filled in by the runtime (core/meshes.js)
-    invert: { v: 'off', choice: ['off', 'on'], help: '"on": the faces that are not chosen' },
-    then: { v: 'group', choice: ['group', 'keep', 'delete'], help: '"group": they are put in group "bit" and nothing else changes. "keep": only they are left. "delete": they are gone' },
-    bit: { label: 'group', when: { then: ['group'] }, v: 1, min: 1, max: 32, step: 1, port: false, help: 'for "group": which group, 1 to 32' },
+    x: { tab: 'Where', when: { by: ['box', 'sphere'] }, v: 50, min: -100, max: 200, soft: [0, 100], late: true, help: 'for "box" and "sphere": the middle, in % of the width of the canvas' },
+    y: { tab: 'Where', when: { by: ['box', 'sphere'] }, v: 50, min: -100, max: 200, soft: [0, 100], late: true, help: 'for "box" and "sphere": the middle, in % of the height (0 the top)' },
+    z: { tab: 'Where', when: { by: ['box', 'sphere'] }, v: 0, min: -200, max: 200, soft: [-50, 50], late: true, help: 'for "box" and "sphere": how far towards you, in % of the canvas height' },
+    width: { tab: 'Where', when: { by: ['box', 'sphere'] }, v: 40, min: 0, max: 400, soft: [1, 100], late: true, help: 'for "box" and "sphere": how wide, in % of the canvas height' },
+    height: { tab: 'Where', when: { by: ['box', 'sphere'] }, v: 40, min: 0, max: 400, soft: [1, 100], late: true, help: 'for "box" and "sphere": how tall' },
+    depth: { tab: 'Where', when: { by: ['box', 'sphere'] }, v: 40, min: 0, max: 400, soft: [1, 100], late: true, help: 'for "box" and "sphere": how deep' },
+    turn: { tab: 'Where', when: { by: ['box', 'sphere'] }, v: 0, min: -360, max: 360, soft: [-180, 180], late: true, help: 'for "box" and "sphere": turned around the upright axis, in degrees' },
+    every: { when: { by: ['index'] }, v: 2, min: 1, max: 1000, soft: [1, 12], step: 1, late: true, help: 'for "index": one face of every so many, by the number of the face (2: every other)' },
+    offset: { when: { by: ['index'] }, v: 0, min: 0, max: 1000, soft: [0, 12], step: 1, late: true, help: 'for "index": which one of those, from 0' },
+    first: { when: { by: ['index'] }, v: 0, min: 0, max: 1000000, soft: [0, 1000], step: 1, late: true, help: 'for "index": the number of the first face that may count' },
+    last: { when: { by: ['index'] }, v: 1000000, min: 0, max: 1000000, soft: [0, 1000], step: 1, late: true, help: 'for "index": the number of the last face that may count' },
+    smallest: { when: { by: ['size'] }, v: 0, min: 0, max: 10000, soft: [0, 100], late: true, help: 'for "size": the smallest area that counts, in square % of the canvas height (a face 10 by 10 is 100)' },
+    largest: { when: { by: ['size'] }, v: 100, min: 0, max: 10000, soft: [0, 400], late: true, help: 'for "size": the largest area that counts' },
+    code: { when: { by: ['code'] }, v: 'P.y > 0.0 && N.y > 0.5', code: true, help: 'for "code": one line of WGSL that is true for the faces to choose. P is the middle of the face (in % of the canvas height from its middle; x to the right, y up, z towards you), N the way it faces, face its number and i that of the triangle (u32: face % 3u == 0u), area its size in square %, rand a chance from 0 to 1 per face (by "seed"), object the number of its object, uv its place on its picture, t the seconds. && is and, || or, ! not' },
+    within: { v: '', text: true, groups: true, help: 'only among the faces of this group (empty: all faces): every other "top" of a Poly Extrude' },
+    invert: { v: 'off', choice: ['off', 'on'], help: '"on": the faces that are not chosen (within "within")' },
+    then: { v: 'group', choice: ['group', 'keep', 'delete'], help: '"group": they are put in the group "called" and nothing else changes. "keep": only they are left. "delete": they are gone' },
+    called: { label: 'called', when: { then: ['group'] }, v: '', text: true, groups: true, help: 'for "group": its name, for the nodes after it ("only" on name). Empty: the group by its number below' },
+    bit: { label: 'group', when: { then: ['group'], called: [''] }, v: 1, min: 1, max: 32, step: 1, port: false, help: 'for "group" without a name: which group, 1 to 32' },
+    mode: { when: { then: ['group'] }, v: 'add', choice: ['replace', 'add', 'subtract', 'intersect'], help: 'for "group": "replace" the group is the faces chosen, "add" they join those already in it, "subtract" they leave it, "intersect" only those in it and chosen stay' },
   },
-  after: ['polyextrude', 'meshcolor'],
+  fresh: { called: 'chosen', mode: 'replace' },
+  after: ['polyextrude', 'meshcolor', 'meshgroup'],
   icon: '<path d="M4 4h16v16H4z" stroke-dasharray="2 2"/><path d="M8 8h8v8H8z"/>',
   count: same,
   out: {
     mesh: (c) => {
       c.lib('sopkit'); c.lib('notri');
       const dirs = { up: '0.0, -1.0, 0.0', down: '0.0, 1.0, 0.0', left: '-1.0, 0.0, 0.0', right: '1.0, 0.0, 0.0', front: '0.0, 0.0, 1.0', back: '0.0, 0.0, -1.0' };
-      const by = c.choice('by');
-      const chosen = by === 'facing' ? `dot(sopNormal(t), vec3f(${dirs[c.choice('facing')] || dirs.up})) >= cos(radians(${c.u('spread')}))`
-        : by === 'mask' ? (c.wired('mask') ? `${c.in('mask', 'sopMid(t).xy', 'sopMid(t)')}.x > ${c.u('above')}` : 'false')
-        : by === 'random' ? `rnd(u32(sopFace(t, i) + 0.5), u32(max(${c.u('seed')}, 0.0) + 0.5) * 167u, 61u) < ${c.u('part')}`
-        : `t.obj >= ${c.u('from')} - 0.5 && t.obj <= ${c.u('to')} + 0.5`;
-      const then = c.choice('then');
+      const by = c.choice('by'), toward = c.choice('facing');
+      const where = (inside) => `  let wl: vec3f = sopSpin(sopMid(t) - vec3f(U.grid * vec2f(${c.u('x')}, ${c.u('y')}) * 0.01, ${c.u('z')} * ${UNIT}), vec3f(0.0, 1.0, 0.0), -radians(${c.u('turn')}));
+  let wh: vec3f = max(vec3f(${c.u('width')}, ${c.u('height')}, ${c.u('depth')}) * 0.5 * ${UNIT}, vec3f(0.000001));
+  let chosen: bool = ${inside};
+`;
+      let pre = '', chosen;
+      if (by === 'facing') chosen = `dot(sopNormal(t), ${toward === 'direction' ? `normalize(vec3f(${c.u('dx')}, -(${c.u('dy')}), ${c.u('dz')}) + vec3f(0.0, 0.0, 0.0000001))` : `vec3f(${dirs[toward] || dirs.up})`}) >= cos(radians(${c.u('spread')}))`;
+      else if (by === 'mask') chosen = c.wired('mask') ? `${c.in('mask', 'sopMid(t).xy', 'sopMid(t)')}.x > ${c.u('above')}` : 'false';
+      else if (by === 'random') chosen = `rnd(u32(sopFace(t, i) + 0.5), u32(max(${c.u('seed')}, 0.0) + 0.5) * 167u, 61u) < ${c.u('part')}`;
+      else if (by === 'name') chosen = `t.obj >= ${c.u('from')} - 0.5 && t.obj <= ${c.u('to')} + 0.5`;
+      else if (by === 'box') { pre = where('abs(wl.x) <= wh.x && abs(wl.y) <= wh.y && abs(wl.z) <= wh.z'); chosen = 'chosen'; }
+      else if (by === 'sphere') { pre = where('length(wl / wh) <= 1.0'); chosen = 'chosen'; }
+      else if (by === 'index') {
+        pre = `  let fi: i32 = i32(sopFace(t, i) + 0.5) - i32(${c.u('first')} + 0.5);
+  let every: i32 = max(i32(${c.u('every')} + 0.5), 1);
+`;
+        chosen = `fi >= 0 && fi <= i32(${c.u('last')} + 0.5) - i32(${c.u('first')} + 0.5) && fi % every == i32(${c.u('offset')} + 0.5) % every`;
+      } else if (by === 'size') { c.lib('soparea'); pre = `  let area: f32 = sopArea(t);
+`; chosen = `area >= ${c.u('smallest')} && area <= ${c.u('largest')}`; }
+      else if (by === 'group') chosen = 'true';
+      else { // code
+        const code = String(c.choice('code') || 'false').replace(/\/\/[^\n]*/g, '').replace(/[;\s]+$/, '').replace(/\n/g, ' ') || 'false';
+        const lets = {
+          P: `  let P: vec3f = (sopMid(t) - vec3f(U.grid * 0.5, 0.0)) / ${UNIT} * vec3f(1.0, -1.0, 1.0);
+`,
+          N: '  let N: vec3f = sopNormal(t) * vec3f(1.0, -1.0, 1.0);\n',
+          face: '  let face: u32 = u32(sopFace(t, i) + 0.5);\n',
+          area: '  let area: f32 = sopArea(t);\n',
+          rand: `  let rand: f32 = rnd(u32(sopFace(t, i) + 0.5), u32(max(${c.u('seed')}, 0.0) + 0.5) * 167u, 61u);
+`,
+          object: '  let object: f32 = t.obj;\n',
+          uv: '  let uv: vec2f = (t.ta + t.tb + t.tc) / 3.0;\n',
+          t: '  let tsec: f32 = U.time;\n',
+        };
+        if (asked(code, 'area')) c.lib('soparea');
+        pre = GROUP_WORDS.filter((w) => asked(code, w)).map((w) => lets[w]).join('');
+        chosen = asked(code, 't') ? code.replace(/(^|[^.\w])t(?!\w)/g, '$1tsec') : code;
+      }
+      const within = nameOf(c.choice('within')), then = c.choice('then'), mode = c.choice('mode') || 'add', called = nameOf(c.choice('called'));
+      const bit = called ? maskOf(c, called) : `(1u << (u32(clamp(${c.u('bit')}, 1.0, 32.0) + 0.5) - 1u))`;
+      const test = `(${chosen}) != ${c.choice('invert') === 'on' ? 'true' : 'false'}${within ? ` && (t.group & ${maskOf(c, within)}) != 0u` : ''}`;
+      const write = then === 'keep' ? '  if (!yes) { return noTri(i); }' : then === 'delete' ? '  if (yes) { return noTri(i); }'
+        : mode === 'replace' ? `  if (yes) { t.group = t.group | ${bit}; } else { t.group = t.group & ~${bit}; }`
+        : mode === 'subtract' ? `  if (yes) { t.group = t.group & ~${bit}; }`
+        : mode === 'intersect' ? `  if (!yes) { t.group = t.group & ~${bit}; }`
+        : called ? `  if (yes) { t.group = t.group | ${bit}; }` : `  if (yes) { t.group = t.group | (1u << (u32(clamp(${c.u('bit')}, 1.0, 32.0) + 0.5) - 1u)); }`;
       return `  var t: Tri = ${c.tris('mesh')}(i);
   if (t.obj < 0.5) { return t; }
-  let yes: bool = (${chosen}) != ${c.choice('invert') === 'on' ? 'true' : 'false'};
-${then === 'group' ? `  if (yes) { t.group = t.group | (1u << (u32(clamp(${c.u('bit')}, 1.0, 32.0) + 0.5) - 1u)); }` : then === 'keep' ? '  if (!yes) { return noTri(i); }' : '  if (yes) { return noTri(i); }'}
+${pre}  let yes: bool = ${test};
+${write}
   t.face = sopFace(t, i);
   return t;`;
     },
   },
   pick: passPick, many: passMany,
+  tint: (get) => ((get('then') ?? 'group') !== 'group' ? null : nameOf(get('called')) || +get('bit') || 1), // (the group the viewport tints while this node is chosen)
 };
 
 // Mesh Color: a colour per corner from a field, and a new uv from a projection.
@@ -747,7 +834,13 @@ ${proj ? `  t.ta = ${proj}(vec2f(0.0), t.a); t.tb = ${proj}(vec2f(0.0), t.b); t.
   pick: passPick, many: passMany,
 };
 
-export const SOP_LIBS = { sopkit: SOPKIT, sopcell: CELL_KIT };
+const AREA_KIT = `// The area of its face, in square % of the canvas height: of a quad (one edge inside the face) twice that of the triangle.
+fn sopArea(t: Tri) -> f32 {
+  let a: f32 = length(cross(t.c - t.a, t.b - t.a)) * 0.5 / (${UNIT} * ${UNIT});
+  return select(a, a * 2.0, (u32(t.edge + 0.5) & 7u) != 7u);
+}
+`;
+export const SOP_LIBS = { sopkit: SOPKIT, sopcell: CELL_KIT, soparea: AREA_KIT };
 
 // Shape 3D and Extrude get an output "mesh" (no twins: their solid as polygons). Called once by nodes.js.
 export function withMeshes(NODES) {

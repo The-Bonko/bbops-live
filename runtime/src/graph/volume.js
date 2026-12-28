@@ -48,6 +48,7 @@ import { blurPass } from './nodes.js';
 import { LAMP_WALK } from './lampwalk.js';
 import { volumeDeform } from './volumedeform.js';
 import { FINER } from '../core/dialect.js';
+import { FIELD_AT } from './fieldat.js';
 import { fluid3dNode, shareOf } from './mpm.js';
 import { EXACT_LIBS, joinHit, joinLamp, joinMedium, lampable, loopNear, shapeHit, shapeLamp, unionLoop } from './exact.js';
 
@@ -220,12 +221,17 @@ export const MATERIALS = { clay: [0.15, 0.9, 0, 0], 'soft plastic': [0.9, 0.3, 0
 // The row "id" of a node that makes a shape: its number in the graph.
 export const shapeId = (c) => `  return vec4f(${c.shapeSlot()}.0);`;
 const ITS = { tab: 'Material', when: { material: ['own'] }, late: true };
+// A field wired into a slider of "own" is read at every place of the shape (with "fieldat" each, as a new Shape 3D and Extrude
+// start): a field of the canvas at the x and y of that place, as if seen straight from the front; a Falloff in space at its x, y
+// and z. Both in the world, so a pattern stays where it is when the shape moves.
+const ITS_EACH = ' A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front';
 export const MATERIAL = {
   material: { tab: 'Material', v: 'none', choice: ['none', ...Object.keys(MATERIALS), 'own'], help: 'what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them' },
-  gloss: { ...ITS, v: 0.6, min: 0, max: 3, help: 'for "own": how strong its highlight is' },
-  rough: { ...ITS, v: 0.4, min: 0.05, max: 1, help: 'for "own": how wide its highlight is: low is polished, high is dull' },
-  metal: { ...ITS, v: 0, min: 0, max: 1, help: 'for "own": how much of a metal it is: it mirrors what is around it in its own colour' },
-  clear: { ...ITS, v: 0, min: 0, max: 1, help: 'for "own": how far you look through it, as through glass' },
+  gloss: { ...ITS, v: 0.6, min: 0, max: 3, port: true, perPixel: 'p.xy', help: 'for "own": how strong its highlight is.' + ITS_EACH },
+  rough: { ...ITS, v: 0.4, min: 0.05, max: 1, port: true, perPixel: 'p.xy', help: 'for "own": how wide its highlight is: low is polished, high is dull.' + ITS_EACH },
+  metal: { ...ITS, v: 0, min: 0, max: 1, port: true, perPixel: 'p.xy', help: 'for "own": how much of a metal it is: it mirrors what is around it in its own colour.' + ITS_EACH },
+  clear: { ...ITS, v: 0, min: 0, max: 1, port: true, perPixel: 'p.xy', help: 'for "own": how far you look through it, as through glass.' + ITS_EACH },
+  fieldat: FIELD_AT,
 };
 // The light a shape gives of itself, in its own colour: the row "heat" of its volume, as large as "glow" on and in the shape
 // and gone two cells out. A Shade that has the shape in its "world" shows it shining, and its rays for "bounce", the mirror
@@ -240,7 +246,7 @@ export const glowRow = (sdf, mists = false) => (c) => (mists && c.has('mist') ? 
 const num = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 export const ownLook = (c) => {
   const m = c.choice('material');
-  if (m === 'own') return `  return vec4f(${c.u('gloss')}, clamp(${c.u('rough')}, 0.05, 1.0), clamp(${c.u('metal')}, 0.0, 1.0), clamp(${c.u('clear')}, 0.0, 1.0));`;
+  if (m === 'own') return `  return vec4f(${c.u('gloss', undefined, 'p')}, clamp(${c.u('rough', undefined, 'p')}, 0.05, 1.0), clamp(${c.u('metal', undefined, 'p')}, 0.0, 1.0), clamp(${c.u('clear', undefined, 'p')}, 0.0, 1.0));`;
   return MATERIALS[m] ? `  return vec4f(${MATERIALS[m].map(num).join(', ')});` : '  return vec4f(0.0);';
 };
 
@@ -254,7 +260,7 @@ const shape3d = {
   help: 'A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup. It is a distance to its surface at every place, so nothing is stored and it is sharp at every size. ' +
     'Look at it with a Volume Surface and a Shade, cut it with a Volume Slice, join it with a Volume Combine, or let points collide with it (Point Collide). Select it and drag the arrows in the picture to move it, also while a simulation runs.',
   in: [], types: { out: 'volume' },
-  fresh: { zero: 'nothing' },
+  fresh: { zero: 'nothing', fieldat: 'each' },
   params: {
     shape: { tab: 'Shape', v: 'sphere', choice: Object.keys(SHAPES3D), help: 'which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth. ' +
       'A superquadric goes from a ball to a box with one slider ("square"). A cone, a round cone and a pyramid stand on their base ("top" makes a cone blunt); an octahedron and a cut sphere (a dome) are as wide as "width"; a frame is only the edges of a box; a link is a link of a chain that faces you' },
@@ -311,7 +317,7 @@ const extrude = {
     'So letters become solid letters. Move, turn and scale the solid in the tab Place, or select it and drag the arrows in the picture; the flat shape stays as it is.',
   in: [{ name: 'distance', type: 'mono', label: 'distance', help: 'the flat shape: how far each place is from its edge, in pixels, negative inside. A mask (a Text, a picture) is turned into a distance first' }],
   types: { out: 'volume' },
-  fresh: { edge: 'smooth', ...REST },
+  fresh: { edge: 'smooth', ...REST, fieldat: 'each' },
   params: {
     depth: { v: 20, min: 0, max: 400, soft: [0, 100], help: 'how thick, in % of the canvas height' },
     as: { v: 'straight', choice: ['straight', 'around'], help: '"straight" gives the flat shape a thickness. "around" turns it around the upright line through the middle of its canvas, as on a lathe: the half of the shape to the right of that line is the profile, so half a bottle becomes a bottle and a dot beside the line a ring. "depth" and "round" do nothing then' },
@@ -356,20 +362,36 @@ export function resolveExtrudes(graph, types) {
 // with the same mode and the sliders of the node itself ("like"): a and b, that with c, that with d. So a union, a
 // rounded join and an intersection take them all, "subtract" takes all the others out of a, and every shape keeps its
 // colour and its material. ("morph" is between a and b: the others are left out.)
+//
+// An input may also have an op and a blend of its own ("op c", "blend c": modelling, plan/modelling-step-1-28-dec-2026.md).
+// Then its link of the chain gets that op as its mode, and its "smooth" is read from that input's blend ("alias": compile.js,
+// u()), so the blend stays a plain slider that a hand on the canvas can move. "as mode" leaves the link as it was.
 const MORE_VOLUMES = ['c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
+export const PER_INPUT = ['b', ...MORE_VOLUMES];
+export const OWN_OPS = ['union', 'subtract', 'intersect', 'push', 'avoid', 'emboss', 'groove'];
+const opOf = (n, k) => { const v = n.params?.['op' + k]; return v && v !== 'as mode' && OWN_OPS.includes(v) && n.params?.mode !== 'morph' ? v : null; };
+// The mode a link works with for an op of its own: a blend above 0 (or one that moves) rounds union, subtract and intersect.
+const modeOf = (n, k, op) => {
+  const b = n.params?.['blend' + k], soft = +(b ?? BLEND) > 0 || !!n.keys?.['blend' + k];
+  return soft ? ({ union: 'smooth', subtract: 'smooth subtract', intersect: 'smooth intersect' })[op] || op : op;
+};
+const BLEND = 20;
 export function resolveCombines(graph) {
-  const nodes = graph?.nodes || {}, ids = Object.keys(nodes).filter((id) => nodes[id].type === 'volumecombine' && (graph.wires || []).some((w) => w.to[0] === id && MORE_VOLUMES.includes(w.to[1])));
+  const wiredTo = (id, k) => (graph.wires || []).some((w) => w.to[0] === id && w.to[1] === k);
+  const nodes = graph?.nodes || {}, ids = Object.keys(nodes).filter((id) => nodes[id].type === 'volumecombine' && (graph.wires || []).some((w) => w.to[0] === id && (MORE_VOLUMES.includes(w.to[1]) || (w.to[1] === 'b' && opOf(nodes[id], 'b') && wiredTo(id, 'a')))));
   if (!ids.length) return graph;
   const out = { ...graph, nodes: { ...nodes }, wires: [...graph.wires] };
   for (const id of ids) {
     const n = nodes[id], into = (k) => out.wires.find((w) => w.to[0] === id && w.to[1] === k)?.from;
-    const list = ['a', 'b', ...MORE_VOLUMES].map(into).filter(Boolean), driven = out.wires.filter((w) => w.to[0] === id && !['a', 'b', ...MORE_VOLUMES].includes(w.to[1]));
+    const named = ['a', 'b', ...MORE_VOLUMES].map((k) => [k, into(k)]).filter(([, from]) => from), list = named.map(([, from]) => from), driven = out.wires.filter((w) => w.to[0] === id && !['a', 'b', ...MORE_VOLUMES].includes(w.to[1]));
     out.wires = out.wires.filter((w) => !(w.to[0] === id && ['a', 'b', ...MORE_VOLUMES].includes(w.to[1])));
     if (n.bypass || (n.params?.mode === 'morph')) { list.slice(0, 2).forEach((from, i) => out.wires.push({ from, to: [id, 'ab'[i]] })); continue; }
     let last = list[0];
     list.slice(1).forEach((from, i, rest) => {
-      const at = i === rest.length - 1 ? id : `${id}_j${i}`;
-      if (at !== id) { out.nodes[at] = { type: 'volumecombine', x: n.x || 0, y: n.y || 0, like: id, params: { ...n.params } }; for (const w of driven) out.wires.push({ from: w.from, to: [at, w.to[1]], ...(w.range ? { range: w.range } : null) }); }
+      const at = i === rest.length - 1 ? id : `${id}_j${i}`, k = named[i + 1][0], op = opOf(n, k);
+      const own = op ? { params: { ...n.params, mode: modeOf(n, k, op), only: 'everywhere' }, alias: { smooth: 'blend' + k } } : { params: { ...n.params } };
+      if (at !== id) { out.nodes[at] = { type: 'volumecombine', x: n.x || 0, y: n.y || 0, like: id, ...own }; for (const w of driven) out.wires.push({ from: w.from, to: [at, w.to[1]], ...(w.range ? { range: w.range } : null) }); }
+      else if (op) out.nodes[id] = { ...n, ...own };
       out.wires.push({ from: last, to: [at, 'a'] }, { from, to: [at, 'b'] });
       last = [at, 'out'];
     });
@@ -387,6 +409,30 @@ const maskSteep = (c, push) => (c.wired('mask') ? ` + 1.5 * ${push} / max(${c.u(
 // The soft modes of a Volume Combine. hardMode: the plain mode that says which rows count where nothing is soft
 // ("morph" counts as a union there: both are in it).
 const hardMode = (m) => ({ 'smooth subtract': 'subtract', 'smooth intersect': 'intersect', morph: 'union' })[m] || m;
+// The four ops of modelling (after SDF Modeler) shape the distance in their own way; for everything else (colour, material,
+// space, density) they count as the plain mode they are nearest to: "push" and "groove" take away, "avoid" and "emboss" join.
+const SHAPING = ['push', 'avoid', 'emboss', 'groove'];
+const plainOf = (m) => ({ push: 'subtract', groove: 'subtract', avoid: 'union', emboss: 'union' })[m] || m;
+const modeHere = (c) => plainOf(c.choice('mode'));
+// Each is a distance a ray can walk ("push" is made smaller by as much as its rim can rise: half a step per step).
+const shapingJoin = (c, mode, a, b) => {
+  const k = `  let a: f32 = ${a};
+  let b: f32 = ${b};
+  let k: f32 = max(${c.u('smooth')}, 0.0001);
+`;
+  // b presses a dent into a, rounded over half the blend; what it presses away rises as a rim around the dent, as wide as the blend.
+  if (mode === 'push') return `${k}  let h: f32 = clamp(b / k, 0.0, 2.0);
+  let r: f32 = a - k * 0.25 * h * (2.0 - h);
+  let s: f32 = k * 0.5;
+  let t: f32 = clamp(0.5 - 0.5 * (-b - r) / s, 0.0, 1.0);
+  return vec4f((mix(-b, r, t) + s * t * (1.0 - t)) / 1.5);`;
+  // a makes way for b: around b it keeps a gap as wide as the blend.
+  if (mode === 'avoid') return `${k}  return vec4f(min(b, max(a, k - b)));`;
+  // where b lies on the surface of a, a rises out of it as far as the blend, in the outline of b.
+  if (mode === 'emboss') return `${k}  return vec4f(min(a, max(b, a - k)));`;
+  // b cuts a groove into the surface of a, as deep as the blend.
+  return `${k}  return vec4f(max(a, min(-b, a + k)));`;
+};
 // How much of a is at a place, against b: for the colours and the materials.
 // How far a morph is, at a place: "amount", and with a "mask" wired only inside that shape (a wipe through a word).
 const morphAt = (c) => `clamp(${c.u('amount')}, 0.0, 1.0)${c.wired('mask') ? ` * ${maskPart(c, 'p')}` : ''}`;
@@ -439,6 +485,15 @@ const cutColour = (c) => `  let cut: vec4f = ${cutDepth(c)}(p.xy, p);
   let b: vec4f = ${c.vol('b', 'color')}(p);
   if (b.w <= 0.0) { return a; }
   return mix(a, b, clamp((cut.w - ${evenly(c, `${c.vol('a')}(p)`, 'a')}) / 0.1, 0.0, 1.0));`;
+// An op and a blend per input ("Inputs"). Each shows when its input is wired; the blend is a number only while its op is not
+// "as mode", so a graph without them keeps its kernels to the letter.
+const NOT_MORPH = ['union', 'intersect', 'subtract', 'smooth', 'smooth subtract', 'smooth intersect', 'push', 'avoid', 'emboss', 'groove'];
+const INPUT_OPS = Object.fromEntries(PER_INPUT.flatMap((k) => [
+  ['op' + k, { tab: 'Inputs', label: `op ${k}`, needs: k, show: { mode: NOT_MORPH }, late: true, v: 'as mode', choice: ['as mode', ...OWN_OPS],
+    help: `how "${k}" joins what comes before it: "as mode" as "mode" says, or an op of its own. "union" adds it, "subtract" cuts it out, "intersect" keeps only where both are, "push" presses it in as a dent with a rim, "avoid" lets the rest make way around it, "emboss" raises its outline out of the surface, "groove" cuts its outline in` }],
+  ['blend' + k, { tab: 'Inputs', label: `blend ${k}`, needs: k, show: { ['op' + k]: OWN_OPS }, when: { ['op' + k]: OWN_OPS }, port: true, late: true, v: BLEND, min: 0, max: 400, soft: [0, 100], px: true,
+    help: `for "op ${k}": how soft that join is, in pixels; 0 is a sharp edge. For "push" how wide the dent is, for "avoid" the gap, for "emboss" how high and for "groove" how deep` }],
+]));
 const volumeCombine = {
   group: 'Volume', title: 'Volume Combine', also: ['SDF', 'Union', 'Subtract', 'Intersect', 'Boolean', 'Smooth union', 'Merge', 'Carve', 'Cut out', 'Difference', 'Metaball'],
   help: 'Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the first without the second, or both with a rounded join. The density (smoke) follows, without the rounding. Each keeps its own colour, which flows over in a rounded join; the other rows come from "a".',
@@ -448,13 +503,16 @@ const volumeCombine = {
   grow: { names: ['a', 'b', ...MORE_VOLUMES], min: 2 },
   types: { out: 'volume' },
   params: {
-    mode: { v: 'union', choice: ['union', 'intersect', 'subtract', 'smooth', 'smooth subtract', 'smooth intersect', 'morph'], help: 'both shapes, only where they overlap, a without b, or both with a rounded join. "smooth subtract" and "smooth intersect" cut with a rounded edge. "morph" goes from a to b with "amount": one shape that becomes the other' },
+    mode: { v: 'union', choice: ['union', 'intersect', 'subtract', 'smooth', 'smooth subtract', 'smooth intersect', 'morph', 'push', 'avoid', 'emboss', 'groove'], help: 'both shapes, only where they overlap, a without b, or both with a rounded join. "smooth subtract" and "smooth intersect" cut with a rounded edge. "morph" goes from a to b with "amount": one shape that becomes the other. ' +
+      'Four ops of modelling, each with "smooth" as its size: "push" presses b into a as a dent with a rim of what it pushed away (b itself is not seen), "avoid" lets a make way around b with a gap, "emboss" raises the outline of b out of the surface of a, "groove" cuts it in. ' +
+      'Every input from b on can also have an op and a blend of its own ("Inputs")' },
     amount: { when: { mode: ['morph'] }, port: true, late: true, v: 0.5, min: 0, max: 1, help: 'for "morph": 0 is a, 1 is b, in between a shape between the two. Colours and materials go along' },
-    smooth: { show: { mode: ['smooth', 'smooth subtract', 'smooth intersect'] }, v: 30, min: 0, max: 400, soft: [0, 100], px: true, help: 'for "smooth": how wide the rounded join is, in pixels' },
+    smooth: { show: { mode: ['smooth', 'smooth subtract', 'smooth intersect', 'push', 'avoid', 'emboss', 'groove'] }, v: 30, min: 0, max: 400, soft: [0, 100], px: true, help: 'for "smooth": how wide the rounded join is, in pixels. For "push" how wide the dent and its rim are, for "avoid" the gap, for "emboss" how high it rises and for "groove" how deep it cuts' },
     // (Edge Damage, 28 Dec 2026: a cut that only comes where a Volume Measure says, plan/heavy-nodes-as-recipes-28-dec-2026.md)
     only: { show: { mode: ['subtract'] }, when: { mode: ['subtract'] }, late: true, v: 'everywhere', choice: ['everywhere', 'inside the mask', 'by the density of the mask'], help: 'for "subtract": where b is cut out of a. "everywhere": as a plain subtract. "inside the mask": only inside the shape in "mask", fading out over "feather". "by the density of the mask": as deep as the density of "mask" says, 0 nothing and 1 all of b: a Volume Measure on "edges" in "mask" cuts b out of the edges only (Edge Damage)' },
     spread: { show: { mode: ['subtract'], only: ['by the density of the mask'] }, when: { mode: ['subtract'], only: ['by the density of the mask'] }, late: true, v: 1, min: 0.01, max: 100, soft: [0.05, 10], help: 'for "by the density of the mask": the shortest way, in % of the canvas height, over which that density can go from 0 to 1. A ray takes smaller steps by it: too much and the cut shows holes, too little and it costs more steps' },
     feather: FEATHER,
+    ...INPUT_OPS,
   },
   out: { out: () => '' },
   volume: {
@@ -462,9 +520,11 @@ const volumeCombine = {
     // A plain union of shapes that say where a ray meets them says so too (exact.js).
     hit: joinHit, lamp: joinLamp, medium: joinMedium, exact: (param, on) => param('mode') === 'union' && on('a') !== false && on('b') !== false && (on('a') || on('b')) === true,
     sdf: (c) => {
-      const a = `${c.vol('a')}(p).x`, b = `${c.vol('b')}(p).x`, full = c.choice('mode'), mode = hardMode(full);
+      const a = `${c.vol('a')}(p).x`, b = `${c.vol('b')}(p).x`;
+      if (c.wired('a') && c.wired('b') && SHAPING.includes(c.choice('mode'))) return shapingJoin(c, c.choice('mode'), a, b);
+      const full = modeHere(c), mode = hardMode(full);
       if (c.wired('a') && c.wired('b') && full !== mode) return softJoin(c, full, a, b);
-      if (c.wired('a') && c.wired('b') && full === 'subtract' && limited(c)) return cutWhere(c);
+      if (c.wired('a') && c.wired('b') && c.choice('mode') === 'subtract' && limited(c)) return cutWhere(c);
       if (!c.wired('a') || !c.wired('b')) return `  return vec4f(${c.wired('b') && mode !== 'subtract' && mode !== 'intersect' ? b : mode === 'intersect' && !c.wired('b') ? NOTHING : a});`;
       if (mode === 'union' && (c.leans('a') || c.leans('b'))) return ['a', 'b'].map((k) => `  let ${k}: vec4f = ${c.vol(k)}(p)${c.leans(k) ? '' : ' * vec4f(1.0, 0.0, 0.0, 0.0)'};\n`).join('') + '  if (b.x < a.x) { return b; }\n  return a;';
       if (mode === 'intersect') return `  return vec4f(max(${a}, ${b}));`;
@@ -481,7 +541,7 @@ const volumeCombine = {
       const shapes = unionLoop(c);
       if (shapes) return loopNear(c, shapes, 'color');
       if (c.wired('a') && c.wired('b') && c.choice('mode') === 'subtract' && limited(c)) return cutColour(c);
-      const a = `${c.vol('a', 'color')}(p)`, b = `${c.vol('b', 'color')}(p)`, full = c.choice('mode'), mode = hardMode(full);
+      const a = `${c.vol('a', 'color')}(p)`, b = `${c.vol('b', 'color')}(p)`, full = modeHere(c), mode = hardMode(full);
       if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
       if (!c.wired('a')) return `  return ${b};`;
       if (full !== mode) return `  return mix(${b}, ${a}, ${softShare(c, full)});`;
@@ -494,7 +554,7 @@ const volumeCombine = {
     look: (c) => {
       const shapes = unionLoop(c);
       if (shapes) return loopNear(c, shapes, 'look');
-      const a = `${c.vol('a', 'look')}(p)`, b = `${c.vol('b', 'look')}(p)`, full = c.choice('mode'), mode = hardMode(full);
+      const a = `${c.vol('a', 'look')}(p)`, b = `${c.vol('b', 'look')}(p)`, full = modeHere(c), mode = hardMode(full);
       if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
       if (!c.wired('a')) return `  return ${b};`;
       if (full !== mode) return `  let a: vec4f = ${a};\n  let b: vec4f = ${b};\n  let t: f32 = ${softShare(c, full)};\n  if (a.y <= 0.0 || b.y <= 0.0) { if (t >= 0.5) { return a; } return b; }\n  return mix(b, a, t);`;
@@ -509,7 +569,7 @@ const volumeCombine = {
     // The colour (k 0) and the material (k 1) in one function, as the two rows above give them: which of the two shapes
     // is there is asked once for both. On WebGL2 every place that asks it is both worlds written out again (rays.js, "worn").
     pair: (c) => {
-      const full = c.choice('mode'), mode = hardMode(full);
+      const full = modeHere(c), mode = hardMode(full);
       const shapes = unionLoop(c);
       if (shapes) return loopNear(c, shapes, 'pair');
       if (!c.wired('b') || mode === 'subtract') return `  return ${c.volPair('a')}(p, k);`;
@@ -526,7 +586,7 @@ const volumeCombine = {
     id: (c) => volumeCombine.volume.own(c, 'id'),
     // The space of the one whose surface this is. In a rounded join there is a seam where they meet: two places do not mix.
     own: (c, row = 'own') => {
-      const a = `${c.vol('a', row)}(p)`, b = `${c.vol('b', row)}(p)`, full = c.choice('mode'), mode = hardMode(full);
+      const a = `${c.vol('a', row)}(p)`, b = `${c.vol('b', row)}(p)`, full = modeHere(c), mode = hardMode(full);
       if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
       if (!c.wired('a')) return `  return ${b};`;
       if (full === 'morph') return `  if (${c.wired('mask') ? morphAt(c) : c.u('amount')} < 0.5) { return ${a}; }\n  return ${b};`;
@@ -535,7 +595,7 @@ const volumeCombine = {
     // In a rounded join: the space of the other one, with in w how much of its texture flows over (as its colour does).
     // Of a join further up the chain only the one that counts most is kept.
     ownb: (c) => {
-      const full = c.choice('mode'), mode = hardMode(full), rows = (s) => [`${c.vol(s, 'own')}(p)`, `${c.vol(s, 'ownb')}(p)`];
+      const full = modeHere(c), mode = hardMode(full), rows = (s) => [`${c.vol(s, 'own')}(p)`, `${c.vol(s, 'ownb')}(p)`];
       const [a, ab] = rows('a'), [b, bb] = rows('b');
       if (!c.wired('b') || mode === 'subtract') return `  return ${ab};`;
       if (!c.wired('a')) return `  return ${bb};`;
@@ -554,9 +614,9 @@ const volumeCombine = {
   if (inner.w > t * other.w) { return inner; }
   return vec4f(other.xyz, t * other.w);`;
     },
-    heat: (c) => (c.choice('mode') === 'morph' && c.wired('a') && c.wired('b') ? `  return mix(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p), ${morphAt(c)});` : c.choice('mode') === 'union' || c.choice('mode') === 'smooth' ? `  return max(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p));` : `  return ${c.vol('a', 'heat')}(p);`),
+    heat: (c) => (c.choice('mode') === 'morph' && c.wired('a') && c.wired('b') ? `  return mix(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p), ${morphAt(c)});` : modeHere(c) === 'union' || modeHere(c) === 'smooth' ? `  return max(${c.vol('a', 'heat')}(p), ${c.vol('b', 'heat')}(p));` : `  return ${c.vol('a', 'heat')}(p);`),
     density: (c) => {
-      const a = `${c.vol('a', 'density')}(p).x`, b = `${c.vol('b', 'density')}(p).x`, full = c.choice('mode'), mode = hardMode(full);
+      const a = `${c.vol('a', 'density')}(p).x`, b = `${c.vol('b', 'density')}(p).x`, full = modeHere(c), mode = hardMode(full);
       if (full === 'morph') return `  return vec4f(mix(${a}, ${b}, ${morphAt(c)}));`;
       return `  return vec4f(${mode === 'intersect' ? `min(${a}, ${b})` : mode === 'subtract' ? `${a} * clamp(1.0 - ${b}, 0.0, 1.0)` : `max(${a}, ${b})`});`;
     },

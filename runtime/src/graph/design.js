@@ -117,7 +117,7 @@ const TIERS = { big: 'big', hero: 'big', large: 'big', '1': 'big', label: 'label
 // this Text only (@scope), and {column} in it is a variable that every card sets for itself.
 const HOLE = /\{\s*([A-Za-z_][\w ]*?)\s*\}/g;
 const SHEETS = new Map(); // id of a Text -> its <style>
-const plainValue = (v) => String(v).replace(/[;{}<>\\]/g, '').replace(/url\s*\(/gi, '').slice(0, 200);
+const plainValue = (v) => { let s = String(v).replace(/[;{}<>\\]/g, ''), was; do { was = s; s = s.replace(/url\s*\(|image-set\s*\(/gi, ''); } while (s !== was); return s.slice(0, 200); }; // (until nothing is taken out: uurl(rl( is no url( either)
 function template(t) {
   const p = t.params, key = p.cardhtml + '\u0000' + p.cardcss;
   if (t.mould?.key === key) return t.mould;

@@ -184,15 +184,15 @@ export const EXAMPLES = {
     },
   },
   springbutton: {
-    title: 'Director: a button that opens and springs back, as a small state machine',
+    title: 'Director: hover and click the button, it opens and springs back (a small state machine)',
     short: 'Spring button', added: '2026-12-27',
     ledger: { technique: 'director as a state machine', ground: 'ink', composition: 'one button', motion: 'spring', input: 'hover and click' },
     // A button with three states: idle, hover and open. The Director is the state machine: the pointer over the button
     // goes to hover, a click opens it, and after a second and a half it goes back by itself. The Follow makes a spring of
     // the jump from one state to the next, and the Shape and the Colour have a look for each state. Open the context
     // panel on States to see the machine: the state it is in lights up, and the arrow that fires flashes.
-    // The button lies low in the picture: in the middle the nodes and wires of the studio lay over it and took the
-    // pointer, so the button seemed to do nothing (27 Dec 2026).
+    // The button lies low in the picture, over a line of real HTML text that says what to do with it. A click on the empty
+    // graph over the picture reaches the work too (studio.js), so it can be clicked without Play (28 Dec 2026).
     graph: {
       format: 2, ground: '#08090b',
       nodes: {
@@ -201,20 +201,23 @@ export const EXAMPLES = {
         d: { type: 'director', x: 560, y: 60, params: { states: 'idle, hover, open', cues: 'idle > hover when b > 0.5\nhover > idle when b < 0.5\nhover > open on a\nidle > open on a\nopen > idle after 1.5 if b < 0.5\nopen > hover after 1.5' } },
         sp: { type: 'follow', version: 2, x: 820, y: 60, params: { mode: 'spring', time: 0.45, bounce: 0.55 } },
         sh: { type: 'shape', x: 1080, y: 60, ports: ['state'], params: { shape: 'box', y: 74, state: 0 },
-          states: [{ name: 'idle', params: { width: 26, height: 10, round: 0.5 } }, { name: 'hover', params: { width: 31, height: 13, round: 0.5 } }, { name: 'open', params: { width: 62, height: 40, round: 0.12 } }] },
+          states: [{ name: 'idle', params: { width: 26, height: 10, round: 0.5 } }, { name: 'hover', params: { width: 31, height: 13, round: 0.5 } }, { name: 'open', params: { width: 62, height: 30, round: 0.12 } }] },
         co: { type: 'colour', x: 1080, y: 300, ports: ['state'], params: { state: 0 },
           states: [{ name: 'idle', params: { colour: LAV } }, { name: 'hover', params: { colour: LIME } }, { name: 'open', params: { colour: LIME } }] },
         gr: { type: 'colour', x: 1080, y: 480, params: { colour: INK } },
         mx: { type: 'mix', x: 1340, y: 200 },
-        ou: { type: 'output', x: 1600, y: 200 },
+        hint: { type: 'text', x: 1340, y: 420, name: 'what to do', params: { text: 'Hover over the button, then click it', font: HOUSE_FONT, size: 3, weight: 700, y: 92, width: 80, colour: LAV } },
+        bl: { type: 'blend', x: 1600, y: 200 },
+        ou: { type: 'output', x: 1860, y: 200 },
       },
       wires: [w('hit', 'out', 'bt', 'area'), w('bt', 'click', 'd', 'a'), w('bt', 'hover', 'd', 'b'), w('d', 'state', 'sp', 'source'), w('sp', 'out', 'sh', 'p:state'), w('sp', 'out', 'co', 'p:state'),
-        w('gr', 'out', 'mx', 'a'), w('co', 'out', 'mx', 'b'), w('sh', 'out', 'mx', 'by'), w('mx', 'out', 'ou', 'source')],
+        w('gr', 'out', 'mx', 'a'), w('co', 'out', 'mx', 'b'), w('sh', 'out', 'mx', 'by'), w('mx', 'out', 'bl', 'a'), w('hint', 'out', 'bl', 'b'), w('bl', 'out', 'ou', 'source')],
     },
     tips: [
       { at: 'd', text: 'The state machine: idle, hover and open, and a cue per line. Open the context panel on States to see it as boxes and arrows, and drag from one state to another to make a cue.' },
       { at: 'sp', text: 'The Follow makes a spring of the jump between two states; "bounce" is how much it swings.' },
       { at: 'sh', text: 'A look per state: the Shape mixes its states by the number that comes in, so 1.5 is halfway from hover to open.' },
+      { at: 'hint', text: 'Move the mouse over the button in the picture: it grows and turns lime. Click it: it opens, and springs back after a second and a half.' },
     ],
   },
   floorshadow: {
@@ -786,35 +789,55 @@ EXAMPLES.stonesinsand = {
   ],
 };
 
-// Embossed letters that are worn: the text, softened, is a height. Its rims catch the light and wear to bare metal,
-// and dirt stays at the foot of every letter.
+// Embossed letters that are worn: the text, softened, is a height. Height to Normal finds its rims ("edges") and the
+// ground at the foot of every letter ("cavities"). Each mask is broken up by grain and cut hard by a Levels, so the
+// paint chips off the rims in flakes and dust lies in the corners in specks, not in a smooth gradient. The dust also
+// follows a large slow noise and the height moved up, so it drifts thick above some letters and is nearly gone elsewhere. Light Cast
+// lights the height at the end, so the letters stand up from the plate.
 EXAMPLES.worntype = {
-  title: 'Worn type: embossed letters whose rims wear off and whose feet gather dirt, from the height of the text',
+  title: 'Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text',
   short: 'Worn type', added: '2026-12-27',
-  ledger: { technique: 'curvature and cavity of a height', ground: 'lavender', composition: 'one word', motion: 'still', input: 'none' },
+  ledger: { technique: 'curvature and cavity of a height, broken by grain', ground: 'lavender', composition: 'one word', motion: 'still', input: 'none' },
   graph: { format: 2, detail: 'fine',
     nodes: {
       t: { type: 'text', version: 2, x: 40, y: 80, params: { text: 'WORN', size: 30, weight: 900, font: HOUSE_FONT, colour: INK, letters: 'never' } },
-      bl: { type: 'blur', x: 300, y: 80, params: { radius: 6, grid: 'auto', fieldat: 'each' } },
-      hn: { type: 'heighttonormal', x: 560, y: 80, params: { relief: 60, width: 3, edge: 0.6, around: 24, cavity: 1 } },
-      g: { type: 'colour', x: 300, y: 300, params: { colour: LAV } },
-      ink: { type: 'colour', x: 300, y: 400, params: { colour: BLUE } },
-      cm: { type: 'blend', x: 560, y: 300, params: { mode: 'mix' } },
-      li: { type: 'colour', x: 820, y: 400, params: { colour: LIME } },
-      rim: { type: 'blend', x: 820, y: 200, params: { mode: 'screen', amount: 0.9 } },
-      dk: { type: 'colour', x: 1080, y: 400, params: { colour: NIGHT } },
-      dirt: { type: 'blend', x: 1080, y: 200, params: { mode: 'multiply', amount: 0.8 } },
-      out: { type: 'output', x: 1340, y: 200 },
+      bl: { type: 'blur', x: 300, y: 80, params: { radius: 4, grid: 'auto', fieldat: 'each' } },
+      hn: { type: 'heighttonormal', x: 560, y: 80, params: { relief: 60, width: 5, edge: 1, around: 28, cavity: 1.5 } },
+      gr: { type: 'noise', version: 2, x: 560, y: 300, params: { basis: 'simplex', scale: 4, detail: 0.7, layers: '4', speed: 0, seed: 3, contrast: 3 } },
+      fl: { type: 'noise', version: 2, x: 560, y: 420, params: { basis: 'perlin', scale: 34, detail: 0.6, speed: 0, seed: 11, contrast: 2 } },
+      em: { type: 'math', x: 820, y: 80, params: { op: 'expression', expr: 'min(a, 1.0) - (1 - b) * 0.8 - (1 - c) * 0.9' } },
+      ec: { type: 'remap', x: 1080, y: 80, params: { as: 'levels', low: 0.12, high: 0.2 } },
+      up: { type: 'transform', x: 300, y: 200, params: { y: -2 } },
+      dr: { type: 'noise', version: 2, x: 560, y: 200, params: { basis: 'perlin', scale: 260, detail: 0.5, speed: 0, seed: 7, contrast: 2.5 } },
+      dm: { type: 'math', x: 820, y: 200, params: { op: 'expression', expr: 'min(a, 1.0) * min(a, 1.0) * (0.15 + 0.85 * d) * (0.05 + 4.0 * c * c) - (1 - b) * 0.5' } },
+      dc: { type: 'remap', x: 1080, y: 200, params: { as: 'levels', low: 0.05, high: 0.3 } },
+      va: { type: 'noise', version: 2, x: 40, y: 400, params: { basis: 'value', scale: 90, detail: 0.5, speed: 0, seed: 5 } },
+      pg: { type: 'ramp', x: 300, y: 340, params: { low: [0.86, 0.82, 0.86], high: LAV } },
+      pi: { type: 'ramp', x: 300, y: 460, params: { low: [0.15, 0.25, 0.78], high: BLUE } },
+      cm: { type: 'blend', x: 560, y: 560, params: { mode: 'mix' } },
+      ch: { type: 'colour', x: 820, y: 640, params: { colour: [0.96, 0.95, 0.97] } },
+      chip: { type: 'blend', x: 1080, y: 560, params: { mode: 'mix' } },
+      du: { type: 'colour', x: 1080, y: 680, params: { colour: [0.35, 0.31, 0.27] } },
+      dust: { type: 'blend', x: 1340, y: 560, params: { mode: 'mix', amount: 0.9 } },
+      lc: { type: 'lightcast', x: 1600, y: 300, params: { depth: 1.2, bump: 1, elevation: 40, shadow: 0.45, sky: 0.4, tint: [0.95, 0.93, 1], occlusion: 0.25, specular: 0.15, rough: 0.5, grid: 'fine', tone: 'film', intensity: 1.6 } },
+      out: { type: 'output', x: 1860, y: 300 },
     },
     wires: [
-      w('t', 'out', 'bl', 'source'), w('bl', 'out', 'hn', 'height'), w('g', 'out', 'cm', 'a'), w('ink', 'out', 'cm', 'b'), w('t', 'out', 'cm', 'mask'),
-      w('cm', 'out', 'rim', 'a'), w('li', 'out', 'rim', 'b'), w('hn', 'edges', 'rim', 'mask'),
-      w('rim', 'out', 'dirt', 'a'), w('dk', 'out', 'dirt', 'b'), w('hn', 'cavities', 'dirt', 'mask'), w('dirt', 'out', 'out', 'source'),
+      w('t', 'out', 'bl', 'source'), w('bl', 'out', 'hn', 'height'),
+      w('hn', 'edges', 'em', 'a'), w('gr', 'out', 'em', 'b'), w('fl', 'out', 'em', 'c'), w('em', 'out', 'ec', 'source'),
+      w('hn', 'cavities', 'dm', 'a'), w('gr', 'out', 'dm', 'b'), w('dr', 'out', 'dm', 'c'), w('bl', 'out', 'up', 'source'), w('up', 'out', 'dm', 'd'), w('dm', 'out', 'dc', 'source'),
+      w('va', 'out', 'pg', 'source'), w('va', 'out', 'pi', 'source'), w('pg', 'out', 'cm', 'a'), w('pi', 'out', 'cm', 'b'), w('t', 'out', 'cm', 'mask'),
+      w('cm', 'out', 'chip', 'a'), w('ch', 'out', 'chip', 'b'), w('ec', 'out', 'chip', 'mask'),
+      w('chip', 'out', 'dust', 'a'), w('du', 'out', 'dust', 'b'), w('dc', 'out', 'dust', 'mask'),
+      w('dust', 'out', 'lc', 'source'), w('bl', 'out', 'lc', 'height'), w('lc', 'out', 'out', 'source'),
     ],
   },
   tips: [
-    { at: 'bl', text: 'The blur makes a slope of the edge of every letter: a height with rims, not a cliff.' },
-    { at: 'hn', text: '"edges": the rims of the letters, where paint wears off first. "cavities": their feet, where dirt stays. "width" and "around" say how far each reaches.' },
+    { at: 'hn', text: '"edges": the rims of the letters, where paint wears off first. "cavities": their feet, where dust stays. "width" and "around" say how far each reaches.' },
+    { at: 'em', text: 'The rim times grain and large flakes: the wear is not even along the rim. The Levels after it cuts that hard, "low" and "high" close together, so it chips.' },
+    { at: 'dm', text: 'The dust is the cavity times a large slow noise (drifts here, almost nothing there) and times the height moved up a little by the Transform: dust settles on top of the letters, not under them.' },
+    { at: 'dc', text: 'The same Levels for the dust: more "low" is less dust, "high" further from "low" is softer specks.' },
+    { at: 'lc', text: 'Light Cast lights the same height at the end, so the letters stand up from the plate and the dust lies below.' },
   ],
 };
 

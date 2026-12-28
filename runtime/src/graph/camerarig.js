@@ -33,7 +33,7 @@ import { NODES, CAMERA_SLOTS } from './nodes.js';
 import { portable, PORT } from './types.js';
 import { SURFACE_OUTS, SURFACE_SLOTS, VIEW_PARTS } from './shade.js';
 import { FLOOR } from './floor.js';
-import { HAND_TAKES, HAND_KNOBS } from './camerahand.js';
+import { HAND_KNOBS, handTakes } from './camerahand.js';
 
 const isCam = (n) => n?.type === 'cameraview' || n?.type === 'cameramix';
 export const isCamera = isCam;
@@ -126,18 +126,18 @@ function rig(graph) {
   // A Camera with a hand: the numbers the hand changes come from one node of its own (camerahand.js), which reads them off
   // the Camera, and the copy reads them off that node.
   const handOf = (cam) => (src[cam]?.type === 'cameraview' && !src[cam].bypass && (src[cam].params?.hand ?? 'off') !== 'off' ? src[cam].params.hand : null);
-  const hands = new Set();
+  const hands = new Set(), takes = (cam) => handTakes(src[cam]?.params);
   const follow = (from, to) => {
     const hand = handOf(from), by = `${from}_hand`;
     if (hand && !hands.has(from)) {
       hands.add(from);
-      nodes[by] = { type: 'camerahand', x: src[from].x || 0, y: src[from].y || 0, params: { mode: hand } };
-      for (const k of HAND_TAKES) wires.push({ from: [from, k], to: [by, PORT + 'b' + k] });
+      nodes[by] = { type: 'camerahand', x: src[from].x || 0, y: src[from].y || 0, params: { mode: hand, ...(takes(from).includes('distance') ? { wheel: 'distance' } : {}) } };
+      for (const k of takes(from)) wires.push({ from: [from, k], to: [by, PORT + 'b' + k] });
       for (const k of HAND_KNOBS) wires.push({ from: [from, k], to: [by, PORT + k] });
     }
     for (const k of Object.keys(NODES.cameraview.parts)) {
       if (!portable(NODES.camera.params[k]) || (HAND_KNOBS.includes(k) && !hand)) continue;
-      wires.push({ from: hand && HAND_TAKES.includes(k) ? [by, k] : [from, k], to: [to, PORT + k] });
+      wires.push({ from: hand && takes(from).includes(k) ? [by, k] : [from, k], to: [to, PORT + k] });
     }
   };
   const members = (mix) => {

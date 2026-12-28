@@ -29,6 +29,8 @@ Makes a picture a hologram. "projection" is the light of a projector in the air:
 - glitch = 0.3 (0 to 1): how often a band of the picture slips sideways
 - seed = 1 (0 to 99): another seed, other flicker and glitches
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - example "A word in the air as a hologram"
 - example "Foil letters that shine as the pointer moves over them"

@@ -292,6 +292,7 @@ const TYPES = {
   f32: 'float', i32: 'int', u32: 'uint',
   vec2f: 'vec2', vec3f: 'vec3', vec4f: 'vec4',
   vec2i: 'ivec2', vec3i: 'ivec3', vec4i: 'ivec4',
+  mat2x2f: 'mat2', mat3x3f: 'mat3', mat4x4f: 'mat4', // (matrices: what Shadertoy code and plain code bring, shadertoy.js)
   vec2u: 'uvec2', vec3u: 'uvec3', vec4u: 'uvec4',
 };
 const ty = (t) => TYPES[t] || t;
@@ -311,7 +312,7 @@ export function toGLSL(src) {
       (_, name, body) => `struct ${name} { ${list(body).map((f) => field(f) + ';').join(' ')} }`)
     .replace(/\bconst\s+(\w+)\s*:\s*(\w+)\s*=/g, (_, n, t) => `const ${ty(t)} ${n} =`)
     .replace(/\b(?:let|var)\s+(\w+)\s*:\s*(\w+)\s*(=|;)/g, (_, n, t, e) => `${ty(t)} ${n}${e === '=' ? ' =' : ';'}`)
-    .replace(/\b(?:f32|i32|u32|vec[234][fiu])\b/g, ty)
+    .replace(/\b(?:f32|i32|u32|vec[234][fiu]|mat[234]x[234]f)\b/g, ty)
     .replace(/\batan2\(/g, 'atan(')
     .replace(/\bdpdx\(/g, 'dFdx(').replace(/\bdpdy\(/g, 'dFdy(')
     // A loop with its count as a number: the compiler under WebGL2 on Windows writes such a loop out, once for every

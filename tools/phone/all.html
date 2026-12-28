@@ -34,8 +34,10 @@
   const HTML = 'infopanel,htmlmelt';
   // ?names=mesh: models drawn as triangles (Render Mesh): the avocado, the island, the forest on it and Island walk.
   const MESH = 'meshdrawn,island,forest,islandwalk';
+  // ?names=sop: the polygons of the SOP layer: the yardstick (Loud title), the bevelled title, the rock, the tower, the pattern.
+  const SOP = 'loud,beveltitle,polyrock,tower,patternon';
   // ?names=a,b,c measures just those (?names=all: those of ALL); ../graph.html is in tools/, this page in tools/phone/.
-  const asked = new URLSearchParams(location.search).get('names'), names = (asked === 'all' ? ALL : asked === 'dynamics' ? DYNAMICS : asked === 'html' ? HTML : asked === 'mesh' ? MESH : asked || DEFAULT).split(',');
+  const asked = new URLSearchParams(location.search).get('names'), names = (asked === 'all' ? ALL : asked === 'dynamics' ? DYNAMICS : asked === 'html' ? HTML : asked === 'mesh' ? MESH : asked === 'sop' ? SOP : asked || DEFAULT).split(',');
   // balloons-collide is the balloons example with "pieces" on collide (by itself it passes on Web): the difference with balloons is what letters that collide cost.
   const FILES = ['balloons-collide'];
   const copy = document.getElementById('copy');

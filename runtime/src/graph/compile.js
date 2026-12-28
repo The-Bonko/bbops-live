@@ -45,7 +45,7 @@ import { resolveFogAir } from './fog.js';
 import { resolveSurfaces } from './surfacerig.js';
 import { resolveCells } from './cells.js';
 import { cardNumbers, RANK_WIRE } from './nodekit.js';
-import { K_MASK, K_LAMP, bilinear, P_COUNT, FEATURE_BASE, FINER } from '../core/dialect.js';
+import { K_COMMON, K_MASK, K_LAMP, bilinear, P_COUNT, FEATURE_BASE, FINER } from '../core/dialect.js';
 import { NODES, LIBS, describe, autoMask } from './nodes.js';
 import { writtenBy as writers } from './writers.js';
 import { inferTypes, migrate, outdated, PORT, portable, sinkOf } from './types.js';
@@ -104,7 +104,10 @@ import { cacheGrid } from '../core/cachefile.js';
 import { resolveWorldCache } from './worldcache.js';
 import { atlasOf, atlasReader, plainRow, resolveCombines, resolveDetailSkip, resolveExtrudes, resolveHeights } from './volume.js';
 import { resolvePillars } from './volumepillars.js';
-import { wideTri, wideNoTri } from './sop.js';
+import { wideTri, wideNoTri, groupTable, GROUPS_MADE } from './sop.js';
+import { bakeBody, fieldBody } from './cook.js';
+import { COOK_CELLS, COOK_ACROSS, FIELD_ACROSS, cookRows } from '../core/cookgeo.js';
+import { triCount } from './mesh.js';
 // What a slider with "perPixel" takes at the place it works on (see u() in context()); a value is one number everywhere.
 const FIELD_TYPES = new Set(['mono', 'vector', 'color']);
 const warned = new Set(); // wires into a slider without "p:" that were named in the console already
@@ -515,6 +518,9 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   // A graph with a node of the SOP layer (sop.js) has the wide struct of a triangle (face, edge, group, colours per corner);
   // every other graph keeps the struct as it was, and with it its kernel text.
   const sopGraph = Object.values(nodes).some((n) => NODES[n?.type]?.sop) || (graph?.wires || []).some((w) => w.from?.[1] === 'mesh' && (nodes[w.from[0]]?.type === 'shape3d' || nodes[w.from[0]]?.type === 'extrude'));
+  // The bits of the named groups of the SOP layer (sop.js), and those the studio asks to see tinted (graph.tint: a name or a number).
+  const groupBits = sopGraph ? groupTable(nodes, NODES) : new Map();
+  const tintBits = !sopGraph || graph?.tint == null ? 0 : typeof graph.tint === 'number' ? (graph.tint >= 1 && graph.tint <= 32 ? 2 ** (Math.round(graph.tint) - 1) : 0) : groupBits.has(String(graph.tint)) ? 2 ** (groupBits.get(String(graph.tint)) - 1) : 0;
   const used = new Set();    // nodes that take part
   // A parameter with "when" only exists while a choice of its node has one of the named values.
   // One that "wakes" only exists once the graph says something about it: a value of its own, keys, or a wire.
@@ -544,6 +550,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   const audios = [], columns = [], spectra = []; // Audio In nodes that take part, and the columns of the grid "audio" (graph/audio.js, core/audio.js)
   const caches = new Map();  // Cache In nodes that take part -> how many points each
   const trimeshes = new Map(); // Mesh In nodes whose triangles are read (the wire "mesh") -> how many triangles their grid holds (core/meshtris.js)
+  const cookGrids = new Map(); // cooked mesh nodes (cook.js) whose triangles the GPU reads -> how many their grid holds (core/cookgeo.js)
   const areas = new Set();      // … of which the area of the triangles is read too (Scatter on Surface)
   const glowing = new Set();    // … and the parts that glow (Glow Lamps, meshglow.js)
   const meshes = new Map();  // Mesh In nodes that take part -> how many cells each way: the runtime fills a grid of each with its model (core/meshes.js)
@@ -1019,6 +1026,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
     };
     const c = {
       id: own, swept: swept.has(id), grid: grid(id), gridB: grid(id) + '_b', gridC: grid(id) + '_c', detail: graph.detail, level, sop: sopGraph,
+      groupBit: (name) => groupBits.get(String(name ?? '').trim()) || 0, tint: tintBits >>> 0,
       // How many points come in through an input, as they are now (a number in the kernel text).
       count: (name) => Math.max(1, pointCount(id, name, null)),
       // The same as a u32 in kernel text, which stays right when the text of a Text changes.
@@ -1052,7 +1060,12 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       // A parameter: its slider, or the number a wire into its port gives (of a
       // field: the number at the middle of the canvas). A length comes in
       // CSS pixels, as the slider does. own: kernel text that stands for the slider itself.
-      u: (k, own_k = `U.${nameOf(own, k)}`) => {
+      // xyz: for a slider read per place, the place in space it is read for (as in(), for a field in space); 'middle' reads it
+      // at the middle of the canvas whatever "fieldat" says (a ray that lights another place than the pixel).
+      // (alias: a slider this node reads under another name, a link of a Volume Combine with an op per input: resolveCombines)
+      u: (k0, own_k, xyz = null) => {
+        const k = node.alias?.[k0] || k0;
+        own_k ??= `U.${nameOf(own, k)}`;
         const from = wired.get(id + '.' + PORT + k), p = (isCodeSlot(node.type, k) && codeParams(node, def.params, CODED[node.type])[k]) || def.params?.[k], each = wired.get(id + '.' + EACH + k); // (a slider of a code: k1 … k8, n1 … n8)
         if (each) {
           // Its states, per point (see eachOf): what adds to the slider is the same for all of them.
@@ -1065,8 +1078,8 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
         if (!from || !portable(p) || types.out(from[0], from[1]).type === 'points') return own_k;
         // A slider with "perPixel" takes a field at the place it works on: the pixel p, or the place it names (of a point: q.pos.xy).
         // A value, and any other slider, takes the one number at the middle of the canvas.
-        const at = p.perPixel && (node.params?.fieldat ?? def.params?.fieldat?.v) === 'each' && FIELD_TYPES.has(types.out(from[0], from[1]).type) ? (p.perPixel === true ? 'p' : p.perPixel) : 'U.grid * 0.5';
-        let v = convert(`${call(output(from[0], from[1]))}(${at3(from, at)})`, types.out(from[0], from[1]).type, 'mono') + '.x';
+        const at = xyz !== 'middle' && p.perPixel && (node.params?.fieldat ?? def.params?.fieldat?.v) === 'each' && FIELD_TYPES.has(types.out(from[0], from[1]).type) ? (p.perPixel === true ? 'p' : p.perPixel) : 'U.grid * 0.5';
+        let v = convert(`${call(output(from[0], from[1]))}(${at3(from, at, at === 'U.grid * 0.5' || xyz === 'middle' ? null : xyz)})`, types.out(from[0], from[1]).type, 'mono') + '.x';
         const rg = ranged.get(id + '.' + PORT + k);
         if (rg) v = `mix(${flt(+rg[0])}, ${flt(+rg[1])}, ${v})`;
         if (p.px) v = `${v} / U.cell`;
@@ -1150,6 +1163,8 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       meshAreas() { areas.add(own); now().reads.add('meshcdf_' + own); return 'meshcdf_' + own; },
       // (the parts that glow, meshglow.js: the model is loaded for them too, without reading its triangles here)
       meshGlows(most) { glowing.add(own); if (!trimeshes.has(own)) trimeshes.set(own, most); now().reads.add('meshglow_' + own); return 'meshglow_' + own; },
+      // The grid of a cooked mesh node, as core/cooks.js fills it: most triangles at most.
+      cooked(most) { cookGrids.set(own, Math.max(cookGrids.get(own) || 0, most)); now().reads.add('cook_' + own); return 'cook_' + own; },
       meshData(most) { trimeshes.set(own, most); const g = { tri: 'meshtri_' + own, obj: 'meshobj_' + own, mat: 'meshmat_' + own }; for (const k of Object.values(g)) now().reads.add(k); return g; },
       splats(n, sh = false) { const g = 'splat_' + own; meshes.set(own, { splats: n, sh }); now().reads.add(g); return g; },
       // Do the points that come in through this input come from a Splat In (so they carry a spin and axes worth keeping)?
@@ -1518,6 +1533,13 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       },
       lent: () => lentVar(id),
       lib: (name) => now().libs.add(name),
+      // A function of the code of a node (a helper an agent wrote beside its code): at the top of the kernel, named after
+      // the node. uses: the helpers it calls (so they come first).
+      helperName: (name) => `n_${id}_${name}`,
+      helper: (name, args, type, body, uses = []) => call(emit(`n_${id}_${name}`, args, type, () => { for (const u of uses) call(`n_${id}_${u}`); return body; })),
+      // All the shared kernel text there is, for the names a code may use (plaincode.js).
+      libText: () => K_COMMON + Object.values(ALL_LIBS).join('\n'),
+      fail: (message) => fail(`${nodes[id]?.title || title(id)}: ${message}`, id),
       read: (g) => now().reads.add(g),
       // args: more arguments after p, as kernel text (', a: vec4f')
       fn: (suffix, type, body, args = '') => { if (nodes[own].late) makes.set(`n_${id}_${suffix}`, id); return call(emit(`n_${id}_${suffix}`, 'p: vec2f' + args, type, body)); },
@@ -2019,6 +2041,50 @@ ${ks.slice(1).map((k, j) => `  more${j + 1} = ${POOL_PART[k]};\n`).join('')}  re
     buildSolvers();
   }
 
+  // The cooked mesh nodes (cook.js) that the GPU reads, and those they cook from, upstream first: for core/cooks.js. A mesh
+  // that comes into one from a live node is drawn by a pass of its own into a grid that is read back (a still copy, made
+  // again when the signature of that chain changes).
+  const cookList = [];
+  {
+    const upstreamOf = (id) => { const seen = new Set([id]), at = [id]; while (at.length) { const x = at.pop(); for (const w of graph.wires || []) if (w.to[0] === x && nodes[w.from[0]] && !seen.has(w.from[0])) { seen.add(w.from[0]); at.push(w.from[0]); } } return seen; };
+    const done = new Set();
+    const visit = (id) => {
+      if (done.has(id)) return;
+      done.add(id);
+      const ins = [];
+      for (const i of NODES[nodes[id].type].in || []) {
+        const from = wired.get(id + '.' + i.name);
+        if (!from) continue;
+        if (i.type === 'curves') { ins.push({ name: i.name, curves: true }); continue; }
+        if (i.type === 'volume') { // (its distances in the box of the node, read back: a still copy, again when a number of the chain or of the box changes)
+          const N = +param(id)('detail'), g = `bake_${id}_${i.name}`, chain = signer(from[0], upstreamOf(from[0])), box = signer(id, new Set([id]));
+          emit(g, 'c: vec2i', 'vec4f', () => fieldBody(context(id), i.name, N));
+          ins.push({ name: i.name, field: { pass: g, grid: g, n: N, rows: Math.ceil(N ** 3 / FIELD_ACROSS), from: from[0], title: title(from[0]), sig: (o) => chain(o) + '/' + box(o) } });
+          continue;
+        }
+        let src = from;
+        while (src && nodes[src[0]]?.type === 'null') src = wired.get(src[0] + '.source');
+        if (src && NODES[nodes[src[0]]?.type]?.cook && !nodes[src[0]].bypass) { visit(src[0]); ins.push({ name: i.name, cook: src[0] }); continue; }
+        const n = Math.max(0, countOf(from[0], null, new Set())), g = `bake_${id}_${i.name}`;
+        emit(g, 'c: vec2i', 'vec4f', () => bakeBody(context(id), i.name, n));
+        ins.push({ name: i.name, bake: { pass: g, grid: g, n, rows: cookRows(n), from: from[0], title: title(from[0]), sig: signer(from[0], upstreamOf(from[0])) } });
+      }
+      const groups = Object.fromEntries((GROUPS_MADE[nodes[id].type] || []).filter((k) => groupBits.has(k)).map((k) => [k, 2 ** (groupBits.get(k) - 1)]));
+      cookList.push({ id, kind: nodes[id].type, title: title(id), ins, ...(Object.keys(groups).length ? { groups } : null), grid: cookGrids.has(id) ? 'cook_' + id : null, most: cookGrids.get(id) || triCount(param(id)('triangles'), level) });
+    };
+    for (const id of [...cookGrids.keys()]) visit(id);
+    if (cookList.length) buildSolvers();
+  }
+  // Every Mesh Out (meshout.js): what comes in, drawn into a grid of the cook layout when a file is asked for.
+  const meshOuts = [];
+  for (const id of used) if (nodes[id].type === 'meshout' && !nodes[id].bypass && wired.get(id + '.mesh')) {
+    const from = wired.get(id + '.mesh'), n = Math.max(0, countOf(from[0], null, new Set())), g = `bake_${id}_mesh`;
+    emit(g, 'c: vec2i', 'vec4f', () => bakeBody(context(id), 'mesh', n));
+    const parts = param(id)('groups') === 'parts' ? [...groupBits].sort((x, y) => x[0].localeCompare(y[0])).map(([name, bit]) => [name, 2 ** (bit - 1)]) : [];
+    meshOuts.push({ id, pass: g, grid: g, n, rows: cookRows(n), ...(parts.length ? { groups: parts } : null) });
+  }
+  if (meshOuts.length) buildSolvers();
+
   // ----------------------------------------------------------- the previews
   // One tile per node, showing its first output. A node that is not on the way
   // to the Output is built for its preview only. That is undone again when it
@@ -2446,7 +2512,11 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   for (const [id, n] of meshes) grids[(n.splats ? 'splat_' : 'mesh_') + id] = n.splats ? { prec: 'f32', size: splatGrid(n.splats) } : { prec: 'f16', size: atlasOf(n).size };
   for (const [id, n] of caches) grids['cache_' + id] = { prec: 'f32', size: cacheGrid(n) };
   for (const [id, most] of trimeshes) Object.assign(grids, { ['meshtri_' + id]: { prec: 'f32', size: triGrid(most) }, ['meshobj_' + id]: { prec: 'f32', size: objGrid() }, ['meshmat_' + id]: { prec: 'f32', size: matGrid() } });
-  if (trimeshes.size || (sopGraph && [...used].some((id) => nodes[id].type === 'rendermesh'))) grids.meshtex = { prec: 'f16', size: texGrid() }; // the pictures of every Mesh In of the graph, in slots (a graph of mesh nodes alone: empty)
+  if (trimeshes.size || [...used].some((id) => nodes[id].type === 'rendermesh')) grids.meshtex = { prec: 'f16', size: texGrid() }; // the pictures of every Mesh In of the graph, in slots (a graph without one, such as a Copy to Points with nothing wired yet: empty)
+  for (const [id, most] of cookGrids) grids['cook_' + id] = { prec: 'f32', size: [COOK_CELLS * COOK_ACROSS, cookRows(most)] };
+  for (const o of meshOuts) { grids[o.grid] = { prec: 'f32', size: [COOK_CELLS * COOK_ACROSS, o.rows] }; extras.add(o.grid); passes[o.pass] = { kind: 'cells', to: o.grid, fn: o.pass, lazy: true, ...kernel(o.pass, true) }; }
+  for (const k of cookList) for (const i of k.ins) if (i.field) { grids[i.field.grid] = { prec: 'f32', size: [FIELD_ACROSS, i.field.rows] }; extras.add(i.field.grid); passes[i.field.pass] = { kind: 'cells', to: i.field.grid, fn: i.field.pass, lazy: true, ...kernel(i.field.pass, true) }; }
+  for (const k of cookList) for (const i of k.ins) if (i.bake) { grids[i.bake.grid] = { prec: 'f32', size: [COOK_CELLS * COOK_ACROSS, i.bake.rows] }; extras.add(i.bake.grid); passes[i.bake.pass] = { kind: 'cells', to: i.bake.grid, fn: i.bake.pass, lazy: true, ...kernel(i.bake.pass, true) }; }
   for (const id of areas) grids['meshcdf_' + id] = { prec: 'f32', size: cdfGrid(trimeshes.get(id) || 65536) };
   for (const id of glowing) grids['meshglow_' + id] = { prec: 'f32', size: glowGrid() };
   for (const [id, n] of meshes) if (n.splats && n.sh) grids['splatsh_' + id] = { prec: 'f16', size: splatBandsGrid(n.splats) }; // (the colour by the angle)
@@ -2577,8 +2647,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   // each one out at every step and puts it where the slider's number is, so no kernel changes for it.
   // The curves: worked out by plain code before every frame (../curves/run.js), and the textures they are drawn into.
   const wallsOf = (id) => wired.get(id + '.walls')?.[0] || null, walls = [...new Set(walks.map(wallsOf).filter(Boolean))];
-  const curvesFor = () => createRun(graph, types, { sheets, points: feeds, hits, tells, walls, ways: followers.map((id) => [id, wired.get(id + '.curves')[0]]), seen: drawn.map(([id]) => id), fail });
-  const curves = sheets.length || feeds.length || drawn.length || walls.length || followers.length || hits.length || tells.length ? curvesFor() : null;
+  const curvesFor = () => createRun(graph, types, { sheets, points: feeds, hits, tells, walls, ways: followers.map((id) => [id, wired.get(id + '.curves')[0]]), seen: drawn.map(([id]) => id), cooks: cookList.map((k) => k.id), fail });
+  const curves = sheets.length || feeds.length || drawn.length || walls.length || followers.length || hits.length || tells.length || cookList.length ? curvesFor() : null;
   // The nodes that stand in a block, and the Layouts those blocks are of (layout.js). The numbers of a Layout are there
   // for the runtime alone: no kernel reads them.
   const placed = Object.keys(nodes).filter((id) => (used.has(id) || onPage().includes(id) || menus.includes(id) || curves?.has(`${id}_ax`)) && NODES[nodes[id].type].params?.in?.blocks && nodes[id].params?.in);
@@ -2636,7 +2706,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       ...(param(id)('detail') === 'by size' && param(id)('dots') === 'drawn' ? { drawn: true } : {}),
       ...(cardNumbers(param(id)('numbers')).length || param(id)('whichrank') === RANK_WIRE ? { vars: cardNumbers(param(id)('numbers')).slice(0, param(id)('whichrank') === RANK_WIRE ? 3 : 4) } : {}),
       ...(param(id)('detail') === 'by size' && (+param(id)('budget') || +param(id)('budgetnarrow') || param(id)('clear') === 'on') ? { budget: { most: +param(id)('budget') || 0, narrow: +param(id)('budgetnarrow') || 0, by: cardNumbers(param(id)('rank')), pick: param(id)('whichrank') === RANK_WIRE, clear: param(id)('clear') === 'on', least: +param(id)('cardleast') || 0 } } : {}),
-      ...(['breathe', 'lean', 'give', 'lift'].some((k) => +param(id)(k)) ? { life: Object.fromEntries(['breathe', 'lean', 'give', 'lift'].map((k) => [k, +param(id)(k) || 0])) } : {}),
+      ...(+param(id)('frost') ? { frost: { blur: +param(id)('frost'), light: +param(id)('frostlight') || 0, above: +param(id)('frostabove') || 0, colour: String(param(id)('frostcolour') || '') } } : {}),
+      ...(['breathe', 'lean', 'give', 'lift', 'enter'].some((k) => +param(id)(k)) ? { life: Object.fromEntries(['breathe', 'lean', 'give', 'lift', ...(+param(id)('enter') ? ['enter', 'enterstep', 'overshoot'] : [])].map((k) => [k, +param(id)(k) || 0])) } : {}),
       ...(param(id)('detail') === 'by size' ? { detail: { label: +param(id)('labelbelow') || 0, dot: +param(id)('dotbelow') || 0, name: +param(id)('namesize') || 11, plain: param(id)('names') === 'plain' } } : {}),
       ...(param(id)('vary') === 'off' ? {} : { vary: param(id)('vary'), ends: ['width0', 'width1'].map(param(id)) }),
       html: param(id)('vary') === 'off' && (param(id)('clip') ?? 'off') === 'off' && !context(id).given('bend') && !context(id).given('fill') && !context(id).has('squash') && !wired.has(id + '.move') && (letters === 'always' || (letters !== 'never' && inPlace.has(id))), count: (o) => pointCount(id, 'points', o) };
@@ -2878,6 +2949,16 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     };
     // Fewer points than the slider says, because the choice next to it has no room for them.
     for (const id of Object.keys(nodes)) { const def = NODES[nodes[id].type], ask = def.room && !follows(id) && !nodes[id].keys?.count && Math.floor(+param(id)('count') * (nodes[id].share || 1)), room = ask && def.room(param(id)); if (ask > room && awake(id)) say(id, `This ${def.title} asks for ${ask} points and has room for ${room}. Set "points" to more.`); }
+    // A live mesh node of the SOP layer that would make more triangles than the target has room for: the rest is left out.
+    // (Not after a cooked node: its count is a bound, what it makes is known only when it is cooked.)
+    const cookedUp = (id, seen = new Set()) => (graph?.wires || []).some((w) => w.to[0] === id && nodes[w.from[0]] && !seen.has(w.from[0]) && (seen.add(w.from[0]), NODES[nodes[w.from[0]].type]?.cook || cookedUp(w.from[0], seen)));
+    for (const id of Object.keys(nodes)) {
+      const def = NODES[nodes[id].type];
+      if (!def.sop || def.cook || !def.count || !awake(id) || follows(id) || cookedUp(id)) continue;
+      const get = (k) => nodes[id].params?.[k] ?? def.params[k]?.v, input = (name) => pointCount(id, name, null, new Set());
+      const room = Math.floor(def.count(get, input, level)), all = Math.floor(def.count(get, input, 'all'));
+      if (all > room) say(id, `This ${def.title} can make up to ${all} triangles and the target (${{ low: 'Web', high: 'Desktop', ultra: 'Render' }[level] || level}) has room for ${room}: what comes past that is left out (empty places count too, as the walls of faces outside its group). Fewer faces before it, or a higher target.`);
+    }
     // The same for a block that takes as many as its source: the rest is left out, for a closed skin that is its back.
     for (const id of Object.keys(nodes)) { const def = NODES[nodes[id].type]; if (!def.room || !follows(id) || !awake(id)) continue; const come = pointCount(id, pointsIn(id), null, new Set()), room = def.room(param(id)); if (come > room) say(id, `${come} points come in and this ${def.title} has room for ${room}, so the rest is left out. Set "points" to more.`); }
     for (const id of Object.keys(nodes)) {
@@ -2897,6 +2978,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   for (const [id, n] of Object.entries(nodes)) if (n.type === 'audioin' && !n.bypass && !audios.includes(id) && param(id)('from') === 'file' && String(param(id)('src')).trim() && param(id)('hear') !== 'off') audios.push(id);
 
   return {
+    // What the points of each node carry by name: { node: { name: slot } } (tools/agent.mjs wires, the tip on a wire in the studio)
+    get carried() { const out = {}; for (const id of Object.keys(nodes)) { try { if (types.out?.(id)?.type === 'points' || pointsIn(id)) { const m = namesOf(id); if (Object.keys(m).length) out[id] = m; } } catch { /* a node that cannot say */ } } return out; },
     name: 'graph', graph: given, scenes,
     fewer: fewer ? { share: points < 1 ? points : 1 } : null, // fewer points can be asked (fewerPoints), and the share that was
     // The nodes past the "live" bound (live.js): which, which of them have memory, and whether they play at the bound.
@@ -3010,6 +3093,9 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       return { id, mesh: mi && nodes[mi]?.type === 'meshin' ? mi : null, key, object: String(nodes[id].params?.[key] ?? '') };
     }),
     meshes: [...[...trimeshes].map(([id, most]) => ({ id, kind: 'tris', grid: 'meshtri_' + id, objs: 'meshobj_' + id, mats: 'meshmat_' + id, pics: 'meshtex', ...(areas.has(id) ? { cdf: 'meshcdf_' + id } : {}), ...(glowing.has(id) ? { glows: 'meshglow_' + id } : {}), n: most, src: String(nodes[id].params?.src ?? '') })), ...[...meshes].map(([id, n]) => (n.splats ? { id, grid: 'splat_' + id, n: n.splats, kind: 'splat', src: String(nodes[id].params?.src ?? ''), keep: String(nodes[id].params?.keep ?? NODES.splatin.params.keep.v), sh: !!n.sh, ...(n.sh ? { bands: 'splatsh_' + id } : {}) } : { id, grid: 'mesh_' + id, n, src: String(nodes[id].params?.src ?? '') }))],
+    // The cooked mesh nodes, for core/cooks.js (sig of a still copy: a function of the numbers).
+    ...(cookList.length ? { cooks: cookList } : null),
+    ...(meshOuts.length ? { meshOuts } : null),
     // The films and cameras, for core/films.js.
     films: films.map((id) => {
       const def = NODES[nodes[id].type], v = (k) => String(nodes[id].params?.[k] ?? def.params[k].v);

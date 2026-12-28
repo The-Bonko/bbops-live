@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesh to Points, a points node · bbops live library</title>
+<meta name="description" content="A point on every face, every corner or every edge of a mesh, live: with the normal there, the colour of the mesh, and the number of the face and its groups…">
+<link rel="canonical" href="https://bbops.live/library/meshtopoints.html">
+<link rel="alternate" type="text/markdown" href="meshtopoints.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Mesh to Points, a points node">
+<meta property="og:description" content="A point on every face, every corner or every edge of a mesh, live: with the normal there, the colour of the mesh, and the number of the face and its groups…">
+<meta property="og:url" content="https://bbops.live/library/meshtopoints.html">
+<meta property="og:image" content="https://bbops.live/library/share/meshtopoints.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Mesh to Points, a points node","item":"https://bbops.live/library/meshtopoints.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a>, <a href="topic-3d.html">3D</a></p>
+<h1>Mesh to Points</h1>
+<p class="lead">A point on every face, every corner or every edge of a mesh, live: with the normal there, the colour of the mesh, and the number of the face and its groups as @face and @group (for a Point Code, a Point Value or a Falloff by name). <code>faces</code>: the middle of every face (a quad is one face). <code>corners</code>: every corner of every face, once per face (a corner that four faces share gives four points, as the vertices of a mesh do). <code>edges</code>: the middle of every edge, once on a closed mesh (on an open border about half of them). Put a Copy to Points behind it to stand something on every face or corner, or a Render Points to see them. For points spread over the surface, Scatter on Surface.</p>
+<figure class="live" data-graph="graphs/meshtopoints.json">
+  <img src="pics/meshtopoints.webp" alt="What Mesh to Points makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=meshtopoints">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small><span>the mesh: a Shape 3D, an Extrude, a Poly Extrude, any mesh node</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-on"><td><code>on</code></td><td><code>faces</code></td><td><code>faces</code> <code>corners</code> <code>edges</code></td><td>where the points go: the middle of every face, every corner of every face, or the middle of every edge</td></tr>
+<tr id="p-size"><td><code>size</code></td><td>3</td><td>0.5 to 100</td><td>radius of a point, in pixels</td></tr>
+<tr id="p-colours"><td><code>colours</code></td><td><code>mesh</code></td><td><code>mesh</code> <code>own</code></td><td><code>mesh</code>: the colour of the mesh there, <code>own</code>: <code>colour</code> for all</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>for <code>own</code>: the colour of every point; for <code>mesh</code>: times this</td></tr>
+</tbody></table>
+
+
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="meshtopoints.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

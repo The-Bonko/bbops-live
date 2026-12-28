@@ -12,6 +12,8 @@
 // the frame it hears from the runtime inside it (runtime/src/studio.js), in
 // messages; that also works when the page lives on another address.
 
+import { chainFeelsClicks, feelsClicks } from '../runtime/src/graph/clicks.js';
+import { groupsUp } from '../runtime/src/graph/groups.js';
 import { readTable } from '../runtime/src/curves/table.js';
 import { token } from './tokens.js';
 import { createEditor } from './graph.js';
@@ -88,12 +90,14 @@ import { createCompare } from './compare.js';
 import { createWall } from './wall.js';
 import { screenByShape } from '../runtime/src/core/screens.js';
 import { createMasks } from './masks.js';
-import { MIX_SLOTS, blendCams, cameraFor } from './view3d.js';
+import { MIX_SLOTS, blendCams, cameraFor, turned } from './view3d.js';
+import { createViewCam, viewCopy, cameraFor as cameraHere, VIEW_ID } from './viewcam.js';
 import { createRamp } from './ramp.js';
 import { createPlane, paintPlane } from './plane.js';
 import { mixOf, outsOf, piecesOf, pointsOf, restOf, roomsOf, wandered } from '../runtime/src/graph/blendspace.js';
 import { spaceFor, spacePoints, stateAt } from '../runtime/src/graph/spaceedit.js';
 import { createModel, drawModels } from './model.js';
+import { createModelStrip } from './modelstrip.js';
 import { createTrack, drawTracks } from './trackpanel.js';
 import { readPlaces, writePlaces } from '../runtime/src/graph/pixeltrackers.js';
 import { settingsOf, isStill, jobsOf, memoryOf } from './render.js';
@@ -114,6 +118,7 @@ import { viewOf as canvasOf } from '../runtime/src/core/pane.js';
 import { hugOf } from '../runtime/src/graph/design.js';
 import { AGAIN, baseOf, blockList, blocksFor, blocksOf, classOf, hasTablet, keyOf, readLayout, screen, solveLayout, tallOf, timesOf, wantedOf } from '../runtime/src/graph/layout.js';
 import { closeMenu as closeContext, menuOpen, onMenu, quietBrowserMenu, showMenu } from './menu.js';
+import { popup, watchPicture, watchStudio } from './away.js';
 import { whoMade } from './pixelnode.js';
 let studioTitle; // the title in the tab: that of studio/index.html, with ● while there are changes that are not saved
 
@@ -189,7 +194,7 @@ let costTimer = 0, costBytes = 0; // (the cost of the destination: drawCost, fur
 // Everything the canvas is told; the wall of formats (wall.js) hears it too.
 // posterNext: a still that the next mount shows until it is built, where the page has no picture yet (an example that the
 // address opens: its poster, tools/posters.mjs; a canvas kept in this browser: its snapshot). Sent once.
-const say = (type, data) => { if (type === 'mount' && S.posterNext) { data = { ...data, poster: S.posterNext }; S.posterNext = ''; } if (type === 'step') letGo(); if (type === 'mount' && data?.graph) costLater(data.graph); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
+const say = (type, data) => { if (type === 'mount' && data?.graph && data.graph === S.graph) viewCam?.reset(); if (type === 'mount' && S.posterNext) { data = { ...data, poster: S.posterNext }; S.posterNext = ''; } if (type === 'step') letGo(); if (type === 'mount' && data?.graph) costLater(data.graph); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
 let wallHear = null; // (the wall is made further down)
 
 // The studio's own empty canvas, and the graph last made on it.
@@ -359,11 +364,12 @@ window.addEventListener('message', (e) => {
     case 'driven': drives.heard(m); keys.follow(true); break;
     case 'sounds': sounds.heard(m); drives.paint(); followTempo(); keys.draw(); break;
     case 'take': tookTake(m); break;
+    case 'meshfile': gotMeshFile(m); break;
     case 'takerec': tookTakeRec(m); break;
     case 'tracked': tracked(m); break;
     case 'midi': learnMidi(m); break;
     case 'livesound': sounds.heardLive(m); context.paint(); drives.paint(); break;
-    case 'nav': if (navEaten) { if (m.phase === 'end') navEaten = false; break; } gizmos.nav(m); break;
+    case 'nav': if (navEaten) { if (m.phase === 'end') navEaten = false; break; } gizmos.nav(navAt(m)); break;
     case 'drag': shield(true); break; // a file is dragged over the page: catch it here
   }
 });
@@ -375,6 +381,11 @@ note.addEventListener('click', (e) => {
   else if ('start' in b.dataset) startScreen();
 });
 
+// The handles on the canvas after the graph was drawn: in the next picture, so the sizes they read are laid out once with
+// the new cards instead of at once, in the same task (an example drew its cards and then laid out the whole studio for the
+// gizmos: 40 ms more at 4x, tools/editorcalm.mjs).
+let gizmosAsked = false;
+function gizmosSoon() { if (gizmosAsked) return; gizmosAsked = true; requestAnimationFrame(() => { gizmosAsked = false; gizmos.draw(); }); }
 function onState(m, origin) {
   S.origin = origin;
   if (!m.mounted) {
@@ -382,7 +393,8 @@ function onState(m, origin) {
     return;
   }
   if (m.library) { declareAfter(m.library); declareIcons(m.library); } // (what a node says about itself: its usual next steps and its drawing)
-  if (m.library) arrangeExamples(EXAMPLES, m.library); // (the examples lie as the Lay out button would put them; once)
+  if (m.library && !S.arranged) { S.arranged = true; arrangeExamples(EXAMPLES, m.library); } // (the examples lie as the Lay out button would put them; once: a page that
+  // loads again sends its library again, and every example was laid out anew, 40 ms at 4x)
   // The empty canvas has just loaded: put the graph on it that was last made
   // here, or the one to start from. Its answer is then the fresh state.
   if (S.fresh && !S.booted && !S.pending && isStage() && m.library) {
@@ -405,13 +417,13 @@ function onState(m, origin) {
   // would be shown, and kept in this browser over the canvas that was there.
   if (S.fresh && S.booted && !S.page && !S.broken && isStage() && !m.answered) return;
   S.page = m; S.building = false;
-  navPlain = null; queueMicrotask(sayNavPlain); // (a page that was built again knows nothing yet)
+  navPlain = null; queueMicrotask(sayNavPlain); queueMicrotask(() => sendView()); // (a page that was built again knows nothing yet)
   S.paused = !!m.paused;
   S.clock = { frame: m.frame || 0, at: performance.now(), paused: !!m.paused };
   S.seeking = null;
   S.values = { ...m.values };
   // Nodes: the page says which nodes its runtime knows; the editor draws those.
-  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: drawNodePanel, onDraw: () => { placeFloat(); gizmos.draw(); drives.paint(); drawPath(); liveRoom?.redraw(); }, onWire: inspectWire, onPeek: peekOutput, onDim: dimInput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere, stopMark: (s) => stops.marks(s), tools: editorTools, commands: studioCommands });
+  if (m.library && !editor) editor = createEditor($('graph'), { library: m.library, onChange: graphChanged, onSelect: drawNodePanel, onDraw: () => { placeFloat(); gizmosSoon(); drives.paint(); drawPath(); modelStrip.draw(); liveRoom?.redraw(); }, onWire: inspectWire, onPeek: peekOutput, onDim: dimInput, onWave: (...a) => drives.view(...a), onPath: () => { drawPath(); modelStrip.draw(); if (S.page) drawNodePanel(); shelves.draw(); }, onLibrary: (q) => shelves.toggle(q), onNew: styleNew, starts: startsHere, stopMark: (s) => stops.marks(s), tools: editorTools, commands: studioCommands });
   stops.again(); editor?.setMemory(m.graph ? m.memory || null : null); S.memory = m.graph ? (m.memory || []).length > 0 : false; $('t-fromstart').hidden = !S.memory; // (the marks on what keeps something from step to step)
   const wasGraph = S.mode === 'graph';
   S.mode = m.graph && editor ? 'graph' : 'feature';
@@ -697,13 +709,31 @@ function studioCommands() {
   const WHERE = { 'd-more': 'More', 'd-cam': 'View', 'd-full': 'Full screen' };
   return [['b-style', 'Style of the project', 'style colours colors type fonts space theme brand palette'], ['b-renders', 'Renders', 'render export film movie video picture sequence'],
     ['b-library', 'Library', 'library nodes browse'], ['g-share', 'Share a link', 'share link send url'], ['g-kept', 'Versions kept in this browser', 'versions history kept restore backup'],
-    ['g-assets', 'Files of the project', 'files package zip assets missing collect'], ['b-compare', 'Compare with a held picture', 'compare hold'], ['b-pick', 'Colour under the mouse', 'colour color pick picker eyedropper'],
+    ['g-perpixel', 'Read fields per pixel', 'field per pixel map mapping falloff middle one number each'], ['g-assets', 'Files of the project', 'files package zip assets missing collect'], ['b-compare', 'Compare with a held picture', 'compare hold'], ['b-pick', 'Colour under the mouse', 'colour color pick picker eyedropper'],
     ['b-wall', 'All formats side by side', 'formats wall sizes'], ['b-floor', 'Floor grid', 'floor grid'], ['b-full', 'Picture only', 'full screen fullscreen'], ['b-zen', 'Full studio', 'full screen zen fullscreen'],
     ['b-player', 'Open in Player', 'player window show'], ['b-web', 'Export for web', 'export web zip site embed']]
     .map(([id, title, words]) => { const b = $(id); return b && { title, words, help: b.title, where: WHERE[b.closest('.drop2')?.id] || 'studio', off: b.hidden || b.disabled, run: () => b.click() }; }).filter(Boolean);
 }
+// Mesh Out (graph/meshout.js): the page makes the file, the studio saves it where you say.
+let meshAsked = null;
+function askMeshFile(id) {
+  const n = editor?.graph?.nodes?.[id];
+  say('meshfile', { id: editor.level.prefix + id, ask: { ...(n?.params || {}) } });
+  return new Promise((done) => { meshAsked = done; });
+}
+async function gotMeshFile(m) {
+  const done = meshAsked; meshAsked = null;
+  if (m.wrong || !m.file) { done?.(false); alert('The mesh file could not be made: ' + (m.wrong || 'nothing came back')); return; }
+  done?.(true);
+  const { bytes, name, type } = m.file, blob = new Blob([bytes], { type }), ext = name.split('.').pop();
+  try {
+    if (window.showSaveFilePicker) { const h = await showSaveFilePicker({ id: 'bbops-live-mesh', suggestedName: name, types: [{ description: ext === 'obj' ? 'OBJ mesh' : 'glTF binary', accept: { [type]: ['.' + ext] } }] }); const w = await h.createWritable(); await w.write(blob); await w.close(); return; }
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 // What only the studio can do, for the menus of a right click in the graph (graph.js, contextOf).
 const editorTools = {
+  saveMesh: (id) => askMeshFile(id),
   pin: (id) => togglePin(id), pinned: (id) => id === pinHere(),
   help: (id) => { const d = editor?.def(id); if (d) { if (shelves.isOpen) shelves.toggle(); shelves.toggle(d.title); } },
   inspect: (s) => { context.pick('inspect'); inspectWire(s); },
@@ -1199,32 +1229,33 @@ $('b-floor').onclick = flipFloor;
 // The menu of the browser never shows in the studio, also not over the picture, except in a text field (studio/menu.js).
 quietBrowserMenu(document);
 frame.addEventListener('load', () => { try { quietBrowserMenu(frame.contentDocument); pictureMenu(frame.contentWindow); awayFromPicture(frame.contentWindow); } catch { /* another address */ } });
-// A click on the picture closes whatever popup is open (the Tab palette, a right-click menu, a menu of the top bar),
-// as a click on the graph does. The picture is a window of its own, so the studio's own listeners never hear that
-// click, and the blur of the studio window does not come when the work keeps the focus (a camera that orbits, a
-// shape that is dragged). The click that closes does nothing else: it does not orbit, drag or press a button.
-const popupOpen = () => !!editor?.paletteOpen || menuOpen() || !!document.querySelector('.drop2.open');
-function closePopups() { editor?.closePalette(); closeContext(); for (const o of document.querySelectorAll('.drop2.open')) o.classList.remove('open'); }
-function swallowClick(win) {
-  const eat = (e) => { e.stopPropagation(); e.preventDefault(); };
-  for (const t of ['pointerup', 'mouseup', 'click']) win.addEventListener(t, eat, { capture: true, once: true });
-  // (a pointerup that never comes, a drag off the window: the next press is free again)
-  win.addEventListener('pointerdown', () => { for (const t of ['pointerup', 'mouseup', 'click']) win.removeEventListener(t, eat, true); }, { capture: true, once: true });
-}
+// A click on the picture closes whatever popup is open, as a click on the graph does: one rule for every popup, in
+// studio/away.js. The picture is a window of its own, so the studio's own listeners never hear that click, and the blur
+// of the studio window does not come when the work keeps the focus (a camera that orbits, a shape that is dragged).
+// A menu closes and the press does nothing else; the parameters of a selected node close on a click, not on a drag.
+popup({ name: 'palette', open: () => !!editor?.paletteOpen, close: () => editor?.closePalette(), inside: (t) => !!t.closest?.('.addmenu') });
+popup({ name: 'right-click menu', open: () => menuOpen(), close: () => closeContext(), inside: (t) => !!t.closest?.('.rowmenu') });
+popup({ name: 'menus of the top bar', open: () => !!document.querySelector('.drop2.open'), close: () => { for (const o of document.querySelectorAll('.drop2.open')) o.classList.remove('open'); }, inside: (t) => !!t.closest?.('.drop2') });
+popup({ name: 'keys and mouse (?)', here: true, open: () => !!document.querySelector('details.keys[open]'), close: () => { for (const d of document.querySelectorAll('details.keys[open]')) d.open = false; }, inside: (t) => !!t.closest?.('details.keys') });
+popup({ name: 'cut or key on the timeline', open: () => keys.popOpen(), close: () => keys.closePops(), inside: (t) => !!t.closest?.('.curvepop') });
+popup({ name: 'parameters of the selected node', kind: 'panel',
+  // (a node that feels a click, itself or through what flows into it, keeps its parameters: the click is tried while it is tuned)
+  open: () => S.mode === 'graph' && !!editor && (!!editor.selected && !$('nodefloat').hidden && !floats?.isOut('params') && !chainFeelsClicks(editor.graph, S.page?.library, editor.selected, S.project?.comps || []) || !$('wireinspect').hidden),
+  close: () => editor.deselect(),
+  inside: (t) => !!t.closest?.('#nodefloat, #wireinspect, #gizmos') });
 // Alt + drag tumbles the camera: the page hears that press before this listener does and reports the drag by
 // message, so the drag of a press that closed a popup is dropped where the messages come in (case 'nav').
 let navEaten = false;
-function awayFromPicture(win) {
-  win.addEventListener('pointerdown', (e) => {
-    if (!popupOpen()) { navEaten = false; return; }
-    closePopups(); e.stopImmediatePropagation(); e.preventDefault(); swallowClick(win); navEaten = e.altKey;
-  }, true);
+// A drag or the wheel the page reports, in pixels of the studio window (x, y: where the mouse is; dx, dy: how far it went).
+function navAt(m) {
+  if (m.cx === undefined) return m;
+  const f = frame.getBoundingClientRect(), k = m.h ? f.height / m.h : 1;
+  return { ...m, x: f.left + m.cx * k, y: f.top + m.cy * k, dx: (m.dx || 0) * k, dy: (m.dy || 0) * k };
 }
-// Over the picture the studio draws its own handles (#gizmos): a press there that closes a popup is eaten the same way.
-addEventListener('pointerdown', (e) => {
-  if (!e.target.closest?.('#gizmos, #frame') || e.target.closest('.addmenu, .rowmenu') || !popupOpen()) return;
-  closePopups(); e.stopImmediatePropagation(); e.preventDefault(); swallowClick(window);
-}, true);
+function awayFromPicture(win) { watchPicture(win, { play: () => !!UI.play, eaten: (alt) => { navEaten = alt; } }); }
+// Over the picture the studio draws its own handles (#gizmos), and around the canvas lies the stage: a press there is
+// a press on the picture too. A handle of the selected node is that node's own: its panel stays.
+watchStudio(window, { picture: (t) => !!t.closest?.('#stage, #gizmos'), handle: (t) => !!t.closest?.('#gizmos'), play: () => !!UI.play });
 // A right click on the picture that does not move (a right drag, or Alt with it, stays the camera's) has a menu: probe
 // here, the colour, compare, the Output, all formats. None in Play mode: the work has the mouse then.
 function pictureMenu(win) {
@@ -1232,7 +1263,7 @@ function pictureMenu(win) {
   win.addEventListener('pointerdown', (e) => { if (e.button === 2) down = [e.clientX, e.clientY]; }, true);
   win.addEventListener('contextmenu', (e) => {
     const still = down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5; down = null;
-    if (!still || e.altKey || UI.play || !S.page || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable) return;
+    if (!still || e.altKey || UI.play || !S.page || viewFlew() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable) return;
     e.preventDefault();
     const f = frame.getBoundingClientRect(), b = box.getBoundingClientRect(), cx = f.left + e.clientX, cy = f.top + e.clientY;
     const at = [(cx - b.left) / b.width, (cy - b.top) / b.height].map((v) => Math.min(1, Math.max(0, v)));
@@ -1316,6 +1347,8 @@ function showViewing() {
 // here, the largest first. Every crumb goes back to its level. It is the one place the name of the project stands; at the
 // top level a click on it renames it.
 let pathNow = '', allNets = false;
+// Inside a Model: its steps as a strip along the lower edge of the graph (modelstrip.js).
+const modelStrip = createModelStrip($('g-model'), () => (S.mode === 'graph' ? editor : null), () => S.page?.library);
 function drawPath() {
   const host = $('g-path');
   if (!editor || S.mode !== 'graph') { host.hidden = true; pathNow = ''; return; }
@@ -1340,7 +1373,7 @@ function drawPath() {
 {
   const graph = $('graph'), over = (e) => e.altKey && UI.layout === 'behind' && S.mode === 'graph' && !e.target.closest('.addmenu') && gizmos.canNav();
   let from = null;
-  const tell = (phase, e) => gizmos.nav({ phase, button: from.button, dx: e.clientX - from.x, dy: e.clientY - from.y, h: box.offsetHeight });
+  const tell = (phase, e) => gizmos.nav({ phase, button: from.button, dx: e.clientX - from.x, dy: e.clientY - from.y, h: box.offsetHeight, x: from.x, y: from.y, shift: e.shiftKey });
   graph.addEventListener('pointerdown', (e) => {
     if (from || !over(e)) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -1350,19 +1383,38 @@ function drawPath() {
   }, true);
   graph.addEventListener('pointermove', (e) => { if (from) { e.stopImmediatePropagation(); tell('move', e); } }, true);
   // The mouse over the empty space between the nodes is over the picture too: it moves the pointer of the work (a Pointer,
-  // a Screen to 3D), so a shape follows it without Play. Over a node, a wire or a panel it stays where it was, and a
-  // press is always the graph's: Play (M) gives the work the clicks as well.
+  // a Screen to 3D), so a shape follows it without Play. Over a node, a wire or a panel it stays where it was.
+  // A click there (a press that does not move and is let go soon) is given to the work too, after the graph had it, when
+  // the work has a node that feels clicks (a Button, a Hotspot, Point Buttons, Object Pick: clicks.js): a Button in the
+  // picture can be clicked without Play. A drag stays the graph's (it pans); Play (M) gives the work every
+  // press. Without this a Button under the graph seemed to do nothing (Spring button, 28 Dec 2026).
   const empty = (t) => t === graph || ['world', 'nodes', 'frames', 'wires'].some((k) => t.classList?.contains(k));
+  const inBox = (e) => { const r = box.getBoundingClientRect(); return r.width >= 1 && r.height >= 1 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom ? { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height } : null; };
+  const behindNow = () => UI.layout === 'behind' && S.mode === 'graph' && !UI.play;
   graph.addEventListener('pointermove', (e) => {
-    if (from || e.buttons || UI.layout !== 'behind' || S.mode !== 'graph' || UI.play || !empty(e.target)) return;
-    const r = box.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1 || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
-    say('hover', { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+    if (from || e.buttons || !behindNow() || !empty(e.target)) return;
+    const at = inBox(e);
+    if (at) say('hover', at);
   });
+  let press = null; // a press on the empty graph over the picture that may be a click
+  graph.addEventListener('pointerdown', (e) => {
+    press = !from && e.button === 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && behindNow() && empty(e.target) && inBox(e) ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+  });
+  graph.addEventListener('pointerup', (e) => {
+    const p = press; press = null;
+    if (!p || e.button !== 0 || !behindNow() || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4 || performance.now() - p.t > 600) return;
+    const at = inBox(e);
+    // only to a work that feels a click (clicks.js): a click that deselects a node puts no dot in a Brush
+    if (at && feelsClicks(S.graph, S.page?.library, S.project?.comps || [])) say('click', at);
+  });
+  graph.addEventListener('pointercancel', () => { press = null; });
   const stop = (e) => { if (from) { e.stopImmediatePropagation(); tell('end', e); from = null; } };
   graph.addEventListener('pointerup', stop, true); graph.addEventListener('pointercancel', stop, true);
   graph.addEventListener('contextmenu', (e) => { if (e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  graph.addEventListener('wheel', (e) => { if (!over(e)) return; e.preventDefault(); e.stopImmediatePropagation(); gizmos.nav({ phase: 'wheel', deltaY: e.deltaY, h: box.offsetHeight }); }, { capture: true, passive: false });
+  // A pinch of a trackpad (the wheel with Ctrl) on the empty graph over the picture comes nearer too; two fingers that
+  // scroll stay the graph's.
+  const pinch = (e) => e.ctrlKey && !e.altKey && behindNow() && empty(e.target) && !!inBox(e) && gizmos.canNav();
+  graph.addEventListener('wheel', (e) => { if (!over(e) && !pinch(e)) return; e.preventDefault(); e.stopImmediatePropagation(); gizmos.nav({ phase: 'wheel', deltaY: e.deltaY, deltaX: e.deltaX, pinch: e.ctrlKey, line: e.deltaMode === 1, deltaMode: e.deltaMode, shift: e.shiftKey, alt: e.altKey, h: box.offsetHeight, x: e.clientX, y: e.clientY }); }, { capture: true, passive: false });
 }
 $('viewing').onclick = () => editor?.setView(null);
 // The cameras of the graph (at the level you are in): pick one to look through it, or go back to the Output.
@@ -2012,6 +2064,17 @@ function drawProxy() {
   if (!S.building && proxyWanted() !== !!b.proxied) sendGraph();
 }
 for (const [id, full] of [['t-proxy', false], ['t-fullplay', true]]) $(id).onclick = () => { if (!!UI.fullPlay === full) return; UI.fullPlay = full; keepUI(); drawProxy(); };
+// The group of the chosen mesh node, tinted in the picture (sop.js): what a Mesh Group writes or a node reads with "only".
+let tintSent = null;
+function tintNow() {
+  const id = editor?.selected, n = id && editor.graph?.nodes?.[id], d = n && S.page?.library?.[n.type];
+  if (!d || (n.type !== 'meshgroup' && !d.params?.only?.choice?.includes('name'))) return null; // (a node of the SOP layer that writes or reads a group)
+  const get = (k) => n.params?.[k] ?? d.params?.[k]?.v;
+  if (n.type === 'meshgroup') return get('then') !== 'group' ? null : String(get('called') || '').trim() || +get('bit') || 1;
+  return get('only') === 'name' ? String(get('named') || '').trim() || null : get('only') === 'group' ? +get('bit') || 1 : null;
+}
+const tinted = (g, tint) => (tint == null ? g : { ...g, tint });
+function retint() { if (S.page && editor && tintNow() !== tintSent) sendGraph(); }
 function sendGraph() {
   clearTimeout(graphTimer);
   S.stuck = ''; S.stuckNodes = []; // what was wrong was wrong with the graph before
@@ -2019,7 +2082,7 @@ function sendGraph() {
   // building: until the page answers, a number goes along even when the page did not know its node yet.
   // was: a Drive that just became a node, so that what it remembers goes along.
   liveRoom?.changed();
-  graphTimer = setTimeout(() => { S.building = true; say('mount', { floor: UI.floor, graph: viewed(S.graph), awake: [...awake], quality: S.page.qualityAsked, frame: Math.floor(frameNow()), ...(S.renamed ? { was: S.renamed } : {}) }); S.renamed = null; }, 120);
+  graphTimer = setTimeout(() => { S.building = true; tintSent = tintNow(); say('mount', { floor: UI.floor, graph: tinted(viewed(S.graph), tintSent), awake: [...awake], quality: S.page.qualityAsked, frame: Math.floor(frameNow()), ...(S.renamed ? { was: S.renamed } : {}) }); S.renamed = null; }, 120);
 }
 // What is wrong with the graph: the line under it, the nodes that caused it in red, and the message in the
 // panel of such a node. In this order: the graph could not be built (S.stuck), a kernel does not compile
@@ -2178,7 +2241,10 @@ function seenThrough() {
   else for (const id of Object.keys(g.nodes)) {
     if (editor.isIdle(id)) continue;
     if (type(id) === 'camera') direct.add(id); // the older Camera, which turns the points themselves
-    else if (['renderpoints', 'renderlines', 'rendersheet', 'fluidsurface', 'volumesurface', 'volumerender'].includes(type(id))) through(g.wires.find((w) => w.to[0] === id && w.to[1] === 'camera')?.from[0] || at(S.graph.camera));
+    // what draws through a Camera: the renderers, and every node with an input "camera" (Render Mesh, Shade, Panorama…;
+    // a Render Mesh missing here left the Island without Alt + drag and the wheel, 28 Dec 2026)
+    else if (['renderpoints', 'renderlines', 'rendersheet', 'fluidsurface', 'volumesurface', 'volumerender', 'rendermesh', 'shade'].includes(type(id))
+      || (!insideOf(g.nodes[id], S.page.library) && editor.def(id)?.in?.some((p) => p.name === 'camera' && p.type === 'camera'))) through(g.wires.find((w) => w.to[0] === id && w.to[1] === 'camera')?.from[0] || at(S.graph.camera));
     else if (insideOf(g.nodes[id], S.page.library)) { // a subnet or a recipe (Hair): what is drawn inside looks through the camera that is wired in, or that of the project
       const wired = g.wires.filter((w) => w.to[0] === id && (isCam(w.from[0]) || type(w.from[0]) === 'cameramix'));
       if (wired.length) wired.forEach((w) => through(w.from[0])); else through(at(S.graph.camera));
@@ -2193,6 +2259,11 @@ function seenThrough() {
 // numbers at this moment (null: straight from the front), { lost } when a wire moves it and only the page knows where
 // it is, { flat } when nothing behind the node looks at depth. Inside a subnet the camera can be in a level around it.
 function viewOf(id) {
+  const v = cameraView(id), p = viewCam?.params();
+  // The view camera: what stands in space is drawn where the viewport shows it (viewcam.js).
+  return p && (v.cam || v.lost || (!v.flat && viewDeep())) ? { ...v, cam: p, lost: false } : v;
+}
+function cameraView(id) {
   const lib = S.page.library, path = editor.level.path, parts = S.graph.view ? String(S.graph.view).split(PATH) : [];
   const levels = [{ g: S.graph, prefix: '', id: path[0] ?? id }];
   for (let i = 0; i < path.length; i++) { const { g, prefix } = levels[i]; levels.push({ g: insideOf(g.nodes[path[i]], lib), prefix: prefix + path[i] + SEP, id: path[i + 1] ?? id }); }
@@ -2261,9 +2332,9 @@ function lookByHand(t, v) {
 // The graph the page shows: the graph itself, or a copy with the camera where the hand put it.
 let viewedLast = null; // (the copy stands for the comp it was made of: see say)
 function viewed(g) {
-  if (!byEye || g !== S.graph) return g;
+  if ((!byEye && !viewCam?.active) || g !== S.graph) return g;
   const copy = viewedLast = structuredClone(g);
-  (function walk(a, b) {
+  if (byEye) (function walk(a, b) {
     for (const [id, n] of Object.entries(a?.nodes || {})) {
       const vals = byEye.of.get(n), m = b.nodes[id];
       if (vals && m) {
@@ -2273,6 +2344,7 @@ function viewed(g) {
       if (n.graph && m?.graph) walk(n.graph, m.graph);
     }
   })(g, copy);
+  viewKeys = viewCam?.active ? viewCopy(copy, viewCam.params(), { mute: setMute, port: PORT, sep: SEP, deep: viewDeep() }) : [];
   return copy;
 }
 // Give the camera back to its animation.
@@ -2457,6 +2529,21 @@ const masks = createMasks($('gizmos'), {
 let exportLater = 0;
 // A node that can stand in space by a choice (a Falloff "in space") gets the arrows of what stands in space then.
 const spaceGizmo = (node, def) => (def?.gizmo?.inSpace && (node.params?.[def.gizmo.inSpace] ?? def.params[def.gizmo.inSpace]?.v) === 'space' ? { ...def, gizmo: { kind: 'space' } } : def);
+// The Camera node that Alt + drag in the picture moves when the view is locked to it: always one the picture is seen
+// through, never just the one that is selected. Through a Camera Blend there is no single one: then the drag takes a
+// Camera of the Blend (the selected one, else the first) and looks through it (take), so what you move is what you see.
+// aim(k): its slider k.
+function realCamera() {
+  if (S.mode !== 'graph' || !S.graph || !editor) return null;
+  const { direct, blended } = editor.level.locked ? { direct: [], blended: [] } : seenThrough(), sel = editor.selected;
+  const id = direct.includes(sel) || blended.includes(sel) ? sel : direct[0] || blended[0];
+  const far = !id && editor.level.path.length ? cameraAround() : null;
+  if (far) {
+    const { g, prefix } = far.at, node = g.nodes[far.id], def = S.page.library[node.type];
+    return { id: far.id, node: atNow(far.id, node, prefix, g), def, raw: node, aim: (k) => aim(far.id, k, prefix, g), set: (k, v) => put(aim(far.id, k, prefix, g), def.params[k], v) };
+  }
+  return id ? { id, node: atNow(id, editor.graph.nodes[id]), def: editor.def(id), raw: editor.graph.nodes[id], aim: (k) => aim(id, k), take: direct.includes(id) ? null : () => editor.setCamera(id) } : null;
+}
 const gizmos = createGizmos($('gizmos'), {
   masks,
   frame: () => { const r = box.getBoundingClientRect(), v = canvasView(); return { left: r.left, top: r.top, width: r.width, height: r.height, cssWidth: v.w, cssHeight: v.h }; },
@@ -2492,18 +2579,10 @@ const gizmos = createGizmos($('gizmos'), {
   // The Camera that Alt + drag in the picture moves: always one the picture is seen through, never just the
   // one that is selected. Through a Camera Blend there is no single one: then the drag takes a Camera of the
   // Blend (the selected one, else the first) and looks through it (take), so what you move is what you see.
-  camera: () => {
-    if (S.mode !== 'graph' || !S.graph || !editor) return null;
-    const { direct, blended } = editor.level.locked ? { direct: [], blended: [] } : seenThrough(), sel = editor.selected;
-    const id = direct.includes(sel) || blended.includes(sel) ? sel : direct[0] || blended[0];
-    const far = !id && editor.level.path.length ? cameraAround() : null;
-    if (far) {
-      const { g, prefix } = far.at, node = g.nodes[far.id], def = S.page.library[node.type];
-      return { id: far.id, node: atNow(far.id, node, prefix, g), def, set: (k, v) => put(aim(far.id, k, prefix, g), def.params[k], v) };
-    }
-    return id ? { id, node: atNow(id, editor.graph.nodes[id]), def: editor.def(id), take: direct.includes(id) ? null : () => editor.setCamera(id) } : null;
-  },
-  lookThrough: (id) => { if (editor.graph.nodes[id]?.type === 'cameraview' && !seenThrough().direct.includes(id)) editor.setCamera(id); },
+  // A 3D graph without a Camera has the view camera to navigate (viewcam.js: the viewport only).
+  camera: () => realCamera() || (viewDeep() && S.mode === 'graph' ? { id: VIEW_ID, view: true } : null),
+  viewNav: (m) => viewCam.nav(m),
+  lookThrough: (id) => { viewCam.back(); if (editor.graph.nodes[id]?.type === 'cameraview' && !seenThrough().direct.includes(id)) editor.setCamera(id); },
   visible: () => S.mode === 'graph' && UI.graph && !UI.play,
   set: gizmoSet, done: gizmoDone,
   pointPicked: () => drawNodePanel(),
@@ -2547,6 +2626,170 @@ function gizmoDone(id) {
     floatSide.went = false;
     clearTimeout(exportLater); if (keys.finish()) { drawExport(); pushHistory(); } drawNodePanel();
 }
+// ---------------------------------------------------------------- the view camera (viewcam.js)
+// The viewport looks through a camera of its own; the graph, an export, the Player and a render keep the Camera node.
+// A 3D graph without a Camera has one too: a graph that draws a volume, a fluid surface, a mesh or a sheet.
+const DEEP3D = ['volumesurface', 'volumerender', 'fluidsurface', 'rendermesh', 'rendersheet'];
+const hasType = (g, list) => Object.values(g?.nodes || {}).some((n) => list.includes(n.type) || (n.graph && hasType(n.graph, list)));
+function viewDeep() { return S.mode === 'graph' && !!S.graph && !!editor && !realCamera() && hasType(S.graph, DEEP3D); }
+let viewKeys = []; // the names of the numbers of the Cameras in the copy the page has (viewCopy)
+// The numbers of the view go to the page only when it has built the copy they belong to; else they wait for it.
+let viewWaiting = null;
+function sendView() {
+  if (!viewWaiting || S.building || !S.page?.values) return;
+  const keys = viewKeys.filter((k) => k in S.page.values);
+  if (!keys.length) return;
+  const p = viewWaiting; viewWaiting = null;
+  say('set', { params: Object.fromEntries(keys.map((k) => [k, p[k.slice(k.lastIndexOf('_') + 1)]])) });
+}
+// Does the work read the wheel itself? Then the plain wheel and two fingers stay its own, and Alt + wheel is the view's.
+function workWheel(g) {
+  if (/"source":"wheel"/.test(JSON.stringify(g?.nodes || {}))) return true; // a Drive or Modulate on the wheel
+  return (function any(h) {
+    return Object.entries(h?.nodes || {}).some(([id, n]) => (n.type === 'view' && +(n.params?.wheel ?? 1) !== 0) || (n.type === 'cameraview' && (n.params?.hand ?? 'off') !== 'off')
+      || (n.type === 'scroll' && (h.wires || []).some((w) => w.from[0] === id && w.from[1] === 'wheel')) || (n.graph && any(n.graph)));
+  })(g);
+}
+// What the studio knows of the solid things of this level that are in the picture: a ball or a box that turns, in the
+// space of view3d.js. For "orbit around what is under the mouse" and F.
+function viewThings(onlySelected = false) {
+  if (S.mode !== 'graph' || !S.graph || !editor || !S.page?.library) return [];
+  const g = editor.graph, b = box.getBoundingClientRect(), wh = b.width / Math.max(b.height, 1), out = [];
+  for (const [id, n] of Object.entries(g.nodes)) {
+    if (!['shape3d', 'extrude', 'meshin'].includes(n.type) || n.bypass || (onlySelected && id !== editor.selected)) continue;
+    const view = cameraView(id);
+    if (!view.seen || view.flat) continue;
+    const q = atNow(id, n).params || {}, d = S.page.library[n.type].params, v = (k) => +(q[k] ?? d[k]?.v ?? 0);
+    const P = [(v('x') - 50) * wh, v('y') - 50, v(d.z ? 'z' : 'height')];
+    if (n.type !== 'shape3d') { out.push({ P, r: 25 }); continue; }
+    const turn = { turn: v('turn'), tilt: v('tilt'), roll: v('roll') }, shape = q.shape ?? d.shape.v;
+    if (shape === 'sphere') out.push({ P, r: v('width') / 2 });
+    else out.push({ P, box: [v('width') / 2, v('height') / 2, v('depth') / 2], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((a) => turned(a, turn)) });
+  }
+  return out;
+}
+const viewCam = createViewCam({
+  real: () => realCamera(),
+  locked: () => !!UI.viewLock,
+  on: () => S.mode === 'graph' && !!S.graph && !!editor && !UI.play,
+  rebuild: () => sendGraph(),
+  set: (p) => { viewWaiting = p; sendView(); },
+  things: () => viewThings(), chosen: () => { const l = viewThings(true); return l.length ? l : null; },
+  box: () => box.getBoundingClientRect(),
+  drawn: () => { gizmos.draw(); drawViewLabel(); },
+  // Set Camera here: the numbers of the view go into the Camera node, as one step to go back. A slider with keys gets a
+  // key at this moment, one with a Drive keeps the number and its Drive goes to sleep (as "Keep as value" does). A graph
+  // without a Camera gets one, as the camera of the project.
+  write: (r, p) => {
+    const lib = S.page.library;
+    batching = true;
+    try {
+      if (!r) {
+        const at = levelOf(S.graph, [], lib), id = addNodeAt(at, 'cameraview', 0, 0, cameraHere(p, 'free'));
+        S.graph.camera = id;
+      } else {
+        const node = r.raw, mode = node.params?.mode ?? r.def.params.mode?.v, lim = (k, v) => { const q = r.def.params[k]; return typeof v === 'number' ? Math.min(q?.max ?? Infinity, Math.max(q?.min ?? -Infinity, v)) : v; };
+        for (const [k, v] of Object.entries(cameraHere(p, mode, lim))) {
+          const t = r.aim(k);
+          if (!t) continue;
+          if (typeof v === 'number' && keys.awake(t)) { keys.keyAt(t, v); continue; }
+          writeParam(t, v);
+          if (typeof v === 'number' && driveOf(t.node, t.param) && !isMuted(t.node, t.param)) setMute(t.node, t.param, true);
+        }
+      }
+    } finally { batching = false; }
+    graphChanged({ rebuild: true }); editor?.draw();
+  },
+});
+// The corner of the picture: through which camera you look, and what you can do about it.
+const viewBox = document.createElement('div');
+viewBox.className = 'viewcam'; viewBox.hidden = true;
+$('gizmos').append(viewBox);
+{
+  const b = (cls, text, title, run) => el('button', { type: 'button', className: cls, textContent: text, title, onclick: (e) => { e.stopPropagation(); run(); } });
+  viewBox.append(
+    el('span', { className: 'vcname' }),
+    b('vcback', 'Back to Camera', 'Look through the Camera node again (the picture of an export and a render)', () => viewCam.back()),
+    b('vcset', 'Set Camera here', 'The Camera node takes this view (one step to go back)', () => viewCam.setHere()),
+    b('vclock', '', '', () => { UI.viewLock = !UI.viewLock; keepUI(); if (UI.viewLock) viewCam.back(); drawViewLabel(); }),
+    el('span', { className: 'vcviews' },
+      b('vcflat', '', '', () => viewCam.flat(!(viewCam.active ? viewCam.pose.flat : poseFlat()))),
+      b('vcfront', 'Front', 'The view camera from the front', () => viewCam.view('front')),
+      b('vctop', 'Top', 'The view camera from above', () => viewCam.view('top')),
+      b('vcside', 'Side', 'The view camera from the side', () => viewCam.view('side')),
+      b('vcframe', 'Frame', 'The selected shape, or the whole work, in view (F over the picture)', () => viewCam.frame())));
+  viewBox.addEventListener('pointerdown', (e) => e.stopPropagation());
+}
+// Whether the view, as it is before you navigate, is flat.
+function poseFlat() { const r = realCamera(), p = r?.node.params || {}; return !r || ((p.mode ?? 'orbit') === 'free' ? p.ortho === 'on' : p.projection === 'flat'); }
+let viewSaid = '';
+function drawViewLabel() {
+  const r = S.mode === 'graph' && !!S.graph && !!editor && !UI.play ? realCamera() : null, on = !!r || viewDeep();
+  const host = $('gizmos').getBoundingClientRect(), f = box.getBoundingClientRect();
+  const locked = !!UI.viewLock && !!r, flat = viewCam.active ? !!viewCam.pose.flat : poseFlat();
+  const name = viewCam.active ? 'View camera' : r ? (r.raw?.name || r.def?.title || 'Camera') : 'Front, no camera';
+  const sig = JSON.stringify([on, name, viewCam.active, locked, flat, !!r, Math.round(f.left - host.left), Math.round(f.top - host.top), Math.round(f.bottom), Math.round($('timeline')?.getBoundingClientRect().top || 0), f.width > 160]);
+  if (sig === viewSaid) return;
+  viewSaid = sig;
+  viewBox.hidden = !on || f.width < 160 || f.height < 60;
+  if (viewBox.hidden) return;
+  // In the bottom left corner of the picture, over the timeline when that lies over the picture (behind the nodes, the top
+  // left has the bars).
+  const dock = $('timeline'), d = dock && !dock.hidden ? dock.getBoundingClientRect() : null;
+  const low = Math.min(f.bottom, d && d.height && d.top > f.top + 60 ? d.top : Infinity);
+  viewBox.style.left = Math.round(f.left - host.left + 8) + 'px'; viewBox.style.top = 'auto'; viewBox.style.bottom = Math.round(host.bottom - low + 8) + 'px';
+  viewBox.classList.toggle('active', viewCam.active); viewBox.classList.toggle('locked', locked);
+  const q = (c) => viewBox.querySelector('.' + c);
+  q('vcname').textContent = name;
+  q('vcname').title = viewCam.active ? 'You look through the view camera of the studio: only this viewport. The graph, an export, the Player and a render look through the Camera node' : r ? 'You look through this Camera node. Navigating (Alt + drag, the wheel, two fingers, the right button with W A S D) moves the view camera, unless the lock is on' : 'This 3D graph has no Camera: you look straight from the front. Navigating moves the view camera of the studio';
+  q('vcback').hidden = !viewCam.active; q('vcback').textContent = r ? 'Back to Camera' : 'Back to the front';
+  q('vcset').hidden = !viewCam.active;
+  q('vclock').hidden = !r; q('vclock').textContent = locked ? '🔒' : '🔓'; q('vclock').setAttribute('aria-pressed', String(locked));
+  q('vclock').title = locked ? 'Locked: navigating moves the Camera node itself. Click to navigate a view camera of the studio instead' : 'Lock the view to the Camera: navigating then moves the Camera node itself';
+  q('vcflat').textContent = flat ? 'Flat' : 'Perspective'; q('vcflat').title = flat ? 'The view camera without a vanishing point: click for perspective' : 'The view camera with perspective: click for flat (far is as large as near)';
+  for (const c of ['vcflat', 'vcfront', 'vctop', 'vcside', 'vcframe']) q(c).disabled = locked;
+}
+setInterval(() => { drawViewLabel(); sendView(); }, 300);
+// The right button held over the picture flies the view camera: W A S D, Q and E down and up (Shift faster), the mouse
+// looks around, the wheel sets how fast. A right click that does not move and steers nothing still opens the menu.
+let viewAte = 0; // when the right button last flew: its context menu is eaten
+function viewFlew() { return performance.now() - viewAte < 600 || !!viewCam.flying; }
+function flyKeys(win) {
+  const key = (down) => (e) => {
+    if (!viewCam.flying || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (viewCam.flyKey(e.key, down, e.shiftKey)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  };
+  win.addEventListener('keydown', key(true), true); win.addEventListener('keyup', key(false), true);
+}
+flyKeys(window);
+function flyFrom(win, at) {
+  win.addEventListener('pointerdown', (e) => { if (e.button === 2) viewAte = 0; /* (a new press: its menu is its own) */ if (e.button === 2 && !e.altKey && !UI.play && gizmos.canNav() && at(e)) viewCam.flyStart(...at(e)); }, true);
+  win.addEventListener('pointermove', (e) => { if (viewCam.flying && e.buttons & 2) viewCam.flyMove(...(at(e, true) || [e.clientX, e.clientY])); }, true);
+  win.addEventListener('pointerup', (e) => { if (e.button === 2 && viewCam.flying && viewCam.flyEnd()) viewAte = performance.now(); }, true);
+  win.addEventListener('contextmenu', (e) => { if (performance.now() - viewAte < 600 || viewCam.flying) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  // (a window that loses the focus ends it; the graph losing it to the picture, as a press there does, does not)
+  if ('document' in win) win.addEventListener('blur', () => { if (viewCam.flying && viewCam.flyEnd()) viewAte = performance.now(); });
+}
+frame.addEventListener('load', () => {
+  try {
+    const win = frame.contentWindow;
+    flyFrom(win, (e) => { const f = frame.getBoundingClientRect(); return [f.left + e.clientX, f.top + e.clientY]; });
+    flyKeys(win);
+    // F over the picture: the selected shape, or the whole work, in view (the graph has F for itself).
+    win.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() !== 'f' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || UI.play || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable) return;
+      if (gizmos.canNav() && viewCam.frame()) e.preventDefault();
+    });
+  } catch { /* another address */ }
+});
+// The outlines and handles over the picture (studio/gizmo.js) take only the left button: the right one flies there too.
+flyFrom($('gizmos'), (e, moving) => { const r = box.getBoundingClientRect(); return moving || (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) ? [e.clientX, e.clientY] : null; });
+// Behind the nodes: the right button on the empty graph over the picture flies too.
+{
+  const graph = $('graph'), empty = (t) => t === graph || ['world', 'nodes', 'frames', 'wires'].some((k) => t.classList?.contains(k));
+  flyFrom(graph, (e, moving) => { if (!moving && (UI.layout !== 'behind' || !empty(e.target))) return null; const r = box.getBoundingClientRect(); return moving || (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) ? [e.clientX, e.clientY] : null; });
+  graph.addEventListener('wheel', (e) => { if (!viewCam.flying) return; e.preventDefault(); e.stopImmediatePropagation(); viewCam.flyWheel(e.deltaY); }, { capture: true, passive: false });
+}
 UI.play = false;
 let panelAsked = false;
 function refreshPanel(id) {
@@ -2562,7 +2805,7 @@ new ResizeObserver(() => gizmos.draw()).observe(box);
 let navPlain = null;
 function sayNavPlain() {
   let on = false;
-  try { on = S.mode === 'graph' && !UI.play && !!editor && !!gizmos.canNav(); } catch { return; } // (before the gizmos are made)
+  try { on = S.mode === 'graph' && !UI.play && !!editor && !!gizmos.canNav() && !workWheel(S.graph); } catch { return; } // (a work that reads the wheel itself keeps it: Alt + wheel then) // (before the gizmos are made)
   if (on !== navPlain) { navPlain = on; say('navplain', { on }); }
 }
 function setPlay(on) {
@@ -2667,6 +2910,7 @@ function graphChanged({ rebuild }) {
   sayNavPlain(); context.states(); // (a Director came or went: the States view)
   dressHere(S.graph, project().style); // (what was pasted takes the style of this project)
   followTempo();
+  markUntitled();
   pushHistory();
   if (rebuild) sendGraph();
   else showErrors(); // the marks follow the nodes
@@ -2820,6 +3064,7 @@ const openShown = new Set(); // parameters whose section and help are open, in t
 // The panels: that of the pinned node, and that of the selected node when it is another one.
 let panelDue = false; // a redraw was asked for while a value was held
 function drawNodePanel() {
+  retint();
   // Building the panel takes the field out of the page, and the pointer with it: that waits until the value is let go.
   if (held) { panelDue = true; return; }
   // A pinned node that is gone lets go of the pin: a new node can get the same id.
@@ -2835,7 +3080,7 @@ function drawNodePanel() {
   lookAlong();
   drawWrong(); drawLower();
   keys.follow(true); drives.paint();
-  gizmos.draw();
+  gizmosSoon(); // (in the next picture: see gizmosSoon)
 }
 // Another tempo: everything that counts in beats gets its seconds again, without new kernels.
 function sayTempo() {
@@ -2933,6 +3178,7 @@ function drawPanel(id, host, float) {
   const info = nodeInfo(node.type, d);
   const head = el('div', { className: 'nodehead g-' + d.group.toLowerCase() }, el('i'), el('b', { textContent: d.title }), el('small', { textContent: d.group }), info.button, el('span', { className: 'grow' }));
   if (editor.opens(id)) head.append(chip('Dive in', '', false, 'Show what is inside this node (Enter or I)', () => editor.enter(id)));
+  if (node.type === 'meshout') head.append(chip('Save file', '', false, 'The mesh that comes in, as a GLB or OBJ file (as "format" says)', async (e) => { e.target.textContent = 'Making…'; const ok = await askMeshFile(id); if (e.target.isConnected) e.target.textContent = ok ? 'Saved' : 'Save file'; setTimeout(() => { if (e.target.isConnected) e.target.textContent = 'Save file'; }, 1500); }));
   if (node.type === 'subnet' && !level.locked) head.append(chip('Save', '', false, 'Keep this subnet under "My nodes" in the Tab search, in this browser', (e) => { const t = editor.saveMine(id); if (t) { e.target.textContent = 'Saved'; setTimeout(() => { if (e.target.isConnected) e.target.textContent = 'Save'; }, 1500); } }));
   const states = !end && !level.locked && canState(d).length ? statesOf(id, node, d) : null;
   if (states?.button) head.append(states.button);
@@ -2950,6 +3196,13 @@ function drawPanel(id, host, float) {
   }
   head.title = pinned ? 'Drag to put the parameters somewhere else, click to go to the node' : 'Drag to put the parameters somewhere else';
   const block = el('section', { className: 'block' }, head, el('div', { className: 'nodewrong', hidden: true }), info.text, el('div', { className: 'nodelower', hidden: true }));
+  // One sentence of what this node does and why (U): yours to write; an agent reads a sentence you wrote as what this node should do.
+  if (!end && !level.locked) {
+    const why = el('textarea', { className: 'why', rows: 2, maxLength: 300, spellcheck: true, placeholder: 'One sentence: what this node does and why', title: node.whyBy === 'person' ? 'Your sentence: an agent reads it as what this node should do' : 'What this node does and why. Change it, and an agent reads it as what this node should do', value: node.why || '' });
+    why.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); why.blur(); } });
+    why.addEventListener('change', () => editor.setWhy(id, why.value));
+    block.append(why);
+  }
   block.addEventListener('contextmenu', (e) => { if (!typingIn(e.target)) e.preventDefault(); });
   // The head has the menu of the node, as a right click on the node itself (only this node, whatever is selected).
   if (!end) onMenu(head, () => editor.nodeMenu(id, true));
@@ -3302,6 +3555,11 @@ function drawPanel(id, host, float) {
     } else if (p.text) {
       const box = el(p.lines ? 'textarea' : 'input', { value: val(k, p), spellcheck: false });
       if (!p.lines) box.type = 'text';
+      if (p.groups) { // the names of the groups that reach this node, to choose from (a new one can be typed)
+        const names = groupsUp(editor.graph, id, S.page?.library), list = 'groups-' + id + '-' + k;
+        box.setAttribute('list', list); box.placeholder = names.length ? names.join(', ') : 'a name';
+        into.append(el('datalist', { id: list }, ...names.map((x) => el('option', { value: x }))));
+      }
       else if (p.table) box.rows = 7;
       if (node.type === 'layout') { // how far in a line stands counts here: Enter goes on as far in, Tab goes further in
         box.style.height = Math.min(14, box.value.split('\n').length + 1) * 1.45 + 'em';
@@ -3569,7 +3827,7 @@ function openStart(pick, key = '') {
   if (isStage() && fits()) steady('x1080');
   S.wasFit = false;
   S.pin = null; context.clear(); motion?.clear(); editor.set(S.graph);
-  setScene(pick.title);
+  setScene(pick.title); setStart(pick.title);
   pushHistory(); sendGraph(); drawExport();
 }
 // What the address asks to open (?open=…, from a page of the Library on the web): 'example/<key>', 'recipe/<title>', or
@@ -3659,7 +3917,7 @@ function stillLater(wait = 3000) {
   clearTimeout(stillTimer);
   stillTimer = setTimeout(async () => {
     if (!isStage() || S.mode !== 'graph' || !S.graph) return;
-    if (S.building || !S.page || document.hidden) { stillLater(); return; }
+    if (S.building || !S.page || document.hidden || viewCam.active) { stillLater(); return; } // (not the picture of the view camera: the work looks through its Camera)
     const sign = signOf(S.graph), c = canvasNow();
     if (!c?.width) return;
     const k = Math.min(1, 960 / c.width), out = new OffscreenCanvas(Math.max(1, Math.round(c.width * k)), Math.max(1, Math.round(c.height * k)));
@@ -3752,7 +4010,20 @@ function setScene(title) { S.scene = title || ''; try { localStorage.setItem(SCE
 const EXAMPLE = 'bbops-live-studio:example';
 try { S.exampleId = localStorage.getItem(EXAMPLE) || ''; } catch { S.exampleId = ''; }
 function setExample(key) { S.exampleId = key || ''; try { localStorage.setItem(EXAMPLE, S.exampleId); } catch { /* no storage */ } }
-const sceneName = () => S.scene || (S.fileName || '').replace(/(\.live)?\.json$/i, '') || 'Untitled';
+// The title of the example or recipe the canvas was opened with (kept, as the name is), for an emptied canvas.
+const START = 'bbops-live-studio:start';
+try { S.startTitle = localStorage.getItem(START) || ''; } catch { S.startTitle = ''; }
+function setStart(title) { S.startTitle = title || ''; try { localStorage.setItem(START, S.startTitle); } catch { /* no storage */ } }
+const startTitle = () => S.startTitle || EXAMPLES[S.exampleId]?.title || '';
+// A canvas emptied of its nodes (Ctrl A, Delete) is no longer the example it was opened as: it is new work, without
+// that name. The mark is in the graph (ui.untitled), so Ctrl Z, which brings the nodes back, brings the name back too,
+// and a name typed after it shows. A name typed before it is not the title of the example, and stays.
+function markUntitled() {
+  const g = S.graph;
+  if (S.mode !== 'graph' || !g?.ui || g.ui.untitled || !S.scene || S.scene !== startTitle()) return;
+  if (Object.values(g.nodes || {}).every((n) => n.type === 'output')) g.ui.untitled = S.scene;
+}
+const sceneName = () => (S.graph?.ui?.untitled && S.graph.ui.untitled === S.scene ? '' : S.scene) || (S.fileName || '').replace(/(\.live)?\.json$/i, '') || 'Untitled';
 let drawnName = '';
 function drawScene() {
   const name = S.mode !== 'graph' ? '' : sceneName();
@@ -4051,6 +4322,13 @@ $('b-web').onclick = () => assets.exportWeb();
 // (with all nodes, or only those of the work: kept with the rest of the layout of the studio)
 $('c-webwhole').checked = !!UI.webWhole;
 $('c-webwhole').onchange = (e) => { UI.webWhole = e.target.checked; keepUI(); };
+$('g-perpixel').onclick = () => {
+  if (!editor) return;
+  const ids = editor.fieldsPerPixel(), name = (id) => { const n = id.split('/').reduce((g, k, i, a) => (i < a.length - 1 ? g?.nodes?.[k]?.graph : g?.nodes?.[k]), S.graph); return n?.name || editor.def?.(id)?.title || id; };
+  // (a change builds the graph again, and the note of that build would take the place of this one: it waits for it, as S.told)
+  if (ids.length) S.told = `<p><b>${ids.length} ${ids.length === 1 ? 'node reads' : 'nodes read'} a field per pixel now:</b> ${ids.map((id) => escapeHtml(name(id))).join(', ')}. Ctrl Z undoes it.</p>`;
+  showNote(ids.length ? S.told : '<p><b>Nothing to change.</b> No node reads a field at the middle of the canvas where it could read it at every pixel.</p>', true);
+};
 $('g-assets').onclick = () => { if (!$('assetbar').hidden) $('assetbar').hidden = true; else assets.check(); };
 $('g-kept').onclick = () => { if (!$('keepbar').hidden && S.keptOpen) { S.keptOpen = false; drawKept(false); } else drawKept(true); };
 // On open: a word when the last time could not keep everything, or when an earlier version has more comps than this one.
@@ -4410,7 +4688,7 @@ floats = createFloats({
   changed: () => drawNodePanel(), // its button, and its place
 });
 floats.sync();
-window.studio = { S, preset, load, say, seek, context, stops, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, projects, rememberWork, room: liveRoom, get editor() { return editor; }, get floats() { return floats; } };
+window.studio = { S, UI, viewCam, preset, load, say, seek, context, stops, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, projects, rememberWork, room: liveRoom, get editor() { return editor; }, get floats() { return floats; } };
 
 // ------------------------------------------------------------------- start
 $('address').onsubmit = (e) => { e.preventDefault(); load($('url').value); };

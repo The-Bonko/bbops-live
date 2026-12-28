@@ -61,7 +61,8 @@ const WAY = `The way to work:
    not copies of its nodes. What goes on by itself is a speed or a Drive; keys are for a moment that you choose.
 4. Check it, look at it with the mouse playing, and read a wire when the picture is not what you meant.
 5. The one thing a piece is about may be code of your own, when no node makes it as meant: a Kernel (a picture),
-   a Point Code (points) or a Volume Code (a shape). One thing per node; give it a "title" that says what it makes, and
+   a Point Code (points) or a Volume Code (a shape).
+   It may also be the sketch: write it as code, look, and make nodes of what works, so it can be steered. One thing per node; give it a "title" that says what it makes, and
    write every number to tune as {name 40}, a slider with that name; "names": "ink, flow" names the inputs. The rest stays
    nodes: text, light, the pointer, sound, time. Small things are a node, so look first:
    a colour per point from a list is a Ramp on the points ("on": a number, "interpolation": "constant"); every 2nd line or

@@ -15,5 +15,7 @@ Joins two distance fields (a Shape's "distance", or Mono to SDF): "union" is bot
 - mode = "union" (one of union | intersect | subtract | smooth): both shapes, only where they overlap, a without b, or both with a rounded join
 - radius = 30 (0.5 to 400): smooth: how far from the join it rounds, in pixels
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "A bottle from its outline"

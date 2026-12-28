@@ -46,3 +46,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Paint with the mouse"
 - recipe "Ice that grows over a logo"
 - example "Light: cut shapes under a lamp that follows the pointer"
+- example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"

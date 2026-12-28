@@ -1,5 +1,43 @@
 # Changelog
 
+## 28 December 2026, afternoon
+
+**Fields everywhere**
+- The cheap sliders of 2D nodes read a field per pixel: 88 sliders in 38 nodes (Line Pattern width, edges, line widths, fills, Falloff reach, filters, stylizers, Adjust and Combine). Sliders of a choice take a field too.
+- More > Read fields per pixel: one action that turns every field of a graph into a field per pixel.
+- Material sliders of Shade and Surface (gloss, rough, metal, fresnel, clear, film) and the own material of Shape 3D and Extrude read a field per place on the shape; a field that has no place on the shape gets a hint and says "on the screen" on its port.
+- A mask wired by hand into a slider that does not go from 0 to 1 starts with the range of that slider.
+
+**Shapes and meshes**
+- Modelling, step one: Volume Combine has an op and a blend per input (push, avoid, emboss, groove); Volume Deform has mirror, round and shell; the Model node is a Subnet that starts as a solid of shapes, with its steps as a strip inside. Example: Model jar.
+- Cooked mesh nodes: Boolean, Bevel Extrude, Revolve, Sweep and Smooth, made beside the frames; the mesh before stays drawn while the next one is made.
+- Volume to Mesh and Mesh Out (GLB and OBJ, with named groups as parts); named groups and Mesh Group by direction, box, sphere or index; Mesh to Points, Volume to Points and Copy to Points for points. Examples: Poly rock, Pattern on pattern, Group tower, Loud title.
+- A mesh node that makes more triangles than the target has room for says so.
+- Fields per place on the mesh nodes: Falloff of a volume, insets and twists per face.
+
+**Moving through a scene**
+- The Island navigates again: Alt and drag or the wheel move its Camera, a pinch dollies, two fingers sideways turn.
+
+**Calmer editor**
+- One rule for popups: node parameters and the keys panel close on a click beside them, also on a click in the picture; a node that feels a click keeps its parameters open.
+- A click on the empty graph over the picture reaches the work only when the work feels clicks; a drag still pans.
+- Far away, the sliders from outside are one readable line of names over the node they set.
+- Every node can carry one sentence of what it does and why, in the studio and the panel.
+- An emptied canvas is untitled, until Ctrl Z brings the nodes and the name back.
+- A Drive on the clock alone is read once a second; numbers of Drives and node pictures are read without waiting for the video card; an example comes in pieces.
+
+**Code in the graph**
+- Kernel, Point Code and Volume Code take ordinary code: types and points are filled in, reserved names renamed, and a wrong name is said with its line. A Kernel also takes Shadertoy GLSL.
+- Code sliders keep their place by name.
+
+**Examples and recipes**
+- Worn type redone: chipped rims, dust that drifts unevenly. Gyroid coral with a soft shadow on the web and a straight horizon; soft shadows on the web in ten more examples.
+- Rain on Glass with sharper drops; recipes Hologram and Pond beside Holo and Water Surface; Hologram builds in seconds under WebGL2.
+
+**The graph home**
+- Cards come in one after the other, a little past their size and back, and move between pictures with the mouse instead of hopping; ropes to their cards; frost over everything but the card in focus.
+- Its poster is a picture of the live page.
+
 ## 28 December 2026
 
 - Safer shared rooms.

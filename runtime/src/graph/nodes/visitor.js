@@ -56,6 +56,7 @@ export const VISITOR = {
   },
 
   pointer: {
+    clicks: ['click', 'release', 'pressed'], // (feels a click only through these: clicks.js)
     moves: true,
     group: 'Input', title: 'Pointer', also: ['Mouse', 'Touch', 'Click', 'Press', 'Finger', 'Cursor', 'Hover'],
     help: 'The mouse or a finger as numbers. "x" and "y" run from 0 to 1 over the canvas (y downwards); "pos" is both as one vector (wire it into the "pos" of a Shape). "down" is 1 while it is pressed, "speed" is canvas heights per second, ' +
@@ -139,6 +140,7 @@ export const VISITOR = {
   // A button as one node: what a Hotspot, a Toggle and two Follows make of a pointer over an area.
   // It has no kernel of its own: it is the small nodes inside it (dive in to change them).
   button: {
+    clicks: true, // (clicks.js)
     moves: true,
     group: 'Input', title: 'Button', also: ['Press', 'Hover', 'Switch', 'Click area', 'Hotspot', 'Hit', 'Area'],
     help: 'An area that feels the pointer, as a button. Wire a Shape (or the letters of a Text) into "area". "hover" glides from 0 to 1 while the pointer is over it, "on" flips with every click and swings there like a spring, ' +

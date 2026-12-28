@@ -15,5 +15,7 @@ Finds edges: 0 where the input is flat, bright where it changes quickly. A pictu
 - reach = 2 (0.5 to 40): how far apart it compares: wider finds thicker edges
 - strength = 1 (0 to 20): how bright the edges are
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "Outlines"

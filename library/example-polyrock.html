@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A rock of distances made polygons with sharp facets, ready to save as a GLB · bbops live library</title>
+<meta name="description" content="A rock of distances made polygons with sharp facets, ready to save as a GLB: an example made in bbops live, with Shape 3D, Volume Displace, Volume to Mesh, Mesh Out.">
+<link rel="canonical" href="https://bbops.live/library/example-polyrock.html">
+<link rel="alternate" type="text/markdown" href="example-polyrock.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A rock of distances made polygons with sharp facets, ready to save as a GLB">
+<meta property="og:description" content="A rock of distances made polygons with sharp facets, ready to save as a GLB: an example made in bbops live, with Shape 3D, Volume Displace, Volume to Mesh, Mesh Out.">
+<meta property="og:url" content="https://bbops.live/library/example-polyrock.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-polyrock.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"A rock of distances made polygons with sharp facets, ready to save as a GLB","item":"https://bbops.live/library/example-polyrock.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-3d.html">3D</a>, <a href="topic-light.html">Light</a></p>
+<h1>A rock of distances made polygons with sharp facets, ready to save as a GLB</h1>
+<p class="lead">A rock of distances made polygons with sharp facets, ready to save as a GLB. A demo of 8 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-polyrock.json">
+  <img src="pics/example-polyrock.webp" alt="A rock of distances made polygons with sharp facets, ready to save as a GLB" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fpolyrock">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Volume to Mesh</b> detail 48 gives large facets, 128 follows the noise closely; hard sets where an edge stays a line in the light.</li><li><b>Mesh Out</b> Right click: Save mesh file. GLB keeps colours and normals; the canvas is &quot;metres&quot; tall in the file.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 -38 1772 418" style="width:max(100%, 1099px)" role="img" aria-label="The graph: 9 nodes"><g class="wires"><path data-a="s1" data-b="vd" d="M212 100C256 100 256 100 300 100" stroke="#5FE0D0"/><path data-a="vd" data-b="vm" d="M472 100C516 100 516 100 560 100" stroke="#5FE0D0"/><path data-a="vm" data-b="mo" d="M732 100C776 100 776 100 820 100" stroke="#9a929c"/><path data-a="mo" data-b="rm" d="M992 100C1036 100 1036 100 1080 100" stroke="#9a929c"/><path data-a="c1" data-b="rm" d="M992 340C1036 340 1036 100 1080 100" stroke="#B9A3FF"/><path data-a="rm" data-b="sh" d="M1252 100C1296 100 1296 100 1340 100" stroke="#E8C9A0"/><path data-a="l1" data-b="sh" d="M1252 340C1296 340 1296 100 1340 100" stroke="#FFB347"/><path data-a="sh" data-b="o" d="M1512 100C1556 100 1556 100 1600 100" stroke="#F08AD2"/></g><a href="shape3d.html"><g class="gn" data-id="s1" transform="translate(40 80)"><title>Shape 3D: A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Shape 3D</text></g></a><a href="volumedisplace.html"><g class="gn" data-id="vd" transform="translate(300 80)"><title>Volume Displace: Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#67A69B"/><text x="14" y="25">Volume Displace</text></g></a><a href="volumetomesh.html"><g class="gn" data-id="vm" transform="translate(560 80)"><title>Volume to Mesh: Makes polygons of a volume: its surface in a box, with sharp edges where the volume has them (dual contouring).</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Volume to Mesh</text></g></a><a href="meshout.html"><g class="gn" data-id="mo" transform="translate(820 80)"><title>Mesh Out: Saves the mesh that comes in as a file for another program: GLB (glTF, with colours, normals and uv, for Blender,…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Mesh Out</text></g></a><a href="cameraview.html"><g class="gn" data-id="c1" transform="translate(820 320)"><title>Camera: A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Camera</text></g></a><a href="rendermesh.html"><g class="gn" data-id="rm" transform="translate(1080 80)"><title>Render Mesh: Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B2D3B4"/><text x="14" y="25">Render Mesh</text></g></a><a href="lightsrc.html"><g class="gn" data-id="l1" transform="translate(1080 320)"><title>Light: A lamp.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light</text></g></a><a href="shade.html"><g class="gn" data-id="sh" transform="translate(1340 80)"><title>Shade: Lights what has depth.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Shade</text></g></a><g class="gn" data-id="o" transform="translate(1600 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(546 -18)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">detail 48 gives large facets,</text><text x="10" y="39">128 follows the noise closely;</text><text x="10" y="56">hard sets where an edge stays</text><text x="10" y="73">a line in the light.</text></g><g class="note" transform="translate(806 -18)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Right click: Save mesh file.</text><text x="10" y="39">GLB keeps colours and normals;</text><text x="10" y="56">the canvas is &quot;metres&quot; tall in</text><text x="10" y="73">the file.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="shape3d.html">Shape 3D</a><span>A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.</span></li><li><a href="volumedisplace.html">Volume Displace</a><span>Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and with a picture or a…</span></li><li><a href="volumetomesh.html">Volume to Mesh</a><span>Makes polygons of a volume: its surface in a box, with sharp edges where the volume has them (dual contouring).</span></li><li><a href="meshout.html">Mesh Out</a><span>Saves the mesh that comes in as a file for another program: GLB (glTF, with colours, normals and uv, for Blender, Cinema 4D, a web page or…</span></li><li><a href="cameraview.html">Camera</a><span>A camera to look through, apart from the points: wire it into the &quot;camera&quot; input of a Render Points.</span></li><li><a href="rendermesh.html">Render Mesh</a><span>Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of every object of the file.</span></li><li><a href="lightsrc.html">Light</a><span>A lamp.</span></li><li><a href="shade.html">Shade</a><span>Lights what has depth.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-polyrock.json">graphs/example-polyrock.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="example-polyrock.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

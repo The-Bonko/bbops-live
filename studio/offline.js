@@ -10,7 +10,16 @@ if (sw && (!navigator.webdriver || q.has('offline')) && !q.has('online') && isSe
   const root = new URL('../', import.meta.url), scope = new URL('./', import.meta.url).pathname;
   // (until 23 Dec 2026 the worker looked after the whole site: that one goes)
   sw.getRegistrations?.().then((all) => all.forEach((r) => { if (new URL(r.scope).pathname !== scope) r.unregister(); })).catch(() => {});
-  sw.register(new URL('sw.js', root), { scope }).then(async (reg) => {
+  // The worker keeps some 760 files when it is new: that waits until the page has its live picture (or 6 s after it
+  // loaded), so a first visit does not share its connections with them (plan/first-picture-27-dec-2026.md, the S24).
+  const later = new Promise((go) => {
+    const seen = () => performance.getEntriesByName('bbops:live').length > 0;
+    const soon = () => setTimeout(go, 6000);
+    if (document.readyState === 'complete') soon(); else addEventListener('load', soon, { once: true });
+    if (seen()) go();
+    else try { new PerformanceObserver((l, o) => { if (l.getEntries().some((e) => e.name === 'bbops:live')) { o.disconnect(); go(); } }).observe({ type: 'mark' }); } catch { /* the 6 s */ }
+  });
+  later.then(() => sw.register(new URL('sw.js', root), { scope })).then(async (reg) => {
     navigator.storage?.persist?.().catch(() => {});
     await sw.ready;
     sw.addEventListener('message', (e) => {

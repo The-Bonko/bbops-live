@@ -48,11 +48,14 @@
 - "Face Tracker: lines of light on your face, brighter when you open your mouth": camerain, facetracker, renderlines, glow, blend
 - "Sand, gold and glass on music": audioin, pointer, sandplate, studiolight, time, shape3d, volumesurface, surface, pattern3d
 - "A word in the air as a hologram": text, pointer, holo, glow
+- "A word in the air as a hologram, made of blocks": text, pointer, hologram, glow
 - "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
 - "Time Volume: a cube of time, its sides the edges of the picture": colour, shape, mix, text, blend, timevolume, volumesurface, cameraview, lightsrc
 - "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it": text, extrude, cameraview, volumesurface, lfo, falloff, ramp, surface, lightsrc
-- "Worn type: embossed letters whose rims wear off and whose feet gather dirt, from the height of the text": text, blur, heighttonormal, colour, blend
+- "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text": text, blur, heighttonormal, noise, math, remap, transform, ramp, blend
 - "Render Mesh: a model drawn as triangles, lit like everything else": meshin, shape3d, volumecombine, cameraview, rendermesh, volumesurface, lightsrc, shade
+- "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall": subnet, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "A rock of distances made polygons with sharp facets, ready to save as a GLB": shape3d, volumedisplace, volumetomesh, meshout, cameraview, rendermesh, lightsrc, shade
 - "A low-poly island: turn it with the mouse, the lighthouse answers the pointer": meshin, cameraview, rendermesh, objectpick, follow, lightsrc, shade
 - "Walk on the island: click the lighthouse, the houses and the boat": meshin, cameraview, rendermesh, noise, scatteronsurface, copytopoints, lightsrc, shade, fog
 - "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows": meshin, cameraview, rendermesh, noise, scatteronsurface, copytopoints, lightsrc, glowlamps, shade

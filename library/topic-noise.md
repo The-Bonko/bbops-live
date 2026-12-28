@@ -45,6 +45,7 @@
 - "Living space: planes that make room for each other and for the mouse": layout, pointer, comp, noise, rampgen, mix, stripes, colour, blend
 - "Curve Hit: a bell on a sign that feels the pointer, and rings": svgin, curvestyle, curvehit, lfo, math, curvetransform, rasterize, toggle, follow
 - "Life: cells that are born and die by their neighbours": noise, blockbegin, kernel, blockend, rampgen
+- "Foil letters of blocks that shine as the pointer moves over them": text, noise, pointer, hologram
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
 - "Curves: soft edges that are worked out from the path, not blurred": svgin, lfo, rasterize
 - "HTML: an info panel of your own HTML and CSS, on a living ground": noise, ramp, lfo, pagein, html, blur, colour, mix

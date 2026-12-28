@@ -36,7 +36,8 @@ The way to work:
    not copies of its nodes. What goes on by itself is a speed or a Drive; keys are for a moment that you choose.
 4. Check it, look at it with the mouse playing, and read a wire when the picture is not what you meant.
 5. The one thing a piece is about may be code of your own, when no node makes it as meant: a Kernel (a picture),
-   a Point Code (points) or a Volume Code (a shape). One thing per node; give it a "title" that says what it makes, and
+   a Point Code (points) or a Volume Code (a shape).
+   It may also be the sketch: write it as code, look, and make nodes of what works, so it can be steered. One thing per node; give it a "title" that says what it makes, and
    write every number to tune as {name 40}, a slider with that name; "names": "ink, flow" names the inputs. The rest stays
    nodes: text, light, the pointer, sound, time. Small things are a node, so look first:
    a colour per point from a list is a Ramp on the points ("on": a number, "interpolation": "constant"); every 2nd line or
@@ -53,21 +54,21 @@ The way to work:
 7. Fold the work in one node, with the 3 to 6 sliders that matter on the outside.
 
 ## Topics
-- Text: 23 nodes, 24 recipes, 27 examples
+- Text: 23 nodes, 24 recipes, 29 examples
 - Layout: 19 nodes, 0 recipes, 4 examples
-- Noise: 7 nodes, 28 recipes, 22 examples
+- Noise: 7 nodes, 28 recipes, 23 examples
 - Patterns: 19 nodes, 22 recipes, 12 examples
 - Motion: 34 nodes, 19 recipes, 19 examples
-- Particles: 51 nodes, 36 recipes, 41 examples
+- Particles: 53 nodes, 36 recipes, 43 examples
 - Water and smoke: 18 nodes, 4 recipes, 9 examples
 - Dynamics: 24 nodes, 16 recipes, 22 examples
 - Cloth: 9 nodes, 0 recipes, 0 examples
 - Hair and lines: 14 nodes, 0 recipes, 1 examples
-- 3D: 69 nodes, 22 recipes, 77 examples
-- Light: 19 nodes, 12 recipes, 29 examples
-- Film and camera: 21 nodes, 11 recipes, 17 examples
-- Charts and icons: 19 nodes, 9 recipes, 15 examples
-- Stylize: 21 nodes, 12 recipes, 12 examples
-- Recipes: 26 nodes, 0 recipes, 0 examples
-- Interaction: 50 nodes, 31 recipes, 44 examples
-- Everything: 304 nodes by shelf
+- 3D: 79 nodes, 22 recipes, 83 examples
+- Light: 19 nodes, 12 recipes, 32 examples
+- Film and camera: 21 nodes, 11 recipes, 18 examples
+- Charts and icons: 19 nodes, 9 recipes, 16 examples
+- Stylize: 22 nodes, 12 recipes, 13 examples
+- Recipes: 28 nodes, 0 recipes, 0 examples
+- Interaction: 50 nodes, 31 recipes, 46 examples
+- Everything: 316 nodes by shelf

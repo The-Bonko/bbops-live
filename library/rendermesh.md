@@ -25,7 +25,11 @@ Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and face
 ## Used in
 - example "Render Mesh: a model drawn as triangles, lit like everything else"
 - example "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light"
+- example "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes"
 - example "A title as polygons that twists along its length, lit with sharp facets"
+- example "A title with a round bevel and a tube cut through it, cooked as polygons"
+- example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"
+- example "A rock of distances made polygons with sharp facets, ready to save as a GLB"
 - example "A low-poly island: turn it with the mouse, the lighthouse answers the pointer"
 - example "A forest on the island: points on the land, a tree on every point"
 - example "Walk on the island: click the lighthouse, the houses and the boat"

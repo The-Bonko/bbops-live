@@ -22,5 +22,7 @@ Prints a picture with dots, as a newspaper does: the darker a place, the larger 
 - paper = [0.96,0.94,0.88] (a list of 3): the colour of the paper, for "mono" and "cmyk"
 - background = "paper" (one of paper | clear): "clear": only the dots, nothing behind them
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - recipe "A newspaper print"

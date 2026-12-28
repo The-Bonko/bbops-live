@@ -40,11 +40,12 @@
 - "Charts: a poster with one big number, and the week in bars beside it": time, math, text, barchart, blend
 - "Curve Hit: a bell on a sign that feels the pointer, and rings": svgin, curvestyle, curvehit, lfo, math, curvetransform, rasterize, toggle, follow
 - "A slit-scan in space: a block of moments, cut at a slant": gradient, text, lfo, transform, blend, timevolume, volumesurface, cameraview, lightsrc
-- "Director: a button that opens and springs back, as a small state machine": shape, button, director, follow, colour, mix
+- "Director: hover and click the button, it opens and springs back (a small state machine)": shape, button, director, follow, colour, mix, text, blend
 - "Curves: soft edges that are worked out from the path, not blurred": svgin, lfo, rasterize
 - "Drawn line: words that run along a line drawn with the pen": draw, text, textoncurve, rendertype
 - "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
 - "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
+- "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text": text, blur, heighttonormal, noise, math, remap, transform, ramp, blend
 - "Type drum: a band of words that turns in space": text, pattern, lfo, transform, cameraview, rendersheet, subin
 - "Type coil: a ribbon of words that winds up in space": text, pattern, lfo, transform, cameraview, rendersheet, subin
 - "Type rays: words that stream out from the middle": shape, curveduplicate, text, textoncurve, rendertype, subin

@@ -24,5 +24,7 @@ Draws a picture with lines of ink, as with a pen: the darker a place, the more l
 - ink = [0.06,0.07,0.12] (a list of 3): the colour of the ink
 - paper = [0.95,0.93,0.88] (a list of 3): the colour of the paper
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Used in
 - example "Hatch: the coral drawn in crossing lines of ink"

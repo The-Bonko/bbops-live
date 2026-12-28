@@ -181,6 +181,7 @@
 //   c.block()              for a Block Begin: its Block End as { id, type, u(name), out() },
 //                          or null when it has none (or that one is bypassed)
 
+import { clicksOf } from './clicks.js';
 import { AREA_PARAMS, pointerArea } from './pointerarea.js';
 import { FINER } from '../core/dialect.js';
 import { KEYS } from '../core/input.js';
@@ -229,6 +230,8 @@ import { absorbNode } from './absorb.js';
 import { fuseNode } from './fuse.js';
 import { circlePackNode } from './circlepack.js';
 import { pointCellsNode } from './pointcells.js';
+import { model } from './model.js';
+import { meshOutNode } from './meshout.js';
 import { autoLevels } from './autolevels.js';
 import { worldCache } from './worldcache.js';
 import { pointSpheresNode } from './pointspheres.js';
@@ -301,7 +304,9 @@ import { meshShadows, CUBE_TEXT } from './meshlamps.js';
 import { glowLamps } from './meshglow.js';
 import { objectPick } from './objectpick.js';
 import { scatterOnSurface, copyToPoints, MESH_POINT_LIBS } from './meshpoints.js';
+import { meshToPoints, volumeToPoints, MESH_TO_POINTS_LIBS } from './meshtopoints.js';
 import { meshTransform, meshMerge, subdivide, polyExtrude, meshDeform, meshGroup, meshColor, SOP_LIBS, withMeshes } from './sop.js';
+import { COOK_NODES } from './cook.js';
 import { cameraHand, HAND_PARAMS } from './camerahand.js';
 import { splatIn, splatAngles, SPLAT_ACROSS, SPLAT_CELLS } from './splatin.js';
 import { cacheIn } from './cachein.js';
@@ -316,6 +321,7 @@ import { volumeGrow } from './volumegrow.js';
 import { SURFACE_NODES } from './surfacespace.js';
 import { fogAir, fogNode } from './fog.js';
 import { ON, joinPoints } from './perpoint.js';
+import { perPixelSliders } from './perpixel.js';
 import { joinVolumes } from './pervolume.js';
 import { VOLUME_END, volumeBlockBegin, volumeBlockEnd } from './volumeblock.js';
 import { volumeAdvect, volumeBlur, volumeLookup, volumeMeasure } from './volumenear.js';
@@ -1349,9 +1355,13 @@ NODES.objectpick = objectPick;
 NODES.scatteronsurface = scatterOnSurface;
 NODES.copytopoints = copyToPoints;
 Object.assign(LIBS, MESH_POINT_LIBS);
+NODES.meshtopoints = meshToPoints;
+NODES.volumetopoints = volumeToPoints;
 Object.assign(LIBS, TRI_LIBS); // (the struct of a triangle, only in a kernel that reads a mesh)
 Object.assign(LIBS, SOP_LIBS);
+Object.assign(LIBS, MESH_TO_POINTS_LIBS); // (after the struct of a triangle: WebGL2 reads in order)
 Object.assign(NODES, { meshtransform: meshTransform, meshmerge: meshMerge, subdivide, polyextrude: polyExtrude, meshdeform: meshDeform, meshgroup: meshGroup, meshcolor: meshColor });
+Object.assign(NODES, COOK_NODES); // Boolean, Bevel Extrude, Revolve, Sweep, Smooth: cooked in a worker (cook.js)
 NODES.splatin = splatIn;
 NODES.cachein = cacheIn;
 NODES.volumecode = volumeCode;
@@ -1756,6 +1766,8 @@ NODES.pointneighbours = pointNeighboursNode; // (a flock, and a number that spre
 NODES.pointrelax = pointRelaxNode; // (points that keep their distance, with the neighbour grid: pointrelax.js, near.js)
 NODES.pointspheres = pointSpheresNode; // (every point an exact ball, with the neighbour grid: pointspheres.js)
 NODES.pointcells = pointCellsNode; // (cells from your own points: pointcells.js)
+NODES.model = model; // (a Subnet that starts as a solid of shapes: model.js)
+NODES.meshout = meshOutNode; // (a mesh as a GLB or OBJ file: meshout.js)
 NODES.autolevels = autoLevels; // (the engine of a Remap on levels with "ends: auto": autolevels.js)
 NODES.worldcache = worldCache; // (the world of a Shade in cells, for its secondary rays: worldcache.js)
 NODES.shuffle = shuffleNode; // (the channels of a wire in another order: shuffle.js)
@@ -1914,6 +1926,9 @@ NODES.pointnoise.params.seed.show = { type: [...NODES.pointnoise.params.seed.sho
 // Adjust nodes that also work on one number of every point.
 joinPoints(NODES);
 
+// Sliders of 2D nodes that read a field per pixel (perpixel.js).
+perPixelSliders(NODES);
+
 // The order of the shelves: first what makes a picture, then what changes
 // one, then what joins two; the larger and rarer things last.
 NODES.event = eventNode; // (the logic of what fires, worked out in plain code: event.js, director.js)
@@ -1950,6 +1965,8 @@ export function describe() {
       begin: !!d.begin, end: !!d.end, pair: d.pair || null, pool: !!d.pool, event: !!d.event,
       net: !!d.net, hidden: !!d.hidden, inside: d.inside || null, grow: d.grow || null, given: d.given || null, ...(d.style ? { style: d.style } : {}), presets: d.presets || null, together: d.together || null,
       ...(d.perState ? { perState: d.perState } : null), ...(d.outBy ? { outBy: d.outBy } : null), // outBy: what it gives by the type of its first input (fronts.js)
+      ...(clicksOf(d) ? { clicks: clicksOf(d) } : null), // (feels a click: the studio gives it one on the empty graph, clicks.js)
+      ...(d.makes ? { makes: d.makes } : null), // (an entry that makes a node of another type: a Model is a Subnet, model.js)
       ...(d.topics ? { topics: d.topics } : null), ...(d.after ? { after: d.after } : null), ...(d.icon ? { icon: d.icon } : null), // (its place in the library, said by the node itself: catalogue.js, studio/follow.js, studio/icons.js)
     };
   }

@@ -17,7 +17,7 @@ export const plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b
 // look: the way the camera looks, as a direction in space.
 export function eyeOf(cam) {
   const c = { mode: 'orbit', turn: 0, tilt: 0, roll: 0, distance: 200, zoom: 1, projection: 'flat', right: 0, up: 0, back: 200, lens: 200, ...cam };
-  const free = c.mode === 'free', flat = !free && c.projection === 'flat', zoom = Math.max(+c.zoom, 0.0001);
+  const free = c.mode === 'free', flat = free ? c.ortho === 'on' : c.projection === 'flat', zoom = Math.max(+c.zoom, 0.0001);
   const y = rad(c.turn), x = rad(c.tilt), z = rad(c.roll), { sin, cos } = Math;
   const a = [cos(y), 0, sin(y)], b = [sin(y) * sin(x), cos(x), -cos(y) * sin(x)];
   const rows = [plus(a.map((q) => q * cos(z)), b, -sin(z)), plus(a.map((q) => q * sin(z)), b, cos(z)), [-sin(y) * cos(x), sin(x), cos(y) * cos(x)]];

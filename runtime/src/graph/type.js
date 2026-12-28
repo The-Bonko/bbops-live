@@ -33,7 +33,8 @@ const MOST = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)'
 const MOST_CARDS = 1000;
 // How a card of a Text looks while it is small on the screen ("detail" of a Render Type): its name, or a dot. The card
 // keeps its box (so it turns and grows around the same middle); what is left of it stands in the middle of that box.
-const LEVELS = `.bbops-live-type .bbops-live-card[data-lv]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;overflow:visible!important;pointer-events:none!important}
+const LEVELS = `.bbops-live-type .bbops-live-front{z-index:3!important}
+.bbops-live-type .bbops-live-card[data-lv]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;overflow:visible!important;pointer-events:none!important}
 .bbops-live-type .bbops-live-card[data-lv]>*{position:absolute;left:50%;top:50%;width:max-content;background:var(--bbops-fill,#fff);border-radius:.5em;overflow:hidden;pointer-events:auto;white-space:nowrap;padding:.25em .55em;font-size:.9em}
 .bbops-live-type .bbops-live-card[data-lv=label]>*{border:var(--bbops-edge,0);box-shadow:var(--bbops-drop,none)}
 .bbops-live-type [data-plain] .bbops-live-card[data-lv=label]>*{background:transparent;border:0;box-shadow:none;text-shadow:0 0 .2em var(--bbops-fill,#fff),0 0 .1em var(--bbops-fill,#fff)}
@@ -59,7 +60,11 @@ const PAGE_MOST = PAGE_ROWS * POINTS_W; // points of a Render Lines that are dra
 // (px: the canvas pixels a CSS pixel the page lines were drawn at last, ms: the time spent drawing them, both for homes.html)
 export const lineCounts = { drawn: 0, out: 0, off: false, px: 0, ms: 0 };
 if (typeof globalThis !== 'undefined') globalThis.bbopsLineCounts = lineCounts;
-export function strokeLines(ctx, L, data, n, time, k) {
+// moved (optional): (x, y) of a point in CSS pixels -> [dx, dy], how far the card on that point was drawn beside it (the
+// life and steady of a Render Type, which only the page sees), or null: the ends of a line go with their cards, the
+// points between them by their share of the way.
+// only (optional): (x, y of its first point, x, y of its last) -> false leaves a line out.
+export function strokeLines(ctx, L, data, n, time, k, moved, only) {
   const at = (i, r) => (((i % POINTS_W) + Math.floor(i / POINTS_W) * 2 * POINTS_W) + r * POINTS_W) * 4;
   const cw = ctx.canvas?.width ?? Infinity, ch = ctx.canvas?.height ?? Infinity, m = ctx.getTransform?.();
   const plain = !m || (m.a === 1 && m.b === 0 && m.c === 0 && m.d === 1 && m.e === 0 && m.f === 0); // (a drawing into another canvas may move it: then everything is stroked)
@@ -71,9 +76,15 @@ export function strokeLines(ctx, L, data, n, time, k) {
     if (b - a < 1) return;
     const o = at(a, 0), c = at(a, 1), alpha = Math.min(1, Math.max(0, data[c + 3])) * L.gain;
     if (!(alpha > 0)) return;
+    if (only && !only(data[o], data[o + 1], data[at(b, 0)], data[at(b, 0) + 1])) return;
     const wide = Math.max(0.5, data[o + 2] * ((L.start + L.end) / 2 || 1));
     // through the middles between the points, with the points as handles: a smooth line, also from few points
-    const x = (i) => data[at(i, 0)] * k, y = (i) => data[at(i, 0) + 1] * k;
+    let x = (i) => data[at(i, 0)] * k, y = (i) => data[at(i, 0) + 1] * k;
+    const ma = moved && moved(data[at(a, 0)], data[at(a, 0) + 1]), mb = moved && moved(data[at(b, 0)], data[at(b, 0) + 1]);
+    if (ma || mb) {
+      const [ax, ay] = ma || [0, 0], [bx, by] = mb || [0, 0], x0 = x, y0 = y, u = (i) => (b > a ? (i - a) / (b - a) : 0);
+      x = (i) => x0(i) + (ax + (bx - ax) * u(i)) * k; y = (i) => y0(i) + (ay + (by - ay) * u(i)) * k;
+    }
     if (plain && !lineCounts.off) {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (let i = a; i <= b; i++) { const px = x(i), py = y(i); if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
@@ -270,13 +281,94 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     // (its numbers are sliders that change without a new build: read where they are now, and a change draws again)
     const L = { ...t.lines }; for (const q of LINE_NUMS) { const v = opt[t.id + '_' + q]; if (Number.isFinite(v)) L[q] = v; }
     const sig = LINE_NUMS.map((q) => L[q]).join(), runs = L.pattern !== 'solid' && !!L.speed;
-    if (c.width === w && c.height === h && t.n === n && t.last && t.sig === sig && (!runs || t.time === time) && same(t.last, data)) { t.last = data; return; }
+    if (c.width === w && c.height === h && t.n === n && t.last && t.sig === sig && (!runs || t.time === time) && same(t.last, data) && !nodes.some((q) => q.offs && q.offsNew)) { t.last = data; return; }
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const ctx = c.getContext('2d'), t0 = performance.now();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
-    strokeLines(ctx, L, data, n, time, k);
+    const mv = movedOf();
+    strokeLines(ctx, L, data, n, time, k, mv);
+    // (the lines between two cards that stand in front of a frost: once more, on a canvas over the frost, twice as wide and whole)
+    const front = mv?.front && nodes.some((q) => q.fronts?.size);
+    if (front || t.frontEl) {
+      const f = t.frontEl ||= (() => { const d = document.createElement('canvas'); d.className = 'bbops-live-lines-front'; Object.assign(d.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', zIndex: '2', pointerEvents: 'none' }); layer.append(d); return d; })();
+      if (f.width !== w || f.height !== h) { f.width = w; f.height = h; }
+      const fx = f.getContext('2d'); fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, w, h);
+      if (front) strokeLines(fx, { ...L, gain: 1, start: (L.start || 1) * 2, end: (L.end || 1) * 2 }, data, n, time, k, mv, (ax, ay, bx, by) => mv.front(ax, ay) && mv.front(bx, by));
+    }
     lineCounts.px = px; lineCounts.ms += performance.now() - t0;
     t.last = data; t.n = n; t.time = time; t.sig = sig; t.L = L;
+  }
+  // "page code": a few lines of JavaScript of the maker that move each card a little more, per frame, on the page only.
+  // It never runs on this page: a graph can come from anybody (a shared link), so it runs in the sandbox of
+  // runtime/src/core/sandbox.js (a frame without an origin, a worker, no network), and sees only plain numbers. The code
+  // defines function frame(input) and returns one card per point, in the order of the points:
+  //   input: { time, pointer: { x, y, down }, params: { a, b, c, d }, points: x, y, size, first number for each, count }
+  //   card:  { x, y, grow, fade, mark }, each 0 when it is left out: x and y are added to where the card is, in CSS pixels;
+  //          its size is 1 + grow times as large; fade 1 hides it; mark 1 to 4 puts the class bbops-live-mark1 … 4 on it)
+  // It answers one picture later; while it is busy a picture is left out.
+  const PAGE_MARKS = ['', 'bbops-live-mark1', 'bbops-live-mark2', 'bbops-live-mark3', 'bbops-live-mark4'], PAGE_NUMBERS = ['x', 'y', 'grow', 'fade', 'mark'];
+  function askCode(t, data, n, time) {
+    if (t.codeMade !== t.pagecode.code) {
+      t.codeMade = t.pagecode.code; t.codeRun?.dispose(); t.codeOut = null; t.codeSaid = false;
+      t.codeRun = null;
+      runners.add(t.codeRun);
+    }
+    const run = t.codeRun;
+    if (!run || run.state !== 'ready') { if (run && (run.state === 'failed' || run.state === 'stopped') && !t.codeSaid) { t.codeSaid = true; console.warn(`bbops live: the page code of ${t.id} does not run: ${run.error}${run.line ? ` (line ${run.line})` : ''}`); } return; }
+    const rows = (t.flat ? 3 : 2) + (t.vars ? 1 : 0), points = t.codeIn?.length === 4 * n ? t.codeIn : (t.codeIn = new Float32Array(4 * n));
+    for (let i = 0; i < n; i++) {
+      const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * rows * POINTS_W) * 4;
+      points[4 * i] = data[o]; points[4 * i + 1] = data[o + 1]; points[4 * i + 2] = data[o + 3]; points[4 * i + 3] = t.vars ? data[o + (t.flat ? 3 : 2) * POINTS_W * 4] : 0;
+    }
+    const params = Object.fromEntries(['a', 'b', 'c', 'd'].map((k) => { const v = opt[t.id + '_code' + k]; return [k, Number.isFinite(v) ? v : t.pagecode.knobs[k]]; })); // (the knobs are sliders that change without a new build)
+    run.ask({ time, pointer: { x: ptr.px === ptr.px ? ptr.px : 0, y: ptr.py === ptr.py ? ptr.py : 0, down: false }, params, points, count: n }).then((r) => {
+      if (r.ok) { const by = new Map(); r.cards.forEach((c, i) => by.set(i, c)); t.codeOut = by; }
+      else if (!r.busy && !t.codeSaid) { t.codeSaid = true; console.warn(`bbops live: the page code of ${t.id}: ${r.error}${r.line ? ` (line ${r.line})` : ''}`); }
+    });
+  }
+  const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+  function byCode(t, i, e, X, Y, sx, sy) {
+    const c = t.codeOut?.get(i);
+    const inner = e.firstElementChild || e, mark = c ? PAGE_MARKS[num(c.mark, 0, 4, 0) | 0] : '';
+    for (const m of PAGE_MARKS) if (m && inner.classList.contains(m) !== (m === mark)) inner.classList.toggle(m, m === mark);
+    if (!c) return [X, Y, sx, sy];
+    const f = num(c.fade, 0, 1, 0), op = f ? String(1 - f) : ''; if (inner.style.opacity !== op) inner.style.opacity = op;
+    const k = Math.max(0, 1 + num(c.grow, -1, 10, 0));
+    return [X + num(c.x, -4000, 4000, 0), Y + num(c.y, -4000, 4000, 0), sx * k, sy * k];
+  }
+  // "frost": while a card's first number (a Link Focus, say) is at "frost above" or more, those cards come to the front
+  // and the rest of the page goes under one frosted layer: a blur, and the colour of the page over it by "frost light".
+  function frostOn(t, data, n) {
+    const f = t.frost; if (t.frostEl && !t.frostEl.isConnected) t.el.prepend(t.frostEl); const el = t.frostEl ||= (() => { const d = document.createElement('div'); d.className = 'bbops-live-frost'; Object.assign(d.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', zIndex: '2', pointerEvents: 'none', opacity: '0', transition: 'opacity .45s ease' }); t.el.prepend(d); return d; })();
+    const look = `blur(${f.blur}px) saturate(.7)`;
+    if (el.style.backdropFilter !== look) {
+      // (the colour: the one the node names, else the first background behind the cards that is not see-through, else white)
+      let tint = '';
+      if (f.colour) { el.style.background = f.colour; const m = /rgba?\(([^)]*)\)/.exec(getComputedStyle(el).backgroundColor); tint = m ? m[1].split(',').slice(0, 3).join(',') : ''; }
+      for (let e = t.el; !tint && e; e = e.parentElement) { const m = /rgba?\(([^)]*)\)/.exec(getComputedStyle(e).backgroundColor); if (m && !/,\s*0\s*$/.test(m[1])) tint = m[1].split(',').slice(0, 3).join(','); }
+      el.style.backdropFilter = look; el.style.webkitBackdropFilter = look; el.style.background = `rgba(${tint || '255,255,255'},${f.light})`;
+    }
+    let any = false; const fronts = (t.fronts ||= new Set()); fronts.clear();
+    for (let i = 0; i < Math.min(n, t.spans.length); i++) { const e = t.spans[i], x = t.said?.[4 * i]; const on = x >= f.above && e.style.visibility !== 'hidden'; if (on) { any = true; fronts.add(i); } if (e.classList.contains('bbops-live-front') !== on) e.classList.toggle('bbops-live-front', on); }
+    const o = any ? '1' : '0'; if (el.style.opacity !== o) el.style.opacity = o;
+  }
+  // Where the cards of the Render Types were drawn beside their points (life, steady): a grid of cells of 4 CSS pixels with
+  // the point and the offset of each card, so the end of a page line on a card's point goes where the card is drawn.
+  function movedOf() {
+    const by = nodes.filter((q) => q.offs && !q.lines); if (!by.length) return null;
+    const cells = new Map(), C = 4;
+    for (const q of by) { q.offsNew = false; const o = q.offs; for (let j = 0; j < o.length; j += 4) if (o[j] === o[j] && (o[j + 2] || o[j + 3] || q.fronts?.has(j / 4))) { const key = Math.floor(o[j] / C) * 65536 + Math.floor(o[j + 1] / C); let l = cells.get(key); if (!l) cells.set(key, (l = [])); l.push(o[j], o[j + 1], o[j + 2], o[j + 3], q.fronts?.has(j / 4) ? 1 : 0); } }
+    if (!cells.size) return null;
+    const find = (x, y) => {
+      const cx = Math.floor(x / C), cy = Math.floor(y / C); let best = -1, near = 1.5, in_ = null;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = cells.get((cx + i) * 65536 + cy + j); if (l) for (let m = 0; m < l.length; m += 5) { const d = Math.abs(l[m] - x) + Math.abs(l[m + 1] - y); if (d < near) { near = d; best = m; in_ = l; } } }
+      return best < 0 ? null : in_.slice(best + 2, best + 5);
+    };
+    const moved = (x, y) => { const f = find(x, y); return f && (f[0] || f[1]) ? [f[0], f[1]] : null; };
+    // (a card in front: a line end within 24 CSS pixels of its point, as a wire leaves its card a little beside the point)
+    const fronts = []; for (const q of by) if (q.fronts?.size) for (const i of q.fronts) if (q.offs[4 * i] === q.offs[4 * i]) fronts.push(q.offs[4 * i], q.offs[4 * i + 1]);
+    moved.front = (x, y) => { for (let j = 0; j < fronts.length; j += 2) if (Math.abs(fronts[j] - x) + Math.abs(fronts[j + 1] - y) < 24) return true; return false; };
+    return moved;
   }
   const same = (a, b) => { if (a === b) return true; if (!a || !b || a.length !== b.length) return false; for (let j = 0; j < a.length; j++) if (a[j] !== b[j]) return false; return true; };
   // "detail: by size" (cards only): less of a card the smaller it is on the screen. wide: its width there, in CSS pixels.
@@ -285,7 +377,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   const levelOf = (t, i, wide) => { const ov = t.over?.[i] || 0; return ov === 3 ? '' : ov === 2 ? 'dot' : ov === 1 && wide >= t.detail.label ? 'label' : ov === 4 ? 'label' : wide < t.detail.dot ? 'dot' : wide < t.detail.label ? 'label' : ''; }; // (ov: what the budget made of it)
   // "dots: drawn": the cards that are a dot, on one canvas under the others. Their elements are hidden and left alone
   // (that is what it is for: a phone composes thirty moving elements easily and four hundred not). The colour of a dot is
-  // what its own CSS gives the dot, read once per card; a ring where that CSS gives it a shadow.
+  // what its own CSS gives the dot, read once per card, with its opacity; a ring where that CSS gives it a shadow.
   function dotsOn(t, dots) {
     const c = t.dotsEl ||= (() => { const el = document.createElement('canvas'); el.className = 'bbops-live-dots'; Object.assign(el.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none' }); t.el.before(el); return el; })();
     // (t.pw: CSS pixels of the page; k: pixels of the canvas per pixel of the pane, where the dots are: see pageLines)
@@ -299,12 +391,12 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     for (let j = 0; j < dots.length; j += 4) if (!t.dotCss[dots[j]]) { const e = t.spans[dots[j]], inner = e.firstElementChild || e, el = e.dataset.cardOf !== undefined ? inner : (inner.querySelector('.bbops-live-band') || inner); fresh.push([dots[j], e, el, el.style.transition]); el.style.transition = 'none'; }
     for (const [i, e, el] of fresh) { // (first every style that is not known yet, then the drawing: one look at the styles of the page)
       const cs = getComputedStyle(el), ring = /rgba?\([^)]*\)|#[0-9a-f]{3,8}/i.exec(cs.boxShadow === 'none' ? '' : cs.boxShadow);
-      t.dotCss[i] = { fill: cs.backgroundColor, ring: ring ? ring[0] : '', r: e.dataset.cardOf !== undefined ? (parseFloat(cs.width) || 7) / 2 : 3.5 };
+      t.dotCss[i] = { fill: cs.backgroundColor, a: Math.min(1, parseFloat(cs.opacity) || 1), ring: ring ? ring[0] : '', r: e.dataset.cardOf !== undefined ? (parseFloat(cs.width) || 7) / 2 : 3.5 };
     }
     for (const [, , el, was] of fresh) el.style.transition = was;
     for (let j = 0; j < dots.length; j += 4) {
       const s = t.dotCss[dots[j]], a = dots[j + 3]; if (!(a > 0)) continue;
-      ctx.globalAlpha = a; ctx.fillStyle = s.fill; ctx.beginPath(); ctx.arc(dots[j + 1] * k, dots[j + 2] * k, s.r * k, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = a * s.a; ctx.fillStyle = s.fill; ctx.beginPath(); ctx.arc(dots[j + 1] * k, dots[j + 2] * k, s.r * k, 0, 6.2832); ctx.fill();
       if (s.ring) { ctx.strokeStyle = s.ring; ctx.lineWidth = k; ctx.stroke(); }
     }
   }
@@ -345,11 +437,27 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   }
   // "life" of a Render Type, drawn only (the points stay where the simulation put them, so a kernel never sees it): every
   // card breathes on its own, leans towards a pointer that comes near, gives a little along its way when it moves fast
-  // and comes up while the pointer is on it.
+  // and comes up while the pointer is on it. "enter" lets every card grow in when it first shows, one after the other.
   const ptr = { cx: NaN, cy: NaN, over: null }, gone = new AbortController();
   if (list.some((t) => t.life)) {
     addEventListener('pointermove', (e) => { ptr.cx = e.clientX; ptr.cy = e.clientY; ptr.over = e.target; }, { passive: true, signal: gone.signal });
     document.addEventListener('pointerout', (e) => { if (!e.relatedTarget) { ptr.cx = NaN; ptr.over = null; } }, { passive: true, signal: gone.signal });
+  }
+  // Life between pictures: a frame in which no new picture came (its numbers are still on their way back from the video
+  // card) moves the cards on as well, from the numbers they have, on the clock of life (set).
+  let flushed = 0;
+  const runners = new Set(); // (the sandboxes of page code, taken away with the layer)
+  const posterAt = typeof document !== 'undefined' && !!document.querySelector('.bbops-live-poster');
+  if (list.some((t) => t.life)) {
+    const idle = (now) => {
+      if (dead) return;
+      if (now - flushed > 4) for (const t of nodes) {
+        if (!t.life || t.lines || !t.got || t.got.data !== t.last || t.el.style.display === 'none') continue;
+        set(t, t.got, true);
+      }
+      requestAnimationFrame(idle);
+    };
+    requestAnimationFrame(idle);
   }
   // A card that was dragged further than a few pixels (grabbed and thrown with a Point Grab) does not follow its link.
   const down = { x: 0, y: 0 };
@@ -378,6 +486,14 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       const ux = sp ? Math.abs(mx) / sp : 0, uy = sp ? Math.abs(my) / sp : 0; sx = 1 + st * (ux - uy * 0.5); sy = 1 + st * (uy - ux * 0.5);
     }
     m[j] = x; m[j + 1] = y;
+    if (L.enter) {
+      // (coming in: from the moment the card first shows, plus its place in the line of cards that showed in that picture)
+      const born = t.born?.length === t.n ? t.born : (t.born = new Float32Array(t.n).fill(NaN));
+      // (behind a poster the first picture is already there, cards and all: those do not come in a second time)
+      if (born[i] !== born[i]) { if (t.bornAt !== time) { t.bornFirst = t.bornAt === undefined; t.bornAt = time; t.bornN = 0; } born[i] = t.bornFirst && posterAt ? -Infinity : time + (t.bornN++) * L.enterstep; }
+      const u = Math.min(1, Math.max(0, (time - born[i]) / L.enter));
+      if (u < 1) { const c = 1 + L.overshoot * 7, v = u - 1, g = 1 + v * v * ((c + 1) * v + c); sx *= Math.max(0, g); sy *= Math.max(0, g); } // (a back-out ease: past 1 by about the overshoot, then 1)
+    }
     if (L.lift) { const up = under(e, x, y) ? L.lift : 0, z = (m[j + 3] === m[j + 3] ? m[j + 3] : 0) + (up - (m[j + 3] || 0)) * 0.12; m[j + 3] = z; sx *= 1 + z; sy *= 1 + z; }
     return [x, y, sx, sy];
   }
@@ -460,7 +576,9 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   }
   const glow = (t, on) => { t.moving = on; for (const e of t.spans) e.style.willChange = on ? 'transform' : ''; };
   // Put the letters where the numbers of a picture say.
-  function set(t, { data, n, layout, time }) {
+  function set(t, got, again) {
+    const { data, n, layout, time } = got;
+    if (!again) { t.got = got; t.gotAt = performance.now(); flushed = t.gotAt; }
     if (t.lines) { pageLines(t, data, n, time); return; }
     if (t.layout !== layout || t.n !== n || !t.last) dress(t, layout, n);
     const last = t.last; let moved = false;
@@ -469,7 +587,14 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     const dots = t.drawn && t.detail ? [] : null, asDot = dots && (t.asDot?.length === n ? t.asDot : (t.asDot = new Uint8Array(n)));
     if (t.life) { const q = ptr.cx === ptr.cx ? pane.point(ptr.cx, ptr.cy) : [NaN, NaN]; ptr.px = q[0]; ptr.py = q[1]; }
     const now = performance.now();
-    t.pixel = 0.5 / Math.max(1, (devicePixelRatio || 1) * (pane.k || 1));
+    // The clock of life runs with the frames, smoothly, also in a frame that has no step of its own (a screen faster than
+    // the step, a picture still on its way), but never more than 50 ms past the time of the graph: a graph that stands
+    // stands with it. Behind by more than a quarter of a second (a jump of the clock) it takes the graph's time again.
+    let lifeTime = time || 0;
+    if (t.life) { const g = time || 0; let l = (t.lifeT ?? g) + Math.min(50, Math.max(0, now - (t.lifeNow ?? now))) / 1000; if (l > g + 0.05) l = g + 0.05; if (l < g - 0.25) l = g; t.lifeT = lifeTime = l; t.lifeNow = now; }
+    // (on a phone half a pixel of the screen; with a mouse a fiftieth of a CSS pixel, so a card that drifts slowly, as
+    // breathe makes it, glides every picture instead of standing still and then hopping half a pixel)
+    t.pixel = MOST === 300 ? 0.5 / Math.max(1, (devicePixelRatio || 1) * (pane.k || 1)) : 0.004 / Math.max(0.25, pane.k || 1);
     for (let i = 0; i < n; i++) {
       const o = ((i % POINTS_W) + Math.floor(i / POINTS_W) * ((t.flat ? 3 : 2) + (t.vars ? 1 : 0)) * POINTS_W) * 4, p = o + POINTS_W * 4, f = p + POINTS_W * 4;
       const which = t.swaps ? Math.floor(data[p + 3] / 2) : 0, show = which ? which - 1 : i % layout.own, other = show !== t.shows[i];
@@ -484,6 +609,7 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
           else if (!at) moved = true;
           const a = Math.min(1, Math.max(0, data[p + 3] - which * 2));
           dots.push(i, data[o], data[o + 1], a);
+          if (t.offs?.length === 4 * n) { t.offs[4 * i + 2] = 0; t.offs[4 * i + 3] = 0; } // (a dot stands on its point)
           continue;
         }
         if (asDot[i]) { asDot[i] = 0; back = true; if (t.wrote) t.wrote[5 * i] = NaN; t.levels[i] = undefined; }
@@ -497,13 +623,15 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
         else if (dx || dy) { h[j] += dx * 0.35; h[j + 1] += dy * 0.35; X = h[j]; Y = h[j + 1]; }
       }
       let sx = 1, sy = 1;
-      if (t.life && !t.flat) [X, Y, sx, sy] = life(t, i, e, X, Y, time || 0, now);
+      if (t.life && !t.flat) [X, Y, sx, sy] = life(t, i, e, X, Y, lifeTime, now);
+      if (t.pagecode && !t.flat) [X, Y, sx, sy] = byCode(t, i, e, X, Y, sx, sy, data, o);
+      if (t.life || t.steady) { const of = t.offs?.length === 4 * n ? t.offs : (t.offs = new Float32Array(4 * n).fill(NaN)), q4 = 4 * i; of[q4] = data[o]; of[q4 + 1] = data[o + 1]; of[q4 + 2] = X - data[o]; of[q4 + 3] = Y - data[o + 1]; t.offsNew = true; }
       // A letter or card that moved less than a pixel of the screen keeps its place on the page: a new transform for every
       // card at every picture was half the time of a frame on a phone (305 cards), and half a pixel of the screen (a sixth of a CSS pixel there) is not seen.
       const w5 = t.wrote?.length === 5 * n ? t.wrote : (t.wrote = new Float32Array(5 * n).fill(NaN)), q5 = 5 * i;
       const still = !other && !t.flat && Math.abs(X - w5[q5]) < t.pixel && Math.abs(Y - w5[q5 + 1]) < t.pixel && Math.abs((data[o + 2] || 0) - w5[q5 + 2]) < 0.002 && Math.abs(data[o + 3] * sx - w5[q5 + 3]) < 0.002 && Math.abs(data[o + 3] * sy - w5[q5 + 4]) < 0.002;
-      if ((!at || behind || t.life) && still) moved = true;
-      else if (!at || behind || t.life || back) {
+      if ((!at || behind || t.life || t.pagecode) && still) moved = true;
+      else if (!at || behind || t.life || t.pagecode || back) {
         moved = true;
         const grow = data[o + 3];
         w5[q5] = X; w5[q5 + 1] = Y; w5[q5 + 2] = data[o + 2] || 0; w5[q5 + 3] = grow * sx; w5[q5 + 4] = grow * sy;
@@ -522,6 +650,8 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
         if (!layout.list[show].card) e.style.color = `rgb(${c})`; e.style.opacity = a < 1 ? a.toFixed(4) : ''; // (a card keeps the colours of its Text)
       }
     }
+    if (t.pagecode) askCode(t, data, n, lifeTime);
+    if (t.frost && t.vars) frostOn(t, data, n);
     if (t.measure) measured(t);
     // (the dots are drawn again only when one of them moved, came or went, or the canvas changed size)
     if (dots) { if (dots.length || t.dotsEl) { const size = `${t.pw} ${t.ph} ${devicePixelRatio}`; if (!t.dotsDone || t.dotsSize !== size || !same(t.dotsLast, dots)) dotsOn(t, dots); t.dotsDone = true; t.dotsLast = dots; t.dotsSize = size; } }
@@ -612,6 +742,6 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       }
       ctx.restore();
     },
-    destroy() { dead = true; gone.abort(); layer.remove(); },
+    destroy() { dead = true; gone.abort(); for (const r of runners) r.dispose(); layer.remove(); },
   };
 }

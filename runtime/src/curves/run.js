@@ -23,7 +23,7 @@ const hex = (s) => { const n = parseInt(s.slice(1), 16); return [(n >> 16 & 255)
 // The nodes with a file: what it is called, and what reads it (only when there is one).
 const READ = { svgin: ['SVG', (src) => import('./svgfile.js').then((m) => m.readSVG(src))],
   lottiein: ['Lottie', (src) => import('./lottie.js').then(async (m) => { const read = await m.readLottie(src); return { ...read, at: (frame) => m.frameOf(read, frame) }; })] };
-const ofCurves = (n) => !!n && (!!NODES[n.type]?.curves || ['null', 'rasterize', 'curvestopoints', 'table'].includes(n.type));
+const ofCurves = (n) => !!n && (!!NODES[n.type]?.curves || !!NODES[n.type]?.cook || ['null', 'rasterize', 'curvestopoints', 'table'].includes(n.type));
 const KEEP = 256; // results a node keeps (the delayed copies of a Duplicate ask for many at once)
 export const POINT_ROWS = POINTS_MAX / POINTS_W * TEXELS;
 
@@ -48,7 +48,8 @@ export function resolveDistances(graph) {
 // seen: nodes that only need a small picture (one that cannot be worked out has none).
 // ways: the Follow Curve nodes, each with the node its curves come from.
 // tells: numbers for the words of a Text (graph/says.js), each { id, name, from: [node, output], range }.
-export function createRun(graph, types, { sheets, points, walls = [], ways = [], hits = [], tells = [], seen = [], fail }) {
+// cooks: the cooked mesh nodes (graph/cook.js), whose numbers and curves are worked out here (cook()).
+export function createRun(graph, types, { sheets, points, walls = [], ways = [], hits = [], tells = [], seen = [], cooks = [], fail }) {
   const nodes = graph.nodes, wired = new Map();
   for (const w of graph.wires || []) wired.set(w.to[0] + '.' + w.to[1], w);
 
@@ -76,7 +77,11 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
       if (n.listen?.rows) for (const k of [n.listen.rows, n.listen.rows.replace(/_[^_]+_rows_value$/, '_rows')]) by(k);
     }
     if (READ[n.type]) files.set(id, { src: String(n.params?.src || ''), read: null, version: 0, busy: null });
-    if (def.traces) { traced.set(id, { read: null, version: 0 }); known.add(id); return; } // (its picture comes from the video card: core/traces.js)
+    if (def.traces) { // (its picture comes from the video card: core/traces.js; a wire into a slider of it is worked out here)
+      traced.set(id, { read: null, version: 0 });
+      for (const w of graph.wires || []) if (w.to[0] === id && nodes[w.from[0]] && w.to[1].startsWith(PORT) && portable(def.params?.[w.to[1].slice(PORT.length)])) visit(w.from[0], types.out(w.from[0], w.from[1]).type !== 'curves', [...path, id]);
+      known.add(id); return;
+    }
     if (n.type === 'hotspot') { // (its area is a picture: only what is made of curves is known here)
       const area = areaOf(id);
       if (area === false) throw fail(`${def.title} drives curves, and then its area has to be a Shape or a Rasterize: or use a Curve Hit`, id);
@@ -88,7 +93,7 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
       if (w.to[0] !== id || !nodes[w.from[0]]) continue;
       const port = w.to[1].startsWith(PORT);
       const p = port && def.params?.[w.to[1].slice(PORT.length)]; // (a colour only has a wire from the states of its node)
-      if (!port && def.in?.find((i) => i.name === w.to[1])?.type === 'points') continue; // (known in another way: see "known" below)
+      if (!port && ['points', 'mesh', 'volume'].includes(def.in?.find((i) => i.name === w.to[1])?.type)) continue; // (known in another way: see "known" below; a mesh or a volume is cooked: core/cooks.js)
       if (port ? !portable(p) && !Array.isArray(p?.v) : !def.in?.some((i) => i.name === w.to[1])) continue;
       visit(w.from[0], types.out(w.from[0], w.from[1]).type !== 'curves', [...path, id]);
     }
@@ -100,7 +105,7 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
     while (w && nodes[w.from[0]]?.type === 'null') w = wired.get(w.from[0] + '.source');
     return !w || !nodes[w.from[0]] ? null : ['shape', 'rasterize'].includes(nodes[w.from[0]].type) && ['out', 'mask'].includes(w.from[1]) ? w.from[0] : false;
   }
-  for (const id of [...sheets, ...points, ...hits, ...walls, ...ways.map((w) => w[1])]) visit(id, false, []);
+  for (const id of [...sheets, ...points, ...hits, ...walls, ...ways.map((w) => w[1]), ...cooks]) visit(id, false, []);
   for (const t of tells) visit(t.from[0], true, [t.id]);
   for (const id of seen) try { visit(id, false, []); } catch { /* its tile stays empty */ }
 
@@ -202,7 +207,7 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
     const key = () => {
       const k = [env.view, files.get(id)?.version || traced.get(id)?.version || 0];
       for (const [name, p] of Object.entries(def.params || {})) if (p.choice) { if (tracks.has(`${id}_${name}`)) k.push(c.choice(name)); } else if (typeof p.v === 'string') { if (p.dom && words.has(`${id}_${name}`)) k.push(JSON.stringify(words.get(`${id}_${name}`))); } else k.push(Array.isArray(p.v) ? c.colour(name) : c.num(name));
-      for (const i of def.traces ? [] : def.in || []) k.push(i.type === 'curves' ? into(i.name, still(i.name)).v : i.type === 'points' ? c.points(i.name).v : c.vec(i.name));
+      for (const i of def.traces ? [] : def.in || []) k.push(i.type === 'curves' ? into(i.name, still(i.name)).v : i.type === 'points' ? c.points(i.name).v : i.type === 'mesh' || i.type === 'volume' ? '' : c.vec(i.name));
       if (def.clocked?.(c)) k.push(time);
       if (c.memory) k.push(c.memory.v);
       const back = (def.back?.(c) || []).map((s) => into(first, time - s));
@@ -365,6 +370,16 @@ export function createRun(graph, types, { sheets, points, walls = [], ways = [],
     tell(id, name) {
       const t = env && tells.find((x) => x.id === id && x.name === name), x = t && safely(id, () => value(t.from, env.time)[0]);
       return !t || x === null ? null : t.range ? +t.range[0] + (t.range[1] - t.range[0]) * x : x;
+    },
+    // A cooked mesh node now: { key (everything its result depends on but the meshes that come in), params (every number,
+    // choice and colour), curves (the shapes of each curves input) }, or null when it went wrong.
+    cook(id) {
+      return env && safely(id, () => {
+        const { c, key } = context(id, env.time), def = NODES[nodes[id].type], params = {}, curves = {}, k = key();
+        for (const [name, p] of Object.entries(def.params || {})) params[name] = p.choice || typeof p.v === 'string' ? c.choice(name) : Array.isArray(p.v) ? c.colour(name) : c.num(name);
+        for (const i of def.in || []) if (i.type === 'curves') curves[i.name] = c.in(i.name);
+        return { key: k, params, curves };
+      });
     },
     // The walls of a Point Walk: { v, shapes } of a node as it is at second 0, null when it went wrong.
     still: (id) => (env ? safely(id, () => curves(id, 0)) : null),

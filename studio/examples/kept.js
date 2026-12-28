@@ -767,6 +767,54 @@ q.pos.y = q.pos.y - floor(q.pos.y / U.grid.y) * U.grid.y;` } },
       wires: [w('t', 'out', 'h', 'source'), { ...w('pt', 'x', 'h', 'p:tiltx'), range: [-1, 1] }, { ...w('pt', 'y', 'h', 'p:tilty'), range: [-1, 1] }, w('h', 'out', 'gl', 'source'), w('gl', 'out', 'o', 'source')],
     },
   },
+  hologramblocks: {
+    title: 'A word in the air as a hologram, made of blocks',
+    short: 'Hologram of blocks', added: '2026-12-28',
+    ledger: { technique: 'hologram', ground: 'ink', composition: 'centred', motion: 'flicker', input: 'pointer' },
+    // The recipe Hologram: the "projection" of Holo, but of blocks (press I on it): a Kernel for the tilt and the slip, a
+    // Channel Split with two Transforms for the colours apart, an Edge Detect, a Line Pattern and a Kernel for the light.
+    tips: [{ at: 'h', text: 'Lines, split, edge and glitch are outside; press I to see the blocks, and try the preset Broken signal.' }],
+    graph: {
+      format: 2, ground: '#0b1018',
+      nodes: {
+        t: { type: 'text', params: { text: 'HOLO', size: 46, weight: 900, font: 'Arial Black, Arial, sans-serif' } },
+        pt: { type: 'pointer', params: {} }, h: { type: 'hologram', params: {} }, gl: { type: 'glow', params: {} }, o: { type: 'output' },
+      },
+      wires: [w('t', 'out', 'h', 'source'), { ...w('pt', 'x', 'h', 'p:tiltx'), range: [-1, 1] }, { ...w('pt', 'y', 'h', 'p:tilty'), range: [-1, 1] }, w('h', 'out', 'gl', 'source'), w('gl', 'out', 'o', 'source')],
+    },
+  },
+  foilblocks: {
+    title: 'Foil letters of blocks that shine as the pointer moves over them',
+    short: 'Foil of blocks', added: '2026-12-28',
+    ledger: { technique: 'foil', ground: 'ink', composition: 'centred', motion: 'tilt', input: 'pointer' },
+    // The recipe Hologram on "foil": the foil of Holo, of blocks (press I on it): a Kernel for where on the rainbow a
+    // place lies, a Ramp that is the rainbow, and a Kernel for the silver and the glitter. A Noise is the relief.
+    tips: [{ at: 'h', text: 'Move the pointer to tilt the foil. Press I: the rainbow is a Ramp, make your own colours.' }],
+    graph: {
+      format: 2, ground: '#0b1018',
+      nodes: {
+        t: { type: 'text', params: { text: 'FOIL', size: 50, weight: 900, font: 'Arial Black, Arial, sans-serif' } }, n: { type: 'noise', params: {} },
+        pt: { type: 'pointer', params: {} }, h: { type: 'hologram', params: { look: 'foil' } }, o: { type: 'output' },
+      },
+      wires: [w('t', 'out', 'h', 'source'), w('n', 'out', 'h', 'height'),
+        { ...w('pt', 'x', 'h', 'p:tiltx'), range: [-1, 1] }, { ...w('pt', 'y', 'h', 'p:tilty'), range: [-1, 1] }, w('h', 'out', 'o', 'source')],
+    },
+  },
+  pondblocks: {
+    title: 'A photo under water that the hand stirs, made of blocks',
+    short: 'Pond of blocks', added: '2026-12-28',
+    ledger: { technique: 'water surface', ground: 'photo', composition: 'full', motion: 'ripples', input: 'pointer' },
+    // The recipe Pond: Water Surface of blocks (press I on it): a Block that runs three small steps of the waves in a
+    // Kernel, a Kernel for what pushes the water, and a Warp and a Kernel for what is seen through it.
+    tips: [{ at: 'w', text: 'Move over the water to stir it, press to drop a stone. Speed, fade, rain, drag and bend are outside.' }],
+    graph: {
+      format: 2,
+      nodes: {
+        ph: { type: 'image', params: { src: 'photos/heron.webp' } }, w: { type: 'pond', params: {} }, o: { type: 'output' },
+      },
+      wires: [w('ph', 'out', 'w', 'under'), w('w', 'out', 'o', 'source')],
+    },
+  },
   foilcard: {
     title: 'Foil letters that shine as the pointer moves over them',
     ledger: { technique: 'foil', ground: 'ink', composition: 'centred', motion: 'tilt', input: 'pointer' },
@@ -820,7 +868,7 @@ q.pos.y = q.pos.y - floor(q.pos.y / U.grid.y) * U.grid.y;` } },
         vs: { type: 'volumesurface', params: { grid: 'picture', steps: '128' } },
         cam: { type: 'cameraview', params: { distance: 260, tilt: -10 }, drives: { turn: { source: 'time', shape: 'expression', expr: '35 * sin(t * 0.25) - 30' } } },
         l: { type: 'lightsrc', params: { x: 30, y: -10, height: 80, radius: 140, intensity: 1.4, softness: 0.5 } },
-        sh: { type: 'shade', params: { softShadows: 'whole lamp', edges: 'smooth', tone: 'film' } }, o: { type: 'output' },
+        sh: { type: 'shade', params: { softShadows: 'whole lamp', softOnWeb: 'on', edges: 'smooth', tone: 'film' } }, o: { type: 'output' },
       },
       wires: [{ ...w('lx', 'out', 't', 'p:x'), range: [22, 78] }, { ...w('ly', 'out', 't', 'p:y'), range: [25, 75] }, w('t', 'out', 'tv', 'source'), w('tv', 'out', 'vs', 'volume'), w('cam', 'out', 'vs', 'camera'), w('vs', 'surface', 'sh', 'surface'), w('tv', 'out', 'sh', 'world'), w('l', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
     },

@@ -39,7 +39,7 @@
 - "A wall of words": Rows of words, each word a point, so each can get its own size and glow: here by chance.
 
 ## Nodes (inputs -> outputs)
-- falloff: Falloff (distance, pos, with, mask -> out mono, distance mono, direction vector). Says where something counts: 1 inside a shape, fading to 0 over "reach".
+- falloff: Falloff (distance, pos, with, volume, mask -> out mono, distance mono, direction vector). Says where something counts: 1 inside a shape, fading to 0 over "reach".
 - pattern: Point Pattern (nothing -> out points). Makes points in a pattern.
 - edgepoints: Points on Edge (source -> out points). Puts points on the edge of a picture: where it crosses "level" (the outline of a Shape, of letters, a contour line of a Noise).
 - scatter: Scatter (mask -> out points). Spreads points at random where the mask is: many where it is 1, none where it is 0.
@@ -56,7 +56,9 @@
 - pointkill: Point Kill (points, mask -> out points). Ends the life of points, between Points Begin and Points End.
 - renderpoints: Render Points (points, stamp, camera -> out color, surface surface, depth mono, normal color, thickness mono, motion vector, id mono). Draws points as a picture: every point a dot of its own size and colour.
 - scatteronsurface: Scatter on Surface (mesh, density -> out points). Spreads points over the surface of a mesh: as many on a part as it is large, each with the normal of the surface where it lies and its colour.
-- copytopoints: Copy to Points (mesh, points -> mesh mesh). Puts the mesh on every point: its triangles once for each point, moved to the point.
+- copytopoints: Copy to Points (mesh, points, shape -> mesh mesh, points points). Puts the mesh on every point: its triangles once for each point, moved to the point.
+- meshtopoints: Mesh to Points (mesh -> out points). A point on every face, every corner or every edge of a mesh, live: with the normal there, the colour of the mesh, and the number of the face and its …
+- volumetopoints: Volume to Points (volume -> out points). Points in a volume, or on its surface, live: as many tries as "count" in a box (tab Box), and those inside the shape are kept ("inside"), or every …
 - cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
 - surfacewalk: Surface Walk (points, volume -> out points). Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run down, paint that creeps.
 - cellpoints: Cells to Points (cells, colour, mask -> out points). Gives every cell of a pattern a point in its middle, as large as the cell.
@@ -117,6 +119,8 @@
 - "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it": pattern, pointsbegin, pointer, pointforce, pointcollide, pointsend, links, linklines, renderlines
 - "Light through a cloud: a sphere falloff in space passes through points from back to front": pattern, lfo, falloff, pointstyle, cameraview, renderpoints
 - "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
+- "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes": pattern, falloff, pointcode, copytopoints, renderpoints
+- "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes": shape3d, meshgroup, polyextrude, falloff, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
 - "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender": text, scatter, pointattribute, pointmerge, subnet, fluid3d, cameraview, colour, fluidsurface

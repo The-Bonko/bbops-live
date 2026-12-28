@@ -17,3 +17,5 @@ Changes a colour as hue, saturation and value: "hue" turns the colours round the
 - saturation = 1 (0 to 2): 0 is grey, 1 leaves it, 2 is twice as vivid
 - value = 1 (0 to 2): brightness: 0 is black, 1 leaves it
 - drive = 1 (-2 to 2): how strongly the input "drive" steers "hue": 0 is off, 1 is "hue" times drive, negative turns it around
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}

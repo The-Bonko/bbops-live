@@ -28,9 +28,11 @@ import { outputFix, wrongType } from './remedy.js';
 import { MOST_STATES, STATE, STATE_BY, STATE_NAME, canState, differing, differs, glides, nearest } from './states.js';
 import { presetValues, presetable } from './presets.js';
 import { letGo } from './style.js';
+import { CODED, CODE_DEFAULTS, reslot, leftSlots, readSlots, writeSlots } from './codesliders.js';
 import { varyWrong } from './vary.js';
 import { shownComp } from './project.js';
 import { defOf, insideOf, ends, flatten, flatOut, levelAt, safeName, emptySubnet, target, PATH } from './subnet.js';
+import { modelNode, moveStep as moveModelStep } from './model.js';
 
 export const PLUS = '+';        // the last port of a Subnet Input or Output: a wire there makes a new port
 export const NODE_WIDE = 172;   // how wide the studio draws a node: what is added beside one keeps clear of it
@@ -97,6 +99,7 @@ export function addNode(at, type, x = 0, y = 0, params = null) {
   const { g, root, library } = at, id = newId(g), d = library[type];
   g.nodes[id] = { type, ...(d?.version > 1 ? { version: d.version } : null), x: Math.round(x), y: Math.round(y), params: { ...structuredClone(d?.fresh || {}), ...structuredClone(params || {}) } };
   if (type === 'subnet') Object.assign(g.nodes[id], { title: 'Subnet', graph: emptySubnet() });
+  if (type === 'model') Object.assign(g.nodes[id], modelNode(), { params: {} }); // (a Model is a Subnet with a solid inside: model.js)
   if (type === 'conductor') Object.assign(g.nodes[id], { channels: freshChannels(), drives: { move: freshDrive() } });
   if (isCam(type) && root.camera === undefined) root.camera = pathOf(at, id); // the first camera is the one you look through
   return id;
@@ -178,6 +181,11 @@ export function flagNodes(at, ids, flag, on) {
 // ---------------------------------------------------------------- wires
 // Wire an output to an input: connect(at, [id, output], [id, input]). An input takes one wire, so one that was
 // there goes. 'p:' + a parameter is that parameter as an input. False when it does not fit.
+// Inside a Model: move a step of its trunk to another place (model.js). Gives whether anything changed.
+export function moveStep(at, id, to) {
+  if (at.locked || at.owner?.kind !== 'model') return false;
+  return moveModelStep(at.g, (n) => defOf(n, at.library), id, to);
+}
 export function connect(at, from, to) {
   const { g, library, owner } = at;
   if (from[0] === to[0] || at.locked) return false;
@@ -249,6 +257,27 @@ export function shapeWire(wire, { range, add, delay }) {
   if (add !== undefined) { if (add) wire.add = true; else delete wire.add; }
   if (delay !== undefined) { if (stepsOf(delay)) wire.delay = Math.min(DELAY_MOST, +delay); else delete wire.delay; }
 }
+// A wire the studio just made, by a hand, into a slider whose range is not 0 to 1: when what comes in surely goes from
+// 0 to 1 (a mask: Noise, Falloff, Shape, Surface Masks, or a Map of one), it starts with the range of the slider, so a
+// Noise into a gloss that goes to 5 shows at once. Its "0→ 1→" row shows it and changes it. A wire that brings units of
+// its own (a Value, a Remap, an LFO, a sum) keeps 0 to 1, and so does every wire of a file or an agent: only the studio
+// calls this, once, on a new wire. Says whether it gave one.
+const ZERO_ONE = new Set(['noise', 'falloff', 'shape', 'surfacemasks']);
+export function startRange(at, wire) {
+  const { g, library } = at;
+  if (!wire || wire.range || !wire.to[1].startsWith(PORT) || !hasTypes(library)) return false;
+  const p = def(at, wire.to[0])?.params?.[wire.to[1].slice(PORT.length)];
+  const [lo, hi] = p?.soft || [p?.min, p?.max];
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo || (lo === 0 && hi === 1)) return false;
+  if (inferTypes(g, library).out(wire.from[0], wire.from[1]).type !== 'mono') return false;
+  // (a Map passes on what is in its "source": follow it, as far as a few Maps)
+  let id = wire.from[0];
+  for (let i = 0; g.nodes[id]?.type === 'map' && i < 4; i++) id = g.wires.find((v) => v.to[0] === id && v.to[1] === 'source' && !v.mute)?.from[0];
+  const n = g.nodes[id];
+  if (!n || !ZERO_ONE.has(n.type)) return false;
+  shapeWire(wire, { range: [lo, hi] });
+  return true;
+}
 // The wire into the first input of a node: what a bypassed node passes on.
 export function firstWire(at, id) { const d = def(at, id); return d?.in[0] && !d.in[0].aside && at.g.wires.find((w) => w.to[0] === id && w.to[1] === d.in[0].name); }
 // The node lets go of all its wires. What came into its first input goes on to everything it fed.
@@ -300,6 +329,21 @@ export function feed(at, id, picked) {
   return w?.from[0];
 }
 
+// ---------------------------------------------------------------- one sentence per node
+// "why" beside the type of a node: one sentence of what it does and why, plain text (never HTML). By a person in the
+// studio it is a wish for that node: "whyBy": "person" says so, and an agent reads such a sentence as an instruction
+// (AGENTS.md). Written by an agent it is a note of what it made. Empty takes it away. Says whether anything changed.
+export const WHY_MOST = 300;
+export const plainWhy = (text) => String(text ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, WHY_MOST);
+export function setWhy(at, id, text, by = null) {
+  const n = at.g.nodes[id], v = plainWhy(text);
+  if (!n || at.locked) return false;
+  if ((n.why ?? '') === v && (n.whyBy ?? null) === (v ? by : null)) return false;
+  if (v) n.why = v; else delete n.why;
+  if (v && by) n.whyBy = by; else delete n.whyBy;
+  return true;
+}
+
 // ---------------------------------------------------------------- parameters
 // Write a number, a colour, a choice or a text. A parameter of a subnet is written where it lives (see target in
 // subnet.js). False when the node has no such parameter or no such choice. It is the slider itself: keys, a Drive
@@ -308,7 +352,28 @@ export function setParam(at, id, k, v) {
   const p = def(at, id)?.params?.[k], t = p && target(at.prefix, at.g, id, k, at.library);
   if (!t || at.locked || (p.choice && !p.choice.map(String).includes(String(v)))) return false;
   writeParam(t, v);
+  if (k === 'code') tidySlots(at, id);
   return true;
+}
+// Every node of this level, and of the subnets in it, that takes a field on a slider able to read it per pixel but
+// still reads it at the middle (a node made before 27 Dec 2026, or one switched back): switched to "each". Only nodes
+// with such a wire change. Gives the ids that changed (with the path of a subnet in front: "s/id").
+const FIELDS = new Set(['mono', 'vector', 'color']);
+export function fieldsPerPixel(at) {
+  if (at.locked) return [];
+  const done = [];
+  const walk = (g, path) => {
+    const types = inferTypes(g, at.library);
+    for (const [id, n] of Object.entries(g.nodes || {})) {
+      if (n.type === 'subnet' && n.graph) walk(n.graph, path + id + PATH);
+      const d = defOf(n, at.library);
+      if (!d?.params?.fieldat || String(n.params?.fieldat ?? d.params.fieldat.v) === 'each') continue;
+      const takes = (g.wires || []).some((w) => w.to[0] === id && !w.mute && w.to[1].startsWith(PORT) && d.params[w.to[1].slice(PORT.length)]?.perPixel && FIELDS.has(types.into(id, w.to[1])?.type));
+      if (takes) { (n.params ||= {}).fieldat = 'each'; done.push(path + id); }
+    }
+  };
+  walk(at.g, '');
+  return done;
 }
 // Every parameter of some nodes back to where a new node of that type starts (its `fresh` values, else the default).
 // Files and meshes stay, and so do wires, keys and drives: they sit beside the value. Says whether anything changed.
@@ -340,7 +405,24 @@ export function writeParam(t, v) {
     mine[param] = v;
   }
   if (node.style && JSON.stringify(params[param]) !== JSON.stringify(v)) letGo(node, param); // it followed a name of the style
+  // The code of a Kernel, a Point Code or a Volume Code: every slider keeps its slot by its name (codesliders.js).
+  if (param === 'code' && CODED[node.type] && typeof v === 'string' && v !== params.code) params.slots = reslot(params.slots, params.code ?? CODE_DEFAULTS[node.type] ?? '', v, CODED[node.type]);
   params[param] = v;
+}
+// The slots of names that left the code and hold nothing (no value of their own, no wire, drive, key or knob of a subnet
+// pointing at them) are given back, so a new name can have one. One that holds something stays: type its name back and
+// it is there again. Gives the names given back.
+export function tidySlots(at, id) {
+  const n = at.g.nodes[id];
+  if (!n || !CODED[n.type] || !n.params?.slots) return [];
+  const back = [], keep = readSlots(n.params.slots), owner = keeper(at);
+  for (const [name, slot] of leftSlots(n.params.slots, n.params.code ?? '')) {
+    const held = slot in n.params || n.drives?.[slot] || n.keys?.[slot]?.length || n.states?.some((st) => slot in (st.params || {})) ||
+      at.g.wires.some((w) => w.to[0] === id && w.to[1] === PORT + slot) || (owner?.refs || []).some((r) => r.node === id && r.param === slot);
+    if (!held) { delete keep[name]; back.push(name); }
+  }
+  if (back.length) n.params.slots = writeSlots(keep);
+  return back;
 }
 // A value of a slider on tall screens or tablets only (core/screens.js): node.screens.tall or .tablet, beside its
 // parameters. null takes it away, so the slider is the same as on the wide screen there again.

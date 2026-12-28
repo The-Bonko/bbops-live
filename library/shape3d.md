@@ -5,7 +5,7 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>", but gloss, rough, metal, clear, columns, rows
+- every slider with a number, as "p:<name>", but columns, rows
 
 ## Out
 - out (volume)
@@ -29,17 +29,17 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 - cut = 0.3 (-1 to 1) [only when shape is cut sphere]: for a cut sphere, a dome: where its flat bottom lies, above the middle as a part of the radius: 0 is half a sphere, towards 1 a low cap, below 0 more than half
 - colour = [0.8,0.8,0.8] (a list of 3): the colour of this shape. A Volume Surface gives it in "surface" and "color", and it shows in mirrors, through glass and in bounced light
 - material = "none" (one of none | clay | soft plastic | chrome | glass | own): what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them
-- gloss = 0.6 (0 to 3) [takes no wire] [only when material is own]: for "own": how strong its highlight is
-- rough = 0.4 (0.05 to 1) [takes no wire] [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
-- metal = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
-- clear = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how far you look through it, as through glass
+- gloss = 0.6 (0 to 3) [only when material is own]: for "own": how strong its highlight is. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
+- rough = 0.4 (0.05 to 1) [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
+- metal = 0 (0 to 1) [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
+- clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
 - glow = 0 (0 to 50): how much light the shape gives of itself, in its own colour: it shines in the dark, and through the "bounce" of a Shade that has it in its "world" it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light
 - mist = 0 (0 to 1): how cloudy the inside of the shape is, for a shape that is clear (glass, or "own" with "clear"): 0 is clean glass, higher is a mist in it, in the colour of the shape, that light gets lost in: a ball of smoke in glass, milk, wax, jade. Only the paths of a Render follow it (target Render, paused); live the shape is plain glass
 - ownIndex = 0 (0 to 3): for a clear shape inside or around another clear shape, as water in a glass: how strongly this one bends light (water 1.33, glass 1.5, diamond 2.4). 0: the "index" of the Shade. With it a ray through the shapes knows which one it is in: it bends at every face between two of them, and takes the colour of each by how far it goes through it. Let the water reach a little into the wall of the glass, so no air is between them. It needs a Shade with "rays" on exact and "glass" on real, and a world of Shape 3D nodes joined on union
-- columns = 24 (1 to 256) [takes no wire]: for "mesh": how many quads go around a sphere, a tube, a cone or a torus, or across a side of a box
-- rows = 12 (1 to 256) [takes no wire]: for "mesh": how many quads go from top to bottom (around the tube of a torus), or down a side of a box
+- columns = 24 (1 to 256) [takes no wire]: for "mesh": how many quads go around a sphere, a tube, a cone or a torus, or each way across every side of a box
+- rows = 12 (1 to 256) [takes no wire]: for "mesh": how many quads go from top to bottom (around the tube of a torus); a box has "columns" each way, so its sides meet corner to corner
 
-Always write these in a new graph, as the studio does (the start values above are for older graphs): {"zero":"nothing"}
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"zero":"nothing","fieldat":"each"}
 
 ## Used in
 - recipe "A soft 3D shape on a floor"

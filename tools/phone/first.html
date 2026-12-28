@@ -24,7 +24,7 @@
 <body>
 <h1>The first picture on this device</h1>
 <p>Opens demos in the Player, one after the other, each twice: the first time this browser sees it (its kernels are built)
-and once more (the browser keeps them). For each it says when the poster stood on the screen, when the live picture came,
+and once more (the browser keeps them). For each it says which backend drew it (gpu: WebGPU, gl2: WebGL2), when the poster stood on the screen, when the live picture came,
 how long the poster took to load, the longest time the page stood still, and whether the poster was there before that.
 About a minute. Keep the screen on and do not touch it until it says "Done", then take a screenshot.</p>
 <p>Times in ms from the start of the page. "Poster first" yes: something was on the screen before the page stood still.</p>
@@ -33,15 +33,16 @@ About a minute. Keep the screen on and do not touch it until it says "Done", the
 <div id="table"></div>
 <p id="device"></p>
 <script type="module">
-  // plan/first-picture-27-dec-2026.md. ?names=settle,hair to measure others; ?backend=webgpu to ask for that one.
+  // plan/first-picture-27-dec-2026.md. ?names=settle,hair to measure others. The backend is the one a visitor gets
+  // (the Player chooses); ?backend=webgl2 or webgpu asks for that one.
   const q = new URLSearchParams(location.search);
   const NAMES = (q.get('names') || 'rings,marbling,swarm,balloons,hair,settle,chipped').split(',');
-  const backend = q.get('backend') || 'webgl2', LIMIT = 60000;
+  const backend = q.get('backend') || '', LIMIT = 60000;
   const $ = (id) => document.getElementById(id), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const rows = [];
   const draw = () => {
-    $('table').innerHTML = '<table><tr><th>demo</th><th>visit</th><th>poster</th><th>live</th><th>poster load</th><th>stood still</th><th>poster first</th></tr>' +
-      rows.map((r) => `<tr><td>${r.name}</td><td>${r.visit}</td><td>${r.poster || '-'}</td><td>${r.live || 'none'}</td><td>${r.load || '-'}</td><td>${r.still}</td><td>${r.first}</td></tr>`).join('') + '</table>';
+    $('table').innerHTML = '<table><tr><th>demo</th><th>visit</th><th>on</th><th>poster</th><th>live</th><th>poster load</th><th>stood still</th><th>poster first</th></tr>' +
+      rows.map((r) => `<tr><td>${r.name}</td><td>${r.visit}</td><td>${r.on}</td><td>${r.poster || '-'}</td><td>${r.live || 'none'}</td><td>${r.load || '-'}</td><td>${r.still}</td><td>${r.first}</td></tr>`).join('') + '</table>';
   };
   // The long tasks of the frame are seen here too (same origin): the longest one while a demo opens is where it stood still.
   let longs = [];
@@ -50,17 +51,18 @@ About a minute. Keep the screen on and do not touch it until it says "Done", the
     const f = document.createElement('iframe');
     longs = [];
     const at = performance.now();
-    f.src = `../../studio/player.html?demo=${encodeURIComponent(name)}&backend=${backend}&quiet&watchdog=0`;
+    f.src = `../../studio/player.html?demo=${encodeURIComponent(name)}${backend ? `&backend=${backend}` : ''}&quiet&watchdog=0`;
     document.body.append(f);
     const t0 = Date.now();
     let marks = {};
     while (Date.now() - t0 < LIMIT) {
       await sleep(100);
-      try { for (const e of f.contentWindow.performance.getEntriesByType('mark')) if (e.name.startsWith('bbops:')) marks[e.name.slice(6)] = Math.round(e.startTime); } catch { /* not there yet */ }
+      try { for (const e of f.contentWindow.performance.getEntriesByType('mark')) if (e.name.startsWith('bbops:')) marks[e.name.slice(6)] ??= Math.round(e.startTime); } catch { /* not there yet */ }
       if (marks.live) break;
     }
     await sleep(300);
-    let load = 0, origin = 0;
+    let load = 0, origin = 0, on = '?';
+    try { const w = f.contentWindow, be = w.bbopsPlayer?.state().backend || w.bbopsLive?.st?.backend; on = { webgpu: 'gpu', webgl2: 'gl2' }[be] || be || '?'; } catch { /* */ }
     try {
       const w = f.contentWindow, r = w.performance.getEntriesByType('resource').find((e) => e.name.includes('/demos/posters/'));
       if (r) load = Math.round(r.responseEnd - r.startTime);
@@ -68,7 +70,7 @@ About a minute. Keep the screen on and do not touch it until it says "Done", the
     } catch { /* */ }
     const own = longs.filter((e) => e.startTime >= at), long = own.sort((a, b) => b.duration - a.duration)[0];
     const still = long ? Math.round(long.duration) : (longs ? 0 : '?'), stallAt = long ? long.startTime - origin : Infinity;
-    rows.push({ name, visit, poster: marks.poster || 0, live: marks.live || 0, load, still, first: !marks.poster ? 'no poster' : (marks.poster <= stallAt || !long) ? 'yes' : 'no' });
+    rows.push({ name, visit, on, poster: marks.poster || 0, live: marks.live || 0, load, still, first: !marks.poster ? 'no poster' : (marks.poster <= stallAt || !long) ? 'yes' : 'no' });
     draw();
     f.remove();
     await sleep(800);
@@ -78,7 +80,7 @@ About a minute. Keep the screen on and do not touch it until it says "Done", the
     for (const name of NAMES) for (const visit of ['first', 'again']) { $('status').textContent = `${name}, ${visit}…`; await measure(name, visit); }
     $('status').textContent = 'Done. Take a screenshot.';
     const gl = document.createElement('canvas').getContext('webgl2'), dbg = gl?.getExtension('WEBGL_debug_renderer_info');
-    $('device').textContent = `${navigator.userAgent} · ${dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : ''} · KHR_parallel_shader_compile: ${gl?.getExtension('KHR_parallel_shader_compile') ? 'yes' : 'no'} · ${backend}`;
+    $('device').textContent = `${navigator.userAgent} · ${dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : ''} · KHR_parallel_shader_compile: ${gl?.getExtension('KHR_parallel_shader_compile') ? 'yes' : 'no'} · ${backend ? 'asked ' + backend : 'the backend a visitor gets'} · WebGPU: ${navigator.gpu ? 'there' : 'no'}`;
   };
 </script>
 </body>

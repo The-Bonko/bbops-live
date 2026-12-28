@@ -27,6 +27,8 @@ Finishes a picture as film, a tape or an old screen would show it: grain, dust, 
 - subpixels = 0 (0 to 1): how clearly the red, green and blue stripes of a screen show
 - subSize = 6 (3 to 90): the width of one pixel of the screen (three stripes), in pixels
 
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
 ## Presets
 - Film: {}
 - Old film: {"grain":0.4,"grainSize":2,"dust":0.6,"flicker":0.5,"vignette":0.6,"split":0.5}

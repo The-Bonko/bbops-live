@@ -14,3 +14,5 @@ Makes edges crisper: adds what the input has more than its surroundings. Of a pi
 ## Sliders (name = start value, range)
 - amount = 1 (0 to 5): how much to add
 - reach = 2 (0.5 to 30): how wide a detail is that gets sharper
+
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}

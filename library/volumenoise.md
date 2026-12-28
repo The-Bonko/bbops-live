@@ -5,7 +5,7 @@ A solid made of a noise itself: every place where the noise is below "level" is 
 
 ## In
 - inside (volume): optional: a solid the noise only fills, as a mould. Without it the noise fills all of space
-- every slider with a number, as "p:<name>", but depth, whole, gloss, rough, metal, clear
+- every slider with a number, as "p:<name>", but depth, whole
 
 ## Out
 - out (volume)
@@ -35,10 +35,10 @@ A solid made of a noise itself: every place where the noise is below "level" is 
 - bound = "plain" (one of plain | tight): how this noise answers a ray. "plain": as older graphs have it. "tight": it also says about how far its skin really is, so the shadows and the occlusion of a Shade that has it as "world" see the shape the camera sees, where they else lay a haze of shadow over it; and for "carve" a ray may step up to 2.5 times as far where a hole is deep, so fewer steps run out. With "stop" of the Volume Surface on skin the shape is the same. A new Volume Noise has it on tight
 - colour = [0.8,0.8,0.8] (a list of 3): the colour of the solid. A Volume Surface gives it in "surface" and "color"
 - material = "none" (one of none | clay | soft plastic | chrome | glass | own): what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them
-- gloss = 0.6 (0 to 3) [takes no wire] [only when material is own]: for "own": how strong its highlight is
-- rough = 0.4 (0.05 to 1) [takes no wire] [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
-- metal = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
-- clear = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how far you look through it, as through glass
+- gloss = 0.6 (0 to 3) [only when material is own]: for "own": how strong its highlight is. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
+- rough = 0.4 (0.05 to 1) [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
+- metal = 0 (0 to 1) [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
+- clear = 0 (0 to 1) [only when material is own]: for "own": how far you look through it, as through glass. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
 - glow = 0 (0 to 50): how much light the shape gives of itself, in its own colour: it shines in the dark, and through the "bounce" of a Shade that has it in its "world" it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"bound":"tight","range":"full"}

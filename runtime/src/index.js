@@ -46,6 +46,7 @@ import { createRenewal } from './graph/flowing.js';
 import { anySeed, seedOf, spreadSeeds } from './graph/vary.js';
 import { createClocks } from './graph/clocks.js';
 import { idleHand } from './core/idle.js';
+import { together } from './core/beside.js';
 import { withRemedy } from './graph/remedy.js';
 import { flow } from './features/flow.js';
 import { smoke } from './features/smoke.js';
@@ -314,6 +315,8 @@ async function mountNow(options) {
     feature = typeof options.feature === 'object' ? options.feature : features[options.feature || 'flow'];
     if (!feature) throw new Error(`bbops live: no feature "${options.feature}" (there is ${Object.keys(features).join(', ')})`);
   }
+  // The page's turn is given back between the compile and the kernels (each can be 60 ms on a slow processor).
+  if (options.graph && !options.offline) await (globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((done) => setTimeout(done, 0)));
   // The kernels are built while the graph that runs now goes on: they can take seconds, and it only goes once the new
   // one can take its place.
   const replaced = current;
@@ -394,7 +397,7 @@ async function mountNow(options) {
     _feature: feature,
     set() {}, input() {}, setTimeline() {}, jump() { return false; }, setStill() {}, setPaused() {}, pulse() {}, setMode() {}, setDebugMask() {},
     shown: () => 0, fallbacks: () => [], async run() {}, async step() {}, async between() {}, picture() { return false; }, tap() {}, drawText() {}, setFormat() {}, notVector: () => 'Nothing runs here.', svg: () => '', loaded: async () => {},
-    async checksum() { return ''; }, thumbs() { return null; }, destroy() {},
+    async checksum() { return ''; }, thumbs() { return null; }, async thumbsLater() { return null; }, destroy() {},
   };
   current = api;
   window.bbopsLive = api;
@@ -413,6 +416,7 @@ async function mountNow(options) {
   const depthKit = feature.models?.length ? await import('./core/depths.js') : null; // and only those with a Live Depth this
   const pixelKit = feature.pixels?.length ? await import('./core/pixeltrackers.js') : null; // … a Point Tracker or a Blob Tracker this
   const traceKit = feature.traces?.length ? await import('./core/traces.js') : null; // … or a Trace
+  const cookKit = feature.cooks?.length ? await import('./core/cooks.js') : null; // … or a cooked mesh node (Boolean, Bevel Extrude, …)
   const trackKit = feature.trackers?.length || feature.pixels?.length && feature.models?.length || feature.traces?.length && (feature.pixels?.length || feature.models?.length) ? await import('./core/trackers.js') : null; // … or a Hand Tracker or Face Tracker this
   const walkKit = feature.walks?.length ? await import('./graph/walkplan.js') : null;
   const audioKit = feature.audio ? await import('./core/audio.js') : null; // … or an Audio In this
@@ -602,8 +606,11 @@ async function mountNow(options) {
     changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } } : null;
   // (phone: a Hand or Face Tracker looks less often there, and its points glide in between: core/trackers.js)
   const runs = { ...beside, playing: () => !st.paused && !st.still, phone: qName === 'low' && !offline && coarseNow(), overlap: options.trackerOverlap !== false }, pixels = pixelKit?.createPixelTrackers(feature.pixels, runs) || null;
-  const lookers = [depthKit?.createDepths(feature.models, beside), feature.trackers?.length ? trackKit.createTrackers(feature.trackers, runs) : null, pixels, traceKit?.createTraces(feature.traces, { ...runs, seen: (id, read) => curves?.seen(id, read) }) || null].filter(Boolean);
-  const depths = lookers.length > 1 ? trackKit.together(lookers) : lookers[0] || null;
+  // The cooked meshes: cooked beside the frames as well (core/cooks.js); a still copy of a live mesh is drawn by its own pass.
+  const cooks = cookKit?.createCooks(feature.cooks, { backend, opt, run: curves, level: qName, view: () => [pane.w, pane.h], folders: [options.models, new URL('/models/manifold/', location.href).href].filter(Boolean),
+    feed: (pass, step) => { if (!sigView) lay(step); simFrame(0, 0, null, step, pass); }, changed: () => { redraw = true; schedule(); } }) || null;
+  const lookers = [depthKit?.createDepths(feature.models, beside), feature.trackers?.length ? trackKit.createTrackers(feature.trackers, runs) : null, pixels, traceKit?.createTraces(feature.traces, { ...runs, seen: (id, read) => curves?.seen(id, read) }) || null, cooks].filter(Boolean);
+  const depths = lookers.length > 1 ? together(lookers) : lookers[0] || null;
 
   // ---------------------------------------------------- keys on the sliders
   // Every slider with keys is worked out from the step alone, right before the step runs (simFrame). The
@@ -1627,6 +1634,25 @@ async function mountNow(options) {
     // How the nodes with a model (Live Depth, the trackers) are doing: [{ node, state, missing (bytes), size, ms, perSecond, quality }]. A Live Depth has made, reused and kept too.
     // made, reused: how many depths came out of the model and how many were there already. kept: { count, bytes } of this film.
     models: () => depths?.status() || [],
+    cooks: () => cooks?.cooks() || [], // the cooked mesh nodes: cooking now, the time of the last cook (core/cooks.js)
+    // The mesh that goes into a Mesh Out (graph/meshout.js) as a file: { bytes, name, type, triangles }, or null when there
+    // is no such node. ask: { format ('glb' or 'obj'), name, metres, facets }, else the node's own; it is drawn once as it is now
+    // and read back.
+    async meshFile(id, ask = {}) {
+      const o = (feature.meshOuts || []).find((x) => x.id === id) || (!id && feature.meshOuts?.[0]);
+      if (!o) return null;
+      const p = { ...(feature.graph?.nodes?.[o.id]?.params || {}), ...ask }, kind = p.format === 'obj' ? 'obj' : 'glb';
+      if (!sigView) lay(st.frame);
+      simFrame(0, 0, null, st.frame, o.pass);
+      const got = await backend.readGrid(o.grid);
+      if (!got) throw new Error('the video card was let go');
+      if (ask.raw) return { soup: got.data, n: o.n }; // (the triangles as the cook grid has them: for tests)
+      const { toGLB, toOBJ } = await import('./core/meshfile.js'), name = String(p.name || 'mesh').trim() || 'mesh';
+      const opts = { name, metres: +(p.metres ?? 1), smooth: p.facets === 'smooth', groups: o.groups || [] };
+      const bytes = (kind === 'obj' ? toOBJ : toGLB)(got.data, o.n, opts);
+      let triangles = 0; for (let t = 0; t < o.n; t++) if (got.data[(t + 1) * 40 + 39] > 0.5) triangles++;
+      return { bytes, name: name + '.' + kind, type: kind === 'obj' ? 'text/plain' : 'model/gltf-binary', triangles };
+    },
     // The saved track of a Point Tracker or a Blob Tracker, as the text its "track" holds (core/pixeltrackers.js): track() goes
     // through a film once, take(id, true) and take(id, false) record what one sees of a camera.
     track: (id, options) => (pixels ? pixels.track(id, options) : Promise.reject(new Error('there is no tracker in this graph'))),
@@ -1647,13 +1673,13 @@ async function mountNow(options) {
       st.inspect = index; redraw = true; schedule();
     },
     // What every Modulate and Drive gives now (mounted with previews: true), by name; null when there are none.
-    // later: without holding up the picture, for who asks all the time.
+    // later: without holding up the picture, for who asks all the time; 'calm': and in no hurry (see readLater in webgl2.js).
     async readWatch(later = false) {
       if (dead || backend.lost || !feature.watch || !st.settled || !st.watched) return null;
       const got = {};
       for (const { grid, list } of feature.watch.grids) {
         if (backend.broken.has(grid)) continue;
-        const r = await (later ? backend.readLater(grid) : backend.readGrid(grid));
+        const r = await (later ? backend.readLater(grid, 0, 0, later === 'calm') : backend.readGrid(grid));
         if (!r) return null;
         list.forEach((name, i) => { got[name] = r.data[i * 4]; });
       }
@@ -1720,6 +1746,39 @@ async function mountNow(options) {
       for (const [id, i] of a.drawn) curves?.tile(shot.getContext('2d'), id, (i % a.cols) * tw, Math.floor(i / a.cols) * th, tw, th);
       if (!type?.again()) simFrame(0, 0, true);
       st.drawn = was;
+      return { bitmap: shot.transferToImageBitmap(), ids, cols: a.cols, tile: [tw, th] };
+    },
+    // The same a moment later, where the backend can make the tiles small on the video card (WebGL2: atlasBegin): nothing
+    // of the picture is copied to the processor while the page waits. Elsewhere it is thumbs().
+    async thumbsLater(box = 192) {
+      if (!backend.atlasBegin) return this.thumbs(box);
+      const a = feature.atlas;
+      if (!a || dead || backend.lost || !st.settled || a.passes.some((pass) => backend.waits(pass))) return null;
+      const k = Math.min(box / pane.w, box / pane.h), was = st.drawn;
+      const tw = Math.max(8, Math.round(pane.w * k)), th = Math.max(8, Math.round(pane.h * k)), W = a.cols * tw, H = a.cols * th;
+      const ids = [...a.ids], cw = canvas.width / a.cols, ch = canvas.height / a.cols;
+      backend.atlasBegin(W, H);
+      a.passes.forEach((pass, k) => {
+        if (backend.broken.has(pass)) { for (const i of a.tiles[k]) ids[i] = null; if (k) return; }
+        simFrame(0, 0, pass);
+        if (backend.broken.has(pass)) return;
+        a.tiles[k].forEach((i, j) => {
+          const x0 = Math.round((j % a.cols) * cw), y0 = Math.round(Math.floor(j / a.cols) * ch), w = Math.max(1, Math.round((j % a.cols + 1) * cw) - x0), h = Math.max(1, Math.round((Math.floor(j / a.cols) + 1) * ch) - y0);
+          backend.atlasTile([x0, y0, w, h], [(i % a.cols) * tw, Math.floor(i / a.cols) * th, tw, th]);
+        });
+      });
+      if (!type?.again()) simFrame(0, 0, true);
+      st.drawn = was;
+      const got = await backend.atlasRead();
+      if (!got || dead) return null;
+      // The canvas holds its colours premultiplied, an ImageData not.
+      const d = got.data;
+      for (let i = 3; i < d.length; i += 4) { const al = d[i]; if (al && al < 255) { const f = 255 / al; d[i - 3] *= f; d[i - 2] *= f; d[i - 1] *= f; } }
+      shot ||= new OffscreenCanvas(1, 1);
+      if (shot.width !== W || shot.height !== H) { shot.width = W; shot.height = H; }
+      const to = shot.getContext('2d');
+      to.putImageData(new ImageData(d, W, H), 0, 0);
+      for (const [id, i] of a.drawn) curves?.tile(to, id, (i % a.cols) * tw, Math.floor(i / a.cols) * th, tw, th);
       return { bitmap: shot.transferToImageBitmap(), ids, cols: a.cols, tile: [tw, th] };
     },
     // What the grids with memory hold right now, for a graph that is about to

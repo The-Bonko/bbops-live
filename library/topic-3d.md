@@ -40,19 +40,28 @@
 - cameramix: Camera Blend (cam1, cam2, cam3, cam4, cam5, cam6, cam7, cam8 -> out camera, at value). Moves between several cameras (up to 8): "at" 0 is the first, 1 is the last, and in between the picture glides from one camera to the next along the …
 - rendermesh: Render Mesh (mesh, camera -> out color, surface surface, depth mono, normal color, id mono). Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of every object of the file.
 - scatteronsurface: Scatter on Surface (mesh, density -> out points). Spreads points over the surface of a mesh: as many on a part as it is large, each with the normal of the surface where it lies and its colour.
-- copytopoints: Copy to Points (mesh, points -> mesh mesh). Puts the mesh on every point: its triangles once for each point, moved to the point.
+- copytopoints: Copy to Points (mesh, points, shape -> mesh mesh, points points). Puts the mesh on every point: its triangles once for each point, moved to the point.
+- meshtopoints: Mesh to Points (mesh -> out points). A point on every face, every corner or every edge of a mesh, live: with the normal there, the colour of the mesh, and the number of the face and its …
+- volumetopoints: Volume to Points (volume -> out points). Points in a volume, or on its surface, live: as many tries as "count" in a box (tab Box), and those inside the shape are kept ("inside"), or every …
 - meshtransform: Mesh Transform (mesh, mask -> mesh mesh). Moves, turns and scales a mesh, around a point or every piece around its own middle.
 - meshmerge: Mesh Merge (a, b, c, d -> mesh mesh). Up to four meshes as one: first all triangles of "a", then of "b", "c" and "d".
 - subdivide: Subdivide (mesh -> mesh mesh). Splits every triangle into four, "levels" times: 4, 16 or 64 triangles for each.
-- polyextrude: Poly Extrude (mesh, amount -> mesh mesh). Pushes every face of the mesh out along the way it faces, with walls around it: the panels of a sci-fi box, a title whose faces pulse, a sphere that …
+- polyextrude: Poly Extrude (mesh, amount, insets, twists -> mesh mesh). Pushes every face of the mesh out along the way it faces, with walls around it: the panels of a sci-fi box, a title whose faces pulse, a sphere that …
 - meshdeform: Mesh Deform (mesh, field, mask -> mesh mesh). Bends a mesh as space bends: "noise" wobbles it, "bend" curves it along "axis", "twist" turns it more the further along, "taper" makes it narrower …
-- meshgroup: Mesh Group (mesh, mask -> mesh mesh). Chooses faces of a mesh: those that face a way ("facing": the tops of a world, the front of a title), where a mask is light, at random, or by the …
+- meshgroup: Mesh Group (mesh, mask -> mesh mesh). Chooses faces of a mesh and puts them in a group by name, keeps only them or deletes them.
 - meshcolor: Mesh Color (mesh, color -> mesh mesh). Colours the corners of a mesh by a picture or a field wired into "color", read where each corner is: on the canvas (front), by the uv of the mesh, …
+- boolean: Boolean (a, b -> mesh mesh). Cuts one mesh out of another, joins them, or keeps what they share, with sharp edges where they meet: a title with a tube cut through it, a box with …
+- bevelextrude: Bevel Extrude (curves -> mesh mesh). Makes curves a solid with a round bevel on both faces, as a title in Cinema 4D: an SVG logo, the outlines of a Trace of a Text, or any shape of …
+- revolve: Revolve (curves -> mesh mesh). Turns a profile of curves around an upright axis into a solid: a vase, a bottle, a ring, a chess piece.
+- sweep: Sweep (profile, path -> mesh mesh). Carries a profile of curves along a path of curves: a tube along a line, a neon sign from a handwritten word, a ribbon that twists.
+- smooth: Smooth (mesh -> mesh mesh). Makes a mesh round by Catmull-Clark: every face splits into quads and every corner moves towards the mean of those around it, levels times.
+- volumetomesh: Volume to Mesh (volume -> mesh mesh). Makes polygons of a volume: its surface in a box, with sharp edges where the volume has them (dual contouring).
 - splatin: Splat In (nothing -> out points). A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour …
 - cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
 - fluidsurface: Fluid Surface (points, behind, camera, light, around -> out color, surface surface, depth mono, normal color, thickness mono, mask mono, material mono). Makes one liquid skin out of points: water, paint, goo.
 - screento3d: Screen to 3D (pos, camera, depth -> x value, y value, z value, hit value). Where a place on the screen lies in space: a ray from the Camera through "pos", and where it lands.
 - depthtopoints: Depth to Points (depth, source, mask -> out points). Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera.
+- meshout: Mesh Out (mesh -> mesh mesh). Saves the mesh that comes in as a file for another program: GLB (glTF, with colours, normals and uv, for Blender, Cinema 4D, a web page or a game …
 - strangeattractor: Strange Attractor (points, mask -> out points). Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, …
 - shapesheet: Shape to Sheet (distance, colour -> out points). Makes a closed skin of points out of a flat shape: a front and a back that are sewn together along the edge.
 - rendersheet: Render Sheet (points, picture, camera -> out color, surface surface, depth mono, normal color). Draws a grid of points as one closed surface with a picture on it.
@@ -72,6 +81,7 @@
 - surfaceflow: Surface Flow (volume, source -> out volume). What "from" makes wet runs down over the surface of a shape, in streaks, and dries: rust streaks under edges, rain down a statue, paint that drips.
 - timevolume: Time Volume (source -> out volume). Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.
 - pointspheres: Point Spheres (points -> out volume). Every point becomes a ball, as a solid: exact and sharp at any distance, and thousands cost about what a few do.
+- model: Model (nothing -> volume volume, mesh mesh). A solid made of shapes, as a graph you dive into (Enter, I or a double click; U or Escape back out).
 - shape3d: Shape 3D (nothing -> out volume, mesh mesh). A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.
 - extrude: Extrude (distance -> out volume, mesh mesh). Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - cloud: Cloud (volume -> out volume). Fills a volume with smoke that stands still: thick inside, with a soft edge that a noise in space makes billow.
@@ -130,7 +140,13 @@
 - "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them": noise, remap, cellular, invert, blend, colour, cache, heighttonormal
 - "Render Mesh: a model drawn as triangles, lit like everything else": meshin, shape3d, volumecombine, cameraview, rendermesh, volumesurface, lightsrc, shade
 - "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
+- "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes": pattern, falloff, pointcode, copytopoints, renderpoints
+- "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes": shape3d, meshgroup, polyextrude, falloff, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
 - "A title as polygons that twists along its length, lit with sharp facets": text, extrude, meshdeform, cameraview, rendermesh, lightsrc, shade
+- "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall": subnet, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "A title with a round bevel and a tube cut through it, cooked as polygons": text, trace, bevelextrude, shape3d, boolean, cameraview, rendermesh, lightsrc, shade
+- "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB": text, trace, bevelextrude, shape3d, boolean, audioin, spectrum, polyextrude, meshcolor
+- "A rock of distances made polygons with sharp facets, ready to save as a GLB": shape3d, volumedisplace, volumetomesh, meshout, cameraview, rendermesh, lightsrc, shade
 - "A low-poly island: turn it with the mouse, the lighthouse answers the pointer": meshin, cameraview, rendermesh, objectpick, follow, lightsrc, shade
 - "A forest on the island: points on the land, a tree on every point": meshin, noise, scatteronsurface, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Walk on the island: click the lighthouse, the houses and the boat": meshin, cameraview, rendermesh, noise, scatteronsurface, copytopoints, lightsrc, shade, fog

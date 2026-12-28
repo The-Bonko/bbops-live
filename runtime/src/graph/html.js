@@ -105,7 +105,7 @@ const GONE = /<\s*(script|style|iframe|object|embed|template|noscript|svg|math|t
 const attr = (attrs, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(attrs); return m ? (m[2] ?? m[3] ?? m[4] ?? '') : null; };
 const plainAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 export function staticHtml(html) {
-  const text = String(html ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(GONE, (m, tag) => (tag.toLowerCase() === 'button' ? m.replace(/<[^>]*>/g, ' ') : ''));
+  const text = String(html ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*$/, '') /* (a tag left open at the end would run on into the page) */.replace(GONE, (m, tag) => (tag.toLowerCase() === 'button' ? m.replace(/<[^>]*>/g, ' ') : ''));
   const holes = text.replace(/\{([^{}:=|]+)(?:=([^{}:]*))?(?::[^{}]*)?\}/g, (all, name, other) => (other !== undefined ? other : ''));
   return holes.replace(/<\s*(\/?)\s*([a-zA-Z][\w-]*)([^>]*)>/g, (all, close, name, attrs) => {
     const tag = name.toLowerCase();
@@ -124,13 +124,33 @@ const TAGS = new Set(('a abbr address article aside b bdi bdo blockquote br butt
 const SVG_TAGS = new Set('svg g path circle ellipse line polyline polygon rect text tspan defs lineargradient radialgradient stop clippath mask pattern symbol use title desc'.split(' '));
 const ADDRESS = ['href', 'src', 'srcset', 'xlink:href', 'action', 'formaction', 'poster', 'background', 'ping', 'srcdoc'];
 const goodLink = (v) => /^(https?:|mailto:|tel:|#)/i.test(v.trim()) && !/^https?:\/\/[^/]*@/i.test(v.trim());
+// A CSS escape that stands for a letter, a digit or one of ( - @ : is written as that character first, so u\rl( and \75 rl(
+// are seen as the url( a browser reads in them (an escape for a quote or a backslash stays, so strings stay strings).
+const unescaped = (css) => css.replace(/\\([0-9a-fA-F]{1,6})[ \t\n]?|\\([^\n0-9a-fA-F])/g, (all, hex, ch) => { const c = hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff) || 0xfffd) : ch; return /^[A-Za-z0-9(@:-]$/.test(c) ? c : all; });
+// The CSS only as far as its braces close: a } too many would close the block it is put in (the @scope of a Text's cards)
+// and make the rest CSS of the whole page.
+function closed(css) {
+  let depth = 0, quote = null;
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i];
+    if (quote) { if (ch === '\\') i++; else if (ch === quote) quote = null; continue; }
+    if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '/' && css[i + 1] === '*') { const e = css.indexOf('*/', i + 2); i = e < 0 ? css.length : e + 1; }
+    else if (ch === '{') depth++;
+    else if (ch === '}' && --depth < 0) return css.slice(0, i);
+  }
+  return css + '}'.repeat(depth);
+}
 export function cleanCss(css) {
-  return String(css ?? '')
+  return closed(unescaped(String(css ?? ''))
     .replace(/@import[^;]*;?/gi, '')
     .replace(/url\(\s*(['"]?)(?!data:|#)[^)]*\)/gi, 'none')
+    .replace(/(-webkit-)?image-set\s*\(/gi, 'none-set(') // (its plain strings are addresses too)
     .replace(/expression\s*\(|-moz-binding|behavior\s*:/gi, '')
-    .replace(/<\/?\s*style/gi, '');
+    .replace(/<\/?\s*style/gi, ''));
 }
+// An attribute of SVG can hold a url() too (fill, mask, filter, cursor): only one to a place in the block itself (#id).
+const outside = (v) => /url\s*\(\s*['"]?\s*(?!#)|image-set\s*\(/i.test(unescaped(v));
 // The HTML as elements that may be on the page: an element of another kind goes with all it holds, an attribute that
 // runs or loads something goes, a link stays a link.
 export function cleanHtml(html, doc = document) {
@@ -154,6 +174,7 @@ export function cleanHtml(html, doc = document) {
           if (svg && (k === 'href' || k === 'xlink:href') && v.startsWith('#')) { el.setAttribute('href', v); continue; }
           taken.push(k); continue;
         }
+        if (outside(a.value)) { taken.push(k); continue; }
         try { el.setAttribute(a.name, a.value); } catch { /* a name the page does not take */ }
       }
       if (tag === 'button' && !el.hasAttribute('type')) el.setAttribute('type', 'button');

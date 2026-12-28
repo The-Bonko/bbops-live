@@ -86,16 +86,21 @@ ${c.choice('align') === 'normal' ? `  // its up along the normal of the point, a
 
 export const copyToPoints = {
   group: 'Points', title: 'Copy to Points', added: '2026-12-27',
-  also: ['Instance', 'Instancing', 'Copy mesh', 'Clone mesh', 'Mesh on points', 'Scatter models', 'Forest', 'Duplicate on points', 'Copy stamp'],
+  also: ['Instance', 'Instancing', 'Copy mesh', 'Clone mesh', 'Mesh on points', 'Scatter models', 'Forest', 'Duplicate on points', 'Copy stamp', 'Points on points', 'Copy points', 'Duplicate a pattern', 'Repeat pattern', 'Pattern on points'],
   help: 'Puts the mesh on every point: its triangles once for each point, moved to the point. The mesh is taken as it lies around the middle of the canvas (a Mesh In at x 50, y 50, z 0), so make it there and as large as one copy should be. ' +
     '"align" "normal" stands its up along the normal of the point (out of a Scatter on Surface: upright on the ground, straight out of a wall), "upright" keeps it standing as it is. "spin" turns every copy around its up by a different amount. ' +
-    '"by size" makes a copy as large as its point ("base" pixels is the size as made), and "tint" colours it by the colour of the point. It is one mesh again: a Render Mesh draws all copies at once. An Object Pick feels them all as one, or with "copies" "each" every copy by itself.',
+    '"by size" makes a copy as large as its point ("base" pixels is the size as made), and "tint" colours it by the colour of the point. It is one mesh again: a Render Mesh draws all copies at once. An Object Pick feels them all as one, or with "copies" "each" every copy by itself. ' +
+    'Points into "shape" instead of a mesh are copied the same way: the pattern on every point, out of "points" (a ring of a Point Pattern on every point of a grid), each copy turned, scaled and tinted as a mesh would be, with its number as @copy for a Point Code or a Point Value. Then the mesh is left out.',
   uses: ['a forest of low-poly trees on the points of a Scatter on Surface on an island', 'a crowd of small models that a simulation of points moves around'],
   in: [
     { name: 'mesh', type: 'mesh', help: 'what is copied: the "mesh" of a Mesh In, around the middle of the canvas' },
     { name: 'points', type: 'points', help: 'where it goes: a Scatter on Surface, a Point Pattern, a simulation' },
+    { name: 'shape', type: 'points', aside: true, help: 'optional: points to copy instead of a mesh (a pattern around the middle of the canvas), out of "points"' },
   ],
-  types: { mesh: 'mesh' },
+  types: { mesh: 'mesh', points: 'points' },
+  outs: { points: { help: 'the points of "shape" on every point: as many as both counts times each other' } },
+  onAsk: ['points'], // (made only when something reads it)
+  names: () => ['copy'],
   params: {
     scale: { v: 1, min: 0, max: 20, soft: [0, 4], help: 'how large every copy is, against the mesh as it comes in' },
     align: { v: 'normal', choice: ['normal', 'upright'], help: '"normal": its up along the normal of the point, "upright": standing as it is' },
@@ -108,11 +113,12 @@ export const copyToPoints = {
   topics: ['3D', 'Particles'],
   after: ['rendermesh', 'objectpick'],
   icon: '<path d="M7 3l3 5H4z"/><path d="M17 3l3 5h-6z"/><path d="M12 13l3 5H9z"/><circle cx="7" cy="11" r="1"/><circle cx="17" cy="11" r="1"/><circle cx="12" cy="21" r="1"/>',
-  count: (get, input) => input('mesh') * input('points'),
+  count: (get, input) => (input('shape') ? input('shape') : input('mesh')) * input('points'), // (with points in "shape" those are copied)
   out: {
     mesh: (c) => {
       c.lib('notri'); c.lib('meshby');
       const pts = c.pts('points'), tri = c.tris('mesh');
+      if (c.wired('shape')) return '  return noTri(i);'; // (points in "shape": those are copied, the mesh is left out)
       return `  let n: u32 = max(u32(${c.trisMany('mesh')} + 0.5), 1u);
   let k: u32 = i / n;
   let p: Point = ${pts}(k);
@@ -128,6 +134,28 @@ ${frame(c)}  let mid: vec3f = vec3f(U.grid * 0.5, 0.0);
   let lin: vec3f = pow(max(p.col.rgb, vec3f(0.0)), vec3f(2.2));
   t.col = vec4f(mix(t.col.rgb, t.col.rgb * lin, clamp(${c.u('tint')}, 0.0, 1.0)), t.col.a);
   return t;`;
+    },
+    points: (c) => {
+      c.lib('meshby');
+      if (!c.wired('shape')) return '  return mkPoint(vec3f(0.0), 0.0, vec3f(0.0), 0.0, vec4f(0.0), 0.0, 0.0, 0.0, 0.0);';
+      return `  let n: u32 = max(${c.many('shape')}, 1u);
+  let k: u32 = i / n;
+  let p: Point = ${c.pts('points')}(k);
+  var q: Point = ${c.pts('shape')}(i - k * n);
+${frame(c).replace('  let up: vec3f = normalize(p.nrm + vec3f(0.0, -0.0000001, 0.0));', '  let up: vec3f = select(vec3f(0.0, -1.0, 0.0), normalize(p.nrm + vec3f(0.0, -0.0000001, 0.0)), length(p.nrm) > 0.001);').replace(/let ax: vec3f = normalize\(cross\(other, up\)\);\n  let az: vec3f = cross\(ax, up\);/, 'var ax: vec3f = normalize(cross(other, up));\n  var az: vec3f = cross(ax, up);\n  if (length(p.nrm) <= 0.001) { ax = vec3f(1.0, 0.0, 0.0); az = vec3f(0.0, 0.0, 1.0); } // (a point without a normal: upright)')}  let mid: vec3f = vec3f(U.grid * 0.5, 0.0);
+  // the pattern turned in the plane of the canvas by the turn of the point it goes on
+  let off: vec3f = q.pos - mid;
+  let ct: f32 = cos(p.turn);
+  let st: f32 = sin(p.turn);
+  q.pos = p.pos + meshBy(vec3f(off.x * ct - off.y * st, off.x * st + off.y * ct, off.z) * big, sx, ay, sz);
+  q.vel = meshBy(q.vel, sx, ay, sz) * big;
+  q.nrm = meshBy(q.nrm, sx, ay, sz);
+  q.home = p.pos + meshBy((q.home - mid) * big, sx, ay, sz);
+  if (p.size <= 0.0 || p.life < 0.0) { q.size = 0.0; } else { q.size = q.size * big; }
+  q.turn = q.turn + p.turn;
+  q.col = vec4f(mix(q.col.rgb, q.col.rgb * p.col.rgb, clamp(${c.u('tint')}, 0.0, 1.0)), q.col.a);
+  q.${c.slot('copy')} = f32(k); // (which copy, from 0: for a Point Code, a Point Value)
+  return q;`;
     },
   },
   // Scattering on the copies: which copy (as likely as any other), and then a triangle of the mesh in it.

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesh Out, a points node · bbops live library</title>
+<meta name="description" content="Saves the mesh that comes in as a file for another program: GLB (glTF, with colours, normals and uv, for Blender, Cinema 4D, a web page or a game engine) or…">
+<link rel="canonical" href="https://bbops.live/library/meshout.html">
+<link rel="alternate" type="text/markdown" href="meshout.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Mesh Out, a points node">
+<meta property="og:description" content="Saves the mesh that comes in as a file for another program: GLB (glTF, with colours, normals and uv, for Blender, Cinema 4D, a web page or a game engine) or…">
+<meta property="og:url" content="https://bbops.live/library/meshout.html">
+<meta property="og:image" content="https://bbops.live/library/share/meshout.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Mesh Out, a points node","item":"https://bbops.live/library/meshout.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-3d.html">3D</a></p>
+<h1>Mesh Out</h1>
+<p class="lead">Saves the mesh that comes in as a file for another program: GLB (glTF, with colours, normals and uv, for Blender, Cinema 4D, a web page or a game engine) or OBJ. It passes the mesh on unchanged: put it before the Render Mesh. Right click on it and choose <code>Save mesh file</code>. The named groups of the mesh become parts of the file (<code>groups</code>). Hard edges stay hard (a corner on such an edge is two corners in the file). The file is in metres with y upwards; <code>metres</code> says how tall the canvas is.</p>
+<figure class="live" data-graph="graphs/meshout.json">
+  <img src="pics/meshout.webp" alt="What Mesh Out makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=meshout">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small><span>the mesh to save: from any mesh node</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-format"><td><code>format</code></td><td><code>glb</code></td><td><code>glb</code> <code>obj</code></td><td><code>glb</code>: one file with colours, normals, uv and a material. <code>obj</code>: text that almost every program reads, colours after each corner</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>mesh</code></td><td></td><td>the name of the file and of the mesh in it</td></tr>
+<tr id="p-metres"><td><code>metres</code></td><td>1</td><td>0.01 to 100</td><td>how tall the canvas is in the file, in metres: a shape of half its height is then half as many metres</td></tr>
+<tr id="p-groups"><td><code>groups</code></td><td><code>parts</code></td><td><code>parts</code> <code>one</code></td><td><code>parts</code>: every named group of the mesh (the front, back, bevel and side of a Bevel Extrude, the cut of a Boolean, what a Mesh Group calls) is a part of its own in the file, with a material of that name, so another program can give each its own look. A triangle in several groups goes with the first name in the order of the alphabet. <code>one</code>: all one part</td></tr>
+<tr id="p-facets"><td><code>facets</code></td><td><code>as made</code></td><td><code>as made</code> <code>smooth</code></td><td>the normals in the file: <code>as made</code> (hard edges sharp), or <code>smooth</code> everywhere (as Render Mesh says it)</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/loud"><a href="example-loud.html" title="A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-loud.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Loud title</b><small>A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB</small></a></li><li class="tile" style="--c:#08090B" data-id="example/polyrock"><a href="example-polyrock.html" title="A rock of distances made polygons with sharp facets, ready to save as a GLB"><span class="pic"><i></i><img src="pics/example-polyrock.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Poly rock</b><small>A rock of distances made polygons with sharp facets, ready to save as a GLB</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="meshout.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>
