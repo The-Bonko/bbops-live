@@ -34,6 +34,8 @@ const colourOf = (id) => { let h = 0; for (const c of id) h = (h * 31 + c.charCo
 const random = (n) => letters(crypto.getRandomValues(new Uint8Array(n)));
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
+// Text from the line (a relay, a peer) as text in a note that is HTML.
+const plain = (t) => String(t).slice(0, 300).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export function roomIn(hash) {
   const h = (hash || '').replace(/^#/, '');
   if (!h.startsWith(MARK)) return null;
@@ -135,7 +137,7 @@ export function createRoom({ button, io }) {
     s.onmessage = async (e) => {
       if (typeof e.data === 'string') {
         const m = JSON.parse(e.data);
-        if (m.no) { state = 'gone'; io.say(`<p><b>The room did not let this studio in.</b> ${m.no}.</p>`); draw(); return; }
+        if (m.no) { state = 'gone'; io.say(`<p><b>The room did not let this studio in.</b> ${plain(m.no)}.</p>`); draw(); return; }
         if (m.ok) {
           state = 'in'; tries = 0; steer = m.steer;
           if (room.make && steer) { room.make = false; pilot = me; sendWork(true); }
@@ -177,7 +179,7 @@ export function createRoom({ button, io }) {
       const was = pilot; pilot = v.by;
       if (was === me) asked = false;
       sentText = v.text;
-      try { io.take(v.text, !hadWork); hadWork = true; } catch (e) { io.say(`<p><b>The work from the room did not open here.</b> ${String(e.message || e)}</p>`); }
+      try { io.take(v.text, !hadWork); hadWork = true; } catch (e) { io.say(`<p><b>The work from the room did not open here.</b> ${plain(e.message || e)}</p>`); }
       keepTime(v); draw();
       return;
     }

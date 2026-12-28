@@ -2,6 +2,8 @@
 
 ## 28 December 2026
 
+- Safer shared rooms.
+
 **A new line**
 - bbops live in one line: Node-based live visuals. Runs in your browser. Ships to web, screens and desktop.
 

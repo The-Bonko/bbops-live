@@ -82,7 +82,7 @@ export function createProjects({ host, io }) {
   async function use(h) { root = h; await keepRoot(h); if (open) await draw(); }
   async function choose() {
     try { const h = await showDirectoryPicker({ id: 'bbops-live-projects', mode: 'readwrite' }); await use(h); }
-    catch (e) { if (e.name !== 'AbortError') io.said(`<p><b>Could not use that folder.</b> ${e.message}</p>`); }
+    catch (e) { if (e.name !== 'AbortError') io.said(`<p><b>Could not use that folder.</b> ${String(e.message).replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}</p>`); }
   }
 
   // Open a project folder: missing kept files come back from assets/ first (by their local name, as a package does).
@@ -215,7 +215,7 @@ export function createProjects({ host, io }) {
     })));
     const go = async () => {
       if (dest !== io.destination()) { io.destine(dest); for (let i = 0; i < 100 && io.destination() !== dest; i++) await sleep(50); } // (the page says so when it was built again)
-      saveNew(name.value).catch((e) => io.said(`<p><b>Could not save the project.</b> ${e.message}</p>`));
+      saveNew(name.value).catch((e) => io.said(`<p><b>Could not save the project.</b> ${String(e.message).replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}</p>`));
     };
     name.onkeydown = (e) => { if (e.key === 'Enter') go(); };
     body.prepend(el('div', { className: 'pjask' }, el('span', { textContent: 'Name' }), name, el('span', { textContent: 'target' }), seg, el('button', { type: 'button', className: 'go', textContent: 'Save', onclick: go })));

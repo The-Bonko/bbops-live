@@ -8,7 +8,7 @@
 // first time they are used, in a cache of their own that a new version keeps: their addresses carry their version.
 
 // FILES BEGIN (written by tools/offline.mjs)
-const VERSION = 'c4e0981641a1';
+const VERSION = '30508aef6957';
 const FILES = [
   "runtime/src/core/live.js",
   "studio/studio-live.js",
