@@ -10,8 +10,9 @@
 //
 // Needs EXT_color_buffer_float (drawing into float textures).
 
-import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, toGLSL, mistake, withMore, GLSL_SELECT, finer } from './dialect.js';
+import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, toGLSL, mistake, withMore, GLSL_SELECT, finer, cellsOf } from './dialect.js';
 import { createTimes } from './times.js';
+import { UPSCALE_PASSES } from './upscale.js';
 
 // A pass that draws points with a depth buffer: the nearest covers.
 const isDeep = (p) => p.blend === 'depth' || p.blend === 'nearest';
@@ -456,7 +457,7 @@ void main() {
       if (!old) { grids[name]?.tex.forEach((t) => gl.deleteTexture(t)); grids[name]?.fbo.forEach((f) => gl.deleteFramebuffer(f)); }
       for (const x of [grids[name]?.was, grids[name]?.mid]) if (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); }
       let data = null;
-      const [gw, gh] = g.full ? fullOf(g, fullW, fullH) : g.size ? g.size : [Math.ceil(w / g.scale), Math.ceil(h / g.scale)]; // the grid may be coarser than the page's
+      const [gw, gh] = g.full ? fullOf(g, fullW, fullH) : g.size ? g.size : cellsOf(g, w, h); // the grid may be coarser than the page's
       if (g.init && g.prec !== 'f16') { data = new Float32Array(gw * gh * 4); for (let i = 0; i < data.length; i += 4) data.set(g.init, i); }
       const t = Array.from({ length: g.twin ? 2 : 1 }, () => (single(name) ? r32(gw, gh) : halved(name) ? f16(gw, gh) : f32(gw, gh, data)));
       grids[name] = { tex: t, fbo: t.map((x) => fbo(x)), cur: old?.cur || 0, w: gw, h: gh };
@@ -478,6 +479,35 @@ void main() {
     if (p) { gl.deleteTexture(p.t); gl.deleteFramebuffer(p.f); }
     const t = tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
     return pictures[i] = { t, f: fbo(t), w, h };
+  }
+  // The picture made at a smaller size inside and brought to the canvas (core/upscale.js): only when a frame asks (f.up).
+  // The last pass of the picture draws into "low"; EASU makes "mid" at the size of the canvas, RCAS draws that onto the
+  // canvas (or the plain stretch draws "low" onto it at once). The same kernel text as WebGPU, through toGLSL.
+  const ups = { low: null, mid: null, progs: {} };
+  const upProg = (kind) => (ups.progs[kind] ||= program(VS_FULL, `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform vec4 P[2];
+uniform highp sampler2D r_from;
+out vec4 o0;
+${GLSL_SELECT}
+vec4 fromRaw(ivec2 c) { return texelFetch(r_from, clamp(c, ivec2(0), ivec2(P[0].xy) - 1), 0); }
+${toGLSL(UPSCALE_PASSES[kind])}
+void main() { o0 = upMain(floor(gl_FragCoord.xy), P[0].xy, P[0].zw, P[1].x); }`, 'upscale ' + kind, ['from']));
+  function upTarget(cur, w, h) {
+    if (cur && cur.w === w && cur.h === h) return cur;
+    if (cur) { gl.deleteTexture(cur.t); gl.deleteFramebuffer(cur.f); }
+    const t = tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+    return { t, f: fbo(t), w, h };
+  }
+  function upDraw(kind, from, to, inW, inH, outW, outH, sharp) {
+    const pr = upProg(kind);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.useProgram(pr.p); gl.uniform4fv(pr.P, new Float32Array([inW, inH, outW, outH, sharp, 0, 0, 0])); bind(0, from, pr.reads[0]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to);
+    gl.viewport(0, 0, outW, outH);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   const bind = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); };
   // Use a program and bind what it reads; returns the next free texture unit.
@@ -656,7 +686,10 @@ void main() {
     frame(f) {
       if (api.lost) return;
       const wait = f.hold === undefined ? null : waiting(f.hold, f.rw, f.rh);
-      if (!guest && !wait && (canvas.width !== f.rw || canvas.height !== f.rh)) { canvas.width = f.rw; canvas.height = f.rh; }
+      const up = !guest && !wait && f.up ? f.up : null, outW = up ? up.w : f.rw, outH = up ? up.h : f.rh;
+      if (!guest && !wait && (canvas.width !== outW || canvas.height !== outH)) { canvas.width = outW; canvas.height = outH; }
+      if (up) ups.low = upTarget(ups.low, f.rw, f.rh);
+      let drewLow = false;
       if (prog.hasSum && (!sum || sumW !== f.rw || sumH !== f.rh)) {
         if (sum) { gl.deleteTexture(sum); gl.deleteFramebuffer(sumF); }
         sum = f16(f.rw, f.rh); sumF = fbo(sum); sumW = f.rw; sumH = f.rh;
@@ -688,8 +721,9 @@ void main() {
         if (clock) { const q = spareQueries.pop() || gl.createQuery(); timed.push([it.pass, q]); gl.beginQuery(timer.TIME_ELAPSED_EXT, q); }
         if (p.kind === 'cells') {
           const t = grids[to], flip = t.tex.length > 1 && p.reads.includes(to), sc = prog.grids[to].scale;
-          if (prog.grids[to].size || prog.grids[to].full) gl.viewport(0, 0, t.w, t.h); else gl.viewport(0, 0, Math.ceil(f.gridW / sc), Math.ceil(f.gridH / sc));
-          const whole = !!(prog.grids[to].size || prog.grids[to].full) || (Math.ceil(f.gridW / sc) === t.w && Math.ceil(f.gridH / sc) === t.h), every = [gl.COLOR_ATTACHMENT0];
+          const [cw, ch] = cellsOf(prog.grids[to], f.gridW, f.gridH);
+          if (prog.grids[to].size || prog.grids[to].full) gl.viewport(0, 0, t.w, t.h); else gl.viewport(0, 0, cw, ch);
+          const whole = !!(prog.grids[to].size || prog.grids[to].full) || (cw === t.w && ch === t.h), every = [gl.COLOR_ATTACHMENT0];
           const parts = p.split ? p.split.map((n) => passes[n]) : [p]; // (a pass that writes more grids: a program for each)
           const outs = p.outs ? p.outs.map((g) => grids[g]) : null, all = outs ? outs.map((_, k) => gl.COLOR_ATTACHMENT0 + k) : every;
           for (let k = 0; k < (it.repeat || 1); k++) {
@@ -736,7 +770,7 @@ void main() {
           if (!p.free) { bind(u, partsT[cur].a, p.pr.partA); bind(u + 1, partsT[cur].b, p.pr.partB); }
           gl.bindFramebuffer(gl.FRAMEBUFFER, toImage ? sumF : grids[p.to].fbo[grids[p.to].cur]);
           const sc = toImage ? 1 : prog.grids[p.to].scale;
-          if (toImage || prog.grids[p.to].full) gl.viewport(0, 0, ...(toImage ? [f.rw, f.rh] : fullOf(prog.grids[p.to], f.rw, f.rh))); else if (prog.grids[p.to].size) gl.viewport(0, 0, grids[p.to].w, grids[p.to].h); else gl.viewport(0, 0, Math.ceil(f.gridW / sc), Math.ceil(f.gridH / sc));
+          if (toImage || prog.grids[p.to].full) gl.viewport(0, 0, ...(toImage ? [f.rw, f.rh] : fullOf(prog.grids[p.to], f.rw, f.rh))); else if (prog.grids[p.to].size) gl.viewport(0, 0, grids[p.to].w, grids[p.to].h); else gl.viewport(0, 0, ...cellsOf(prog.grids[p.to], f.gridW, f.gridH));
           // "depth": the nearest point covers, whatever the order of the rows.
           const deep = p.free && isDeep(p) ? grids[p.to] : null;
           if (deep) {
@@ -757,13 +791,24 @@ void main() {
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
           const u = use(p, U);
           if (prog.hasSum) bind(u, sum, p.pr.sumT);
-          if (wait) gl.bindFramebuffer(gl.FRAMEBUFFER, wait.f);
+          if (wait) gl.bindFramebuffer(gl.FRAMEBUFFER, wait.f); else if (up) { gl.bindFramebuffer(gl.FRAMEBUFFER, ups.low.f); drewLow = true; }
           gl.viewport(0, 0, f.rw, f.rh);
           gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
         }
         if (p.kind !== 'cells') { countedPasses++; countedTargets++; }
         if (clock) gl.endQuery(timer.TIME_ELAPSED_EXT);
+      }
+      if (drewLow) { // the picture to the size of the canvas
+        const clock = timed ? (spareQueries.pop() || gl.createQuery()) : null;
+        if (clock) { timed.push(['upscale ' + up.by, clock]); gl.beginQuery(timer.TIME_ELAPSED_EXT, clock); }
+        if (up.by === 'fsr') {
+          ups.mid = upTarget(ups.mid, outW, outH);
+          upDraw('easu', ups.low.t, ups.mid.f, f.rw, f.rh, outW, outH, 0);
+          upDraw('rcas', ups.mid.t, null, outW, outH, outW, outH, up.sharp);
+        } else upDraw('stretch', ups.low.t, null, f.rw, f.rh, outW, outH, 0);
+        if (clock) gl.endQuery(timer.TIME_ELAPSED_EXT);
+        countedPasses += up.by === 'fsr' ? 2 : 1;
       }
       api.counts.passes = countedPasses; api.counts.targets = countedTargets;
       if (timed?.length) waitingTimes.push(timed);

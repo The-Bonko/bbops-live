@@ -12,6 +12,7 @@ import { RIPPLE_CHOICES } from '../ripple.js';
 import { BLOCK_POINTS } from '../mpm.js';
 import { cameraParts, SURFACE_TYPES, SURFACE_OUTS, sheetOf, pictureOfBalls, ballsZ, lendsStamp, cellOf, extOf, lendMore, ballsMore, lendLine, surfaceSteps, surfaceOut, dotPart } from '../shade.js';
 import { collideVolume } from '../volume.js';
+import { pivoted, PIVOT } from '../camerahand.js';
 
 // Point Force with a wire into "volume": a pull to the shape in space. tod is the distance of the point to the skin (in
 // cells, negative inside), ton the way out of the shape there. Near the skin the pull fades, so a point comes to rest on
@@ -725,7 +726,7 @@ ${c.choice('ortho') === 'on' ? `  let s: f32 = ${c.u('zoom')};
   q.col = q.col * mix(1.0, clamp(1.5 - w / d, 0.0, 1.0), clamp(${c.u('fog')}, 0.0, 1.0));
   return q;` : `  var q: Point = ${c.pts('points')}(i);
   let mid: vec3f = vec3f(U.grid * 0.5, 0.0);
-  var v: vec3f = q.pos - mid;
+  var v: vec3f = q.pos - mid${pivoted(c) ? ` - ${PIVOT(c)} * 0.01 * U.grid.y` : ''};
   let ay: f32 = radians(${c.u('turn')});
   let ax: f32 = radians(${c.u('tilt')});
   let az: f32 = radians(${c.u('roll')});
@@ -1256,6 +1257,9 @@ ${on === 'mask' ? `  let w: f32 = clamp(${c.u('weight')}, 0.0, 1.0);
       frostabove: { tab: 'Cards', late: true, dom: true, v: 0.5, min: 0, max: 1, help: 'from which value of the first of the "numbers" a card comes in front of the frost' },
       frostcolour: { tab: 'Cards', late: true, dom: true, v: '', code: true, line: true, wire: false, port: false, help: 'the colour over the frost, as CSS (#ece2eb); empty: the first background behind the cards that is not see-through, else white' },
       frostlight: { tab: 'Cards', late: true, dom: true, v: 0.55, min: 0, max: 1, help: 'how much of the colour of the page lies over the frost: 0 only blurs, 1 hides what is behind' },
+      frostropes: { tab: 'Cards', late: true, dom: true, v: 'as they are', fixed: true, choice: ['as they are', 'ink'], help: 'the ropes of a Render Lines between two cards in front of the frost: "as they are", twice as wide; "ink": dark dashes that run along a soft line, so the links of the focus read at once' },
+      frostink: { tab: 'Cards', late: true, dom: true, v: [0.03, 0.035, 0.045], wire: false, port: false, when: { frostropes: 'ink' }, help: 'the colour of the ropes of the focus' },
+      hovername: { tab: 'Cards', late: true, dom: true, v: '', text: true, code: true, line: true, wire: false, port: false, help: 'the name of a Page In that hears which card the pointer rests on: its row, counted from 1 (0 when it is on none). Into the "pick" of a Link Focus, the focus is the card under the pointer as it is drawn, also where many points lie under one card. It picks after the pointer has stayed on a card a moment, and lets go a little later' },
       seen: { hidden: true, late: true, port: false, v: 'straight', choice: ['straight', 'camera'] }, // "camera": a Camera in front turned the normal and the down along (camerarig.js)
     },
     // The picture of the letters is as large as the image: one texel per pixel, so they are as sharp as the picture.

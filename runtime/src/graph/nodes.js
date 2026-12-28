@@ -1434,7 +1434,8 @@ const smoothRead = (c, g, scale) => c.fn('soft' + g.slice(c.grid.length), 'vec4f
   return ${row(-1)} * a.y + ${row(0)} * b.y + ${row(1)} * d.y;`;
 });
 // An input as the mean over one texel of the node's grid (four places), so a coarse grid does not skip thin things.
-const texelMean = (c, name) => (+c.scale > 1 ? fourTaps((q) => c.in(name, q), flt(+c.scale * 0.25)) : c.in(name));
+// (a long chain in front is read from a pass in front of the step instead, with the same numbers: c.paired, compile.js)
+const texelMean = (c, name) => (+c.scale > 1 ? c.paired?.(name) || fourTaps((q) => c.in(name, q), flt(+c.scale * 0.25)) : c.in(name));
 const GRID_CHOICE = (v, help) => ({ v, choice: ['full', 'half', 'quarter'], help });
 const gridScale = (c) => ({ full: 1, quarter: 4 })[c.choice('grid')] || 2;
 // Light laid over a picture: "add" adds it, "screen" never clips, the last choice shows the light alone.

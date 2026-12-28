@@ -31,6 +31,8 @@ import { shownComp } from '../runtime/src/graph/project.js';
 import { PORT } from '../runtime/src/graph/types.js';
 import { readPlaces } from '../runtime/src/graph/pixeltrackers.js';
 import { alongLine, dot, eyeOf, onPlane, plus, turned } from './view3d.js';
+import { SIDES, cursorOf, inSteps, label, lockAxis, resize, rim } from './handles.js';
+import { SHAPE_HANDLES, circle } from '../runtime/src/graph/shapehandles.js';
 import { anchorsOf, writePen, pointType, setPoint, setArm, canCut, cutAt, removeAt, joinEnds, closeEnds, samePlace } from '../runtime/src/graph/draw.js';
 export function createGizmos(host, api) {
   const svg = sv('svg', { class: 'gizmo' });
@@ -245,34 +247,112 @@ export function createGizmos(host, api) {
         const at = (a, b) => { const [dx, dy] = turnBy(a, b, t); return [c[0] + dx, c[1] + dy]; };
         return { c, t, hw, hh, at, q, fill, side: q.map((v) => (v > 0 ? -1 : 1)) }; // side: the handles of the size stand across from where it is pinned
       },
+      round: (n) => val(n, 'shape') === 'circle' || val(n, 'shape') === 'ring',
+      // Its sides (studio/handles.js): on the canvas every side and corner can be held, a circle or an ellipse also by its
+      // rim. In a block of a Layout the place comes from the block, so there it keeps the three handles it had.
       build(n, f) {
-        const g = this.geo(n, f), turns = !!n.def.params.turn, round = val(n, 'shape') === 'circle' || val(n, 'shape') === 'ring';
+        const g = this.geo(n, f), turns = !!n.def.params.turn, round = this.round(n);
         const outline = round
           ? sv('ellipse', { cx: g.c[0], cy: g.c[1], rx: Math.max(g.hw, 1), ry: Math.max(g.hh, 1), transform: `rotate(${g.t} ${g.c[0]} ${g.c[1]})` })
           : sv('polygon', { points: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => g.at(a * g.hw, b * g.hh).join(',')).join(' ') });
-        const top = g.at(0, -g.hh), grip = g.at(0, -g.hh - 30);
-        return {
-          shapes: [outline, ...(turns ? [sv('line', { x1: top[0], y1: top[1], x2: grip[0], y2: grip[1] })] : [])],
-          handles: [
-            { name: 'move', at: g.c, cursor: 'move', title: 'Move (x, y)' },
-            ...(g.fill ? [] : [
-              { name: 'e', at: g.at(g.side[0] * g.hw, 0), cursor: 'ew-resize', title: 'Width' },
-              { name: 's', at: g.at(0, g.side[1] * g.hh), cursor: 'ns-resize', title: 'Height' },
-              { name: 'se', at: g.at(g.side[0] * g.hw, g.side[1] * g.hh), cursor: g.side[0] === g.side[1] ? 'nwse-resize' : 'nesw-resize', title: 'Width and height (Shift keeps the proportions)' },
-            ]),
-            ...(turns ? [{ name: 'turn', at: grip, cursor: 'grab', title: 'Turn (Shift snaps to 15 degrees)' }] : []),
-          ],
+        const top = g.at(0, -g.hh), grip = g.at(0, -g.hh - 30), parts = [];
+        const turnGrip = turns ? [{ name: 'turn', at: grip, cursor: 'grab', title: 'Turn (Shift or Ctrl: in steps of 15 degrees)' }] : [];
+        const shapes = [outline, ...(turns ? [sv('line', { x1: top[0], y1: top[1], x2: grip[0], y2: grip[1] })] : [])];
+        if (g.fill) return { shapes, handles: [{ name: 'move', at: g.c, cursor: 'move', title: 'Move (x, y)' }, ...turnGrip] };
+        if (f.block) return { shapes, handles: [
+          { name: 'move', at: g.c, cursor: 'move', title: 'Move (x, y)' },
+          { name: 'e', at: g.at(g.side[0] * g.hw, 0), cursor: 'ew-resize', title: 'Width' },
+          { name: 's', at: g.at(0, g.side[1] * g.hh), cursor: 'ns-resize', title: 'Height' },
+          { name: 'se', at: g.at(g.side[0] * g.hw, g.side[1] * g.hh), cursor: g.side[0] === g.side[1] ? 'nwse-resize' : 'nesw-resize', title: 'Width and height (Shift keeps the proportions)' },
+          ...turnGrip] };
+        const keys = 'Alt: from the middle, Shift: keep the proportions, Ctrl: in steps of 5';
+        // too small to hold by its sides: the middle, and one dot that sizes it from the middle as it is
+        if (Math.min(g.hw, g.hh) < (coarse() ? 22 : 8)) return { shapes, handles: [{ name: 'move', at: g.c, cursor: 'move', title: 'Move (x, y)' },
+          { name: 'rim', at: g.at(g.hw + (coarse() ? 26 : 12), 0), cursor: 'ew-resize', small: true, title: 'Size, from the middle as it is (Ctrl: in steps of 5)' }, ...turnGrip] };
+        const on = drag && drag.id === n.id ? drag.name : '';
+        // a side that lights up under the mouse: a wide line nobody sees to hold, over a thin one that shows
+        const side = (name, d, title) => {
+          const grp = sv('g', { class: 'gside' + (on === name ? ' on' : ''), 'data-h': name });
+          grp.append(sv('path', { d, class: 'gside-hit' }), sv('path', { d, class: 'gedge' }));
+          const t = sv('title'); t.textContent = title; grp.append(t);
+          grp.style.cursor = name === 'rim' ? 'nwse-resize' : cursorOf(SIDES[name], g.t);
+          parts.push(grp);
         };
+        const handles = [];
+        if (round) {
+          const rx = Math.max(g.hw, 1), ry = Math.max(g.hh, 1), [a, b] = [g.at(-rx, 0), g.at(rx, 0)];
+          side('rim', `M ${a} A ${rx} ${ry} ${g.t} 1 0 ${b} A ${rx} ${ry} ${g.t} 1 0 ${a} Z`, `The rim: the size from the middle, as it is (${keys.split(', ')[2]})`);
+        } else for (const [name, a, b] of [['n', [-1, -1], [1, -1]], ['e', [1, -1], [1, 1]], ['s', [1, 1], [-1, 1]], ['w', [-1, 1], [-1, -1]]]) {
+          side(name, `M ${g.at(a[0] * g.hw, a[1] * g.hh)} L ${g.at(b[0] * g.hw, b[1] * g.hh)}`, `${name === 'n' || name === 's' ? 'Height' : 'Width'}: drag this side (${keys})`);
+        }
+        // the dots: on the middle of every side (a circle: the ends of its axes, one axis each), and on the corners
+        for (const name of ['e', 'w', 's', 'n']) handles.push({ name, at: g.at(SIDES[name][0] * g.hw, SIDES[name][1] * g.hh), cursor: cursorOf(SIDES[name], g.t), small: true, title: `${name === 'n' || name === 's' ? 'Height' : 'Width'}: this side (${keys})` });
+        if (!round) for (const name of ['ne', 'nw', 'se', 'sw']) handles.push({ name, at: g.at(SIDES[name][0] * g.hw, SIDES[name][1] * g.hh), cursor: cursorOf(SIDES[name], g.t), title: `Width and height: this corner (${keys})` });
+        // the round corner: a dot inside the top right corner, as far in as it rounds (at least a little, so it is not on the corner)
+        const rr = this.rounding(n, f, g);
+        if (rr !== null) { const r = Math.max(rr, 12); handles.push({ name: 'round', at: g.at(g.hw - r, -g.hh + r), cursor: 'crosshair', small: true, dot: true, title: 'Round the corners: drag it in (Ctrl: in steps)' }); }
+        handles.push({ name: 'move', at: g.c, cursor: 'move', title: 'Move (x, y). Shift: along one axis, Ctrl: in steps of 5' }, ...turnGrip);
+        return { shapes, parts, handles };
       },
-      start: (n) => ({ x: val(n, 'x'), y: val(n, 'y'), width: val(n, 'width'), height: val(n, 'height'), turn: val(n, 'turn') }),
-      move(n, f, name, p, s, e) {
+      // How far in the corners are rounded, in pixels of the screen, or null: no dot (no such parameter, another shape, too
+      // small to hold besides the rest: under 24 pixels a side).
+      rounding(n, f, g) {
+        const spec = n.def.gizmo?.round;
+        if (!spec || f.block || g.fill || Object.entries(spec.when || {}).some(([k, list]) => !list.includes(val(n, k))) || Math.min(g.hw, g.hh) < 24) return null;
+        const v = +val(n, spec.param) || 0, small = Math.min(g.hw, g.hh);
+        return spec.part ? Math.max(0, Math.min(1, v)) * small : Math.min(v * f.k, small);
+      },
+      start(n, f, p) { const g0 = f && this.geo(n, f); return { x: val(n, 'x'), y: val(n, 'y'), width: val(n, 'width'), height: val(n, 'height'), turn: val(n, 'turn'), g0, r0: g0 && this.rounding(n, f, g0) }; },
+      // Whether the middle can be written: not when a wire or a Drive moves it (then a side goes from the middle).
+      middle: (n) => !n.wired?.has('pos') && ['x', 'y'].every((k) => { const own = n.map?.[k] || k, d = (n.outer || n.node).drives?.[own]; return !(d && !d.add) && !n.wired?.has(PORT + own) && (!n.only || n.only.includes(k)); }),
+      move(n, f, name, p, s, e = {}) {
+        if (f.block) return this.moveInBlock(n, f, name, p, s, e);
+        const g0 = s.g0 || this.geo(n, f), p0 = s.p || p, u = turnBy(1, 0, g0.t), v = turnBy(0, 1, g0.t);
+        const local = (q) => [q[0] * u[0] + q[1] * u[1], q[0] * v[0] + q[1] * v[1]];
+        if (name === 'move') {
+          let d = [p[0] - p0[0], p[1] - p0[1]];
+          if (e.shiftKey) d = lockAxis(d);
+          let x = s.x + (d[0] / f.w) * 100, y = s.y + (d[1] / f.h) * 100;
+          if (e.ctrlKey) { x = inSteps(x); y = inSteps(y); }
+          s.label = `x ${Math.round(x)} %  y ${Math.round(y)} %${e.shiftKey ? '  · one axis' : ''}`;
+          return { x, y };
+        }
+        if (name === 'turn') {
+          const d = [p[0] - g0.c[0], p[1] - g0.c[1]];
+          let t = wrap((Math.atan2(d[1], d[0]) * 180) / Math.PI + 90);
+          if (e.shiftKey || e.ctrlKey) t = Math.round(t / 15) * 15;
+          s.label = `turn ${Math.round(t)}°`;
+          return { turn: t };
+        }
+        if (name === 'round') {
+          // inwards along the diagonal of the corner: each side as far as the dot goes in
+          const spec = n.def.gizmo.round, small = Math.min(g0.hw, g0.hh), q = local([p[0] - p0[0], p[1] - p0[1]]), by = (-q[0] + q[1]) / 2;
+          const r = Math.max(0, Math.min(small, (s.r0 || 0) + by));
+          let v = spec.part ? r / Math.max(small, 1e-6) : r / f.k;
+          if (e.ctrlKey) v = spec.part ? inSteps(v, 0.05) : inSteps(v, 5);
+          if (s.typed != null) v = s.typed;
+          s.label = label([spec.param], [v], { note: e.ctrlKey ? 'in steps' : '' }, spec.part ? '' : ' px');
+          return { [spec.param]: v };
+        }
+        if (!SIDES[name] && name !== 'rim') return {};
+        const middle = this.middle(n), unit = f.h / 100, half = [g0.hw, g0.hh];
+        const r = name === 'rim'
+          ? rim({ half, from: local([p0[0] - g0.c[0], p0[1] - g0.c[1]]), to: local([p[0] - g0.c[0], p[1] - g0.c[1]]), step: e.ctrlKey ? 5 : 0, unit, magnet: 6, exact: s.typed ?? null })
+          : resize({ half, side: SIDES[name], d: local([p[0] - p0[0], p[1] - p0[1]]), both: !!e.altKey, keep: !!e.shiftKey, step: e.ctrlKey ? 5 : 0, unit, magnet: name.length === 2 && !this.round(n) ? 6 : 0, middle, exact: s.typed ?? null });
+        const width = r.full[0] / f.h * 100, height = r.full[1] / f.h * 100, out = { width, height };
+        const c = [g0.c[0] + r.shift[0] * u[0] + r.shift[1] * v[0], g0.c[1] + r.shift[0] * u[1] + r.shift[1] * v[1]];
+        if (!r.both) Object.assign(out, { x: ((c[0] - f.l) / f.w) * 100, y: ((c[1] - f.t) / f.h) * 100 });
+        const how = { equal: r.equal, note: name !== 'rim' && !middle ? 'its place is driven: from the middle' : e.altKey ? 'from the middle' : e.shiftKey ? 'proportions kept' : e.ctrlKey ? 'steps of 5' : '' };
+        s.label = label(['width', 'height'], [width, height], how);
+        return out;
+      },
+      // In a block: the side it is pinned to stays where it is; else its middle does.
+      moveInBlock(n, f, name, p, s, e) {
         const g = this.geo(n, f), d = [p[0] - g.c[0], p[1] - g.c[1]];
-        // Pinned, the side it holds to stays where it is; else its middle does.
         const from = name === 'turn' ? d : [d[0] - g.q[0] * g.hw, d[1] - g.q[1] * g.hh], times = g.q.map((q) => (q ? 1 : 2));
         const u = turnBy(1, 0, g.t), v = turnBy(0, 1, g.t);
         const w = (times[0] * (from[0] * u[0] + from[1] * u[1])) / f.h * 100, h = (times[1] * (from[0] * v[0] + from[1] * v[1])) / f.h * 100;
-        if (name === 'move' && f.block) return slid(f, p, s);
-        if (name === 'move') return { x: ((p[0] - f.l) / f.w) * 100, y: ((p[1] - f.t) / f.h) * 100 };
+        if (name === 'move') return slid(f, p, s);
         if (name === 'e') return { width: Math.abs(w) };
         if (name === 's') return { height: Math.abs(h) };
         if (name === 'se') {
@@ -315,9 +395,9 @@ export function createGizmos(host, api) {
         // (the shape itself stays as the thin line the handles sit on only when "offset" moves the full contour away from it)
         const shapes = [...(g.o ? own.shapes : own.shapes.slice(1)), this.contour(n, g, g.o, false), this.contour(n, g, g.o + g.r, true)];
         if (val(n, 'shape') === 'circle') edge.at = g.at(g.hw * (1 + (g.o + g.r) / Math.max(Math.min(g.hw, g.hh), 1)), 0);
-        return { shapes, handles: [...own.handles, edge] };
+        return { shapes, parts: own.parts, handles: [...own.handles, edge] };
       },
-      start: (n) => KINDS.box.start(n),
+      start: (n, f, p) => KINDS.box.start(n, f, p),
       move(n, f, name, p, s, e) {
         if (name !== 'reach') return KINDS.box.move(n, f, name, p, s, e);
         const g = this.geo(n, f), d = [p[0] - g.c[0], p[1] - g.c[1]], u = turnBy(1, 0, g.t), x = d[0] * u[0] + d[1] * u[1], small = Math.max(Math.min(g.hw, g.hh), 1);
@@ -575,7 +655,7 @@ export function createGizmos(host, api) {
         const c = this.screen(f, here.at), at = (Q) => { const q = eye.to(Q); return q && this.screen(f, q.at); };
         const L = (this.reach * 100) / (f.h * here.s); // an arrow of that many pixels, in space
         // How large the shape is: the source of a smoke is often not in the picture itself.
-        if ((n.def.params.width || n.def.params.size?.tab === 'Place') && n.def.params.turn) { // (a Mesh In: the cube its model lies in)
+        if ((n.def.params.width || n.def.params.size?.tab === 'Place') && n.def.params.turn && !n.def.gizmo?.handles) { // (a Mesh In: the cube its model lies in; a Shape 3D draws its own: sides)
           const size = n.def.params.width ? ['width', 'height', 'depth'].map((k) => val(n, k) / 2) : [0, 0, 0].map(() => val(n, 'size') / 2), turn = { turn: val(n, 'turn'), tilt: val(n, 'tilt'), roll: val(n, 'roll') };
           const solid = val(n, 'solid') ?? val(n, 'shape'); // (a Falloff in space calls its shape "solid")
           if (solid === 'sphere') {
@@ -598,31 +678,110 @@ export function createGizmos(host, api) {
           handles.push({ name: 'end', at: [c[0] + r, c[1]], cursor: 'ew-resize', title: 'Falloff radius: half of the light is left here' });
         }
         const on = drag && drag.id === n.id ? drag.name : '';
+        // In the workspace of a Model (modelspace.js) a press on the part slides it: its arrows come on demand (W) and
+        // its sizes are held by their dots only.
+        const ws = api.shaping?.() || null;
+        if (!ws || ws.sizes) this.sides(n, f, eye, P, free, on, parts, handles, shapes);
+        if (ws && !ws.arrows) return { shapes, handles, parts };
         const part = (tag, name, cls, attrs, title) => { const e = sv(tag, { ...attrs, class: `axis ${cls}${on === name ? ' on' : ''}`, 'data-h': name }), t = sv('title'); t.textContent = title; e.append(t); parts.push(e); };
         const flat = (pts) => pts.map((q) => q.join(',')).join(' ');
         for (const two of ['xy', 'xz', 'yz']) {
           const [a, b] = two, N = AXES[NORMAL[two]];
           if (!free.includes(a) || !free.includes(b) || Math.abs(dot(N, eye.look)) < 0.12) continue; // seen from its side a square is nothing to hold
           const pts = [[0.3, 0.3], [0.55, 0.3], [0.55, 0.55], [0.3, 0.55]].map(([i, j]) => at(plus(plus(P, AXES[a], L * i), AXES[b], L * j)));
-          if (pts.every(Boolean)) part('polygon', two, 'plane a' + NORMAL[two], { points: flat(pts) }, `Move over ${a} and ${b} (Shift: in steps of 5)`);
+          if (pts.every(Boolean)) part('polygon', two, 'plane a' + NORMAL[two], { points: flat(pts) }, `Move over ${a} and ${b} (Ctrl: in steps of 5, Shift: along one of them)`);
         }
         for (const a of free) {
           const t = at(plus(P, AXES[a], L)), len = t && Math.hypot(t[0] - c[0], t[1] - c[1]);
           if (!t || len < this.reach * 0.14) continue; // it points straight at you: turn the camera to hold it
           const u = [(t[0] - c[0]) / len, (t[1] - c[1]) / len], out = Math.min(10, len * 0.4), neck = [t[0] - u[0] * 11, t[1] - u[1] * 11];
           const line = { x1: c[0] + u[0] * out, y1: c[1] + u[1] * out, x2: t[0], y2: t[1] };
-          const title = `Move along ${a}${a === 'y' ? ' (up and down)' : a === 'z' ? ' (towards you and away)' : ''}. Shift: in steps of 5`;
+          const title = `Move along ${a}${a === 'y' ? ' (up and down)' : a === 'z' ? ' (towards you and away)' : ''}. Ctrl: in steps of 5`;
           part('line', a, 'shaft a' + a, { ...line, x2: neck[0], y2: neck[1] }, title);
           part('polygon', a, 'tip a' + a, { points: flat([t, [neck[0] - u[1] * 5, neck[1] + u[0] * 5], [neck[0] + u[1] * 5, neck[1] - u[0] * 5]]) }, title);
           part('line', a, 'grab', line, title); // wide and unseen, easy to hit
         }
-        if (free.length === (n.def.params[zOf(n)] ? 3 : 2)) handles.push({ name: 'move', at: c, cursor: 'move', title: 'Move it in the plane of the screen (Shift: in steps of 5)' });
+        if (free.length === (n.def.params[zOf(n)] ? 3 : 2)) handles.push({ name: 'move', at: c, cursor: 'move', title: 'Move it in the plane of the screen (Ctrl: in steps of 5, Shift: along one axis)' });
         if (api.byHand(n.id)) note(c[0], c[1] + this.reach + 24, 'In your hand: its keys take over again when you let go');
         return { shapes, handles, parts };
       },
+      // The handles of the size a node declares (gizmo.handles, from its own parameters: SHAPE_HANDLES in volume.js): its
+      // outline as it really is, a face on every side that looks at you (it lights up, a dot in its middle; seen from its
+      // edge it has none), a ring that sets a radius, a dot for one number (a wall, a top, a round corner). All of them
+      // turn with the shape.
+      sides(n, f, eye, P, free, on, parts, handles, shapes) {
+        const spec = handlesOf(n);
+        if (!spec || n.wired?.has(PORT + 'width')) return false;
+        const turn = this.turnOf(n), h = ['width', 'height', 'depth'].map((k) => (+val(n, k) || 0) / 2), p = (k) => val(n, k);
+        const at = (Q) => { const q = eye.to(Q); return q && this.screen(f, q.at); };
+        const world = (v) => plus(P, turned(v, turn)), path = (pts, close) => { const s = pts.map((v) => at(world(v))); return s.every(Boolean) ? `M ${s.map((q) => q.join(' ')).join(' L ')}${close ? ' Z' : ''}` : null; };
+        const keys = 'Alt: both sides, Shift: keep the proportions, Ctrl: in steps of 5';
+        const group = (cls, name, d, title, cursor) => {
+          const g = sv('g', { class: cls + (on === name ? ' on' : ''), 'data-h': name });
+          g.append(sv('path', { d, class: 'gside-hit' }), sv('path', { d, class: 'gedge' }));
+          const t = sv('title'); t.textContent = title; g.append(t); if (cursor) g.style.cursor = cursor; parts.push(g);
+        };
+        const here = eye.to(P), c = here && this.screen(f, here.at), px = here ? (here.s * f.h) / 100 : 0; // (screen pixels in one unit, at its middle)
+        if (!c) return true;
+        const tiny = Math.min(...h.filter((v) => v > 0)) * px < (coarse() ? 22 : 8);
+        if (spec.outline) for (const line of spec.outline(h, p)) { const d = path(line); if (d) shapes.push(sv('path', { d })); }
+        const title = (k) => k[0].toUpperCase() + k.slice(1);
+        spec.handles.forEach((s, k) => {
+          const name = `h${k}`;
+          if (tiny && !(s.kind === 'ring' && s.silhouette)) return; // (too small: the middle, and a sphere its rim)
+          if (s.kind === 'ring' && s.silhouette) {
+            const rim = silhouette(eye, here, P, h[0], (q) => this.screen(f, q)), d = `M ${rim.map((q) => q.join(' ')).join(' L ')} Z`;
+            shapes.push(sv('path', { d }));
+            group('gside', name, d, `The rim: the radius (${s.param}). Ctrl: in steps of 5`, 'nesw-resize');
+            const top = rim.reduce((a, b) => (b[0] - b[1] > a[0] - a[1] ? b : a)); // (the dot at the top right of the rim)
+            handles.push({ name, at: top, cursor: 'nesw-resize', small: true, title: `The radius (${s.param}). Ctrl: in steps of 5` });
+          } else if (s.kind === 'ring') {
+            const pts = circleAt(s, h, p), d = path(pts, true);
+            if (!d) return;
+            const right = pts.map((v) => at(world(v))).reduce((a, b) => (b[0] > a[0] ? b : a));
+            group('gside', name, d, `${title(s.param)}: drag the ring (from the middle; Ctrl: in steps of 5)`, 'ew-resize');
+            handles.push({ name, at: right, cursor: 'ew-resize', small: true, title: `${title(s.param)}: drag the ring (Ctrl: in steps of 5)` });
+          } else if (s.kind === 'dot') {
+            if (s.small && Math.min(...h) * px < s.small) return; // too small to hold besides the rest
+            const q = at(world(s.at(h, p)));
+            if (q) handles.push({ name, at: q, cursor: 'crosshair', small: true, dot: true, title: `${title(s.param)}: drag it` });
+          } else if (s.kind === 'face') {
+            const i = AXIS3[s.axis];
+            for (const sign of [1, -1]) {
+              const unit = [0, 0, 0]; unit[i] = sign;
+              const N = turned(unit, turn);
+              if (dot(N, eye.look) > -0.12) continue; // its back, or seen from its edge
+              const own = s.shape ? s.shape(h, sign) : faceOf(h, i, sign), ext = s.extent ? s.extent(h) : h[i];
+              const d = own && path(own, true), mid = at(plus(P, N, ext));
+              if (!mid) continue;
+              const fname = `${name}${sign > 0 ? '+' : '-'}`;
+              if (d && !api.shaping?.()) group('gface', fname, d, `${title(s.param)}: drag this side (${keys})`, 'move'); // (a point, such as the tip of a cone, has only its dot)
+              handles.push({ name: fname, at: mid, cursor: 'move', small: true, title: `${title(s.param)}: this side (${keys})` });
+            }
+          }
+        });
+        return true;
+      },
+      turnOf: (n) => ({ turn: val(n, 'turn') || 0, tilt: val(n, 'tilt') || 0, roll: val(n, 'roll') || 0 }),
       start(n, f, p, name) {
-        const eye = eyeOf(api.view(n.id).cam), P = this.place(n, f);
-        return { P, look: eye.look, grip: p && !['end', 'size', 'reach'].includes(name) && this.grip(this.ray(f, eye, p), P, name, eye.look) };
+        const eye = eyeOf(api.view(n.id).cam), P = this.place(n, f), held = HELD.exec(name || '');
+        const s = { P, look: eye.look, grip: p && !['end', 'size', 'reach'].includes(name) && !held && this.grip(this.ray(f, eye, p), P, name, eye.look) };
+        const spec = held && handlesOf(n), one = spec?.handles[+held[1]];
+        if (!one || !p) return s;
+        const turn = this.turnOf(n), h = ['width', 'height', 'depth'].map((k) => (+val(n, k) || 0) / 2), param = (k) => val(n, k), here = eye.to(P);
+        s.held = { one, h, turn, c: here && this.screen(f, here.at), px: here ? (here.s * f.h) / 100 : 1, p0: p, v0: +val(n, one.param) || 0, sizes0: Object.fromEntries(['width', 'height', 'depth'].map((k) => [k, +val(n, k) || 0])) };
+        if (one.kind === 'face') {
+          const i = AXIS3[one.axis], unit = [0, 0, 0]; unit[i] = held[2] === '-' ? -1 : 1;
+          const N = turned(unit, turn), ext = one.extent ? one.extent(h) : h[i], F0 = plus(P, N, ext);
+          Object.assign(s.held, { i, N, ext, t0: alongLine(this.ray(f, eye, p), F0, N), F0 });
+        } else if (one.kind === 'dot') {
+          const Q0 = one.at(h, param), D = turned(one.along, turn), A0 = plus(P, turned(Q0, turn));
+          Object.assign(s.held, { Q0, D, A0, t0: alongLine(this.ray(f, eye, p), A0, D) });
+        } else if (one.kind === 'ring' && !one.silhouette) {
+          const Cr = plus(P, turned((() => { const v = [0, 0, 0]; v[AXIS3[one.axis]] = one.at(h, param); return v; })(), turn)), cr = eye.to(Cr);
+          Object.assign(s.held, { r0: one.r(h, param), cr: cr && this.screen(f, cr.at) });
+        }
+        return s;
       },
       // The place on the axis or the plane that the pointer is at.
       grip(ray, P, name, look) {
@@ -639,10 +798,51 @@ export function createGizmos(host, api) {
           if (name === 'size') return { width: k(pct * 2), height: k(pct * 2), depth: k(pct * 2) };
           return { reach: Math.max(1, Math.round(((pct - val(n, 'width') / 2) / 100) * f.css[1] - (+val(n, 'offset') || 0))) };
         }
+        if (s.held) return this.hold(n, f, eye, p, s, e);
         const now = s.grip && this.grip(this.ray(f, eye, p), s.P, name, s.look);
         if (!now) return {};
-        const to = this.params(n, f, plus(s.P, plus(now, s.grip, -1))), out = {};
-        for (const a of name === 'move' ? this.free(n) : name) out[a === 'z' ? zOf(n) : a] = e.shiftKey ? Math.round(to[a] / 5) * 5 : to[a];
+        const to = this.params(n, f, plus(s.P, plus(now, s.grip, -1))), out = {}, was = this.params(n, f, s.P);
+        let axes = name === 'move' || name.length === 2 ? (name === 'move' ? this.free(n) : [...name]) : [name];
+        // Shift on the middle or a square: only along the axis it went furthest
+        if (e.shiftKey && axes.length > 1) axes = [axes.reduce((a, b) => (Math.abs(to[b] - was[b]) > Math.abs(to[a] - was[a]) ? b : a))];
+        for (const a of axes) out[a === 'z' ? zOf(n) : a] = e.ctrlKey ? inSteps(to[a]) : to[a];
+        return out;
+      },
+      // A handle of the size in the hand (sides): what it writes for the pointer at p.
+      hold(n, f, eye, p, s, e) {
+        const { one, h, c, px, p0, v0 } = s.held, param = (k) => val(n, k), out = {}, names = ['width', 'height', 'depth'];
+        const note = (k) => (e.altKey && one.kind === 'face' ? 'both sides' : e.shiftKey && one.kind === 'face' ? 'proportions kept' : e.ctrlKey && k ? 'steps of ' + k : '');
+        if (one.kind === 'ring') {
+          // from the middle: as much larger as the pointer is further from the middle of the ring than at the press
+          const m = one.silhouette ? c : s.held.cr || c, k = m ? Math.hypot(p[0] - m[0], p[1] - m[1]) / Math.max(Math.hypot(p0[0] - m[0], p0[1] - m[1]), 1e-6) : 1;
+          let v = one.silhouette ? v0 * k : one.to(s.held.r0 * k, h, param);
+          if (e.ctrlKey) v = inSteps(v);
+          if (s.typed != null) v = s.typed;
+          out[one.param] = Math.max(0, v);
+          s.label = label([one.param], [out[one.param]], { note: note(5) }, api.shaping?.() ? ' cm' : ' %');
+          return out;
+        }
+        if (one.kind === 'dot') {
+          const t = alongLine(this.ray(f, eye, p), s.held.A0, s.held.D);
+          if (t === null || s.held.t0 === null) return {};
+          const Q = plus(s.held.Q0, one.along, t - s.held.t0);
+          let v = one.to(Q, h, param);
+          if (e.ctrlKey && one.step) v = inSteps(v, one.step);
+          if (s.typed != null) v = s.typed;
+          out[one.param] = v;
+          s.label = label([one.param], [v], { note: one.step ? note(one.step) : '' }, one.step ? ' %' : '');
+          return out;
+        }
+        const { i, N, ext, t0, F0 } = s.held, t = alongLine(this.ray(f, eye, p), F0, N);
+        if (t === null || t0 === null) return {};
+        const middle = this.free(n).length === 3, r = resize({ half: [ext], side: [1], d: [t - t0], both: !!e.altKey, step: e.ctrlKey ? 5 : 0, middle, exact: s.typed ?? null });
+        let full = r.full[0];
+        const k = ext > 1e-9 ? full / (2 * ext) : 1;
+        if (e.shiftKey) for (const q of names) out[q] = s.held.sizes0[q] * k; // every size as much (as it was at the press)
+        out[one.param] = full;
+        if (!r.both) { const to = this.params(n, f, plus(s.P, N, (full - 2 * ext) / 2)); for (const a of ['x', 'y', 'z']) out[a === 'z' ? zOf(n) : a] = to[a]; }
+        const shown = e.shiftKey ? names : [one.param];
+        s.label = label(shown, shown.map((q) => out[q]), { note: !middle ? 'its place is driven: both sides' : note(5) }, api.shaping?.() ? ' cm' : ' %'); // (a Model counts 1 % of the canvas height as 1 cm)
         return out;
       },
     },
@@ -666,6 +866,54 @@ export function createGizmos(host, api) {
         return fly({ ...s }, s.turn, s.tilt, (-dy / f.h) * 300, (dx / f.h) * 300, 0);
       },
     },
+    // An HTML node: its block on the page. The left and right side are "width" (a side alone, Alt: both, Ctrl: steps of 5),
+    // the dot at the bottom right "size" (1em: all that is in em grows with it), the middle moves it.
+    html: {
+      geo(n, f) {
+        const W = (val(n, 'width') / 100) * f.w, H = Math.max((api.htmlHeight?.(n.id) || 0) * f.k, 24);
+        const [sx, sy] = { middle: [-0.5, -0.5], 'top left': [0, 0], top: [-0.5, 0], bottom: [-0.5, -1] }[val(n, 'anchor')] || [-0.5, -0.5];
+        const ax = X(f, val(n, 'x')), ay = Y(f, val(n, 'y')), L = ax + sx * W, T = ay + sy * H;
+        return { ax, ay, sx, sy, W, H, L, T, R: L + W, B: T + H };
+      },
+      build(n, f) {
+        const g = this.geo(n, f), on = drag && drag.id === n.id ? drag.name : '', parts = [], keys = 'Alt: both sides, Ctrl: in steps of 5';
+        const outline = sv('rect', { x: g.L, y: g.T, width: g.W, height: g.H });
+        for (const [name, x] of [['w', g.L], ['e', g.R]]) {
+          const grp = sv('g', { class: 'gside' + (on === name ? ' on' : ''), 'data-h': name }), d = `M ${x} ${g.T} L ${x} ${g.B}`;
+          grp.append(sv('path', { d, class: 'gside-hit' }), sv('path', { d, class: 'gedge' }));
+          const t = sv('title'); t.textContent = `How wide the block is (width): this side (${keys})`; grp.append(t); grp.style.cursor = 'ew-resize'; parts.push(grp);
+        }
+        return { shapes: [outline], parts, handles: [
+          { name: 'move', at: [g.L + g.W / 2, g.T + g.H / 2], cursor: 'move', title: 'Move (x, y). Shift: along one axis, Ctrl: in steps of 5' },
+          { name: 'w', at: [g.L, g.T + g.H / 2], cursor: 'ew-resize', small: true, title: `Width: this side (${keys})` },
+          { name: 'e', at: [g.R, g.T + g.H / 2], cursor: 'ew-resize', small: true, title: `Width: this side (${keys})` },
+          { name: 'size', at: [g.R, g.B], cursor: 'nwse-resize', title: 'The size of 1em: all that is in em grows with it (Ctrl: in steps of 0.5)' },
+        ] };
+      },
+      start(n, f) { return { g0: f && this.geo(n, f), size: val(n, 'size') }; },
+      move(n, f, name, p, s, e = {}) {
+        const d = [p[0] - s.p[0], p[1] - s.p[1]], g0 = s.g0 || this.geo(n, f);
+        if (name === 'move') {
+          const m = e.shiftKey ? lockAxis(d) : d;
+          let x = s.x + (m[0] / f.w) * 100, y = s.y + (m[1] / f.h) * 100;
+          if (e.ctrlKey) { x = inSteps(x); y = inSteps(y); }
+          return { x, y };
+        }
+        if (name === 'size') {
+          // as much larger as the block gets higher, from its top
+          let size = s.size * Math.max(0.05, (g0.H + d[1]) / Math.max(g0.H, 1));
+          if (e.ctrlKey) size = inSteps(size, 0.5);
+          if (s.typed != null) size = s.typed;
+          s.label = label(['size'], [size], {}, ' %');
+          return { size };
+        }
+        const unit = f.w / 100, r = resize({ half: [g0.W / 2], side: [SIDES[name][0]], d: [d[0]], both: !!e.altKey, step: e.ctrlKey ? 5 : 0, unit, exact: s.typed ?? null });
+        const out = { width: r.full[0] / unit };
+        if (!r.both) { const L = SIDES[name][0] < 0 ? g0.R - r.full[0] : g0.L; out.x = ((L - g0.sx * r.full[0] - f.l) / f.w) * 100; }
+        s.label = label(['width'], [out.width], { note: r.both ? 'both sides' : e.ctrlKey ? 'steps of 5' : '' });
+        return out;
+      },
+    },
     text: {
       // The same box the page makes for the letters: measured with the same style.
       style(el, n, f) {
@@ -685,17 +933,68 @@ export function createGizmos(host, api) {
         const maxW = (val(n, 'width') / 100) * f.w;
         return { ax, ay, bw, bh, left: ax + shift * bw, top: ay - bh / 2, align, maxW, edge: align === 'center' ? ax + maxW / 2 : align === 'left' ? ax + maxW : ax - maxW };
       },
+      // The wrap box (wrap): its left and right side are "width", the widest a line gets, its top and bottom "height" (with
+      // fit on box); the dot at the bottom right the size of the letters (fit off). A side moves alone, the side across
+      // stays (Alt: both, Ctrl: steps of 5). In a block of a Layout it keeps the one handle of the width it had.
+      wrap(n, f, g) {
+        const a = { left: 0, center: -0.5, right: -1 }[g.align] ?? -0.5, L = g.ax + a * g.maxW, box = val(n, 'fit') === 'box';
+        const H = box ? (val(n, 'height') / 100) * f.h : g.bh, T = box ? g.ay - H / 2 : g.top;
+        return { a, L, R: L + g.maxW, T, B: T + H, box };
+      },
       build(n, f) {
         const g = this.geo(n, f);
         const frame = sv('rect', { x: g.left - 4, y: g.top - 4, width: g.bw + 8, height: g.bh + 8, class: 'body', 'data-h': 'move' });
-        const bound = sv('line', { x1: g.edge, y1: g.top - 10, x2: g.edge, y2: g.top + g.bh + 10 });
-        return { shapes: [frame, bound], handles: [{ name: 'width', at: [g.edge, g.ay], cursor: 'ew-resize', title: 'How wide a line may get' }], text: g };
+        if (f.block) {
+          const bound = sv('line', { x1: g.edge, y1: g.top - 10, x2: g.edge, y2: g.top + g.bh + 10 });
+          return { shapes: [frame, bound], handles: [{ name: 'width', at: [g.edge, g.ay], cursor: 'ew-resize', title: 'How wide a line may get' }], text: g };
+        }
+        const w = this.wrap(n, f, g), on = drag && drag.id === n.id ? drag.name : '', parts = [], keys = 'Alt: both sides, Ctrl: in steps of 5';
+        const T = Math.min(w.T, g.top) - 6, B = Math.max(w.B, g.top + g.bh) + 6;
+        const sides = [['w', w.L, T, w.L, B, 'ew-resize', 'The widest a line gets (width): this side'], ['e', w.R, T, w.R, B, 'ew-resize', 'The widest a line gets (width): this side'],
+          ...(w.box ? [['n', w.L, w.T, w.R, w.T, 'ns-resize', 'How high the text may get (height): this side'], ['s', w.L, w.B, w.R, w.B, 'ns-resize', 'How high the text may get (height): this side']] : [])];
+        const lines = [];
+        for (const [name, x1, y1, x2, y2, cursor, title] of sides) {
+          const grp = sv('g', { class: 'gside' + (on === name ? ' on' : ''), 'data-h': name }), d = `M ${x1} ${y1} L ${x2} ${y2}`;
+          grp.append(sv('path', { d, class: 'gside-hit' }), sv('path', { d, class: 'gedge' }));
+          const t = sv('title'); t.textContent = `${title} (${keys})`; grp.append(t); grp.style.cursor = cursor; parts.push(grp);
+          lines.push(sv('line', { x1, y1, x2, y2 }));
+        }
+        const handles = sides.map(([name, x1, y1, x2, y2, cursor, title]) => ({ name, at: [(x1 + x2) / 2, (y1 + y2) / 2], cursor, small: true, title: `${title} (${keys})` }));
+        if (val(n, 'fit') === 'off') handles.push({ name: 'size', at: [g.left + g.bw + 4, g.top + g.bh + 4], cursor: 'nwse-resize', title: 'The size of the letters: drag it (Ctrl: in steps of 1)' });
+        return { shapes: [frame, ...lines], parts, handles, text: g };
       },
-      start: (n) => ({}),
-      move(n, f, name, p, s) {
-        if (name === 'move') return { x: s.x + ((p[0] - s.p[0]) / f.w) * 100, y: s.y + ((p[1] - s.p[1]) / f.h) * 100 };
-        const g = this.geo(n, f), w = g.align === 'center' ? 2 * Math.abs(p[0] - g.ax) : g.align === 'left' ? p[0] - g.ax : g.ax - p[0];
-        return { width: (w / f.w) * 100 };
+      start(n, f, p) { const g = f && this.geo(n, f); return g ? { g0: g, w0: this.wrap(n, f, g), size: val(n, 'size'), width: val(n, 'width'), height: val(n, 'height') } : {}; },
+      move(n, f, name, p, s, e = {}) {
+        if (name === 'move') {
+          let d = [p[0] - s.p[0], p[1] - s.p[1]];
+          if (e.shiftKey) d = lockAxis(d);
+          let x = s.x + (d[0] / f.w) * 100, y = s.y + (d[1] / f.h) * 100;
+          if (e.ctrlKey) { x = inSteps(x); y = inSteps(y); }
+          return { x, y };
+        }
+        if (f.block || !s.w0) {
+          const g = this.geo(n, f), w = g.align === 'center' ? 2 * Math.abs(p[0] - g.ax) : g.align === 'left' ? p[0] - g.ax : g.ax - p[0];
+          return { width: (w / f.w) * 100 };
+        }
+        const { w0, g0 } = s, d = [p[0] - s.p[0], p[1] - s.p[1]];
+        if (name === 'size') {
+          // as much larger as the box of the letters gets higher, from its top
+          let size = s.size * Math.max(0.05, (g0.bh + d[1]) / Math.max(g0.bh, 1));
+          if (e.ctrlKey) size = inSteps(size, 1);
+          if (s.typed != null) size = s.typed;
+          s.label = label(['size'], [size], { note: e.ctrlKey ? 'steps of 1' : '' });
+          return { size };
+        }
+        const across = name === 'e' || name === 'w', side = SIDES[name], i = across ? 0 : 1, unit = across ? f.w / 100 : f.h / 100;
+        const r = resize({ half: [across ? (w0.R - w0.L) / 2 : (w0.B - w0.T) / 2], side: [side[i]], d: [d[i]], both: !!e.altKey, step: e.ctrlKey ? 5 : 0, unit, middle: !n.wired?.has('pos'), exact: s.typed ?? null });
+        const full = r.full[0], k = across ? 'width' : 'height', out = { [k]: (full / unit) };
+        if (!r.both) {
+          // the anchor follows: it stands where it stood in the box (align), now in the new one
+          if (across) { const L = side[0] < 0 ? w0.R - full : w0.L; out.x = ((L - w0.a * full - f.l) / f.w) * 100; }
+          else { const T = side[1] < 0 ? w0.B - full : w0.T; out.y = ((T + full / 2 - f.t) / f.h) * 100; }
+        }
+        s.label = label([k], [out[k]], { note: r.both ? 'both sides' : e.ctrlKey ? 'steps of 5' : '' });
+        return out;
       },
     },
   };
@@ -703,6 +1002,24 @@ export function createGizmos(host, api) {
   // x to the right, y up and z towards you, as the cross of axes of the floor grid draws them.
   const AXES = { x: [1, 0, 0], y: [0, -1, 0], z: [0, 0, 1] }, NORMAL = { xy: 'z', xz: 'y', yz: 'x' };
   const zOf = (n) => (n.def.params.height?.label === 'z' ? 'height' : 'z');
+  const HELD = /^h(\d+)([+-]?)$/, AXIS3 = { x: 0, y: 1, z: 2 }; // a handle of the size of a solid in space (sides)
+  const faceOf = (h, i, sign) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const v = [0, 0, 0]; v[i] = sign * h[i]; v[(i + 1) % 3] = a * h[(i + 1) % 3]; v[(i + 2) % 3] = b * h[(i + 2) % 3]; return v; });
+  const circleAt = (s, h, p) => circle(s.axis, s.r(h, p), s.at(h, p));
+  // The handles a node declares by the name of its parameter that picks them (gizmo.handles: 'shape' on a Shape 3D, from
+  // SHAPE_HANDLES; a name and not a function, as the library goes to the studio as a message).
+  const handlesOf = (n) => { const by = n.def.gizmo?.handles; return by ? SHAPE_HANDLES[val(n, by)] || SHAPE_HANDLES.box : null; };
+  // The outline of a ball of radius r around P on the screen (points, through screen()): the circle where the rays from
+  // the eye just touch it. With a vanishing point that is a little larger than r at its depth, and an ellipse beside the
+  // middle of the picture.
+  const silhouette = (eye, here, P, r, screen) => {
+    const ray = eye.ray(here.at), toP = plus(P, ray.o, -1), D = Math.hypot(...toP), pts = [];
+    const u = ray.flat ? ray.d.map((v) => -v / Math.hypot(...ray.d)) : toP.map((v) => v / D);
+    const near = ray.flat || D <= r ? P : plus(P, u, -(r * r) / D), rt = ray.flat || D <= r ? r : (r * Math.sqrt(D * D - r * r)) / D;
+    const a = Math.abs(u[1]) < 0.9 ? [u[2], 0, -u[0]] : [0, u[2], -u[1]], la = Math.hypot(...a), A = a.map((v) => v / la);
+    const B = [u[1] * A[2] - u[2] * A[1], u[2] * A[0] - u[0] * A[2], u[0] * A[1] - u[1] * A[0]];
+    for (let k = 0; k < 64; k++) { const t = (k / 64) * 2 * Math.PI, q = eye.to(plus(plus(near, A, rt * Math.cos(t)), B, rt * Math.sin(t))); if (q) pts.push(screen(q.at)); }
+    return pts;
+  };
   // Does this lamp hang in a scene with depth? For a Light Cast it hangs above a flat picture.
   const deep = (n) => !api.view(n.id).flat;
 
@@ -791,6 +1108,7 @@ export function createGizmos(host, api) {
     try { paint(); } finally { const next = [...out.childNodes]; out = svg; if (sameShape([...svg.childNodes], next)) takeOver([...svg.childNodes], next); else svg.replaceChildren(...next); }
   }
   function paint() {
+    keysBar.hidden = true;
     if (picked && api.node()?.id !== picked.id) pick(null);
     if (!api.visible()) { api.masks.rest(); api.askMasks(false); return; }
     const f = F();
@@ -806,6 +1124,11 @@ export function createGizmos(host, api) {
       out.append(sv('rect', { x: g.l, y: g.t, width: g.w, height: g.h, class: 'gblock' }), t);
     }
     drawNode(n, kind, areaOf(n, f));
+    // What the drag in the hand changes, at the cursor (handles.js label)
+    if (drag?.moved && drag.id === n.id && drag.start.label && drag.at) {
+      const t = sv('text', { x: drag.at[0] + 16, y: drag.at[1] - 14, class: 'gnote glabel' });
+      t.textContent = typing ? `${drag.start.label.split(' ')[0]} = ${typing}▍  Enter` : drag.start.label; out.append(t);
+    }
   }
   function drawNode(n, kind, f) {
     const built = kind.build(n, f);
@@ -816,8 +1139,13 @@ export function createGizmos(host, api) {
     // A node that shows only some of its parameters (a subnet) gets only the
     // handles that write one of those: n.only is the list.
     const writes = (h) => { try { return Object.keys(kind.move(n, f, h.name, [h.at[0] + 4, h.at[1] + 4], { ...kind.start(n, f), x: val(n, 'x'), y: val(n, 'y') }, {})); } catch { return []; } };
+    const big = coarse(); svg.classList.toggle('coarse', big);
+    let near = null; // where the buttons of the keys go on a touch screen: under the middle
     for (const h of built.handles) {
       if (n.only && !writes(h).some((k) => n.only.includes(k))) continue;
+      if (h.name !== 'move' && h.name !== 'turn') near ||= built.handles.find((x) => x.name === 'move')?.at || h.at;
+      // a grip larger than the dot: 44 pixels across for a finger, 18 for a mouse
+      const hit = sv('circle', { cx: h.at[0], cy: h.at[1], r: big ? 22 : 9, class: 'ghit', 'data-h': h.name }); hit.style.cursor = h.cursor; out.append(hit);
       const r = h.name === 'move' ? 7 : h.small ? 4 : 6, shape = (size) => (h.square ? sv('rect', { x: h.at[0] - size + 1.5, y: h.at[1] - size + 1.5, width: 2 * size - 3, height: 2 * size - 3 }) : sv('circle', { cx: h.at[0], cy: h.at[1], r: size }));
       const knob = shape(r), under = shape(r);
       under.setAttribute('class', 'ghalo');
@@ -828,8 +1156,10 @@ export function createGizmos(host, api) {
       const t = sv('title'); t.textContent = h.title; knob.append(t);
       out.append(knob);
     }
+    keysBar.hidden = !big || !near;
+    if (near) Object.assign(keysBar.style, { left: Math.max(4, near[0] - 90) + 'px', top: near[1] + 34 + 'px' });
     Object.assign(cur, { n, kind, f });
-    for (const el of out.querySelectorAll('[data-h]')) el.addEventListener('pointerdown', (e) => begin(e, cur.n, cur.kind, el.dataset.h));
+    for (const el of out.querySelectorAll('[data-h]')) el.addEventListener('pointerdown', (e) => { const now = api.node(); begin(e, now?.id === cur.n.id ? now : cur.n, cur.kind, el.dataset.h); }); // (the node as it is now: a project opened with the same ids does not redraw the handles first)
     const sheet = out.querySelector('.sheet'); // a click on the picture itself
     if (sheet) sheet.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.altKey) return;
@@ -852,7 +1182,7 @@ export function createGizmos(host, api) {
   // the points always win; the frame of a Text gives way to a node under it
   // (studio.css, "yield"), so a node can always be clicked.
   window.addEventListener('pointermove', (e) => {
-    if (drag || !svg.querySelector('.body, .spot, .sheet')) return;
+    if (drag || !svg.querySelector('.body, .spot, .sheet, .gside, .gface, .ghit')) return;
     const node = document.elementsFromPoint(e.clientX, e.clientY).some((x) => x.classList?.contains('node'));
     svg.classList.toggle('yield', node);
   });
@@ -885,9 +1215,12 @@ export function createGizmos(host, api) {
     const twice = kind.gone && pressed?.id === n.id && pressed.name === name && e.timeStamp - pressed.at < 400;
     pressed = { id: n.id, name, at: e.timeStamp };
     if (twice) { pressed = null; drag = null; kind.gone(n, name, areaOf(n, F())); return; }
+    if (touches.size > 1) return; // a second finger: for the view
+    typing = '';
     const p = pointer(e);
     // Alt + drag is for the camera, also when it begins on an arrow.
-    if (e.altKey && (kind === KINDS.space || kind === KINDS.light) && api.camera()) { turning = { x: e.clientX, y: e.clientY }; svg.setPointerCapture?.(e.pointerId); navigate({ phase: 'start', button: 0, x: e.clientX, y: e.clientY }); return; }
+    // (Alt on a face or a rim is the size from both sides: handles.js)
+    if (e.altKey && (kind === KINDS.space || kind === KINDS.light) && !HELD.test(name) && api.camera()) { turning = { x: e.clientX, y: e.clientY }; svg.setPointerCapture?.(e.pointerId); navigate({ phase: 'start', button: 0, x: e.clientX, y: e.clientY }); return; }
     drag = { n, kind, name, start: { ...kind.start(n, areaOf(n, F()), p, name, e), x: val(n, 'x'), y: val(n, 'y'), p }, id: n.id, moved: false, x0: e.clientX, y0: e.clientY };
     svg.setPointerCapture?.(e.pointerId); // the handle is drawn again while it moves, so the svg holds the pointer
   }
@@ -898,10 +1231,47 @@ export function createGizmos(host, api) {
     // The grips of a Camera you do not look through: from here on you do.
     if (!drag.moved && drag.n.def.gizmo?.kind === 'camera') api.lookThrough?.(drag.id);
     drag.moved = true;
-    const patch = drag.kind.move(drag.n, areaOf(drag.n, F()), drag.name, pointer(e), drag.start, e);
+    if (touches.size > 1) return; // two fingers: the view's
+    drag.at = pointer(e); drag.e = { altKey: e.altKey, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey };
+    const patch = drag.kind.move(drag.n, areaOf(drag.n, F()), drag.name, drag.at, drag.start, mods(e));
     for (const [k, v] of Object.entries(patch)) if (Number.isFinite(v) || typeof v === 'string') api.set(drag.id, k, typeof v === 'string' ? v : lim(drag.n, k, v));
     draw();
   });
+  // A number typed while a handle is held, and Enter: that number exactly (the first of what the handle changes; a width
+  // for a side, a radius as its width). Escape forgets it. The drag ends with it.
+  let typing = '';
+  window.addEventListener('keydown', (e) => {
+    if (!drag?.moved || e.ctrlKey || e.metaKey) return;
+    if (/^[0-9.,-]$/.test(e.key)) typing += e.key === ',' ? '.' : e.key;
+    else if (e.key === 'Backspace') typing = typing.slice(0, -1);
+    else if (e.key === 'Escape') typing = '';
+    else if (e.key === 'Enter' && typing && Number.isFinite(+typing)) {
+      const d = drag; d.start.typed = +typing; typing = '';
+      const patch = d.kind.move(d.n, areaOf(d.n, F()), d.name, d.at || d.start.p, d.start, mods(d.e || {}));
+      for (const [k, v] of Object.entries(patch)) if (Number.isFinite(v) || typeof v === 'string') api.set(d.id, k, typeof v === 'string' ? v : lim(d.n, k, v));
+      drag = null; pressed = null; api.done(d.id); draw();
+      e.preventDefault(); e.stopPropagation(); return;
+    } else return;
+    e.preventDefault(); e.stopPropagation();
+    if (drag.start.label !== undefined || typing) { drag.start.shown = typing; draw(); }
+  }, true);
+  // Touch (a finger has no Alt, Shift or Ctrl and no hover): the keys as buttons that stay on near what is selected, every
+  // side drawn, and grips of 44 pixels. Two fingers are for the view: a second finger lets go of the handle.
+  const sticky = { altKey: false, shiftKey: false, ctrlKey: false };
+  const mods = (e) => ({ altKey: !!e.altKey || sticky.altKey, shiftKey: !!e.shiftKey || sticky.shiftKey, ctrlKey: !!e.ctrlKey || sticky.ctrlKey });
+  const coarse = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+  const keysBar = document.createElement('div');
+  keysBar.className = 'gizmo-mods'; keysBar.hidden = true;
+  for (const [k, word, title] of [['altKey', 'Both sides', 'Alt: from the middle, both sides at once'], ['shiftKey', 'Keep', 'Shift: keep the proportions (on the middle: along one axis)'], ['ctrlKey', 'Steps', 'Ctrl: in steps of 5']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = word; b.title = title; b.dataset.k = k;
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', (e) => { e.stopPropagation(); sticky[k] = !sticky[k]; b.classList.toggle('on', sticky[k]); });
+    keysBar.append(b);
+  }
+  host.append(keysBar);
+  const touches = new Set();
+  svg.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') touches.add(e.pointerId); if (touches.size > 1 && drag) { const d = drag; drag = null; if (d.moved) api.done(d.id); draw(); } }, true);
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (e) => touches.delete(e.pointerId), true);
   let turning = null; // where an Alt + drag on an arrow began
   const turn = (phase, e) => navigate({ phase, button: 0, dx: e.clientX - turning.x, dy: e.clientY - turning.y, h: api.frame().height });
   const end = (e) => {
@@ -978,5 +1348,16 @@ export function createGizmos(host, api) {
     return [x + f.ox, y + f.oy];
   }
 
-  return { follow, middle, point, pointDo, frame: F, nav: navigate, canNav: () => !!api.camera?.(), draw, edit: () => { const n = api.node(); if (n?.def.gizmo?.kind === 'text') edit(n); }, get busy() { return !!drag || !!editing; } };
+  // Where the handles of the selected node lie on the screen: the box around all that can be held ([left, top, right,
+  // bottom] in pixels of the window), or null. The panel of the parameters keeps clear of it (studio.js placeFloat).
+  function reach() {
+    if (!cur.n || !api.visible()) return null;
+    let box = null;
+    for (const e of svg.querySelectorAll('[data-h]')) {
+      const r = e.getBoundingClientRect(); if (!r.width && !r.height) continue;
+      box = box ? [Math.min(box[0], r.left), Math.min(box[1], r.top), Math.max(box[2], r.right), Math.max(box[3], r.bottom)] : [r.left, r.top, r.right, r.bottom];
+    }
+    return box;
+  }
+  return { follow, middle, reach, point, pointDo, frame: F, nav: navigate, canNav: () => !!api.camera?.(), draw, edit: () => { const n = api.node(); if (n?.def.gizmo?.kind === 'text') edit(n); }, get busy() { return !!drag || !!editing; }, get shown() { return cur.n?.id ?? null; } }; // (shown: the node whose handles are drawn, for the tests)
 }

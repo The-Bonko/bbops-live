@@ -197,36 +197,39 @@ export const EXAMPLES = {
     short: 'Group tower', added: '2026-12-28',
     // The group logic of the SOP layer in one chain. A Mesh Group takes the faces of a flat block that face up ("roof"); a
     // Poly Extrude pushes them out and names what it makes itself: "top" (the roofs) and "side" (the walls). A second one
-    // works on "top" alone, smaller ("inset"), a third Mesh Group takes every other of those new tops ("index" within
+    // works on "top" alone, smaller ("inset"). A Mesh Compact keeps only the triangles these two really made (each extrude has
+    // room for seven times what comes in, mostly empty), so the next one starts from the real count. A third Mesh Group takes every other of those new tops ("index" within
     // "top"), and a last Poly Extrude raises those as far as a Falloff in space says, which wanders over the block. Mesh
     // Color paints the last tops. Choose a Mesh Group: its faces show tinted in the picture.
     ledger: { technique: 'mesh groups, poly extrude chain', ground: 'dark studio', composition: 'one object on a floor', motion: 'falloff wander', input: 'none' },
     tips: [
       { at: 'g1', text: 'facing up: the roof of the block. Try "box" or "code" (P.x > 0.0) for other faces.' },
+      { at: 'mk', text: 'Mesh Compact: of the room for all those triangles it keeps the real ones. Without it the last extrude does not fit the Web.' },
       { at: 'g2', text: 'index within "top": every second of the new roofs. "every" 3 or "offset" 1 chooses others.' },
       { at: 'p3', text: 'Only the group "spire", as far as the Falloff says.' },
     ],
     graph: {
       format: 2, ground: '#15161a', detail: 'fine',
       nodes: {
-        block: { type: 'shape3d', x: 40, y: 80, params: { shape: 'box', x: 50, y: 62, z: 0, width: 60, height: 6, depth: 60, turn: 20, columns: 3, rows: 1, colour: [0.8, 0.8, 0.78], zero: 'nothing' } },
+        block: { type: 'shape3d', x: 40, y: 80, params: { shape: 'box', x: 50, y: 62, z: 0, width: 60, height: 6, depth: 60, turn: 20, columns: 6, rows: 1, colour: [0.8, 0.8, 0.78], zero: 'nothing' } },
         g1: { type: 'meshgroup', x: 300, y: 80, params: { by: 'facing', facing: 'up', spread: 30, called: 'roof', mode: 'replace' } },
         p1: { type: 'polyextrude', x: 560, y: 80, params: { distance: 4, inset: 0.12, only: 'name', named: 'roof', numbers: 'kept' } },
         p2: { type: 'polyextrude', x: 820, y: 80, params: { distance: 3, inset: 0.3, only: 'name', named: 'top', numbers: 'kept' } },
-        g2: { type: 'meshgroup', x: 1080, y: 80, params: { by: 'index', every: 2, offset: 0, within: 'top', called: 'spire', mode: 'replace' } },
-        f1: { type: 'falloff', x: 1080, y: 320, params: { in: 'space', solid: 'sphere', y: 55, z: 0, width: 22, height: 40, depth: 22, reach: 140, ease: 'smooth' },
+        mk: { type: 'meshcompact', x: 1080, y: 80 },
+        g2: { type: 'meshgroup', x: 1340, y: 80, params: { by: 'index', every: 2, offset: 0, within: 'top', called: 'spire', mode: 'replace' } },
+        f1: { type: 'falloff', x: 1340, y: 320, params: { in: 'space', solid: 'sphere', y: 55, z: 0, width: 22, height: 40, depth: 22, reach: 140, ease: 'smooth' },
           drives: { x: { source: 'time', shape: 'pingpong', from: 28, to: 72, every: 12 } } },
-        p3: { type: 'polyextrude', x: 1340, y: 80, params: { distance: 16, inset: 0.15, only: 'name', named: 'spire', numbers: 'kept' } },
-        mc: { type: 'meshcolor', x: 1600, y: 80, params: { colour: [0.78, 1.0, 0.24], only: 'name', named: 'top' } },
-        floor: { type: 'shape3d', x: 1340, y: 360, params: { shape: 'box', x: 50, y: 66, width: 600, height: 2, depth: 600, columns: 1, rows: 1, colour: [0.3, 0.31, 0.34], zero: 'nothing' } },
-        mm: { type: 'meshmerge', x: 1860, y: 80 },
-        c1: { type: 'cameraview', x: 1860, y: 360, params: { turn: 0, tilt: -28, distance: 210, fog: 0 }, drives: { turn: { source: 'time', shape: 'spin', every: 40, from: 0, to: 360 } } },
-        rm: { type: 'rendermesh', x: 2120, y: 80, params: { facets: 'flat' } },
-        l1: { type: 'lightsrc', x: 2120, y: 360, params: { kind: 'sun', angle: -130, elevation: 50, colour: [1.0, 0.96, 0.9], intensity: 1.6, softness: 0.2 } },
-        sh: { type: 'shade', x: 2380, y: 80, params: { tone: 'film', environment: [0.42, 0.45, 0.52], ambient: 0.35, pointShadows: 0.85, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' } },
-        o: { type: 'output', x: 2640, y: 80 },
+        p3: { type: 'polyextrude', x: 1600, y: 80, params: { distance: 16, inset: 0.15, only: 'name', named: 'spire', numbers: 'kept' } },
+        mc: { type: 'meshcolor', x: 1860, y: 80, params: { colour: [0.78, 1.0, 0.24], only: 'name', named: 'top' } },
+        floor: { type: 'shape3d', x: 1860, y: 360, params: { shape: 'box', x: 50, y: 66, width: 600, height: 2, depth: 600, columns: 1, rows: 1, colour: [0.3, 0.31, 0.34], zero: 'nothing' } },
+        mm: { type: 'meshmerge', x: 2120, y: 80 },
+        c1: { type: 'cameraview', x: 2120, y: 360, params: { turn: 0, tilt: -28, distance: 210, fog: 0 }, drives: { turn: { source: 'time', shape: 'spin', every: 40, from: 0, to: 360 } } },
+        rm: { type: 'rendermesh', x: 2380, y: 80, params: { facets: 'flat' } },
+        l1: { type: 'lightsrc', x: 2380, y: 360, params: { kind: 'sun', angle: -130, elevation: 50, colour: [1.0, 0.96, 0.9], intensity: 1.6, softness: 0.2 } },
+        sh: { type: 'shade', x: 2640, y: 80, params: { tone: 'film', environment: [0.42, 0.45, 0.52], ambient: 0.35, pointShadows: 0.85, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' } },
+        o: { type: 'output', x: 2900, y: 80 },
       },
-      wires: [w('block', 'mesh', 'g1', 'mesh'), w('g1', 'mesh', 'p1', 'mesh'), w('p1', 'mesh', 'p2', 'mesh'), w('p2', 'mesh', 'g2', 'mesh'), w('g2', 'mesh', 'p3', 'mesh'), w('f1', 'out', 'p3', 'amount'),
+      wires: [w('block', 'mesh', 'g1', 'mesh'), w('g1', 'mesh', 'p1', 'mesh'), w('p1', 'mesh', 'p2', 'mesh'), w('p2', 'mesh', 'mk', 'mesh'), w('mk', 'mesh', 'g2', 'mesh'), w('g2', 'mesh', 'p3', 'mesh'), w('f1', 'out', 'p3', 'amount'),
         w('p3', 'mesh', 'mc', 'mesh'), w('mc', 'mesh', 'mm', 'a'), w('floor', 'mesh', 'mm', 'b'),
         w('mm', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
     },
@@ -419,7 +422,7 @@ export const EXAMPLES = {
       format: 2, ground: '#9fc6dc', detail: 'fine',
       nodes: {
         mi: { type: 'meshin', x: 40, y: 80, params: { src: 'meshes/island.glb', x: 50, y: 52, z: 0, size: 150 } },
-        c0: { type: 'cameraview', x: 40, y: 420, params: { turn: 20, tilt: -38, distance: 300, fog: 0, hand: 'orbit', wheel: 'distance' } },
+        c0: { type: 'cameraview', x: 40, y: 420, params: { turn: 20, tilt: -38, distance: 300, fog: 0, hand: 'orbit', wheel: 'distance', pan: 'on' } },
         rm: { type: 'rendermesh', x: 300, y: 80, params: { facets: 'flat' } },
         pk: { type: 'objectpick', x: 560, y: 320, params: { object: 'lighthouse' } },
         fo: { type: 'follow', x: 820, y: 320, params: { time: 0.25 } },
@@ -452,7 +455,7 @@ export const EXAMPLES = {
         sc: { type: 'scatteronsurface', x: 300, y: 300, params: { count: 500, on: 'ground', up: 0.8, seed: 2 } },
         tr: { type: 'meshin', x: 300, y: 520, params: { src: 'meshes/tree.glb', x: 50, y: 48, z: 0, size: 4 } },
         cp: { type: 'copytopoints', x: 560, y: 380, params: { align: 'upright', spin: 180 } },
-        c0: { type: 'cameraview', x: 40, y: 560, params: { turn: 20, tilt: -38, distance: 300, fog: 0, hand: 'orbit', wheel: 'distance' } },
+        c0: { type: 'cameraview', x: 40, y: 560, params: { turn: 20, tilt: -38, distance: 300, fog: 0, hand: 'orbit', wheel: 'distance', pan: 'on' } },
         rm: { type: 'rendermesh', x: 560, y: 80 },
         rt: { type: 'rendermesh', x: 820, y: 380 },
         l1: { type: 'lightsrc', x: 820, y: 620, params: { x: 20, y: 5, height: 90, radius: 160, colour: [1.0, 0.96, 0.9], intensity: 2.2, softness: 0.3 } },

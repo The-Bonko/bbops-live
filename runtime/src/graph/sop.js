@@ -796,12 +796,15 @@ const PROJECT = {
   top: 'vec2f(x.x / U.grid.x, 0.5 + x.z / U.grid.y)',
   side: 'vec2f(0.5 + x.z / U.grid.y, x.y / U.grid.y)',
   sphere: 'vec2f(0.5 + atan2(r.z, r.x) / 6.28318531, acos(clamp(-r.y / max(length(r), 0.000001), -1.0, 1.0)) / 3.14159265)',
+  cylinder: 'vec2f(0.5 + atan2(r.z, r.x) / 6.28318531, x.y / U.grid.y)',
+  // (box: of the three above, front, top and side, the one the face looks at most; nn its normal)
+  box: 'select(select(vec2f(0.5 + x.z / U.grid.y, x.y / U.grid.y), vec2f(x.x / U.grid.x, 0.5 + x.z / U.grid.y), abs(nn.y) >= abs(nn.x)), x.xy / U.grid, abs(nn.z) >= max(abs(nn.x), abs(nn.y)))',
 };
 export const meshColor = {
   ...SOP, group: 'Points', title: 'Mesh Color',
   also: ['Color mesh', 'Vertex color', 'Paint mesh', 'Attribute color', 'UV', 'UV project', 'Projection', 'Texture coordinates', 'Point color'],
   help: 'Colours the corners of a mesh by a picture or a field wired into "color", read where each corner is: on the canvas (front), by the uv of the mesh, or in space (a Falloff in space, a Noise). Between corners the colour blends, so a Subdivide first gives finer colour. ' +
-    '"uv" lays a new place on a picture over the mesh: from the front, from the top, from the side or around a sphere, for a field or a picture read "by uv" after it. With "only" on group it colours the faces of a Mesh Group alone.',
+    '"uv" lays a new place on a picture over the mesh: from the front, from the top, from the side, around a sphere or a cylinder, or as a box (every face from the side it faces), for a field or a picture read "by uv" after it. With "only" on group it colours the faces of a Mesh Group alone.',
   uses: ['a title coloured by a Ramp from left to right, sharp at every face', 'a low-poly hill coloured by its height with a gradient'],
   in: [MESH_IN, { name: 'color', type: 'color', help: 'the colour: a picture, a Ramp, a Noise. Without it "colour" below' }],
   types: { mesh: 'mesh' },
@@ -809,7 +812,7 @@ export const meshColor = {
     read: { v: 'front', choice: ['front', 'uv', 'space'], help: 'where "color" is read: "front" where the corner is on the canvas, "uv" by the uv of the mesh (after "uv" below), "space" at its place in space (for a Falloff or Noise in space)' },
     colour: { v: [1.0, 1.0, 1.0], help: 'the colour without a wire in "color", or times what comes in' },
     amount: { v: 1, min: 0, max: 1, help: 'how much of the new colour: 0 none, 1 all' },
-    uv: { v: 'keep', choice: ['keep', 'front', 'top', 'side', 'sphere'], help: 'a new uv: "keep" as it comes in, "front" as the canvas lies, "top" seen from above, "side" from the left, "sphere" around the middle of the canvas' },
+    uv: { v: 'keep', choice: ['keep', 'front', 'top', 'side', 'sphere', 'cylinder', 'box'], help: 'a new uv: "keep" as it comes in, "front" as the canvas lies, "top" seen from above, "side" from the left, "sphere" around the middle of the canvas, "cylinder" around the line up through the middle (as a label on a can), "box" for every face front, top or side, whichever it looks at most (as a crate: no stretching on any side)' },
     ...GROUP_PARAMS,
   },
   after: ['rendermesh'],
@@ -819,11 +822,11 @@ export const meshColor = {
     mesh: (c) => {
       c.lib('sopkit');
       const uv = c.choice('uv'), read = c.choice('read');
-      const proj = PROJECT[uv] ? c.fn('sopproj', 'vec2f', () => `  let r: vec3f = x - vec3f(U.grid * 0.5, 0.0);\n  return ${PROJECT[uv]};`, ', x: vec3f') : null;
+      const proj = PROJECT[uv] ? c.fn('sopproj', 'vec2f', () => `  let r: vec3f = x - vec3f(U.grid * 0.5, 0.0);\n  return ${PROJECT[uv]};`, uv === 'box' ? ', x: vec3f, nn: vec3f' : ', x: vec3f') : null, nn = uv === 'box' ? ', sopNormal(t)' : '';
       const colourAt = (x, tv) => (c.wired('color') ? `${c.in('color', read === 'uv' ? `${tv} * U.grid` : `${x}.xy`, read === 'space' ? x : null)}.rgb * ${c.u('colour')}` : c.u('colour'));
       return `  var t: Tri = ${c.tris('mesh')}(i);
   if (t.obj < 0.5) { return t; }
-${proj ? `  t.ta = ${proj}(vec2f(0.0), t.a); t.tb = ${proj}(vec2f(0.0), t.b); t.tc = ${proj}(vec2f(0.0), t.c);\n` : ''}  let w: f32 = clamp(${c.u('amount')}, 0.0, 1.0) * ${weightOf(c, 'sopMid(t)')};
+${proj ? `  t.ta = ${proj}(vec2f(0.0), t.a${nn}); t.tb = ${proj}(vec2f(0.0), t.b${nn}); t.tc = ${proj}(vec2f(0.0), t.c${nn});\n${uv === 'cylinder' ? `  // (a face across the seam: its corners on the far side go round once more, so it does not show all of the picture)\n  let um: f32 = max(t.ta.x, max(t.tb.x, t.tc.x));\n  t.ta.x = select(t.ta.x, t.ta.x + 1.0, um - t.ta.x > 0.5); t.tb.x = select(t.tb.x, t.tb.x + 1.0, um - t.tb.x > 0.5); t.tc.x = select(t.tc.x, t.tc.x + 1.0, um - t.tc.x > 0.5);\n` : ''}` : ''}  let w: f32 = clamp(${c.u('amount')}, 0.0, 1.0) * ${weightOf(c, 'sopMid(t)')};
   // (a colour of the graph is a screen colour: the corners are kept in linear light, as a material is)
   t.ka = vec4f(mix(t.ka.rgb, pow(max(${colourAt('t.a', 't.ta')}, vec3f(0.0)), vec3f(2.2)), w), 1.0);
   t.kb = vec4f(mix(t.kb.rgb, pow(max(${colourAt('t.b', 't.tb')}, vec3f(0.0)), vec3f(2.2)), w), 1.0);

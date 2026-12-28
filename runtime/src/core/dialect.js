@@ -27,6 +27,9 @@
 
 // How many cells a grid "twice" as fine as the image has along a pixel: two, or one when a card may not draw that many. In a kernel FINER.
 export const finer = (w, h) => (Math.max(w, h) > 4096 ? 1 : 2);
+// The cells of a grid at a scale of the page's grid of w by h cells. pairs s: twice as fine as a grid at scale s, and exactly
+// twice as wide and high as that one (its input at the corners of every cell of it: paired in graph/compile.js).
+export const cellsOf = (g, w, h) => (g.pairs ? [2 * Math.ceil(w / g.pairs), 2 * Math.ceil(h / g.pairs)] : [Math.ceil(w / g.scale), Math.ceil(h / g.scale)]);
 export const FINER = 'select(2.0, 1.0, max(U.render.x, U.render.y) > 4096.0)';
 
 export const DT = 1 / 60;
@@ -398,7 +401,7 @@ export function compile(feature, opt) {
     // scale 2: a grid at half the resolution (one cell of it covers 2 × 2 cells of the page)
     // full: as large as the image, one cell for a pixel; with twice two cells along each side of a pixel (see finer)
     // size [w, h]: a grid of a fixed size, whatever the canvas (the rows of a pool of points)
-    grids[name] = { prec: spec.prec, twin: twin.has(name), init: spec.init ? spec.init(opt) : null, scale: spec.scale || 1, size: spec.size || null, ...(spec.full ? { full: true } : null), ...(spec.twice ? { twice: true } : null), ...(spec.half ? { half: true } : null), ...(spec.points ? { points: true } : null) };
+    grids[name] = { prec: spec.prec, twin: twin.has(name), init: spec.init ? spec.init(opt) : null, scale: spec.scale || 1, size: spec.size || null, ...(spec.full ? { full: true } : null), ...(spec.twice ? { twice: true } : null), ...(spec.half ? { half: true } : null), ...(spec.points ? { points: true } : null), ...(spec.pairs ? { pairs: spec.pairs } : null) };
   }
   return {
     N: feature.particles ? Math.round(opt.particles) : 0,

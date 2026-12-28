@@ -505,6 +505,25 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .gizmo .border:hover { stroke-opacity: 0.9; }
 .gizmo .border.x { cursor: ew-resize; } .gizmo .border.y { cursor: ns-resize; }
 .gizmo.yield .body { pointer-events: none; }
+/* A side of a shape (studio/handles.js): a wide line nobody sees to hold, over a thin one that lights up under the mouse */
+.gizmo .gside-hit { fill: none; stroke: transparent; stroke-width: 12; stroke-linecap: round; pointer-events: stroke; }
+.gizmo .gedge { fill: none; stroke: transparent; stroke-width: 2.6; pointer-events: none; vector-effect: non-scaling-stroke; }
+.gizmo .gside:hover .gedge, .gizmo .gside.on .gedge, .gizmo .gface:hover .gedge, .gizmo .gface.on .gedge { stroke: var(--accent); }
+.gizmo .gface .gside-hit { fill: transparent; stroke-width: 6; pointer-events: all; }
+.gizmo .gface:hover .gside-hit, .gizmo .gface.on .gside-hit { fill: rgba(221, 255, 117, 0.12); }
+.gizmo.yield .gside-hit { pointer-events: none; }
+.gizmo .glabel { font-size: 12px; font-variant-numeric: tabular-nums; }
+.gizmo .ghit { fill: transparent; stroke: none; pointer-events: all; }
+.gizmo [data-h], .gizmo .ghit { touch-action: none; }
+.gizmo.yield .ghit { pointer-events: none; }
+/* touch: no hover, so every side shows; wide lines to hold */
+.gizmo.coarse .gside-hit { stroke-width: 44; }
+.gizmo.coarse .gedge { stroke: rgba(221, 255, 117, 0.5); }
+.gizmo-mods { position: absolute; z-index: 7; display: flex; gap: 4px; padding: 3px; border-radius: 9px; background: rgba(10, 11, 14, 0.82); }
+.gizmo-mods[hidden] { display: none; }
+.gizmo-mods button { min-height: 36px; padding: 0 10px; border: 1px solid rgba(221, 255, 117, 0.4); border-radius: 7px; background: transparent; color: #eceef2; font: inherit; font-size: 13px; touch-action: manipulation; }
+.gizmo-mods button.on { background: var(--accent); color: #08090b; }
+.work.playing .gizmo-mods { display: none; }
 .gizmo .ghandle { fill: #14161b; stroke: var(--accent); stroke-width: 2; pointer-events: all; }
 .gizmo .ghandle.main { fill: var(--accent); }
 .gizmo .ghandle:hover { fill: #fff; }
@@ -548,6 +567,40 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 /* Inside a Model: its steps along the lower edge of the graph (modelstrip.js). */
 .modelstrip { position: absolute; z-index: 4; left: 10px; bottom: 10px; max-width: calc(100% - 20px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 6px; background: var(--glass); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); border: 1px solid var(--line); border-radius: 9px; font-size: 12px; }
 .modelstrip[hidden], .work.playing .modelstrip { display: none; }
+/* The workspace of a Model (modelspace.js): the nodes step back, the picture is where you work. */
+.work.modelspace .graph .nodes > .node, .work.modelspace .graph .wires, .work.modelspace .graph .frames { opacity: 0.2; transition: opacity 0.15s; }
+.work.modelspace .graph .nodes > .node:hover, .work.modelspace .graph .nodes > .node.sel { opacity: 1; }
+.gizmos svg.modelspace { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; overflow: visible; }
+.modelspace .mpart { fill: none; stroke: rgba(221, 255, 117, 0.55); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.modelspace .mpart.lit { stroke: var(--accent); stroke-width: 2; }
+.modelspace .mring-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: ew-resize; }
+.modelspace .mring-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 2 3; pointer-events: none; }
+.modelspace .mring:hover .mring-line, .modelspace .mring.on .mring-line { stroke-width: 3; stroke-dasharray: none; }
+@media (pointer: coarse) { .modelspace .mring-hit { stroke-width: 44; } }
+.gizmos .modeltag { position: absolute; z-index: 8; pointer-events: none; padding: 3px 7px; border-radius: 6px; background: rgba(8, 9, 11, 0.82); color: var(--accent); font-size: 12px; white-space: nowrap; }
+.gizmos .modeltag[hidden], .gizmos .modelbar[hidden] { display: none; }
+.gizmos .modelbar { position: absolute; z-index: 8; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 3px; pointer-events: auto; background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 9px; font-size: 12px; }
+.gizmos .modelbar button { display: flex; align-items: center; gap: 5px; background: none; border: 0; color: var(--label); font: inherit; padding: 3px 9px; border-radius: 6px; cursor: pointer; }
+.gizmos .modelbar button:hover:not(:disabled) { background: var(--on); color: var(--text); }
+.gizmos .modelbar button.on { background: var(--on); color: var(--accent); }
+.gizmos .modelbar button:disabled { opacity: 0.45; cursor: default; }
+.gizmos .modelbar kbd { font: inherit; font-size: 10px; opacity: 0.7; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.gizmos .modelbar small { font-size: 10px; color: var(--dim); }
+.gizmos .modelbar .cooking { color: var(--accent); padding: 0 8px; }
+.gizmos .modelbar .vdiv { width: 1px; align-self: stretch; margin: 3px 4px; background: var(--line); }
+.gizmos .modelbar button.draw { padding: 3px 6px; } .gizmos .modelbar button.draw[hidden] { display: none; }
+.gizmos .modelbar button.draw svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.modelspace .mpart.cut { stroke: #ff8a5c; stroke-width: 2; stroke-dasharray: 4 3; }
+.work.modelspace .graph.drawing { cursor: crosshair; }
+.gizmos .modelbar .cooking[hidden] { display: none; }
+.gizmos .modellook { position: absolute; z-index: 8; transform: translateX(-100%); min-width: 230px; max-width: 320px; padding: 8px 10px; pointer-events: auto; background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 9px; font-size: 12px; display: grid; gap: 4px; }
+.gizmos .modellook[hidden] { display: none; }
+.gizmos .modellook > b { color: var(--dim); font-weight: 500; }
+.gizmos .modellook > div { display: grid; grid-template-columns: 14px auto; column-gap: 6px; }
+.gizmos .modellook i { font-style: normal; color: var(--accent); grid-row: span 2; }
+.gizmos .modellook .no i { color: #ff8a5c; }
+.gizmos .modellook span { color: var(--text); }
+.gizmos .modellook small { color: var(--label); }
 .modelstrip > b { color: var(--dim); font-weight: 500; margin-right: 4px; }
 .modelstrip .arrow { color: var(--dim); font-style: normal; }
 .modelstrip .step { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 8px; border-radius: 6px; background: var(--field); color: var(--label); font-weight: 600; border: 1px solid transparent; }

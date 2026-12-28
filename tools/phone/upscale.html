@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bbops live: a smaller picture inside, upscaled, on this device</title>
+<link rel="icon" href="data:,">
+<style>
+  html { background: #08090b; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
+  body { margin: 0; padding: 16px; max-width: 560px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  h2 { font-size: 17px; margin: 20px 0 6px; }
+  p { color: #aab; margin: 6px 0; }
+  button { font: inherit; font-weight: 600; padding: 16px 20px; border: 0; border-radius: 12px; background: #c8f03c; color: #08090b; width: 100%; margin: 12px 0; }
+  button:disabled { opacity: .5; }
+  .pick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pick button { width: auto; padding: 10px 12px; margin: 0; background: #2a2d34; color: #fff; font-size: 14px; }
+  .pick button.on { background: #c8f03c; color: #08090b; }
+  pre { background: #14161a; padding: 12px; border-radius: 8px; white-space: pre-wrap; word-break: break-word; font-size: 13px; }
+  #measure { position: absolute; left: -9999px; border: 0; }
+  #look { width: 100%; aspect-ratio: 3 / 4; border: 0; border-radius: 8px; background: #000; display: block; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>Upscale: a smaller picture inside</h1>
+<p>Each heavy example is drawn at the size of this screen ("off"), and drawn smaller inside and brought to that size: with FSR (an edge-aware upscale and a sharpen, after AMD FSR 1) at 77, 67 and 50 % of the pixels along each side, and with a plain stretch at the same sizes, to compare. All on WebGL2, one after another. Keep this page open and the screen on until it says "Done" (several minutes). Then take a screenshot of the result, or press "Copy result" and paste it into the chat. ?names=chipped,settle measures only those.</p>
+<button id="go">Start the measurement</button>
+<button id="copy" style="background:#2a2d34;color:#fff" disabled>Copy result</button>
+<pre id="out">Not started.</pre>
+
+<h2>Look for yourself</h2>
+<p>An example as it runs, at one setting at a time: press an example or a setting to start it. Switch between them and look at edges, thin parts and grain. Not while the measurement runs.</p>
+<div class="pick" id="examples"></div>
+<div class="pick" id="settings" style="margin-top:6px"></div>
+<iframe id="look" title="The example at the chosen setting"></iframe>
+<p id="lookNote"></p>
+
+<iframe id="measure" title="Measurement"></iframe>
+<script type="module">
+  // Each setting opens tools/graph.html in a frame of its own, as tools/phone/all.html does: ?upscale= and ?upscaler= in
+  // its address ask for the upscale (runtime/src/core/upscale.js), paused and without the governor, so the numbers are
+  // the pictures this phone can make one after another, not what the screen shows at most.
+  const DEFAULT = 'chipped,settle,gyroidcoral,housefire';
+  const SETTINGS = [['off', ''], ['FSR 77 %', '&upscale=0.77'], ['FSR 67 %', '&upscale=0.67'], ['FSR 50 %', '&upscale=0.5'],
+    ['stretch 77 %', '&upscale=0.77&upscaler=bilinear'], ['stretch 67 %', '&upscale=0.67&upscaler=bilinear'], ['stretch 50 %', '&upscale=0.5&upscaler=bilinear']];
+  const names = (new URLSearchParams(location.search).get('names') || DEFAULT).split(',');
+  const out = document.getElementById('out'), go = document.getElementById('go'), copy = document.getElementById('copy');
+  const lines = [];
+  const show = (extra) => { out.textContent = lines.concat(extra ? [extra] : []).join('\n'); };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const src = (name, extra) => `../graph.html?feature=example:${name}&backend=webgl2&paused=1&nogov=1${extra}&x=${Date.now()}`;
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(out.textContent); copy.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNode(out); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Select and copy by hand'; } };
+
+  async function liveIn(frame, t0) {
+    let live = null;
+    while (!(live = frame.contentWindow?.bbopsLive) || live.st.backend === 'loading') {
+      if (performance.now() - t0 > 300000) throw new Error('took longer than 5 minutes');
+      await sleep(100);
+    }
+    return live;
+  }
+  go.onclick = async () => {
+    go.disabled = true; lines.length = 0;
+    document.getElementById('look').src = 'about:blank'; // (nothing else draws while it measures)
+    let awake = null;
+    try { awake = await navigator.wakeLock?.request('screen'); } catch {}
+    const gl = document.createElement('canvas').getContext('webgl2'), dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    lines.push('Device: ' + (dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown GPU'));
+    lines.push(navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 120));
+    lines.push(`Screen ${innerWidth} x ${innerHeight} CSS px, ${devicePixelRatio} px each. ms: per picture, paused, 20 to warm up, then 3 x 30.`);
+    const frame = document.getElementById('measure');
+    frame.style.width = innerWidth + 'px'; frame.style.height = innerHeight + 'px';
+    for (const name of names) {
+      lines.push('', name + ':');
+      let base = null;
+      for (const [label, extra] of SETTINGS) {
+        show(`Measuring ${name}, ${label} ...`);
+        const t0 = performance.now();
+        frame.src = src(name, extra);
+        await sleep(50);
+        try {
+          const live = await liveIn(frame, t0);
+          await live.run(1); await live.checksum();
+          const built = performance.now() - t0;
+          await live.run(20); await live.checksum();
+          const each = [];
+          for (let k = 0; k < 3; k++) {
+            const t1 = performance.now(); await live.checksum(); const idle = performance.now() - t1; // (what a checksum costs by itself)
+            const t2 = performance.now(); await live.run(30); await live.checksum();
+            each.push((performance.now() - t2 - idle) / 30);
+            await sleep(200);
+          }
+          const ms = each.sort((a, b) => a - b)[1], st = live.st, up = st.upscale;
+          if (!extra) base = ms;
+          const size = up ? `${up.inside.join('x')} -> ${up.outside.join('x')}` : `${st.renderW}x${st.renderH}`;
+          lines.push(`  ${label.padEnd(13)} ${ms.toFixed(1).padStart(6)} ms  ${base ? Math.round((ms / base) * 100) + ' %' : ''}  ${size}  (built ${(built / 1000).toFixed(1)} s${st.backend === 'webgl2' ? '' : ', NOT webgl2'})`);
+        } catch (e) { lines.push(`  ${label}: FAILED ${e.message}`); }
+        frame.src = 'about:blank';
+        await sleep(400);
+      }
+    }
+    lines.push('', 'Done. Take a screenshot, or press Copy result and paste it into the chat.');
+    show(); copy.disabled = false; go.disabled = false; go.textContent = 'Measure again';
+    try { await awake?.release(); } catch {}
+  };
+
+  // Look for yourself: one frame on the page, running.
+  const look = document.getElementById('look'), note = document.getElementById('lookNote');
+  let ex = names[0], set = 0;
+  const pick = (host, list, now, on) => { host.replaceChildren(...list.map((label, i) => { const b = document.createElement('button'); b.textContent = label; b.className = i === now ? 'on' : ''; b.onclick = () => on(i); return b; })); };
+  function lookAgain(run = true) {
+    pick(document.getElementById('examples'), names, names.indexOf(ex), (i) => { ex = names[i]; lookAgain(); });
+    pick(document.getElementById('settings'), SETTINGS.map(([l]) => l), set, (i) => { set = i; lookAgain(); });
+    if (!run) return;
+    look.src = `../graph.html?feature=example:${ex}&backend=webgl2${SETTINGS[set][1]}&x=${Date.now()}`;
+    note.textContent = '';
+    const t0 = performance.now();
+    liveIn(look, t0).then(async (live) => { await sleep(1500); const up = live.st.upscale; note.textContent = `${ex}, ${SETTINGS[set][0]}: ${up ? up.inside.join(' x ') + ' inside, ' + up.outside.join(' x ') + ' shown' : live.st.renderW + ' x ' + live.st.renderH}`; }).catch(() => {});
+  }
+  lookAgain(false); // (it runs only when a button is pressed: not beside the measurement)
+</script>
+</body>
+</html>

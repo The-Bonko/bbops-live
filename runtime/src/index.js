@@ -51,6 +51,7 @@ import { withRemedy } from './graph/remedy.js';
 import { flow } from './features/flow.js';
 import { smoke } from './features/smoke.js';
 import { spread } from './features/spread.js';
+import { upscaleOf, insideOf } from './core/upscale.js';
 
 export const CONTRACT = '0.1'; // version of the roles contract in ROLES.md
 export const features = { flow, smoke, spread };
@@ -303,14 +304,16 @@ async function mountNow(options) {
     const { compileGraph } = await import('./graph/compile.js'); // only pages that use nodes load it
     // values: { name: value } of what the graph publishes (graph/published.js), written in before it is built: a look a client chose.
     if (options.values && Object.keys(options.values).length) { const [{ withValues }, { describe }] = await Promise.all([import('./graph/published.js'), import('./graph/nodes.js')]); options = { ...options, graph: withValues(options.graph, describe(), options.values) }; }
-    if (options.graph.ground) { const { grounded } = await import('./graph/ground.js'); options = { ...options, graph: grounded(options.graph) }; } // the colour behind the picture (ground.js)
+    // the colour behind the picture (ground.js): written in for the compiler only, so the graph the page keeps (and tells
+    // the studio) stays the person's, without a Colour and a Blend of the ground in it
+    const grounding = options.graph.ground ? (await import('./graph/ground.js')).grounded : (g) => g;
     let style = readStyle(options.style); if (style?.modes?.[options.mode]) style = useMode(style, options.mode); // the names of the project, as values in the graphs that use them
     if (style) options = { ...options, look: style, graph: dress(options.graph, style), comps: options.comps?.map((c) => ({ ...c, graph: dress(c.graph, style) })) };
     const seed = (options.fresh || options.seed === 'new') && !options.offline ? anySeed() : seedOf(options.seed); // the seed of the project (graph/vary.js)
     if (seed) options = { ...options, seed, graph: { ...options.graph, seed }, comps: options.comps?.map((c) => ({ ...c, graph: { ...c.graph, seed } })) };
     showComps(options.comps); // (the knobs of the comps that Comp nodes show are numbers of those nodes)
     mark('bbops:read'); // (marks of the start, for who measures a first visit: tools/phone/homes.html)
-    try { feature = compileGraph(options.graph, { listen: namesHeard(options.graph, options.comps), watch: !!options.watch, previews: !!options.previews, meters: !!options.previews, floor: !!options.floor && !options.offline, awake: options.awake, level: levelOf(options), points: shareOf(options), proxy: options.proxy ?? !options.offline, jitter: !!options.offline && !!options.jitter }); } catch (e) { throw Object.assign(new Error('bbops live: ' + e.message), { nodes: e.nodes }); }
+    try { feature = compileGraph(grounding(options.graph), { listen: namesHeard(options.graph, options.comps), watch: !!options.watch, previews: !!options.previews, meters: !!options.previews, floor: !!options.floor && !options.offline, awake: options.awake, level: levelOf(options), points: shareOf(options), skins: !!options._skin, proxy: options.proxy ?? !options.offline, jitter: !!options.offline && !!options.jitter, ...(options.paired === false || new URLSearchParams(options.urlParams ? location.search : '').get('paired') === '0' ? { paired: false } : null), ...(options.shared === false || new URLSearchParams(options.urlParams ? location.search : '').get('shared') === '0' ? { shared: false } : null) }); } catch (e) { throw Object.assign(new Error('bbops live: ' + e.message), { nodes: e.nodes }); }
   } else {
     feature = typeof options.feature === 'object' ? options.feature : features[options.feature || 'flow'];
     if (!feature) throw new Error(`bbops live: no feature "${options.feature}" (there is ${Object.keys(features).join(', ')})`);
@@ -396,7 +399,7 @@ async function mountNow(options) {
     graph: (takeRaw && options.graph && !options.graph.take ? { ...options.graph, take: takeRaw } : options.graph) || null, seed: feature.seed || 0, // (the take goes along when the page builds it again)
     _feature: feature,
     set() {}, input() {}, setTimeline() {}, jump() { return false; }, setStill() {}, setPaused() {}, pulse() {}, setMode() {}, setDebugMask() {},
-    shown: () => 0, fallbacks: () => [], async run() {}, async step() {}, async between() {}, picture() { return false; }, tap() {}, drawText() {}, setFormat() {}, notVector: () => 'Nothing runs here.', svg: () => '', loaded: async () => {},
+    shown: () => 0, fallbacks: () => [], async run() {}, async step() {}, async between() {}, picture() { return false; }, tap() {}, drawText() {}, async drawHtml() { return []; }, setFormat() {}, notVector: () => 'Nothing runs here.', svg: () => '', loaded: async () => {},
     async checksum() { return ''; }, thumbs() { return null; }, async thumbsLater() { return null; }, destroy() {},
   };
   current = api;
@@ -469,6 +472,10 @@ async function mountNow(options) {
   // countdown gives the same picture every time.
   const fixedClock = qs.has('fixedclock') || options.clock === 'fixed';
   const offline = !!options.offline, pixelRatio = offline && options.pixelRatio > 0 ? +options.pixelRatio : 0;
+  // The picture made at a smaller size inside and brought to the size of the canvas (core/upscale.js): off unless asked,
+  // by ?upscale=0.67 (with ?upscaler=bilinear and ?sharp=0.2), by the mount option "upscale" or by "upscale" of the graph.
+  // Never in a render, nor for HTML letters on points (their pictures wait for their numbers at the size of the canvas).
+  const upscale = offline || feature.type?.length ? null : upscaleOf(qs.has('upscale') ? { scale: qs.get('upscale'), by: qs.get('upscaler'), sharp: qs.get('sharp') ?? undefined } : options.upscale ?? options.graph?.upscale ?? null);
   // The letters a kernel draws are kept at one texel per CSS pixel; a render at more pixels keeps
   // them at more, as far as a texture goes (8192). Letters that become a solid with a smooth edge get three at least:
   // what is left of the pixels in that edge shows in a mirror.
@@ -938,8 +945,11 @@ async function mountNow(options) {
     // A set of the small pictures (thumbs): its kernel reads how many tiles go beside each other where a probe reads which wire.
     const tilesAcross = typeof present === 'string' && feature.atlas?.passes.includes(present) ? feature.atlas.cols : null;
     const dpr = Math.min(devicePixelRatio || 1, opt.maxDpr);
-    const rw = Math.max(1, Math.round(pixelRatio ? pane.cssW * pixelRatio : pane.cssW * dpr * opt.scale));
-    const rh = Math.max(1, Math.round(pixelRatio ? pane.cssH * pixelRatio : pane.cssH * dpr * opt.scale));
+    const outW = Math.max(1, Math.round(pixelRatio ? pane.cssW * pixelRatio : pane.cssW * dpr * opt.scale));
+    const outH = Math.max(1, Math.round(pixelRatio ? pane.cssH * pixelRatio : pane.cssH * dpr * opt.scale));
+    // (with an upscale every kernel works at the size inside; only the last step to the canvas knows the size outside)
+    const up = upscale ? { ...upscale, w: outW, h: outH } : null;
+    const [rw, rh] = up ? insideOf(up, outW, outH) : [outW, outH];
     const n = backend.N ? Math.max(1, Math.round(st.activeN)) : 0;
     if (dt > 0 && steps > 0) menus?.from(at);
     const views = scenes?.frame(at, dt > 0 ? steps : 0, st.paused || st.still), inView = views?.[views.length - 1].runs;
@@ -1031,7 +1041,7 @@ async function mountNow(options) {
     let hold = null;
     if (present === true && type?.wants(inView)) { hold = type.take(); if (!hold) present = false; }
     const keeps = still && present === true && !feed && !tilesAcross ? { same: (id, items) => still.same(id, items, (k) => params[Math.min(k, params.length - 1)], `${rw}x${rh},${st.gridW}x${st.gridH},${n},${opt.iters},${opt.scale}`, (p) => backend.waits(p)), wrote: (items) => still.wrote(items) } : still ? { same: () => false, wrote: (items) => still.wrote(items) } : null;
-    backend.frame({ ...(hold ? { hold: hold.i } : null), params, run: feature.plan({ steps, present, o: opt, inspect: tilesAcross ? -1 : st.inspect, views, feed, still: keeps }), gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh });
+    backend.frame({ ...(hold ? { hold: hold.i } : null), params, run: feature.plan({ steps, present, o: opt, inspect: tilesAcross ? -1 : st.inspect, views, feed, still: keeps }), gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh , ...(up ? { up } : null) });
     if (hold) type.sent(hold, inView, manual); else if (present) fitCanvas();
     // The watch grids hold numbers once they were written for a picture of this graph; before that they hold zeros
     // (a pass that is still being built is left out of the run as well).
@@ -1040,7 +1050,7 @@ async function mountNow(options) {
     if (present) { st.drawn++; tapped?.(canvas); }
     if (dt > 0) st.frame += steps;
     if (dt > 0 && steps > 0) { if (scenes) scenes.read(); else fresh.clear(); directors?.read(); sayLogs?.read(st.frame - 1); mixers?.read(st.frame - 1); buildNear(); carried = []; cache?.passed(st.frame - steps, st.frame, cpuNow()); }
-    st.renderW = rw; st.renderH = rh;
+    st.renderW = rw; st.renderH = rh; st.upscale = up ? { by: up.by, scale: up.scale, inside: [rw, rh], outside: [outW, outH] } : null;
     if (present && canvas.style.opacity !== '1') { // (the canvas fades in over 0.15 s, above the poster)
       canvas.style.opacity = '1'; posterGone();
       // Two marks of the start (tools/firstpicture.mjs): "picture" when something stands where the graph goes (a poster
@@ -1093,11 +1103,12 @@ async function mountNow(options) {
   // Quality "ultra" is made for a render: every picture is the next step, however long it takes.
   // So nothing is skipped and nothing is turned down; played live it may stutter or run slow.
   const everyStep = qName === 'ultra';
-  const gov = { win: [], sum: 0, seen: 0, start: 0, base: 0, slow: 0, most: Math.min(4, Math.max(1, Math.round(+qs.get('steps')) || 4)), off: offline || everyStep || qs.has('nogov') || options.governor === false, floor: backend.N * 0.25, scale: opt.scale };
+  const gov = { win: [], sum: 0, seen: 0, start: 0, base: 0, slow: 0, most: Math.min(4, Math.max(1, Math.round(+qs.get('steps')) || options._most || 4)), taken: 0, pics: 0, off: offline || everyStep || qs.has('nogov') || options.governor === false, floor: backend.N * 0.25, scale: opt.scale };
   const onAuto = !!options.graph && !offline && !['low', 'high', 'ultra'].includes(qs.get('q') || options.quality || 'auto');
   const autoLevel = onAuto && qName === 'high', byMemory = onAuto && qName === 'low' && !coarseNow() && !slowHere;
   const SOFTEST = 0.5; // the fewest pixels per CSS pixel, each way
   const liveCamera = !offline && (feature.films || []).some((l) => l.kind === 'camera');
+  const simulates = !!feature.fewer; // (a fluid, smoke, cloth or block of points: steps that cost, see weblimits.js)
   const fewerLeft = onAuto && qName === 'low' && !!feature.fewer && feature.fewer.share > 0.25 && !!simKey(pageOptions?.graph);
   // (less to simulate by the memory of this computer, not by this page: forgotten again when it runs fast with it)
   const fewerByMemory = onAuto && feature.fewer?.share < 1 && !pageOptions?._points && !pointsHere.has(simKey(pageOptions?.graph));
@@ -1107,7 +1118,7 @@ async function mountNow(options) {
     const was = pageOptions, scale = opt.scale;
     setTimeout(() => {
       if (current !== api) return;
-      mount({ ...was, params: { ...was.params, ...given }, _scale: scale, stale: () => current !== api, ...extra })
+      mount({ ...was, params: { ...was.params, ...given }, _scale: scale, _most: gov.most, stale: () => current !== api, ...extra })
         .then((next) => { if (next && next !== api && next.st) { if (extra.keep) next.st.frame = Math.max(next.st.frame, st.frame); if (Object.keys(given).length) next.set({ ...given }, true); } })
         .catch(() => {});
     }, 0);
@@ -1120,7 +1131,8 @@ async function mountNow(options) {
     gov.win.push(ms); gov.sum += ms;
     if (gov.win.length < 8 || gov.sum < 1500) return;
     const mid = gov.win.sort((a, b) => a - b)[gov.win.length >> 1];
-    gov.win.length = 0; gov.sum = 0;
+    const each = gov.pics ? gov.taken / gov.pics : 1; // steps of the simulation in a picture, over this window
+    gov.win.length = 0; gov.sum = 0; gov.taken = 0; gov.pics = 0;
     if (byMemory && mid < 8 && opt.scale >= gov.scale * 0.99) rememberSlow(false); // (fast at the Web level: maybe not at Desktop)
     if (fewerByMemory && mid < 8 && opt.scale >= gov.scale * 0.99) { rememberFewer(pageOptions.graph, 1); pointsHere.set(simKey(pageOptions.graph), feature.fewer.share); } // (fast with less: maybe with all of it, on the next visit; on this page it stays)
     if (mid <= 21) { gov.slow = 0; return; }
@@ -1130,7 +1142,14 @@ async function mountNow(options) {
     if (gov.start < 6000 && !gov.early) { gov.early = true; return; }
     if (!gov.base) gov.base = mid; // this slow at full quality
     const dpr = Math.min(devicePixelRatio || 1, opt.maxDpr), least = 1 / dpr;
-    if (!pixelRatio && opt.scale > least * 1.01) {
+    if (mid > 36 && each > 1.5 && gov.most > 1 && simulates && !liveCamera) {
+      // A graph that simulates and takes more than one step in a picture to keep up with the clock: those steps are what
+      // makes the picture slow, and every slower picture asks for more of them. So first fewer steps for each picture
+      // (it runs slower than the clock, as a simulation that takes one step a frame does), before pixels or a level,
+      // which would be judged by a time that is mostly the steps. Not at 30 a second (mid > 36): a laptop on its battery
+      // may hold the browser there, and two steps a picture are then what real time asks for (28 Dec 2026).
+      gov.most = Math.max(1, Math.min(gov.most >> 1, Math.floor(each))); st.drops++; st.govNote = `${gov.most} step${gov.most > 1 ? 's' : ''} of the simulation at most for each picture: this device could not keep up`;
+    } else if (!pixelRatio && opt.scale > least * 1.01) {
       opt.scale = Math.max(least, opt.scale * Math.min(0.75, Math.max(0.5, Math.sqrt(21 / mid)))); st.drops++; st.govNote = `the picture at ${(opt.scale * dpr).toFixed(2)} pixels per CSS pixel`;
       redraw = true;
     } else if (autoLevel && mid > 36 && current === api) { // (not at 30 a second: a laptop on its battery may hold the browser there)
@@ -1144,6 +1163,12 @@ async function mountNow(options) {
         rememberFewer(pageOptions.graph, 0.5);
         rebuildHere({ keep: false, _points: 0.5 });
       } else rebuildHere({ keep: true });
+    } else if (onAuto && qName === 'low' && feature.skins && !feature.skins.coarse && mid > 36 && current === api) {
+      // At the Web level and still too slow, with a Fluid Surface: its skin a quarter as fine (weblimits.js
+      // coarserSkins). It is the part of a fluid that fewer pixels do not make cheaper, and the simulation goes on as it
+      // was (keep), where fewer points start it again. So before fewer points.
+      gov.off = true; st.drops++; st.govNote = 'a coarser skin on the fluid: this device could not keep up';
+      rebuildHere({ keep: true, _skin: true });
     } else if (fewerLeft && mid > 36 && current === api) {
       // At the Web level and still too slow, where the cost is points that pour into a Fluid 3D: half of them, then a
       // quarter, each larger, so they fill the same shape (weblimits.js fewerPoints). The simulation starts again with
@@ -1274,6 +1299,7 @@ async function mountNow(options) {
       { const can = canStep(st.frame, steps); if (steps > can) { acc += (steps - can) * DT; steps = can; } } // a step waits for its number
       const stopsAt = stops.length && !manual ? stopIn(st.frame, steps) : steps; if (stopsAt < steps) steps = stopsAt;
       st.activeN += (st.targetN - st.activeN) * 0.05;
+      gov.taken += steps; gov.pics++;
       simFrame(steps, DT, true);
       if (st.stopped && st.stopped.frame === st.frame - 1 && !st.stopped.held) { st.stopped.held = true; api.setPaused(true); acc = 0; } // (stop here: this picture stays)
       { const own = instances?.stopped(); if (own && !manual) { st.stopped = { ...own, held: true }; api.setPaused(true); acc = 0; } } // (… or inside a comp: after the step it fired at)
@@ -1588,6 +1614,8 @@ async function mountNow(options) {
     setFormat(f) { pane.format(offline ? null : f); backend.snug = !offline && pane.k !== 1; redraw = true; schedule(); },
     // The Text nodes as they stand on the page, drawn into a picture (a file has no HTML):
     // k pixels of the picture per CSS pixel.
+    // The real HTML of the HTML nodes over a picture of the canvas (html.js drawOn): the ids it drew.
+    drawHtml: async (ctx, w, h) => (htmls ? htmls.drawOn(ctx, w, h) : []),
     drawText(ctx, k = 1) { if (design?.items.length) mask.drawTexts(ctx, design.items, k); if (design?.bars) design.drawBars(ctx, k, (list) => mask.drawTexts(ctx, list, k)); type?.draw(ctx, k); },
     // Why the Output cannot be an SVG file, or '' when it can: only curves stay lines (curves/svgout.js).
     notVector() {
@@ -1608,6 +1636,7 @@ async function mountNow(options) {
       if (backend?.coarse) add(null, 'adding', '32 bits', '16 bits', 'device', 'Points are added up in 16 bits, because this device cannot do it in 32: where very many come together, some are not counted.');
       if (st.levelWhy) add(null, 'level', 'high', 'low', 'device', 'It plays at the Web level, because this device could not keep up at the Desktop level.');
       if (feature.fewer?.share < 1) add(null, 'points', 1, feature.fewer.share, 'device', `It simulates ${feature.fewer.share === 0.5 ? 'half' : feature.fewer.share === 0.25 ? 'a quarter' : Math.round(feature.fewer.share * 100) + ' %'} as much (fewer, larger points in a fluid or a block of points, a coarser smoke or cloth), because this device could not keep up.`);
+      if (feature.skins?.coarse) add(null, 'skin', 'fine', 'full', 'device', 'The skin of the fluid is worked out a quarter as fine, because this device could not keep up.');
       if (st.opt.particles && st.targetN < backend.N) add(null, 'particles', backend.N, Math.round(st.targetN), 'device', `It draws ${Math.round(st.targetN)} of ${backend.N} particles, because this device could not keep up.`);
       const full = Math.round(pane.cssW * (pixelRatio || devicePixelRatio || 1));
       if (st.renderW && st.renderW < full - 1) add(null, 'picture', full, st.renderW, 'target', `The picture is worked out ${st.renderW} pixels wide and shown at ${full}.`);

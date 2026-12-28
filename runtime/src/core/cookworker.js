@@ -32,7 +32,7 @@ self.onmessage = async ({ data: j }) => {
   try {
     const m = await cookJob(j, manifold);
     const { soup, n, left, corners } = soupOf(m, { hardDeg: j.params.hard ?? 30, most: j.most });
-    self.postMessage({ job: j.job, soup, n, left, corners, ms: performance.now() - t0 }, [soup.buffer, corners.buffer]);
+    self.postMessage({ job: j.job, soup, n, left, corners, from: m.from, ms: performance.now() - t0 }, [soup.buffer, corners.buffer]);
   } catch (e) {
     self.postMessage({ job: j.job, wrong: String(e?.message || e), ms: performance.now() - t0 });
   }

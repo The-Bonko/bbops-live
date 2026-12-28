@@ -95,7 +95,7 @@ import { resolveLines } from './lineslight.js';
 import { resolveMotion } from './motion.js';
 import { pigmentLib, resolvePaint } from './paint.js';
 import { GRAINS, resolveGrains } from './grains.js';
-import { resolveWeb, fewerPoints, hasFewer, fewerBefore, hasFewerBefore } from './weblimits.js';
+import { resolveWeb, fewerPoints, hasFewer, fewerBefore, hasFewerBefore, coarserSkins, hasFineSkins } from './weblimits.js';
 import { resolveLive } from './live.js';
 import { BLOCK_POINTS as POOL_ROOM } from './mpm.js';
 import { splatGrid, splatBandsGrid, splatAngles } from './splatin.js';
@@ -320,6 +320,27 @@ const hex = (s) => { const n = parseInt(s.slice(1), 16); return [(n >> 16 & 255)
 // "keep"), as large as the image, and the rest reads that. build() says where, and is asked again with that cut made.
 // How often a step with "repeat" runs: in all the rounds of the quality, or (a number) in that part of them, at least twice.
 const partOf = (repeat, o) => (typeof repeat === 'number' ? Math.max(2, Math.round(o.iters * repeat)) : o.iters);
+// A Slope or an Edge Detect with "kept" on full or fine reads its input from a Cache that the graph does not show.
+const KEPT_BY = { slope: 1, edge: 1 };
+// How many times each reads its input at every place, and from how many characters written out its "kept" is offered (the
+// Hologram recipe without its Cache gives 2.2 million behind a Slope, 44 s to build on WebGL2, and 6.7 million behind an
+// Edge Detect, 351 s; the Edge Detect inside that recipe, 0.1 million, builds in the 4 s of the whole example and is left be).
+const KEPT_READS = { slope: 4, edge: 8 }, KEEPABLE_FROM = globalThis.BBOPS_KEEPABLE_FROM || 500000;
+function keptInputs(graph) {
+  let out = null;
+  for (const [id, n] of Object.entries(graph.nodes || {})) {
+    const grid = n.params?.kept;
+    if (!KEPT_BY[n.type] || n.bypass || (grid !== 'full' && grid !== 'fine')) continue;
+    const w = (out || graph).wires.find((x) => x.to[0] === id && x.to[1] === 'source');
+    if (!w) continue;
+    out ??= { ...graph, nodes: { ...graph.nodes }, wires: [...graph.wires] };
+    const keep = `${id}_kept_source`;
+    out.nodes[keep] = { type: 'cache', x: n.x || 0, y: n.y || 0, owner: n.like || n.owner || id, params: { grid, between: 'straight' } };
+    out.wires = [...out.wires.filter((x) => x !== w), { from: w.from, to: [keep, 'source'] }, { from: [keep, 'out'], to: [id, 'source'] }];
+  }
+  return out || graph;
+}
+
 export function compileGraph(graph, options = {}) {
   let cuts = [], first = null; // first: what was wrong with haze, when it is tried without
   // seen: the points in front of a hold in a block are worked out once, into grids (seenOf). They cost textures; a graph
@@ -358,7 +379,7 @@ function unmuted(g) {
   const nodes = Object.fromEntries(Object.entries(g.nodes || {}).map(([id, n]) => [id, n?.type === 'subnet' && hasMuted(n.graph) ? { ...n, graph: unmuted(n.graph) } : n]));
   return { ...g, nodes, wires: (g.wires || []).filter((w) => !w.mute) };
 }
-function build(graph, { listen = null, watch: watchClicks = false, previews = false, floor = false, meters = false, awake = null, level = 'high', clear = false, proxy = false, sight = { on: false }, jitter = false, points = 1 } = {}, cuts = []) {
+function build(graph, { listen = null, watch: watchClicks = false, previews = false, floor = false, meters = false, awake = null, level = 'high', clear = false, proxy = false, sight = { on: false }, jitter = false, points = 1, skins = false, paired: pairs = true, shared: sharing = true } = {}, cuts = []) {
   // jitter: a render that shifts the picture by a part of a pixel for every sample (studio/render.js), so the pictures of
   // a motion blur are the samples of a smooth edge too. Only then a kernel reads U.renderJitter (x and y, in pixels). It
   // shifts the place the picture is asked at, so all that is worked out per pixel there moves with it; a held picture
@@ -375,6 +396,9 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   // A Cloth coarser, where the governor asks less of a device that cannot keep up (weblimits.js, and fewer below).
   const fewerCloth = hasFewerBefore(graph);
   graph = fewerBefore(graph, points);
+  // Coarser skins of the Fluid Surfaces, where the governor asks it (weblimits.js); fine: whether there are any to make so.
+  const fineSkins = hasFineSkins(graph);
+  if (skins) graph = coarserSkins(graph);
   if (graph && hasSubnets(graph, LIBRARY)) graph = flatten(graph, LIBRARY);
   // A library node that stands for an engine of the round of 25 December becomes that engine first (fronts.js EARLY).
   graph = resolveFronts(graph, LIBRARY, inferTypes, true);
@@ -464,6 +488,8 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   // A Volume Detail right behind a Smoke 3D leaves out its noise far from the smoke (the same picture, sooner; after every
   // change to the resolution of the smoke above, which it counts on).
   graph = resolveDetailSkip(graph);
+  // "keep input" on a Slope or an Edge Detect: a Cache in front of it (off by default, so an older graph is untouched).
+  graph = keptInputs(graph);
   let types = inferTypes(graph, LIBRARY);
   // Displaying a node that gives points: they are no picture, so a Render Points of the
   // moment is put behind it (it is not in the graph, and goes when the display goes). Curves get a Rasterize.
@@ -482,6 +508,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   }
   const nodes = graph?.nodes || {};
   const wired = new Map(); // 'node.input' -> [node, output]
+  const unwired = new Set(); // 'node.slider' with a wire that the slider does not take (it is no port: tools/whenport.mjs)
   const ranged = new Map(); // 'node.p:param' -> [from, to]: what 0 and 1 on the wire become on the slider
   const added = new Set(); // 'node.p:param' of a wire that adds to the slider (wire.add) instead of taking its place
   for (const w of graph?.wires || []) { wired.set(w.to[0] + '.' + w.to[1], w.from); if (w.range) ranged.set(w.to[0] + '.' + w.to[1], w.range); if (w.add) added.add(w.to[0] + '.' + w.to[1]); }
@@ -854,6 +881,88 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
     };
     const r = of(first); return r;
   };
+  // How long the text of a function is when every call in it is written out where it stands, as often as it stands there:
+  // what Direct3D's compiler (WebGL2 on Windows) builds, as it inlines every call.
+  // A loop of a count it can read (for (var j: i32 = 0; j < 4; j++)) is written out once per round, and so is every call in it.
+  // (The helpers of a node, c.fn, are no deps of its own: any function of the graph its text calls counts.)
+  const writtenOf = (first) => {
+    const memo = new Map(), LOOPED = /\bfor\s*\(\s*var\s+(\w+)\s*:\s*i32\s*=\s*(-?\d+)\s*;\s*\1\s*(<=|<)\s*(-?\d+)\s*;/;
+    const of = (name) => {
+      if (memo.has(name)) return memo.get(name);
+      memo.set(name, 0);
+      const rec = fns.get(name);
+      if (!rec) return 0;
+      let n = 0, depth = 0;
+      const loops = []; // [{ trips, depth }]
+      for (const line of rec.text.split('\n')) {
+        const m = line.match(LOOPED), times = loops.reduce((a, l) => a * l.trips, 1);
+        const opens = (line.match(/\{/g) || []).length, closes = (line.match(/\}/g) || []).length;
+        const trips = m ? Math.max(1, +m[4] - +m[2] + (m[3] === '<=' ? 1 : 0)) : 1;
+        const here = times * (m && opens <= closes ? trips : 1); // (a loop on one line)
+        n += (line.length + 1) * here;
+        for (const call of line.matchAll(/\b([a-z]\w*)\(/g)) if (call[1] !== name && fns.has(call[1])) n += here * of(call[1]);
+        if (m && opens > closes) loops.push({ trips, depth: depth + opens - closes });
+        depth += opens - closes;
+        while (loops.length && depth < loops[loops.length - 1].depth) loops.pop();
+      }
+      memo.set(name, n);
+      return n;
+    };
+    return of(first);
+  };
+  // A node that reads its input at the four corners of every cell of a coarser grid (texelMean: a Glow, a Light Spread at
+  // half or a quarter of the grid) has the chain in front of it four times in the kernel of that step, and a chain of
+  // nodes that read their own input many times (a recipe of blocks) is soon a minute on Direct3D (Hologram: 57 to 64 s).
+  // Where that chain is long, a pass in front of the step works it out once, into a grid of its own whose texels lie at
+  // those four corners: twice as fine as the step, and exactly twice as wide and high, so every corner is a texel and no
+  // texel is shared, mixed or clamped. The step reads the four texels: the same numbers it worked out itself before.
+  // Below PAIRED_FROM characters written out nothing changes, so a graph whose chain is short keeps its kernels to the letter.
+  // The chain that the picture asks for most often at the place of its pixel, from two places or more (two nodes that read
+  // the same output, both where they are asked themselves): the name of its function, or null. See atPixel.
+  const SHARED_FROM = globalThis.BBOPS_SHARED_FROM || 32000; // (a test may ask for less: tools/sharedchain.mjs)
+  function sharedAtPixel() {
+    const LOOPED = /\bfor\s*\(\s*var\s+(\w+)\s*:\s*i32\s*=\s*(-?\d+)\s*;\s*\1\s*(<=|<)\s*(-?\d+)\s*;/;
+    const calls = new Map(); // name -> [{ to, times, plain }]
+    const callsOf = (name) => {
+      if (calls.has(name)) return calls.get(name);
+      const list = []; calls.set(name, list);
+      const rec = fns.get(name); if (!rec) return list;
+      let depth = 0; const loops = [];
+      for (const line of rec.text.split('\n').slice(1)) {
+        const m = line.match(LOOPED), times = loops.reduce((a, l) => a * l.trips, 1);
+        const opens = (line.match(/\{/g) || []).length, closes = (line.match(/\}/g) || []).length;
+        const trips = m ? Math.max(1, +m[4] - +m[2] + (m[3] === '<=' ? 1 : 0)) : 1, here = times * (m && opens <= closes ? trips : 1);
+        for (const k of line.matchAll(/\b([a-z]\w*)\(/g)) {
+          if (k[1] === name || !fns.has(k[1])) continue;
+          const rest = line.slice(k.index + k[0].length), arg = rest.match(/^\s*(\w+)\s*\)/)?.[1];
+          list.push({ to: k[1], times: here, plain: arg === (name === 'compose' ? 'gpos' : 'p') });
+        }
+        if (m && opens > closes) loops.push({ trips, depth: depth + opens - closes });
+        depth += opens - closes;
+        while (loops.length && depth < loops[loops.length - 1].depth) loops.pop();
+      }
+      return list;
+    };
+    const order = [], seenFn = new Set();
+    (function walk(f) { if (seenFn.has(f)) return; seenFn.add(f); for (const c of callsOf(f)) walk(c.to); order.push(f); })('compose');
+    const times = new Map([['compose', 1]]), plain = new Map([['compose', true]]);
+    for (const f of order.reverse()) for (const c of callsOf(f)) {
+      times.set(c.to, (times.get(c.to) || 0) + (times.get(f) || 0) * c.times);
+      plain.set(c.to, (plain.has(c.to) ? plain.get(c.to) : true) && c.plain && plain.get(f));
+    }
+    let best = null;
+    for (const w of graph.wires || []) {
+      const f = `n_${w.from[0]}_${w.from[1]}`;
+      if (!(times.get(f) >= 2) || !plain.get(f) || !fns.get(f)?.text.startsWith(`fn ${f}(p: vec2f) -> vec4f {`)) continue;
+      const gain = (times.get(f) - 1) * writtenOf(f);
+      if (writtenOf(f) < SHARED_FROM || (best && best.gain >= gain)) continue;
+      best = { f, gain };
+    }
+    if (globalThis.SHARED_LOG) globalThis.SHARED_LOG.push(best); // (tools/sharedchain.mjs)
+    return best?.f || null;
+  }
+  const PAIRED_FROM = 16000; // (compileGraph(graph, { paired: false }) never does it; ?paired=0 on a page)
+  const pairedMemo = new Map(); // id -> Map(input -> scale)
   const seenMemo = new Map();
   const seenOf = (id) => {
     if (!sight.on) return null;
@@ -1075,6 +1184,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
         }
         // A colour takes no wire, but for the one from the states of its node.
         if (from && Array.isArray(p?.v)) return `${call(output(from[0], from[1]))}(U.grid * 0.5).rgb`;
+        if (from && p && !portable(p) && typeof p.v === 'number') unwired.add(`${id}.${k}`);
         if (!from || !portable(p) || types.out(from[0], from[1]).type === 'points') return own_k;
         // A slider with "perPixel" takes a field at the place it works on: the pixel p, or the place it names (of a point: q.pos.xy).
         // A value, and any other slider, takes the one number at the middle of the canvas.
@@ -1487,6 +1597,23 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       },
       // xyz: the place in space of what it is asked for (a vec3f, or a function that gives it), for a field in space; points and
       // volumes say it by themselves.
+      // For the first step of a hold on a grid coarser than the page's (cell c, scale c.scale > 1): the mean of its input at
+      // the four corners of the cell, read from the grid of a pass in front of it when the chain in front is long
+      // (PAIRED_FROM, pairedMemo); null when it is short: then the step asks the input itself, as it always did.
+      paired(name) {
+        const from = wired.get(id + '.' + name), s = scaleOf(id);
+        if (!pairs || !from || !(s > 1) || node.like || node.twin || node.versions || !Number.isFinite(s * 4) || Math.round(s * 4) !== s * 4) return null;
+        field(name, from);
+        const long = writtenOf(output(from[0], from[1]));
+        if (globalThis.PAIRED_LOG) globalThis.PAIRED_LOG.push({ id, long }); // (for tools/paired.mjs)
+        if (long < PAIRED_FROM) return null; // (no call: the step does not read the chain then)
+        if (!pairedMemo.has(id)) pairedMemo.set(id, new Map());
+        pairedMemo.get(id).set(name, s);
+        const g = `${grid(id)}_pair_${name}`;
+        held.set(g, s / 2);
+        now().reads.add(g);
+        return `((${g}Raw(c * 2) + ${g}Raw(c * 2 + vec2i(1, 0)) + ${g}Raw(c * 2 + vec2i(0, 1)) + ${g}Raw(c * 2 + vec2i(1, 1))) * 0.25)`;
+      },
       in(name, at = 'p', xyz = null) {
         const from = wired.get(id + '.' + name);
         const port = (def.in || []).find((i) => i.name === name);
@@ -1896,6 +2023,8 @@ ${pick('lo', 'k')}${pick('hi', 'l')}  if (t == 0.0) { return lo; }
           emit(`h_${id}_${k}`, 'c: vec2i', 'vec4f', () =>
             (st.full ? `  let p: vec2f = (vec2f(c) + 0.5) / ${st.twice ? `(U.render * ${FINER})` : st.half ? '(U.render * 0.5)' : 'U.render'} * U.view / U.cell;\n` : `  let p: vec2f = (vec2f(c) + 0.5) * ${flt(scaleOf(id) * (st.scale || 1))};\n`) + st.body(context(id)));
         });
+        // Its input at the corners of its cells, worked out once (pairedMemo): at the place of every texel of a grid twice as fine.
+        for (const [name, sc] of pairedMemo.get(id) || []) emit(`h_${id}_pair_${name}`, 'c: vec2i', 'vec4f', () => `  let p: vec2f = (vec2f(c) + 0.5) * ${flt(sc / 2)};\n  return ${context(id).in(name)};`);
         // The points it works on, worked out once for all its steps and for what comes after it (seenOf): up to four parts a pass.
         const s = seenMemo.get(id);
         if (s && fns.has(s.reader)) for (const ks of byOuts(s.ks)) emit(`h_${id}_seen${ks[0]}`, 'c: vec2i', 'vec4f', () => `  let i: u32 = u32(c.y * ${s.wide} + c.x);
@@ -2093,6 +2222,8 @@ ${ks.slice(1).map((k, j) => `  more${j + 1} = ${POOL_PART[k]};\n`).join('')}  re
   // when the parameters no longer fit.
   let atlas = null, probe = null, watch = null;
   const drawn = []; // [id, tile] of the nodes that give curves
+  // (the HTML nodes whose "look" an effect reads: a preview reads it too, for its tile, and that does not hide the real HTML)
+  const lookRead = new Set(pictured);
   if (previews) {
     const slots = () => {
       let n = 1, v = 0; // 1: "shadow" of the quality
@@ -2380,10 +2511,11 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   const textDistance = Object.values(nodes).some((n) => n?.type === 'text' && !n.bypass && (n.params?.edges ?? NODES.text.params.edges.v) !== 'soft');
   // Everything one kernel needs: its functions in order, the grids it reads.
   // sharp: this kernel draws the picture, or fills a grid finer than the page's.
-  function kernel(name, sharp = false) {
+  function kernel(name, sharp = false, swap = null) {
     const need = new Set(), reads = new Set(), libs = new Set();
+    if (swap) reads.add(swap.grid);
     (function walk(n) {
-      if (need.has(n)) return;
+      if (need.has(n) || n === swap?.f) return;
       need.add(n);
       const rec = fns.get(n);
       rec.reads.forEach((r) => reads.add(r)); rec.libs.forEach((l) => libs.add(l));
@@ -2409,8 +2541,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     if (libs.has('pixeledge')) code += pixelEdge(name === 'compose' ? 'screen' : sharp ? 'fine' : 'cell');
     if (libs.has('valueedge')) code += valueEdge(name === 'compose');
     if (sharp && reads.has('text')) { reads.delete('text'); reads.add('fine'); if (textDistance) { if (!libs.has('pixeledge')) code += pixelEdge(name === 'compose' ? 'screen' : 'fine'); code += FINE_TEXT_DISTANCE; } else code += FINE_TEXT; }
-    for (const r of reads) if (r.startsWith('film_') || r.startsWith('depth_') || r.startsWith('comp_')) code += filmReader(r); else if (r.startsWith('sheet_')) code += sheetReader(r, sharp); else if (walks.some((id) => r === 'walk_' + id) || orders.some((id) => r === 'order_' + id) || followers.some((id) => r === 'way_' + id) || becomes.some(([id]) => r === 'become_' + id) || feeds.some((id) => grid(id) === r) || lettered.some((id) => grid(id) === r) || typed.some((id) => r === 'glyphs_' + id || r === 'type_' + id) || models.some((id) => r === 'track_' + id) || r === 'audio') continue; else if (r === 'spectrum') code += SPECTRUM_READER; else if (pools.has(r)) { if (r.endsWith('_0')) code += poolReader(r.slice(0, -2), pools.get(r)); } else if (r === 'fine') continue; else if (r === 'keytable') code += KEY_TABLE; else if (r === 'text') code += bilinear('text'); else if (atlases.has(r)) code += atlasReader(r, atlases.get(r)); else if (held.get(r) === 'full' || held.get(r) === 'finer') code += sheetReader(r, sharp, held.get(r) === 'finer'); else if (held.get(r) === 'half') continue; /* (read texel by texel: Raw) */ else if (held.has(r)) code += heldSampler(r, held.get(r)); else if (r !== 'mask' && r !== 'image') code += samplers(r);
-    for (const [n, rec] of fns) if (need.has(n)) code += rec.text;
+    for (const r of reads) if (r === swap?.grid) code += swap.reader; else if (r.startsWith('film_') || r.startsWith('depth_') || r.startsWith('comp_')) code += filmReader(r); else if (r.startsWith('sheet_')) code += sheetReader(r, sharp); else if (walks.some((id) => r === 'walk_' + id) || orders.some((id) => r === 'order_' + id) || followers.some((id) => r === 'way_' + id) || becomes.some(([id]) => r === 'become_' + id) || feeds.some((id) => grid(id) === r) || lettered.some((id) => grid(id) === r) || typed.some((id) => r === 'glyphs_' + id || r === 'type_' + id) || models.some((id) => r === 'track_' + id) || r === 'audio') continue; else if (r === 'spectrum') code += SPECTRUM_READER; else if (pools.has(r)) { if (r.endsWith('_0')) code += poolReader(r.slice(0, -2), pools.get(r)); } else if (r === 'fine') continue; else if (r === 'keytable') code += KEY_TABLE; else if (r === 'text') code += bilinear('text'); else if (atlases.has(r)) code += atlasReader(r, atlases.get(r)); else if (held.get(r) === 'full' || held.get(r) === 'finer') code += sheetReader(r, sharp, held.get(r) === 'finer'); else if (held.get(r) === 'half') continue; /* (read texel by texel: Raw) */ else if (held.has(r)) code += heldSampler(r, held.get(r)); else if (r !== 'mask' && r !== 'image') code += samplers(r);
+    for (const [n, rec] of fns) if (need.has(n)) code += swap ? rec.text.replace(swap.call, `${swap.grid}Px(`) : rec.text;
     // units: the nodes with a grid whose output this kernel asks for
     const seenText = onPage().filter((id) => [...need].some((n) => fns.get(n).texts?.includes(id)));
     const units = [...new Set([...need].filter((n) => gives.has(n)).map((n) => gives.get(n)))];
@@ -2442,6 +2574,14 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
         passes[name] = { kind: 'cells', to: `${s.g}_${g[0]}`, ...(g.length > 1 ? { also: g.slice(1).map((k) => `${s.g}_${k}`) } : null), fn: name, ...kernel(name) };
         return name;
       }) : [];
+      // … and the pass that works its input out at the corners of its cells (pairedMemo): exactly twice as wide and high.
+      for (const [name, sc] of pairedMemo.get(id) || []) {
+        const g = `${grid(id)}_pair_${name}`, pair = `h_${id}_pair_${name}`;
+        if (!fns.has(pair)) continue;
+        grids[g] = { prec: 'f32', scale: sc / 2, pairs: sc }; extras.add(g);
+        passes[pair] = { kind: 'cells', to: g, fn: pair, ...kernel(pair) };
+        sees.push(pair);
+      }
       if (list.some((st) => st.above)) unneeded[id] = (k, o) => list[k].above >= pointCount(id, list[k].count, o);
       if (sees.length) lead[id] = sees.length;
       runs[id] = list.map((st, k) => {
@@ -2540,6 +2680,27 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     passes['feed_' + id] = { kind: 'cells', to: 'feed_' + id, fn: 'feed_' + id, lazy: true, ...kernel('feed_' + id, true) };
   }
   passes.image = { kind: 'image', fn: 'compose', ...kernel('compose', true) };
+  // A long chain that the picture asks for at the place of its pixel from two nodes or more (sharedAtPixel): Direct3D's
+  // compiler (WebGL2 on Windows) writes it out at each of them. Where it is SHARED_FROM characters or more written out, a
+  // pass before the picture works it out once, at the place of every pixel, into a grid of a texel per pixel, and the
+  // picture reads that texel where it asked the chain: the same numbers. Only in the picture's kernel; every other kernel
+  // (a step that asks the same chain elsewhere, the small pictures) asks it as before. Not while an offline render
+  // jitters its pixels, nor with compileGraph(graph, { shared: false }).
+  const atPixel = [];
+  if (sharing && !jitter) {
+    const f = sharedAtPixel();
+    if (f) {
+      const g = `px_${f}`, pass = `h_px_${f}`;
+      emit(pass, 'c: vec2i', 'vec4f', () => `  let p: vec2f = (vec2f(c) + 0.5) / U.render * U.view / U.cell;\n  return ${call(f)}(p);`);
+      grids[g] = { prec: 'f32', full: true }; extras.add(g);
+      passes[pass] = { kind: 'cells', to: g, fn: pass, ...kernel(pass, true) };
+      const reader = `fn ${g}Px(p: vec2f) -> vec4f {\n  return ${g}Raw(clamp(vec2i(floor(p * U.cell / U.view * U.render)), vec2i(0), vec2i(U.render) - vec2i(1)));\n}\n`;
+      const image = kernel('compose', true, { f, grid: g, reader, call: new RegExp(`\\b${f}\\(`, 'g') });
+      const own = passes[pass];
+      passes.image = { kind: 'image', fn: 'compose', ...image, units: [...new Set([...image.units, ...own.units])], ...(image.texts || own.texts ? { texts: [...new Set([...(image.texts || []), ...(own.texts || [])])] } : null) };
+      atPixel.push(pass);
+    }
+  }
   // extra: a kernel of the studio. A backend that cannot build one goes on without it: the picture does not need it.
   for (const name of atlas?.passes || []) passes[name] = { kind: 'image', fn: name, extra: true, ...kernel(name, true) };
   // The probe fills a grid of its own, left out of the checksum (state): it is
@@ -2706,7 +2867,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       ...(param(id)('detail') === 'by size' && param(id)('dots') === 'drawn' ? { drawn: true } : {}),
       ...(cardNumbers(param(id)('numbers')).length || param(id)('whichrank') === RANK_WIRE ? { vars: cardNumbers(param(id)('numbers')).slice(0, param(id)('whichrank') === RANK_WIRE ? 3 : 4) } : {}),
       ...(param(id)('detail') === 'by size' && (+param(id)('budget') || +param(id)('budgetnarrow') || param(id)('clear') === 'on') ? { budget: { most: +param(id)('budget') || 0, narrow: +param(id)('budgetnarrow') || 0, by: cardNumbers(param(id)('rank')), pick: param(id)('whichrank') === RANK_WIRE, clear: param(id)('clear') === 'on', least: +param(id)('cardleast') || 0 } } : {}),
-      ...(+param(id)('frost') ? { frost: { blur: +param(id)('frost'), light: +param(id)('frostlight') || 0, above: +param(id)('frostabove') || 0, colour: String(param(id)('frostcolour') || '') } } : {}),
+      ...(String(param(id)('hovername') || '') ? { hovername: String(param(id)('hovername')) } : {}),
+      ...(+param(id)('frost') ? { frost: { blur: +param(id)('frost'), light: +param(id)('frostlight') || 0, above: +param(id)('frostabove') || 0, colour: String(param(id)('frostcolour') || ''), ...(param(id)('frostropes') === 'ink' ? { ropes: 'ink', ink: (([r, g, b]) => `rgb(${[r, g, b].map((v) => Math.round(Math.min(1, Math.max(0, +v || 0)) ** (1 / 2.2) * 255))})`)(param(id)('frostink') || [0.03, 0.035, 0.045]) } : {}) } } : {}),
       ...(['breathe', 'lean', 'give', 'lift', 'enter'].some((k) => +param(id)(k)) ? { life: Object.fromEntries(['breathe', 'lean', 'give', 'lift', ...(+param(id)('enter') ? ['enter', 'enterstep', 'overshoot'] : [])].map((k) => [k, +param(id)(k) || 0])) } : {}),
       ...(param(id)('detail') === 'by size' ? { detail: { label: +param(id)('labelbelow') || 0, dot: +param(id)('dotbelow') || 0, name: +param(id)('namesize') || 11, plain: param(id)('names') === 'plain' } } : {}),
       ...(param(id)('vary') === 'off' ? {} : { vary: param(id)('vary'), ends: ['width0', 'width1'].map(param(id)) }),
@@ -2807,6 +2969,20 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     const flat = (id) => { const d = nodes[id] && NODES[nodes[id].type]; return d && id in (graph.nodes || {}) && !d.volume && !['Volume', '3D', 'Light', 'Points'].includes(d.group); };
     return [...found.values()].filter((x) => x.by && x.by !== x.node && flat(x.node) && flat(x.by));
   }
+  // A Slope or an Edge Detect with "kept" off whose kernel text, with the chain in front written out at each of its reads,
+  // is KEEPABLE_FROM characters or more (writtenOf, as for the pairs and the shared chain): slow to build on WebGL2, where
+  // Direct3D writes every read out. [{ node, size, reads }]; the studio and the agent offer "kept" on fine for it. Only
+  // what they say: the kernels stay as they are.
+  function keepable() {
+    const list = [];
+    for (const [id, n] of Object.entries(nodes)) {
+      const reads = KEPT_READS[n.type], f = `n_${id}_out`;
+      if (!reads || n.bypass || (n.params?.kept && n.params.kept !== 'off') || !fns.has(f)) continue;
+      const size = writtenOf(f);
+      if (size >= KEEPABLE_FROM) list.push({ node: namedOf(id), size, reads });
+    }
+    return list;
+  }
   // What runs lower than the best it can do, for these values: [{ node, what, asked, runs, why, message }]. Here only
   // what the target (the quality) and a limit of every device do; what the backend and the device do comes from index.js.
   const most = QUALITY.ultra, shadowed = new Set(), repeated = new Set();
@@ -2860,7 +3036,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       const def = NODES[nodes[id].type];
       if (o.view && !o.view.runs.has(id)) continue;
       if (def.scenes) stepsOf(id).forEach((st, k) => { if (!o.view || o.view.show[id].some(([i]) => i === st.scene)) add(`h_${id}_${k}`, picture); });
-      else if (def.hold) { for (const p of runs[id].slice(0, lead[id] || 0)) add(p, grids[passes[p].to].size[0] * grids[passes[p].to].size[1] * (1 + (passes[p].also?.length || 0))); stepsOf(id).forEach((st, k, all) => { if (unneeded[id]?.(k, o)) return; const fixed = (all[st.again] || st).size; if (fixed) return add(`h_${id}_${st.again ?? k}`, fixed[0] * fixed[1]); const sc = held.get(grid(id) + (st.to ? '_' + st.to : '')) || 1; add(`h_${id}_${st.again ?? k}`, sc === 'half' ? picture / 4 : sc === 'full' || sc === 'finer' ? picture * (st.twice ? 4 : 1) : cells / (sc * sc)); }); }
+      else if (def.hold) { for (const p of runs[id].slice(0, lead[id] || 0)) add(p, grids[passes[p].to].pairs ? cells * 4 / (grids[passes[p].to].pairs ** 2) : grids[passes[p].to].size[0] * grids[passes[p].to].size[1] * (1 + (passes[p].also?.length || 0))); stepsOf(id).forEach((st, k, all) => { if (unneeded[id]?.(k, o)) return; const fixed = (all[st.again] || st).size; if (fixed) return add(`h_${id}_${st.again ?? k}`, fixed[0] * fixed[1]); const sc = held.get(grid(id) + (st.to ? '_' + st.to : '')) || 1; add(`h_${id}_${st.again ?? k}`, sc === 'half' ? picture / 4 : sc === 'full' || sc === 'finer' ? picture * (st.twice ? 4 : 1) : cells / (sc * sc)); }); }
       else if (def.pool) add(`s_${id}`, wideOf(id) ** 2 * partsOf(id).length * rounds(id), byOuts(partsOf(id)).map((g) => `s_${id}_${g[0]}`));
       else if (passesOf(id)) passesOf(id).forEach((st, k) => add(`s_${id}_${k}`, (st.size ? st.size[0] * st.size[1] : cells / stateScale(id) ** 2) * (st.times ? st.times : st.repeat ? partOf(st.repeat, o) : 1) * (def.state.turns ? rounds(id, o) : 1)));
       else if (def.state.size) { const s = sizeOf(id); add(`s_${id}`, s[0] * s[1]); }
@@ -2913,7 +3089,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     // Always at work: the picture, what tells the page something, the numbers on "pick", and (for the small pictures
     // of the studio) what is on the way to nothing.
     const logs = solvers.filter((id) => nodes[id].type === 'scenepick' || nodes[id].type === 'cuelog' || nodes[id].type === 'spacelog' || nodes[id].type === 'spaceweights');
-    const roots = [...ofPass('image'), ...events.map((e) => e.id), ...logs], all = walk(roots, null);
+    const roots = [...ofPass('image'), ...atPixel.flatMap((p) => ofPass(p)), ...events.map((e) => e.id), ...logs], all = walk(roots, null);
     for (const id of [...order].reverse()) if (!all.has(id)) { roots.push(id); walk([id], null).forEach((x) => all.add(x)); }
     const loose = [...sheets, ...feeds, ...followers].map((id) => 'c:' + id).filter((x) => !all.has(x));
     // A Scenes that a Blend Space mixes: its points, their triangles, which scene each point gives its weight to (the
@@ -2957,7 +3133,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       if (!def.sop || def.cook || !def.count || !awake(id) || follows(id) || cookedUp(id)) continue;
       const get = (k) => nodes[id].params?.[k] ?? def.params[k]?.v, input = (name) => pointCount(id, name, null, new Set());
       const room = Math.floor(def.count(get, input, level)), all = Math.floor(def.count(get, input, 'all'));
-      if (all > room) say(id, `This ${def.title} can make up to ${all} triangles and the target (${{ low: 'Web', high: 'Desktop', ultra: 'Render' }[level] || level}) has room for ${room}: what comes past that is left out (empty places count too, as the walls of faces outside its group). Fewer faces before it, or a higher target.`);
+      if (all > room) say(id, `This ${def.title} can make up to ${all} triangles and the target (${{ low: 'Web', high: 'Desktop', ultra: 'Render' }[level] || level}) has room for ${room}: what comes past that is left out (empty places count too, as the walls of faces outside its group). A Mesh Compact before it (it keeps only the real triangles), fewer faces before it, or a higher target.`);
     }
     // The same for a block that takes as many as its source: the rest is left out, for a closed skin that is its back.
     for (const id of Object.keys(nodes)) { const def = NODES[nodes[id].type]; if (!def.room || !follows(id) || !awake(id)) continue; const come = pointCount(id, pointsIn(id), null, new Set()), room = def.room(param(id)); if (come > room) say(id, `${come} points come in and this ${def.title} has room for ${room}, so the rest is left out. Set "points" to more.`); }
@@ -2978,9 +3154,13 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   for (const [id, n] of Object.entries(nodes)) if (n.type === 'audioin' && !n.bypass && !audios.includes(id) && param(id)('from') === 'file' && String(param(id)('src')).trim() && param(id)('hear') !== 'off') audios.push(id);
 
   return {
+    // The wires that went into a slider that takes none and so did nothing ('node.slider'): a slider with "when" needs
+    // "port: true" to take one (types.js portable).
+    unwired: [...unwired], unwiredTypes: Object.fromEntries([...unwired].map((at) => [at, nodes[at.slice(0, at.lastIndexOf('.'))]?.type])),
     // What the points of each node carry by name: { node: { name: slot } } (tools/agent.mjs wires, the tip on a wire in the studio)
     get carried() { const out = {}; for (const id of Object.keys(nodes)) { try { if (types.out?.(id)?.type === 'points' || pointsIn(id)) { const m = namesOf(id); if (Object.keys(m).length) out[id] = m; } } catch { /* a node that cannot say */ } } return out; },
     name: 'graph', graph: given, scenes,
+    skins: fineSkins ? { coarse: !!skins } : null, // the skins of its Fluid Surfaces can be coarser (coarserSkins), and whether they are
     fewer: fewer ? { share: points < 1 ? points : 1 } : null, // fewer points can be asked (fewerPoints), and the share that was
     // The nodes past the "live" bound (live.js): which, which of them have memory, and whether they play at the bound.
     beyond: pastLive.beyond.length ? { nodes: pastLive.beyond, memory: pastLive.memory, ...(pastLive.pinned.length ? { pinned: pastLive.pinned } : null), proxied: pastLive.proxied } : null,
@@ -3043,7 +3223,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     attach: design.length || bars.length ? () => createDesign(design, bars) : null,
     onPage: design.map((t) => ({ id: t.id, inPlace: t.inPlace, letters: t.params.letters ?? null })), // every Text on the page, and whether its real letters stay on top (the check of a graph says when they do not)
     menus: bars.length ? bars : null, // the Menus (menu.js)
-    htmls: htmls.length ? htmls.map((id) => ({ id, sheet: pictured.includes(id), params: Object.fromEntries(Object.entries(NODES.html.params).filter(([, p]) => p.dom).map(([k]) => [k, param(id)(k)])) })) : null, // the HTML nodes (html.js)
+    htmls: htmls.length ? htmls.map((id) => ({ id, sheet: pictured.includes(id), read: lookRead.has(id), params: Object.fromEntries(Object.entries(NODES.html.params).filter(([, p]) => p.dom).map(([k]) => [k, param(id)(k)])) })) : null, // the HTML nodes (html.js)
     modes: modes.length ? modes.map((id) => ({ id, mode: String(param(id)('mode')), follow: param(id)('follow'), from: nodes[id].amountFrom || null })) : null, // the Style Modes (modes.js)
     // The picture an Image node shows: index.js loads it and tells the kernel its size.
     image: images.length ? { id: images[0], src: nodes[images[0]].params?.src || '' } : null,
@@ -3157,7 +3337,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     ...(graph.delays ? { delays: graph.delays } : null),
     // The grids that only hold a result: worked out again with every picture, so they can be given back in between (instances.js).
     holds: ((kept) => [...held.keys()].filter((g) => !kept.has(g)))(new Set(solvers.filter((id) => !holds(id) && !NODES[nodes[id].type].pool).flatMap((id) => (passesOf(id) ? passesOf(id).map((st) => gridOf(id, st)) : [grid(id)])))),
-    often: often(),
+    often: often(), keepable: keepable(),
     lower, cuts: cuts.map(([id, out]) => ({ node: namedOf(id), out })), // where a kernel had to be cut in two
     quality: QUALITY, look, px, late, aside, asleep, tracks, words, limits, mixes,
     // The tracks the kernels read from the table: the name of the slider -> its place.
@@ -3220,6 +3400,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
         if (present === 'probe') return run; // (wires that are read together: readTogether in index.js)
         if (probe && inspect >= 0) run.push({ pass: probe.passOf(inspect) });
         for (const w of watch?.grids || []) run.push({ pass: w.grid });
+        if (!(atlas && present === atlas.passes[0])) for (const p of atPixel) run.push({ pass: p });
         run.push({ pass: atlas && present === atlas.passes[0] ? present : 'image' });
       }
       return run;

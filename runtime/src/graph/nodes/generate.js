@@ -18,7 +18,8 @@ const WANDER = { shape: ['wander'] };
 export const GENERATE = {
   shape: {
     version: 2, // 1: every edge was 1 CSS pixel wide, 2 or 3 pixels of a sharp screen (migrate() gives it "edges: soft")
-    group: 'Generate', title: 'Shape', also: ['Polygon', 'Star', 'Cross', 'Gear', 'Triangle', 'Hexagon'], gizmo: { kind: 'box' },
+    // gizmo.round: the dot inside a corner that rounds it (studio/gizmo.js): "round" is a part of the smaller half
+    group: 'Generate', title: 'Shape', also: ['Polygon', 'Star', 'Cross', 'Gear', 'Triangle', 'Hexagon'], gizmo: { kind: 'box', round: { param: 'round', part: true, when: { shape: ['box'] } } },
     help: 'A circle, box, ring, line, polygon, star, cross or gear on the canvas. "out" is the shape itself (1 inside), "distance" is how far every place is from its edge, in pixels, negative inside, "curves" is the same shape as a line, for the Curves nodes. ' +
       'Place and size are parts of the canvas, so it keeps its proportions on every screen.',
     in: [{ name: 'pos', type: 'vector', help: 'where the middle is, as a part of the canvas (0 to 1, y downwards: the "pos" of a Pointer). It replaces x and y' }],
@@ -62,7 +63,8 @@ export const GENERATE = {
   },
   box: {
     version: 2, // 1: its edge was 1 CSS pixel wide (migrate() gives it "edges: soft")
-    group: 'Generate', title: 'Box', also: ['Panel', 'Card', 'Button', 'Rectangle', 'Frame', 'Border', 'Background'], gizmo: { kind: 'box' },
+    // gizmo.round: the dot inside a corner that rounds it (studio/gizmo.js): "corners" is in pixels of the canvas
+    group: 'Generate', title: 'Box', also: ['Panel', 'Card', 'Button', 'Rectangle', 'Frame', 'Border', 'Background'], gizmo: { kind: 'box', round: { param: 'corners' } },
     help: 'A filled rectangle with a line around it and round corners: a panel, a card or a button behind a text. In a block of a Layout it fills that block. ' +
       'It can follow a box of the style of the project, so all your panels change together. "out" is the picture (blend it over what lies behind), "mask" is 1 inside and "distance" is how far every place is from its edge, in pixels, negative inside.',
     params: {

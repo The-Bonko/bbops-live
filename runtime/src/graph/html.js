@@ -49,6 +49,7 @@ export function risksOf(html, css) {
 const HTML_START = '<div class="card">\n  <h2>Open today</h2>\n  <p>until {a=17}:00</p>\n  <button data-input="more">More</button>\n</div>';
 const CSS_START = '.card {\n  padding: 1.2em 1.6em;\n  border-radius: 1em;\n  background: var(--live-ground, #15171a);\n  color: var(--live-ink, #f2f2ee);\n}\nh2 { margin: 0 0 0.2em; font-size: 2em; }\np { margin: 0 0 0.8em; }\nbutton {\n  font: inherit; border: 0; border-radius: 2em;\n  padding: 0.4em 1.2em;\n  background: var(--live-accent, #ddff75);\n  color: #111;\n}';
 export const htmlNode = {
+  gizmo: { kind: 'html' }, // (its sides are its width, the dot at the bottom right the size of 1em: studio/gizmo.js)
   group: 'Generate', title: 'HTML', also: ['CSS', 'HTML and CSS', 'Web', 'Markup', 'Card', 'Panel', 'Info panel', 'Price list', 'Legend', 'HUD', 'Overlay', 'DOM', 'Element', 'Div', 'Own design', 'Code'],
   topics: ['Layout>text', 'Interaction'], after: ['dropshadow', 'warp', 'blur', 'wetglass'],
   icon: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>',
@@ -283,7 +284,7 @@ export function createHtmls(list, { put, look = null, backend = null, changed = 
     if (t.box.children.length > BOXES) problems.push([t.id, `has ${t.box.children.length} elements at the top: only the first ${BOXES} are in its mask. Put them in one element`]);
   }
   function dress(t) {
-    const p = t.params, [sx, sy] = SHIFT[p.anchor] || SHIFT.middle, seen = p.page === 'always' || (p.page !== 'never' && !t.sheet);
+    const p = t.params, [sx, sy] = SHIFT[p.anchor] || SHIFT.middle, seen = p.page === 'always' || (p.page !== 'never' && !(t.read ?? t.sheet)); // (read: an effect reads its look, not only a preview)
     Object.assign(t.host.style, { left: p.x + '%', top: p.y + '%', width: p.width + '%', transform: `translate(${sx}, ${sy})`, opacity: seen ? '' : '0' });
     t.box.style.fontSize = (pane.h * p.size / 100).toFixed(3) + 'px';
     t.box.style.setProperty('--u', (pane.h / 100).toFixed(4) + 'px');
@@ -367,6 +368,21 @@ export function createHtmls(list, { put, look = null, backend = null, changed = 
       const now = `${pane.w} ${pane.h}`;
       if (now !== size) { size = now; pane.lay(layer); for (const t of items) dress(t); }
       for (const t of items) { say(t, value, time); measure(t); if (t.sheet && backend) draw(t, w, h, live); }
+    },
+    // The real HTML as it stands on the page, drawn onto a canvas of w by h (the picture of the canvas under it): for a
+    // picture of the whole page, such as the sheet of tools/agent.mjs look. What is hidden on the page stays out.
+    // Gives the ids it drew.
+    async drawOn(ctx, w, h) {
+      const drew = [];
+      for (const t of items) {
+        const p = t.params;
+        if (!(p.page === 'always' || (p.page !== 'never' && !(t.read ?? t.sheet)))) continue;
+        t.faces ??= encodeURIComponent(xml(await facesFor(t.rules.textContent + t.params.html + Object.values(vars).join(' '))));
+        const img = new Image();
+        img.src = svgOf(t, w, h, t.faces);
+        try { await img.decode(); ctx.drawImage(img, 0, 0, w, h); drew.push(t.id); } catch { /* (the browser refused it: it is not in the picture) */ }
+      }
+      return drew;
     },
     // Everything of "look" is on the video card (a render waits for it at every step).
     settle: () => Promise.all(items.map((t) => t.busy || null)),

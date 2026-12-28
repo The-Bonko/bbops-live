@@ -5,7 +5,7 @@ Makes a volume out of points, kept in a box of cells. With "as: shape" every poi
 
 ## In
 - points (points): the points; z is their depth, so a Camera does not go in front of this node but into the Volume Surface behind it
-- every slider with a number, as "p:<name>", but smooth, width, height, depth
+- every slider with a number, as "p:<name>", but width, height, depth
 
 ## Out
 - out (volume)
@@ -14,7 +14,7 @@ Makes a volume out of points, kept in a box of cells. With "as: shape" every poi
 - as = "shape" (one of shape | goop | density): "shape": a solid skin around the points, for a Volume Surface. "goop": the same, but the balls melt into each other. "density": dust, for a Volume Render
 - amount = 1 (0 to 1000) [only when as is density]: for "density": how much every point adds. At 1 it is as thick as full smoke where there is one point in every cube of 1% of the canvas height
 - scale = 1 (0 to 20): makes every ball larger or smaller
-- smooth = 8 (0.1 to 200) [takes no wire] [only when as is goop]: for "goop": how far the balls melt into each other, in pixels. Balls that lie closer together than this become one soft shape, and where many overlap the shape swells a little
+- smooth = 8 (0.1 to 200) [only when as is goop]: for "goop": how far the balls melt into each other, in pixels. Balls that lie closer together than this become one soft shape, and where many overlap the shape swells a little
 - tint = "points" (one of points | none) [only when as is goop]: for "goop": "points" gives the shape the colours of its points, flowing into each other where the balls melt. "none": it has no colour of its own, so a Surface or a Shade picks one
 - material = "none" (one of none | clay | soft plastic | chrome | glass | own): what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them
 - gloss = 0.6 (0 to 3) [only when material is own]: for "own": how strong its highlight is. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front

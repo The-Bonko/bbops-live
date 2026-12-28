@@ -1,5 +1,49 @@
 # Changelog
 
+## 28 December 2026, evening
+
+**Shape handles in the picture**
+- A Shape and a Box have a handle on every side and corner: a drag moves that side only, a corner two. Alt drags both sides, Shift keeps the proportions, Ctrl goes in steps of 5; a label at the cursor shows the value, and a number typed while dragging is set with Enter.
+- A circle or ellipse scales by its rim, a sphere by its real outline on the screen; near equal width and height a corner snaps to a square or a circle.
+- Every solid of Shape 3D has its own handles: the faces of a box, the rings of a cylinder and a torus, the top of a cone. A small dot inside a corner rounds it.
+- Text and HTML have sides too: width, height and size.
+- On a touch screen the grab zones are larger, the dots always show, and a bar has sticky Both sides, Keep and Steps; a second finger stops the drag.
+- The floating panel keeps clear of the handles. tools/phone/handles.html opens three small works to try them on a phone.
+
+**Shaping a Model in the picture**
+- Open a Model (double click, or dive in) and the picture becomes its workspace: the nodes step back, a bar at the top has the modes 1 Shape, 2 Clay (later) and 3 Look. Sizes read in cm.
+- Hover a part to see its outline, name, size and op; click selects it and its node. Drag a part and it slides over the part it sits on and keeps touching (Shift: one axis, Ctrl: snap to other parts, the mirror plane or 5 cm).
+- A lime ring at the seam sets the blend: drag outward for softer, inward for harder, or type a number and Enter. The wheel over the selected part sizes it, Alt and the wheel sets its blend.
+- W or G shows its arrows, R turns it by dragging, S shows its size handles. Every gesture is one step of undo.
+- Draw a part: choose a ball, box or cylinder in the bar, press on the model and drag its radius; Ctrl when letting go cuts it in. Alt and drag on the selected part leaves a copy where you let go.
+- Look checks the Model: loose parts, the thinnest place, size, closed, on the floor and symmetric. Two fingers on a touch screen turn the view and pinch comes nearer.
+- Taking a blend up from 0 no longer rebuilds while you shape. Agents get `node tools/agent.mjs model <file>` with every part in cm.
+
+**Calmer graphs**
+- The real HTML of an HTML node shows in the studio again; only an effect that reads it hides it.
+- The ground of a graph no longer adds a Colour and a Blend to the graph when it is opened, shared or saved.
+- A node that is added gets a place beside the others, which stay where they are; check warns about nodes that lie over each other.
+- The sliders of a Subnet can be written in a script of the graph.
+- A studio opened by a share link or a file to follow builds only that work, and so shows it sooner.
+
+**Meshes**
+- Mesh Color has uv cylinder and box; Mesh Compact; every example with mesh nodes fits each target; Boolean and Bevel Extrude cook faster.
+- WebGL2 keeps the uv of a cooked mesh and of a Mesh Out, so colours by uv look as on WebGPU.
+
+**Faster on WebGL2**
+- A long chain in front of a Glow or a Light Spread is worked out once.
+- A chain that two or more nodes read per pixel is worked out once in a full grid in front of them (same picture). Slope and Edge Detect have a choice "kept" for the same, off by default; the studio and the agent offer it on a Slope or an Edge Detect behind a chain that is slow to build.
+- A smaller picture inside, brought to the canvas with an edge-aware upscale and a sharpen (after AMD FidelityFX Super Resolution 1, MIT) or a plain stretch: off by default, ?upscale=0.67 in the address asks for it. tools/phone/upscale.html measures it on a phone.
+- A wire into a slider that takes none is told.
+- The sliders smooth on Goop and reach on Edge Damage now move their recipe; before they did nothing. A saved Goop whose smooth is not 8 looks different now; the examples look as they did.
+- When a computer cannot keep up, a simulation first takes fewer steps a picture, and a Fluid Surface a coarser skin, before it loses points.
+
+**Moving through a scene**
+- The hand of an orbit Camera can pan: Shift and drag moves the point it turns around. On in Island and Forest island.
+
+**The graph home**
+- The focus holds while the pointer rests on a card, and the ropes of the focus run over the frost in dark ink.
+
 ## 28 December 2026, afternoon
 
 **Fields everywhere**
@@ -16,7 +60,7 @@
 - Fields per place on the mesh nodes: Falloff of a volume, insets and twists per face.
 
 **Moving through a scene**
-- The Island navigates again: Alt and drag or the wheel move its Camera, a pinch dollies, two fingers sideways turn.
+- The Island navigates again: in the studio picture Alt and drag, the wheel or a pinch move a view camera of its own (Back to Camera, Set Camera here, or a lock to move the Camera node itself); two fingers sideways turn.
 
 **Calmer editor**
 - One rule for popups: node parameters and the keys panel close on a click beside them, also on a click in the picture; a node that feels a click keeps its parameters open.

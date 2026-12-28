@@ -76,7 +76,9 @@ export const bakeBody = (c, name, n) => {
   if (k == 3) { return vec4f(octOf(t.na), octOf(t.nb)); }
   if (k == 4) { return vec4f(octOf(t.nc), octOf(t.sa)); }
   if (k == 5) { return vec4f(octOf(t.sb), octOf(t.sc)); }
-  if (k == 6) { return vec4f(t.ta, t.tb); }
+  // (times exactly 1: the compiler of WebGL2 on Windows gave the head here for vec4f(t.ta, t.tb) as it is, also as four
+  // numbers or worked out before the branches; a sum it cannot leave out keeps it right, and changes no bit)
+  if (k == 6) { return vec4f(t.ta, t.tb) * (1.0 + 0.0 * unit); }
   if (k == 7) { return vec4f(t.tc, t.look.x, t.look.y); }
   if (k == 8) { return t.col; }
   return vec4f(${pack('t.ka')}, ${pack('t.kb')}, ${pack('t.kc')}, select(0.0, 1.0, t.obj > 0.5));`;
@@ -186,6 +188,25 @@ export const smooth = {
   count, out, many,
 };
 
+export const meshcompact = {
+  ...COOK, title: 'Mesh Compact', added: '2026-12-28',
+  also: ['Compact', 'Clean', 'Pack', 'Remove empty', 'Delete unused', 'Bake mesh', 'Freeze', 'Collapse', 'Consolidate', 'Tidy mesh'],
+  help: 'Keeps only the triangles a mesh really has, packed tight: what a Poly Extrude on a group left empty (its walls of the faces outside the group), what a Mesh Group deleted, the room after the end. ' +
+    'Each live node has room for as many triangles as it could make, and a chain of extrudes multiplies that room until the target has none left; after a Mesh Compact the next one starts from the real count. ' +
+    'Faces, hard edges, groups (their names too), uv and the colours of the corners stay as they come in. It is cooked: the mesh comes in as a still copy, made again when a number before it changes, so what moves there by itself does not move here.',
+  uses: ['between the extrudes of a tower of floors, so the third one still fits the Web', 'a mesh with the faces of a group deleted, before a Smooth or a Mesh Out'],
+  in: [MESH('mesh', 'the mesh to pack: the live nodes before it are drawn once and read back')],
+  types: { mesh: 'mesh' },
+  params: {
+    hard: HARD(30),
+    triangles: MOST,
+  },
+  after: ['polyextrude', 'rendermesh', 'smooth'],
+  rule: 'verb',
+  icon: '<rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="2 2"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
+  count, out, many,
+};
+
 // The kernel of a still copy of a volume: its distance (in units) and colour at N by N by N places in the box of the
 // Volume to Mesh, one texel each (index y * across + x; x fastest, then y, then z). The outer layer is kept outside, so
 // what the box cuts off is closed there.
@@ -232,4 +253,4 @@ export const volumetomesh = {
   count, out, many,
 };
 
-export const COOK_NODES = { boolean, bevelextrude, revolve, sweep, smooth, volumetomesh };
+export const COOK_NODES = { boolean, bevelextrude, revolve, sweep, smooth, volumetomesh, meshcompact };

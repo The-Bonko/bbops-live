@@ -98,6 +98,7 @@ import { mixOf, outsOf, piecesOf, pointsOf, restOf, roomsOf, wandered } from '..
 import { spaceFor, spacePoints, stateAt } from '../runtime/src/graph/spaceedit.js';
 import { createModel, drawModels } from './model.js';
 import { createModelStrip } from './modelstrip.js';
+import { createModelSpace } from './modelspace.js';
 import { createTrack, drawTracks } from './trackpanel.js';
 import { readPlaces, writePlaces } from '../runtime/src/graph/pixeltrackers.js';
 import { settingsOf, isStill, jobsOf, memoryOf } from './render.js';
@@ -406,7 +407,11 @@ function onState(m, origin) {
     else if (kept && compOf(kept.p, kept.comp).format === 'x1080') { showSize('x1080'); S.wasFit = false; } // (back from a page of your own)
     // An example that the address opens right after this is the only graph built: this one is held (its nodes are there,
     // its kernels are not built), so a first visit does not build two graphs one after the other.
-    const opens = !!S.opening?.startsWith('example/') && !!EXAMPLES[S.opening.slice(8)];
+    // So is a work in the link (#live=) or a file to follow (?follow=): if that cannot be opened, this one is built after
+    // all (buildHeld), and nothing of it is written or lost either way.
+    const example = !!S.opening?.startsWith('example/') && !!EXAMPLES[S.opening.slice(8)];
+    const opens = example || !!S.sharing || !!S.following;
+    S.heldStart = opens && !example;
     // The canvas kept here shows the still of it that was taken last (snapshot.js), if that still is of this same graph.
     if (!opens && mine && snapNow?.sign === mineSign) S.posterNext = URL.createObjectURL(snapNow.blob);
     say('mount', { floor: UI.floor, graph: first, quality: 'auto', ...(opens ? { held: true } : null) });
@@ -776,6 +781,7 @@ function onStats(m) {
   S.lastStats = m;
   if (S.mode === 'graph' && JSON.stringify(m.models || []) !== JSON.stringify(was?.models || [])) { drawModels(); drawTracks(); if (editor?.selected && editor.def(editor.selected)?.gizmo?.kind === 'places' && !gizmos.busy) gizmos.draw(); }
   if (S.mode === 'graph' && JSON.stringify(m.problems || []) !== JSON.stringify(S.problems || [])) { S.problems = m.problems || []; showErrors(); }
+  else if (S.mode === 'graph' && JSON.stringify(m.keepable || []) !== JSON.stringify(was?.keepable || [])) showErrors(); // (a chain slow to build: compile.js keepable)
   const bits = [`<b>${escapeHtml(m.backend)}</b>`, escapeHtml(m.quality)];
   if (m.still) bits.push(`<span class="warn">still image${m.stillWhy && m.stillWhy !== 'requested' ? ` (${escapeHtml(m.stillWhy)})` : ''}</span>`);
   else bits.push(m.fps ? `<b>${m.fps.toFixed(0)}</b> fps` : 'no frames');
@@ -1493,13 +1499,23 @@ function placeFloat() {
   // … nor over the project or the style, while one of them is open.
   const side = ['panel', 'stylepanel'].map((id) => $(id)).find((e) => !e.hidden && !e.classList.contains('floated')), right = side ? side.getBoundingClientRect().left : w.right;
   const keep = (px, py) => [Math.max(w.left + 8, Math.min(px, right - fw - 8)), Math.max(w.top + 8, Math.min(py, floor - fh - 8))];
-  const c = !UI.float && gizmos.middle();
-  if (c) {
-    const spots = [[x, y], [r.right + 12, r.top], [r.left - fw - 12, r.top], [right - fw - 8, r.top], [w.left + 8, r.top]].map(([px, py]) => keep(px, py)), far = 100;
-    const free = (good) => spots.findIndex(good), clear = ([px, py]) => c[0] + far < px || c[0] - far > px + fw || c[1] + far < py || c[1] - far > py + fh;
+  // The handles of a shape (gizmos.reach) and the arrows of what stands in space (gizmos.middle): the panel goes to the
+  // spot beside the node that covers least of them, the middle of the arrows above all.
+  const c = !UI.float && gizmos.middle(), hb = !UI.float && gizmos.reach?.();
+  if (c || hb) {
+    const spots = [[x, y], [r.right + 12, r.top], [r.left - fw - 12, r.top], [right - fw - 8, r.top], [w.left + 8, r.top]].map(([px, py]) => keep(px, py)), far = 100, pad = 16;
+    const over = (q, [l, t, rr, b]) => Math.max(0, Math.min(q[0] + fw, rr) - Math.max(q[0], l)) * Math.max(0, Math.min(q[1] + fh, b) - Math.max(q[1], t));
+    const cost = (q) => (c ? 1e3 * over(q, [c[0] - far, c[1] - far, c[0] + far, c[1] + far]) : 0) + (hb ? over(q, [hb[0] - pad, hb[1] - pad, hb[2] + pad, hb[3] + pad]) : 0);
     const pinOver = ([px, py]) => p && px < p.right + 10 && px + fw > p.left - 10 && py < p.bottom + 10 && py + fh > p.top - 10;
-    const of = [editor.selected, Math.round(r.left), Math.round(r.top), fw, Math.round(w.width), Math.round(w.height), p && [p.left, p.top]].join();
-    if (!gizmos.busy && (floatSide.of !== of || S.clock.paused || !floatSide.went)) floatSide = { of, went: true, k: [free((q) => clear(q) && !pinOver(q)), free(clear), 0].find((i) => i >= 0) };
+    const of = [editor.selected, Math.round(r.left), Math.round(r.top), fw, Math.round(w.width), Math.round(w.height), p && [p.left, p.top], !!hb].join(); // (not the box itself: a shape that moves would move the panel; a drag that ends looks again)
+    const score = (q) => cost(q) + (pinOver(q) ? 1 : 0), now = floatSide.of === of && floatSide.went ? score(spots[floatSide.k]) : Infinity;
+    // again for another node or place, while it stands still, and when what it keeps clear of has come under it
+    if (!gizmos.busy && (floatSide.of !== of || S.clock.paused || !floatSide.went || now > 1)) {
+      // the first spot that covers none; else the one that covers least (the pinned panel counts as a little cover),
+      // and only when it is clearly better than where it is, so a shape that moves does not make it jump to and fro
+      const all = spots.map(score), none = all.findIndex((v) => v === 0), best = none >= 0 ? none : all.indexOf(Math.min(...all));
+      if (!(all[best] > now * 0.7)) floatSide = { of, went: true, k: best };
+    }
     [x, y] = spots[floatSide.k];
   }
   [x, y] = keep(x, y);
@@ -2037,8 +2053,8 @@ function costLater(graph, wait = 1500) {
     if (!S.page || S.mode !== 'graph') return;
     if (S.building) { costLater(graph, 500); return; } // (the page is still building it: its answer has the grids)
     const [w, h] = canvasSize();
-    // The page built this graph already (with the colour behind it, ground.js, as it builds every graph): its grids.
-    const p = S.page, built = p.grids && p.blendGrids && p.graph && JSON.stringify(p.graph) === JSON.stringify((await import('../runtime/src/graph/ground.js')).grounded(graph)) ? { grids: p.grids, blendGrids: p.blendGrids } : null;
+    // The page built this graph already: its grids.
+    const p = S.page, built = p.grids && p.blendGrids && p.graph && JSON.stringify(p.graph) === JSON.stringify(graph) ? { grids: p.grids, blendGrids: p.blendGrids } : null;
     costBytes = (await memoryOf({ graph, target: S.page.quality || 'high', w, h, ratio: 1, built }).catch(() => 0)) || 0;
     drawCost();
   }, wait);
@@ -2082,7 +2098,7 @@ function sendGraph() {
   // building: until the page answers, a number goes along even when the page did not know its node yet.
   // was: a Drive that just became a node, so that what it remembers goes along.
   liveRoom?.changed();
-  graphTimer = setTimeout(() => { S.building = true; tintSent = tintNow(); say('mount', { floor: UI.floor, graph: tinted(viewed(S.graph), tintSent), awake: [...awake], quality: S.page.qualityAsked, frame: Math.floor(frameNow()), ...(S.renamed ? { was: S.renamed } : {}) }); S.renamed = null; }, 120);
+  graphTimer = setTimeout(() => { S.building = true; S.sent = (S.sent || 0) + 1; tintSent = tintNow(); say('mount', { floor: UI.floor, graph: tinted(viewed(S.graph), tintSent), awake: [...awake], quality: S.page.qualityAsked, frame: Math.floor(frameNow()), ...(S.renamed ? { was: S.renamed } : {}) }); S.renamed = null; }, 120);
 }
 // What is wrong with the graph: the line under it, the nodes that caused it in red, and the message in the
 // panel of such a node. In this order: the graph could not be built (S.stuck), a kernel does not compile
@@ -2100,7 +2116,9 @@ function showErrors() {
   else if (S.problems?.length) { list = S.problems; text = list.map((w) => (w.node ? `${nodeName(w.node)}: ` : '') + w.message).join('\n'); }
   // What builds but is most likely not meant stands on the node only, in orange (advice.js).
   const soft = S.mode === 'graph' && S.graph && m.library ? advise(S.graph, m.library).filter((a) => !list.some((w) => w.node === a.flat)) : [];
-  const spots = editor.flag([...list, ...soft.map((a) => ({ node: a.flat, message: a.message, soft: true }))]).filter((s) => !s.soft), bar = $('g-error');
+  // A Slope or an Edge Detect behind a chain that is slow to build (compile.js keepable): orange too, with the way out.
+  const keep = S.mode === 'graph' ? (S.lastStats?.keepable || []).filter((k) => !list.some((w) => w.node === k.node)).map(keptHint) : [];
+  const spots = editor.flag([...list, ...soft.map((a) => ({ node: a.flat, message: a.message, soft: true })), ...keep]).filter((s) => !s.soft), bar = $('g-error');
   bar.hidden = !text;
   // One quiet line. What does not fit on it opens with a click; the node itself says it in full as well.
   if (bar.dataset.said !== text) { bar.dataset.said = text; bar.classList.remove('open'); }
@@ -2136,13 +2154,17 @@ function drawWrong() {
   drawWrongIn('pinpanel', pinHere()); drawWrongIn('nodepanel', editor?.selected);
   placeFloat();
 }
+// The hint of compile.js keepable, with its way out: "kept" on fine.
+const keptHint = (k) => ({ node: k.node, soft: true, fix: { label: 'Keep input: fine', key: 'kept', value: 'fine' },
+  message: `It reads the chain in front of it ${k.reads} times at every place, ${(k.size / 1e6).toFixed(1)} million characters of kernel written out: slow to build, above all on WebGL2. "kept" on fine works the chain out once into a grid twice as sharp as the canvas (a little softer)` });
 function drawWrongIn(panel, id) {
   const host = $(panel).querySelector('.nodewrong');
   if (!host) return;
   const list = id ? editor.wrongAt(id) : [];
   host.hidden = !list.length; host.classList.toggle('soft', list.every((w) => w.soft));
   host.replaceChildren(...list.map((w) => el('p', {}, el('span', { textContent: (w.inside ? nodeName(w.flat) + ': ' : '') + w.message }),
-    w.inside ? el('button', { type: 'button', textContent: 'Go to it', title: 'Dive in to the node that has it', onclick: () => editor.reveal(w.index) }) : '')));
+    w.inside ? el('button', { type: 'button', textContent: 'Go to it', title: 'Dive in to the node that has it', onclick: () => editor.reveal(w.index) }) : '',
+    w.fix ? el('button', { type: 'button', className: 'fix', textContent: w.fix.label, title: `Set "${w.fix.key}" to ${w.fix.value}`, onclick: () => editor.setFlat(w.flat, w.fix.key, w.fix.value) }) : '')));
 }
 
 const past = { list: [], at: -1 }; // undo: the graph after every change
@@ -2332,8 +2354,12 @@ function lookByHand(t, v) {
 // The graph the page shows: the graph itself, or a copy with the camera where the hand put it.
 let viewedLast = null; // (the copy stands for the comp it was made of: see say)
 function viewed(g) {
-  if ((!byEye && !viewCam?.active) || g !== S.graph) return g;
+  const shaping = g === S.graph && modelOpen() && needsShaping() ? editor.level.path : null;
+  if ((!byEye && !viewCam?.active && !shaping) || g !== S.graph) return g;
   const copy = viewedLast = structuredClone(g);
+  // In the workspace of a Model the joins of its parts stay rounded at a blend of 0 (volume.js, "shaping"): a hand that
+  // takes a blend up from 0 then changes a number and builds nothing. Back out of it, the exact join comes back.
+  if (shaping) { let at = copy; for (const id of shaping) at = at?.nodes?.[id]?.graph; (function mark(h) { for (const n of Object.values(h?.nodes || {})) { if (n.type === 'volumecombine') n.shaping = true; if (n.graph) mark(n.graph); } })(at); }
   if (byEye) (function walk(a, b) {
     for (const [id, n] of Object.entries(a?.nodes || {})) {
       const vals = byEye.of.get(n), m = b.nodes[id];
@@ -2547,6 +2573,8 @@ function realCamera() {
 const gizmos = createGizmos($('gizmos'), {
   masks,
   frame: () => { const r = box.getBoundingClientRect(), v = canvasView(); return { left: r.left, top: r.top, width: r.width, height: r.height, cssWidth: v.w, cssHeight: v.h }; },
+  // How high the block of an HTML node is on the page, in CSS pixels of the canvas (its height is what its HTML needs)
+  htmlHeight: (id) => { try { return frame.contentDocument?.querySelector(`[data-live-html="${CSS.escape(id)}"]`)?.offsetHeight || 0; } catch { return 0; } },
   node: () => {
     const id = editor?.selected, node = S.mode === 'graph' && S.graph && id && editor.graph.nodes[id], def = node && spaceGizmo(node, editor.def(id));
     // The default light of a Light Cast has its arrow only while no Light is wired in.
@@ -2569,7 +2597,7 @@ const gizmos = createGizmos($('gizmos'), {
   select: (id) => editor.select(id),
   // Every other Shape 3D, Extrude and lamp of this level that is in the picture, as far as its place is known here.
   spots: () => {
-    if (S.mode !== 'graph' || !S.graph || !S.page?.library || !editor || editor.level.locked) return [];
+    if (S.mode !== 'graph' || !S.graph || !S.page?.library || !editor || editor.level.locked || modelOpen()) return []; // (in the workspace of a Model the hover shows them)
     const g = editor.graph, moved = (id) => g.wires.some((w) => w.to[0] === id && ['pos', ...['x', 'y', 'z', 'height'].map((k) => PORT + k)].includes(w.to[1]));
     return Object.entries(g.nodes).filter(([id, n]) => ['shape3d', 'meshin', 'extrude', 'lightsrc'].includes(n.type) && id !== editor.selected && !n.bypass && n.params?.kind !== 'sun' && !moved(id)).flatMap(([id, n]) => {
       const view = viewOf(id), def = editor.def(id);
@@ -2584,6 +2612,8 @@ const gizmos = createGizmos($('gizmos'), {
   viewNav: (m) => viewCam.nav(m),
   lookThrough: (id) => { viewCam.back(); if (editor.graph.nodes[id]?.type === 'cameraview' && !seenThrough().direct.includes(id)) editor.setCamera(id); },
   visible: () => S.mode === 'graph' && UI.graph && !UI.play,
+  // the workspace of a Model (modelspace.js): what the handles of the selected part show there
+  shaping: () => (modelSpace && modelOpen() ? { arrows: modelSpace.arrows(), sizes: modelSpace.sizes() } : null),
   set: gizmoSet, done: gizmoDone,
   pointPicked: () => drawNodePanel(),
 });
@@ -2676,7 +2706,7 @@ const viewCam = createViewCam({
   set: (p) => { viewWaiting = p; sendView(); },
   things: () => viewThings(), chosen: () => { const l = viewThings(true); return l.length ? l : null; },
   box: () => box.getBoundingClientRect(),
-  drawn: () => { gizmos.draw(); drawViewLabel(); },
+  drawn: () => { gizmos.draw(); drawViewLabel(); modelSpace?.draw(); },
   // Set Camera here: the numbers of the view go into the Camera node, as one step to go back. A slider with keys gets a
   // key at this moment, one with a Drive keeps the number and its Drive goes to sleep (as "Keep as value" does). A graph
   // without a Camera gets one, as the camera of the project.
@@ -2701,6 +2731,34 @@ const viewCam = createViewCam({
     graphChanged({ rebuild: true }); editor?.draw();
   },
 });
+// ---------------------------------------------------------------- the workspace of a Model (modelspace.js)
+// Open while a Model is the level shown, behind the nodes, with the nodes on and not playing.
+function modelOpen() { return S.mode === 'graph' && !!editor && editor.level.owner?.kind === 'model' && !editor.level.locked && !UI.play && UI.layout === 'behind' && !!UI.graph; }
+// Does a join inside the open Model have an op of its own at a blend of 0? Only then does the workspace draw another copy.
+function needsShaping() {
+  let at = S.graph; for (const id of editor.level.path) at = at?.nodes?.[id]?.graph;
+  return (function any(h) { return Object.values(h?.nodes || {}).some((n) => (n.type === 'volumecombine' && Object.entries(n.params || {}).some(([k, v]) => /^op[b-l]$/.test(k) && ['union', 'subtract', 'intersect'].includes(v) && !(+(n.params['blend' + k.slice(2)] ?? 20) > 0))) || (n.graph && any(n.graph))); })(at);
+}
+let heldView = false, shapedCopy = false; // (the page has the rounded copy of the workspace)
+const modelSpace = createModelSpace({
+  host: $('gizmos'), graph: $('graph'),
+  active: modelOpen, editor: () => editor, def: (n) => defOf(n, S.page.library), frame: () => gizmos.frame(),
+  view: (id) => viewOf(id), now: (id, n) => atNow(id, n),
+  set: (id, k, v) => gizmoSet(id, k, v), done: (id) => gizmoDone(id),
+  wired: (id, k) => { const n = editor.graph.nodes[id]; return !n || editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k) || !!(n.drives?.[k] && !n.drives[k].add); },
+  nav: (m) => gizmos.nav({ ...m, h: box.offsetHeight }), building: () => !!S.building,
+  changed: (on) => {
+    // The view holds still while you shape: a Camera that turns by itself (a Drive on it) is taken over by the view
+    // camera where it is, and given back on the way out (viewcam.js).
+    if (on && !viewCam.active && !UI.viewLock) { const h = box.offsetHeight; for (const phase of ['start', 'move', 'end']) viewCam.nav({ phase, button: 0, dx: 0, dy: 0, h }); heldView = viewCam.active; }
+    if (!on && heldView) { heldView = false; if (viewCam.active) viewCam.back(); }
+    const need = on && needsShaping(); if (need || shapedCopy) sendGraph(); shapedCopy = need; gizmos.draw();
+  },
+  redraw: () => gizmos.draw(), rebuild: () => sendGraph(),
+  addPart: (node, how) => editor.addPart(node, how),
+  outer: () => { let g = S.graph; for (const id of editor.level.path.slice(0, -1)) g = g?.nodes?.[id]?.graph; return g; },
+});
+{ const tick = () => { if (S.mode === 'graph' && editor && S.page?.library) modelSpace.draw(); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 // The corner of the picture: through which camera you look, and what you can do about it.
 const viewBox = document.createElement('div');
 viewBox.className = 'viewcam'; viewBox.hidden = true;
@@ -4156,7 +4214,7 @@ function takeFile(p) {
   if (here.id !== S.comp) { pasts.set(S.comp, { list: past.list, at: past.at }); const was = pasts.get(here.id); past.list = was?.list || []; past.at = was?.at ?? -1; }
   S.project = next; S.comp = here.id; S.graph = here.graph;
   editor.set(S.graph, true); pushHistory();
-  showSize(here.format || (here === mainOf(next) && bare())); sendGraph(); drawLine(); showViewing(); drawNodePanel();
+  showSize(here.format || (here === mainOf(next) && bare())); sendGraph(); drawLine(); showViewing(); drawNodePanel(); gizmosSoon(); // (handles of the new numbers, also where an id stays)
   S.baseline = presetText(); drawExport();
 }
 // A file that says nothing about its size, opened after new work in Fit: it was made in pixels of the screen, and stays so.
@@ -4185,8 +4243,8 @@ async function followAddress(address) {
   try {
     const handle = addressHandle(address), file = await handle.getFile();
     S.handle = handle; follow.opened(file);
-    applyPreset(JSON.parse(await file.text()), file.name);
-  } catch (e) { S.handle = null; showNote(`<p><b>Could not follow that file.</b> ${escapeHtml(e.message)}</p>`, true); }
+    applyPreset(JSON.parse(await file.text()), file.name); S.heldStart = false;
+  } catch (e) { S.handle = null; buildHeld(`<p><b>Could not follow that file.</b> ${escapeHtml(e.message)}</p>`); }
 }
 // #live=…: a work that somebody shared by link (share.js). It opens as a work without a file; what was on the canvas
 // before stays among the versions this browser kept.
@@ -4197,9 +4255,15 @@ async function openShared(code) {
     if (!p.page && S.page) p.page = new URL(S.url, location.href).href;
     S.handle = null;
     S.told = '<p><b>A shared work is on your canvas.</b> It is yours to change; Save keeps it as a file. What you had before is among the versions this browser kept (⟲).</p>';
-    applyPreset(p, '');
+    applyPreset(p, ''); S.heldStart = false;
     window.bbCount?.('share/open');
-  } catch (e) { S.told = ''; showNote(`<p><b>Could not open the shared work.</b> ${escapeHtml(e.message)}</p>`, true); }
+  } catch (e) { S.told = ''; buildHeld(`<p><b>Could not open the shared work.</b> ${escapeHtml(e.message)}</p>`); }
+}
+// The canvas a fresh studio started with was held for a link or a file that could not be opened: it is built now.
+// What went wrong is said when it is built (the answer of a build shows what was told), else at once.
+function buildHeld(why) {
+  if (!S.heldStart || !S.page || !S.graph) { showNote(why, true); return; }
+  S.heldStart = false; S.told = why; S.building = true; say('mount', { floor: UI.floor, graph: S.graph, quality: S.page.qualityAsked || 'auto' });
 }
 addEventListener('hashchange', () => {
   const code = sharedIn(location.hash); if (code && S.page) openShared(code);
@@ -4688,7 +4752,7 @@ floats = createFloats({
   changed: () => drawNodePanel(), // its button, and its place
 });
 floats.sync();
-window.studio = { S, UI, viewCam, preset, load, say, seek, context, stops, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, projects, rememberWork, room: liveRoom, get editor() { return editor; }, get floats() { return floats; } };
+window.studio = { S, UI, viewCam, modelSpace, preset, load, say, seek, context, stops, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, projects, rememberWork, room: liveRoom, get editor() { return editor; }, get floats() { return floats; } };
 
 // ------------------------------------------------------------------- start
 $('address').onsubmit = (e) => { e.preventDefault(); load($('url').value); };

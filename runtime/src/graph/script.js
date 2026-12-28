@@ -21,7 +21,7 @@ import { levelOf, addNode, connect, unwire, setParam, setWhy, removeNodes, shape
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 const RESERVED = new Set('break case catch class const continue debugger default delete do else export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await enum implements interface package private protected public static graph g'.split(' '));
 // What a node says beside its type and params, in the third argument of add (the rest of a node is kept, never written).
-const WRITTEN = ['title', 'why', 'block', 'name', 'ports', 'x', 'y'];
+const WRITTEN = ['title', 'why', 'block', 'name', 'ports', 'knobs', 'x', 'y']; // (knobs: the sliders of a Subnet Input, { name, v, min, max, help })
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 function literal(v, indent = '') {
@@ -289,6 +289,17 @@ export function applyScript(current, text, { base = current, library, comp = nul
       for (const k of WRITTEN) {
         const mineV = n[k], baseV = bn[k], curV = cn[k];
         if (same(mineV, baseV) || same(mineV, curV)) continue;
+        if (k === 'knobs') { // (by the name of a knob: the person's knobs and the script's new ones both stay)
+          const by = (l) => new Map((Array.isArray(l) ? l : []).map((q) => [q.name, q])), M = by(mineV), B = by(baseV), C = by(curV), out = [];
+          for (const name of new Set([...C.keys(), ...M.keys()])) {
+            const m = M.get(name), b0 = B.get(name), c0 = C.get(name);
+            if (same(m, b0)) { if (c0) out.push(c0); continue; } // (the script left it: as the person has it)
+            if (!same(c0, b0) && !same(m, c0)) { clash(`${id} knob ${name}`, 'the person changed it meanwhile: it stays'); if (c0) out.push(c0); continue; }
+            if (m) { out.push(structuredClone(m)); say(`${id} knob ${name}`); } else say(`${id} knob ${name} removed`);
+          }
+          at.g.nodes[id].knobs = out;
+          continue;
+        }
         if (!same(curV, baseV)) { clash(`${id} ${k}`, `the person changed it meanwhile: it stays`); continue; }
         if (k === 'why') setWhy(at, id, mineV ?? ''); else if (mineV === undefined) delete at.g.nodes[id][k]; else at.g.nodes[id][k] = structuredClone(mineV);
         say(`${id} ${k}${k === 'x' || k === 'y' ? ` = ${mineV}` : ''}`);

@@ -11,7 +11,8 @@
 // It is one memory of three cells, worked out on the graphics card at every fixed step from what came in, so a run that
 // gets the same input is the same run:
 //   cell 0: the turn and the tilt it added, how much larger or smaller (the logarithm of a zoom), 1 once it has started
-//   cell 1: where it moved the camera to (right, up, back, in % of the canvas height)
+//   cell 1: where it moved the camera to (right, up, back, in % of the canvas height); for an orbit with "pan" on: where it
+//           moved the point it turns around (x, y down, z)
 //   cell 2: where the pointer was (0 to 1), the wheel as it was, the press seen last
 
 import { KEYS } from '../core/input.js';
@@ -20,28 +21,40 @@ export const HAND_MODES = ['off', 'orbit', 'fly', 'walk'];
 // The numbers of the Camera the hand changes, and those it is steered by.
 export const HAND_TAKES = ['turn', 'tilt', 'zoom', 'right', 'up', 'back'];
 export const HAND_KNOBS = ['sense', 'pace'];
-// With "wheel" on distance an orbit goes nearer for real (its "distance"), so the perspective grows as you come closer.
-export const handTakes = (params) => (params?.hand === 'orbit' && params?.wheel === 'distance' ? [...HAND_TAKES, 'distance'] : HAND_TAKES);
+// The point an orbit turns around, for a hand with "pan" on (in % of the canvas height, as right, up and back).
+export const HAND_PAN = ['pivotx', 'pivoty', 'pivotz'];
+// With "wheel" on distance an orbit goes nearer for real (its "distance"), so the perspective grows as you come closer;
+// with "pan" on a drag with Shift moves the point it turns around sideways.
+export const handTakes = (params) => {
+  if (params?.hand !== 'orbit') return HAND_TAKES;
+  return [...HAND_TAKES, ...(params.wheel === 'distance' ? ['distance'] : []), ...(params.pan === 'on' ? HAND_PAN : [])];
+};
+// An orbit Camera turns around its pivot (and not around the middle) only with a hand on orbit and "pan" on: older graphs
+// and every other Camera keep the sums they had (shade.js row, the older Camera in nodes/points.js).
+export const pivoted = (c) => c.choice('mode') !== 'free' && c.choice('hand') === 'orbit' && c.choice('pan') === 'on';
+export const PIVOT = (c) => `vec3f(${c.u('pivotx')}, -(${c.u('pivoty')}), ${c.u('pivotz')})`;
 
 const bit = (key) => `f32((u32(U.keysHeld) >> ${KEYS.indexOf(key)}u) & 1u)`;
 const held = (...keys) => `min(${keys.map(bit).join(' + ')}, 1.0)`;
 const BASE = (k) => ({ v: k === 'zoom' ? 1 : k === 'back' || k === 'distance' ? 200 : 0, help: `the "${k}" of the Camera, as it is without the hand` });
+const ALL = [...HAND_TAKES, 'distance', ...HAND_PAN];
 
 export const cameraHand = {
   clicks: false, // (reads a press only to see a drag: clicks.js)
   hidden: true, moves: true, group: 'Points', title: 'Camera hand', help: 'The hand of a Camera: what a visitor does to it (put in by the camera rig).',
-  in: [], types: Object.fromEntries([...HAND_TAKES, 'distance'].map((k) => [k, 'value'])),
+  in: [], types: Object.fromEntries(ALL.map((k) => [k, 'value'])),
   params: {
     mode: { v: 'orbit', choice: HAND_MODES.slice(1), fixed: true, help: 'orbit, fly or walk' },
     sense: { v: 1, min: 0, max: 5, help: 'how far a drag turns' },
     pace: { v: 60, min: 0, max: 1000, help: 'how fast it moves' },
     wheel: { v: 'zoom', choice: ['zoom', 'distance'], fixed: true, late: true, help: 'orbit: the wheel changes the zoom, or the distance' },
-    ...Object.fromEntries([...HAND_TAKES, 'distance'].map((k) => ['b' + k, BASE(k)])),
+    pan: { v: 'off', choice: ['off', 'on'], fixed: true, late: true, help: 'orbit: a drag with Shift moves the point it turns around' },
+    ...Object.fromEntries(ALL.map((k) => ['b' + k, { ...BASE(k), ...(HAND_PAN.includes(k) ? { late: true, port: true, when: { pan: ['on'] } } : {}) }])), // (the pivot came later, and only with pan)
   },
   state: {
     prec: 'f32', size: () => [3, 1],
     step: (c) => {
-      const mode = c.choice('mode'), orbit = mode === 'orbit', walk = mode === 'walk';
+      const mode = c.choice('mode'), orbit = mode === 'orbit', walk = mode === 'walk', pan = orbit && c.choice('pan') === 'on';
       return `  let s0: vec4f = ${c.grid}Raw(vec2i(0, 0));
   let s1: vec4f = ${c.grid}Raw(vec2i(1, 0));
   let s2: vec4f = ${c.grid}Raw(vec2i(2, 0));
@@ -62,8 +75,19 @@ export const cameraHand = {
     let fwd: f32 = ${held('w', 'up')} - ${held('s', 'down')};
     let side: f32 = ${held('d', 'right')} - ${held('a', 'left')};
     let wheel: f32 = U.wheel - s2.z;
-${orbit ? `    turn = turn + by.x * k + side * 60.0 * U.dt;
-    tilt = tilt - by.y * k + fwd * 40.0 * U.dt;
+${pan ? `    // Shift and a drag: the point it turns around goes along with the pointer, in the plane of the picture (as far as the
+    // picture moves at that point: 100 % of the height for a drag over the whole height, at the zoom it has)
+    let slide: f32 = ${bit('shift')};
+    let ay: f32 = radians(${c.u('bturn')} + turn);
+    let ax: f32 = radians(${c.u('btilt')} + tilt);
+    let sx: vec3f = vec3f(cos(ay), 0.0, sin(ay));
+    let sy: vec3f = vec3f(sin(ay) * sin(ax), cos(ax), -cos(ay) * sin(ax));
+    let zoomNow: f32 = max(${c.choice('wheel') === 'distance' ? c.u('bzoom') : `${c.u('bzoom')} * exp(near)`}, 0.001);
+    moved = moved - (sx * by.x * (U.grid.x / U.grid.y) + sy * by.y) * (100.0 / zoomNow) * slide;
+    let held: vec2f = by * (1.0 - slide);
+    turn = turn + held.x * k + side * 60.0 * U.dt;
+    tilt = tilt - held.y * k + fwd * 40.0 * U.dt;` : orbit ? `    turn = turn + by.x * k + side * 60.0 * U.dt;
+    tilt = tilt - by.y * k + fwd * 40.0 * U.dt;` : ''}${orbit ? `
     tilt = clamp(${c.u('btilt')} + tilt, -89.0, 89.0) - ${c.u('btilt')};
     // nearer or further: larger or smaller as the zoom of the Camera (its perspective stays), at most 20 times either way
     near = clamp(near - wheel, -3.0, 3.0);` : `    turn = turn - by.x * k;
@@ -90,6 +114,10 @@ ${orbit ? `    turn = turn + by.x * k + side * 60.0 * U.dt;
     right: (c) => `  return vec4f(${c.u('bright')} + ${c.grid}Raw(vec2i(1, 0)).x);`,
     up: (c) => `  return vec4f(${c.u('bup')} + ${c.grid}Raw(vec2i(1, 0)).y);`,
     back: (c) => `  return vec4f(${c.u('bback')} + ${c.grid}Raw(vec2i(1, 0)).z);`,
+    // where the orbit turns around: what the Shift drags moved it, in the numbers of a Camera (up is minus y)
+    pivotx: (c) => `  return vec4f(${c.u('bpivotx')} + ${c.grid}Raw(vec2i(1, 0)).x);`,
+    pivoty: (c) => `  return vec4f(${c.u('bpivoty')} - ${c.grid}Raw(vec2i(1, 0)).y);`,
+    pivotz: (c) => `  return vec4f(${c.u('bpivotz')} + ${c.grid}Raw(vec2i(1, 0)).z);`,
   },
 };
 
@@ -100,4 +128,8 @@ export const HAND_PARAMS = {
   sense: { ...ON, v: 1, min: 0, max: 5, soft: [0, 3], help: 'for a hand: how far a drag turns; 1 turns half around for a drag over the whole canvas' },
   pace: { ...ON, v: 60, min: 0, max: 1000, soft: [0, 300], help: 'for fly and walk: how fast it moves, in % of the canvas height per second (the wheel: per screen it scrolls)' },
   wheel: { v: 'zoom', choice: ['zoom', 'distance'], late: true, when: { hand: ['orbit'] }, tab: 'Hand', help: 'for orbit: what the wheel and two fingers change. "zoom" makes the picture larger, the perspective stays; "distance" brings the camera nearer, so what is near grows faster than what is far, as when you walk up to it' },
+  pan: { v: 'off', choice: ['off', 'on'], late: true, when: { hand: ['orbit'] }, tab: 'Hand', help: 'for orbit: "on" lets a drag with Shift move the camera sideways with the picture; it then turns around that place instead of the middle (its pivot)' },
+  pivotx: { v: 0, min: -1000, max: 1000, late: true, port: true, when: { pan: ['on'] }, tab: 'Hand', help: 'for orbit with pan: the point it turns around, to the right of the middle, in % of the canvas height (where a visitor starts)' },
+  pivoty: { v: 0, min: -1000, max: 1000, late: true, port: true, when: { pan: ['on'] }, tab: 'Hand', help: 'for orbit with pan: the point it turns around, above the middle' },
+  pivotz: { v: 0, min: -1000, max: 1000, late: true, port: true, when: { pan: ['on'] }, tab: 'Hand', help: 'for orbit with pan: the point it turns around, towards you from the canvas' },
 };

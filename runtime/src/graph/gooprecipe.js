@@ -20,7 +20,7 @@ export const GOOP = {
     { name: 'light', type: 'light', help: 'more lamps, beside the one of the studio' }],
   types: { out: 'color', surface: 'surface', volume: 'volume' },
   params: {
-    smooth: { v: 10, min: 0.1, max: 200, soft: [1, 40], help: 'how far the balls melt into each other, in pixels' },
+    smooth: { v: 8, min: 0.1, max: 200, soft: [1, 40], help: 'how far the balls melt into each other, in pixels' },
     size: { v: 1, min: 0, max: 20, soft: [0, 4], help: 'makes every ball larger or smaller' },
     floor: { v: 80, min: -100, max: 200, soft: [40, 100], help: 'how low the floor lies, in % of the canvas height' },
     strength: { v: 2.3, min: 0, max: 10, soft: [0, 5], help: 'how bright the lamp is' },

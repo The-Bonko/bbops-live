@@ -77,7 +77,7 @@ export function strokeLines(ctx, L, data, n, time, k, moved, only) {
     const o = at(a, 0), c = at(a, 1), alpha = Math.min(1, Math.max(0, data[c + 3])) * L.gain;
     if (!(alpha > 0)) return;
     if (only && !only(data[o], data[o + 1], data[at(b, 0)], data[at(b, 0) + 1])) return;
-    const wide = Math.max(0.5, data[o + 2] * ((L.start + L.end) / 2 || 1));
+    const wide = L.px ? L.px / k : Math.max(0.5, data[o + 2] * ((L.start + L.end) / 2 || 1)); // (px: a width of its own, in CSS pixels)
     // through the middles between the points, with the points as handles: a smooth line, also from few points
     let x = (i) => data[at(i, 0)] * k, y = (i) => data[at(i, 0) + 1] * k;
     const ma = moved && moved(data[at(a, 0)], data[at(a, 0) + 1]), mb = moved && moved(data[at(b, 0)], data[at(b, 0) + 1]);
@@ -98,7 +98,7 @@ export function strokeLines(ctx, L, data, n, time, k, moved, only) {
     for (let i = a + 1; i < b; i++) ctx.quadraticCurveTo(x(i), y(i), (x(i) + x(i + 1)) / 2, (y(i) + y(i + 1)) / 2);
     ctx.lineTo(x(b), y(b));
     if (L.closed) ctx.closePath();
-    ctx.lineWidth = wide * k; ctx.strokeStyle = `rgb(${col})`;
+    ctx.lineWidth = wide * k; ctx.strokeStyle = L.ink || `rgb(${col})`; // (ink: a colour of its own)
     // "pulse": a soft line, with brighter dashes that run along it; "dash": only the dashes
     const shift = (run + (L.offset || 0) + (L.vary ? L.vary * 997 * ((data[o + 3] * 0.6180339) % 1) : 0)) * k;
     if (dashed) {
@@ -293,7 +293,10 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       const f = t.frontEl ||= (() => { const d = document.createElement('canvas'); d.className = 'bbops-live-lines-front'; Object.assign(d.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', zIndex: '2', pointerEvents: 'none' }); layer.append(d); return d; })();
       if (f.width !== w || f.height !== h) { f.width = w; f.height = h; }
       const fx = f.getContext('2d'); fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, w, h);
-      if (front) strokeLines(fx, { ...L, gain: 1, start: (L.start || 1) * 2, end: (L.end || 1) * 2 }, data, n, time, k, mv, (ax, ay, bx, by) => mv.front(ax, ay) && mv.front(bx, by));
+      // "frost ropes: ink": dark dashes that run along them, over a soft line, as the ropes of the focus in the code home
+      const ink = nodes.find((q) => q.fronts?.size && q.frost?.ropes === 'ink');
+      const look = ink ? { ...L, gain: 1, ink: ink.frost.ink, px: 1.6, pattern: 'pulse', dash: 7, gap: 5, rest: 0.3, speed: 24, offset: 0, vary: 0 } : { ...L, gain: 1, start: (L.start || 1) * 2, end: (L.end || 1) * 2 };
+      if (front) strokeLines(fx, look, data, n, time, k, mv, (ax, ay, bx, by) => mv.front(ax, ay) && mv.front(bx, by));
     }
     lineCounts.px = px; lineCounts.ms += performance.now() - t0;
     t.last = data; t.n = n; t.time = time; t.sig = sig; t.L = L;
@@ -458,6 +461,31 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
       requestAnimationFrame(idle);
     };
     requestAnimationFrame(idle);
+  }
+  // "hover name": which card the pointer is on, as it is drawn, for a Page In of that name (row + 1, 0 for none). It picks
+  // after the pointer has stayed on a card 120 ms and lets go 240 ms after it left (a sweep over many cards picks none).
+  const hovers = nodes.filter((t) => t.hovername);
+  if (hovers.length) {
+    const said = new Map(), wait = new Map();
+    const give = (t, v) => { if (said.get(t) === v) return; said.set(t, v); document.dispatchEvent(new CustomEvent('bbops-live:input', { detail: { name: t.hovername, value: v } })); };
+    // (through what lies over the cards without being seen, such as the cards of the Text itself, which take the pointer)
+    const look = (x, y) => {
+      const at = x === x ? document.elementsFromPoint(x, y) : [];
+      for (const t of hovers) {
+        let i = -1;
+        for (const target of at) { let e = target; while (e && e !== t.el && i < 0) { if (e.parentElement === t.el) i = t.spans.indexOf(e); e = e.parentElement; } if (i >= 0 || target === t.el) break; }
+        const v = i >= 0 && t.spans[i].style.visibility !== 'hidden' ? i + 1 : 0;
+        if (wait.get(t)?.v === v || (said.get(t) ?? 0) === v && !wait.get(t)) continue;
+        clearTimeout(wait.get(t)?.timer);
+        if ((said.get(t) ?? 0) === v) { wait.delete(t); continue; }
+        wait.set(t, { v, timer: setTimeout(() => { wait.delete(t); give(t, v); }, v ? 120 : 240) });
+      }
+    };
+    let px = NaN, py = NaN, asked = false;
+    // (only a pointer that moved: the browser also sends a move when what is under a pointer that rests changes, as a card
+    // that drifts away, and the focus has to stay where it was picked while the hand stays still)
+    addEventListener('pointermove', (e) => { if (e.clientX === px && e.clientY === py) return; px = e.clientX; py = e.clientY; if (!asked) { asked = true; requestAnimationFrame(() => { asked = false; look(px, py); }); } }, { passive: true, signal: gone.signal });
+    document.addEventListener('pointerout', (e) => { if (!e.relatedTarget) { px = NaN; look(NaN, NaN); } }, { passive: true, signal: gone.signal });
   }
   // A card that was dragged further than a few pixels (grabbed and thrown with a Point Grab) does not follow its link.
   const down = { x: 0, y: 0 };

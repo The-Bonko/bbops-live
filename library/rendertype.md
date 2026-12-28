@@ -61,6 +61,9 @@ Draws the letters of a Text on their points: every letter stands where its point
 - frostabove = 0.5 (0 to 1) [takes no wire]: from which value of the first of the "numbers" a card comes in front of the frost
 - frostcolour = "" (text): the colour over the frost, as CSS (#ece2eb); empty: the first background behind the cards that is not see-through, else white
 - frostlight = 0.55 (0 to 1) [takes no wire]: how much of the colour of the page lies over the frost: 0 only blurs, 1 hides what is behind
+- frostropes = "as they are" (one of as they are | ink): the ropes of a Render Lines between two cards in front of the frost: "as they are", twice as wide; "ink": dark dashes that run along a soft line, so the links of the focus read at once
+- frostink = [0.03,0.035,0.045] (a list of 3) [only when frostropes is ink]: the colour of the ropes of the focus
+- hovername = "" (text): the name of a Page In that hears which card the pointer rests on: its row, counted from 1 (0 when it is on none). Into the "pick" of a Link Focus, the focus is the card under the pointer as it is drawn, also where many points lie under one card. It picks after the pointer has stayed on a card a moment, and lets go a little later
 
 ## Used in
 - recipe "Letters that drift apart"

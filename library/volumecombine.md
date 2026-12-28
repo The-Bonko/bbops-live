@@ -17,7 +17,7 @@ Joins volumes, two or up to twelve in one node (a new input shows when the last 
 - k (volume): one more volume: it joins as "b" does, after the ones above it
 - l (volume): one more volume: it joins as "b" does, after the ones above it
 - mask (volume): for "morph": where it is b already. Inside this shape the morph is as far as "amount" says, outside it fades back to a over "feather": move the mask through a word and it changes letter by letter. For "subtract" with "only": where b is cut out (a shape, or the density of a Volume Measure). Nothing wired: everywhere
-- every slider with a number, as "p:<name>", but spread
+- every slider with a number, as "p:<name>"
 
 ## Out
 - out (volume)
@@ -27,7 +27,7 @@ Joins volumes, two or up to twelve in one node (a new input shows when the last 
 - amount = 0.5 (0 to 1) [only when mode is morph]: for "morph": 0 is a, 1 is b, in between a shape between the two. Colours and materials go along
 - smooth = 30 (0 to 400): for "smooth": how wide the rounded join is, in pixels. For "push" how wide the dent and its rim are, for "avoid" the gap, for "emboss" how high it rises and for "groove" how deep it cuts
 - only = "everywhere" (one of everywhere | inside the mask | by the density of the mask) [only when mode is subtract]: for "subtract": where b is cut out of a. "everywhere": as a plain subtract. "inside the mask": only inside the shape in "mask", fading out over "feather". "by the density of the mask": as deep as the density of "mask" says, 0 nothing and 1 all of b: a Volume Measure on "edges" in "mask" cuts b out of the edges only (Edge Damage)
-- spread = 1 (0.01 to 100) [takes no wire] [only when mode is subtract, only is by the density of the mask]: for "by the density of the mask": the shortest way, in % of the canvas height, over which that density can go from 0 to 1. A ray takes smaller steps by it: too much and the cut shows holes, too little and it costs more steps
+- spread = 1 (0.01 to 100) [only when mode is subtract, only is by the density of the mask]: for "by the density of the mask": the shortest way, in % of the canvas height, over which that density can go from 0 to 1. A ray takes smaller steps by it: too much and the cut shows holes, too little and it costs more steps
 - feather = 40 (1 to 1000): for "mask": over how far outside the mask it fades, in pixels. Little of it is a steep rim, and costs more steps
 - opb = "as mode" (one of as mode | union | subtract | intersect | push | avoid | emboss | groove): how "b" joins what comes before it: "as mode" as "mode" says, or an op of its own. "union" adds it, "subtract" cuts it out, "intersect" keeps only where both are, "push" presses it in as a dent with a rim, "avoid" lets the rest make way around it, "emboss" raises its outline out of the surface, "groove" cuts its outline in
 - blendb = 20 (0 to 400) [only when opb is union or subtract or intersect or push or avoid or emboss or groove]: for "op b": how soft that join is, in pixels; 0 is a sharp edge. For "push" how wide the dent is, for "avoid" the gap, for "emboss" how high and for "groove" how deep

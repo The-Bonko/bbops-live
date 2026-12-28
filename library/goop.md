@@ -15,7 +15,7 @@ Melts points into one soft shape, lit in a studio: wire points into "points" (a 
 - volume (volume)
 
 ## Sliders (name = start value, range)
-- smooth = 10 (0.1 to 200): how far the balls melt into each other, in pixels
+- smooth = 8 (0.1 to 200): how far the balls melt into each other, in pixels
 - size = 1 (0 to 20): makes every ball larger or smaller
 - floor = 80 (-100 to 200): how low the floor lies, in % of the canvas height
 - strength = 2.3 (0 to 10): how bright the lamp is

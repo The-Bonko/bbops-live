@@ -14,6 +14,10 @@ import { NONE, floodPass } from '../nodes.js'; // (used inside functions only: n
 const RANGE = { as: ['range'] }, LEVELS = { as: ['levels'] };
 // Height Blend: how far b lies on top of a, from 0 to 1, by comparing their heights (the brightness of a picture).
 const HEIGHT = { mode: ['height'] };
+// Slope and Edge Detect read their input at places around every pixel. With "keep input" on the compiler puts a Cache in
+// front of them (compile.js, keptInputs), so a long chain is worked out once per cell instead of once per read.
+const KEPT_INPUT = (n) => ({ tab: 'Advanced', v: 'off', choice: ['off', 'full', 'fine'],
+  help: `off reads the input ${n} times at every pixel, so a long chain in front is worked out ${n} times. "full" keeps it once in a grid of the canvas first (much quicker to build and run, a little softer); "fine" keeps it twice as sharp (four times the memory)` });
 const heightOf = (c, k, v) => (c.typeOf(k) === 'color' ? `dot(${v}.rgb, vec3f(0.299, 0.587, 0.114))` : `${v}.x`);
 function heightWhich(c, a, b) {
   const k = `clamp(${c.in('mask')}.x, 0.0, 1.0) * ${c.u('amount')}`;
@@ -508,6 +512,7 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
       mode: { v: 'gradient', choice: ['gradient', 'curl'] },
       reach: { v: 6, min: 1, max: 60, px: true, help: 'how far apart it compares' },
       gain: { v: 1, min: 0, max: 500, help: 'strength' },
+      kept: KEPT_INPUT('four'),
     },
     out: { out: (c) => `  let e: f32 = max(${c.u('reach')}, 0.5);
   let dx: f32 = ${c.in('source', 'p + vec2f(e, 0.0)')}.x - ${c.in('source', 'p - vec2f(e, 0.0)')}.x;
@@ -629,6 +634,7 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
     params: {
       reach: { v: 2, min: 0.5, max: 40, px: true, help: 'how far apart it compares: wider finds thicker edges' },
       strength: { v: 1, min: 0, max: 20, help: 'how bright the edges are' },
+      kept: KEPT_INPUT('eight'),
     },
     out: { out: (c) => {
       const at = (x, y) => `${c.in('source', `p + vec2f(${x}, ${y}) * e`)}.x`;

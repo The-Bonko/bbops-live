@@ -46,7 +46,7 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
     const x = r.item;
     x.busy = ''; x.ms = d.ms;
     if (d.wrong) { x.wrong = d.wrong; x.failed = r.key; console.warn(`bbops live: ${x.title}: ${d.wrong}`); } // (not tried again until something changes)
-    else { x.wrong = ''; keep(r.key, { soup: d.soup, n: d.n, left: d.left, corners: d.corners, ms: d.ms }); last.set(x.id, r.key); }
+    else { x.wrong = ''; keep(r.key, { soup: d.soup, n: d.n, left: d.left, corners: d.corners, from: d.from, ms: d.ms }); last.set(x.id, r.key); }
     if (!dead) { put(); changed(); }
     pump();
   }
@@ -78,7 +78,7 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
       data.set(r.soup.subarray(0, Math.min(r.soup.length, data.length)));
       data[0] = Math.min(r.n, rows * COOK_ACROSS - 1);
       backend.writeRows(x.grid, rows, data);
-      x.shown = key; x.n = r.n; x.left = r.left;
+      x.shown = key; x.n = r.n; x.left = r.left; x.from = r.from;
     }
   }
   // The still copy of a live mesh, made again when its chain has other numbers.
@@ -166,7 +166,7 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
     status: () => [],
     // For the studio: per node whether it cooks now, how long the last cook took, how many triangles it gave, and which
     // meshes it takes as a still copy.
-    cooks: () => items.map((x) => ({ node: x.id, cooking: !!x.busy && !kept.has(x.busy) && x.failed !== x.busy, ms: Math.round(x.ms * 10) / 10, since: x.busy ? Math.round(performance.now() - x.at) : 0, tris: x.n, left: x.left, still: x.ins.filter((i) => i.bake || i.field).map((i) => (i.bake || i.field).title) })),
+    cooks: () => items.map((x) => ({ node: x.id, cooking: !!x.busy && !kept.has(x.busy) && x.failed !== x.busy, ms: Math.round(x.ms * 10) / 10, since: x.busy ? Math.round(performance.now() - x.at) : 0, tris: x.n, left: x.left, ...(x.from != null ? { from: x.from } : null), still: x.ins.filter((i) => i.bake || i.field).map((i) => (i.bake || i.field).title) })),
     destroy() { dead = true; worker?.terminate(); worker = null; },
   };
 }

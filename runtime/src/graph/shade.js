@@ -23,6 +23,7 @@ import { FINER } from '../core/dialect.js';
 import { SHADOW_SLOTS, combOf, veilOf } from './pointshadow.js';
 import { meshVeilText } from './meshlamps.js';
 import { FIELD_AT } from './fieldat.js';
+import { pivoted, PIVOT } from './camerahand.js';
 
 export const NOTHING = '1000000000.0';
 
@@ -38,7 +39,8 @@ const turnRows = (c) => `  let ay: f32 = radians(${c.u('turn')});
 `;
 const free = (c) => c.choice('mode') === 'free';
 const row = (c, r, shift = '0.0') => `${turnRows(c)}  let r: vec3f = ${r};
-` + (free(c) ? `  return vec4f(r, ${shift} - dot(r, vec3f(${c.u('right')}, -(${c.u('up')}), ${c.u('back')}) * unit));` : '  return vec4f(r, 0.0);');
+` + (free(c) ? `  return vec4f(r, ${shift} - dot(r, vec3f(${c.u('right')}, -(${c.u('up')}), ${c.u('back')}) * unit));`
+  : pivoted(c) ? `  return vec4f(r, -dot(r, ${PIVOT(c)} * unit));` : '  return vec4f(r, 0.0);'); // (an orbit around its pivot: camerahand.js)
 // The same sums as the Camera does for a point (see "camera" in nodes.js): change one and change the other.
 export const cameraParts = {
   lens: (c) => (free(c) ? `  return vec4f(max(${c.u('lens')}, 1.0) * 0.01 * U.grid.y, ${c.u('zoom')}, ${c.choice('ortho') === 'on' ? '0.0' : '1.0'}, 0.0);`

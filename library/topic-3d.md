@@ -56,6 +56,7 @@
 - sweep: Sweep (profile, path -> mesh mesh). Carries a profile of curves along a path of curves: a tube along a line, a neon sign from a handwritten word, a ribbon that twists.
 - smooth: Smooth (mesh -> mesh mesh). Makes a mesh round by Catmull-Clark: every face splits into quads and every corner moves towards the mean of those around it, levels times.
 - volumetomesh: Volume to Mesh (volume -> mesh mesh). Makes polygons of a volume: its surface in a box, with sharp edges where the volume has them (dual contouring).
+- meshcompact: Mesh Compact (mesh -> mesh mesh). Keeps only the triangles a mesh really has, packed tight: what a Poly Extrude on a group left empty (its walls of the faces outside the group), what …
 - splatin: Splat In (nothing -> out points). A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour …
 - cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
 - fluidsurface: Fluid Surface (points, behind, camera, light, around -> out color, surface surface, depth mono, normal color, thickness mono, mask mono, material mono). Makes one liquid skin out of points: water, paint, goo.
@@ -141,7 +142,7 @@
 - "Render Mesh: a model drawn as triangles, lit like everything else": meshin, shape3d, volumecombine, cameraview, rendermesh, volumesurface, lightsrc, shade
 - "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
 - "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes": pattern, falloff, pointcode, copytopoints, renderpoints
-- "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes": shape3d, meshgroup, polyextrude, falloff, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
+- "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes": shape3d, meshgroup, polyextrude, meshcompact, falloff, meshcolor, meshmerge, cameraview, rendermesh
 - "A title as polygons that twists along its length, lit with sharp facets": text, extrude, meshdeform, cameraview, rendermesh, lightsrc, shade
 - "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall": subnet, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "A title with a round bevel and a tube cut through it, cooked as polygons": text, trace, bevelextrude, shape3d, boolean, cameraview, rendermesh, lightsrc, shade

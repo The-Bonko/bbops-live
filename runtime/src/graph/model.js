@@ -101,3 +101,29 @@ export function moveStep(g, defOf, id, to) {
   for (const w of fed) g.wires.push({ ...w, from: [top, outOf(top)] });
   return true;
 }
+
+// ------------------------------------------------------------------ a new part
+const SLOTS = ['b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
+// Where a new part can join: the Volume Combine "near" (the one the part you drew on joins), else the first step of the
+// trunk that is a Volume Combine, at its first free input. { of, input } or null when every input is taken.
+export function freeSlot(g, defOf, near = null) {
+  const steps = modelSteps(g, defOf), trunk = steps.filter((s) => s.role === 'trunk' && g.nodes[s.id]?.type === 'volumecombine').map((s) => s.id);
+  for (const of of [near, ...trunk]) {
+    if (!of || g.nodes[of]?.type !== 'volumecombine' || g.nodes[of].params?.mode === 'morph') continue;
+    const input = SLOTS.find((k) => !g.wires.some((w) => w.to[0] === of && w.to[1] === k));
+    if (input) return { of, input };
+  }
+  return null;
+}
+// Add a part to a Model's graph: a node (a Shape 3D, or a copy of one) joined at a free input with an op and a blend of
+// its own, as the hand that draws or copies a part in the workspace does (studio/modelspace.js). newId(g) names it.
+// Gives { id, of, input } or null.
+export function addPart(g, defOf, node, { op = 'union', blend = 20, near = null, newId }) {
+  const slot = freeSlot(g, defOf, near);
+  if (!slot) return null;
+  const id = newId(g), at = g.nodes[slot.of], fed = g.wires.filter((w) => w.to[0] === slot.of).map((w) => g.nodes[w.from[0]]).filter(Boolean);
+  g.nodes[id] = { ...structuredClone(node), x: (at.x ?? 0) - 260, y: Math.max(at.y ?? 0, ...fed.map((n) => n.y ?? 0)) + 130 };
+  g.wires.push({ from: [id, 'out'], to: [slot.of, slot.input] });
+  at.params = { ...at.params, ['op' + slot.input]: op, ['blend' + slot.input]: blend };
+  return { id, ...slot };
+}

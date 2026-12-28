@@ -14,6 +14,7 @@ Finds edges: 0 where the input is flat, bright where it changes quickly. A pictu
 ## Sliders (name = start value, range)
 - reach = 2 (0.5 to 40): how far apart it compares: wider finds thicker edges
 - strength = 1 (0 to 20): how bright the edges are
+- kept = "off" (one of off | full | fine): off reads the input eight times at every pixel, so a long chain in front is worked out eight times. "full" keeps it once in a grid of the canvas first (much quicker to build and run, a little softer); "fine" keeps it twice as sharp (four times the memory)
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 

@@ -201,3 +201,19 @@ export function fewerBefore(graph, share) {
 // Whether there is anything to make fewer in this graph: before it is unfolded (a Cloth), and after (the rest).
 export const hasFewer = (graph) => fewerPoints(graph, 0.5) !== graph;
 export const hasFewerBefore = (graph) => fewerBefore(graph, 0.5) !== graph;
+// The skin of every Fluid Surface a quarter as fine ("grid" on "full"), at the top of a graph and in its subnets, for a
+// device that cannot keep up (the governor of index.js asks for it at the Web level, before fewer points: the simulation
+// goes on as it was). Its grids go with the page, not with the picture, so fewer pixels in the picture leave its cost
+// as it was: on a weak card it was about 30 ms of a fluid with 65,000 points (plan/splash-28-dec-2026.md).
+export function coarserSkins(graph) {
+  if (!graph?.nodes) return graph;
+  let out = null;
+  for (const [id, n] of Object.entries(graph.nodes)) {
+    let m = n;
+    if (n.type === 'fluidsurface' && (n.params?.grid ?? 'fine') === 'fine') m = { ...n, params: { ...n.params, grid: 'full' } };
+    else if (n.graph) { const g = coarserSkins(n.graph); if (g !== n.graph) m = { ...n, graph: g }; }
+    if (m !== n) ((out ||= { ...graph, nodes: { ...graph.nodes } }).nodes[id] = m);
+  }
+  return out || graph;
+}
+export const hasFineSkins = (graph) => coarserSkins(graph) !== graph;

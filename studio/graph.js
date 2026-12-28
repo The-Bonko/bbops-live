@@ -83,6 +83,7 @@
 // New editing logic goes there.
 
 import { migrate, converts, PORT, portable, paramOf, sinkOf, takesIt, seenFor } from '../runtime/src/graph/types.js';
+import { ungrounded } from '../runtime/src/graph/ground.js';
 import * as edit from '../runtime/src/graph/edit.js';
 import { iconOf } from './icons.js';
 import { fmt, paint } from './inspect.js';
@@ -567,6 +568,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     if (c.cooking) out.push(el('span', { className: 'cooking', textContent: 'cooking', title: 'It cooks in the background: what it made before stays drawn until the new one is there' }));
     else if (cookLens && c.ms >= 30) out.push(el('span', { className: 'load', style: '--heat:1', title: 'How long the last cook took, in the background (no part of a frame)', textContent: Math.round(c.ms) + ' ms cook' }));
     if (c.still?.length) out.push(el('i', { className: 'still', textContent: 'still', title: `It takes ${c.still.join(' and ')} as a still copy: made again when a number there changes, but what moves there by itself does not move here` }));
+    if (c.from != null && !c.cooking) out.push(el('i', { className: 'still', textContent: `${c.tris} of ${c.from}`, title: `${c.tris} triangles kept of the room for ${c.from} that came in` }));
     if (c.left > 0) out.push(el('i', { className: 'still', textContent: '+' + c.left, title: `${c.left} triangles did not fit: give it more at "triangles" (Advanced)` }));
     return out;
   }
@@ -585,7 +587,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       const full = [...loc.path, loc.id];
       if (full.length <= path.length || !path.every((x, i) => full[i] === x)) return;
       const id = full[path.length];
-      wrongHere.set(id, [...(wrongHere.get(id) || []), { message: loc.message, flat: loc.flat, soft: loc.soft, index, inside: full.length > path.length + 1 }]);
+      wrongHere.set(id, [...(wrongHere.get(id) || []), { message: loc.message, flat: loc.flat, soft: loc.soft, fix: loc.fix, index, inside: full.length > path.length + 1 }]);
     });
     types = typed ? levelTypes() : null;
     pictured = new Set(Object.keys(graph.nodes).filter((id) => waves(def(id)) || tiles.includes(tileOf(id))));
@@ -1079,7 +1081,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // A frame goes around the nodes it had, the small ones first; the notes in it move with it.
     const size = (id) => graph.notes[id].w * graph.notes[id].h;
     const around = Object.keys(graph.notes || {}).filter((id) => graph.notes[id].kind === 'frame').sort((a, b) => size(a) - size(b)).map((id) => [id, edit.inFrame(here, id, tallOf)]).filter(([, r]) => r.nodes.length);
-    arrangeColumns(graph, { def, height: hOf });
+    arrangeColumns(graph, { def, height: (id) => hOf(id) + (typeof graph.nodes[id].why === 'string' && graph.nodes[id].why ? 34 : 0) }); // (the sentence under a node: tidy.js)
     const went = new Set();
     for (const [id, { nodes, notes }] of around) {
       const f = graph.notes[id], x = f.x, y = f.y, put = () => edit.fitFrame(here, id, nodes, notes.filter((k) => went.has(k)), tallOf);
@@ -2148,6 +2150,9 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       whole = g; whole.nodes ||= {}; whole.wires ||= [];
       editing = null; lastClick = { id: null, at: 0 };
       if (typed) migrate(whole, library); // port names of an older graph
+      // The Colour and Blend of the ground that the page once wrote into the graph (before they stayed out of it): the
+      // studio's own, untouched pairs go (ground.js).
+      { const u = ungrounded(whole); if (u !== whole) { whole.nodes = u.nodes; whole.wires = u.wires; } }
       // A graph from before the nodes carried a picture: give it the room.
       if (!whole.ui) {
         whole.ui = { v: 2 };
@@ -2182,6 +2187,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     togglePort, link, openDrive, pullKeys, numbers, conductor,
     // Inside a Model: a step of its trunk to another place (the strip at the bottom, modelstrip.js).
     moveStep(id, to) { const done = edit.moveStep(here, id, to); if (done) changed(true); return done; },
+    addPart(node, how) { const done = edit.addPart(here, node, how); if (done) changed(true); return done; },
     // Every node of the whole graph that takes a field at the middle where it could per pixel: read it per pixel (one step back undoes it).
     fieldsPerPixel() { const ids = edit.fieldsPerPixel(edit.levelOf(whole, [], library)); if (ids.length) changed(true); return ids; },
     // A wire from an output of this level into a slider, as dropping it there does (the channels of Motion).
@@ -2194,7 +2200,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     isIdle: (id) => idle.has(id),
     // What is wrong, as [{ node, message }] with node an id of the flat graph ([] clears it). Gives the ones that were found.
     flag(list) {
-      const next = list.map(({ node, message, soft }) => { const loc = locate(node); return loc && { ...loc, flat: node, message, ...(soft ? { soft } : {}) }; }).filter(Boolean);
+      const next = list.map(({ node, message, soft, fix }) => { const loc = locate(node); return loc && { ...loc, flat: node, message, ...(soft ? { soft } : {}), ...(fix ? { fix } : {}) }; }).filter(Boolean);
       if (JSON.stringify(next) !== JSON.stringify(wrong)) { wrong = next; draw(); }
       return wrong;
     },
@@ -2290,7 +2296,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // The cooked mesh nodes (the page says so with its stats): "cooking" while one cooks, its time in the cost lens (Perf)
     // when it took 30 ms or more, and which meshes it takes as a still copy.
     setCooks(list, lens = false) {
-      const next = new Map(list.map((x) => [x.node, { cooking: x.cooking, ms: x.ms, still: x.still, left: x.left }]));
+      const next = new Map(list.map((x) => [x.node, { cooking: x.cooking, ms: x.ms, still: x.still, left: x.left, tris: x.tris, from: x.from }]));
       if (lens === cookLens && JSON.stringify([...next]) === JSON.stringify([...cooked])) return;
       cooked = next; cookLens = lens; draw();
     },
@@ -2343,6 +2349,15 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       }
       const all = [...back, ...on], start = Math.max(0, Math.min(back.length - 3, all.length - most)); // too long: the part around this node
       return all.slice(start, start + most);
+    },
+    // Set a parameter of a node named by its name in the running graph (the way out a hint offers): to its level first.
+    setFlat(flat, key, value) {
+      const loc = locate(flat);
+      if (!loc || locked) return false;
+      if (loc.path.join(PATH) !== path.join(PATH)) goTo(loc.path);
+      if (!edit.setParam(here, loc.id, key, value)) return false;
+      changed(true);
+      return true;
     },
     // Go to a node by its name in the running graph, also on another level.
     goToFlat(flat) {

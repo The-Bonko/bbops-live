@@ -121,45 +121,62 @@ function edgesOf(m) {
 // hard), the normal of every corner as made (over the faces around it that no hard edge parts from it) and smooth (over
 // all faces around it). most: how many triangles there is room for; more are left out and counted in "left".
 export function soupOf(m, { hardDeg = 30, most = Infinity } = {}) {
-  const T = Math.min(triCount(m), most), out = new Float32Array((T + 1) * F), cosHard = Math.cos(hardDeg * Math.PI / 180);
-  const fn = [], area = [];
-  for (let t = 0; t < triCount(m); t++) { const f = faceOf(P(m.pos, m.tri[3 * t]), P(m.pos, m.tri[3 * t + 1]), P(m.pos, m.tri[3 * t + 2])); area.push(len(f)); fn.push(norm(f)); }
+  // (in flat arrays and plain sums: the same numbers in the same order as with small vectors, a third of the time)
+  const N = triCount(m), T = Math.min(N, most), out = new Float32Array((T + 1) * F), cosHard = Math.cos(hardDeg * Math.PI / 180);
+  const pos = m.pos, tri = m.tri, fn = new Float64Array(3 * N), area = new Float64Array(N);
+  for (let t = 0; t < N; t++) {
+    const a = 3 * tri[3 * t], b = 3 * tri[3 * t + 1], c = 3 * tri[3 * t + 2];
+    const u0 = pos[c] - pos[a], u1 = pos[c + 1] - pos[a + 1], u2 = pos[c + 2] - pos[a + 2], v0 = pos[b] - pos[a], v1 = pos[b + 1] - pos[a + 1], v2 = pos[b + 2] - pos[a + 2];
+    const f0 = u1 * v2 - u2 * v1, f1 = u2 * v0 - u0 * v2, f2 = u0 * v1 - u1 * v0, l = Math.hypot(f0, f1, f2);
+    area[t] = l;
+    if (l > 1e-12) { fn[3 * t] = f0 / l; fn[3 * t + 1] = f1 / l; fn[3 * t + 2] = f2 / l; } else fn[3 * t + 2] = 1;
+  }
   // Corners joined across every edge that is not hard: one set per wedge of a corner (a union-find over corners 3t + s).
-  const up = Int32Array.from({ length: 3 * triCount(m) }, (_, i) => i), root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  const up = new Int32Array(3 * N); for (let i = 0; i < up.length; i++) up[i] = i;
+  const root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
   const join = (i, j) => { i = root(i); j = root(j); if (i !== j) up[Math.max(i, j)] = Math.min(i, j); };
-  const bits = new Uint8Array(triCount(m));
-  for (const l of edgesOf(m).values()) {
-    if (l.length !== 2) { for (const [t, s] of l) bits[t] |= (1 << s) | (8 << s); continue; } // an open edge, or one of three faces: hard
-    const [[t1, s1], [t2, s2]] = l, hard = (m.hard[t1] >> s1 & 1) || (m.hard[t2] >> s2 & 1) || dot(fn[t1], fn[t2]) < cosHard;
+  const bits = new Uint8Array(N), cosOf = (t1, t2) => fn[3 * t1] * fn[3 * t2] + fn[3 * t1 + 1] * fn[3 * t2 + 1] + fn[3 * t1 + 2] * fn[3 * t2 + 2];
+  // the edges: the corners 3t + s of each side, the first two in "one" and "two", a third and more in "more"
+  const V = pos.length / 3 + 1, at = new Map(), one = [], two = [], more = [];
+  for (let h = 0; h < 3 * N; h++) {
+    const t = (h / 3) | 0, s = h % 3, a = tri[h], b = tri[3 * t + (s + 1) % 3], k = Math.min(a, b) * V + Math.max(a, b), e = at.get(k);
+    if (e === undefined) { at.set(k, one.length); one.push(h); two.push(-1); } else if (two[e] < 0) two[e] = h; else more.push(e, h);
+  }
+  const many = new Uint8Array(one.length), hardAt = (h) => { bits[(h / 3) | 0] |= (1 << h % 3) | (8 << h % 3); };
+  for (let q = 0; q < more.length; q += 2) { many[more[q]] = 1; hardAt(more[q + 1]); }
+  for (let e = 0; e < one.length; e++) {
+    if (two[e] < 0 || many[e]) { hardAt(one[e]); if (two[e] >= 0) hardAt(two[e]); continue; } // an open edge, or one of three faces: hard
+    const t1 = (one[e] / 3) | 0, s1 = one[e] % 3, t2 = (two[e] / 3) | 0, s2 = two[e] % 3, hard = (m.hard[t1] >> s1 & 1) || (m.hard[t2] >> s2 & 1) || cosOf(t1, t2) < cosHard;
     if (m.face[t1] !== m.face[t2]) { bits[t1] |= 1 << s1; bits[t2] |= 1 << s2; }
     if (hard) { bits[t1] |= 8 << s1; bits[t2] |= 8 << s2; continue; }
     // the same edge goes the other way round in the other triangle: a of one is b of the other
-    const a1 = m.tri[3 * t1 + s1];
-    if (m.tri[3 * t2 + s2] === a1) { join(3 * t1 + s1, 3 * t2 + s2); join(3 * t1 + (s1 + 1) % 3, 3 * t2 + (s2 + 1) % 3); }
+    const a1 = tri[3 * t1 + s1];
+    if (tri[3 * t2 + s2] === a1) { join(3 * t1 + s1, 3 * t2 + s2); join(3 * t1 + (s1 + 1) % 3, 3 * t2 + (s2 + 1) % 3); }
     else { join(3 * t1 + s1, 3 * t2 + (s2 + 1) % 3); join(3 * t1 + (s1 + 1) % 3, 3 * t2 + s2); }
   }
-  const made = new Map(), smooth = new Map();
-  for (let t = 0; t < triCount(m); t++) for (let s = 0; s < 3; s++) {
-    const w = fn[t].map((x) => x * area[t]), r = root(3 * t + s), v = m.tri[3 * t + s];
-    const a = made.get(r) || [0, 0, 0], b = smooth.get(v) || [0, 0, 0];
-    made.set(r, [a[0] + w[0], a[1] + w[1], a[2] + w[2]]); smooth.set(v, [b[0] + w[0], b[1] + w[1], b[2] + w[2]]);
+  const made = new Float64Array(9 * N), smooth = new Float64Array(pos.length);
+  for (let t = 0; t < N; t++) for (let s = 0; s < 3; s++) {
+    const w0 = fn[3 * t] * area[t], w1 = fn[3 * t + 1] * area[t], w2 = fn[3 * t + 2] * area[t], r = 3 * root(3 * t + s), v = 3 * tri[3 * t + s];
+    made[r] += w0; made[r + 1] += w1; made[r + 2] += w2; smooth[v] += w0; smooth[v + 1] += w1; smooth[v + 2] += w2;
   }
+  const octAt = (arr, k, o) => { const q = oct(norm([arr[k], arr[k + 1], arr[k + 2]])); out[o] = q[0]; out[o + 1] = q[1]; };
+  const rgb = (kc, k) => Math.round(Math.min(Math.max(kc[k], 0), 1) * 255) * 65536 + Math.round(Math.min(Math.max(kc[k + 1], 0), 1) * 255) * 256 + Math.round(Math.min(Math.max(kc[k + 2], 0), 1) * 255);
   out[0] = T;
   for (let t = 0; t < T; t++) {
-    const o = (t + 1) * F, c = [0, 1, 2].map((s) => m.tri[3 * t + s]);
-    for (let s = 0; s < 3; s++) out.set(P(m.pos, c[s]), o + 4 * s);
+    const o = (t + 1) * F;
+    for (let s = 0; s < 3; s++) { const c = 3 * tri[3 * t + s]; out[o + 4 * s] = pos[c]; out[o + 4 * s + 1] = pos[c + 1]; out[o + 4 * s + 2] = pos[c + 2]; }
     out[o + 3] = m.face[t]; out[o + 7] = bits[t]; out[o + 11] = m.group[t];
-    const na = [0, 1, 2].map((s) => oct(norm(made.get(root(3 * t + s))))), sa = c.map((v) => oct(norm(smooth.get(v))));
-    out.set([...na[0], ...na[1], ...na[2], ...sa[0], ...sa[1], ...sa[2]], o + 12);
-    out.set(m.uv.slice(6 * t, 6 * t + 6), o + 24);
+    for (let s = 0; s < 3; s++) octAt(made, 3 * root(3 * t + s), o + 12 + 2 * s);
+    for (let s = 0; s < 3; s++) octAt(smooth, 3 * tri[3 * t + s], o + 18 + 2 * s);
+    for (let k = 0; k < 6; k++) out[o + 24 + k] = m.uv[6 * t + k];
     out[o + 30] = m.look[2 * t]; out[o + 31] = m.look[2 * t + 1];
-    out.set(m.col.slice(4 * t, 4 * t + 4), o + 32);
-    out[o + 36] = packRGB(m.kc.slice(9 * t, 9 * t + 3)); out[o + 37] = packRGB(m.kc.slice(9 * t + 3, 9 * t + 6)); out[o + 38] = packRGB(m.kc.slice(9 * t + 6, 9 * t + 9));
+    for (let k = 0; k < 4; k++) out[o + 32 + k] = m.col[4 * t + k];
+    out[o + 36] = rgb(m.kc, 9 * t); out[o + 37] = rgb(m.kc, 9 * t + 3); out[o + 38] = rgb(m.kc, 9 * t + 6);
     out[o + 39] = 1;
   }
   // corners: which corner of the mesh every corner of the soup is, so a cook after this one has the mesh as it was, also
   // where two corners lie on the same place without being one (two letters that touch)
-  return { soup: out, n: T, left: triCount(m) - T, corners: Int32Array.from(m.tri.slice(0, 3 * T)) };
+  return { soup: out, n: T, left: N - T, corners: Int32Array.from(tri.slice(0, 3 * T)) };
 }
 
 // Several meshes as one, the faces of each after those of the one before.
@@ -548,10 +565,15 @@ export function fromManifold(out, sources) {
     if (!src) { addTri(m, a, b, c, { face: -1 }); continue; }
     // corners of the triangle of before, and where each corner of this one lies on it (barycentric)
     const S = [0, 1, 2].map((k) => P(src.pos, src.tri[3 * at + k])), n = faceOf(S[0], S[1], S[2]), nn = dot(n, n) || 1e-20;
-    const bary = (p) => { const w = [0, 1, 2].map((k) => dot(faceOf(p, S[(k + 1) % 3], S[(k + 2) % 3]), n) / nn); return w; };
-    const W = [a, b, c].map((v) => bary(P(m.pos, v)));
-    const mix = (arr, size, w) => Array.from({ length: size }, (_, q) => w[0] * arr[size * 3 * at + q] + w[1] * arr[size * 3 * at + size + q] + w[2] * arr[size * 3 * at + 2 * size + q]);
-    addTri(m, a, b, c, { face: faceBase + src.face[at], group: (src.group[at] | more) >>> 0, col: src.col.slice(4 * at, 4 * at + 4), look: src.look.slice(2 * at, 2 * at + 2), uv: W.flatMap((w) => mix(src.uv, 2, w)), kc: W.flatMap((w) => mix(src.kc, 3, w)) });
+    // (where each corner lies on it: dot(faceOf(p, S[k + 1], S[k + 2]), n) / nn, written out)
+    const bary = (v) => { const p0 = m.pos[3 * v], p1 = m.pos[3 * v + 1], p2 = m.pos[3 * v + 2], w = [0, 0, 0];
+      for (let k = 0; k < 3; k++) { const B = S[(k + 1) % 3], C = S[(k + 2) % 3], u0 = C[0] - p0, u1 = C[1] - p1, u2 = C[2] - p2, v0 = B[0] - p0, v1 = B[1] - p1, v2 = B[2] - p2;
+        w[k] = ((u1 * v2 - u2 * v1) * n[0] + (u2 * v0 - u0 * v2) * n[1] + (u0 * v1 - u1 * v0) * n[2]) / nn; }
+      return w; };
+    const W = [bary(a), bary(b), bary(c)];
+    // (what the corners of before had, mixed by where each corner of this one lies: in plain loops, the same sums)
+    const mix = (arr, size) => { const out = new Array(3 * size), o = size * 3 * at; for (let k = 0; k < 3; k++) { const w = W[k]; for (let q = 0; q < size; q++) out[size * k + q] = w[0] * arr[o + q] + w[1] * arr[o + size + q] + w[2] * arr[o + 2 * size + q]; } return out; };
+    addTri(m, a, b, c, { face: faceBase + src.face[at], group: (src.group[at] | more) >>> 0, col: src.col.slice(4 * at, 4 * at + 4), look: src.look.slice(2 * at, 2 * at + 2), uv: mix(src.uv, 2), kc: mix(src.kc, 3) });
   }
   // (faces of "its own" ones, -1, become faces of their own)
   let next = Math.max(-1, ...m.face) + 1;

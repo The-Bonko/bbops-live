@@ -34,7 +34,16 @@ export function graph(opts = {}, library = LIB, root = (({ comp, name, ...rest }
     if (d.type === 'subnet' || at().g.nodes[id].graph) h.inside = graph(opts, library, root, [...path, id]);
     // (a port that is not there: say which are)
     const ports = [...(d.out || []), ...(d.in || []).map((i) => i.name)];
-    const safe = new Proxy(h, { get: (t, k) => { if (k in t || typeof k !== 'string' || k === 'then' || k === 'toJSON') return t[k]; throw new Error(`${d.title} (${id}) has no port "${k}": ${ports.join(', ') || 'none'}`); } });
+    // (the Input and Output of a Subnet: their ports are its knobs and the ports they were given)
+    const own = (k) => {
+      const n = at().g.nodes[id], has = (l) => (l || []).some((q) => q.name === k);
+      if (/^sub(in|out)$/.test(n.type)) return has(n.ports) || has(n.knobs) ? port(k, n.type === 'subin' ? 'out' : 'in') : null;
+      if (n.type === 'subnet' && n.graph) { const inner = Object.values(n.graph.nodes || {}); // (a Subnet: the ports of its Output and Input inside)
+        if (inner.some((q) => q.type === 'subout' && has(q.ports))) return port(k, 'out');
+        if (inner.some((q) => q.type === 'subin' && has(q.ports))) return port(k, 'in'); }
+      return null;
+    };
+    const safe = new Proxy(h, { get: (t, k) => { if (k in t || typeof k !== 'string' || k === 'then' || k === 'toJSON') return t[k]; if (own(k)) return own(k); throw new Error(`${d.title} (${id}) has no port "${k}": ${ports.join(', ') || 'none'}`); } });
     handles.set(id, safe);
     return safe;
   };
@@ -51,7 +60,7 @@ export function graph(opts = {}, library = LIB, root = (({ comp, name, ...rest }
     throw new Error(`not a node or a port: ${String(x)}`);
   };
   const self = {
-    add(type, params = {}, { id, x, y, title, why, block, name, ports } = {}) {
+    add(type, params = {}, { id, x, y, title, why, block, name, ports, knobs } = {}) {
       const d = library[type];
       if (!d) throw new Error(`there is no node "${type}": ${near(type, Object.keys(library).filter((k) => !library[k].hidden))}`);
       const a = at(), made = addNode(a, type, x ?? 0, y ?? 0);
@@ -63,7 +72,9 @@ export function graph(opts = {}, library = LIB, root = (({ comp, name, ...rest }
       if (why) a.g.nodes[nid].why = why;
       if (name) a.g.nodes[nid].name = name;
       if (ports) a.g.nodes[nid].ports = ports;
-      for (const [k, v] of Object.entries(params)) check(nid, k, v);
+      if (knobs) a.g.nodes[nid].knobs = knobs; // (the sliders of a Subnet Input: { name, v, min, max, help })
+      // (a Subnet: its sliders are the knobs of its Input, made after it: their values as they are)
+      for (const [k, v] of Object.entries(params)) if (type === 'subnet' && !d.params?.[k]) (a.g.nodes[nid].params ||= {})[k] = v; else check(nid, k, v);
       return handle(nid);
     },
     wire(from, to, range, { add, delay } = {}) {

@@ -109,7 +109,7 @@
 - [Render Mesh: a model drawn as triangles, lit like everything else](https://bbops.live/library/example-meshdrawn.md): An example: 9 nodes.
 - [Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light](https://bbops.live/library/example-panelcube.md): An example: 11 nodes.
 - [A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes](https://bbops.live/library/example-patternon.md): An example: 6 nodes.
-- [Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes](https://bbops.live/library/example-tower.md): An example: 14 nodes.
+- [Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes](https://bbops.live/library/example-tower.md): An example: 15 nodes.
 - [A title as polygons that twists along its length, lit with sharp facets](https://bbops.live/library/example-twistedtitle.md): An example: 7 nodes.
 - [Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall](https://bbops.live/library/example-jar.md): An example: 7 nodes.
 - [A title with a round bevel and a tube cut through it, cooked as polygons](https://bbops.live/library/example-beveltitle.md): An example: 9 nodes.

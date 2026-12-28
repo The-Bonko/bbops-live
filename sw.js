@@ -8,7 +8,7 @@
 // first time they are used, in a cache of their own that a new version keeps: their addresses carry their version.
 
 // FILES BEGIN (written by tools/offline.mjs)
-const VERSION = 'e7357f5f27a2';
+const VERSION = 'bbbff9d58aea';
 const FILES = [
   "runtime/src/core/live.js",
   "studio/studio-live.js",
@@ -66,6 +66,7 @@ const FILES = [
   "runtime/src/core/trackers.js",
   "runtime/src/core/trackfile.js",
   "runtime/src/core/trackworker.js",
+  "runtime/src/core/upscale.js",
   "runtime/src/core/webgl2.js",
   "runtime/src/core/webgpu.js",
   "runtime/src/core/webm.js",
@@ -265,6 +266,7 @@ const FILES = [
   "runtime/src/graph/script.js",
   "runtime/src/graph/shade.js",
   "runtime/src/graph/shadertoy.js",
+  "runtime/src/graph/shapehandles.js",
   "runtime/src/graph/shapes.js",
   "runtime/src/graph/shapesheet.js",
   "runtime/src/graph/shuffle.js",
@@ -751,6 +753,7 @@ const FILES = [
   "studio/fonts/Anybody-Variable.ttf",
   "studio/gizmo.js",
   "studio/graph.js",
+  "studio/handles.js",
   "studio/icons.js",
   "studio/icons/player-192.png",
   "studio/icons/player-512.png",
@@ -769,6 +772,8 @@ const FILES = [
   "studio/meshes/island.glb",
   "studio/meshes/tree.glb",
   "studio/model.js",
+  "studio/modelparts.js",
+  "studio/modelspace.js",
   "studio/modelstrip.js",
   "studio/motion.js",
   "studio/mp4.js",

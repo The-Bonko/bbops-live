@@ -11,7 +11,7 @@
 // Pure functions, for the studio (Ask in the library), a script or an agent. readAnswer() makes a chain of the plain
 // lists a language model gives, and libraryText() is what such a model has to know.
 
-import { arrangeAll } from './tidy.js';
+import { arrangeAll, placeNew } from './tidy.js';
 import { pasteNodes, connect, showPort, validate } from './edit.js';
 import { defOf } from './subnet.js';
 import { PORT } from './types.js';
@@ -85,6 +85,8 @@ export function placeAll(g, all = false, library = null) {
   const list = Object.entries(g.nodes);
   for (const [, n] of list) if (n.graph) placeAll(n.graph, all, library);
   if (!all && list.every(([, n]) => Number.isFinite(n.x) && Number.isFinite(n.y))) return;
+  // (a level where some nodes have a place already: only the new ones get one, beside them; tidy.js)
+  if (library && !all && list.some(([, n]) => Number.isFinite(n.x) && Number.isFinite(n.y))) { placeNew(g, library); return; }
   if (library) { arrangeAll(g, library, false); return; } // as the Lay out button of the studio does it (tidy.js)
   const at = layout({ nodes: Object.fromEntries(list.map(([id, { x, y, ...n }]) => [id, n])), wires: g.wires || [] });
   for (const [id, n] of list) if (at[id]) [n.x, n.y] = [40 + at[id][0], 40 + at[id][1]];

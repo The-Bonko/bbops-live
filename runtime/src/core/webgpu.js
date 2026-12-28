@@ -8,8 +8,9 @@
 //   particles  one storage buffer, updated in place
 //   cells, particles and scatter passes run as compute, splat and image as render
 
-import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, mistake, withMore, finer } from './dialect.js';
+import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, mistake, withMore, finer, cellsOf } from './dialect.js';
 import { createTimes } from './times.js';
+import { UPSCALE_PASSES } from './upscale.js';
 
 // A pass that draws points with a depth buffer: the nearest covers.
 const isDeep = (p) => p.blend === 'depth' || p.blend === 'nearest';
@@ -168,7 +169,7 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let c = vec2i(id.xy);
-  let size = ${prog.grids[p.to].twice || prog.grids[p.to].half ? 'vec2i(textureDimensions(dstT))' : prog.grids[p.to].full ? 'vec2i(P[2].zw)' : prog.grids[p.to].size ? `vec2i(${prog.grids[p.to].size.join(', ')})` : `vec2i(ceil(P[0].xy / ${prog.grids[p.to].scale.toFixed(4)}))`}; // the grid may be coarser than the page's, or finer, or of a size of its own
+  let size = ${prog.grids[p.to].twice || prog.grids[p.to].half ? 'vec2i(textureDimensions(dstT))' : prog.grids[p.to].full ? 'vec2i(P[2].zw)' : prog.grids[p.to].size ? `vec2i(${prog.grids[p.to].size.join(', ')})` : prog.grids[p.to].pairs ? `vec2i(ceil(P[0].xy / ${prog.grids[p.to].pairs.toFixed(4)})) * 2` : `vec2i(ceil(P[0].xy / ${prog.grids[p.to].scale.toFixed(4)}))`}; // the grid may be coarser than the page's, or finer, or of a size of its own
   if (c.x >= size.x || c.y >= size.y) { return; }
   textureStore(dstT, c, ${p.fn}(c));
 ${(p.also || []).map((_, k) => `  textureStore(dst${k + 1}, c, more${k + 1});\n`).join('')}}`;
@@ -347,7 +348,7 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
 
   let fullW = 1, fullH = 1; // the size of the grids that are as large as the image
   const fullOf = (g, w, h) => { if (g.half) return [Math.ceil(w / 2), Math.ceil(h / 2)]; const k = g.twice ? finer(w, h) : 1; return [w * k, h * k]; }; // (half: one cell for two pixels each way)
-  const sizeOf = (g, w, h) => (g.full ? fullOf(g, fullW, fullH) : g.size ? g.size : [Math.ceil(w / g.scale), Math.ceil(h / g.scale)]);
+  const sizeOf = (g, w, h) => (g.full ? fullOf(g, fullW, fullH) : g.size ? g.size : cellsOf(g, w, h));
   function fit(rw, rh) {
     fullW = rw; fullH = rh;
     for (const [name, g] of Object.entries(prog.grids)) {
@@ -408,6 +409,37 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
     if (pictures[i]?.width === w && pictures[i].height === h) return pictures[i];
     drop(pictures[i]);
     return pictures[i] = texture({ size: [w, h], format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+  }
+
+  // The picture made at a smaller size inside and brought to the canvas (core/upscale.js): only when a frame asks (f.up).
+  // The last pass of the picture draws into "low"; EASU makes "mid" at the size of the canvas, RCAS draws that onto the
+  // canvas (or the plain stretch draws "low" onto it at once).
+  const ups = { low: null, mid: null, pipes: {}, nums: {} };
+  function upPipe(kind, to) {
+    const key = kind + '>' + to;
+    if (ups.pipes[key]) return ups.pipes[key];
+    const module = device.createShaderModule({ code: FULL_VS + `
+@group(0) @binding(0) var src: texture_2d<f32>;
+@group(0) @binding(1) var<uniform> Q: array<vec4f, 2>;
+fn fromRaw(c: vec2i) -> vec4f {
+  return textureLoad(src, clamp(c, vec2i(0), vec2i(Q[0].xy) - vec2i(1)), 0);
+}
+${UPSCALE_PASSES[kind]}
+@fragment fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+  return upMain(floor(pos.xy), Q[0].xy, Q[0].zw, Q[1].x);
+}
+` });
+    ups.nums[kind] ||= device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    own.add(ups.nums[kind]);
+    return ups.pipes[key] = device.createRenderPipeline({ layout: 'auto', vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'fs', targets: [{ format: to }] }, primitive: { topology: 'triangle-list' } });
+  }
+  const upTex = (cur, w, h, fmt) => (cur && cur.width === w && cur.height === h ? cur : (drop(cur), texture({ size: [w, h], format: fmt, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })));
+  function upDraw(enc, kind, from, to, toFormat, inW, inH, outW, outH, sharp, timed) {
+    const pipe = upPipe(kind, toFormat);
+    device.queue.writeBuffer(ups.nums[kind], 0, new Float32Array([inW, inH, outW, outH, sharp, 0, 0, 0]));
+    const bg = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: from.createView() }, { binding: 1, resource: { buffer: ups.nums[kind] } }] });
+    const rp = enc.beginRenderPass({ ...timed, colorAttachments: [{ view: to.createView(), ...clear }] });
+    rp.setPipeline(pipe); rp.setBindGroup(0, bg); rp.draw(3); rp.end();
   }
 
   // A pass that is built the first time it runs (make), or one that is still on its way (later). In the studio (later)
@@ -675,7 +707,10 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
     frame(f) {
       if (api.lost) return;
       const wait = f.hold === undefined ? null : waiting(f.hold, f.rw, f.rh);
-      if (!guest && !wait && (canvas.width !== f.rw || canvas.height !== f.rh)) { canvas.width = f.rw; canvas.height = f.rh; }
+      const up = !guest && !wait && !api.exact && f.up ? f.up : null, outW = up ? up.w : f.rw, outH = up ? up.h : f.rh;
+      if (!guest && !wait && (canvas.width !== outW || canvas.height !== outH)) { canvas.width = outW; canvas.height = outH; }
+      if (up) ups.low = upTex(ups.low, f.rw, f.rh, format);
+      let drewLow = false;
       if (prog.hasSum && (!sum || sumW !== f.rw || sumH !== f.rh)) {
         drop(sum);
         sum = texture({ size: [f.rw, f.rh], format: 'rgba16float',
@@ -711,7 +746,7 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
           cp.setPipeline(p.pipe);
           const t = grids[to], flip = t.tex.length > 1 && p.reads.includes(to), sc = prog.grids[to].scale;
           const fixed = prog.grids[to].size || prog.grids[to].full;
-          const wx = Math.ceil((fixed ? t.w : Math.ceil(f.gridW / sc)) / 8), wy = Math.ceil((fixed ? t.h : Math.ceil(f.gridH / sc)) / 8);
+          const [cw, ch] = cellsOf(prog.grids[to], f.gridW, f.gridH), wx = Math.ceil((fixed ? t.w : cw) / 8), wy = Math.ceil((fixed ? t.h : ch) / 8);
           for (let k = 0; k < (it.repeat || 1); k++) {
             cp.setBindGroup(0, group(p, to), off);
             cp.dispatchWorkgroups(wx, wy);
@@ -747,14 +782,15 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
           const rp = enc.beginRenderPass({ ...timed, colorAttachments: [{ view, ...clear }], ...(deep ? { depthStencilAttachment: deep } : null) });
           const sc = toImage ? 1 : prog.grids[p.to].scale;
           if (!toImage && prog.grids[p.to].size) rp.setViewport(0, 0, grids[p.to].w, grids[p.to].h, 0, 1); // a grid of a size of its own (the slices of a volume)
-          else if (!toImage && !prog.grids[p.to].full) rp.setViewport(0, 0, Math.ceil(f.gridW / sc), Math.ceil(f.gridH / sc), 0, 1);
+          else if (!toImage && !prog.grids[p.to].full) rp.setViewport(0, 0, ...cellsOf(prog.grids[p.to], f.gridW, f.gridH), 0, 1);
           const many = p.free ? Math.max(0, Math.round(it.count || 0)) : n;
           rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); if (many) rp.draw(p.tri ? 3 : p.cols ? p.cols[1] * (p.cols[0] * 2 + 4) : 4, many); rp.end();
         } else {
-          const target = (wait || ctx.getCurrentTexture()), bands = api.exact ? Math.min(64, Math.ceil((heavy.get(it.pass) || 0) / (api.chunk || CHUNK))) : 1;
+          const target = (wait || (up ? ups.low : ctx.getCurrentTexture())), bands = api.exact ? Math.min(64, Math.ceil((heavy.get(it.pass) || 0) / (api.chunk || CHUNK))) : 1;
           if (bands <= 1) {
             const rp = enc.beginRenderPass({ ...timed, colorAttachments: [{ view: target.createView(), ...clear }] });
             rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); rp.draw(3); rp.end();
+            if (up) drewLow = true;
           } else {
             // In bands, each its own list of work: the first clears, the others keep what is there. Timed from the start of the
             // first to the end of the last.
@@ -770,6 +806,15 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
             }
           }
         }
+      }
+      if (drewLow) { // the picture to the size of the canvas
+        lists.push(enc = device.createCommandEncoder());
+        const screen = ctx.getCurrentTexture();
+        if (up.by === 'fsr') {
+          ups.mid = upTex(ups.mid, outW, outH, 'rgba8unorm');
+          upDraw(enc, 'easu', ups.low, ups.mid, 'rgba8unorm', f.rw, f.rh, outW, outH, 0, clock?.of('upscale easu') || {});
+          upDraw(enc, 'rcas', ups.mid, screen, format, outW, outH, outW, outH, up.sharp, clock?.of('upscale rcas') || {});
+        } else upDraw(enc, 'stretch', ups.low, screen, format, f.rw, f.rh, outW, outH, 0, clock?.of('upscale stretch') || {});
       }
       if (api.exact) lists.push(enc = device.createCommandEncoder()); // (the times are read after the last pass)
       clock?.close(api.exact ? enc : main);

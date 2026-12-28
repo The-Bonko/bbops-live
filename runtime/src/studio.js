@@ -147,6 +147,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       cooks: l.cooks?.() || [], // the cooked mesh nodes: cooking now, how long the last cook took (core/cooks.js)
       fallbacks: l.fallbacks?.() || [], // what runs lower than asked, and why
       often: l._feature.often || [], // chains asked for many times at every place (compile.js)
+      keepable: l._feature.keepable || [], // a Slope or an Edge Detect behind a chain that is slow to build: "kept" would help (compile.js)
       problems: l.problems?.() || [], // what went wrong in a node while it runs: [{ node, message }]
       // Where the work of a graph is, per node (see "the load" in compile.js): in ms of the video card where the browser can
       // say that (measured), else a guess.

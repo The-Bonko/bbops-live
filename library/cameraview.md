@@ -28,6 +28,10 @@ A camera to look through, apart from the points: wire it into the "camera" input
 - sense = 1 (0 to 5) [takes no wire] [only when hand is orbit or fly or walk]: for a hand: how far a drag turns; 1 turns half around for a drag over the whole canvas
 - pace = 60 (0 to 1000) [takes no wire] [only when hand is orbit or fly or walk]: for fly and walk: how fast it moves, in % of the canvas height per second (the wheel: per screen it scrolls)
 - wheel = "zoom" (one of zoom | distance) [only when hand is orbit]: for orbit: what the wheel and two fingers change. "zoom" makes the picture larger, the perspective stays; "distance" brings the camera nearer, so what is near grows faster than what is far, as when you walk up to it
+- pan = "off" (one of off | on) [only when hand is orbit]: for orbit: "on" lets a drag with Shift move the camera sideways with the picture; it then turns around that place instead of the middle (its pivot)
+- pivotx = 0 (-1000 to 1000) [only when pan is on]: for orbit with pan: the point it turns around, to the right of the middle, in % of the canvas height (where a visitor starts)
+- pivoty = 0 (-1000 to 1000) [only when pan is on]: for orbit with pan: the point it turns around, above the middle
+- pivotz = 0 (-1000 to 1000) [only when pan is on]: for orbit with pan: the point it turns around, towards you from the canvas
 
 ## Used in
 - recipe "Type around a cylinder"

@@ -54,11 +54,50 @@ export function estimate(d, n) {
   return HEAD + Math.max(rows * ROW + PAD * 2, d.inside === 'conductor' ? 0 : waves && n.type !== 'modulate' && n.type !== 'blendspace' ? WAVE : THUMB);
 }
 
+// The sentence of a node ("why") stands under it, two lines at most (studio.css .node > .why): what lies below keeps clear.
+const WHY = 34;
+export const tallOf = (d, n) => estimate(d, n) + (typeof n?.why === 'string' && n.why ? WHY : 0);
+const boxOf = (g, id, library) => { const n = g.nodes[id], d = library[n.type]; return d && Number.isFinite(n.x) && Number.isFinite(n.y) ? [n.x, n.y, n.x + NODE_W, n.y + tallOf(d, n)] : null; };
+const over = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+// The nodes of one level that lie over each other in the studio, as [a, b] (with the sentence under a node).
+export function overlaps(g, library) {
+  const ids = Object.keys(g?.nodes || {}).filter((id) => boxOf(g, id, library)), out = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (over(boxOf(g, ids[i], library), boxOf(g, ids[j], library))) out.push([ids[i], ids[j]]);
+  return out;
+}
+
+// The nodes of one level that have no place yet, placed beside the ones that have one, which stay where they are (a graph
+// that someone laid out is not laid out again): one column to the right of what a new node reads, or to the left of what
+// reads it, at the height of those, and then down until it lies over nothing.
+export function placeNew(g, library) {
+  if (!g?.nodes) return;
+  const has = (id) => Number.isFinite(g.nodes[id].x) && Number.isFinite(g.nodes[id].y), wires = g.wires || [];
+  let todo = Object.keys(g.nodes).filter((id) => !has(id) && library[g.nodes[id].type]);
+  for (let round = 0; todo.length && round < 50; round++) {
+    // (first the ones next to a node with a place)
+    const next = todo.find((id) => wires.some((w) => (w.to[0] === id && g.nodes[w.from[0]] && has(w.from[0])) || (w.from[0] === id && g.nodes[w.to[0]] && has(w.to[0])))) || todo[0];
+    const n = g.nodes[next], h = tallOf(library[n.type], n);
+    const ins = wires.filter((w) => w.to[0] === next && g.nodes[w.from[0]] && has(w.from[0])).map((w) => g.nodes[w.from[0]]);
+    const outs = wires.filter((w) => w.from[0] === next && g.nodes[w.to[0]] && has(w.to[0])).map((w) => g.nodes[w.to[0]]);
+    const placed = Object.keys(g.nodes).filter(has).map((id) => g.nodes[id]), mid = (l) => l.reduce((a, o) => a + o.y, 0) / l.length;
+    if (ins.length) { n.x = Math.max(...ins.map((o) => o.x)) + NODE_W + COLUMN; n.y = Math.round(mid(ins)); }
+    else if (outs.length) { n.x = Math.min(...outs.map((o) => o.x)) - NODE_W - COLUMN; n.y = Math.round(mid(outs)); }
+    else { n.x = placed.length ? Math.max(...placed.map((o) => o.x)) + NODE_W + COLUMN : 40; n.y = 40; }
+    for (let k = 0; k < 200; k++) {
+      const me = [n.x, n.y, n.x + NODE_W, n.y + h], hit = Object.keys(g.nodes).filter((id) => id !== next && has(id)).map((id) => boxOf(g, id, library)).filter((b) => b && over(me, b));
+      if (!hit.length) break;
+      n.y = Math.max(...hit.map((b) => b[3])) + GAP;
+    }
+    todo = todo.filter((id) => id !== next);
+  }
+}
+
 export function arrangeAll(g, library, deep = true) {
   if (!g?.nodes) return;
   if (deep) for (const n of Object.values(g.nodes)) if (n?.graph) arrangeAll(n.graph, library);
   const have = (id) => !!library[g.nodes[id]?.type];
-  arrangeColumns(g, { def: have, height: (id) => estimate(library[g.nodes[id].type], g.nodes[id]) });
+  arrangeColumns(g, { def: have, height: (id) => tallOf(library[g.nodes[id].type], g.nodes[id]) });
 }
 
 // Every example, and the comps it brings (some share a graph with another example: it is done once).

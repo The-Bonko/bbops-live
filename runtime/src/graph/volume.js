@@ -256,7 +256,8 @@ const shapeMedium = (c) => {
   return `  return vec4f(${c.has('colour') ? c.u('colour') : 'vec3f(1.0)'}, select(-1.0, ${c.has('ownIndex') ? `max(${c.u('ownIndex')}, 0.0)` : '0.0'}, ${clear} > 0.01));`;
 };
 const shape3d = {
-  group: 'Volume', title: 'Shape 3D', gizmo: { kind: 'space' }, also: ['SDF', 'Sphere', 'Box', 'Capsule', 'Torus', 'Ring', 'Donut', 'Bagel', 'Cylinder', 'Cup', 'Glass', 'Bowl', 'Primitive', 'Solid', 'Cone', 'Pyramid', 'Octahedron', 'Diamond', 'Box frame', 'Chain link', 'Dome'],
+  // gizmo.handles: the parameter that picks the handles of its size in the picture (SHAPE_HANDLES, studio/gizmo.js "sides")
+  group: 'Volume', title: 'Shape 3D', gizmo: { kind: 'space', handles: 'shape' }, also: ['SDF', 'Sphere', 'Box', 'Capsule', 'Torus', 'Ring', 'Donut', 'Bagel', 'Cylinder', 'Cup', 'Glass', 'Bowl', 'Primitive', 'Solid', 'Cone', 'Pyramid', 'Octahedron', 'Diamond', 'Box frame', 'Chain link', 'Dome'],
   help: 'A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup. It is a distance to its surface at every place, so nothing is stored and it is sharp at every size. ' +
     'Look at it with a Volume Surface and a Shade, cut it with a Volume Slice, join it with a Volume Combine, or let points collide with it (Point Collide). Select it and drag the arrows in the picture to move it, also while a simulation runs.',
   in: [], types: { out: 'volume' },
@@ -371,8 +372,10 @@ export const PER_INPUT = ['b', ...MORE_VOLUMES];
 export const OWN_OPS = ['union', 'subtract', 'intersect', 'push', 'avoid', 'emboss', 'groove'];
 const opOf = (n, k) => { const v = n.params?.['op' + k]; return v && v !== 'as mode' && OWN_OPS.includes(v) && n.params?.mode !== 'morph' ? v : null; };
 // The mode a link works with for an op of its own: a blend above 0 (or one that moves) rounds union, subtract and intersect.
+// "shaping" (never saved: the studio puts it on the copy it draws while a Model is open in its workspace) keeps them
+// rounded at 0 too, so a hand that takes a blend from 0 upwards changes a number and builds nothing.
 const modeOf = (n, k, op) => {
-  const b = n.params?.['blend' + k], soft = +(b ?? BLEND) > 0 || !!n.keys?.['blend' + k];
+  const b = n.params?.['blend' + k], soft = +(b ?? BLEND) > 0 || !!n.keys?.['blend' + k] || !!n.shaping;
   return soft ? ({ union: 'smooth', subtract: 'smooth subtract', intersect: 'smooth intersect' })[op] || op : op;
 };
 const BLEND = 20;
@@ -510,7 +513,7 @@ const volumeCombine = {
     smooth: { show: { mode: ['smooth', 'smooth subtract', 'smooth intersect', 'push', 'avoid', 'emboss', 'groove'] }, v: 30, min: 0, max: 400, soft: [0, 100], px: true, help: 'for "smooth": how wide the rounded join is, in pixels. For "push" how wide the dent and its rim are, for "avoid" the gap, for "emboss" how high it rises and for "groove" how deep it cuts' },
     // (Edge Damage, 28 Dec 2026: a cut that only comes where a Volume Measure says, plan/heavy-nodes-as-recipes-28-dec-2026.md)
     only: { show: { mode: ['subtract'] }, when: { mode: ['subtract'] }, late: true, v: 'everywhere', choice: ['everywhere', 'inside the mask', 'by the density of the mask'], help: 'for "subtract": where b is cut out of a. "everywhere": as a plain subtract. "inside the mask": only inside the shape in "mask", fading out over "feather". "by the density of the mask": as deep as the density of "mask" says, 0 nothing and 1 all of b: a Volume Measure on "edges" in "mask" cuts b out of the edges only (Edge Damage)' },
-    spread: { show: { mode: ['subtract'], only: ['by the density of the mask'] }, when: { mode: ['subtract'], only: ['by the density of the mask'] }, late: true, v: 1, min: 0.01, max: 100, soft: [0.05, 10], help: 'for "by the density of the mask": the shortest way, in % of the canvas height, over which that density can go from 0 to 1. A ray takes smaller steps by it: too much and the cut shows holes, too little and it costs more steps' },
+    spread: { port: true, show: { mode: ['subtract'], only: ['by the density of the mask'] }, when: { mode: ['subtract'], only: ['by the density of the mask'] }, late: true, v: 1, min: 0.01, max: 100, soft: [0.05, 10], help: 'for "by the density of the mask": the shortest way, in % of the canvas height, over which that density can go from 0 to 1. A ray takes smaller steps by it: too much and the cut shows holes, too little and it costs more steps' },
     feather: FEATHER,
     ...INPUT_OPS,
   },
@@ -947,7 +950,7 @@ const pointsToVolume = {
     as: { v: 'shape', choice: ['shape', 'goop', 'density'], fixed: true, help: '"shape": a solid skin around the points, for a Volume Surface. "goop": the same, but the balls melt into each other. "density": dust, for a Volume Render' },
     amount: { when: { as: ['density'] }, port: true, v: 1, min: 0, max: 1000, soft: [0, 10], help: 'for "density": how much every point adds. At 1 it is as thick as full smoke where there is one point in every cube of 1% of the canvas height' },
     scale: { show: { as: ['shape', 'goop'] }, v: 1, min: 0, max: 20, help: 'makes every ball larger or smaller' },
-    smooth: { when: { as: ['goop'] }, late: true, v: 8, min: 0.1, max: 200, soft: [1, 40], px: true, help: 'for "goop": how far the balls melt into each other, in pixels. Balls that lie closer together than this become one soft shape, and where many overlap the shape swells a little' },
+    smooth: { when: { as: ['goop'] }, port: true, late: true, v: 8, min: 0.1, max: 200, soft: [1, 40], px: true, help: 'for "goop": how far the balls melt into each other, in pixels. Balls that lie closer together than this become one soft shape, and where many overlap the shape swells a little' },
     tint: { when: { as: ['goop'] }, label: 'color', v: 'points', choice: ['points', 'none'], help: 'for "goop": "points" gives the shape the colours of its points, flowing into each other where the balls melt. "none": it has no colour of its own, so a Surface or a Shade picks one' },
     ...MATERIAL,
     band: { show: { as: ['shape', 'goop'] }, v: 12, min: 1, max: 200, soft: [1, 50], px: true, help: 'how far around the balls the distance is known, in pixels. Further away it is this much: enough for a ray or a point that comes nearer' },

@@ -385,6 +385,11 @@ const FLUID = {
 };
 // A number of the points as a picture of the skin: which material is where.
 const MATERIAL = { material: { tab: 'Skin', v: '', code: true, line: true, late: true, port: false, help: 'the name of a number on the points that says which material a point is, such as the "material" a Point Attribute wrote: 0 on one paint, 1 on the other. The output "material" is then that number over the skin, as smooth as its colours: wire it into the "look mask" of a Surface behind "surface", and the fluid has one look where it is 0 and another where it is 1. Empty: no such picture' } };
+// How fine the skin is worked out: "fine" is a texel for every CSS pixel (as fine as the picture of a Render Points),
+// "full" one for every cell of the canvas, a quarter of the texels. The governor of the runtime asks for "full" on a
+// device that cannot keep up (weblimits.js coarserSkins): the skin is most of what a fluid costs there, and it does not
+// get cheaper with fewer pixels in the picture, as its grids go with the page and not with the picture.
+const SKIN = { grid: { tab: 'Skin', v: 'fine', choice: ['fine', 'full'], port: false, help: 'how fine the skin is worked out: "fine" has a texel for every pixel of the page, "full" a quarter of those, for a slow computer: softer at the rim, and about a quarter of the cost' } };
 const FLUID_TONE = TONE('Light');
 const PORTS = [
   { name: 'points', type: 'points', help: 'the points the fluid is made of; their colour is its colour' },
@@ -401,7 +406,7 @@ export const fluidSurface = {
   types: { out: 'color', surface: 'surface', depth: { type: 'mono', label: 'depth' }, normal: { type: 'color', label: 'normal' }, thickness: { type: 'mono', label: 'thickness' }, mask: { type: 'mono', label: 'mask' }, material: { type: 'mono', label: 'material' } },
   // What a Fluid Surface made in the editor starts with: its own light adds up as light, as in a Shade. An older graph keeps what it had.
   fresh: { tone: 'film' },
-  params: { ...FLUID, ...FLUID_TONE, ...MATERIAL },
+  params: { ...FLUID, ...FLUID_TONE, ...MATERIAL, ...SKIN },
   out: { out: () => '  return vec4f(0.0);', surface: () => '  return vec4f(0.0);', depth: () => `  return vec4f(${NOTHING});`, normal: () => '  return vec4f(0.0);', thickness: () => '  return vec4f(0.0);', mask: () => '  return vec4f(0.0);', material: () => '  return vec4f(0.0);' },
   inside: {
     nodes: {
@@ -438,8 +443,9 @@ const toned = new Map();
 // With "material": the points once more, now with that number as their colour, through the same skin.
 export const fluidInside = (params) => {
   const tone = params?.tone ?? 'off', { exposure } = FLUID_TONE, name = String(params?.material ?? '').trim().replace(/[^\w]/g, '');
-  if (tone === 'off' && !name) return fluidSurface.inside;
-  const key = tone + ' ' + name;
+  const coarse = params?.grid === 'full';
+  if (tone === 'off' && !name && !coarse) return fluidSurface.inside;
+  const key = tone + ' ' + name + (coarse ? ' full' : '');
   if (!toned.has(key)) {
     const g = structuredClone(fluidSurface.inside), wire = (from, to) => g.wires.push({ from: from.split('.'), to: to.split('.') });
     if (tone !== 'off') {
@@ -453,6 +459,7 @@ export const fluidInside = (params) => {
       g.nodes.out.ports.push({ name: 'material' });
       wire('in.points', 'tag.points'); wire('tag.out', 'which.points'); wire('in.camera', 'which.camera'); wire('in.size', 'which.p:scale'); wire('which.out', 'skin.value'); wire('skin.value', 'out.material');
     }
+    if (coarse) for (const k of ['balls', 'which', 'skin']) if (g.nodes[k]) g.nodes[k].params = { ...g.nodes[k].params, grid: 'full' };
     toned.set(key, g);
   }
   return toned.get(key);

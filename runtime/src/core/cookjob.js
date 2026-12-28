@@ -65,6 +65,8 @@ export async function cookJob(j, manifold) {
       const mid = [(p.x - 50) * j.view[0] / j.view[1], p.y - 50, p.z], one = p.colours === 'one' || f[1] < 0; // (-1: the volume has no colours)
       return dualContour(f, N, [p.width, p.height, p.depth], mid, { at: { ...at, col: one ? at.col : [1, 1, 1, 1] }, colours: !one });
     }
+    // (only the triangles there are: meshOf leaves out what has no object, and soupOf packs the rest; from: the room it came in)
+    case 'meshcompact': { const s = j.meshes.mesh; if (!s) return meshOf(new Float32Array(40)); const m = meshOf(s, s[0], j.welds?.mesh, j.corners?.mesh); m.from = s[0]; return m; }
     case 'smooth': return smooth(j.meshes.mesh ? meshOf(j.meshes.mesh, j.meshes.mesh[0], j.welds?.mesh, j.corners?.mesh) : meshOf(new Float32Array(40)), { levels: p.levels, hardDeg: p.hard });
     case 'boolean': {
       M = await manifold(j.manifold);

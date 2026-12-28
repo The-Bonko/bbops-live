@@ -67,7 +67,7 @@ export function edgeDamage(params) {
     // The density of the edges can go from 0 to 1 over a sixth of the reach (it is three times a mean of six over the
     // reach), and over SOFT of that once Remapped.
     g.put('cut', 4, 1, 'volumecombine', { params: { mode: 'subtract', only: 'by the density of the mask' } });
-    g.wire(['in', 'volume'], 'cut', 'a'); g.wire('bites', 'cut', 'b'); g.wire('counts', 'cut', 'mask'); g.knob('reach', 'cut', 'spread', [0, SOFT / 6]);
+    g.wire(['in', 'volume'], 'cut', 'a'); g.wire('bites', 'cut', 'b'); g.wire('counts', 'cut', 'mask'); g.knob('reach', 'cut', 'spread', [0, 1 / 6]); // (a sixth of the reach: 1 at the 6 it starts with, which the cut had before its wire worked)
     g.put('out', 5, 1, 'subout', { ports: [{ name: 'out' }] }); g.wire('cut', 'out', 'out');
     return { nodes: g.nodes, wires: g.wires };
   });

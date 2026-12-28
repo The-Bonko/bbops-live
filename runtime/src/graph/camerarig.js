@@ -33,7 +33,7 @@ import { NODES, CAMERA_SLOTS } from './nodes.js';
 import { portable, PORT } from './types.js';
 import { SURFACE_OUTS, SURFACE_SLOTS, VIEW_PARTS } from './shade.js';
 import { FLOOR } from './floor.js';
-import { HAND_KNOBS, handTakes } from './camerahand.js';
+import { HAND_KNOBS, HAND_PAN, handTakes } from './camerahand.js';
 
 const isCam = (n) => n?.type === 'cameraview' || n?.type === 'cameramix';
 export const isCamera = isCam;
@@ -131,12 +131,12 @@ function rig(graph) {
     const hand = handOf(from), by = `${from}_hand`;
     if (hand && !hands.has(from)) {
       hands.add(from);
-      nodes[by] = { type: 'camerahand', x: src[from].x || 0, y: src[from].y || 0, params: { mode: hand, ...(takes(from).includes('distance') ? { wheel: 'distance' } : {}) } };
+      nodes[by] = { type: 'camerahand', x: src[from].x || 0, y: src[from].y || 0, params: { mode: hand, ...(takes(from).includes('distance') ? { wheel: 'distance' } : {}), ...(takes(from).includes('pivotx') ? { pan: 'on' } : {}) } };
       for (const k of takes(from)) wires.push({ from: [from, k], to: [by, PORT + 'b' + k] });
       for (const k of HAND_KNOBS) wires.push({ from: [from, k], to: [by, PORT + k] });
     }
     for (const k of Object.keys(NODES.cameraview.parts)) {
-      if (!portable(NODES.camera.params[k]) || (HAND_KNOBS.includes(k) && !hand)) continue;
+      if (!portable(NODES.camera.params[k]) || (HAND_KNOBS.includes(k) && !hand) || (HAND_PAN.includes(k) && !takes(from).includes(k))) continue; // (the pivot only for a hand with pan)
       wires.push({ from: hand && takes(from).includes(k) ? [by, k] : [from, k], to: [to, PORT + k] });
     }
   };
@@ -177,7 +177,7 @@ function rig(graph) {
       const first = src[list[0]], params = { ...(first.params || {}) };
       nodes[id] = { ...first, type: 'camera', params };
       for (const [k, p] of Object.entries(NODES.camera.params)) {
-        if (!portable(p)) continue;
+        if (!portable(p) || HAND_PAN.includes(k)) continue; // (a Blend turns around the middle: no pivot)
         if (list.length === 1) { const d = (graph.wires || []).find((w) => w.to[0] === list[0] && w.to[1] === PORT + k); if (d) wires.push({ ...d, to: [id, PORT + k] }); else params[k] = +(src[list[0]].params?.[k] ?? p.v); continue; }
         // Each camera gives the number itself (its part of that name: its slider, or the wire into it),
         // so changing a camera of the list shows at once.

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shape handles on a phone </title>
+<style>
+  body { margin: 0; padding: 22px; background: #08090b; color: #e6e8ec; font: 16px/1.5 Inter, system-ui, sans-serif; max-width: 34rem; }
+  h1 { font-size: 24px; margin: 0 0 10px; }
+  a.button { display: block; text-align: center; background: #ddff75; color: #08090b; font-weight: 600; text-decoration: none; padding: 14px; border-radius: 12px; margin: 10px 0; }
+  ol { padding-left: 22px; } li { margin: 6px 0; } code { color: #ddff75; }
+  .quiet { color: #8a8f9c; font-size: 14px; }
+</style>
+</head>
+<body>
+<!-- A page for trying the shape handles on a phone. It packs three small works into #live= links (studio/share.js)
+     and opens the studio with ?desktop, past the calm phone screen. Served as it is, also from bbops.live. -->
+<h1>Shape handles on a phone</h1>
+<p class="quiet">Open a work, then follow the steps below. Hold the phone upright; the picture is at the top.</p>
+<a class="button" id="flat" href="#">1. A box, a circle and a text (2D)</a>
+<a class="button" id="solid" href="#">2. A box in space (3D)</a>
+<a class="button" id="ball" href="#">3. A sphere in space (3D)</a>
+<ol>
+  <li>Tap the box in the node graph (or in the picture). Small dots appear on every side and corner, and a bar with <code>Both sides</code>, <code>Keep</code> and <code>Steps</code>.</li>
+  <li>Drag the right side to the right with one finger. Only that side moves; the left side stays. Is it easy to grab (no miss)?</li>
+  <li>Tap <code>Both sides</code> (it lights), drag the right side again: both sides move. Tap it again to switch it off.</li>
+  <li>Tap <code>Keep</code>, drag a corner: width and height grow together.</li>
+  <li>Drag a side and put a second finger down: the drag stops and the side jumps back.</li>
+  <li>Tap the circle, drag its rim: it grows evenly. Tap the text, drag its right side: the lines get wider.</li>
+  <li>Work 2: tap the box, drag a face dot. Work 3: drag the rim of the sphere.</li>
+  <li>Pinch with two fingers in the picture: the view comes nearer, the page does not zoom.</li>
+</ol>
+<p class="quiet">Tell me per step: works / misses / does nothing, and whether the dots felt big enough.</p>
+<script type="module">
+import { linkOf } from '../../studio/share.js';
+const w = (a, o, b, i) => ({ from: [a, o], to: [b, i] });
+const project = (graph) => ({ bbopsLive: '0.1', feature: 'graph', quality: 'auto', graph });
+const out = { type: 'output', x: 820, y: 60 };
+const flat = { format: 2, ui: { v: 2 }, nodes: {
+  s: { type: 'shape', x: 40, y: 60, params: { shape: 'box', x: 32, y: 40, width: 34, height: 26 } },
+  c: { type: 'shape', x: 40, y: 260, params: { shape: 'circle', x: 70, y: 40, width: 24, height: 24 } },
+  t: { type: 'text', x: 40, y: 460, params: { text: 'Drag my sides', x: 50, y: 78, width: 50, size: 9, align: 'center' } },
+  m: { type: 'blend', x: 300, y: 160 }, o: out },
+  wires: [w('s', 'out', 'm', 'a'), w('c', 'out', 'm', 'b'), w('m', 'out', 'o', 'source')] };
+const space = (params) => ({ format: 2, ui: { v: 2 }, nodes: { s: { type: 'shape3d', x: 40, y: 60, params },
+  v: { type: 'volumesurface', x: 300, y: 60 }, h: { type: 'shade', x: 560, y: 60 }, c: { type: 'cameraview', x: 40, y: 300, params: { turn: 30, tilt: -25, distance: 260 } }, o: out },
+  wires: [w('s', 'out', 'v', 'volume'), w('v', 'depth', 'h', 'depth'), w('v', 'normal', 'h', 'normal'), w('c', 'out', 'v', 'camera'), w('h', 'out', 'o', 'source')] });
+const works = { flat, solid: space({ shape: 'box', x: 50, y: 50, z: 0, width: 30, height: 24, depth: 20, turn: 25, tilt: -10 }), ball: space({ shape: 'sphere', x: 50, y: 50, z: 0, width: 30 }) };
+const base = new URL('../../studio/index.html?desktop', location.href).href;
+for (const [id, g] of Object.entries(works)) {
+  const { link } = await linkOf(JSON.stringify(project(g)), base);
+  const u = new URL(link); u.search = '?desktop';
+  document.getElementById(id).href = u.href;
+}
+</script>
+</body>
+</html>

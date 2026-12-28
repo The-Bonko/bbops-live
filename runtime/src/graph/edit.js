@@ -32,7 +32,7 @@ import { CODED, CODE_DEFAULTS, reslot, leftSlots, readSlots, writeSlots } from '
 import { varyWrong } from './vary.js';
 import { shownComp } from './project.js';
 import { defOf, insideOf, ends, flatten, flatOut, levelAt, safeName, emptySubnet, target, PATH } from './subnet.js';
-import { modelNode, moveStep as moveModelStep } from './model.js';
+import { modelNode, moveStep as moveModelStep, addPart as addModelPart } from './model.js';
 
 export const PLUS = '+';        // the last port of a Subnet Input or Output: a wire there makes a new port
 export const NODE_WIDE = 172;   // how wide the studio draws a node: what is added beside one keeps clear of it
@@ -185,6 +185,12 @@ export function flagNodes(at, ids, flag, on) {
 export function moveStep(at, id, to) {
   if (at.locked || at.owner?.kind !== 'model') return false;
   return moveModelStep(at.g, (n) => defOf(n, at.library), id, to);
+}
+// A part joins the Model you are in (model.js addPart): a node, wired to a free input of a Volume Combine with its own op
+// and blend. Gives { id, of, input } or null.
+export function addPart(at, node, how = {}) {
+  if (at.locked || at.owner?.kind !== 'model') return null;
+  return addModelPart(at.g, (n) => defOf(n, at.library), node, { ...how, newId });
 }
 export function connect(at, from, to) {
   const { g, library, owner } = at;
