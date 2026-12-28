@@ -46,8 +46,11 @@
 - "Point Tracker and Corner Pin: a poster that sticks to a wall that moves": tiles, ramp, cornerpin, lfo, transform, pointtracker, text, colour, blend
 - "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
+- "Rain on a window, made of blocks: drops are born on the peaks the rain makes": image, pointer, rainglass
 - "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
+- "Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns": text, edgeflow, stripes, colour, blend
+- "Cobbles: rows of tiles that bend around a word, laid along the flow of its outline": text, edgeflow, tiles, ramp, blend
 - "Exact shapes: seven solids, each with a material of its own, under one lamp": shape3d, volumecombine, cameraview, volumesurface, shade, depthoffield
 - "A photo engraved in lines": image, convert, invert, stripes, rampgen
 - "Motion blur: a camera that sweeps past": text, extrude, shape3d, volumecombine, cameraview, volumesurface, shade, cameramotion, vectorblur

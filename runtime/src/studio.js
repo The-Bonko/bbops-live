@@ -61,7 +61,11 @@ export function connect({ origin, mount, features, contract, live, options }) {
   // runtime has none, and the studio then leaves its node editor closed.
   let library = null;
   const ready = import('./graph/nodes.js').then((m) => { library = m.describe(); }, () => {});
-  const sendState = () => ready.then(() => send('state', state()));
+  // The library (1.2 MB of descriptions) goes to the studio once: copied into every state, at every build, it held the
+  // studio a good part of a tenth of a second each time (tools/editorcalm.mjs). The studio keeps the one it heard; it says
+  // hello when it wants all of it again.
+  let told = false;
+  const sendState = () => ready.then(() => { const m = state(); if (told && m.library) { delete m.library; m.sameLibrary = true; } else if (m.library) told = true; send('state', m); });
   let roleEls = [], roleSig = '';
 
   function readRoles() {
@@ -100,6 +104,12 @@ export function connect({ origin, mount, features, contract, live, options }) {
       still: l.st.still, stillWhy: l.st.stillWhy, mask: l.st.debugMask, paused: l.st.paused,
       frame: l.shown(),
       beyond: f.beyond || null, // the nodes past the "live" bound, and whether they play at it (graph/live.js)
+      // The grids of this build and the ones a motion blur keeps twice more, for the studio's guess of memory (render.js
+      // memoryOf), so it does not compile the same graph a second time. Without those only the studio itself has (its probe,
+      // tables and watches, and the volumes of models its node pictures read): so the same as a build of its own (all
+      // examples, 28 Dec 2026), but for the sound of an Audio In, which is as large as this page hears it.
+      grids: Object.fromEntries(Object.entries(f.grids || {}).filter(([k]) => !/^(probe|table|watch(_\d+)?|mesh_.*)$|Watch/.test(k)).map(([k, g]) => [k, typeof g === 'object' ? { prec: g.prec, size: g.size, scale: g.scale } : { prec: g }])),
+      blendGrids: (f.blends || []).map((x) => x.grid),
       // what keeps something from one step to the next, by the ids of the flat graph: the studio marks those nodes
       memory: [...new Set([...Object.keys(f.memory || {}), ...(f.directors || []).map((d) => d.id), ...(f.eventNodes || []).map((d) => d.id)])],
     };
@@ -212,7 +222,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
   let wantThumbs = false, thumbBusy = false, thumbWait = 0, thumbEvery = 200;
   // (The studio sends its graphs with the style already in them: the style the page began with is an old one by then.)
   let proxied = false; // the studio plays the nodes past their "live" bound at that bound (graph/live.js)
-  const again = (extra) => mount({ ...options(), src: undefined, style: undefined, previews: true, watch: true, later: true, hold: !!live()?.st.paused, _instant: true, stale: undefined, proxy: proxied, ...extra });
+  const again = (extra) => mount({ ...options(), src: undefined, style: undefined, previews: true, watch: true, later: true, hold: !!live()?.st.paused, _instant: true, stale: undefined, held: false, poster: undefined, proxy: proxied, ...extra });
   setInterval(() => {
     const l = live();
     if (!wantThumbs || thumbBusy || late || !l?.graph) return; // late: another graph is on its way, this one is not started again
@@ -418,7 +428,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
     if (e.source !== window.parent || e.origin !== origin) return;
     const m = e.data, l = live();
     switch (m?.bbopsLive) {
-      case 'hello': sendState(); roleSig = ''; soundSig = ''; stats(); break;
+      case 'hello': told = false; sendState(); roleSig = ''; soundSig = ''; stats(); break;
       case 'set': {
         if (late) Object.assign(late.params, m.params);
         l?.set(m.params || {}, !!late);
@@ -491,7 +501,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
           // keeps what its blocks and solvers held.
           const keep = !!m.graph && m.frame !== undefined && m.seek === undefined;
           const ran = keep && !!live()?.graph;
-          await again({ feature, graph: m.graph || undefined, comps: m.comps || undefined, look: m.look || undefined, seed: m.seed || undefined, fresh: false, ...('format' in m ? { format: m.format } : null), quality: m.quality, proxy: (proxied = !!m.proxy), params: m.params || {}, keep, was: m.was, floor: !!m.floor, awake: m.awake || [],
+          await again({ feature, held: !!m.held, poster: m.poster || undefined, graph: m.graph || undefined, comps: m.comps || undefined, look: m.look || undefined, seed: m.seed || undefined, fresh: false, ...('format' in m ? { format: m.format } : null), quality: m.quality, proxy: (proxied = !!m.proxy), params: m.params || {}, keep, was: m.was, floor: !!m.floor, awake: m.awake || [],
             stale: () => id !== mounting }); // a newer graph came while this one waited or was built: only that one is built
           const was = ran && live() ? live().st.from : null; // the step it really was at when it went: it ran on while this one was built
           if (id === mounting) {

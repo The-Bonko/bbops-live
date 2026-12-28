@@ -28,7 +28,7 @@ export const HAIR = {
     stiff: { v: 0.2, min: 0, max: 1, help: 'how well it keeps its shape: 0 hangs down as thread, 1 stands as wire' },
     wind: { v: 0.25, min: 0, max: 10, soft: [0, 2], help: 'how hard the wind blows through it' },
     messy: { v: 0.25, min: 0, max: 2, soft: [0, 1], help: 'how wild it grows: 0 is combed' },
-    comb: { v: 0.4, min: 0, max: 10, soft: [0, 2], help: 'how hard the mouse combs it: what comes in at "push". 0 does nothing' },
+    comb: { tab: 'Swing', v: 0.4, min: 0, max: 10, soft: [0, 2], help: 'how hard the mouse combs it: what comes in at "push". 0 does nothing' },
     thick: { v: 1, min: 0.05, max: 20, soft: [0.2, 4], help: 'how thick a hair is' },
     move: { tab: 'Swing', v: 'swings', choice: ['swings', 'stands'], fixed: true, help: '"swings" gives it weight, so it lags behind and swings on; it has a memory. "stands" has none: it bends in the wind at once, costs less and can be scrubbed' },
     hairs: { tab: 'Lock', v: '4', choice: ['1', '2', '4', '8', '16', '32'], fixed: true, help: 'how many hairs a lock has: every point gives this many, beside each other' },

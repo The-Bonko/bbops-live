@@ -59,6 +59,8 @@ const strict = (src) => (src.includes(' vec4 P[') ? src.replace('void main() {',
 // picture that runs meanwhile (the page, in this same context) is not held up by all of them (see the WebGPU backend).
 // The next turn of the page, without the 4 ms that a timer set from a timer waits.
 const soon = () => new Promise((done) => { const ch = new MessageChannel(); ch.port1.onmessage = () => { ch.port1.close(); done(); }; ch.port2.postMessage(0); });
+// One picture of the page painted: the frame after the next (a hidden page has none: then 100 ms at most).
+const painted = () => new Promise((done) => { const t = setTimeout(done, 100); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); done(); })); });
 const breath = () => new Promise((done) => { const t = setTimeout(done, 50); requestAnimationFrame(() => { clearTimeout(t); done(); }); });
 // rest: the names of passes that nothing needs at the start (the scenes that are not in view, scenes.js): their programs
 // are handed to the driver after the others and nobody waits for them; one that is asked for before it is done is
@@ -78,9 +80,15 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   // (?numbers=block in the address asks for the block where there is room for plain uniforms: for a test)
   const blocked = Math.min(gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS), gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS)) < P_COUNT + 16 || (typeof location !== 'undefined' && /[?&]numbers=block\b/.test(location.search));
   const HEAD = head(blocked);
+  // A pass that writes more grids (also) as one program with several outputs, where ANGLE draws with Vulkan, Metal or
+  // OpenGL (phones, Macs, Linux): one pass and one program instead of one per grid. On Direct3D such a program builds
+  // much more slowly (plan/fewer-kernels-23-dec-2026.md), so there every grid keeps a program of its own.
+  // (?outs=together or ?outs=apart in the address asks for one of the two: for a test)
+  const outsAsked = typeof location !== 'undefined' && location.search.match(/[?&]outs=(together|apart)\b/)?.[1];
+  const together = outsAsked ? outsAsked === 'together' : !/Direct3D|D3D1/i.test(adapterName);
   const N = prog.N;
   const PH = Math.max(1, Math.ceil(N / PW));
-  const api = { name: 'webgl2', adapterName, N, maxSteps: 16, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set(), buildMs: {}, coarse: added.size > 0 && !exact };
+  const api = { name: 'webgl2', adapterName, together, N, maxSteps: 16, allocW: 0, allocH: 0, lost: false, onLost: null, onReady: null, errors: [], broken: new Set(), buildMs: {}, coarse: added.size > 0 && !exact };
   let destroyed = false;
   // readLater: the readings of this turn (batch), and the buffers they go into, kept for the next ones.
   let batch = null;
@@ -130,7 +138,7 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   let programs = 0; // how many were built (api.built)
   const reused = 0; // … and how many of them were not built here but kept from before (api.fresh)
   function begun(vsSrc, fsSrc, label, reads) {
-    programs++;
+    programs++; api.counts.programs = programs;
     const p = gl.createProgram(), shaders = [[gl.VERTEX_SHADER, strict(vsSrc)], [gl.FRAGMENT_SHADER, strict(fsSrc)]].map(([type, src]) => {
       const s = gl.createShader(type);
       gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s);
@@ -145,8 +153,15 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   async function whenDone(b) {
     while (beside && !gl.isContextLost() && !gl.getProgramParameter(b.p, beside.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 8));
   }
-  function finished({ p, shaders, label, reads }) {
-    for (const [s, src] of shaders) {
+  // (for tools/phone/homes.html: the passes and the changes of target of the last picture, and the ms the questions
+  // about programs stood still)
+  api.counts = { passes: 0, targets: 0, asked: 0, programs: 0 };
+  let countedPasses = 0, countedTargets = 0;
+  function finished(b) { const t = performance.now(); try { return finishedNow(b); } finally { api.counts.asked += performance.now() - t; } }
+  function finishedNow({ p, shaders, label, reads }) {
+    // (how the link went first: every question waits for the browser, and a shader that did not build never links, so
+    // the shaders are only asked when the link failed)
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) for (const [s, src] of shaders) {
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
         const log = gl.getShaderInfoLog(s) || '', msg = `${label}: ${log}`;
         api.errors.push(msg);
@@ -170,8 +185,45 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
   // never stop the picture. broken holds the names of those.
   const leaveOut = (name, why) => { api.broken.add(name); console.warn(`bbops live: left out "${name}", which only the studio uses: ${why}`); return null; };
   const resting = (name) => !!rest && rest.has(name.split('/')[0]) && !prog.passes[name.split('/')[0]].extra;
-  for (const [name, p] of rest ? Object.entries(prog.passes).sort((a, b) => resting(a[0]) - resting(b[0])) : Object.entries(prog.passes)) {
+  // Without KHR_parallel_shader_compile (a Samsung Xclipse, 27 Dec 2026) asking how a program went waits until the
+  // browser has built it, and the page stands still meanwhile: 250 to 630 ms at a time on the S24. So the programs are
+  // asked AHEAD programs behind the one that is handed over, while the browser builds those, and when this turn of the
+  // page has stood still for SPREAD ms a picture of the page comes first. The browser goes on building meanwhile, so
+  // the first picture does not come later. (?spread=on or off in the address asks for it: for a test)
+  const spreadAsked = typeof location !== 'undefined' && location.search.match(/[?&]spread=(on|off)\b/)?.[1];
+  const spread = spreadAsked ? spreadAsked === 'on' : !beside && !later && !guest;
+  const AHEAD = 6, SPREAD = 40;
+  // Without KHR_parallel_shader_compile the first question of how a program went waits, with the whole page, until the
+  // driver is done with it: seconds for a large kernel. Before that first question the page gets one picture of its own,
+  // so what it shows meanwhile (a poster, the text of the page) is on the screen instead of a blank page (plan/first-picture).
+  let shown = false;
+  // A poster that is still on its way is waited for (at most 600 ms): once the driver holds the page, it cannot load.
+  const firstPainted = async () => {
+    shown = true;
+    if (typeof requestAnimationFrame !== 'function') return;
+    const p = canvas.ownerDocument?.querySelector?.('img.bbops-live-poster');
+    if (p && !(p.complete && p.naturalWidth)) await new Promise((done) => { const t = setTimeout(done, 600); const end = () => { clearTimeout(t); done(); }; p.addEventListener('load', end, { once: true }); p.addEventListener('error', end, { once: true }); });
+    await painted(); turnAt = performance.now();
+  };
+  let turnAt = performance.now();
+  const handed = [];
+  api.waited = 0; // (how often a picture of the page came first)
+  async function keepUp(all = false) {
+    for (const q of Object.values(passes)) if (q.begun && !q.handed && !resting(q.name)) { q.handed = true; handed.push(q); }
+    while (handed.length > (all ? 0 : AHEAD)) {
+      const q = handed.shift();
+      if (!q.begun) continue;
+      if (!shown) await firstPainted();
+      settle(q);
+      if (performance.now() - turnAt > SPREAD) { await breath(); api.waited++; turnAt = performance.now(); }
+    }
+  }
+  // The passes the first picture needs go to the driver first, then the studio's own (extra), then the resting ones: a
+  // browser without KHR_parallel_shader_compile works them off in that order. (The order of a sort is stable.)
+  const order = (name) => (resting(name) ? 2 : prog.passes[name].extra ? 1 : 0);
+  for (const [name, p] of Object.entries(prog.passes).sort((a, b) => order(a[0]) - order(b[0]))) {
     if (gently && programs) await breath();
+    if (spread) { await keepUp(); if (performance.now() - turnAt > SPREAD) { await breath(); api.waited++; turnAt = performance.now(); } }
     let decl = HEAD;
     for (const r of p.reads) decl += `uniform sampler2D r_${r};\nvec4 ${r}Raw(ivec2 c) { return texelFetch(r_${r}, c, 0); }\n`;
     const body = toGLSL(p.code);
@@ -181,6 +233,12 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
       passes[name] = { ...p, name, pr: null, make: () => begun(VS_FULL, decl + common + body + `
 out vec4 o0;
 void main() { o0 = ${p.fn}(ivec2(gl_FragCoord.xy)); }`, name, p.reads) };
+      continue;
+    } else if (p.kind === 'cells' && p.also && together) {
+      pr = begun(VS_FULL, decl + p.also.map((_, j) => `vec4 more${j + 1};\n`).join('') + common + body + `
+${[p.to, ...p.also].map((_, k) => `layout(location = ${k}) out vec4 o${k};`).join('\n')}
+void main() { o0 = ${p.fn}(ivec2(gl_FragCoord.xy));${p.also.map((_, j) => ` o${j + 1} = more${j + 1};`).join('')} }`, name, p.reads);
+      passes[name] = { ...p, name, pr: null, begun: pr, outs: [p.to, ...p.also] };
       continue;
     } else if (p.kind === 'cells' && p.also) {
       // A pass that writes more grids (also) draws each of them with a program of its own: the same text, of which one
@@ -292,6 +350,8 @@ void main() {
     if (api.lost || gl.isContextLost()) return;
     settle(p); api.onReady?.();
   })().catch((e) => { if (!api.lost) leaveOut(p.name, e.message); }));
+  if (spread) await keepUp(true);
+  if (!shown && !beside && !guest && programs) await firstPainted();
   for (const p of Object.values(passes)) if (p.begun) {
     if (later && p.extra) begin(p);
     else if (resting(p.name)) { p.rests = true; whenDone(p.begun).then(() => { if (p.begun && !api.lost && !gl.isContextLost()) settle(p); }, () => {}); }
@@ -301,7 +361,7 @@ void main() {
   // ------------------------------------------------------------- resources
   // What every texture takes on the card, in bytes, so a test can see memory come and go (memory() below).
   const held = new Map(), kill = gl.deleteTexture.bind(gl);
-  gl.deleteTexture = (t) => { held.delete(t); kill(t); };
+  gl.deleteTexture = (t) => { held.delete(t); dropMulti(t); kill(t); };
   function tex(w, h, internal, format, type, data = null) {
     const t = gl.createTexture();
     held.set(t, w * h * (type === gl.FLOAT ? (format === gl.RED ? 4 : 16) : type === gl.HALF_FLOAT ? 8 : 4));
@@ -318,6 +378,18 @@ void main() {
     gl.drawBuffers(textures.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('WebGL2: framebuffer incomplete');
     return f;
+  }
+  // The framebuffer of a pass that writes several grids at once, by the textures it draws into (made the first time).
+  const multi = new Map();
+  function together4(texs) {
+    const list = multi.get(texs[0]) || [];
+    let x = list.find((y) => y.texs.every((t, k) => t === texs[k]));
+    if (!x) { x = { texs, f: fbo(...texs) }; list.push(x); multi.set(texs[0], list); }
+    return x.f;
+  }
+  function dropMulti(t) { // (a texture that goes takes the framebuffers it was in along)
+    if (!multi.size) return;
+    for (const [k, list] of multi) for (let i = list.length - 1; i >= 0; i--) if (list[i].texs.includes(t)) { gl.deleteFramebuffer(list[i].f); list.splice(i, 1); if (!list.length) multi.delete(k); }
   }
   const f32 = (w, h, data) => tex(w, h, gl.RGBA32F, gl.RGBA, gl.FLOAT, data);
   const f16 = (w, h) => tex(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT);
@@ -614,18 +686,24 @@ void main() {
           if (prog.grids[to].size || prog.grids[to].full) gl.viewport(0, 0, t.w, t.h); else gl.viewport(0, 0, Math.ceil(f.gridW / sc), Math.ceil(f.gridH / sc));
           const whole = !!(prog.grids[to].size || prog.grids[to].full) || (Math.ceil(f.gridW / sc) === t.w && Math.ceil(f.gridH / sc) === t.h), every = [gl.COLOR_ATTACHMENT0];
           const parts = p.split ? p.split.map((n) => passes[n]) : [p]; // (a pass that writes more grids: a program for each)
+          const outs = p.outs ? p.outs.map((g) => grids[g]) : null, all = outs ? outs.map((_, k) => gl.COLOR_ATTACHMENT0 + k) : every;
           for (let k = 0; k < (it.repeat || 1); k++) {
-            for (const q of parts) {
+            // (the textures it reads are bound before its target is: WebGL only minds a texture that is read and drawn
+            // into at the moment of the draw, and a phone pays for every change of target)
+            if (outs) { // (one program that writes every grid of the pass)
+              use(p, U);
+              gl.bindFramebuffer(gl.FRAMEBUFFER, together4(outs.map((tq, j) => tq.tex[tq.tex.length > 1 && p.reads.includes(p.outs[j]) ? 1 - tq.cur : tq.cur]))); countedPasses++; countedTargets++;
+              if (whole) gl.invalidateFramebuffer(gl.FRAMEBUFFER, all);
+              gl.drawArrays(gl.TRIANGLES, 0, 3);
+            } else for (const q of parts) {
               const tq = q === p ? t : grids[q.to], fq = q === p ? flip : tq.tex.length > 1 && p.reads.includes(q.to);
-              // Unbind first: a texture that was read a moment ago may be the target now.
-              gl.bindFramebuffer(gl.FRAMEBUFFER, null);
               use(q, U);
-              gl.bindFramebuffer(gl.FRAMEBUFFER, tq.fbo[fq ? 1 - tq.cur : tq.cur]);
+              gl.bindFramebuffer(gl.FRAMEBUFFER, tq.fbo[fq ? 1 - tq.cur : tq.cur]); countedPasses++; countedTargets++;
               // Every cell is drawn over, so a phone need not first bring back what stood there. (not when the grid is smaller than its texture: around it stands what it began with)
               if (whole) gl.invalidateFramebuffer(gl.FRAMEBUFFER, every);
               gl.drawArrays(gl.TRIANGLES, 0, 3);
             }
-            if (!p.keep) for (const q of parts) { const tq = grids[q.to]; if (tq.tex.length > 1 && p.reads.includes(q.to)) tq.cur = 1 - tq.cur; }
+            if (!p.keep) for (const g of p.outs || parts.map((q) => q.to)) { const tq = grids[g]; if (tq.tex.length > 1 && p.reads.includes(g)) tq.cur = 1 - tq.cur; }
             for (const g of p.flips || []) if (grids[g].tex.length > 1) grids[g].cur = 1 - grids[g].cur;
           }
         } else if (p.kind === 'particles') {
@@ -679,8 +757,10 @@ void main() {
           gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
         }
+        if (p.kind !== 'cells') { countedPasses++; countedTargets++; }
         if (clock) gl.endQuery(timer.TIME_ELAPSED_EXT);
       }
+      api.counts.passes = countedPasses; api.counts.targets = countedTargets;
       if (timed?.length) waitingTimes.push(timed);
       // Leave no texture bound that will be a draw target next.
       for (let u = 0; u < 8; u++) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, null); }

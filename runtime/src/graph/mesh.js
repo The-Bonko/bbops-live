@@ -16,6 +16,7 @@
 
 import { cellOf, extOf, lastOf, LENS, nearestOf, sheetOf, surfaceOut } from './shade.js';
 import { UNIT } from './box.js';
+import { WIDE_TAIL } from './sop.js';
 import { PLACE } from './volume.js';
 import { mapOf as shadowMapOf } from './pointshadow.js';
 import { TRI_CELLS, TRI_ACROSS, OBJ_CELLS, OBJ_ACROSS, MAT_CELLS, TEX_SLOT, TEX_SIDE, CDF_ACROSS, GLOW_CELLS, GLOW_MOST } from '../core/meshtris.js';
@@ -186,7 +187,7 @@ export const meshInMesh = (c) => {
     normalize(meshTurn(vec3f(dot(n0, wa), dot(n1, wa), dot(n2, wa)), ay, ax, az) + vec3f(0.0, 0.0, 0.0000001)),
     normalize(meshTurn(vec3f(dot(n0, wb), dot(n1, wb), dot(n2, wb)), ay, ax, az) + vec3f(0.0, 0.0, 0.0000001)),
     normalize(meshTurn(vec3f(dot(n0, wc), dot(n1, wc), dot(n2, wc)), ay, ax, az) + vec3f(0.0, 0.0, 0.0000001)),
-    t6.xy, t6.zw, t7.xy, vec4f(m0.rgb * tint, m0.a), vec4f(m1.x, m1.y, m1.w, m3.x), m2);`;
+    t6.xy, t6.zw, t7.xy, vec4f(m0.rgb * tint, m0.a), vec4f(m1.x, m1.y, m1.w, m3.x), m2${c.sop ? WIDE_TAIL : ''});`;
 };
 
 // ------------------------------------------------------------------ Render Mesh
@@ -238,7 +239,9 @@ ${facets === 'flat' ? `  var nw: vec3f = fn0;
   let sx: f32 = (U.grid.x * 0.5 * w + cs.x * lens.y) / ext.x;
   let sy: f32 = (U.grid.y * 0.5 * w + cs.y * lens.y) / ext.y;
   var z: f32 = (far - near) / (deep - near) * w;
-  if (lens.z > 0.5) { z = deep / (deep - near) * (1.0 - near / max(far, 0.000001)) * w; }
+  // (z has to be a straight function of the corner, also behind the eye: the card cuts a triangle that crosses the near
+  // plane where z = 0, and a z bent by a max() there cut it in the wrong place or threw it away)
+  if (lens.z > 0.5) { z = deep / (deep - near) * (far - near) / lens.x; }
   s.pos = vec4f(sx * 2.0 - w, w - sy * 2.0, z, w);
 ${part === 'light' ? `  s.col = vec4f(nw, far);
   if (t.look.z > -0.5) {
@@ -261,7 +264,7 @@ ${part === 'light' ? `  s.col = vec4f(nw, far);
   s.more = vec4f(${pick('t.ta', 't.tb', 't.tc')}, t.glow.w, 1.0);
 ` : part === 'look' ? `  s.col = vec4f(t.look.xy, t.obj, 1.0 + t.copy); // (w: 1, and the number of the copy: Copy to Points)
 ` : `  let uv: vec2f = ${pick('t.ta', 't.tb', 't.tc')};
-  s.col = t.col;
+  s.col = t.col${c.sop ? ` * ${pick('t.ka', 't.kb', 't.kc')}` : ''};${c.sop ? ' // (a graph of the SOP layer: the colour of every corner)' : ''}
   s.fw = 0.35 + 0.65 * max(dot(nw, normalize(${LAMP})), 0.0);
   s.more = vec4f(uv, t.picture, 1.0);
 `}  return s;`;

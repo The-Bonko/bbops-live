@@ -16,7 +16,7 @@
 
 ## Nodes (inputs -> outputs)
 - light: As Light (source, mask -> out color). Draws the input as light: every channel saturates softly by itself and adds to a dark page.
-- heighttonormal: Height to Normal (height -> out color). Turns a height into a normal: which way every place of a relief faces.
+- heighttonormal: Height to Normal (height -> out color, edges mono, cavities mono). Turns a height into a normal: which way every place of a relief faces.
 - lightsrc: Light (lights, points, pos, gobo -> light light). A lamp.
 - lightcast: Light Cast (source, height, normal, light, gloss, glow, mask -> out color, light color, shadow mono). Lights a flat picture as if it had relief: "height" says how high every place stands (white is high), and the node works out the slopes, the shadows …
 - shade: Shade (source, surface, surface2, surface3, surface4, depth, normal, behind, around, world, glow, smoke, thickness, roughMap, clearMap, reliefMap, camera, light, mask -> out color, depth mono). Lights what has depth.
@@ -51,6 +51,7 @@
 - "A moving dot as a sculpture of its way through time": shape, lfo, timevolume, volumesurface, cameraview, lightsrc, shade
 - "Time Volume: a cube of time, its sides the edges of the picture": colour, shape, mix, text, blend, timevolume, volumesurface, cameraview, lightsrc
 - "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it": text, extrude, cameraview, volumesurface, lfo, falloff, ramp, surface, lightsrc
+- "Worn type: embossed letters whose rims wear off and whose feet gather dirt, from the height of the text": text, blur, heighttonormal, colour, blend
 - "Render Mesh: a model drawn as triangles, lit like everything else": meshin, shape3d, volumecombine, cameraview, rendermesh, volumesurface, lightsrc, shade
 - "A low-poly island: turn it with the mouse, the lighthouse answers the pointer": meshin, cameraview, rendermesh, objectpick, follow, lightsrc, shade
 - "Walk on the island: click the lighthouse, the houses and the boat": meshin, cameraview, rendermesh, noise, scatteronsurface, copytopoints, lightsrc, shade, fog

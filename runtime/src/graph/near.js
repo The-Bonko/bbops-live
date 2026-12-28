@@ -20,6 +20,11 @@
 // for the grids they read. The layers are the grids key0, key1, ... of the node.
 
 export const SLOTS = 4;
+// For a room of at most this many points the layers are not drawn one by one but gathered: every cell looks at every
+// point, in the order of their numbers, and keeps the first ones that lie in it, four layers a pass. The same numbers in
+// the same layers as drawing them, in two passes instead of eight (a phone pays for every pass more than for the work in
+// it): 64 x 64 cells and 1024 points are four million looks a pass, a fraction of a millisecond even on a phone.
+export const GATHER_MOST = 1024;
 
 // How wide the sheet is for so many points: a power of two with at least two cells a point.
 export const sideFor = (points) => Math.min(2048, Math.max(64, 2 ** Math.ceil(Math.log2(Math.sqrt(2 * Math.max(points, 1))))));
@@ -43,9 +48,27 @@ ${k ? `  let before: f32 = ${layer(c, k - 1)}(spot).x;
   return s;`;
   // The number of the point in a layer of a cell, or -1.
   const who = (c) => c.fn(key + 'who', 'i32', () => `${Array.from({ length: slots - 1 }, (_, k) => `  if (k == ${k}) { return i32(${layer(c, k)}(spot).x + 0.5) - 1; }\n`).join('')}  return i32(${layer(c, slots - 1)}(spot).x + 0.5) - 1;`, ', spot: vec2i, k: i32');
+  // Layers "from" to "from" + 3 (as far as there are): the first points of the cell, in the order of their numbers.
+  const gather = (c, from, many) => `${Array.from({ length: many - 1 }, (_, k) => `  more${k + 1} = vec4f(0.0);\n`).join('')}  var got: vec4f = vec4f(0.0);
+  var seen: i32 = 0;
+  let nearMany: i32 = i32(${c.many(count)});
+  for (var nearI: i32 = 0; nearI < nearMany; nearI++) {
+    let here: vec4f = ${place(c, 'nearI')};
+    if (!(here.w > -0.5)) { continue; }
+    let spot: vec2i = ${spotOf(c)}(vec2f(0.0), ${cellOf(c)}(vec2f(0.0), here.xyz, ${size(c)}));
+    if (spot.x != c.x || spot.y != c.y) { continue; }
+    let s: i32 = seen - ${from};
+    let it: vec4f = vec4f(f32(nearI) + 1.0, 0.0, 0.0, 1.0);
+${Array.from({ length: many }, (_, k) => `    if (s == ${k}) { ${k ? `more${k} = it;` : 'got = it;'}${k === many - 1 ? ' break;' : ''} }\n`).join('')}    seen++;
+  }
+  return got;`;
+  const gathered = (c) => c.room(count) <= GATHER_MOST;
   return {
     slots,
-    steps: (c) => Array.from({ length: slots }, (_, k) => ({ to: key + k, prec: 'f32', size: [sideOf(c), sideOf(c)], count, blend: () => 'nearest', splat: (c2) => fill(c2, k), frag: () => '  return col;' })),
+    steps: (c) => (gathered(c) ? Array.from({ length: Math.ceil(slots / 4) }, (_, g) => {
+      const from = g * 4, many = Math.min(4, slots - from);
+      return { to: key + from, also: Array.from({ length: many - 1 }, (_, k) => key + (from + k + 1)), prec: 'f32', size: [sideOf(c), sideOf(c)], body: (c2) => gather(c2, from, many) };
+    }) : Array.from({ length: slots }, (_, k) => ({ to: key + k, prec: 'f32', size: [sideOf(c), sideOf(c)], count, blend: () => 'nearest', splat: (c2) => fill(c2, k), frag: () => '  return col;' }))),
     // For every point near "me": the text that body(j) gives, with j the name of an i32. The body may say "continue".
     each: (c, me, body, j = 'j') => { const cells = flat(c) ? 9 : 27; return `  { let nearBase: vec3i = ${cellOf(c)}(vec2f(0.0), ${me}, ${size(c)});
     var nearGone: bool = false;

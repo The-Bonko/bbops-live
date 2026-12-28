@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peaks to Points, a points node · bbops live library</title>
+<meta name="description" content="Puts a point on every peak of a field: the places that are higher than all around them, such as the drops of rain in a field of water, the bright spots of a…">
+<link rel="canonical" href="https://bbops.live/library/peakpoints.html">
+<link rel="alternate" type="text/markdown" href="peakpoints.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Peaks to Points, a points node">
+<meta property="og:description" content="Puts a point on every peak of a field: the places that are higher than all around them, such as the drops of rain in a field of water, the bright spots of a…">
+<meta property="og:url" content="https://bbops.live/library/peakpoints.html">
+<meta property="og:image" content="https://bbops.live/library/share/peakpoints.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Peaks to Points, a points node","item":"https://bbops.live/library/peakpoints.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-patterns.html">Patterns</a>, <a href="topic-particles.html">Particles</a></p>
+<h1>Peaks to Points</h1>
+<p class="lead">Puts a point on every peak of a field: the places that are higher than all around them, such as the drops of rain in a field of water, the bright spots of a picture, or the tops of a noise. The canvas is cut into <code>across</code> by <code>across</code> squares and every square gives at most one point, on the highest top in it; a square without a top higher than <code>least</code> gives a row without a point. The point gets a size that goes with how high its top is (<code>ratio</code> times the height, in pixels) and the height itself as a number (its <code>name</code>). Into a Points Begin on <code>as source</code> every square is a row of the block: a point is born there as soon as a peak comes up in it. An Absorb behind it lets the point take up what lies under it.</p>
+<figure class="live" data-graph="graphs/peakpoints.json">
+  <img src="pics/peakpoints.webp" alt="What Peaks to Points makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=peakpoints">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-any" title="any wire"></i><b>field</b> <small>any</small><span>the field whose peaks become points, by its first channel (red): water on glass (in pixels of height), a picture, a noise</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-across"><td><code>across</code></td><td>32</td><td>2 to 256</td><td>how many squares along each side of the canvas, at most 256: one point per square, so <code>across</code> times <code>across</code> rows. A square should be about as large as the smallest distance between two peaks</td></tr>
+<tr id="p-least"><td><code>least</code></td><td>0.5</td><td>0 to 100</td><td>a top lower than this is no peak: the square gives no point</td></tr>
+<tr id="p-ratio"><td><code>ratio</code></td><td>8</td><td>0 to 200</td><td>the radius of a point in pixels, as so many times the height of its top: 8 for a drop of water, which is about eight times as wide as it is high. 0 gives every point the radius of one pixel</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>height</code></td><td></td><td>the name of the number that carries the height of the top; a Point Style or a Ramp reads it by that name</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed, other places that a square looks at first</td></tr>
+</tbody></table>
+
+
+<h2>More for Patterns</h2><p class="near"><a href="checkerboard.html">Checkerboard</a> <a href="stripes.html">Line Pattern</a> <a href="tiles.html">Tile Pattern</a> <a href="cellular.html">Cellular Noise</a> <a href="cracks.html">Cracks</a> <a href="mirror.html">Mirror</a> <a href="polar.html">Polar</a> <a href="celltransform.html">Cell Transform</a> <a href="curveduplicate.html">Curve Duplicate</a> <a href="pattern.html">Point Pattern</a> <a href="pointvalue.html">Point Value</a> <a href="cellpoints.html">Cells to Points</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="peakpoints.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

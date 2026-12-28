@@ -343,18 +343,26 @@ async function mountNow(options) {
   const earlyInput = heldInput ? null : createTaker(createInput());
   // A still of the first picture ("poster" in the file or the options: an address, data: too). The kernels of a graph can
   // take seconds the first time a browser sees them; until the first picture is there the poster stands in its place, and
-  // it goes once the canvas has come up over it. A graph that replaces another keeps the old picture until then instead.
+  // it goes once the canvas has come up over it. A graph that replaces another keeps the old picture until then instead,
+  // unless that one never drew (held, or no backend). A page can put the poster in itself, before the runtime has loaded:
+  // <img class="bbops-live-poster" data-early src="…"> (the Player, the graph home); the mount takes that one over.
   let poster = null;
-  if (options.poster && !options.offline && !replaced) {
-    poster = new Image();
+  const early = typeof document !== 'undefined' ? document.querySelector('img.bbops-live-poster[data-early]') : null;
+  const noPicture = !replaced || replaced.backend === 'none';
+  if ((options.poster || early) && !options.offline && noPicture) {
+    poster = early || new Image();
+    poster.removeAttribute('data-early');
     poster.alt = ''; poster.decoding = 'async'; poster.className = 'bbops-live-poster'; poster.setAttribute('aria-hidden', 'true');
     Object.assign(poster.style, { position: pane.position(), inset: '0', width: '100%', height: '100%', objectFit: 'cover',
       zIndex: options.layer === 'front' ? '2147483000' : '-1', pointerEvents: 'none' });
     poster.onerror = () => poster?.remove();
-    poster.src = options.poster;
-    pane.host().prepend(poster);
-  }
-  const posterGone = (now = false) => { const p = poster; poster = null; if (p) { if (now) p.remove(); else setTimeout(() => p.remove(), 900); } };
+    // (time to a picture: the poster painted, or the first live picture if that comes first; see the marks below)
+    const painted = () => requestAnimationFrame(() => { mark('bbops:poster'); mark('bbops:picture'); });
+    if (early && early.complete && early.naturalWidth) painted(); else poster.onload = painted;
+    if (!early || (options.poster && new URL(options.poster, location.href).href !== early.src)) poster.src = options.poster || early.src;
+    if (poster.parentNode !== pane.host()) pane.host().prepend(poster);
+  } else early?.remove();
+  const posterGone = (now = false) => { const p = poster; poster = null; if (p) { if (now) p.remove(); else setTimeout(() => p.remove(), 250); } };
 
   const { qs, qName, tone, defaults, opt } = ready || settings(feature, options);
 
@@ -411,12 +419,14 @@ async function mountNow(options) {
   const orderKit = feature.orders?.length || feature.routes?.length ? await import('./graph/orderplan.js') : null; // … or a Point Sort or Point Match
   const typeKit = feature.type?.length ? await import('./graph/type.js') : null;
   const want = qs.get('backend') || options.backend || 'auto';
-  const { prog, backend, canvas, create: createBackend, tried, wrong } = ready || await raise(feature, options, { qs, qName, tone, opt });
+  // held: the page has the graph (its nodes, its state for the studio) but builds no kernels for it, as another graph follows
+  // at once (the studio's own canvas, while the studio sends the one it opens: plan/first-picture-27-dec-2026.md).
+  const { prog, backend, canvas, create: createBackend, tried, wrong } = ready || (options.held ? { prog: null, backend: null, canvas: null, create: null, tried: [], wrong: [] } : await raise(feature, options, { qs, qName, tone, opt }));
   st.tried.push(...tried); st.wrong.push(...wrong);
   if (current !== api) { backend?.destroy(); design?.destroy(); posterGone(true); earlyInput?.destroy(); return api; } // replaced while loading
   if (!backend) {
     posterGone(true);
-    root.classList.add('live-none');
+    if (!options.held) root.classList.add('live-none');
     if (feature.menus) { const menus = createMenus(feature.menus, { bar: design.bar, put() {}, direct: () => true }); hearMenus(design, feature.menus, menus.click); menus.paint(); }
     st.backend = 'none';
     heldInput?.destroy(); earlyInput?.destroy();
@@ -468,7 +478,7 @@ async function mountNow(options) {
   canvas.className = 'bbops-live';
   canvas.setAttribute('aria-hidden', 'true');
   Object.assign(canvas.style, { position: pane.position(), inset: '0', width: '100%', height: '100%',
-    zIndex: front ? '2147483000' : '-1', pointerEvents: 'none', opacity: '0', transition: options._instant || offline ? 'none' : 'opacity 0.8s ease' });
+    zIndex: front ? '2147483000' : '-1', pointerEvents: 'none', opacity: '0', transition: options._instant || offline ? 'none' : 'opacity 0.15s ease' });
   pane.host().prepend(canvas); if (poster) canvas.before(poster); // (the canvas comes up over the poster)
   root.classList.add('live-on');
   // The canvas is as large as the page was when its picture was drawn. At 100% the browser stretches the old picture
@@ -1024,7 +1034,12 @@ async function mountNow(options) {
     if (dt > 0) st.frame += steps;
     if (dt > 0 && steps > 0) { if (scenes) scenes.read(); else fresh.clear(); directors?.read(); sayLogs?.read(st.frame - 1); mixers?.read(st.frame - 1); buildNear(); carried = []; cache?.passed(st.frame - steps, st.frame, cpuNow()); }
     st.renderW = rw; st.renderH = rh;
-    if (present && canvas.style.opacity !== '1') { canvas.style.opacity = '1'; posterGone(); } // (the canvas fades in over 0.8 s, above the poster)
+    if (present && canvas.style.opacity !== '1') { // (the canvas fades in over 0.15 s, above the poster)
+      canvas.style.opacity = '1'; posterGone();
+      // Two marks of the start (tools/firstpicture.mjs): "picture" when something stands where the graph goes (a poster
+      // that painted, or this), "live" when the graph itself is drawn.
+      if (!offline) { mark('bbops:live'); mark('bbops:picture'); }
+    }
   }
 
   // ------------------------------------------------------------- events
@@ -1732,6 +1747,7 @@ async function mountNow(options) {
     // The input goes on to the graph that replaces this one (see "keep").
     _handInput() { inputHanded = true; return input; },
     _done: () => backend.done(),
+    _counts: () => (backend.counts ? { ...backend.counts, waited: backend.waited || 0 } : null), // for tools/phone/homes.html: passes, targets, programs, ms asked
     _memory: () => (backend.memory?.() ?? 0) + (instances?.memory() || 0), // for the tests: bytes of the textures on the card
     _built: () => (backend.built?.() ?? 0) + (instances?.built() || 0), // … and the kernels that were built into programs or pipelines
     _still: () => still?.stats || null, // how many held results were kept and how many worked out (core/still.js, tools/still.mjs)

@@ -43,10 +43,21 @@ export function createGizmos(host, api) {
   const val = (n, k) => n.node.params?.[k] ?? n.def.params[k]?.v;
   const lim = (n, k, v) => { const p = n.def.params[k]; return Math.min(p?.max ?? Infinity, Math.max(p?.min ?? -Infinity, v)); };
 
-  // The canvas in the coordinates of the host.
+  // The canvas in the coordinates of the host. A drawing that follows the clock (draw(true), see below) takes the box it
+  // read last, for a quarter of a second at most and until the window is sized or scrolled: reading the two boxes in
+  // every frame laid the studio out every frame (tools/editorprofile.mjs). A placing of the canvas (layout() in
+  // studio.js) draws anew, and every drag and click reads it fresh.
+  let boxHeld = null, heldAt = 0;
+  const unhold = () => { boxHeld = null; };
+  addEventListener('resize', unhold); addEventListener('scroll', unhold, true);
+  new ResizeObserver(unhold).observe(host);
   function F() {
+    const follows = out !== svg;
+    if (follows && boxHeld && performance.now() - heldAt < 250) return boxHeld;
     const f = api.frame(), h = host.getBoundingClientRect();
-    return { l: f.left - h.left, t: f.top - h.top, w: f.width, h: f.height, k: f.width / (f.cssWidth || f.width), css: [f.cssWidth || f.width, f.cssHeight || f.height], ox: h.left, oy: h.top };
+    const r = { l: f.left - h.left, t: f.top - h.top, w: f.width, h: f.height, k: f.width / (f.cssWidth || f.width), css: [f.cssWidth || f.width, f.cssHeight || f.height], ox: h.left, oy: h.top };
+    if (follows) { boxHeld = r; heldAt = performance.now(); } else boxHeld = null;
+    return r;
   }
   // The rectangle a node is a part of: the canvas, or its block.
   const areaOf = (n, f) => (n?.area ? { ...f, l: f.l + n.area.at[0] * f.k, t: f.t + n.area.at[1] * f.k, w: n.area.at[2] * f.k, h: n.area.at[3] * f.k, css: [n.area.at[2], n.area.at[3]], block: true, grow: n.area.grow, all: f } : f);
@@ -736,20 +747,44 @@ export function createGizmos(host, api) {
       if (cx < f.l || cy < f.t || cx > f.l + f.w || cy > f.t + f.h) continue;
       const ring = sv('circle', { cx, cy, r: 6, class: 'spot' }), t = sv('title');
       t.textContent = `${s.title} (${s.id}): click to move it`; ring.append(t);
-      ring.addEventListener('pointerdown', (e) => { if (e.button === 0 && !e.altKey) { e.preventDefault(); e.stopPropagation(); api.select(s.id); } });
-      svg.append(ring);
+      ring.dataset.spot = s.id;
+      ring.addEventListener('pointerdown', (e) => { if (e.button === 0 && !e.altKey) { e.preventDefault(); e.stopPropagation(); api.select(ring.dataset.spot); } });
+      out.append(ring);
     }
   }
   // While the clock runs, keys can move the camera or the thing itself, and a mask can move (it, or what stands in it): drawn again only when something did move.
   let stood = '';
   const places = (n, spots) => JSON.stringify([n && ['space', 'light'].includes(n.def.gizmo?.kind) ? [n.id, n.node.params, api.view(n.id)] : 0, n?.def.gizmo?.kind === 'layout' ? api.masksNow(n) : 0, n?.area?.at, spots.map((s) => [s.id, s.cam, s.node.params])]);
   function follow() {
-    if (!editing && api.visible() && places(api.node(), api.spots()) !== stood) draw();
+    if (!editing && api.visible() && places(api.node(), api.spots()) !== stood) draw(true);
   }
-
-  function draw() {
+  // What the handles of the drawing now act on: their listeners read it here, so a drawing that only moved keeps its
+  // elements (and their listeners) and takes the places of the new one.
+  const cur = { n: null, kind: null, f: null };
+  // The same elements in the same order (tag, class, handle, spot): then only their attributes and text are taken over.
+  const sameShape = (a, b) => a.length === b.length && a.every((x, i) => { const y = b[i]; return x.nodeName === y.nodeName && (x.nodeType !== 1 ||
+    (x.getAttribute('class') === y.getAttribute('class') && x.dataset.h === y.dataset.h && x.dataset.spot === y.dataset.spot && sameShape([...x.childNodes], [...y.childNodes]))); });
+  function takeOver(a, b) {
+    a.forEach((x, i) => {
+      const y = b[i];
+      if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; return; }
+      for (const at of [...x.attributes]) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
+      for (const at of [...y.attributes]) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
+      takeOver([...x.childNodes], [...y.childNodes]);
+    });
+  }
+  // again: drawn because what it shows moved while the clock runs (follow). The drawing is made as always; when it has the
+  // same elements as the one on the screen, those stay and move: building the svg anew in every frame cost a part of
+  // every frame while something with handles was animated (tools/editorcalm.mjs).
+  // It is made away from the page (out), so the sizes it reads are not laid out again for the svg it just emptied.
+  let out = svg;
+  function draw(again = false) {
     if (editing) return;
-    svg.replaceChildren();
+    if (!again) { svg.replaceChildren(); paint(); return; }
+    out = sv('g');
+    try { paint(); } finally { const next = [...out.childNodes]; out = svg; if (sameShape([...svg.childNodes], next)) takeOver([...svg.childNodes], next); else svg.replaceChildren(...next); }
+  }
+  function paint() {
     if (picked && api.node()?.id !== picked.id) pick(null);
     if (!api.visible()) { api.masks.rest(); api.askMasks(false); return; }
     const f = F();
@@ -762,16 +797,16 @@ export function createGizmos(host, api) {
     if (!kind || Object.entries(n.def.gizmo.when || {}).some(([k, list]) => !list.includes(val(n, k)))) return; // (a Pointer only has a frame when its area is one)
     if (n.area) { // the block it stands in lights up
       const g = areaOf(n, f), t = sv('text', { x: g.l + 7, y: g.t + 17, class: 'gnote' }); t.textContent = n.area.name;
-      svg.append(sv('rect', { x: g.l, y: g.t, width: g.w, height: g.h, class: 'gblock' }), t);
+      out.append(sv('rect', { x: g.l, y: g.t, width: g.w, height: g.h, class: 'gblock' }), t);
     }
     drawNode(n, kind, areaOf(n, f));
   }
   function drawNode(n, kind, f) {
     const built = kind.build(n, f);
     // Under every line a darker, wider one, so it reads on any picture, also a white or a lime one.
-    for (const s of built.shapes) { const under = s.cloneNode(); under.removeAttribute('data-h'); under.setAttribute('class', 'ghalo'); svg.append(under); }
-    for (const s of built.shapes) { if (!s.classList.contains('body')) s.setAttribute('class', (s.dataset.solid ? 'gline solid' : 'gline') + (kind.neutral ? ' neutral' : '')); svg.append(s); }
-    for (const s of built.parts || []) svg.append(s);
+    for (const s of built.shapes) { const under = s.cloneNode(); under.removeAttribute('data-h'); under.setAttribute('class', 'ghalo'); out.append(under); }
+    for (const s of built.shapes) { if (!s.classList.contains('body')) s.setAttribute('class', (s.dataset.solid ? 'gline solid' : 'gline') + (kind.neutral ? ' neutral' : '')); out.append(s); }
+    for (const s of built.parts || []) out.append(s);
     // A node that shows only some of its parameters (a subnet) gets only the
     // handles that write one of those: n.only is the list.
     const writes = (h) => { try { return Object.keys(kind.move(n, f, h.name, [h.at[0] + 4, h.at[1] + 4], { ...kind.start(n, f), x: val(n, 'x'), y: val(n, 'y') }, {})); } catch { return []; } };
@@ -782,17 +817,18 @@ export function createGizmos(host, api) {
       under.setAttribute('class', 'ghalo');
       knob.setAttribute('class', 'ghandle' + (h.name === 'move' ? ' main' : '') + (h.square ? ' anchor' : '') + (h.small ? ' grip' : '') + (h.on ? ' on' : ''));
       knob.setAttribute('data-h', h.name);
-      svg.append(under);
+      out.append(under);
       knob.style.cursor = h.cursor;
       const t = sv('title'); t.textContent = h.title; knob.append(t);
-      svg.append(knob);
+      out.append(knob);
     }
-    for (const el of svg.querySelectorAll('[data-h]')) el.addEventListener('pointerdown', (e) => begin(e, n, kind, el.dataset.h));
-    const sheet = svg.querySelector('.sheet'); // a click on the picture itself
+    Object.assign(cur, { n, kind, f });
+    for (const el of out.querySelectorAll('[data-h]')) el.addEventListener('pointerdown', (e) => begin(e, cur.n, cur.kind, el.dataset.h));
+    const sheet = out.querySelector('.sheet'); // a click on the picture itself
     if (sheet) sheet.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.altKey) return;
       e.preventDefault(); e.stopPropagation();
-      const r = kind.click(n, f, pointer(e), e);
+      const { n, kind, f } = cur, r = kind.click(n, f, pointer(e), e);
       if (!r?.drag) return;
       // (the pen: what was clicked is drawn, and a drag from here pulls out the grips of the anchor it made)
       draw();
@@ -802,8 +838,8 @@ export function createGizmos(host, api) {
       drag = { n: now, kind, name: r.drag, start: { ...kind.start(now, areaOf(now, F())), x: val(now, 'x'), y: val(now, 'y'), p }, id: now.id, moved: false, x0: e.clientX, y0: e.clientY };
       svg.setPointerCapture?.(e.pointerId);
     });
-    const body = svg.querySelector('.body');
-    if (body) body.addEventListener('dblclick', () => edit(n));
+    const body = out.querySelector('.body');
+    if (body) body.addEventListener('dblclick', () => edit(cur.n));
   }
 
   // Who gets a click where a handle and the graph lie on top of each other:

@@ -31,6 +31,8 @@ const BACKENDS = (process.argv[3] || 'webgpu,webgl2').split(',');
 const FRAMES = +process.argv[4] || 240;
 const BASE = await ownBase('/runtime/demo/');
 const EXTRA = process.env.EXTRA || '';
+// BBOPS_ANGLE=vulkan: WebGL2 drawn by ANGLE on Vulkan instead of Direct3D 11, as on an Android phone (to see what a phone does)
+const ANGLE = process.env.BBOPS_ANGLE || 'd3d11';
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 // The debug port of its Chrome: PORT when it is set, else a free one that the system picks, so that runs of several
 // threads at once never talk to each other's Chrome.
@@ -46,7 +48,7 @@ const freeGpu = await gpuSlot('test.mjs'); // one Chrome that draws at a time on
 // No shader cache on disk: the second load of a page took its kernels from it, and on an NVIDIA card a kernel from
 // that cache can round a few numbers otherwise than one compiled afresh (meltgrid, 22 Dec 2026). Each run compiles afresh.
 const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu-shader-disk-cache', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
-  '--enable-unsafe-webgpu', '--enable-gpu', '--use-angle=d3d11', '--hide-scrollbars', '--no-first-run',
+  '--enable-unsafe-webgpu', '--enable-gpu', `--use-angle=${ANGLE}`, '--hide-scrollbars', '--no-first-run',
   `--window-size=${W},${H}`, 'about:blank'], { stdio: 'ignore' }); lowerChrome(chrome.pid);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function target() {

@@ -55,3 +55,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Light through a cloud: a sphere falloff in space passes through points from back to front"
 - example "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it"
 - example "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow"
+- example "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light"

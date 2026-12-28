@@ -36,6 +36,13 @@ export function createInput() {
 
   // --------------------------------------------------------------- scroll
   let lastScrollY = scrollY, scrollVel = 0;
+  // scrollY (and scrollHeight) make the browser lay out the page when it was changed: read every frame, in a page in a
+  // studio, that laid out the whole studio once more each frame. A page that never scrolled is where it began, so it is
+  // read only once the page scrolled (from the first scroll event on, as before) or did not begin at the top.
+  const began = scrollY;
+  let scrolls = began !== 0;
+  on(window, 'scroll', () => { scrolls = true; }, { passive: true });
+  const scrollNow = () => (scrolls ? scrollY : began);
 
   // Once per frame. seconds = real time since the last frame.
   // Returns how far the page scrolled, in CSS px.
@@ -49,8 +56,8 @@ export function createInput() {
       pointer.x = x; pointer.y = y;
       if (pane.el) pointer.on = over(); // (the element can move under a pointer that stands still)
     }
-    const dy = (scrollY - lastScrollY) / pane.k;
-    lastScrollY = scrollY;
+    const y = scrollNow(), dy = (y - lastScrollY) / pane.k;
+    lastScrollY = y;
     scrollVel += (clamp(dy / s) - scrollVel) * 0.5;
     return dy;
   }
@@ -182,7 +189,7 @@ export function createInput() {
     if (marks.press > time) { marks.press = NEVER; marks.pressX = marks.pressY = NaN; }
     if (marks.release > time) marks.release = NEVER;
     for (let k = 0; k < marks.keys.length; k++) if (marks.keys[k] > Math.fround(time)) marks.keys[k] = NEVER; // (they are kept as 32 bits: rounded up, a press of this very step would count as one that is still to come)
-    marks.page = Math.max(0, Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
+    marks.page = scrolls ? Math.max(0, Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight))) : 0;
     marks.held = (marks.held & ~1) | (marks.held >> 1 ? 1 : 0);
     return marks;
   }

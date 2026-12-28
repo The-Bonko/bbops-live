@@ -35,15 +35,18 @@
 - glow: Glow (source, mask -> out color). The glow around bright parts, as a lamp or a screen has it: everything brighter than "threshold" shines out over "radius".
 - timevolume: Time Volume (source -> out volume). Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.
 - dropshadow: Drop Shadow (picture, height -> out color, shadow mono). A soft shadow under every thing in a picture, as the light throws it: letters, pieces, shapes.
+- rainglass: Rain on Glass (source, wipe, water -> out color). Rain on a window in front of the picture, made of blocks: drops land and stay, and where the rain has made a drop heavy enough for the glass under …
 
 ## Examples (larger; the nodes in them)
 - "Water: waves that meet and run through each other": shape, pointer, math, distance, wave, contourlines, ramp
 - "Light: cut shapes under a lamp that follows the pointer": shape, math, blur, rampgen, pointer, lightsrc, lightcast
 - "The music as a landscape of lines": audioin, spectrum, blur, pattern, math, effector, renderlines
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
+- "Rain on a window, made of blocks: drops are born on the peaks the rain makes": image, pointer, rainglass
 - "A word in the air as a hologram": text, pointer, holo, glow
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
 - "HTML: an info panel of your own HTML and CSS, on a living ground": noise, ramp, lfo, pagein, html, blur, colour, mix
 - "Slit Strip: one line of a picture, kept every step, as a picture of time": colour, shape, mix, text, blend, slitstrip
 - "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow": text, pointer, falloff, noise, warp, blur, ramp, glow
+- "Worn type: embossed letters whose rims wear off and whose feet gather dirt, from the height of the text": text, blur, heighttonormal, colour, blend
 - "Hatch: the coral drawn in crossing lines of ink": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade, hatch

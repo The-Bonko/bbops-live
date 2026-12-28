@@ -9,7 +9,7 @@
 - "A bottle from its outline": Two flat shapes joined make the outline of a bottle.
 - "A soft 3D shape on a floor": A ball with soft dents (the Volume Displace) turns slowly by the Time into its "turn"; the Studio Look stands it on a light floor under one lamp, …
 - "Dents on one side only": A second, hidden ball is the "mask" of the Volume Displace: inside it the dents are whole, outside they fade over "feather".
-- "A stone that is broken at one end": The "mask" of the Volume Damage is a hidden ball over one end of the bar: only there the edges break, and the other end stays new.
+- "A stone that is broken at one end": The "mask" of the Edge Damage is a hidden ball over one end of the bar: only there the edges break, and the other end stays new.
 - "A morph that wipes through": A Volume Combine on "morph" goes from a bar to a ring, but only inside its "mask": a hidden ball that an Oscillator moves from left to right and back.
 - "Sparks that light a word": A hundred and sixty sparks drift around solid letters, and every one of them is a small lamp: a Light Gather adds their light up in a box of cells …
 - "Sparks in smoke": A cloud with no lamp at all: the sparks that drift through it are its light.
@@ -41,6 +41,13 @@
 - rendermesh: Render Mesh (mesh, camera -> out color, surface surface, depth mono, normal color, id mono). Draws a mesh, the triangles of a Mesh In, through a Camera: sharp edges and facets, and the colour and material of every object of the file.
 - scatteronsurface: Scatter on Surface (mesh, density -> out points). Spreads points over the surface of a mesh: as many on a part as it is large, each with the normal of the surface where it lies and its colour.
 - copytopoints: Copy to Points (mesh, points -> mesh mesh). Puts the mesh on every point: its triangles once for each point, moved to the point.
+- meshtransform: Mesh Transform (mesh, mask -> mesh mesh). Moves, turns and scales a mesh, around a point or every piece around its own middle.
+- meshmerge: Mesh Merge (a, b, c, d -> mesh mesh). Up to four meshes as one: first all triangles of "a", then of "b", "c" and "d".
+- subdivide: Subdivide (mesh -> mesh mesh). Splits every triangle into four, "levels" times: 4, 16 or 64 triangles for each.
+- polyextrude: Poly Extrude (mesh, amount -> mesh mesh). Pushes every face of the mesh out along the way it faces, with walls around it: the panels of a sci-fi box, a title whose faces pulse, a sphere that …
+- meshdeform: Mesh Deform (mesh, field, mask -> mesh mesh). Bends a mesh as space bends: "noise" wobbles it, "bend" curves it along "axis", "twist" turns it more the further along, "taper" makes it narrower …
+- meshgroup: Mesh Group (mesh, mask -> mesh mesh). Chooses faces of a mesh: those that face a way ("facing": the tops of a world, the front of a title), where a mask is light, at random, or by the …
+- meshcolor: Mesh Color (mesh, color -> mesh mesh). Colours the corners of a mesh by a picture or a field wired into "color", read where each corner is: on the canvas (front), by the uv of the mesh, …
 - splatin: Splat In (nothing -> out points). A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour …
 - cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
 - fluidsurface: Fluid Surface (points, behind, camera, light, around -> out color, surface surface, depth mono, normal color, thickness mono, mask mono, material mono). Makes one liquid skin out of points: water, paint, goo.
@@ -65,12 +72,11 @@
 - surfaceflow: Surface Flow (volume, source -> out volume). What "from" makes wet runs down over the surface of a shape, in streaks, and dries: rust streaks under edges, rain down a statue, paint that drips.
 - timevolume: Time Volume (source -> out volume). Stacks the last moments of a picture into a block in space: now in front, the oldest moment at the back.
 - pointspheres: Point Spheres (points -> out volume). Every point becomes a ball, as a solid: exact and sharp at any distance, and thousands cost about what a few do.
-- shape3d: Shape 3D (nothing -> out volume). A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.
-- extrude: Extrude (distance -> out volume). Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
+- shape3d: Shape 3D (nothing -> out volume, mesh mesh). A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup.
+- extrude: Extrude (distance -> out volume, mesh mesh). Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - cloud: Cloud (volume -> out volume). Fills a volume with smoke that stands still: thick inside, with a soft edge that a noise in space makes billow.
 - volumecombine: Volume Combine (a, b, c, d, e, f, g, h, i, j, k, l, mask -> out volume). Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the first …
 - volumedisplace: Volume Displace (volume, height, mask -> out volume). Pushes the surface of a solid in and out: with a noise in space a ball becomes a rock and letters start to wave, and with a picture or a pattern …
-- volumedamage: Volume Damage (volume, mask -> out volume). Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn.
 - volumedeform: Volume Deform (volume -> out volume). Twists, bends and warps a solid: letters that lie round a ring, a bar that is wrung, a word that flows as under water ("warp").
 - volumeslice: Volume Slice (volume -> out mono, distance mono). A flat cut through a volume, as a picture: "out" is 1 inside the volume, "distance" is how far every place of the cut is from the surface, in …
 - volumesurface: Volume Surface (volume, camera -> out color, depth mono, normal color, mask mono, glow color, surface surface, color color, layer mono). Shows the surface of a volume: one ray per cell walks to it.
@@ -87,13 +93,14 @@
 - grow: Volume Grow (volume, floor -> out volume). A solid that changes as time runs: coral or mushrooms grow out of it, it drips, it melts, or it is eaten away.
 - cloth: Cloth (picture, gust, volume, camera, pos, press, around -> out color, points points, hangs value, depth mono). A piece of cloth with your picture on it: it hangs from pins, moves in the wind, and in Play you can take hold of it with the mouse and pull.
 - balloon: Balloon (shape, picture, gust, volume, camera, pos, press -> out color, points points, depth mono). Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into "shape".
+- edgedamage: Edge Damage (volume, mask -> out volume). Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn.
 
 ## Examples (larger; the nodes in them)
 - "Rays: a gold ring in a photo studio": shape3d, volumecombine, volumesurface, cameraview, lightsrc, studiolight, shade, lens, pointer
 - "Displace: a ball becomes a rock, in three steps": shape3d, volumedisplace, volumecombine, cameraview, volumesurface, noise, map, surface, lightsrc
 - "Mesh In: a model of your own in the light": meshin, shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade
 - "Weathering: iron letters that rust while you look": text, extrude, shape3d, cameraview, weathering
-- "Damage: painted letters with broken edges": text, extrude, pointer, volumedamage, shape3d, volumecombine, cameraview, volumesurface, lightsrc
+- "Damage: painted letters with broken edges": text, extrude, pointer, edgedamage, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Deform: a word that is wrung, slowly": text, extrude, volumedeform, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Masks: worn paint and dust on a gear": shape, extrude, cameraview, volumesurface, noise, surfacemasks, map, cache, math
 - "Glass: a glass b in front of an ink b, on lime": text, extrude, shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade
@@ -120,7 +127,10 @@
 - "Time Volume: a cube of time, its sides the edges of the picture": colour, shape, mix, text, blend, timevolume, volumesurface, cameraview, lightsrc
 - "Light through a cloud: a sphere falloff in space passes through points from back to front": pattern, lfo, falloff, pointstyle, cameraview, renderpoints
 - "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it": text, extrude, cameraview, volumesurface, lfo, falloff, ramp, surface, lightsrc
+- "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them": noise, remap, cellular, invert, blend, colour, cache, heighttonormal
 - "Render Mesh: a model drawn as triangles, lit like everything else": meshin, shape3d, volumecombine, cameraview, rendermesh, volumesurface, lightsrc, shade
+- "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
+- "A title as polygons that twists along its length, lit with sharp facets": text, extrude, meshdeform, cameraview, rendermesh, lightsrc, shade
 - "A low-poly island: turn it with the mouse, the lighthouse answers the pointer": meshin, cameraview, rendermesh, objectpick, follow, lightsrc, shade
 - "A forest on the island: points on the land, a tree on every point": meshin, noise, scatteronsurface, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Walk on the island: click the lighthouse, the houses and the boat": meshin, cameraview, rendermesh, noise, scatteronsurface, copytopoints, lightsrc, shade, fog

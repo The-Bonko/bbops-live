@@ -59,7 +59,7 @@
 <article>
 <p class="kicker">Light node · <a href="topic-3d.html">3D</a>, <a href="topic-light.html">Light</a></p>
 <h1>Surface Masks</h1>
-<p class="lead">Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust. Wire in the <code>surface</code> of a Volume Surface. Straight out of here a mask is very even: multiply it with a Noise that goes through a Map, and put a Levels behind it, so it breaks up as real wear does. Then wire it into <code>mask</code> of a Blend of two colours for <code>source</code> of a Surface, or into <code>roughMap</code> or <code>reliefMap</code>. It only works on volumes (Shape 3D, Extrude, Volume Combine, Volume Displace), not on points or a fluid.</p>
+<p class="lead">Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust. Wire in the <code>surface</code> of a Volume Surface. Straight out of here a mask is very even: multiply it with a Noise that goes through a Map, and put a Levels behind it, so it breaks up as real wear does. Then wire it into <code>mask</code> of a Blend of two colours for <code>source</code> of a Surface, or into <code>roughMap</code> or <code>reliefMap</code>. It only works on volumes (Shape 3D, Extrude, Volume Combine, Volume Displace), not on points or a fluid. For a flat height (embossed letters, a relief from a picture) the outputs <code>edges</code> and <code>cavities</code> of a Height to Normal give the same two masks.</p>
 <figure class="live" data-graph="graphs/surfacemasks.json">
   <img src="pics/surfacemasks.webp" alt="What Surface Masks makes" width="640" height="360" loading="lazy" onerror="this.remove()">
   <a class="open" href="/studio/?open=surfacemasks">Open in the studio</a>
@@ -93,7 +93,7 @@
 </main>
 </div>
 <footer class="foot">
-  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="surfacemasks.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="surfacemasks.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
   <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
   <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
 </footer>

@@ -42,7 +42,8 @@ export const EARLY = {
   stagger: (n, lib, ask) => (ask?.into('points') === 'cells' ? { type: 'cellstagger', ins: { points: 'cells' }, params: cellWords(n, lib) } : null),
   holdtogether: (n, lib) => (word(n, 'as', lib) === 'shape' ? { type: 'holdshape' } : null),
   function: (n, lib) => (['above', 'below'].includes(word(n, 'mode', lib)) ? { type: 'compare' } : null),
-  remap: (n, lib) => (word(n, 'as', lib) === 'levels' ? { type: 'levels' } : null),
+  // (with "ends: auto" it finds black and white in the picture itself: autolevels.js; points keep the Levels)
+  remap: (n, lib, ask) => (word(n, 'as', lib) === 'levels' ? { type: word(n, 'ends', lib) === 'auto' && ask?.into('source') !== 'points' ? 'autolevels' : 'levels' } : null),
   blend: (n, lib) => (word(n, 'mode', lib) === 'mix' ? { type: 'mix', ins: { mask: 'by' } } : null),
   lfo: (n, lib, ask) => (word(n, 'shape', lib) === 'wander' && ask?.into('time') !== 'points' ? { type: 'wander' } : null),
   // A Transform with curves in it moves the curves (Curve Transform).
@@ -123,7 +124,7 @@ const MERGED = {
 export const ENGINES = Object.keys(MERGED);
 // Every engine a node of the library can become, and the reverse for older graphs: a library that holds only the nodes
 // of one work (tools/slim.mjs) keeps them together. (FRONTS above says which, by what the node is set to.)
-export const ENGINES_OF = { blockend: ['volblockend'], blockbegin: ['volblockbegin'], transform: ['pointtransform'], links: ['linkslive'] };
+export const ENGINES_OF = { remap: ['autolevels'], blockend: ['volblockend'], blockbegin: ['volblockbegin'], transform: ['pointtransform'], links: ['linkslive'] };
 for (const [engine, { type }] of Object.entries(MERGED)) (ENGINES_OF[type] ||= []).push(engine);
 // (one whose states hold a slider that the library node cannot hold in a state, where the engine could, stays as it was)
 const stated = (n, m, library) => n.states?.some((s) => Object.keys(s.params || {}).some((k) => { const p = library[m.type].params[m.rename?.[k] || k], was = library[n.type].params[k]; return !p || (!was?.choice && !was?.when && (p.choice || p.when)); }));

@@ -12,6 +12,8 @@
 // the tile as it is at rest, so a cut that swings never makes a tile jump. A cut that is not wholly there yet (a "levels" between two whole
 // numbers, a chance that rises) opens from the side: the one half keeps the number of the tile it came from, so nothing changes colour at once.
 
+import { flowPhase, flowWay, TIDY } from './flowphase.js';
+
 export const LAYOUTS = ['brick', 'grid', 'herringbone', 'basket', 'windmill', 'hopscotch', 'hexagon', 'triangle', 'split', 'polar'];
 // "polar": rings around the middle, each cut in wedges. Its cell is another four numbers: the radius of the middle of the
 // ring, the angle of the middle of the wedge (0 to 2 pi, from the left, clockwise on the screen), half the width of the
@@ -28,12 +30,35 @@ const POLAR = (c) => `  let w: f32 = max(${c.u('width')}, 1.0);
 `;
 const H = '0.8660254';
 
+// With a "flow" wired in, the tiles lie in the frame of the flow (flowphase.js): a block of the layout that repeats
+// exactly, four times over each way, is laid along the flow and across it, so every tile keeps its shape and its
+// neighbours. "split" cuts from one large tile and "polar" turns around the middle of the canvas: those ignore the flow.
+// [along, across] in grid cells, and the spacing of the waves. ("tidy" is a part of a tile, not of the block)
+const FLOWING = {
+  grid: ['max(${w}, 1.0) * 4.0', 'max(${h}, 1.0) * 4.0', 'min(max(${w}, 1.0), max(${h}, 1.0))'],
+  brick: ['max(${w}, 1.0) * 4.0', 'max(${h}, 1.0) * 4.0', 'min(max(${w}, 1.0), max(${h}, 1.0))'],
+  herringbone: ['max(${w}, 1.0) * 4.0', 'max(${w}, 1.0) * 4.0', 'max(${w}, 1.0) * 0.5'],
+  basket: ['max(${w}, 1.0) * 4.0', 'max(${w}, 1.0) * 4.0', 'max(${w}, 1.0) * 0.5'],
+  windmill: ['max(${w}, 1.0) * 6.0', 'max(${w}, 1.0) * 6.0', 'max(${w}, 1.0) * 0.5'],
+  hopscotch: ['max(${w}, 1.0) * 5.0', 'max(${w}, 1.0) * 5.0', 'max(${w}, 1.0) * 0.5'],
+  hexagon: ['max(${w}, 1.0) * 4.0', 'max(${w}, 1.0) * 3.4641016', 'max(${w}, 1.0) * 0.5'],
+  triangle: ['max(${w}, 1.0) * 4.0', 'max(${w}, 1.0) * 3.4641016', 'max(${w}, 1.0) * 0.5'],
+};
+export const FLOW_LAYOUTS = Object.keys(FLOWING);
+const flowed = (c) => c.wired('flow') && FLOWING[c.choice('layout')];
 // The turned place q, as every layout sees it.
-const place = (c, at = 'p') => `  let v: vec2f = ${at} - U.grid * 0.5;
+const place = (c, at = 'p') => {
+  const turned = `  let v: vec2f = ${at} - U.grid * 0.5;
   let ang: f32 = ${c.u('turn')} * 0.01745329;
   let cs: vec2f = vec2f(cos(ang), sin(ang));
-  let q: vec2f = vec2f(v.x * cs.x + v.y * cs.y, v.y * cs.x - v.x * cs.y);
 `;
+  if (!flowed(c)) return turned + '  let q: vec2f = vec2f(v.x * cs.x + v.y * cs.y, v.y * cs.x - v.x * cs.y);\n';
+  const [along, across, s] = FLOWING[c.choice('layout')].map((e) => e.replaceAll('${w}', c.u('width')).replaceAll('${h}', c.u('height')));
+  return `${turned}  let block: vec2f = vec2f(${along}, ${across});
+  let fp: vec2f = ${flowPhase(c)}(${at}, ${s}, vec2f(1.0) / block.yx, cs, 1.0 - (1.0 - ${c.u('tidy')}) * 0.25, ${c.has('seed') ? `u32(${c.u('seed')}) * 101u` : '0u'});
+  let q: vec2f = fract(fp.yx) * block;
+`;
+};
 const seedOf = (c, n) => (c.has('seed') ? `${n}u + u32(${c.u('seed')}) * 101u` : `${n}u`);
 const sides = (c) => `  let w: f32 = max(${c.u('width')}, 1.0);
   let h: f32 = max(${c.u('height')}, 1.0);
@@ -166,8 +191,25 @@ const five = (c, more, wave) => {
 };
 
 const cellAt = (c) => { const l = c.choice('layout'); return c.fn('cellof', 'vec4f', () => place(c) + (l === 'split' ? split(c, 'vec4f(lo + size * 0.5, size * 0.5)') : WHERE[l](c))); };
+// With a flow: where the middle of the tile of this place lies on the grid. The tile lies in the frame of the flow at this
+// place (along it, across it), so the way back from the place to the middle of its tile is that frame times how far the
+// place is from that middle in the tile. Where the flow runs straight it is the same at every place of a tile.
+const flowMid = (c) => c.fn('flowmid', 'vec2f', () => `${place(c)}  let t: vec4f = ${cellAt(c)}(p);
+  let k: vec2f = ${flowWay(c)}(${c.in('flow')}.xy, cs);
+  let a: vec2f = vec2f(k.y, -k.x);
+  return p - a * (q.x - t.x) - k * (q.y - t.y);`);
 const idAt = (c) => c.fn('cellid', 'f32', () => {
   const l = c.choice('layout');
+  // With a flow the tiles of a block repeat every block: what tells them apart is the tile in the block and where the
+  // middle of the tile lies, counted in half blocks of the canvas. Two tiles of the same place in their blocks lie a
+  // block apart, so never in the same half block; a tile has one middle, so one number.
+  if (flowed(c)) {
+    const [along, across] = FLOWING[l].map((e) => e.replaceAll('${w}', c.u('width')).replaceAll('${h}', c.u('height')));
+    return `  let t: vec4f = ${cellAt(c)}(p);
+  let m: vec2f = floor(t.xy / max(min(${along}, ${across}), 1.0) * 32.0 + vec2f(0.5));
+  let at: vec2f = floor(${flowMid(c)}(p) / max(min(${along}, ${across}) * 0.5, 1.0));
+  return rnd(u32(i32(m.x) + 256 * (i32(at.x) + 4096)), u32(i32(m.y) + 256 * (i32(at.y) + 4096)), ${seedOf(c, 5)});`;
+  }
   if (l === 'split') return place(c) + split(c, 'rnd(key, 5u, 5u)');
   if (l === 'polar') return `${place(c)}${POLAR(c)}  return rnd(u32(i32(wedge - n * floor(wedge / n))), u32(i32(ring)), ${seedOf(c, 5)});`;
   if (l === 'brick') return `${place(c)}${sides(c)}  let row: f32 = floor(q.y / h);
@@ -206,7 +248,7 @@ ${round ? `  let r: f32 = ${round} * max(min(half2.x, half2.y), 0.0);
 });
 
 // A Tile Pattern that says nothing of the new sliders is the brick wall it always was, with the kernel it had.
-export const isOldWall = (c) => c.choice('layout') === 'brick' && !c.has('round') && !c.has('seed');
+export const isOldWall = (c) => c.choice('layout') === 'brick' && !c.has('round') && !c.has('seed') && !c.wired('flow');
 
 const polar = (c) => c.choice('layout') === 'polar';
 export const TILE_OUT = {
@@ -214,10 +256,10 @@ export const TILE_OUT = {
   distance: (c) => `  return vec4f(${edgeAt(c)}(p) * U.cell);`,
   id: (c) => `  return vec4f(${idAt(c)}(p));`,
   cells: (c) => TILE_OUT.id(c), // all of it on one wire (cells.js); seen by itself it is the id
-  centre: (c) => `  let ${polar(c) ? 'k' : 't'}: vec4f = ${cellAt(c)}(p);
+  centre: (c) => (flowed(c) ? `  return vec4f(${flowMid(c)}(p) / U.grid, 0.0, 0.0);` : `  let ${polar(c) ? 'k' : 't'}: vec4f = ${cellAt(c)}(p);
 ${polar(c) ? '  let t: vec2f = -vec2f(cos(k.y), sin(k.y)) * k.x;\n' : ''}  let ang: f32 = ${c.u('turn')} * 0.01745329;
   let cs: vec2f = vec2f(cos(ang), sin(ang));
-  return vec4f(vec2f(t.x * cs.x - t.y * cs.y, t.y * cs.x + t.x * cs.y) / U.grid + vec2f(0.5), 0.0, 0.0);`,
+  return vec4f(vec2f(t.x * cs.x - t.y * cs.y, t.y * cs.x + t.x * cs.y) / U.grid + vec2f(0.5), 0.0, 0.0);`),
   size: (c) => (polar(c) ? `  let t: vec4f = ${cellAt(c)}(p);
   return vec4f(max(vec2f(2.0 * t.x * sin(min(t.w, 1.5707963)), t.z * 2.0) - vec2f(${c.u('gap')}), vec2f(0.0)) * U.cell, 0.0, 0.0);` : SIZE(c)),
   // (the same promise as every layout: the place, seen from the middle and times the size, is where it is on the canvas)
@@ -247,4 +289,5 @@ export const TILE_PARAMS = {
   speed: { ...SPLIT, wakes: true, tab: 'Motion', v: 0, min: -3, max: 3, soft: [0, 1], help: 'how fast the cuts swing, in rounds per second: 0.25 is back where it began after 4 seconds, without a jump' },
   phase: { ...SPLIT, wakes: true, tab: 'Motion', v: 0, min: -100, max: 100, soft: [0, 1], help: 'where in their round the cuts are: 1 is all the way round. For keys or a wire' },
   seed: { wakes: true, late: true, v: 0, min: 0, max: 99, step: 1, help: 'another seed gives every tile another "id", and with "split" other tiles' },
+  tidy: { ...TIDY, v: 0.9, help: 'with a "flow": 0 lets the rows shift and break often, as cobbles laid by hand; 1 keeps them whole where the flow runs straight' },
 };

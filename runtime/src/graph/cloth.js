@@ -30,8 +30,8 @@ export const CLOTH = {
   types: { out: 'color', points: 'points', hangs: 'value', depth: { type: 'mono', label: 'depth' } },
   params: {
     size: { v: 78, min: 1, max: 400, soft: [20, 120], help: 'how high it is, in % of the canvas height' },
-    x: { v: 50, min: -50, max: 150, soft: [0, 100], help: 'its middle, in % of the canvas width' },
-    y: { v: 50, min: -50, max: 150, soft: [0, 100], help: 'its middle, in % of the canvas height' },
+    x: { tab: HANG, v: 50, min: -50, max: 150, soft: [0, 100], help: 'its middle, in % of the canvas width' },
+    y: { tab: HANG, v: 50, min: -50, max: 150, soft: [0, 100], help: 'its middle, in % of the canvas height' },
     wind: { v: 2.85, min: 0, max: 20, soft: [0, 6], help: 'how hard the wind blows: 0 is still air' },
     weight: { v: 0.6, min: -4, max: 6, soft: [0, 2], help: 'how heavy it is; below 0 it floats up' },
     stiff: { v: 0.3, min: 0, max: 1, help: 'how well it resists folds: 0 is silk, 0.3 is cotton, 1 is cardboard' },

@@ -24,3 +24,6 @@
 - dropshadow: Drop Shadow (picture, height -> out color, shadow mono). A soft shadow under every thing in a picture, as the light throws it: letters, pieces, shapes.
 - swatchgraph: Swatch Graph (pos, press -> out color, points points). A graph that falls: every row of the table is a disc with its label, joined by a soft wire to the row that "to" names (counted from 1, 0 is none).
 - fallingboxes: Falling Boxes (pos, press -> out color, points points). Boxes that fall, tumble and pile up, and in Play you can take one with the mouse and throw it.
+- edgedamage: Edge Damage (volume, mask -> out volume). Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn.
+- plexusweb: Plexus (nothing -> out color, points points). Drifting points, each linked to its nearest within "reach" as they move, with faint triangles between three that are linked to each other.
+- rainglass: Rain on Glass (source, wipe, water -> out color). Rain on a window in front of the picture, made of blocks: drops land and stay, and where the rain has made a drop heavy enough for the glass under …

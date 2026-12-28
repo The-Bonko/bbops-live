@@ -77,19 +77,19 @@
 <tr id="p-count"><td><code>count</code></td><td>150</td><td>1 to 20000</td><td>about how many copies there are: a grid and rings are filled up to a whole number</td></tr>
 <tr id="p-size"><td><code>size</code></td><td>1</td><td>0 to 10</td><td>how large they are: at 1 they just touch</td></tr>
 <tr id="p-tempo"><td><code>tempo</code></td><td>2</td><td>0.05 to 600</td><td>how many seconds the wave takes to go through all of them</td></tr>
+</tbody></table>
+<h3>Wave</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-overlap"><td><code>overlap</code></td><td>0.35</td><td>0 to 1</td><td>how many move at the same time: 0 is one after another, 1 all at once</td></tr>
+<tr id="p-wave"><td><code>wave</code></td><td><code>back and again</code></td><td><code>back and again</code> <code>again</code> <code>back</code> <code>stay</code> <code>off</code></td><td>what the wave does at its end: go back and start again, start again, go back once, or stay. <code>off</code>: there is no wave, only what comes in at <code>falloff</code></td></tr>
+<tr id="p-order"><td><code>order</code></td><td><code>from the middle</code></td><td><code>from the middle</code> <code>from a place</code> <code>in a direction</code> <code>one by one</code> <code>random</code></td><td>who goes first</td></tr>
+<tr id="p-direction"><td><code>direction</code></td><td>0</td><td>-180 to 180</td><td>for <code>in a direction</code>: which way it runs, in degrees: 0 from left to right, 90 from top to bottom</td></tr>
+<tr id="p-ease"><td><code>ease</code></td><td><code>smooth</code></td><td><code>linear</code> <code>smooth</code> <code>ease out</code> <code>overshoot</code> <code>bounce</code></td><td>how a copy changes: at one speed, softly, fast at first, past the end and back, or with a few bounces</td></tr>
 </tbody></table>
 <h3>Look</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-grow"><td><code>grow</code></td><td>0.6</td><td>0 to 6</td><td>how large a copy becomes when it changes: 1 stays the same, 0 is gone</td></tr>
 <tr id="p-turn"><td><code>turn</code></td><td>90</td><td>-720 to 720</td><td>how many degrees it turns meanwhile</td></tr>
 <tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(237,240,245)"></span></td><td></td><td>the colour at rest</td></tr>
 <tr id="p-accent"><td><code>accent</code></td><td><span class="swatch" style="background:rgb(221,255,117)"></span></td><td></td><td>the colour it changes to</td></tr>
-</tbody></table>
-<h3>Wave</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
-<tr id="p-wave"><td><code>wave</code></td><td><code>back and again</code></td><td><code>back and again</code> <code>again</code> <code>back</code> <code>stay</code> <code>off</code></td><td>what the wave does at its end: go back and start again, start again, go back once, or stay. <code>off</code>: there is no wave, only what comes in at <code>falloff</code></td></tr>
-<tr id="p-order"><td><code>order</code></td><td><code>from the middle</code></td><td><code>from the middle</code> <code>from a place</code> <code>in a direction</code> <code>one by one</code> <code>random</code></td><td>who goes first</td></tr>
-<tr id="p-direction"><td><code>direction</code></td><td>0</td><td>-180 to 180</td><td>for <code>in a direction</code>: which way it runs, in degrees: 0 from left to right, 90 from top to bottom</td></tr>
-<tr id="p-ease"><td><code>ease</code></td><td><code>smooth</code></td><td><code>linear</code> <code>smooth</code> <code>ease out</code> <code>overshoot</code> <code>bounce</code></td><td>how a copy changes: at one speed, softly, fast at first, past the end and back, or with a few bounces</td></tr>
 </tbody></table>
 <h3>Place</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-width"><td><code>width</code></td><td>150</td><td>1 to 400</td><td>how wide the pattern is, in % of the canvas height</td></tr>
@@ -108,7 +108,7 @@
 </main>
 </div>
 <footer class="foot">
-  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="shapecloner.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="shapecloner.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
   <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
   <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
 </footer>

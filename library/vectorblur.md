@@ -20,5 +20,6 @@ Smears a picture along a "flow": every place is drawn out over the way it moves 
 - length = 60 (1 to 600) [only when path is stream]: for "stream": how long a stroke is, in pixels
 
 ## Used in
+- recipe "Slope blur"
 - recipe "Brush strokes along a photo"
 - example "Motion blur: a camera that sweeps past"

@@ -486,19 +486,67 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   }
 
   // ------------------------------------------------------------------ draw
-  function draw() {
+  // Where the world lies and how large: the transform, the dots behind it, and the sizes that keep a sign readable.
+  function placeView() {
     world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`;
     const grid = 24 * view.k * (view.k < 0.35 ? 4 : view.k < 0.7 ? 2 : 1); // zoomed out there are fewer dots
     root.style.backgroundSize = `${grid}px ${grid}px`;
     root.style.backgroundPosition = `${view.x}px ${view.y}px`;
     world.style.setProperty('--up', Math.min(3, Math.max(1, 0.8 / view.k)).toFixed(2)); // the title of a frame stays readable from afar
+    root.classList.toggle('mid', view.k < MID);
+    world.style.setProperty('--inv', (1 / view.k).toFixed(3)); // a sign that keeps its size on the screen
+    world.style.setProperty('--thick', Math.min(3, Math.max(1, 0.75 / view.k)).toFixed(2)); // wires and rings stay visible from afar
+  }
+    // Only the view changed (a pan, or a zoom that does not cross FAR): the world moves and the names take their size, and
+  // nothing is built again. Drawing every node again on every move of the mouse held a graph of a hundred nodes 40 to
+  // 90 ms a move (tools/editorcalm.mjs). Crossing FAR changes what a card shows: then everything is drawn.
+  let drawnK = 0;
+  function drawView() {
+    const far = view.k < FAR;
+    if (far !== root.classList.contains('far') || editing) { draw(); return; }
+    placeView();
+    if (view.k !== drawnK) {
+      drawnK = view.k;
+      for (const node of layer.children) {
+        const id = node.dataset.id, n = graph.nodes[id], d = n && defOf(n, library);
+        const size = d && (far ? nameSize(d.title, height(d, n) * (opens(id) ? 0.66 : 1)) + 'px' : Math.min(16, Math.max(13, 10.4 / view.k)).toFixed(1) + 'px');
+        if (d && node.style.getPropertyValue('--name') !== size) node.style.setProperty('--name', size); // (the same size styles nothing again)
+      }
+    }
+    drawMap();
+    onDraw();
+  }
+  // Only nodes moved (a drag of the selection): those cards go to their place and the wires are drawn again.
+  function drawMoved(ids, notes) {
+    for (const node of layer.children) if (ids.has(node.dataset.id)) { const n = graph.nodes[node.dataset.id]; node.style.left = n.x + 'px'; node.style.top = n.y + 'px'; }
+    if (notes) drawNotes();
+    drawWires(view.k < FAR);
+    applyLit(); applySignals(); // (the wires are new)
+    drawMap();
+    onDraw();
+  }
+  // Only the selection changed (a click on a node, or on nothing): the cards take or lose their mark, the wires and the
+  // overview are drawn again. With a Layout in the graph a selected card can show more (the "to a mask" sign): then
+  // everything. Drawing every card again for a click took 30 to 35 ms a click with 97 nodes at 4x.
+  function drawSelection() {
+    if (editing || Object.values(graph.nodes).some((q) => q.type === 'layout')) { draw(); return; }
+    for (const node of layer.children) node.classList.toggle('sel', sel.has(node.dataset.id));
+    if (Object.keys(graph.notes || {}).length) drawNotes();
+    drawWires(view.k < FAR);
+    applyLit(); applySignals();
+    drawMap();
+    onDraw();
+    reportWire();
+  }
+  // What of a wire in the hand shows on the cards: the node that offers its sliders, and the port aimed at.
+  const cardsOf = (w) => `${w.open}|${w.offers?.length}|${w.aim ? `${w.aim.id} ${w.aim.side} ${w.aim.name}` : ''}`;
+  function draw() {
+    placeView(); drawnK = view.k;
+    if (drag?.wire) drag.wire.cards = cardsOf(drag.wire); // (what the cards show now, also when a dwell drew them)
     drawNotes();
     const far = view.k < FAR;
     root.classList.toggle('far', far); // cards with a name; over a picture the dots show only then (studio.css)
-    root.classList.toggle('mid', view.k < MID);
     root.classList.toggle('wiring', !!drag?.wire);
-    world.style.setProperty('--inv', (1 / view.k).toFixed(3)); // a sign that keeps its size on the screen
-    world.style.setProperty('--thick', Math.min(3, Math.max(1, 0.75 / view.k)).toFixed(2)); // wires and rings stay visible from afar
     readFlat();
     idle = findIdle(); moving = findMoving();
     // The nodes of this level that the last error is about (or hold one that is).
@@ -582,6 +630,16 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       node.dataset.id = id;
       return node;
     }));
+    drawWires(far);
+    applyLit();
+    applySignals();
+    drawMap();
+    root.classList.toggle('flowing', playing);
+    onDraw();
+    reportWire();
+  }
+  // The wires, their names and cables, and what goes along with a drag (the new wire, the cut).
+  function drawWires(far) {
     plan = planWires(graph.wires, { ...drawn(), open: (w) => w === graph.wires[selWire] || w === drag?.grab });
     const cabled = new Set(plan.cables.flatMap((c) => c.wires)), flowing = new Set(), tags = []; // (the names after all lines, so no line runs through one)
     const paths = frames().concat(graph.wires.map((w, i) => {
@@ -619,13 +677,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       if (a) paths.push(`<path class="wire aim" d="M${to[0]} ${to[1]}L${a.at[0]} ${a.at[1]}"/><circle class="aim" cx="${a.at[0]}" cy="${a.at[1]}" r="9"/>`);
     }
     if (drag?.cut) paths.push(`<polyline class="cut" points="${drag.cut.map((p) => p.join(',')).join(' ')}"/>`);
+    flowFrom();
     wires.innerHTML = paths.join('');
-    applyLit();
-    applySignals();
-    drawMap();
-    root.classList.toggle('flowing', playing);
-    onDraw();
-    reportWire();
   }
 
   // A wire as a name: where it comes from, beside its input. A click takes the wire, as a click on its line does.
@@ -670,14 +723,11 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     });
   }
 
-  // What moves along the wires. One number for all of them, so a redraw of
-  // the wires (while dragging a node) does not start the motion again.
-  let flow = 0, last = 0;
-  (function run(now) {
-    if (playing && last && root.isConnected && root.clientWidth) { flow -= Math.min(now - last, 100) * 0.045; wires.style.setProperty('--flow', flow.toFixed(1)); }
-    last = now;
-    requestAnimationFrame(run);
-  })(0);
+  // What moves along the wires: an animation of the stylesheet (.flow in studio.css), so the browser moves the dots and
+  // nothing has to be styled again. (It was a number on the wires set every frame: every wire of the graph was styled
+  // again in every frame, a tenth of the main thread with 50 nodes.) All dots start at the same phase of the clock, so a
+  // redraw of the wires (while dragging a node) does not start the motion again.
+  function flowFrom() { wires.style.setProperty('--flowfrom', (-(performance.now() % (16 / 0.045)) / 1000).toFixed(3) + 's'); } // a dash and its gap (16 px) at 45 px a second
 
   // ------------------------------------------------------ frames and notes
   function drawNotes() {
@@ -1498,7 +1548,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       selWire = null;
       onSelect(sel.size === 1 ? [...sel][0] : null);
       drag = { ...grab(), ...start, moved: false, over: null, lastX: e.clientX, dir: 0, turns: [], one: id };
-      draw();
+      drawSelection();
     } else if (hit && e.button === 0) {
       // A click selects the wire (and inspects it); a drag takes hold of it.
       sel.clear(); selWire = +hit.dataset.wire; onSelect(null);
@@ -1543,7 +1593,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       // The slider in a panel that it will drive when you let go here.
       const row = drag.wire.fromOut && under?.closest?.('[data-param]');
       if (row !== overRow) { overRow?.classList.remove('wireover'); row?.classList.add('wireover'); overRow = row; }
-      draw();
+      // The cards change only when the node that offers its sliders or the port aimed at changes: else only the wires.
+      if (cardsOf(drag.wire) === drag.wire.cards) { drawWires(view.k < FAR); applyLit(); applySignals(); onDraw(); } else draw();
     }
     else if (drag.size) {
       const { was, corner } = drag, x = dx / view.k, y = dy / view.k, min = edit.NOTE_MIN[was.kind], left = corner[1] === 'w', top = corner[0] === 'n';
@@ -1565,10 +1616,10 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         if (drag.turns.length >= 4) { drag.turns = []; for (const [id] of drag.move) if (edit.shakeLoose(here, id)) drag.shaken = true; }
       }
       drag.over = drag.move.length === 1 && !drag.marks.length && !drag.shaken ? wireUnder(drag.move[0][0], toWorld(e.clientX, e.clientY)) : null;
-      draw();
+      if (drag.shaken) draw(); else drawMoved(drag.ids ||= new Set(drag.move.map(([id]) => id)), drag.marks.length > 0);
     } else if (drag.pan) {
       if (Math.abs(dx) + Math.abs(dy) > 2) { drag.moved = true; root.classList.add('panning'); }
-      view.x = drag.x + dx; view.y = drag.y + dy; draw();
+      view.x = drag.x + dx; view.y = drag.y + dy; drawView();
     } else if (drag.box) {
       const r = root.getBoundingClientRect();
       Object.assign(band.style, { left: Math.min(drag.cx, e.clientX) - r.left + 'px', top: Math.min(drag.cy, e.clientY) - r.top + 'px', width: Math.abs(dx) + 'px', height: Math.abs(dy) + 'px' });
@@ -1657,7 +1708,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         clicked(d.move.length === 1 ? d.move[0][0] : d.move.length ? false : d.one, e);
       }
     } else if (d.pan) {
-      if (!d.moved && (sel.size || picked.size || selWire != null)) { sel.clear(); selWire = null; onSelect(null); draw(); }
+      if (!d.moved && (sel.size || picked.size || selWire != null)) { sel.clear(); selWire = null; onSelect(null); drawSelection(); }
     } else if (d.box) {
       band.hidden = true;
       const a = toWorld(Math.min(d.cx, e.clientX), Math.min(d.cy, e.clientY)), b = toWorld(Math.max(d.cx, e.clientX), Math.max(d.cy, e.clientY));
@@ -1842,7 +1893,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const k = Math.min(2, Math.max(0.2, view.k * Math.exp(-e.deltaY * 0.0015)));
     hideTip();
     view.x = mx - (mx - view.x) * (k / view.k); view.y = my - (my - view.y) * (k / view.k); view.k = k;
-    draw();
+    drawView();
   }, { passive: false });
   root.addEventListener('dblclick', (e) => {
     if (e.target.closest('.addmenu')) return;
@@ -2228,6 +2279,6 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     typeIn: (id) => (graph.nodes[id] && def(id)?.in[0] ? levelTypes().into(id, def(id).in[0].name)?.type ?? null : null),
     onVolume: (id) => !!graph.nodes[id] && takesIt(def(id)?.in[0]?.takes, 'volume') && levelTypes().into(id, def(id).in[0].name)?.type === 'volume',
     nodeMenu: (id, only) => nodeItems(id, only),
-    draw, fit, frameBeyond, beyondCount: () => beyondCount(), tidy, openMenu, palette, stock, add, toggleFav, ghost, addChain, keepChain, saved: savedNodes, get subject() { const id = alone(); return id && { id, node: graph.nodes[id], seen: seen(here, id, library) }; }, get locked() { return locked; }, follows, recent: () => stored(RECENT), favourites: () => stored(FAVS), isFav: (type) => stored(FAVS).includes(type), setView, setViewOut, setCamera, toggleBypass, toggleFold,
+    draw, fit, frameBeyond, beyondCount: () => beyondCount(), tidy, openMenu, palette, closePalette: closeMenu, get paletteOpen() { return !menu.hidden; }, stock, add, toggleFav, ghost, addChain, keepChain, saved: savedNodes, get subject() { const id = alone(); return id && { id, node: graph.nodes[id], seen: seen(here, id, library) }; }, get locked() { return locked; }, follows, recent: () => stored(RECENT), favourites: () => stored(FAVS), isFav: (type) => stored(FAVS).includes(type), setView, setViewOut, setCamera, toggleBypass, toggleFold,
   };
 }

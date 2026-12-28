@@ -66,7 +66,7 @@ export const EXAMPLES = {
         m1: { type: 'map', version: 2, x: 1080, y: 560 },
         g1: { type: 'surface', x: 1340, y: 260, params: { relief: 12, gloss: 0.2, rough: 0.7, fresnel: 0.15 } },
         l1: { type: 'lightsrc', x: 1340, y: 660, params: { x: 22, y: -6, height: 90, radius: 200, colour: [1.0, 0.96, 0.9], intensity: 2.2, softness: 0.35 } },
-        n5: { type: 'shade', x: 1600, y: 260, params: { softShadows: 'whole lamp', tone: 'film', gloss: 0.2, rough: 0.7, environment: [0.8, 0.84, 1.0], ambient: 0.35, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n5: { type: 'shade', x: 1600, y: 260, params: { secondary: 'cached', softShadows: 'whole lamp', tone: 'film', gloss: 0.2, rough: 0.7, environment: [0.8, 0.84, 1.0], ambient: 0.35, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
         n6: { type: 'output', x: 1860, y: 260 },
       },
       wires: [w('b2', 'out', 'd2', 'volume'), w('b3', 'out', 'd3', 'volume'), w('b1', 'out', 'v1', 'a'), w('d2', 'out', 'v1', 'b'), w('v1', 'out', 'v2', 'a'), w('f1', 'out', 'v2', 'b'),
@@ -130,6 +130,68 @@ export const EXAMPLES = {
       wires: [w('m1', 'mesh', 'r1', 'mesh'), w('c1', 'out', 'r1', 'camera'), w('p1', 'out', 'n2', 'volume'), w('c1', 'out', 'n2', 'camera'),
         w('r1', 'surface', 'n5', 'surface'), w('n2', 'surface', 'n5', 'surface2'), w('m1', 'out', 'u1', 'a'), w('p1', 'out', 'u1', 'b'), w('u1', 'out', 'n5', 'world'),
         w('l1', 'light', 'l2', 'lights'), w('l2', 'light', 'n5', 'light'), w('n5', 'out', 'n6', 'source')],
+    },
+  },
+  panelcube: {
+    title: 'Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light',
+    short: 'Panel cube', added: '2026-12-28',
+    // The SOP layer: a Shape 3D box as polygons (its "mesh"), a third of its faces chosen at random (Mesh Group), and those
+    // pushed out with walls around them (Poly Extrude) as far as a Falloff in space says, which moves through the cube. All
+    // of it is worked out in the kernel of the Render Mesh at every frame: a slider moves it in the next one. One Shade
+    // lights the cube and its floor, with sharp shadows of the triangles.
+    ledger: { technique: 'mesh nodes, poly extrude', ground: 'dark studio', composition: 'one object on a floor', motion: 'falloff sweep', input: 'none' },
+    tips: [
+      { at: 'pe', text: 'Distance, inset and twist work on every chosen face. Wire a sound into distance for faces that pulse.' },
+      { at: 'g1', text: 'Part and seed choose other faces; "facing" chooses by the way they face.' },
+      { at: 'cube', text: 'Columns and rows (tab Mesh) make more, smaller panels.' },
+    ],
+    graph: {
+      format: 2, ground: '#15161a',
+      nodes: {
+        cube: { type: 'shape3d', x: 40, y: 80, params: { shape: 'box', x: 50, y: 50, z: 0, width: 34, height: 34, depth: 34, tilt: -18, columns: 6, rows: 6, colour: [0.82, 0.82, 0.8], zero: 'nothing' },
+          keys: { turn: [{ f: 0, v: 0, to: 'linear' }, { f: 1440, v: 360 }] }, after: { turn: 'loop' } },
+        g1: { type: 'meshgroup', x: 300, y: 80, params: { by: 'random', part: 0.4, seed: 3 } },
+        f1: { type: 'falloff', x: 300, y: 300, params: { in: 'space', solid: 'sphere', y: 50, z: 0, width: 18, height: 18, depth: 18, reach: 160, ease: 'smooth' },
+          keys: { x: [{ f: 0, v: 20, to: 'smooth' }, { f: 360, v: 80, to: 'smooth' }, { f: 720, v: 20 }] }, after: { x: 'loop' } },
+        pe: { type: 'polyextrude', x: 560, y: 80, params: { distance: 7, inset: 0.18, only: 'group' } },
+        mc: { type: 'meshcolor', x: 820, y: 80, params: { colour: [0.78, 1.0, 0.2], only: 'group' } },
+        floor: { type: 'shape3d', x: 560, y: 360, params: { shape: 'box', x: 50, y: 78, width: 600, height: 2, depth: 600, columns: 1, rows: 1, colour: [0.32, 0.33, 0.36], zero: 'nothing' } },
+        mm: { type: 'meshmerge', x: 1080, y: 80 },
+        c1: { type: 'cameraview', x: 1080, y: 360, params: { turn: 0, tilt: -20, distance: 230, fog: 0 } },
+        rm: { type: 'rendermesh', x: 1340, y: 80, params: { facets: 'flat' } },
+        l1: { type: 'lightsrc', x: 1340, y: 360, params: { kind: 'sun', angle: -130, elevation: 48, colour: [1.0, 0.96, 0.9], intensity: 1.6, softness: 0.2 } },
+        sh: { type: 'shade', x: 1600, y: 80, params: { tone: 'film', environment: [0.42, 0.45, 0.52], ambient: 0.35, pointShadows: 0.85, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' } },
+        o: { type: 'output', x: 1860, y: 80 },
+      },
+      wires: [w('cube', 'mesh', 'g1', 'mesh'), w('g1', 'mesh', 'pe', 'mesh'), w('f1', 'out', 'pe', 'amount'), w('pe', 'mesh', 'mc', 'mesh'), w('mc', 'mesh', 'mm', 'a'), w('floor', 'mesh', 'mm', 'b'),
+        w('mm', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
+    },
+  },
+  twistedtitle: {
+    title: 'A title as polygons that twists along its length, lit with sharp facets',
+    short: 'Twisted title', added: '2026-12-28',
+    // An Extrude gives its letters as polygons too (its "mesh"): the flat shape of the Text on a lattice of cells, front,
+    // back and walls. Mesh Deform twists it around the line across, more the further along, and the way the faces face
+    // follows the twist, so the light runs over the letters as they turn. Type another word: it follows at once.
+    ledger: { technique: 'mesh nodes, extrude mesh, mesh deform', ground: 'lime', composition: 'one word', motion: 'twist', input: 'none' },
+    tips: [
+      { at: 't1', text: 'Type another word: the polygons follow the Text at once.' },
+      { at: 'd1', text: 'Mode bend, taper or noise bends it in other ways; a Falloff in mask only a part.' },
+    ],
+    graph: {
+      format: 2, ground: '#c8f03c',
+      nodes: {
+        t1: { type: 'text', x: 40, y: 80, version: 2, params: { text: 'TWIST', size: 26, font: 'Anybody, system-ui, sans-serif', colour: [0.0314, 0.0353, 0.0431] } },
+        e1: { type: 'extrude', x: 300, y: 80, params: { depth: 14, edge: 'smooth', x: 50, y: 50, turn: 0, tilt: 0, roll: 0, scale: 1 } },
+        d1: { type: 'meshdeform', x: 560, y: 80, params: { mode: 'twist', axis: 'x', amount: 1.2 },
+          keys: { amount: [{ f: 0, v: -3, to: 'smooth' }, { f: 300, v: 3, to: 'smooth' }, { f: 600, v: -3 }] }, after: { amount: 'loop' } },
+        c1: { type: 'cameraview', x: 560, y: 320, params: { turn: 18, tilt: -14, distance: 230, fog: 0 } },
+        rm: { type: 'rendermesh', x: 820, y: 80, params: { facets: 'as made' } },
+        l1: { type: 'lightsrc', x: 820, y: 320, params: { x: 30, y: 10, height: 70, radius: 160, colour: [1.0, 1.0, 1.0], intensity: 2.2, softness: 0.3 } },
+        sh: { type: 'shade', x: 1080, y: 80, params: { tone: 'film', environment: [0.85, 0.95, 0.6], ambient: 0.45, matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' } },
+        o: { type: 'output', x: 1340, y: 80 },
+      },
+      wires: [w('t1', 'out', 'e1', 'distance'), w('e1', 'mesh', 'd1', 'mesh'), w('d1', 'mesh', 'rm', 'mesh'), w('c1', 'out', 'rm', 'camera'), w('rm', 'surface', 'sh', 'surface'), w('l1', 'light', 'sh', 'light'), w('sh', 'out', 'o', 'source')],
     },
   },
   island: {
@@ -270,7 +332,7 @@ export const EXAMPLES = {
         rt: { type: 'rendermesh', x: 560, y: 300, params: { facets: 'flat' } },
         l1: { type: 'lightsrc', x: 1600, y: 300, params: { kind: 'sun', angle: -150, elevation: 14, colour: [1.0, 0.62, 0.42], intensity: 0.5, softness: 0.15 } },
         gl: { type: 'glowlamps', x: 1340, y: 300 },
-        lgl: { type: 'lightsrc', x: 1600, y: 520, params: { lamps: '1', radius: 20, colour: [1.0, 1.0, 1.0], intensity: 0.6, softness: 0.15 } },
+        lgl: { type: 'lightsrc', x: 1600, y: 520, params: { lamps: '1', radius: 20, colour: [1.0, 1.0, 1.0], intensity: 0.6, softness: 0.02 } },
         sh: { type: 'shade', x: 820, y: 80, params: { tone: 'film', environment: [0.3, 0.36, 0.55], ambient: 0.12, pointShadows: 0.9, meshShadows: 'every lamp', matte: 1, denoise: 1, glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on' } },
         fg: { type: 'fog', x: 1080, y: 80, params: { tone: 'film', amount: 0.18, colour: [0.32, 0.36, 0.52], reach: 600 } },
         o: { type: 'output', x: 1340, y: 80 },
@@ -309,7 +371,8 @@ export const EXAMPLES = {
   },
   chipped: {
     title: 'Damage: painted letters with broken edges',
-    // Volume Damage breaks pieces out of the edges, and its "colour" is what comes out under the paint. The pointer says how
+    // Edge Damage breaks pieces out of the edges, and its "own colour" is what comes out under the paint. (Until 28 Dec
+    // 2026 this was the node Volume Damage; the recipe is made of a Volume Measure, a Volume Noise and a Volume Combine.) The pointer says how
     // much is broken: left is nearly whole, right nearly all of the edges ("amount", with a range on the wire). Drag
     // "reach" for deeper bites and "scale" for longer ones.
     ledger: { technique: 'volume damage', ground: 'lavender floor', composition: 'close crop', motion: 'camera sway', input: 'pointer x' },
@@ -320,13 +383,13 @@ export const EXAMPLES = {
         t1: { type: 'text', x: 40, y: 80, params: { text: 'bb', size: 78, weight: 800, font: 'Anybody', letters: 'never' } },
         n2: { type: 'extrude', x: 300, y: 80, params: { depth: 30, round: 2, grid: 'fine', edge: 'smooth', x: 56, y: 44, turn: 0, tilt: 0, roll: 0, scale: 1, colour: [0.031, 0.035, 0.043] } },
         p1: { type: 'pointer', x: 300, y: 420 },
-        d1: { type: 'volumedamage', x: 560, y: 80, params: { amount: 0.6, reach: 44, scale: 24, colour: [0.867, 1, 0.459] } },
+        d1: { type: 'edgedamage', x: 560, y: 80, params: { amount: 0.6, reach: 6, scale: 24, colour: 'own colour' } },
         f1: { type: 'shape3d', x: 560, y: 420, params: { shape: 'box', y: 84, width: 4000, height: 6, depth: 4000, colour: [0.925, 0.886, 0.922] } },
         v1: { type: 'volumecombine', x: 820, y: 80 },
         c1: { type: 'cameraview', x: 820, y: 420, params: { tilt: -20, distance: 210, fog: 0 }, keys: { turn: [{ f: 0, v: -34, to: 'ease' }, { f: 360, v: -14, to: 'ease' }, { f: 720, v: -34 }] }, after: { turn: 'loop' } },
         n3: { type: 'volumesurface', x: 1080, y: 80, params: { steps: '128', grid: 'fine' } },
         g1: { type: 'lightsrc', x: 1080, y: 460, params: { x: 18, y: -10, height: 90, radius: 220, colour: [1.0, 0.96, 0.9], intensity: 2.3, softness: 0.35 } },
-        n5: { type: 'shade', x: 1340, y: 80, params: { softShadows: 'whole lamp', tone: 'film', gloss: 0.9, rough: 0.25, environment: [0.9, 0.86, 0.95], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n5: { type: 'shade', x: 1340, y: 80, params: { secondary: 'cached', softShadows: 'whole lamp', tone: 'film', gloss: 0.9, rough: 0.25, environment: [0.9, 0.86, 0.95], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
         n6: { type: 'output', x: 1600, y: 80 },
       },
       wires: [w('t1', 'out', 'n2', 'distance'), w('n2', 'out', 'd1', 'volume'), { ...w('p1', 'x', 'd1', 'p:amount'), range: [0.15, 0.95] }, w('d1', 'out', 'v1', 'a'), w('f1', 'out', 'v1', 'b'), w('v1', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'),
@@ -351,7 +414,7 @@ export const EXAMPLES = {
         c1: { type: 'cameraview', x: 820, y: 420, params: { turn: 14, tilt: -22, distance: 230, fog: 0 } },
         n3: { type: 'volumesurface', x: 1080, y: 80, params: { steps: '128', grid: 'fine' } },
         g1: { type: 'lightsrc', x: 1080, y: 460, params: { x: 30, y: -20, height: 110, radius: 240, colour: [1.0, 0.97, 0.92], intensity: 2.3, softness: 0.3 } },
-        n5: { type: 'shade', x: 1340, y: 80, params: { softShadows: 'whole lamp', tone: 'film', gloss: 0.3, rough: 0.5, environment: [0.9, 0.95, 0.8], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
+        n5: { type: 'shade', x: 1340, y: 80, params: { secondary: 'cached', softShadows: 'whole lamp', tone: 'film', gloss: 0.3, rough: 0.5, environment: [0.9, 0.95, 0.8], ambient: 0.4, bounce: 0.6, denoise: 1, matte: 1, glass: 'real', glassShadow: 'clear' } },
         n6: { type: 'output', x: 1600, y: 80 },
       },
       wires: [w('t1', 'out', 'n2', 'distance'), w('n2', 'out', 'd1', 'volume'), w('d1', 'out', 'v1', 'a'), w('f1', 'out', 'v1', 'b'), w('v1', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'),

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edge Damage, a recipe node · bbops live library</title>
+<meta name="description" content="Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn.">
+<link rel="canonical" href="https://bbops.live/library/edgedamage.html">
+<link rel="alternate" type="text/markdown" href="edgedamage.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Edge Damage, a recipe node">
+<meta property="og:description" content="Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn.">
+<meta property="og:url" content="https://bbops.live/library/edgedamage.html">
+<meta property="og:image" content="https://bbops.live/library/share/edgedamage.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Edge Damage, a recipe node","item":"https://bbops.live/library/edgedamage.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-3d.html">3D</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Edge Damage</h1>
+<p class="lead">Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn. Flat sides stay whole, and the outline and the shadows change with it. Put it between a Shape 3D, an Extrude or a Volume Combine and a Volume Surface, and wire it into <code>world</code> of a Shade for shadows and mirrors. Inside are a Volume Measure on <code>edges</code> (where the edges are), a Math (only inside <code>mask</code>), a Remap (how much of them counts), a Volume Noise (the bites) and a Volume Combine that cuts the bites out only where the edges are: press I to see them, and <code>Make editable</code> to cut with a shape of your own. With a <code>colour</code> the broken faces get it, as what lies under the paint.</p>
+<figure class="live" data-graph="graphs/edgedamage.json">
+  <img src="pics/edgedamage.webp" alt="A stone that is broken at one end: a recipe with Edge Damage" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FA%20stone%20that%20is%20broken%20at%20one%20end">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-a-stone-that-is-broken-at-one-end.html">A stone that is broken at one end</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the solid whose edges break</span></li><li><i class="w w-volume" title="volume wire"></i><b>mask</b> <small>volume</small><span>where the edges may break: only inside this solid, a hidden Shape 3D over one end. Its rim is sharp: a Volume Blur on <code>density</code> in front of it makes it soft. Without it everywhere</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-amount"><td><code>amount</code></td><td>0.6</td><td>0 to 1</td><td>how much of the edges is broken: at 0 nothing, at 1 nearly all of it</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>6</td><td>0.2 to 40</td><td>how far from an edge a bite can reach, in % of the canvas height. Keep it below half of how thick the shape is</td></tr>
+<tr id="p-scale"><td><code>scale</code></td><td>16</td><td>1 to 400</td><td>how large the bites are, in % of the canvas height</td></tr>
+<tr id="p-rough"><td><code>rough</code></td><td>-0.2</td><td>-1 to 1</td><td>how much of the noise is bite: more gives larger chips with thinner crests between them</td></tr>
+<tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 1000</td><td>another number breaks other pieces</td></tr>
+</tbody></table>
+<h3>Look</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-layers"><td><code>layers</code></td><td><code>3</code></td><td><code>1</code> <code>2</code> <code>3</code></td><td>how rough the broken faces are: more is rougher and costs more</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><code>as the shape</code></td><td><code>as the shape</code> <code>own colour</code></td><td>the colour of the broken faces: that of the shape, or <code>inside</code></td></tr>
+<tr id="p-inside"><td><code>inside</code></td><td><span class="swatch" style="background:rgb(221,255,117)"></span></td><td></td><td>for <code>own colour</code>: the colour that comes out under the paint</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="old-stone">Old stone</h3><p>chips out of every corner, as a step that was walked on for a century</p><p class="small"> · also found as Old stone</p>
+<h3 id="hewn">Hewn</h3><p>large flat breaks, as cut with a chisel</p><p class="small"><code>amount</code> 0.75 · <code>reach</code> 8 · <code>scale</code> 30 · <code>rough</code> -0.1 · <code>layers</code> <code>1</code> · also found as Hewn</p>
+<h3 id="crumbled">Crumbled</h3><p>small rough bites all along the edges</p><p class="small"><code>amount</code> 0.85 · <code>reach</code> 3.5 · <code>scale</code> 7 · <code>rough</code> -0.15 · also found as Crumbled</p>
+<h3 id="painted">Painted</h3><p>a few chips that show a lime colour under the paint</p><p class="small"><code>amount</code> 0.45 · <code>colour</code> <code>own colour</code> · also found as Painted</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A stone that is broken at one end"><a href="recipe-a-stone-that-is-broken-at-one-end.html" title="A stone that is broken at one end"><span class="pic"><i></i><img src="pics/recipe-a-stone-that-is-broken-at-one-end.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A stone that is broken at one end</b><small>The &quot;mask&quot; of the Edge Damage is a hidden ball over one end of the bar: only there the…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/chipped"><a href="example-chipped.html" title="Damage: painted letters with broken edges"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-chipped.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Chipped</b><small>Painted letters with broken edges</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="edgedamage.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

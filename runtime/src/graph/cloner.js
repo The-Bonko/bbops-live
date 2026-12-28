@@ -34,7 +34,7 @@ export const SHAPECLONER = {
     count: { v: 150, min: 1, max: 20000, soft: [1, 600], step: 1, port: false, help: 'about how many copies there are: a grid and rings are filled up to a whole number' },
     size: { v: 1, min: 0, max: 10, soft: [0, 2], help: 'how large they are: at 1 they just touch' },
     tempo: { v: 2, min: 0.05, max: 600, soft: [0.2, 8], help: 'how many seconds the wave takes to go through all of them' },
-    overlap: { v: 0.35, min: 0, max: 1, help: 'how many move at the same time: 0 is one after another, 1 all at once' },
+    overlap: { tab: 'Wave', v: 0.35, min: 0, max: 1, help: 'how many move at the same time: 0 is one after another, 1 all at once' },
     change: { hidden: true, v: 1, min: 0, max: 1, help: 'how much the shape itself changes: a star opens, a box gets round, a ring thin' },
     grow: { tab: 'Look', v: 0.6, min: 0, max: 6, soft: [0, 2], help: 'how large a copy becomes when it changes: 1 stays the same, 0 is gone' },
     turn: { tab: 'Look', v: 90, min: -720, max: 720, soft: [-180, 180], help: 'how many degrees it turns meanwhile' },

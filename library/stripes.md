@@ -1,10 +1,11 @@
 # stripes: Line Pattern
 Shelf: Generate
 
-Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other, and Truchet and a maze, where every tile lies one way or the other. "distance" is how far a place is from the edge of a line, "along" runs from 0 to 1 along it in every period, "height" is how high it lies, for a Shade, and "id" is a random number for every stripe, wave or strand, and for every tile of Truchet and the maze. "cells" is all of that on one wire: a Cell Transform turns stripes as the slats of a blind.
+Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other, and Truchet and a maze, where every tile lies one way or the other. "distance" is how far a place is from the edge of a line, "along" runs from 0 to 1 along it in every period, "height" is how high it lies, for a Shade, and "id" is a random number for every stripe, wave or strand, and for every tile of Truchet and the maze. "cells" is all of that on one wire: a Cell Transform turns stripes as the slats of a blind. With a "flow" wired in the stripes follow it: a fingerprint or zebra stripes along the lines of a photo, contour lines that flow around a logo.
 
 ## In
 - picture (mono): makes the lines thinner where it is dark, and leaves them away at black: a picture engraved in lines
+- flow (vector): for "stripes", "waves" and "weave": a direction at every place (an Edge Flow of a photo, the curl of a Slope around a logo) that the lines follow, a period apart, splitting and ending where it turns, as the lines of a finger. "turn" then turns them against it: 90 runs them across. Truchet and the maze are tiles that lie one way or the other on a square grid and ignore it
 - every slider with a number, as "p:<name>"
 
 ## Out
@@ -27,6 +28,7 @@ Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of stran
 - length = 9 (0.5 to 100) [only when type is waves]: for "waves": how long a wave is, in periods
 - seed = 0 (0 to 99): other numbers, and for "truchet" and "maze" another way through
 - phase = 0 (-100 to 100): how far it has moved: periods for the stripes, the waves and the weave, quarter turns for the tiles of "truchet" and "maze". They lie still at every whole number. For keys
+- tidy = 0.8 (0 to 1): with a "flow": 0 lets the pattern split and end often, as the lines of a finger or a zebra; 1 keeps it whole where the flow runs straight
 - speed = 0 (-10 to 10): how fast it moves by itself, in periods or quarter turns per second
 
 ## Used in
@@ -41,4 +43,4 @@ Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of stran
 - example "Cloth: a striped cloth that falls over a ball, on lilac"
 - example "Tiles: a wall that turns over into another picture"
 - example "Shuffle: three masks packed in one picture, the channels swapped round"
-- example "A photo engraved in lines"
+- example "Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns"

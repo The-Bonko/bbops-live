@@ -21,4 +21,5 @@ Keeps the result of everything before it in a grid, so the nodes after it do not
 
 ## Used in
 - example "Masks: worn paint and dust on a gear"
+- example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
 - example "Drift: a letter that is carried off on a flow"

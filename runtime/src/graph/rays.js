@@ -481,6 +481,88 @@ ${`    for (var j: i32 = 0; j < many; j++) {
     o = end + side * 1.5;
   }
 `;
+  // The rays of bounced light from a place (begin), a normal in the world (m) and the light all around (sky): spread and spreadFrom.
+  // "glow lamps: asked" of a Shade: in a world of exact shapes where every shape that glows is a sphere or a box (exact.js,
+  // "lamp"), each stop of a bounced ray also asks a place on such a shape for its light, as the paths of a Render do (next
+  // event), and checks with one ray that nothing stands in between. A small bright shape is then found every time in place
+  // of by one ray in many, which was a speck of light. When there is one such shape, the ray that happens to meet it
+  // still counts, and both are weighed by how likely each way finds that place (multiple importance, the power heuristic),
+  // so a large shape close by, which the bounced rays find better, stays as calm as it was. With more shapes only the
+  // asked place counts. Off by default: older graphs keep the light they had; on for a new Shade.
+  const asks = c.choice?.('glowLamps') === 'asked' && c.exact('world') && glows && c.lampCount('world') > 0 && c.lampCount('world') === c.lampCount('world', true);
+  const weighs = asks && c.lampCount('world') === 1;
+  const bounceLoop = () => `  let x: u32 = u32(max(p.x, 0.0));
+  let y: u32 = u32(max(p.y, 0.0));
+${weighs ? `  let lampArea: f32 = ${c.volRay('world', 'lamp')}(begin, vec3f(0.5)).w;
+` : ''}  var turns: i32 = 1;
+  if (U.shadow > 48.0) { turns = 2; }
+  if (U.shadow > 96.0) { turns = 4; }
+  var sum: vec4f = vec4f(0.0);
+  for (var k: i32 = 0; k < many; k++) {
+    let i: f32 = first + f32(k);
+    var a: f32 = fract(rnd(x, y, 83u) + i * 0.7548777);
+    var b: f32 = fract(rnd(x, y, 84u) + i * 0.5698403);
+    var o: vec3f = begin;
+    var face: vec3f = m;
+    var left: vec3f = vec3f(1.0);
+    var got: vec3f = vec3f(0.0);
+${asks ? `    // (what was asked of a glowing shape is no speck of chance: it is not cut at 8 with what the rays found)
+    var asked: vec3f = vec3f(0.0);
+` : ''}    var met: f32 = 0.0;
+    for (var j: i32 = 0; j < turns; j++) {
+${asks ? `      {
+        let r: vec3f = vec3f(fract(rnd(x, y + u32(j) * 661u, 87u) + i * 0.7548777), fract(rnd(x, y + u32(j) * 661u, 88u) + i * 0.5698403), fract(rnd(x, y + u32(j) * 661u, 89u) + i * 0.8191725));
+        let spot: vec4f = ${c.volRay('world', 'lamp')}(o, r);
+        let v: vec3f = spot.xyz - o;
+        let want: f32 = max(length(v), 0.0001);
+        let e: vec3f = v / want;
+        let leave: f32 = dot(face, e);
+        if (spot.w > 0.0 && leave > 0.0) {
+          // (the exact shapes say where the ray meets them and how that place faces; its light is that of the place itself, as
+          // in the Render: the walk of the rays that find it stops up to 0.05 cells short, where a glow is a little less)
+          let reached: vec4f = ${c.volRay('world', 'hit')}(o, e);
+          if (reached.x >= 0.0 && abs(reached.x - want) < 0.05 + 0.002 * want) {
+            let into: f32 = max(-dot(reached.yzw, e), 0.0);
+${weighs ? `            let byLamp: f32 = want * want / max(spot.w * into, 0.000001);
+            let byRay: f32 = leave / 3.14159265;
+            // (close to the shape the rays find it far better: the weight then goes to them, so the light asked needs no cap there)
+            let part: f32 = byLamp * byLamp / max(byLamp * byLamp + byRay * byRay, 0.000001);
+` : '            let part: f32 = 1.0;\n'}            asked = asked + left * ${emit('o + e * reached.x')} * (leave * into * spot.w / (3.14159265 * ${weighs ? 'want * want' : 'max(want * want, 1.0)'})) * part;
+          }
+        }
+      }
+` : ''}      let d: vec3f = ${c.fn('around', 'vec3f', () => `  let side: vec3f = normalize(cross(n, select(vec3f(0.0, 1.0, 0.0), vec3f(1.0, 0.0, 0.0), abs(n.y) > 0.7)));
+  return (side * cos(6.2831853 * b) + cross(n, side) * sin(6.2831853 * b)) * sqrt(a) + n * sqrt(max(1.0 - a, 0.0));`, ', n: vec3f, a: f32, b: f32')}(p, face, a, b);
+      let far: f32 = ${meets()}(p, o, d);
+      if (far < 0.0) {
+        if (j > 0) { got = got + left * sky; }
+        break;
+      }
+      met = 1.0;
+      let place: vec3f = o + d * far;
+${weighs ? '      let leaves: f32 = max(dot(face, d), 0.0);\n' : ''}      face = ${skin()}(p, place);
+${glows && weighs ? `      {
+        let byLamp: f32 = far * far / max(lampArea * max(-dot(face, d), 0.0), 0.000001);
+        let byRay: f32 = leaves / 3.14159265;
+        got = got + left * ${emit('place')} * (byRay * byRay / max(byLamp * byLamp + byRay * byRay, 0.000001));
+      }
+` : glows && !asks ? `      got = got + left * ${emit('place')};
+` : ''}      left = left * ${tinted ? hue('place') : 'alb'};
+      got = got + left * ${c.fn('litWorld', 'vec3f', () => `  let at: vec3f = ${toView()}(p, vec4f(place, 1.0));
+  let n: vec3f = ${toView()}(p, vec4f(face, 0.0));
+  let see: vec3f = n;
+  var lit: vec3f = vec3f(0.0);
+  var shine: vec3f = vec3f(0.0);
+${lamps('1.0')}  return lit * ${c.u('diffuse')};`, ', place: vec3f, face: vec3f')}(p, place, face);
+      if (j == turns - 1) { got = got + left * sky; }
+      o = place + face * 1.5;
+      // (the next way too is another one for every ray, or what stands still would keep the grain of these)
+      a = fract(rnd(x, y + u32(j) * 661u, 85u) + i * 0.8191725);
+      b = fract(rnd(x, y + u32(j) * 661u, 86u) + i * 0.6710436);
+    }
+    sum = sum + vec4f(min(got, vec3f(8.0))${asks ? ' + asked' : ''}, met);
+  }
+  return sum / f32(many);`;
   return {
     // For pathtrace.js (the Render target follows whole paths): the parts above.
     kit: { sdf, toWorld, toView, skin, hue, sky, reach, index, MANY, glows, emit, spectral, banded, index0,
@@ -720,49 +802,13 @@ ${MANY}  var t: f32 = 0.0;
     spread: () => c.fn('spread', 'vec4f', () => `  let m: vec3f = ${toWorld()}(p, vec4f(n, 0.0));
   let begin: vec3f = ${toWorld()}(p, vec4f(at, 1.0)) + m * 1.5;
 ${tinted ? '' : `  let alb: vec3f = ${plain};\n`}  let sky: vec3f = ${skyAt('n')} * ${c.u('ambient')};
-  let x: u32 = u32(max(p.x, 0.0));
-  let y: u32 = u32(max(p.y, 0.0));
-  var turns: i32 = 1;
-  if (U.shadow > 48.0) { turns = 2; }
-  if (U.shadow > 96.0) { turns = 4; }
-  var sum: vec4f = vec4f(0.0);
-  for (var k: i32 = 0; k < many; k++) {
-    let i: f32 = first + f32(k);
-    var a: f32 = fract(rnd(x, y, 83u) + i * 0.7548777);
-    var b: f32 = fract(rnd(x, y, 84u) + i * 0.5698403);
-    var o: vec3f = begin;
-    var face: vec3f = m;
-    var left: vec3f = vec3f(1.0);
-    var got: vec3f = vec3f(0.0);
-    var met: f32 = 0.0;
-    for (var j: i32 = 0; j < turns; j++) {
-      let d: vec3f = ${c.fn('around', 'vec3f', () => `  let side: vec3f = normalize(cross(n, select(vec3f(0.0, 1.0, 0.0), vec3f(1.0, 0.0, 0.0), abs(n.y) > 0.7)));
-  return (side * cos(6.2831853 * b) + cross(n, side) * sin(6.2831853 * b)) * sqrt(a) + n * sqrt(max(1.0 - a, 0.0));`, ', n: vec3f, a: f32, b: f32')}(p, face, a, b);
-      let far: f32 = ${meets()}(p, o, d);
-      if (far < 0.0) {
-        if (j > 0) { got = got + left * sky; }
-        break;
-      }
-      met = 1.0;
-      let place: vec3f = o + d * far;
-      face = ${skin()}(p, place);
-${glows ? `      got = got + left * ${emit('place')};
-` : ''}      left = left * ${tinted ? hue('place') : 'alb'};
-      got = got + left * ${c.fn('litWorld', 'vec3f', () => `  let at: vec3f = ${toView()}(p, vec4f(place, 1.0));
-  let n: vec3f = ${toView()}(p, vec4f(face, 0.0));
-  let see: vec3f = n;
-  var lit: vec3f = vec3f(0.0);
-  var shine: vec3f = vec3f(0.0);
-${lamps('1.0')}  return lit * ${c.u('diffuse')};`, ', place: vec3f, face: vec3f')}(p, place, face);
-      if (j == turns - 1) { got = got + left * sky; }
-      o = place + face * 1.5;
-      // (the next way too is another one for every ray, or what stands still would keep the grain of these)
-      a = fract(rnd(x, y + u32(j) * 661u, 85u) + i * 0.8191725);
-      b = fract(rnd(x, y + u32(j) * 661u, 86u) + i * 0.6710436);
-    }
-    sum = sum + vec4f(min(got, vec3f(8.0)), met);
-  }
-  return sum / f32(many);`, ', at: vec3f, n: vec3f, many: i32, first: f32'),
+${bounceLoop()}`, ', at: vec3f, n: vec3f, many: i32, first: f32'),
+    // The same from a place and a normal in the space of the world: a probe of bounced light that is sent again from where
+    // it went one picture ago (lightAgain in lightmemory.js), which a camera that moved does not change.
+    spreadFrom: () => c.fn('spreadFrom', 'vec4f', () => `  let m: vec3f = wn;
+  let begin: vec3f = wat + m * 1.5;
+${tinted ? '' : `  let alb: vec3f = ${plain};\n`}  let sky: vec3f = ${skyAt(`${toView()}(p, vec4f(wn, 0.0))`)} * ${c.u('ambient')};
+${bounceLoop()}`, ', wat: vec3f, wn: vec3f, many: i32, first: f32'),
     // A ray into a clear surface that faces n: bent on the way in, and when the surface is a shape of the world itself,
     // straight through it and bent again on the way out.
     // way: how far it goes through that shape, when "inside" has been asked already.

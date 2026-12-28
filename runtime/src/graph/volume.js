@@ -408,18 +408,52 @@ const softJoin = (c, mode, a, b) => {
   return vec4f(mix(b, a, t) + k * t * (1.0 - t));`;
 };
 
+// A subtract that only cuts where the mask says ("only" of a Volume Combine). m is how much of b counts at a place, 0
+// to 1. What is cut is b where m is above a half, and around b as far as m is above that, in steps of s: so the cut
+// fades in with m and no wall stands where it begins, and where m is below a half nothing is cut at all. s is the
+// shortest way over which m goes from 0 to 1, so m times s rises no faster than a distance: a ray takes steps one larger
+// than for b, and outside a never smaller than a lets it (as Volume Damage did: the outline stays exact).
+const limited = (c) => c.choice('only') !== 'everywhere' && c.wired('mask');
+const cutShare = (c) => (c.choice('only') === 'inside the mask' ? `${maskPart(c, 'at')}` : `clamp(${c.vol('mask', 'density')}(at).x, 0.0, 1.0)`);
+// (a smoothstep over "feather" goes from 0 to 1 over two thirds of it at its steepest)
+const cutSpan = (c) => (c.choice('only') === 'inside the mask' ? `max(${c.u('feather')}, 0.5) / 1.5` : `max(${c.u('spread')} * ${UNIT}, 0.0001)`);
+const cutDepth = (c) => c.fn('cutdepth', 'vec4f', () => `  let a: vec4f = ${c.vol('a')}(at);
+  let da: f32 = ${evenly(c, 'a', 'a')};
+  let la: f32 = ${c.leans('a') ? 'max(a.y, 1.0)' : '1.0'};
+  let real: f32 = ${c.leans('a') ? 'select(a.x, a.z, a.y > 0.5)' : 'a.x'};
+  let m: f32 = ${cutShare(c)};
+  // (nothing is cut here: a as it is)
+  if (m <= 0.5) { return vec4f(a.x, la, real, da); }
+  let s: f32 = ${cutSpan(c)};
+  let b: vec4f = ${c.vol('b')}(at);
+  let cut: f32 = (0.5 - m) * s + max(${evenly(c, 'b', 'b')}, 0.0);
+  let d: f32 = max(da, -cut);
+  let lean: f32 = max(la, ${c.leans('b') ? 'max(b.y, 1.0)' : '1.0'} + 1.0);
+  // Outside a a ray may always go as far as a lets it: a cut only takes away. (y then says what goes with that x.)
+  if (da > 0.0 && a.x > d / lean) { return vec4f(a.x, d / a.x, select(real, d, d > da), d); }
+  return vec4f(d / lean, lean, select(real, d, d > da), d);`, ', at: vec3f');
+const cutWhere = (c) => `  return ${cutDepth(c)}(p.xy, p);`;
+// The faces the cut made take the colour of b, where it has one (a Volume Noise with a "colour").
+const cutColour = (c) => `  let cut: vec4f = ${cutDepth(c)}(p.xy, p);
+  let a: vec4f = ${c.vol('a', 'color')}(p);
+  let b: vec4f = ${c.vol('b', 'color')}(p);
+  if (b.w <= 0.0) { return a; }
+  return mix(a, b, clamp((cut.w - ${evenly(c, `${c.vol('a')}(p)`, 'a')}) / 0.1, 0.0, 1.0));`;
 const volumeCombine = {
   group: 'Volume', title: 'Volume Combine', also: ['SDF', 'Union', 'Subtract', 'Intersect', 'Boolean', 'Smooth union', 'Merge', 'Carve', 'Cut out', 'Difference', 'Metaball'],
   help: 'Joins volumes, two or up to twelve in one node (a new input shows when the last one is wired): all together, only where they overlap, the first without the second, or both with a rounded join. The density (smoke) follows, without the rounding. Each keeps its own colour, which flows over in a rounded join; the other rows come from "a".',
   in: [{ name: 'a', type: 'volume', help: 'the first volume' }, { name: 'b', type: 'volume', help: 'the second volume' },
     ...MORE_VOLUMES.map((name) => ({ name, type: 'volume', help: 'one more volume: it joins as "b" does, after the ones above it' })),
-    { name: 'mask', type: 'volume', help: 'for "morph": where it is b already. Inside this shape the morph is as far as "amount" says, outside it fades back to a over "feather": move the mask through a word and it changes letter by letter. Nothing wired: everywhere' }],
+    { name: 'mask', type: 'volume', help: 'for "morph": where it is b already. Inside this shape the morph is as far as "amount" says, outside it fades back to a over "feather": move the mask through a word and it changes letter by letter. For "subtract" with "only": where b is cut out (a shape, or the density of a Volume Measure). Nothing wired: everywhere' }],
   grow: { names: ['a', 'b', ...MORE_VOLUMES], min: 2 },
   types: { out: 'volume' },
   params: {
     mode: { v: 'union', choice: ['union', 'intersect', 'subtract', 'smooth', 'smooth subtract', 'smooth intersect', 'morph'], help: 'both shapes, only where they overlap, a without b, or both with a rounded join. "smooth subtract" and "smooth intersect" cut with a rounded edge. "morph" goes from a to b with "amount": one shape that becomes the other' },
     amount: { when: { mode: ['morph'] }, port: true, late: true, v: 0.5, min: 0, max: 1, help: 'for "morph": 0 is a, 1 is b, in between a shape between the two. Colours and materials go along' },
     smooth: { show: { mode: ['smooth', 'smooth subtract', 'smooth intersect'] }, v: 30, min: 0, max: 400, soft: [0, 100], px: true, help: 'for "smooth": how wide the rounded join is, in pixels' },
+    // (Edge Damage, 28 Dec 2026: a cut that only comes where a Volume Measure says, plan/heavy-nodes-as-recipes-28-dec-2026.md)
+    only: { show: { mode: ['subtract'] }, when: { mode: ['subtract'] }, late: true, v: 'everywhere', choice: ['everywhere', 'inside the mask', 'by the density of the mask'], help: 'for "subtract": where b is cut out of a. "everywhere": as a plain subtract. "inside the mask": only inside the shape in "mask", fading out over "feather". "by the density of the mask": as deep as the density of "mask" says, 0 nothing and 1 all of b: a Volume Measure on "edges" in "mask" cuts b out of the edges only (Edge Damage)' },
+    spread: { show: { mode: ['subtract'], only: ['by the density of the mask'] }, when: { mode: ['subtract'], only: ['by the density of the mask'] }, late: true, v: 1, min: 0.01, max: 100, soft: [0.05, 10], help: 'for "by the density of the mask": the shortest way, in % of the canvas height, over which that density can go from 0 to 1. A ray takes smaller steps by it: too much and the cut shows holes, too little and it costs more steps' },
     feather: FEATHER,
   },
   out: { out: () => '' },
@@ -430,6 +464,7 @@ const volumeCombine = {
     sdf: (c) => {
       const a = `${c.vol('a')}(p).x`, b = `${c.vol('b')}(p).x`, full = c.choice('mode'), mode = hardMode(full);
       if (c.wired('a') && c.wired('b') && full !== mode) return softJoin(c, full, a, b);
+      if (c.wired('a') && c.wired('b') && full === 'subtract' && limited(c)) return cutWhere(c);
       if (!c.wired('a') || !c.wired('b')) return `  return vec4f(${c.wired('b') && mode !== 'subtract' && mode !== 'intersect' ? b : mode === 'intersect' && !c.wired('b') ? NOTHING : a});`;
       if (mode === 'union' && (c.leans('a') || c.leans('b'))) return ['a', 'b'].map((k) => `  let ${k}: vec4f = ${c.vol(k)}(p)${c.leans(k) ? '' : ' * vec4f(1.0, 0.0, 0.0, 0.0)'};\n`).join('') + '  if (b.x < a.x) { return b; }\n  return a;';
       if (mode === 'intersect') return `  return vec4f(max(${a}, ${b}));`;
@@ -445,6 +480,7 @@ const volumeCombine = {
     color: (c) => {
       const shapes = unionLoop(c);
       if (shapes) return loopNear(c, shapes, 'color');
+      if (c.wired('a') && c.wired('b') && c.choice('mode') === 'subtract' && limited(c)) return cutColour(c);
       const a = `${c.vol('a', 'color')}(p)`, b = `${c.vol('b', 'color')}(p)`, full = c.choice('mode'), mode = hardMode(full);
       if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
       if (!c.wired('a')) return `  return ${b};`;
@@ -684,7 +720,10 @@ ${own ? `  let own: vec4f = ${c.vol('volume', 'own')}(at);
   let deep: f32 = min(3.25 * ${c.u('amount')}${c.wired('mask') ? ` * ${maskPart(c, 'at')}` : ''} - 2.25 + ${BREAKS.toFixed(1)} * sum, 0.95);
   return vec2f(mean - r / 3.0 * (1.0 - deep), lean + r / 3.0 * ${(2 * BREAKS).toFixed(1)} * ${STEEP} * ${(n / total).toFixed(6)} / wide${steeper(c)}${maskSteep(c, `r / 3.0 * 3.25 * ${c.u('amount')}`)});`, ', at: vec3f, lean: f32');
 };
+// Hidden since 28 Dec 2026: the recipe Edge Damage (edgedamage.js) is made of blocks and does the same. Older graphs keep
+// this node, and it draws what it drew.
 const volumeDamage = {
+  hidden: true,
   group: 'Volume', title: 'Volume Damage', also: ['Edge Damage', 'Damage', 'Chip', 'Chipped', 'Broken Edges', 'Bites', 'Crumble', 'Erode', 'Wear', 'Bevel', 'Stone', 'Concrete'],
   help: 'Breaks pieces out of the edges of a solid: a block becomes an old stone, letters look hewn. Flat sides stay whole. The outline and the shadows change with it, and the broken faces can have a "colour" of their own. Put it between a Shape 3D, an Extrude or a Volume Combine and a Volume Surface, and wire the same volume into "world" of a Shade for shadows and mirrors. ' +
     'For paint that is worn off without a dent use Surface Masks: that is much cheaper. A Volume Displace in front of it gives the whole surface dents too.',
@@ -2044,6 +2083,56 @@ ${detailStep(c)}  if (dt <= 0.0) { return o; }
   let h: vec3f = size / ${a.n}.0;
 ${AXES.map(([x, e]) => `  let d${x}: vec3f = (${cellAt(g, `q + ${e}`)}.xyz - ${cellAt(g, `q - ${e}`)}.xyz) / (2.0 * h.${x}) + vec3f(${e});
 `).join('')}  return vec4f(${g}Vol(back).xyz + back - at, max(length(dx), max(length(dy), length(dz))) - 1.0);`; };
+// SKIP (speed choice E, plan/speed-e-design-27-dec-2026.md): the turbulence moves a place along each axis at most
+// 0.5 * (wa + wb) * both * 4 * push (pnoise is clamped to 0..1, so each part of na and nb is within 0.5; wa + wb = 1;
+// "both" is at most sqrt(2)): less than 2.83 * push. Where there is no smoke within that reach, the density there is 0
+// whatever the noise says, so the six noises can be left out and the picture is the same to the bit. Derived steps of 64
+// blocks each way: "m" the most smoke in each block, asked at the places of the cells of the Smoke 3D behind it (the same
+// box, "skip" is its resolution), so no cell of smoke falls between two places asked (the smoke between its cells is a
+// mix of its cells); then "x", "y" and "n" the most of the blocks within the reach, one axis at a time.
+const SKIP_N = 64, SKIP_ATLAS = atlasOf(SKIP_N);
+const skipMost = (c, res) => { const sub = Math.max(1, Math.ceil(res / SKIP_N)) + 1; return `${cellPlace(c, SKIP_ATLAS)}  if (layer >= ${SKIP_N}) { return vec4f(0.0); }
+  let s: vec3f = size / ${res}.0;
+  let first: vec3f = at - size / ${SKIP_N}.0 * 0.5;
+  var most: f32 = 0.0;
+  let many: i32 = min(${sub ** 3}, i32(U.view.x) + ${sub ** 3});
+  for (var k: i32 = 0; k < many; k++) {
+    let i: vec3f = vec3f(f32(k % ${sub}), f32((k / ${sub}) % ${sub}), f32(k / ${sub * sub}));
+    most = max(most, ${c.vol('volume', 'density')}(min(first + i * s, first + size / ${SKIP_N}.0)).x);
+  }
+  return vec4f(most);`; };
+const SKIP_AXES = [['m', 'x', 'x', 'vec3i(1, 0, 0)'], ['x', 'y', 'y', 'vec3i(0, 1, 0)'], ['y', 'n', 'z', 'vec3i(0, 0, 1)']];
+// (the reach in blocks along one axis: the push, and as far again as a cell of the smoke reaches into its neighbours)
+const skipNear = (c, res, [from, , ax, e]) => { c.read(c.grid + '_' + from); return `${cellPlace(c, SKIP_ATLAS)}  if (layer >= ${SKIP_N}) { return vec4f(0.0); }
+  let q: vec3i = vec3i(c - tile * ${SKIP_N}, layer);
+  let r: i32 = i32(ceil(2.83 * max(${c.u('turbulence')}, 0.0) / (size.${ax} / ${SKIP_N}.0))) + ${Math.ceil(2 * SKIP_N / res) + 1};
+  if (r > 8) { return vec4f(1.0); } // (a reach this long: never skip)
+  var most: f32 = 0.0;
+  let many: i32 = min(17, i32(U.view.x) + 17);
+  for (var k: i32 = 0; k < many; k++) {
+    let o: i32 = k - 8;
+    let at: vec3i = q + ${e} * o;
+    if (abs(o) > r || at.${ax} < 0 || at.${ax} > ${SKIP_N - 1}) { continue; }
+    most = max(most, ${c.grid}_${from}Cell(at.xy, at.z).x);
+  }
+  return vec4f(most);`; };
+const NODES_RES = RES.v;
+// A Volume Detail right behind a Smoke 3D with the same box gets "skip" (above).
+export function resolveDetailSkip(graph) {
+  const nodes = graph?.nodes || {}, wires = graph?.wires || [];
+  const box = (n) => ['width', 'height', 'depth'].map((k) => n.params?.[k] ?? 100).join(',');
+  let out = null;
+  for (const id of Object.keys(nodes)) {
+    const n = nodes[id];
+    if (n.type !== 'volumedetail' || n.bypass || n.params?.skip) continue;
+    const from = wires.find((w) => w.to[0] === id && w.to[1] === 'volume')?.from[0], src = nodes[from];
+    if (src?.type !== 'smoke3d' || src.bypass || box(src) !== box(n)) continue;
+    if (wires.some((w) => w.to[0] === id && w.to[1] === 'turbulence')) continue; // (a push that changes is not known to the steps of the smoke)
+    out ??= { ...graph, nodes: { ...nodes } };
+    out.nodes[id] = { ...n, params: { ...n.params, skip: String(src.params?.resolution ?? NODES_RES) } };
+  }
+  return out || graph;
+}
 const volumeDetail = {
   moves: true,
   group: 'Volume', title: 'Volume Detail', also: ['Upres', 'Simulation upres', 'Wavelet', 'Turbulence', 'Erode', 'Erosion', 'Wisps', 'Detail', 'Refine', 'Pyro'],
@@ -2062,10 +2151,14 @@ const volumeDetail = {
     hold: { tab: 'Motion', v: 1, min: 0.1, max: 30, soft: [0.3, 6], help: 'seconds the detail travels with the smoke before it is renewed. Longer lets the flow stretch it into streaks; shorter keeps it round, and under half a second it starts to swim' },
     speed: { tab: 'Motion', v: 1, min: 0, max: 2, help: 'how fast time goes for the detail: give it what "speed" of the smoke has, so both freeze together' },
     resolution: { ...RES, v: '64', help: 'how many cells the map has that says where the smoke came from. It is smooth, so half the cells of the smoke is enough' }, ...BOX,
+    // (put on before compiling by resolveDetailSkip, for a Detail right behind a Smoke 3D in the same box: see SKIP)
+    skip: { hidden: true, late: true, port: false, v: 'off', choice: ['off', ...RES.choice], help: 'whether a place far from any smoke is told at once that it is empty, without the noise: the resolution of the Smoke 3D right before it' },
   },
   state: {
     prec: 'f32',
-    steps: (c0) => { const a = atlasOf(+c0.choice('resolution')); return [{ to: 'k', size: [1, 1], body: (c) => detailClock(c) }, ...[false, true].map((half) => ({ to: half ? 'b' : '', size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }), body: (c) => travel(c, a, half) }))]; },
+    steps: (c0) => { const a = atlasOf(+c0.choice('resolution')); return [{ to: 'k', size: [1, 1], body: (c) => detailClock(c) }, ...[false, true].map((half) => ({ to: half ? 'b' : '', size: a.size, atlas: (c) => ({ ...a, box: boxOf(c) }), body: (c) => travel(c, a, half) })),
+      ...(c0.choice('skip') !== 'off' ? [{ to: 'm', derived: true, size: SKIP_ATLAS.size, atlas: (c) => ({ ...SKIP_ATLAS, box: boxOf(c) }), body: (c) => skipMost(c, +c0.choice('skip')) },
+        ...SKIP_AXES.map((w) => ({ to: w[1], derived: true, size: SKIP_ATLAS.size, atlas: (c) => ({ ...SKIP_ATLAS, box: boxOf(c) }), body: (c) => skipNear(c, +c0.choice('skip'), w) }))] : [])]; },
   },
   out: { out: () => '' },
   volume: {
@@ -2090,7 +2183,12 @@ const volumeDetail = {
     }
   }
 `;
-      return `${inBox(c)}  let ma: vec4f = ${g}Vol(b);
+      const skip = c.choice('skip') !== 'off' ? (c.read(g + '_n'), `  if (distance(p, b) <= 0.0 && ${c.u('turbulence')} > 0.0) {
+    let blk: vec3i = clamp(vec3i(floor((p - lo) / size * ${SKIP_N}.0)), vec3i(0), vec3i(${SKIP_N - 1}));
+    if (${g}_nCell(blk.xy, blk.z).x <= 0.0) { return vec4f(0.0); } // (no smoke within the push: what the noise would find, at no cost)
+  }
+`) : '';
+      return `${inBox(c)}${skip}  let ma: vec4f = ${g}Vol(b);
   let mb: vec4f = ${g}_bVol(b);
   let clock: f32 = ${g}_kRaw(vec2i(0)).x;
   let wa: f32 = 1.0 - abs(2.0 * fract(clock) - 1.0);

@@ -20,3 +20,5 @@ The direction along the lines of a picture, in every place: also in the even pie
 ## Used in
 - recipe "Brush strokes along a photo"
 - recipe "Pixel sort along the picture"
+- example "Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns"
+- example "Cobbles: rows of tiles that bend around a word, laid along the flow of its outline"

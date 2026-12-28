@@ -1,6 +1,8 @@
 # Patterns
 
 ## Recipes (small graphs to begin from)
+- "Slope blur": The Slope of a second map (here a Noise) says at every place which way is up; the Vector Blur smears the picture along it, on "stream" so the …
+- "Height blend": The Blend on "height" lays b where it stands higher than a: here the bricks of a Tile Pattern come up through a Noise.
 - "Rings of tiles": A Tile Pattern on "polar": rings around the middle, each cut in wedges.
 - "Dry mud": The pieces between the cracks get a height: a Blur makes the cracks soft and a Remap turns them over, so a crack is low and a piece is high with a …
 - "Engraved in lines": A Line Pattern with a picture wired in: the lines get thin where the picture is dark and go away at black, so the picture is engraved in lines.
@@ -24,8 +26,8 @@
 
 ## Nodes (inputs -> outputs)
 - checkerboard: Checkerboard (nothing -> out mono). A checkerboard of 0 and 1, turned around the middle of the canvas.
-- stripes: Line Pattern (picture -> out mono, distance mono, along mono, height mono, id mono, centre vector, size vector, cells cells). Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other, and Truchet and a maze, where …
-- tiles: Tile Pattern (density -> out mono, distance mono, id mono, cells cells, centre vector, size vector, place vector). Tiles in ten layouts: 1 inside a tile and 0 in the gaps.
+- stripes: Line Pattern (picture, flow -> out mono, distance mono, along mono, height mono, id mono, centre vector, size vector, cells cells). Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other, and Truchet and a maze, where …
+- tiles: Tile Pattern (density, flow -> out mono, distance mono, id mono, cells cells, centre vector, size vector, place vector). Tiles in ten layouts: 1 inside a tile and 0 in the gaps.
 - cellular: Cellular Noise (nothing -> out mono, edge mono, id mono, distance mono, centre vector, cells cells). Cells around random points: "out" is the distance to the nearest point (0 at the point, about 1 at the edge of the cell), or what "type" says.
 - cracks: Cracks (place -> out mono, distance mono, id mono, centre vector, cells cells). Cracks that grow, and the pieces between them.
 - mirror: Mirror (source, mask -> out as its input). Mirrors the input across a line, or repeats it side by side ("tile").
@@ -36,6 +38,7 @@
 - pointvalue: Point Value (nothing -> out value). Gives a number of the point a picture is drawn at, so every copy can be another shape.
 - cellpoints: Cells to Points (cells, colour, mask -> out points). Gives every cell of a pattern a point in its middle, as large as the cell.
 - rendercells: Render Cells (points, cells, source, back -> out color). Draws the pieces of a picture on the points of a Cells to Points: every point carries the piece that belongs to its cell, wherever it goes, with its …
+- peakpoints: Peaks to Points (field -> out points). Puts a point on every peak of a field: the places that are higher than all around them, such as the drops of rain in a field of water, the bright …
 - pointcells: Point Cells (points -> out mono, id mono, distance mono, centre vector, colour color, cells cells). Cells from your own points: every place joins the point that is nearest, so each point gets a piece of the canvas, and the pieces move with the …
 - circlepack: Circle Packing (points, distance -> out points). Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with circles of many …
 - stagger: Stagger (points, time, picture, place -> out points). Gives every point its own moment: one after another they go from 0 to 1.
@@ -50,5 +53,8 @@
 - "Neighbours: every letter has its own piece of ground": text, pointnoise, pointcells, rampgen, celltransform, rendertype, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
 - "Shuffle: three masks packed in one picture, the channels swapped round": stripes, noise, checkerboard, function, join, shuffle
+- "Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest": cellular, remap, ramp
+- "Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns": text, edgeflow, stripes, colour, blend
+- "Cobbles: rows of tiles that bend around a word, laid along the flow of its outline": text, edgeflow, tiles, ramp, blend
 - "A photo engraved in lines": image, convert, invert, stripes, rampgen
 - "Music as the grooves of a record": audioin, spectrum, stripes, remap, polar, shape, math, rampgen

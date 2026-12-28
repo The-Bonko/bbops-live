@@ -90,6 +90,18 @@
 <body>
 <div id="box" hidden></div>
 <div id="cover"><div class="card start" id="card"><h1>bbops live Player</h1><p>Starting…</p></div></div>
+<script>
+  // A demo shows its poster (a still of its first picture, tools/posters.mjs) before anything else has loaded, in the place of
+  // the canvas; the runtime takes it over and fades the live picture in over it (plan/first-picture-27-dec-2026.md).
+  { const k = new URLSearchParams(location.search).get('demo');
+    if (k && /^[\w-]+$/.test(k)) {
+      const i = new Image(); i.className = 'bbops-live-poster'; i.dataset.early = ''; i.alt = ''; i.setAttribute('aria-hidden', 'true');
+      i.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none';
+      i.onload = () => { const c = document.getElementById('cover'); if (c && c.querySelector('.card.start')) c.hidden = true; };
+      i.onerror = () => i.remove();
+      i.src = 'demos/posters/' + k + '.webp'; document.body.prepend(i);
+    } }
+</script>
 <div id="screens" hidden></div>
 <div id="demos" hidden></div>
 <div id="phonebar"><button type="button" id="back">‹ Demos</button><a id="site" href="../" aria-label="To bbops.live">bbops<i>.live</i></a><span id="rectime"></span><button type="button" id="rec" aria-label="Record a clip"></button></div>

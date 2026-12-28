@@ -53,6 +53,8 @@ Soft noise between 0 and 1. It is fixed to the document, so it scrolls along wit
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"basis":"simplex"}
 
 ## Used in
+- recipe "Slope blur"
+- recipe "Height blend"
 - recipe "Text that wobbles"
 - recipe "Words around a blob"
 - recipe "Fireflies"
@@ -63,5 +65,3 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Colours that flow"
 - recipe "Kaleidoscope"
 - recipe "Recursive grid"
-- recipe "A mosaic"
-- recipe "Glass that follows its points"

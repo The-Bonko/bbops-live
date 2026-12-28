@@ -736,6 +736,23 @@ q.pos.y = q.pos.y - floor(q.pos.y / U.grid.y) * U.grid.y;` } },
       wires: [w('ph', 'out', 'g', 'source'), w('pt', 'glow', 'g', 'wipe'), w('g', 'out', 'o', 'source')],
     },
   },
+  rainonglass: {
+    title: 'Rain on a window, made of blocks: drops are born on the peaks the rain makes',
+    short: 'Rain on glass', added: '2026-12-28',
+    ledger: { technique: 'wet glass', ground: 'photo', composition: 'full', motion: 'rain', input: 'pointer' },
+    // The recipe Rain on Glass: the same window as "rainwindow", but built from blocks (press I on it). A Block keeps the
+    // water on the glass, a Points block on a Peaks to Points makes a drop of every peak the rain makes, an Absorb lets it
+    // take up the water under it, a Fuse joins drops that touch and a Point Code lets it stick and slip.
+    tips: [{ at: 'g', text: 'Rain, size, stick, mist and bend are outside; the rest is under More. Try the presets, and press I to see the drops run.' }],
+    graph: {
+      format: 2,
+      nodes: {
+        ph: { type: 'image', params: { src: 'photos/heron.webp' } },
+        pt: { type: 'pointer', params: {} }, g: { type: 'rainglass', params: {} }, o: { type: 'output' },
+      },
+      wires: [w('ph', 'out', 'g', 'source'), w('pt', 'glow', 'g', 'wipe'), w('g', 'out', 'o', 'source')],
+    },
+  },
   hologram: {
     title: 'A word in the air as a hologram',
     ledger: { technique: 'hologram', ground: 'ink', composition: 'centred', motion: 'flicker', input: 'pointer' },

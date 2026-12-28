@@ -37,7 +37,8 @@ export async function keptMesh(key) {
     const [v, a] = await Promise.all([reply(t.objectStore('volumes').get(key)), reply(t.objectStore('about').get(key))]);
     if (!v || !a) return null;
     a.used = Date.now(); t.objectStore('about').put(a, key);
-    return { ...a.volume, data: new Uint16Array(v) };
+    // (kept as a Blob since 28 Dec 2026, read off the main thread; before that as the buffer itself)
+    return { ...a.volume, data: new Uint16Array(v instanceof Blob ? await v.arrayBuffer() : v) };
   } catch { return null; }
 }
 
@@ -46,7 +47,10 @@ export function keepMesh(key, name, v) {
   if (broken || typeof indexedDB === 'undefined') return Promise.resolve();
   const bytes = v.data.byteLength;
   if (bytes > LIMITS.one) return Promise.resolve();
-  const copy = v.data.slice().buffer; // (the volume itself goes to the video card and may be given away)
+  // A Blob: the browser takes it in as it is and writes it away from the main thread. As a buffer IndexedDB copied all of it
+  // on the main thread while the picture waited (the island and the tree of Island walk: 268 MB, a quarter of a second).
+  // (It is a copy as well: the volume itself goes to the video card and may be given away.)
+  const copy = new Blob([v.data]);
   return (writing = writing.then(async () => {
     try {
       const db = await base(), t = db.transaction(['volumes', 'about'], 'readwrite', { durability: 'relaxed' }), done = ended(t), about = t.objectStore('about');

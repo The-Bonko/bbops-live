@@ -285,10 +285,18 @@ function triangles(c) {
   let L: Point = ${links}(k);
   if (L.size <= 0.0 || L.b < 0.0) { return -1; }
   return i32(L.b + 0.5);`, ', v: i32, m: i32');
-  // the first link of v that goes to w, or -1
-  const first = c.fn('linkOf', 'i32', () => `${Array.from({ length: P }, (_, m) => `  if (${to}(vec2f(0.0), v, ${m}) == w) { return ${m}; }
-`).join('')}  return -1;`, ', v: i32, w: i32');
-  const has = (v, w) => `(${first}(vec2f(0.0), ${v}, ${w}) >= 0)`;
+  // All the links of v at once, -1 where there is none (for P below 4 too), and which of them goes to w first, or -1.
+  // Each point's links are asked once: x, y and z each ask theirs, and every question after that is about those numbers.
+  // (27 Dec 2026: asked one by one, twenty times for every corner, and a Render Sheet asks for fifteen corners, the
+  // compiler of Direct3D took a minute over the Render Sheet of the example Plexus.)
+  const all = c.fn('linksOf', 'vec4i', () => `  return vec4i(${[0, 1, 2, 3].map((m) => (m < P ? `${to}(vec2f(0.0), v, ${m})` : '-1')).join(', ')});`, ', v: i32');
+  const first = c.fn('slotOf', 'i32', () => `${['x', 'y', 'z', 'w'].slice(0, P).map((k, m) => `  if (l.${k} == w) { return ${m}; }
+`).join('')}  return -1;`, ', l: vec4i, w: i32');
+  const nth = c.fn('nth', 'i32', () => `  if (m == 0) { return l.x; }
+  if (m == 1) { return l.y; }
+  if (m == 2) { return l.z; }
+  return l.w;`, ', l: vec4i, m: i32');
+  const has = (l, w) => `(${first}(vec2f(0.0), ${l}, ${w}) >= 0)`;
   return `  var q: Point = noPoint(i);
   let slot: u32 = i / 6u;
   let corner: u32 = i % 6u;
@@ -297,17 +305,20 @@ function triangles(c) {
   let km: i32 = i32(slot % ${P * P}u);
   let n: i32 = i32(${c.many('points')});
   if (x >= n) { return q; }
-  let y: i32 = ${to}(vec2f(0.0), x, km / ${P});
+  let lx: vec4i = ${all}(vec2f(0.0), x);
+  let y: i32 = ${nth}(vec2f(0.0), lx, km / ${P});
   if (y < 0 || y == x || y >= n) { return q; }
-  let z: i32 = ${to}(vec2f(0.0), y, km % ${P});
+  let ly: vec4i = ${all}(vec2f(0.0), y);
+  let z: i32 = ${nth}(vec2f(0.0), ly, km % ${P});
   if (z < 0 || z == x || z == y || z >= n) { return q; }
-  if (${first}(vec2f(0.0), x, y) != km / ${P} || ${first}(vec2f(0.0), y, z) != km % ${P}) { return q; }
-  let xz: bool = ${has('x', 'z')};
-  let zx: bool = ${has('z', 'x')};
+  if (${first}(vec2f(0.0), lx, y) != km / ${P} || ${first}(vec2f(0.0), ly, z) != km % ${P}) { return q; }
+  let lz: vec4i = ${all}(vec2f(0.0), z);
+  let xz: bool = ${has('lx', 'z')};
+  let zx: bool = ${has('lz', 'x')};
   if (!xz && !zx) { return q; }
   let xy: bool = true;
-  let yx: bool = ${has('y', 'x')};
-  let zy: bool = ${has('z', 'y')};
+  let yx: bool = ${has('ly', 'x')};
+  let zy: bool = ${has('lz', 'y')};
   // (does y, or z, start a path of two links as well, and is it a lower row?)
   if (y < x && ((yx && xz) || zx)) { return q; }
   if (z < x && ((zx && xy) || (zy && yx))) { return q; }

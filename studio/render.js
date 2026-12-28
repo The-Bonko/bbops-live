@@ -340,10 +340,11 @@ export async function render(job, { store, progress = () => {}, stopped = () => 
 // of the render, both its halves. A grid of a fixed size (the box of a volume) is what it is; one that follows the canvas
 // is worked out from the format. It is the grids that make it large: 384 cells each way in a Volume Grow are 1.9 GB.
 // (A guess on the high side: not every grid has two halves.)
+// job.built: { grids, blendGrids } of a build of this graph at this target that the page already made: then it is not
+// compiled again here.
 export async function memoryOf(job) {
-  const { compileGraph } = await import('../runtime/src/graph/compile.js');
   const level = ['low', 'high', 'ultra'].includes(job.target) ? job.target : 'high';
-  const f = compileGraph(structuredClone(job.graph), { level });
+  const f = job.built ? { grids: job.built.grids, blends: job.built.blendGrids.map((grid) => ({ grid })) } : (await import('../runtime/src/graph/compile.js')).compileGraph(structuredClone(job.graph), { level });
   const cell = { low: 4, high: 3, ultra: 2 }[level], gw = Math.ceil(job.w / cell), gh = Math.ceil(job.h / cell);
   // With motion blur, what moves inside a step is kept twice more: as it was one step ago, and mixed ("blends").
   const mixed = job.blur > 1 ? new Set((f.blends || []).map((x) => x.grid)) : new Set();

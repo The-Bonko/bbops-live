@@ -107,12 +107,13 @@ import { createLibrary } from './library.js';
 import { createAsk } from './ask.js';
 import { createRenders, describe } from './renders.js';
 import { createKeep } from './keep.js';
+import { readSnapshot, writeSnapshot, signOf } from './snapshot.js';
 import { createProjects } from './projects.js';
 import { createAssets } from './assets.js';
 import { viewOf as canvasOf } from '../runtime/src/core/pane.js';
 import { hugOf } from '../runtime/src/graph/design.js';
 import { AGAIN, baseOf, blockList, blocksFor, blocksOf, classOf, hasTablet, keyOf, readLayout, screen, solveLayout, tallOf, timesOf, wantedOf } from '../runtime/src/graph/layout.js';
-import { closeMenu as closeContext, onMenu, quietBrowserMenu, showMenu } from './menu.js';
+import { closeMenu as closeContext, menuOpen, onMenu, quietBrowserMenu, showMenu } from './menu.js';
 import { whoMade } from './pixelnode.js';
 let studioTitle; // the title in the tab: that of studio/index.html, with ● while there are changes that are not saved
 
@@ -186,7 +187,9 @@ function proxyWanted(quality) {
 }
 let costTimer = 0, costBytes = 0; // (the cost of the destination: drawCost, further down)
 // Everything the canvas is told; the wall of formats (wall.js) hears it too.
-const say = (type, data) => { if (type === 'step') letGo(); if (type === 'mount' && data?.graph) costLater(data.graph); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
+// posterNext: a still that the next mount shows until it is built, where the page has no picture yet (an example that the
+// address opens: its poster, tools/posters.mjs; a canvas kept in this browser: its snapshot). Sent once.
+const say = (type, data) => { if (type === 'mount' && S.posterNext) { data = { ...data, poster: S.posterNext }; S.posterNext = ''; } if (type === 'step') letGo(); if (type === 'mount' && data?.graph) costLater(data.graph); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
 let wallHear = null; // (the wall is made further down)
 
 // The studio's own empty canvas, and the graph last made on it.
@@ -198,7 +201,11 @@ const fineByDefault = (g) => { if (g && !g.detail) g.detail = 'fine'; return g; 
 // What the canvas kept in this browser (keep.js): the graph and the project around it, read once when the studio opens.
 let keptNow = null, keptRead = false;
 const keep = createKeep({ failed: (why) => keepSaid(why), kept: () => keepSaid('') });
-keep.ready.then((k) => { keptNow = k; keptRead = true; });
+// … and the still of that canvas as it was last seen (snapshot.js): its poster while it builds. Never waited for long.
+let snapNow = null;
+const snapRead = Promise.race([readSnapshot(), new Promise((r) => setTimeout(r, 1500, null))]).then((r) => { snapNow = r; });
+const bootRead = Promise.all([keep.ready, snapRead]);
+bootRead.then(([k]) => { keptNow = k; keptRead = true; });
 const savedCanvas = () => (keptNow?.canvas?.nodes ? structuredClone(keptNow.canvas) : null);
 // The length and Loop once were settings of the studio: the canvas that was made with them takes them along, once.
 const ownLine = (g) => {
@@ -242,6 +249,7 @@ function load(text, keepFile = false) {
   panel.hidden = true;
   showNote('<h1>Loading…</h1>');
   frame.allow = ownPage(url) ? 'microphone; camera; midi; autoplay' : 'autoplay';
+  frame.classList.toggle('own', !isStage()); // white behind a page of your own, as a browser has it; the canvas page paints its own dark
   frame.src = url;
 }
 
@@ -307,11 +315,14 @@ frame.addEventListener('load', () => {
 const takeTold = () => { const t = S.told || ''; S.told = ''; return t; };
 function showNote(html, soft = false) { note.className = 'note' + (soft ? ' soft' : ''); note.innerHTML = html; }
 
+let heardLibrary = null;
 window.addEventListener('message', (e) => {
   if (e.source !== frame.contentWindow) return;
   const m = e.data;
   switch (m?.bbopsLive) {
-    case 'state': onState(m, e.origin); break;
+    case 'state': // (the page sends its library once; a studio that did not hear it asks for all of it again)
+      if (m.library) heardLibrary = m.library; else if (m.sameLibrary) { if (!heardLibrary) { say('hello'); break; } m.library = heardLibrary; }
+      onState(m, e.origin); break;
     case 'stats': onStats(m); break;
     case 'stopped': stops.heard(m); break; // (stop here: stops.js)
     case 'signals': S.signals = m; context.signals(m); editor?.signals?.(m); if (S.clock?.paused) drawClock(); break; // (what the Directors and Events did: runtime/src/studio.js)
@@ -352,7 +363,7 @@ window.addEventListener('message', (e) => {
     case 'tracked': tracked(m); break;
     case 'midi': learnMidi(m); break;
     case 'livesound': sounds.heardLive(m); context.paint(); drives.paint(); break;
-    case 'nav': gizmos.nav(m); break;
+    case 'nav': if (navEaten) { if (m.phase === 'end') navEaten = false; break; } gizmos.nav(m); break;
     case 'drag': shield(true); break; // a file is dragged over the page: catch it here
   }
 });
@@ -375,13 +386,18 @@ function onState(m, origin) {
   // The empty canvas has just loaded: put the graph on it that was last made
   // here, or the one to start from. Its answer is then the fresh state.
   if (S.fresh && !S.booted && !S.pending && isStage() && m.library) {
-    if (!keptRead) { keep.ready.then(() => { if (!S.booted) onState(m, origin); }); return; } // (it is read from IndexedDB)
+    if (!keptRead) { bootRead.then(() => { if (!S.booted) onState(m, origin); }); return; } // (it is read from IndexedDB)
     S.booted = true; S.origin = origin; S.graph = null;
-    const mine = savedCanvas(), first = fineByDefault(ownLine(mine || structuredClone(EXAMPLES.rings.graph))), kept = mine && keptProject(first);
+    const mine = savedCanvas(), mineSign = mine ? signOf(mine) : '', first = fineByDefault(ownLine(mine || structuredClone(EXAMPLES.rings.graph))), kept = mine && keptProject(first);
     S.project = kept ? kept.p : null; S.comp = kept ? kept.comp : '';
     if (!mine) { if (S.size === 'fit') steady('x1080'); S.project = readProject({ graph: first }); S.comp = S.project.main; if (S.size !== 'fit') S.project = setFormat(S.project, S.comp, S.size); S.wasFit = false; }
     else if (kept && compOf(kept.p, kept.comp).format === 'x1080') { showSize('x1080'); S.wasFit = false; } // (back from a page of your own)
-    say('mount', { floor: UI.floor, graph: first, quality: 'auto' });
+    // An example that the address opens right after this is the only graph built: this one is held (its nodes are there,
+    // its kernels are not built), so a first visit does not build two graphs one after the other.
+    const opens = !!S.opening?.startsWith('example/') && !!EXAMPLES[S.opening.slice(8)];
+    // The canvas kept here shows the still of it that was taken last (snapshot.js), if that still is of this same graph.
+    if (!opens && mine && snapNow?.sign === mineSign) S.posterNext = URL.createObjectURL(snapNow.blob);
+    say('mount', { floor: UI.floor, graph: first, quality: 'auto', ...(opens ? { held: true } : null) });
     offerKept();
     return;
   }
@@ -791,11 +807,15 @@ function setRange(part) {
   drawLine();
 }
 const pageStart = (t) => (line().loop ? 0 : Math.floor(t / seconds()) * seconds());
+// The size of the ruler, from an observer: drawClock runs every frame, and a clientWidth read there, after the studio
+// wrote something, made the browser lay out the whole studio once more in that frame.
+let rulerW = ruler.clientWidth, rulerH = ruler.clientHeight;
+const says = (e, text) => { if (e.textContent !== text) e.textContent = text; };
 function drawClock() {
   const f = Math.floor(frameNow()), t = f / 60;
-  $('t-time').textContent = `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
-  $('t-frame').textContent = 'frame ' + f;
-  const w = ruler.clientWidth, h = ruler.clientHeight, dpr = devicePixelRatio || 1;
+  says($('t-time'), `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`);
+  says($('t-frame'), 'frame ' + f);
+  const w = rulerW, h = rulerH, dpr = devicePixelRatio || 1;
   if (!w) return;
   if (ruler.width !== Math.round(w * dpr)) { ruler.width = Math.round(w * dpr); ruler.height = Math.round(h * dpr); }
   const c = ruler.getContext('2d'), D = seconds(), t0 = pageStart(t), x = (s) => PADX + (s - t0) / D * (w - 2 * PADX);
@@ -838,8 +858,8 @@ function drawClock() {
   keys.paint(); keys.follow(); drives.paint();
   for (const p of planes) if (p.isConnected) p.refresh(); else planes.delete(p);
 }
-(function tick() { if (S.page && !S.clock.paused) { drawClock(); if (S.mode === 'graph') gizmos.follow(); } requestAnimationFrame(tick); })();
-new ResizeObserver(drawClock).observe(ruler);
+(function tick() { if (S.page && !S.clock.paused) { if (S.mode === 'graph') gizmos.follow(); drawClock(); } requestAnimationFrame(tick); })(); // (the gizmos first: they read sizes, the clock writes)
+new ResizeObserver(() => { rulerW = ruler.clientWidth; rulerH = ruler.clientHeight; drawClock(); }).observe(ruler);
 
 let seekLate = 0;
 function seek(frame) {
@@ -1178,7 +1198,33 @@ function floorKey(e) {
 $('b-floor').onclick = flipFloor;
 // The menu of the browser never shows in the studio, also not over the picture, except in a text field (studio/menu.js).
 quietBrowserMenu(document);
-frame.addEventListener('load', () => { try { quietBrowserMenu(frame.contentDocument); pictureMenu(frame.contentWindow); } catch { /* another address */ } });
+frame.addEventListener('load', () => { try { quietBrowserMenu(frame.contentDocument); pictureMenu(frame.contentWindow); awayFromPicture(frame.contentWindow); } catch { /* another address */ } });
+// A click on the picture closes whatever popup is open (the Tab palette, a right-click menu, a menu of the top bar),
+// as a click on the graph does. The picture is a window of its own, so the studio's own listeners never hear that
+// click, and the blur of the studio window does not come when the work keeps the focus (a camera that orbits, a
+// shape that is dragged). The click that closes does nothing else: it does not orbit, drag or press a button.
+const popupOpen = () => !!editor?.paletteOpen || menuOpen() || !!document.querySelector('.drop2.open');
+function closePopups() { editor?.closePalette(); closeContext(); for (const o of document.querySelectorAll('.drop2.open')) o.classList.remove('open'); }
+function swallowClick(win) {
+  const eat = (e) => { e.stopPropagation(); e.preventDefault(); };
+  for (const t of ['pointerup', 'mouseup', 'click']) win.addEventListener(t, eat, { capture: true, once: true });
+  // (a pointerup that never comes, a drag off the window: the next press is free again)
+  win.addEventListener('pointerdown', () => { for (const t of ['pointerup', 'mouseup', 'click']) win.removeEventListener(t, eat, true); }, { capture: true, once: true });
+}
+// Alt + drag tumbles the camera: the page hears that press before this listener does and reports the drag by
+// message, so the drag of a press that closed a popup is dropped where the messages come in (case 'nav').
+let navEaten = false;
+function awayFromPicture(win) {
+  win.addEventListener('pointerdown', (e) => {
+    if (!popupOpen()) { navEaten = false; return; }
+    closePopups(); e.stopImmediatePropagation(); e.preventDefault(); swallowClick(win); navEaten = e.altKey;
+  }, true);
+}
+// Over the picture the studio draws its own handles (#gizmos): a press there that closes a popup is eaten the same way.
+addEventListener('pointerdown', (e) => {
+  if (!e.target.closest?.('#gizmos, #frame') || e.target.closest('.addmenu, .rowmenu') || !popupOpen()) return;
+  closePopups(); e.stopImmediatePropagation(); e.preventDefault(); swallowClick(window);
+}, true);
 // A right click on the picture that does not move (a right drag, or Alt with it, stays the camera's) has a menu: probe
 // here, the colour, compare, the Output, all formats. None in Play mode: the work has the mouse then.
 function pictureMenu(win) {
@@ -1933,14 +1979,17 @@ function wakeUp(t) {
 }
 // What the destination costs, in the bar beside it (o-cost): the nodes past realtime, and a guess of what the grids take
 // on the card (render.js memoryOf), worked out a moment after the graph was sent, never while it is being changed.
-function costLater(graph) {
+function costLater(graph, wait = 1500) {
   clearTimeout(costTimer);
   costTimer = setTimeout(async () => {
     if (!S.page || S.mode !== 'graph') return;
+    if (S.building) { costLater(graph, 500); return; } // (the page is still building it: its answer has the grids)
     const [w, h] = canvasSize();
-    costBytes = (await memoryOf({ graph, target: S.page.quality || 'high', w, h, ratio: 1 }).catch(() => 0)) || 0;
+    // The page built this graph already (with the colour behind it, ground.js, as it builds every graph): its grids.
+    const p = S.page, built = p.grids && p.blendGrids && p.graph && JSON.stringify(p.graph) === JSON.stringify((await import('../runtime/src/graph/ground.js')).grounded(graph)) ? { grids: p.grids, blendGrids: p.blendGrids } : null;
+    costBytes = (await memoryOf({ graph, target: S.page.quality || 'high', w, h, ratio: 1, built }).catch(() => 0)) || 0;
     drawCost();
-  }, 1500);
+  }, wait);
 }
 function drawCost() {
   const box = $('o-cost'), b = S.mode === 'graph' && S.page?.beyond, amber = b ? b.nodes.length : 0, gb = costBytes / 1e9;
@@ -3511,6 +3560,7 @@ $('g-example').onchange = () => {
 function openStart(pick, key = '') {
   if (!pick || !editor) return;
   setExample(key);
+  if (key && EXAMPLES[key]) S.posterNext = `demos/posters/${encodeURIComponent(key)}.webp`; // (shown only where the canvas has no picture yet)
   S.project = null; // an example is a project of its own
   S.graph = fineByDefault(structuredClone(pick.graph));
   // … with the comps it brings, that its Comp nodes show.
@@ -3598,8 +3648,24 @@ function keptProject(graph) {
 // studio says so, and what was kept before stays.
 function keepCanvas() {
   const p = project();
+  stillLater();
   keep.put(S.graph, isPlain(p) && !p.style && !p.seed && !p.fresh ? null
     : { main: p.main, comp: S.comp, style: p.style, seed: p.seed, fresh: p.fresh, comps: p.comps.map((c) => (c.id === S.comp ? { ...c, graph: 0 } : c)) });
+}
+// A still of the canvas as it stands, kept with its graph's sign a few seconds after it was kept (snapshot.js), 960 wide:
+// the poster of this canvas when the studio opens it again. Only once the page has built this graph and drawn it.
+let stillTimer = 0;
+function stillLater(wait = 3000) {
+  clearTimeout(stillTimer);
+  stillTimer = setTimeout(async () => {
+    if (!isStage() || S.mode !== 'graph' || !S.graph) return;
+    if (S.building || !S.page || document.hidden) { stillLater(); return; }
+    const sign = signOf(S.graph), c = canvasNow();
+    if (!c?.width) return;
+    const k = Math.min(1, 960 / c.width), out = new OffscreenCanvas(Math.max(1, Math.round(c.width * k)), Math.max(1, Math.round(c.height * k)));
+    out.getContext('2d').drawImage(c, 0, 0, out.width, out.height);
+    try { if (signOf(S.graph) === sign) await writeSnapshot(sign, await out.convertToBlob({ type: 'image/webp', quality: 0.8 })); } catch { /* the next keep tries again */ }
+  }, wait);
 }
 // The style of the project (style.js, runtime/src/graph/style.js). What follows a name is written in every comp; the
 // picture takes it as it takes a slider, also in the comps that are shown in this one.

@@ -150,7 +150,6 @@ export const USES = {
   meshin: ['a model from Blender in the light of the Shade', 'a scanned object that gets dents and worn edges'],
   extrude: ['a headline with thickness', 'a logo that water runs over', 'a bottle or a vase from half its outline, turned around'],
   cloud: ['a sky with depth', 'mist around an object'],
-  volumedamage: ['old stone with broken edges', 'letters that look hewn'],
   volumedeform: ['a word that lies round a ring', 'a bar that is wrung like a cloth'],
   volumeadvect: ['a letter that sags and drips off its own feet', 'a trail that drifts away on a wind'],
   volumelookup: ['spots of a noise on a letter that grow out into stems', 'drips that each run straight down from a spot of a noise'],

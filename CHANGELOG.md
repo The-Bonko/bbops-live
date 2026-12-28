@@ -1,5 +1,46 @@
 # Changelog
 
+## 28 December 2026
+
+**A new line**
+- bbops live in one line: Node-based live visuals. Runs in your browser. Ships to web, screens and desktop.
+
+**A first picture at once**
+- Every example and the graph home have a small poster, shown the moment the page opens, until the live picture takes over; the canvas fades in over 0.15 s.
+- The studio builds only the graph it shows, keeps a still of its own canvas and shows it when it opens that canvas again.
+- The studio comes as one file, as the runtime already did, so it loads in fewer requests and works offline from the same file.
+- On WebGL2 without parallel shader builds the page paints before the video card waits, and the programs of the first picture go to the driver first.
+- tools/phone/first.html measures how soon a phone shows a picture.
+
+**Light**
+- Bounced light is remembered in world space, so a turn of the camera keeps it instead of starting it again; a change of a lamp or a shape no longer goes dark first.
+- Bounce filter: bounced light is smoothed along the edges of the picture with its grain carried through the passes (Light Grain now also for bounced light). A new Shade has it on.
+- Glow lamps asked: bounced light asks a glowing sphere or box directly, so small glowing shapes light their room with less grain. On for a new Shade.
+
+**Polygons**
+- The first step of a polygon layer: Shape 3D and Extrude give a mesh too, and Mesh Transform, Mesh Merge, Subdivide, Poly Extrude, Mesh Deform, Mesh Group and Mesh Color work on it. Examples: Panel cube and Twisted title.
+- Render Mesh keeps the sea near the camera (depth straight behind the eye).
+
+**Recipes of blocks**
+- Edge Damage: chips out of the edges of a volume, made of blocks you can open (Volume Measure on edges, Math, Remap, Volume Noise, Volume Combine). The example Chipped uses it.
+- Rain on Glass: drops that are born, run and merge on a window, each a small lens, with the new blocks Peaks to Points, Absorb and Fuse. Example: Rain on Glass, a heron behind the glass.
+- Plexus as a recipe with four sliders outside and four presets.
+- Five recipes show five sliders outside and keep the rest on a tab.
+
+**Patterns**
+- Height Blend on Blend, edges and cavities of a flat height on Height to Normal, Levels with `ends: auto`.
+- Stripes, waves, weave and Tile Pattern can follow a flow. Example: Cobbles.
+- The search finds nodes by their names in Substance Designer, TouchDesigner and Houdini.
+
+**A calmer editor**
+- Pan, zoom and drags draw only what moved; the wire dots are a CSS animation; the page sends its library to the studio once.
+- A click on the picture closes the Tab palette, a right-click menu or a menu of the bar, and does nothing else.
+- Gizmos keep their place while the clock runs; no white box at the top left while the studio loads.
+- A new node of a picture goes into an Output that gets nothing.
+
+**Faster**
+- A Render Sheet that reads a long chain of points works it out once a step into grids: Plexus builds in about a second instead of 17 on Direct3D.
+- The swarm on WebGL2 in fewer passes; page lines at most 2 px a CSS pixel on a phone; Peaks to Points runs on WebGL2.
 ## 27 December 2026, evening
 
 **Geometry and light**

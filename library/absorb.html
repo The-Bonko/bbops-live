@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Absorb, a points node · bbops live library</title>
+<meta name="description" content="Lets every point take up what lies under it in a field, and empties the field there.">
+<link rel="canonical" href="https://bbops.live/library/absorb.html">
+<link rel="alternate" type="text/markdown" href="absorb.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Absorb, a points node">
+<meta property="og:description" content="Lets every point take up what lies under it in a field, and empties the field there.">
+<meta property="og:url" content="https://bbops.live/library/absorb.html">
+<meta property="og:image" content="https://bbops.live/library/share/absorb.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Absorb, a points node","item":"https://bbops.live/library/absorb.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-particles.html">Particles</a></p>
+<h1>Absorb</h1>
+<p class="lead">Lets every point take up what lies under it in a field, and empties the field there. <code>out</code> is the points with what they took, <code>field</code> the field with a hole under every point. On <code>size</code> the field is water (in pixels of height) and a point is a drop: what it takes makes it larger, as a volume, so a drop that runs through water grows and one that takes up a smaller drop grows a little. On <code>number</code> what it took is added to a number of its own. Between Points Begin and Points End it keeps taking, every step: rain on glass that runs into drops, a creature that grazes a field, a brush that soaks up paint. Put the field into a Block End through <code>field</code> so the field remembers what was taken.</p>
+<figure class="live" data-graph="graphs/absorb.json">
+  <img src="pics/absorb.webp" alt="What Absorb makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=absorb">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small><span>the points that take up</span></li><li><i class="w w-any" title="any wire"></i><b>field</b> <small>any</small><span>what they take from: its first channel is what a point takes; <code>field</code> comes out with all of its channels emptied under the points</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-points" title="points wire"></i><b>out</b> <small>points</small></li><li><i class="w w-any" title="any wire"></i><b>field</b> <small>any</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-into"><td><code>into</code></td><td><code>size</code></td><td><code>size</code> <code>number</code></td><td><code>size</code>: what a point takes makes it larger, as a drop that takes up water. <code>number</code>: it is added to a number of the point (<code>name</code>)</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>1</td><td>0 to 10</td><td>how far around a point it takes from, as so many times its size</td></tr>
+<tr id="p-amount"><td><code>amount</code></td><td>1</td><td>0 to 1</td><td>the part of what lies under it that a point takes in a step: 1 takes it all, so the field is empty there</td></tr>
+<tr id="p-ratio"><td><code>ratio</code></td><td>8</td><td>0.5 to 200</td><td>for <code>size</code>: how many times as wide as it is high a point is: 8 for a drop of water on glass. A higher number makes what it takes count for more</td></tr>
+<tr id="p-start"><td><code>start</code></td><td><code>empty</code></td><td><code>empty</code> <code>its size</code></td><td>for <code>size</code>: what a point that was just born holds. <code>empty</code>: its size only says where it takes from, and it becomes as large as what it found there (a drop that a Peaks to Points found). <code>its size</code>: it holds as much as its size says already</td></tr>
+<tr id="p-name"><td><code>name</code></td><td><code>taken</code></td><td></td><td>for <code>number</code>: the name of the number that counts what the point took (a, b, c or d: that number itself)</td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>full</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine the holes in the field are: <code>fine</code> is twice as fine as the grid of the canvas</td></tr>
+</tbody></table>
+
+
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="absorb.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

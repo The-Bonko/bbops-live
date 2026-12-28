@@ -78,6 +78,14 @@ picture. About a minute and a half; take a screenshot when it says "Done".</p>
     ['WebGL2 refused', (r) => (r.refused ? 'yes' : r.refused === false ? 'no' : '–')],
     ['Longest GL call', (r) => (r.longGl ? `${r.longGl[0]} ${Math.round(r.longGl[1])} ms` : '–')],
     ['Page stood still', (r) => fmt(r.stood / 1000, ' s', 1)],
+    // What the video card is asked (WebGL2, index.js _counts): passes and changes of the target in a picture, the programs
+    // built, how long asking how they built stood the page still, and how often a picture of the page came first meanwhile
+    ['Passes a picture', (r) => fmt(r.passes, '', 0)],
+    ['Targets a picture', (r) => fmt(r.targets, '', 0)],
+    ['Page lines px', (r) => (r.linePx == null ? '–' : `${r.linePx} a CSS px, ${r.lineMs.toFixed(1)} ms a picture`)],
+    ['Page lines drawn, left out', (r) => (r.linesDrawn == null ? '–' : `${Math.round(r.linesDrawn)}, ${Math.round(r.linesOut)}`)],
+    ['Programs built', (r) => (r.programs == null ? '–' : String(r.programs))],
+    ['… asked, stood still', (r) => (r.asked == null ? '–' : `${Math.round(r.asked)} ms${r.waited ? `, ${r.waited} breaks` : ''}`)],
     ['Governor', (r) => (r.gov == null ? '–' : r.gov)],
   ];
   // The living graph home with parts of it off (?off= of home/graph/index.html), each a second visit.
@@ -85,12 +93,13 @@ picture. About a minute and a half; take a screenshot when it says "Done".</p>
   const PARTS = [
     { name: 'All on', q: '' },
     { name: '− page lines', q: 'off=lines' },
+    { name: 'Lines at 3 px', q: 'linepx=3' },
     { name: '− swarm', q: 'off=' + SIM },
     { name: '− Link Focus', q: 'off=focus' },
     { name: '1 step', q: 'steps=1' },
     { name: '− lines, swarm', q: 'off=lines,' + SIM },
   ];
-  const PART_ROWS = ['First picture', 'Page was hidden', 'Frames a second', 'Slowest frame', 'Hitches (> 50 ms)', '… in the first 2 s', 'Level, px a CSS px', 'Context lost', 'Longest GL call', 'Page stood still', 'Governor'];
+  const PART_ROWS = ['First picture', 'Page was hidden', 'Frames a second', 'Slowest frame', 'Hitches (> 50 ms)', '… in the first 2 s', 'Level, px a CSS px', 'Context lost', 'Longest GL call', 'Page stood still', 'Passes a picture', 'Targets a picture', 'Page lines px', 'Page lines drawn, left out', 'Programs built', '… asked, stood still', 'Governor'];
   const partsResults = [];
   function draw() {
     const cols = ORDER.map(([k, v]) => ({ k, v, r: results[k + v] }));
@@ -151,6 +160,8 @@ picture. About a minute and a half; take a screenshot when it says "Done".</p>
     frame.src = home.url + (home.url.includes('?') ? '&' : '?') + 'x=' + Date.now(); // (a new address each time: the page itself comes again, its files from the cache)
     // ?backend=webgl2 on this page asks the graph home for that backend (to see on a computer what a phone gets)
     const asked = new URLSearchParams(location.search).get('backend'); if (asked && home.key !== 'code') frame.src += '&backend=' + encodeURIComponent(asked);
+    // (and ?spread= and ?outs= of this page go to the backend of the graph homes: how programs are built, one program for several grids)
+    for (const k of ['spread', 'outs']) { const v = new URLSearchParams(location.search).get(k); if (v && home.key !== 'code') frame.src += `&${k}=${encodeURIComponent(v)}`; }
     document.body.append(frame);
     const r = {};
     // (looked for at every turn of this page until the frame has its own window: before the module of the home runs)
@@ -180,6 +191,7 @@ picture. About a minute and a half; take a screenshot when it says "Done".</p>
       // (the times of the frame, on the clock of the frame: its own performance.now, which starts later than this page's)
       const shift = w.performance.timeOrigin - performance.timeOrigin; // frame time + shift = time of this page
       const hidden0 = hiddenMs();
+      const counts0 = w.bbopsHome?._counts?.(), lines0 = w.bbopsLineCounts ? { ...w.bbopsLineCounts } : null;
       const times = await new Promise((done) => {
         const ts = []; const end = w.performance.now() + SECONDS * 1000;
         const tick = (t) => { ts.push(t); if (t < end) w.requestAnimationFrame(tick); else done(ts); };
@@ -191,6 +203,9 @@ picture. About a minute and a half; take a screenshot when it says "Done".</p>
       const all = times.slice(1).map((t, i) => [t - times[i], times[i] + shift, t + shift]);
       const gaps = all.filter(([, a, b]) => !wasHidden(a, b)).map(([g]) => g), seen = gaps.reduce((x, g) => x + g, 0);
       r.fps = gaps.length / (seen / 1000);
+      const counts1 = w.bbopsHome?._counts?.();
+      if (lines0 && w.bbopsLineCounts) { const n = Math.max(1, times.length - 1); r.linesDrawn = (w.bbopsLineCounts.drawn - lines0.drawn) / n; r.linesOut = (w.bbopsLineCounts.out - lines0.out) / n; if (w.bbopsLineCounts.px) { r.linePx = w.bbopsLineCounts.px; r.lineMs = (w.bbopsLineCounts.ms - (lines0.ms || 0)) / n; } }
+      if (counts0 && counts1) { const n = Math.max(1, times.length - 1); r.passes = (counts1.passes - counts0.passes) / n; r.targets = (counts1.targets - counts0.targets) / n; r.programs = counts1.programs; r.asked = counts1.asked; r.waited = counts1.waited; }
       r.slowest = Math.max(...gaps);
       // A hitch is a gap of more than 50 ms by at least half a refresh of the screen: on a screen of 120 Hz six refreshes
       // are 50.0 ms, which came out as 50.1 and counted, so that 54 frames a second had 103 "hitches" (S24, 27 Dec 2026).

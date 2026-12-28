@@ -24,7 +24,7 @@ const num = (v) => (Number.isInteger(v) ? v + '.0' : String(v));
 // How many times the volume before it is asked for one place.
 export const ASKS = {
   volumeblur: (get) => (get('neighbours') === '26' ? 27 : 7),
-  volumemeasure: (get) => ({ 'from above': 6, curvature: 7, hollow: 7, thickness: 7, height: 0, distance: 1 }[get('measure')] ?? 7),
+  volumemeasure: (get) => ({ 'from above': 6, curvature: 7, hollow: 7, thickness: 7, height: 0, distance: 1, edges: 7 }[get('measure')] ?? 7),
 };
 
 const AROUND6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
@@ -62,14 +62,14 @@ ${list.map((v) => `  s = s + ${src(`p + vec3f(${v.map(num).join(', ')}) * r`)}${
   },
 };
 
-const MEASURES = ['from above', 'curvature', 'hollow', 'thickness', 'height', 'distance'];
+const MEASURES = ['from above', 'curvature', 'hollow', 'thickness', 'height', 'distance', 'edges'];
 export const volumeMeasure = {
   group: 'Volume', title: 'Volume Measure', also: ['Normal', 'Curvature', 'Cavity', 'Occlusion', 'Thickness', 'Height', 'Slope', 'Facing', 'Edges', 'Snow', 'Rust', 'Analyze'],
   help: 'What a shape is like at each place, as a number from 0 to 1 in its row "density": whether it faces up (snow), is an edge or a fold, lies in a hollow (rust, dirt), how thick it is, how high it lies, how far it is from another shape. The shape itself goes through. Put a Remap or a Ramp behind it with "on: density": to "colour" it paints the shape, in the "b" of a Math in a block it says where the shape grows.',
   in: [{ name: 'volume', type: 'volume', help: 'the shape that is measured' }, { name: 'from', type: 'volume', help: 'for "distance": the shape the distance is counted from (the shape before it grew). Without one: the shape itself' }],
   types: { out: 'volume' },
   params: {
-    measure: { v: 'from above', choice: MEASURES, help: '"from above": 1 where the surface faces up, 0.5 on a wall, 0 underneath. "curvature": 0.5 where it is flat, towards 1 on edges and points, towards 0 in folds. "hollow": 1 deep in a hole or a corner, 0 in the open. "thickness": 1 where the shape is thick, less where it is a thin sheet or a tip. "height": 0 at the bottom of the canvas, 1 at the top. "distance": 0 on the shape in "from", 1 at "radius" away from it' },
+    measure: { v: 'from above', choice: MEASURES, help: '"from above": 1 where the surface faces up, 0.5 on a wall, 0 underneath. "curvature": 0.5 where it is flat, towards 1 on edges and points, towards 0 in folds. "hollow": 1 deep in a hole or a corner, 0 in the open. "thickness": 1 where the shape is thick, less where it is a thin sheet or a tip. "height": 0 at the bottom of the canvas, 1 at the top. "distance": 0 on the shape in "from", 1 at "radius" away from it. "edges": 0 on a flat side and in a fold, 1 on the edge of a right angle and more on a sharper one (clamped at 1): into "mask" of a Volume Combine on subtract it cuts only the edges (Edge Damage)' },
     radius: { port: true, v: 3, min: 0.1, max: 100, soft: [0.1, 20], show: { measure: MEASURES.filter((m) => m !== 'from above' && m !== 'height') }, help: 'how far around a place it looks, in % of the canvas height: the size of the edges, holes and sheets it finds, and for "distance" how far away gives 1' },
   },
   out: { out: () => '' },
@@ -91,6 +91,10 @@ export const volumeMeasure = {
       // The six around it lie further out than the place itself on an edge, and further in inside a fold.
       if (how === 'curvature') return `${r}  let mean: f32 = (${AROUND6.map((v) => d(`p + vec3f(${v.map(num).join(', ')}) * r`)).join(' + ')}) / 6.0;
   return vec4f(clamp(0.5 + (mean - ${d('p')}) / r * 1.5, 0.0, 1.0));`;
+      // The same mean on an edge: a third of the radius further out than the place itself at a right angle, so three
+      // times that is 1 there. (Volume Damage reads its edges so.)
+      if (how === 'edges') return `${r}  let mean: f32 = (${AROUND6.map((v) => d(`p + vec3f(${v.map(num).join(', ')}) * r`)).join(' + ')}) / 6.0;
+  return vec4f(clamp(3.0 * (mean - ${d('p')}) / r, 0.0, 1.0));`;
       // One step out along the normal: in the open that place is a whole step from the shape, in a hole it is not.
       if (how === 'hollow') return `${r}${slope('r * 0.25')}  return vec4f(clamp(1.0 - (${d('p + n * r')} - ${d('p')}) / r, 0.0, 1.0));`;
       // One step in: in a thick shape that place lies a whole step deep.

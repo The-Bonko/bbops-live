@@ -2,6 +2,8 @@
 
 ## Recipes (small graphs to begin from)
 - "Letters that drift apart": Every letter is a point, and a stream in space carries it away.
+- "Slope blur": The Slope of a second map (here a Noise) says at every place which way is up; the Vector Blur smears the picture along it, on "stream" so the …
+- "Height blend": The Blend on "height" lays b where it stands higher than a: here the bricks of a Tile Pattern come up through a Noise.
 - "Text that wobbles": The flow of a Noise pushes the picture of the text aside.
 - "Text made of dust": Points lie on the letters, and a noise makes them restless.
 - "A morph that wipes through": A Volume Combine on "morph" goes from a bar to a ring, but only inside its "mask": a hidden ball that an Oscillator moves from left to right and back.
@@ -49,6 +51,8 @@
 - "HTML: a poster of your own HTML that melts under the pointer": noise, ramp, html, pointer, warp, mix
 - "Shuffle: three masks packed in one picture, the channels swapped round": stripes, noise, checkerboard, function, join, shuffle
 - "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow": text, pointer, falloff, noise, warp, blur, ramp, glow
+- "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them": noise, remap, cellular, invert, blend, colour, cache, heighttonormal
+- "Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest": cellular, remap, ramp
 - "A forest on the island: points on the land, a tree on every point": meshin, noise, scatteronsurface, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Volume Pillars: a field of columns that rises and falls with a noise": cameraview, volumesurface, lightsrc, shade, noise, ramp, volumepillars
 - "Melting grid: one ball, repeated": shape3d, noise, function, remap, volumerepeat, cameraview, studiolook

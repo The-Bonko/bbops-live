@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bbops live: the first picture on this device</title>
+<link rel="icon" href="data:,">
+<style>
+  html { background: #08090b; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
+  body { margin: 0; padding: 10px 8px; max-width: 560px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { color: #aab; margin: 6px 0; }
+  button { font: inherit; font-weight: 600; padding: 16px 20px; border: 0; border-radius: 12px; background: #c8f03c; color: #08090b; width: 100%; margin: 12px 0; }
+  button:disabled { opacity: .5; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; line-height: 1.25; font-variant-numeric: tabular-nums; margin: 6px 0; table-layout: fixed; }
+  th, td { text-align: right; padding: 4px 1px; border-bottom: 1px solid #23262d; overflow-wrap: anywhere; }
+  th:first-child, td:first-child { width: 24%; text-align: left; color: #aab; font-weight: 400; }
+  th { color: #c8f03c; }
+  #status { color: #c8f03c; min-height: 1.4em; }
+  #device { font-size: 11px; color: #778; word-break: break-word; }
+  iframe { position: fixed; left: 0; top: 0; width: 100%; height: 100%; border: 0; opacity: 0.02; pointer-events: none; }
+</style>
+</head>
+<body>
+<h1>The first picture on this device</h1>
+<p>Opens demos in the Player, one after the other, each twice: the first time this browser sees it (its kernels are built)
+and once more (the browser keeps them). For each it says when the poster stood on the screen, when the live picture came,
+how long the poster took to load, the longest time the page stood still, and whether the poster was there before that.
+About a minute. Keep the screen on and do not touch it until it says "Done", then take a screenshot.</p>
+<p>Times in ms from the start of the page. "Poster first" yes: something was on the screen before the page stood still.</p>
+<button id="go">Start the measurement</button>
+<div id="status"></div>
+<div id="table"></div>
+<p id="device"></p>
+<script type="module">
+  // plan/first-picture-27-dec-2026.md. ?names=settle,hair to measure others; ?backend=webgpu to ask for that one.
+  const q = new URLSearchParams(location.search);
+  const NAMES = (q.get('names') || 'rings,marbling,swarm,balloons,hair,settle,chipped').split(',');
+  const backend = q.get('backend') || 'webgl2', LIMIT = 60000;
+  const $ = (id) => document.getElementById(id), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const rows = [];
+  const draw = () => {
+    $('table').innerHTML = '<table><tr><th>demo</th><th>visit</th><th>poster</th><th>live</th><th>poster load</th><th>stood still</th><th>poster first</th></tr>' +
+      rows.map((r) => `<tr><td>${r.name}</td><td>${r.visit}</td><td>${r.poster || '-'}</td><td>${r.live || 'none'}</td><td>${r.load || '-'}</td><td>${r.still}</td><td>${r.first}</td></tr>`).join('') + '</table>';
+  };
+  // The long tasks of the frame are seen here too (same origin): the longest one while a demo opens is where it stood still.
+  let longs = [];
+  try { new PerformanceObserver((l) => longs.push(...l.getEntries())).observe({ type: 'longtask', buffered: false }); } catch { /* no long tasks here: "stood still" stays "?" */ }
+  async function measure(name, visit) {
+    const f = document.createElement('iframe');
+    longs = [];
+    const at = performance.now();
+    f.src = `../../studio/player.html?demo=${encodeURIComponent(name)}&backend=${backend}&quiet&watchdog=0`;
+    document.body.append(f);
+    const t0 = Date.now();
+    let marks = {};
+    while (Date.now() - t0 < LIMIT) {
+      await sleep(100);
+      try { for (const e of f.contentWindow.performance.getEntriesByType('mark')) if (e.name.startsWith('bbops:')) marks[e.name.slice(6)] = Math.round(e.startTime); } catch { /* not there yet */ }
+      if (marks.live) break;
+    }
+    await sleep(300);
+    let load = 0, origin = 0;
+    try {
+      const w = f.contentWindow, r = w.performance.getEntriesByType('resource').find((e) => e.name.includes('/demos/posters/'));
+      if (r) load = Math.round(r.responseEnd - r.startTime);
+      origin = w.performance.timeOrigin - performance.timeOrigin; // (the frame's 0 on this page's clock)
+    } catch { /* */ }
+    const own = longs.filter((e) => e.startTime >= at), long = own.sort((a, b) => b.duration - a.duration)[0];
+    const still = long ? Math.round(long.duration) : (longs ? 0 : '?'), stallAt = long ? long.startTime - origin : Infinity;
+    rows.push({ name, visit, poster: marks.poster || 0, live: marks.live || 0, load, still, first: !marks.poster ? 'no poster' : (marks.poster <= stallAt || !long) ? 'yes' : 'no' });
+    draw();
+    f.remove();
+    await sleep(800);
+  }
+  $('go').onclick = async () => {
+    $('go').disabled = true;
+    for (const name of NAMES) for (const visit of ['first', 'again']) { $('status').textContent = `${name}, ${visit}…`; await measure(name, visit); }
+    $('status').textContent = 'Done. Take a screenshot.';
+    const gl = document.createElement('canvas').getContext('webgl2'), dbg = gl?.getExtension('WEBGL_debug_renderer_info');
+    $('device').textContent = `${navigator.userAgent} · ${dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : ''} · KHR_parallel_shader_compile: ${gl?.getExtension('KHR_parallel_shader_compile') ? 'yes' : 'no'} · ${backend}`;
+  };
+</script>
+</body>
+</html>

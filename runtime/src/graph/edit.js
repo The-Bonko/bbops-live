@@ -283,6 +283,13 @@ export function insertConvert(at, wire, x, y, types = typesAt(at)) {
 export function feed(at, id, picked) {
   const { g, library, root } = at, d = def(at, id);
   const input = d?.in[0]?.name, gives = (n) => n !== id && g.nodes[n] && def(at, n)?.out.length;
+  // The other way round: the first node of a picture on an Output that gets nothing goes into it (a new user expects to
+  // see what was added). Only when nothing else feeds the Output and the new node feeds nothing yet.
+  if (!d?.sink && d?.out.length && !g.wires.some((w) => w.from[0] === id)) {
+    const empty = Object.keys(g.nodes).filter((n) => { const o = def(at, n); return o?.sink && o.in[0] && !g.wires.some((w) => w.to[0] === n); });
+    if (empty.length === 1) connect(at, [id, d.out[0]], [empty[0], def(at, empty[0]).in[0].name]);
+    return undefined; // (what it feeds is not a node to stand beside)
+  }
   if (!d?.sink || !input) return undefined;
   const loose = Object.keys(g.nodes).filter((n) => gives(n) && !g.wires.some((w) => w.from[0] === n));
   const from = gives(picked) ? picked : loose.sort((a, b) => g.nodes[b].x - g.nodes[a].x)[0];

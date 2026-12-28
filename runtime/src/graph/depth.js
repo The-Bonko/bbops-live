@@ -93,18 +93,51 @@ const depthToNormal = {
 
 // The same for a height that lies in the canvas: no camera and no distance, so only how high and how far apart.
 const heightToNormal = {
-  group: 'Filter', title: 'Height to Normal', also: ['Normal map', 'Mono to normal', 'Bump', 'Relief', 'Emboss', 'Bump to normal'], mask: false,
+  group: 'Filter', title: 'Height to Normal', also: ['Normal map', 'Mono to normal', 'Bump', 'Relief', 'Emboss', 'Bump to normal', 'Curvature', 'Cavity', 'Edge wear', 'Height to curvature', 'Convexity', 'Dirt mask', 'Worn edges'], mask: false,
   help: 'Turns a height into a normal: which way every place of a relief faces. White is high. Wire a Noise, a Shape with a Blur or any grey picture into it, and what comes out into "normal" of a Shade, a Surface or a Light Cast. ' +
-    'That is for a flat picture. To put a relief on a shape in space, wire the height itself into "reliefMap" of a Surface or a Shade: a normal takes the place of that of the shape.',
+    'That is for a flat picture. To put a relief on a shape in space, wire the height itself into "reliefMap" of a Surface or a Shade: a normal takes the place of that of the shape. ' +
+    'The outputs "edges" and "cavities" are masks of the relief itself, as a painter takes them from the maps of a mesh (Curvature, Cavity): where it bends out, as the rims of embossed letters whose paint wears off first, and where it lies low between higher ground, where dirt stays. ' +
+    'For a solid in space the Surface Masks does the same.',
   in: [{ name: 'height', type: 'mono', help: 'how high every place stands, from 0 to 1' }],
-  types: { out: { type: 'color', label: 'normal' } },
+  types: { out: { type: 'color', label: 'normal' }, edges: { type: 'mono', label: 'mask' }, cavities: { type: 'mono', label: 'mask' } },
   params: {
     relief: { v: 30, min: -1000, max: 1000, soft: [-100, 100], px: true, help: 'how high white stands above black, in pixels: more is steeper. Below 0 white goes in' },
-    reach: { v: 3, min: 0.5, max: 60, soft: [1, 20], px: true, help: 'how far apart it compares, in pixels: more is smoother, and loses small shapes' },
+    reach: { outs: ['out'], v: 3, min: 0.5, max: 60, soft: [1, 20], px: true, help: 'how far apart it compares, in pixels: more is smoother, and loses small shapes' },
+    // (only while "edges" or "cavities" is read, so an older graph keeps its numbers)
+    width: { late: true, outs: ['edges'], tab: 'Edges', v: 6, min: 0.5, max: 200, soft: [1, 40], px: true, help: 'edges: how far an edge reaches onto the flat next to it, in pixels. Bumps smaller than this do not count' },
+    edge: { late: true, outs: ['edges'], tab: 'Edges', label: 'strength', v: 1, min: 0, max: 20, soft: [0, 4], help: 'edges: how quickly a rim is white. Higher also shows soft and rounded rims' },
+    around: { late: true, outs: ['cavities'], tab: 'Cavities', v: 30, min: 1, max: 500, soft: [4, 120], px: true, help: 'cavities: how far around a place it looks for higher ground, in pixels: low finds cracks and grooves, high whole hollows' },
+    cavity: { late: true, outs: ['cavities'], tab: 'Cavities', label: 'strength', v: 1.5, min: 0, max: 20, soft: [0, 4], help: 'cavities: how quickly a hollow is white' },
   },
-  out: { out: (c) => `  let e: f32 = max(${c.u('reach')}, 0.25);
+  out: {
+    out: (c) => `  let e: f32 = max(${c.u('reach')}, 0.25);
   let up: vec2f = vec2f(${c.in('height', 'p + vec2f(e, 0.0)')}.x - ${c.in('height', 'p - vec2f(e, 0.0)')}.x, ${c.in('height', 'p + vec2f(0.0, e)')}.x - ${c.in('height', 'p - vec2f(0.0, e)')}.x) * ${c.u('relief')} / (2.0 * e);
-  return vec4f(normalize(vec3f(-up, 1.0)), 1.0);` },
+  return vec4f(normalize(vec3f(-up, 1.0)), 1.0);`,
+    // Over a rim the place stands higher than the mean of the eight around it, on a flat side the two are the same.
+    edges: (c) => `  let w: f32 = max(${c.u('width')}, 0.25);
+  let here: f32 = ${c.in('height')}.x;
+  let d: f32 = w * 0.70710678;
+  let ring: f32 = ${['w, 0.0', '-w, 0.0', '0.0, w', '0.0, -w', 'd, d', '-d, d', 'd, -d', '-d, -d'].map((o) => `${c.in('height', `p + vec2f(${o})`)}.x`).join(' + ')};
+  return vec4f(clamp((here - ring * 0.125) * abs(${c.u('relief')}) / w * 2.0 * ${c.u('edge')}, 0.0, 1.0));`,
+    // How far the ground around rises above the place, as a slope towards it, in eight ways and at three distances. Each
+    // ring is turned a little against the one before, so a sharp shape does not leave copies of itself in the mask.
+    cavities: (c) => `  let r: f32 = max(${c.u('around')}, 0.5);
+  let here: f32 = ${c.in('height')}.x;
+  var shut: f32 = 0.0;
+  // (a number of rounds the compiler does not know, or the D3D compiler under WebGL2 writes the loop out)
+  let rounds: i32 = min(3, i32(U.view.x) + 3);
+  for (var k: i32 = 1; k <= rounds; k++) {
+    let far: f32 = r * f32(k) / 3.0;
+    let a: f32 = f32(k) * 0.2617994;
+    let e: vec2f = vec2f(cos(a), sin(a)) * far;
+    let f: vec2f = vec2f(-e.y, e.x);
+    let g: vec2f = (e + f) * 0.70710678;
+    let h: vec2f = (f - e) * 0.70710678;
+    let ring: f32 = ${['e', '-e', 'f', '-f', 'g', '-g', 'h', '-h'].map((o) => `max(${c.in('height', `p + ${o}`)}.x - here, 0.0)`).join(' + ')};
+    shut = shut + clamp(ring * 0.125 * abs(${c.u('relief')}) / far, 0.0, 1.0) / 3.0;
+  }
+  return vec4f(clamp(shut * ${c.u('cavity')}, 0.0, 1.0));`,
+  },
 };
 
 const MOST = 65536; // as many as a block of points holds

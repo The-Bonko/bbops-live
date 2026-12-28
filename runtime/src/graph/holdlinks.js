@@ -10,7 +10,7 @@
 // really went (position based dynamics), so it lands where it is put.
 //
 //   b    where every point would go by itself; w: how light it is (0 pinned, -1 no point)
-//   j0   the first four of its links, as their number + 1 (0: none)
+//   j0   the first four of its links, as their number + 1 (0: none); one pass writes j0 and j1
 //   j1   the next four
 //   c    a round's result, and '' the one after it: the last round ends in ''
 
@@ -33,10 +33,13 @@ ${anchor === 'none' ? '' : `  if (i == ${anchor === 'first' ? '0' : `i32(${c.man
   return vec4f(q.pos + q.vel / U.cell * dt * exp(-${c.ofEnd('drag')} * dt), 1.0 / (r * r));`;
 }
 
-// Its links from "skip" on: the number + 1 of the first four links that have this point at one end.
-function mine(c, skip) {
+// Its links: the number + 1 of the first eight links that have this point at one end, four in j0 and four in j1 (more1),
+// in one pass.
+function mine(c) {
   const links = c.pts('links');
-  return `${rowOf(c)}  var got: vec4f = vec4f(0.0);
+  return `  more1 = vec4f(0.0, 0.0, 0.0, -1.0);
+${rowOf(c)}  var got0: vec4f = vec4f(0.0);
+  var got1: vec4f = vec4f(0.0);
   var seen: i32 = 0;
   let many: u32 = ${c.many('links')};
   for (var k: u32 = 0u; k < many; k++) {
@@ -44,16 +47,19 @@ function mine(c, skip) {
     if (L.size <= 0.0) { continue; }
     if (abs(L.a - f32(i)) > 0.5 && abs(L.b - f32(i)) > 0.5) { continue; }
     if (abs(L.a - L.b) < 0.5) { continue; }
-    if (seen >= ${skip}) {
-      let s: i32 = seen - ${skip};
-      if (s == 0) { got.x = f32(k) + 1.0; }
-      if (s == 1) { got.y = f32(k) + 1.0; }
-      if (s == 2) { got.z = f32(k) + 1.0; }
-      if (s == 3) { got.w = f32(k) + 1.0; break; }
-    }
+    let id: f32 = f32(k) + 1.0;
+    if (seen == 0) { got0.x = id; }
+    if (seen == 1) { got0.y = id; }
+    if (seen == 2) { got0.z = id; }
+    if (seen == 3) { got0.w = id; }
+    if (seen == 4) { got1.x = id; }
+    if (seen == 5) { got1.y = id; }
+    if (seen == 6) { got1.z = id; }
+    if (seen == 7) { got1.w = id; break; }
     seen++;
   }
-  return got;`;
+  more1 = got1;
+  return got0;`;
 }
 
 // One round: from the places in grid "from", towards the length of every link.
@@ -95,13 +101,12 @@ ${rope ? '    if (off <= 0.0) { continue; }\n' : ''}    var dir: vec3f = d / max
 export function linkSteps(c) {
   const size = sizeOf(c), rounds = +c.choice('rounds'), list = [
     { to: 'b', size, body: goes },
-    { to: 'j0', size, body: (k) => mine(k, 0) },
-    { to: 'j1', size, body: (k) => mine(k, 4) },
-    { to: 'c', size, body: (k) => round(k, '_b') }, // 3
-    { to: '', size, body: (k) => round(k, '_c') }, // 4
+    { to: 'j0', also: ['j1'], size, body: mine },
+    { to: 'c', size, body: (k) => round(k, '_b') }, // 2
+    { to: '', size, body: (k) => round(k, '_c') }, // 3
   ];
-  if (rounds > 2) list.push({ to: 'c', size, body: (k) => round(k, '') }); // 5
-  for (let k = 3; k < rounds; k += 2) list.push({ again: 4 }, ...(k + 2 < rounds ? [{ again: 5 }] : []));
+  if (rounds > 2) list.push({ to: 'c', size, body: (k) => round(k, '') }); // 4
+  for (let k = 3; k < rounds; k += 2) list.push({ again: 3 }, ...(k + 2 < rounds ? [{ again: 4 }] : []));
   return list;
 }
 

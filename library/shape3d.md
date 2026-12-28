@@ -5,10 +5,11 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 
 ## In
 - nothing
-- every slider with a number, as "p:<name>", but gloss, rough, metal, clear
+- every slider with a number, as "p:<name>", but gloss, rough, metal, clear, columns, rows
 
 ## Out
 - out (volume)
+- mesh (mesh)
 
 ## Sliders (name = start value, range)
 - shape = "sphere" (one of sphere | box | capsule | torus | cylinder | cup | cone | round cone | pyramid | octahedron | frame | link | cut sphere | superquadric): which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth. A superquadric goes from a ball to a box with one slider ("square"). A cone, a round cone and a pyramid stand on their base ("top" makes a cone blunt); an octahedron and a cut sphere (a dome) are as wide as "width"; a frame is only the edges of a box; a link is a link of a chain that faces you
@@ -35,6 +36,8 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 - glow = 0 (0 to 50): how much light the shape gives of itself, in its own colour: it shines in the dark, and through the "bounce" of a Shade that has it in its "world" it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light
 - mist = 0 (0 to 1): how cloudy the inside of the shape is, for a shape that is clear (glass, or "own" with "clear"): 0 is clean glass, higher is a mist in it, in the colour of the shape, that light gets lost in: a ball of smoke in glass, milk, wax, jade. Only the paths of a Render follow it (target Render, paused); live the shape is plain glass
 - ownIndex = 0 (0 to 3): for a clear shape inside or around another clear shape, as water in a glass: how strongly this one bends light (water 1.33, glass 1.5, diamond 2.4). 0: the "index" of the Shade. With it a ray through the shapes knows which one it is in: it bends at every face between two of them, and takes the colour of each by how far it goes through it. Let the water reach a little into the wall of the glass, so no air is between them. It needs a Shade with "rays" on exact and "glass" on real, and a world of Shape 3D nodes joined on union
+- columns = 24 (1 to 256) [takes no wire]: for "mesh": how many quads go around a sphere, a tube, a cone or a torus, or across a side of a box
+- rows = 12 (1 to 256) [takes no wire]: for "mesh": how many quads go from top to bottom (around the tube of a torus), or down a side of a box
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"zero":"nothing"}
 

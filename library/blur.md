@@ -27,3 +27,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "The music as a landscape of lines"
 - example "HTML: an info panel of your own HTML and CSS, on a living ground"
 - example "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow"
+- example "Worn type: embossed letters whose rims wear off and whose feet gather dirt, from the height of the text"

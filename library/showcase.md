@@ -1,6 +1,6 @@
 # Showcase
 
-158 whole demos made in bbops live. Open one in the studio to take it apart.
+166 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -73,6 +73,7 @@
 - [Attractor: forty thousand points on one tangled orbit](https://bbops.live/library/example-attractor.md): An example: 7 nodes.
 - [Swarm: points that are pulled onto a ring and drift over it](https://bbops.live/library/example-swarm.md): An example: 8 nodes.
 - [Rain on a window: drops run, the glass mists over](https://bbops.live/library/example-rainwindow.md): An example: 3 nodes.
+- [Rain on a window, made of blocks: drops are born on the peaks the rain makes](https://bbops.live/library/example-rainonglass.md): An example: 3 nodes.
 - [A word in the air as a hologram](https://bbops.live/library/example-hologram.md): An example: 4 nodes.
 - [Foil letters that shine as the pointer moves over them](https://bbops.live/library/example-foilcard.md): An example: 4 nodes.
 - [A slit-scan in space: a block of moments, cut at a slant](https://bbops.live/library/example-timeblock.md): An example: 10 nodes.
@@ -97,7 +98,14 @@
 - [Light through a cloud: a sphere falloff in space passes through points from back to front](https://bbops.live/library/example-lightthrough.md): An example: 7 nodes.
 - [Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it](https://bbops.live/library/example-insidesphere.md): An example: 10 nodes.
 - [Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow](https://bbops.live/library/example-nearthemouse.md): An example: 8 nodes.
+- [Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them](https://bbops.live/library/example-stonesinsand.md): An example: 14 nodes.
+- [Worn type: embossed letters whose rims wear off and whose feet gather dirt, from the height of the text](https://bbops.live/library/example-worntype.md): An example: 10 nodes.
+- [Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest](https://bbops.live/library/example-autolevels.md): An example: 3 nodes.
+- [Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns](https://bbops.live/library/example-fingerprint.md): An example: 6 nodes.
+- [Cobbles: rows of tiles that bend around a word, laid along the flow of its outline](https://bbops.live/library/example-cobbles.md): An example: 5 nodes.
 - [Render Mesh: a model drawn as triangles, lit like everything else](https://bbops.live/library/example-meshdrawn.md): An example: 9 nodes.
+- [Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light](https://bbops.live/library/example-panelcube.md): An example: 11 nodes.
+- [A title as polygons that twists along its length, lit with sharp facets](https://bbops.live/library/example-twistedtitle.md): An example: 7 nodes.
 - [A low-poly island: turn it with the mouse, the lighthouse answers the pointer](https://bbops.live/library/example-island.md): An example: 8 nodes.
 - [A forest on the island: points on the land, a tree on every point](https://bbops.live/library/example-forest.md): An example: 10 nodes.
 - [Walk on the island: click the lighthouse, the houses and the boat](https://bbops.live/library/example-islandwalk.md): An example: 21 nodes.

@@ -494,7 +494,7 @@ export const shadeNode = (lampsOf) => ({
   grow: { names: SURFACE_SLOTS, min: 1 }, tabs: { [DEFAULT_LOOK]: true, 'All surfaces': true, Environment: true, Rays: true, Tone: true },
   types: { out: 'color', depth: { type: 'mono', label: 'depth' } },
   // What a Shade made in the editor starts with: its mirror goes by "rough", it adds up in light, its glass is real and lets light through its shadow. An older graph keeps what it had.
-  fresh: { matte: 1, denoise: 1, tone: 'film', glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on' },
+  fresh: { matte: 1, denoise: 1, tone: 'film', glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked' },
   params: {
     // The look of what has no Surface of its own: one section, that goes when everything in this light has one ("look", see nodes.js).
     diffuse: { tab: 'All surfaces', v: 1, min: 0, max: 4, help: 'how much light of the lamps the surface scatters' },
@@ -519,6 +519,7 @@ export const shadeNode = (lampsOf) => ({
     worldRays: { label: 'rays', tab: 'Rays', needs: 'world', v: 'walk', choice: ['walk', 'exact'], help: 'how the ray off a mirror and the ray through glass find what they meet. "walk" steps along the distance to the nearest shape. "exact" works out where the ray meets a shape, for a world of Shape 3D nodes and Point Spheres joined on union (as "rays" of a Volume Surface): sharp reflections at any distance, and many shapes cost less. In any other world it is "walk"' },
     shadowRays: { label: 'shadow rays', tab: 'Rays', needs: 'world', v: 'walk', choice: ['walk', 'scan', 'exact'], help: '"exact", in a world of Shape 3D and Point Spheres nodes joined on union: four rays to the lamp that are each asked once where they meet a shape, hard and true to the shape; the edge of a wide lamp is fine grain instead of a smooth fade. It costs about what the walk does. how a ray to a lamp goes through the world. "walk" steps as far as the distance to the nearest shape says. "scan" is for a world whose distance says more than is true (a steep Volume Noise with "push", a fold, a Volume Code): a step is never longer than a set length that grows along the ray, another part of it in every pixel, so the rings such a world leaves in its shadows become fine grain. It takes more steps for the same reach, so a shadow from very far off can go missing at the Web target' },
     softOnWeb: { label: 'soft on the web', tab: 'Rays', needs: 'world', late: true, hidden: true, when: { softShadows: ['whole lamp'] }, v: 'off', choice: ['off', 'on'], fixed: true, help: 'for "soft shadows" on whole lamp: also on the Web target (a phone), for one pass more. Off, the Web target guesses the soft edge from one ray' },
+    secondary: { label: 'secondary rays', tab: 'Rays', needs: 'world', late: true, fixed: true, v: 'exact', choice: ['exact', 'cached'], help: 'what the rays after the first one walk through: the bounce light, the shadows and the probes. "exact": the whole world, at every step. "cached": the world kept in a box of cells (a box twice the canvas each way, 128 cells at the Web target, 192 at Desktop), worked out once per picture: a heavy world (a Volume Damage, Displace, Deform or Repeat) costs a third or less, with shadows a little softer where they touch. The surface you see stays exact, and so does a Shape 3D joined on union (a floor); a heavy shape further away than the box casts no shadow. A Render walks the exact world' },
     softShadows: { label: 'soft shadows', tab: 'Rays', needs: 'world', v: 'one ray', choice: ['one ray', 'whole lamp'], help: '"one ray" guesses the soft edge of a shadow from how near one ray passes a shape: fast, but where two shadows meet it shows a fold. "whole lamp" sends the rays of neighbouring pixels to different places on the lamp and takes their mean: a clean soft shadow, also while it plays, for one pass more; a picture that stands still gets cleaner yet. On the Web target only with "soft on the web"' },
     pointShadows: { label: 'point shadows', tab: 'Rays', needs: ['surface', 'depth'], wakes: true, late: true, v: 0, min: 0, max: 1, help: 'how dark the shadows are that points cast, on each other and on every other surface in this Shade: grains, dust, a flock. They come from the first Light, so wire one in; how soft they are is its "softness". The points come from every Render Points this Shade lights, and the triangles of every Render Mesh: they cast sharp shadows, on themselves too' },
     meshShadows: { label: 'mesh shadows', tab: 'Rays', needs: ['surface', 'depth'], late: true, fixed: true, v: 'first lamp', choice: ['first lamp', 'every lamp'], help: 'for "point shadows": which Lights give the triangles of a Render Mesh a sharp shadow. "first lamp": the first Light, as for points. "every lamp": every Light of this Shade (up to 8), the sun and every lamp, from one map for all meshes: a lamp by a house throws the shadows of the trees around it. Each lamp that is on costs about as much as the first does; one that is off, or has shadows off, costs nothing. A part of a model that glows casts no shadow of a lamp (a lamp mostly sits inside it), only of a sun' },
@@ -530,6 +531,8 @@ export const shadeNode = (lampsOf) => ({
     reflections: { ...RAYS, v: 0, min: 0, max: 1, help: 'how much of a mirror the surface is: the world shows in it, and where there is none the colour of "environment"' },
     matte: { ...RAYS, v: 0, min: 0, max: 1, help: 'how matte the mirror and the glass are: 0 is sharp, 1 is as dull as "rough" says. Near things then show clearer than far ones, as in brushed metal or frosted glass. It needs "reflections" or "clear"' },
     bounce: { ...RAYS, v: 0, min: 0, max: 3, soft: [0, 1], help: 'how much light the shapes of the world throw on each other. 0 is none, 1 is as in the real world. What hides in a corner then also gets less of "ambient"' },
+    glowLamps: { label: 'glow lamps', tab: 'Rays', needs: 'world', late: true, fixed: true, v: 'found', choice: ['found', 'asked'], help: 'how bounced light finds the shapes that glow. "found": only when a bounced ray happens to meet one, so a small bright shape gives specks that take long to settle. "asked": every bounced ray also asks a place on it for its light and checks that nothing is in between, as a Render does, so the light of a glowing ball or panel on what is around it is calm at once, for one ray more. Only in a world of exact shapes where every shape that glows is a sphere or a box (a Shape 3D); elsewhere it does nothing. It does nothing without "bounce"' },
+    bounceFilter: { label: 'bounce filter', tab: 'Rays', needs: 'world', late: true, fixed: true, v: 'soft', choice: ['soft', 'edges'], help: 'how the grain is taken out of bounced light. "soft" smooths it wide along each surface: calm, but a patch of light that bounces off a bright shape is spread out too. "edges" smooths in a few passes that stop where the light itself changes more than its grain (a-trous, as SVGF does): the patch keeps its edge, and the grain goes as well, for three or four passes more. A Render keeps "soft". It does nothing without "bounce"' },
     occlusion: { ...RAYS, v: 0, min: 0, max: 4, soft: [0, 2], help: 'how much less of "ambient" reaches a place that is shut in by the shapes of the world: dark seams where shapes meet and in every fold. 0 is none, 1 is as it is, more is darker' },
     occludes: { ...RAYS, needs: 'world', woken: 'occlusion', v: 'ambient', choice: ['ambient', 'all'], help: 'what "occlusion" keeps out of a place that is shut in. "ambient": the soft light from all around. "all": also what the surface mirrors at its rim and in its gloss, so hollows and the floor under a shape do not glow' },
     occlusionReach: { label: 'occlusion reach', ...RAYS, woken: 'occlusion', v: 40, min: 1, max: 1000, soft: [5, 200], px: true, help: 'for "occlusion": how far around a place it looks for something that stands in the way, in pixels: low darkens only the seams, high whole corners' },
@@ -561,6 +564,7 @@ export const shadeNode = (lampsOf) => ({
     glintProbe: shadeBody(lampsOf, 'glintProbe'), glassProbe: shadeBody(lampsOf, 'glassProbe'), bouncedProbe: shadeBody(lampsOf, 'bouncedProbe'),
     glintMet: shadeBody(lampsOf, 'glintMet'), glassMet: shadeBody(lampsOf, 'glassMet'), facingMet: shadeBody(lampsOf, 'facingMet'),
     lampDark: shadeBody(lampsOf, 'lampDark'), // for lampSoft (lightmemory.js)
+    bouncedSpot: shadeBody(lampsOf, 'bouncedSpot'), bouncedSpotN: shadeBody(lampsOf, 'bouncedSpotN'), bouncedAgain: shadeBody(lampsOf, 'bouncedAgain'), // for lightSpot and lightAgain
     sharp: shadeBody(lampsOf, 'sharp'), pane: shadeBody(lampsOf, 'pane'), // for the Render target, per pixel (pathtrace.js)
     // The rays of the first lamp through the glass, for caustics.js.
     castRays: (c) => { c.lib('lights'); const [a, , cc] = lampsOf(c, '0.3')[0]; return worldOf(c, lampsOf).cast(a, cc); },
@@ -753,6 +757,23 @@ const chanceText = (c, rays, whole, rough, far, { clear, bend, next, alone, meta
   }
   // "facingMet": the place of the surface itself on the shape of the world it is of, when that shape has a space of its
   // own (w 0; below 0 for any other surface). So the kept light of a shape that moves is found back on the shape (lightMet).
+  // "bouncedSpot" and "bouncedSpotN": where the probe of bounced light goes from, and its normal, in the space of the world
+  // (w 1; below 0 where there is none). "bouncedAgain": that probe of one picture ago, sent again from there with what
+  // is there now (lightAgain), only when the camera moved (else w is -2 and the probe itself says what changed).
+  if (whole === 'bouncedSpot' || whole === 'bouncedSpotN' || whole === 'bouncedAgain') {
+    const nothing = 'vec4f(0.0, 0.0, 0.0, -1.0)', K = rays.kit;
+    if (c.level === 'ultra' || !c.has('bounce')) return `  return ${nothing};`;
+    if (whole !== 'bouncedAgain') return `  if (${ALONE} || ${c.u('bounce')} <= 0.0) { return ${nothing}; }
+  return vec4f(${K.toWorld()}(p, vec4f(${whole === 'bouncedSpot' ? 'at, 1.0' : 'n, 0.0'})), 1.0);`;
+    const eye = (x, y) => c.in('eye', `vec2f(${x}.5, ${y}.5)`);
+    return `  if (${ALONE} || ${c.u('bounce')} <= 0.0) { return ${nothing}; }
+${[0, 1, 2, 3].map((x) => `  let moveE${x}: vec4f = ${eye(x, 0)} - ${eye(x, 1)};\n`).join('')}  if (dot(moveE0, moveE0) + dot(moveE1, moveE1) + dot(moveE2, moveE2) + dot(moveE3, moveE3) == 0.0) { return vec4f(0.0, 0.0, 0.0, -2.0); }
+  let wat: vec4f = ${c.in('spotAt')};
+  let wn: vec4f = ${c.in('spotN')};
+  if (wat.w < 0.0 || wn.w < 0.0) { return ${nothing}; }
+  let met: vec4f = ${rays.spreadFrom()}(p, wat.xyz, wn.xyz, 1, 7919.0);
+  return vec4f(met.rgb, 1.0);`;
+  }
   if (whole === 'facingMet') {
     const nothing = 'vec4f(0.0, 0.0, 0.0, -1.0)', K = rays.kit;
     if (c.level === 'ultra' || !c.asked('facingMet')) return `  return ${nothing};`;
@@ -1137,7 +1158,7 @@ ${ks.filter((k) => !list[k].has('lit')).map((k) => `  if (which == ${k}) { facin
 ${lampDarkText(c, lampsOf, rays, 'away')}`;
   }
   // The nearest surface, for the memory of light.
-  if (/^(facing|facingMet|sharp|pane|(glint|glass|bounced)(Probe|Met)?)$/.test(part)) return `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
+  if (/^(facing|facingMet|sharp|pane|bouncedSpotN?|bouncedAgain|(glint|glass|bounced)(Probe|Met)?)$/.test(part)) return `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
   var away: f32 = ${GONE};
 ${ks.map((k) => `  if (e${k} * U.cell < ${FAR} && e${k} < away) { which = ${k}; away = e${k}; }\n`).join('')}  if (which < 0) { return vec4f(0.0, 0.0, 0.0, -1.0); }
   var s: Surf;

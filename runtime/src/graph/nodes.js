@@ -224,8 +224,13 @@ import { holdTogetherNode } from './holdtogether.js';
 import { pointRelaxNode } from './pointrelax.js';
 import { pointNeighboursNode } from './pointneighbours.js';
 import { pointInsertNode } from './pointinsert.js';
+import { peakPointsNode } from './peakpoints.js';
+import { absorbNode } from './absorb.js';
+import { fuseNode } from './fuse.js';
 import { circlePackNode } from './circlepack.js';
 import { pointCellsNode } from './pointcells.js';
+import { autoLevels } from './autolevels.js';
+import { worldCache } from './worldcache.js';
 import { pointSpheresNode } from './pointspheres.js';
 import { shuffleNode } from './shuffle.js';
 import { strangeAttractorNode } from './strangeattractor.js';
@@ -260,7 +265,7 @@ import { glassCast } from './caustics.js';
 import { aroundLit } from './aroundlight.js';
 import { SEEN_BY_LAMP, mapOf, pointShadow } from './pointshadow.js';
 import { standingWave } from './standingwave.js';
-import { lampSoft, lampSoftHalf, lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightPass, lightProbe, lightRays, lightSum, lightSoft, lightStill, lightWhole, lightWide } from './lightmemory.js';
+import { lampSoft, lampSoftHalf, lightAgain, lightAtrous, lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightPass, lightProbe, lightRays, lightSpot, lightSum, lightSoft, lightStill, lightWhole, lightWide } from './lightmemory.js';
 import { LINEAR, LIT, TONE, lightOf, litLamps, onScreen, SEE, SEE_ID, SHADING, SURF, SURF_METAL, SURF_FILM, SURF_GLOWS, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
 import { mapNode } from './map.js';
 import { surfaceMasks } from './surfacemasks.js';
@@ -296,6 +301,7 @@ import { meshShadows, CUBE_TEXT } from './meshlamps.js';
 import { glowLamps } from './meshglow.js';
 import { objectPick } from './objectpick.js';
 import { scatterOnSurface, copyToPoints, MESH_POINT_LIBS } from './meshpoints.js';
+import { meshTransform, meshMerge, subdivide, polyExtrude, meshDeform, meshGroup, meshColor, SOP_LIBS, withMeshes } from './sop.js';
 import { cameraHand, HAND_PARAMS } from './camerahand.js';
 import { splatIn, splatAngles, SPLAT_ACROSS, SPLAT_CELLS } from './splatin.js';
 import { cacheIn } from './cachein.js';
@@ -1029,7 +1035,7 @@ ${HALF_MIX(c)}  // (by squares of 16 pixels, so the pixels a group of the graphi
 NODES.pointtrace = pointTrace;
 NODES.pointpath = pointPath;
 // Internal: the rays of a matte mirror, kept over the steps and smoothed (put in by resolveLightMemory).
-Object.assign(NODES, { lighteye: lightEye, lightpass: lightPass, lightsum: lightSum, lightwhole: lightWhole, lampsoft: lampSoft, lampsofthalf: lampSoftHalf, lightstill: lightStill, lightface: lightFace, lightfront: lightFront, lightrays: lightRays, lightprobe: lightProbe, lightmet: lightMet, lightgrain: lightGrain, lightmoved: lightMoved, lightmemory: lightMemory, lightsoft: lightSoft, lightwide: lightWide });
+Object.assign(NODES, { lighteye: lightEye, lightpass: lightPass, lightsum: lightSum, lightwhole: lightWhole, lampsoft: lampSoft, lampsofthalf: lampSoftHalf, lightstill: lightStill, lightface: lightFace, lightfront: lightFront, lightrays: lightRays, lightprobe: lightProbe, lightmet: lightMet, lightgrain: lightGrain, lightmoved: lightMoved, lightmemory: lightMemory, lightsoft: lightSoft, lightwide: lightWide, lightspot: lightSpot, lightagain: lightAgain, lightatrous: lightAtrous });
 // Internal: the light of a lamp through glass, as that lamp sees it (put in by resolveCaustics).
 NODES.glasscast = glassCast;
 // Internal: the soft light a panorama gives, for every way a surface can face (put in by resolveAroundLight).
@@ -1344,6 +1350,8 @@ NODES.scatteronsurface = scatterOnSurface;
 NODES.copytopoints = copyToPoints;
 Object.assign(LIBS, MESH_POINT_LIBS);
 Object.assign(LIBS, TRI_LIBS); // (the struct of a triangle, only in a kernel that reads a mesh)
+Object.assign(LIBS, SOP_LIBS);
+Object.assign(NODES, { meshtransform: meshTransform, meshmerge: meshMerge, subdivide, polyextrude: polyExtrude, meshdeform: meshDeform, meshgroup: meshGroup, meshcolor: meshColor });
 NODES.splatin = splatIn;
 NODES.cachein = cacheIn;
 NODES.volumecode = volumeCode;
@@ -1741,10 +1749,15 @@ NODES.strands = strandsNode({ spaceKnobs, spacePush, SPACE_KINDS });
 NODES.holdtogether = holdTogetherNode;
 NODES.pointgrab = pointGrabNode;
 NODES.pointinsert = pointInsertNode; // (a new point where a piece of a line grows too long: pointinsert.js)
+NODES.peakpoints = peakPointsNode; // (a point on every peak of a field: peakpoints.js)
+NODES.absorb = absorbNode; // (points take up what lies under them in a field: absorb.js)
+NODES.fuse = fuseNode; // (points that touch become one: fuse.js)
 NODES.pointneighbours = pointNeighboursNode; // (a flock, and a number that spreads from point to point: pointneighbours.js, near.js)
 NODES.pointrelax = pointRelaxNode; // (points that keep their distance, with the neighbour grid: pointrelax.js, near.js)
 NODES.pointspheres = pointSpheresNode; // (every point an exact ball, with the neighbour grid: pointspheres.js)
 NODES.pointcells = pointCellsNode; // (cells from your own points: pointcells.js)
+NODES.autolevels = autoLevels; // (the engine of a Remap on levels with "ends: auto": autolevels.js)
+NODES.worldcache = worldCache; // (the world of a Shade in cells, for its secondary rays: worldcache.js)
 NODES.shuffle = shuffleNode; // (the channels of a wire in another order: shuffle.js)
 NODES.strangeattractor = strangeAttractorNode; // (points on one tangled orbit: strangeattractor.js)
 NODES.pointswitch = pointSwitchNode; // (one of four sets of points by a number: pointswitch.js)
@@ -1812,6 +1825,7 @@ NODES.linkfocus = linkFocusNode; // (what is pointed at and what it is linked to
 Object.assign(NODES, WALK_NODES);
 // Volumes: shapes in space (see volume.js).
 Object.assign(NODES, VOLUME_NODES);
+withMeshes(NODES); // (Shape 3D and Extrude give their solid as polygons as well: sop.js)
 NODES.voltransform = volumeTransform(NODES.transform); // Transform on a volume, an engine (fronts.js)
 NODES.pointtransform = pointTransform(NODES.transform); // Transform on points, an engine (fronts.js)
 NODES.volumerender = volumeRenderNode(lampsOf);
@@ -1857,7 +1871,7 @@ const HELP = {
   mirror: [{ source: 'what to mirror' }, { mode: 'mirror left and right, up and down, both, or repeat it side by side' }],
   crop: [{ source: 'what to cut' }, {}], polar: [{ source: 'what to bend' }, { mode: 'a rectangle into a ring, or a ring into a rectangle' }],
   mix: [{ a: 'what you see at 0', b: 'what you see at 1', by: 'how far from a to b, per place; it takes the place of the amount' }, {}],
-  blend: [{}, { mode: 'how b comes on top of a; "mix" fades from a to b by the amount, or per place by what is wired into "mask" (the Mix of before)' }],
+  blend: [{}, { mode: 'how b comes on top of a; "mix" fades from a to b by the amount, or per place by what is wired into "mask" (the Mix of before); "height" lays b where it stands higher than a (Height Blend)' }],
   sdfblend: [{ a: 'the first distance field', b: 'the second distance field' }, { mode: 'both shapes, only where they overlap, a without b, or both with a rounded join' }],
   curvestyle: [{}, { fill: 'keep the fill there was, give it a colour, or take it off', line: 'keep the line there was, give it a colour and a width, or take it off', corners: 'how two pieces of a line meet' }],
   curvetransform: [{}, { around: 'the middle it turns and scales around' }],

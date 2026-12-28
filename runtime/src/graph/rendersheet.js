@@ -90,7 +90,7 @@ const IN = [{ name: 'points', type: 'points', help: 'a grid of points, row by ro
   { name: 'picture', type: 'color', help: 'what is on it: a Text, a film, any picture. Where that is clear there is a hole' }];
 
 export const renderSheetNode = {
-  counts: 'points', laid,
+  counts: 'points', laid, sees: 15, // (fifteen corners a pixel: a long chain in front of it is worked out once, seenOf in compile.js)
   group: 'Points', title: 'Render Sheet', also: ['Cloth', 'Fabric', 'Mesh', 'Surface', 'Grid', 'Plane', 'Poster', 'Flag', 'Terrain', 'Landscape', 'Heightfield', 'Skin', 'Paper', 'Ribbon', 'Points to surface'],
   help: 'Draws a grid of points as one closed surface with a picture on it. Wire its "surface" into a Shade for light, folds and shadow; "out" is the plain picture, without light. ' +
     'It is for points that lie in rows, such as a Point Pattern on "grid": whatever moves those points bends the sheet. A point of size 0 leaves a hole. Points carry their own colour, which is laid over the picture. ' +
@@ -215,7 +215,7 @@ function drawn(c, light = false) {
 
 // The sheet as the first lamp sees it (see pointshadow.js: the same map, so the Shade reads both in the same way).
 export const sheetShadow = (mapOf) => ({
-  hidden: true, group: 'Utility', counts: 'points', laid, title: 'Sheet Shadow', help: 'A sheet as the lamp sees it.',
+  hidden: true, group: 'Utility', counts: 'points', laid, sees: 15, title: 'Sheet Shadow', help: 'A sheet as the lamp sees it.',
   in: [...IN, { name: 'room' }, { name: 'la' }, { name: 'lb' }, { name: 'lc' }], types: { out: 'value' }, params: PARAMS,
   hold: {
     prec: 'f32', scale: () => 1,

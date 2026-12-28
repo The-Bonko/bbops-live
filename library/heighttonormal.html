@@ -59,7 +59,7 @@
 <article>
 <p class="kicker">Filter node · <a href="topic-light.html">Light</a></p>
 <h1>Height to Normal</h1>
-<p class="lead">Turns a height into a normal: which way every place of a relief faces. White is high. Wire a Noise, a Shape with a Blur or any grey picture into it, and what comes out into <code>normal</code> of a Shade, a Surface or a Light Cast. That is for a flat picture. To put a relief on a shape in space, wire the height itself into <code>reliefMap</code> of a Surface or a Shade: a normal takes the place of that of the shape.</p>
+<p class="lead">Turns a height into a normal: which way every place of a relief faces. White is high. Wire a Noise, a Shape with a Blur or any grey picture into it, and what comes out into <code>normal</code> of a Shade, a Surface or a Light Cast. That is for a flat picture. To put a relief on a shape in space, wire the height itself into <code>reliefMap</code> of a Surface or a Shade: a normal takes the place of that of the shape. The outputs <code>edges</code> and <code>cavities</code> are masks of the relief itself, as a painter takes them from the maps of a mesh (Curvature, Cavity): where it bends out, as the rims of embossed letters whose paint wears off first, and where it lies low between higher ground, where dirt stays. For a solid in space the Surface Masks does the same.</p>
 <figure class="live" data-graph="graphs/heighttonormal.json">
   <img src="pics/heighttonormal.webp" alt="What Height to Normal makes" width="640" height="360" loading="lazy" onerror="this.remove()">
   <a class="open" href="/studio/?open=heighttonormal">Open in the studio</a>
@@ -68,22 +68,30 @@
 <h2>In and out</h2>
 <div class="ports">
 <div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>height</b> <small>mono</small><span>how high every place stands, from 0 to 1</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
-<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>normal</b> <small>color</small></li></ul></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>normal</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li></ul></div>
 </div>
 <h2>Sliders</h2>
 <table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-relief"><td><code>relief</code></td><td>30</td><td>-1000 to 1000</td><td>how high white stands above black, in pixels: more is steeper. Below 0 white goes in</td></tr>
 <tr id="p-reach"><td><code>reach</code></td><td>3</td><td>0.5 to 60</td><td>how far apart it compares, in pixels: more is smoother, and loses small shapes</td></tr>
 </tbody></table>
+<h3>Edges</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-width"><td><code>width</code></td><td>6</td><td>0.5 to 200</td><td>edges: how far an edge reaches onto the flat next to it, in pixels. Bumps smaller than this do not count</td></tr>
+<tr id="p-edge"><td><code>edge</code><br><small>strength</small></td><td>1</td><td>0 to 20</td><td>edges: how quickly a rim is white. Higher also shows soft and rounded rims</td></tr>
+</tbody></table>
+<h3>Cavities</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-around"><td><code>around</code></td><td>30</td><td>1 to 500</td><td>cavities: how far around a place it looks for higher ground, in pixels: low finds cracks and grooves, high whole hollows</td></tr>
+<tr id="p-cavity"><td><code>cavity</code><br><small>strength</small></td><td>1.5</td><td>0 to 20</td><td>cavities: how quickly a hollow is white</td></tr>
+</tbody></table>
 
-
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/stonesinsand"><a href="example-stonesinsand.html" title="Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/example-stonesinsand.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Stones in sand</b><small>Two heights laid over each other by how high they stand, with worn rims and dirt between them</small></a></li><li class="tile" style="--c:#08090B" data-id="example/worntype"><a href="example-worntype.html" title="Worn type: embossed letters whose rims wear off and whose feet gather dirt, from the height of the text"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-worntype.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Worn type</b><small>Embossed letters whose rims wear off and whose feet gather dirt, from the height of the text</small></a></li></ul>
 <h2>More for Light</h2><p class="near"><a href="light.html">As Light</a> <a href="lightsrc.html">Light</a> <a href="lightcast.html">Light Cast</a> <a href="shade.html">Shade</a> <a href="lightgather.html">Light Gather</a> <a href="panorama.html">Panorama</a> <a href="studiolight.html">Studio Light</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="lightspread.html">Light Spread</a> <a href="glow.html">Glow</a></p>
 
 </article>
 </main>
 </div>
 <footer class="foot">
-  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="heighttonormal.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="heighttonormal.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
   <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
   <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
 </footer>

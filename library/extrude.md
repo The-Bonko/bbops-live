@@ -9,6 +9,7 @@ Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it beco
 
 ## Out
 - out (volume)
+- mesh (mesh)
 
 ## Sliders (name = start value, range)
 - depth = 20 (0 to 400): how thick, in % of the canvas height
@@ -30,6 +31,7 @@ Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it beco
 - metal = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how much of a metal it is: it mirrors what is around it in its own colour
 - clear = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how far you look through it, as through glass
 - glow = 0 (0 to 50): how much light the shape gives of itself, in its own colour: it shines in the dark, and through the "bounce" of a Shade that has it in its "world" it lights the shapes around it, with soft shadow. 1 is as bright as a white wall in full light
+- cells = "target" (one of target | 64 | 128 | 256 | 512): for "mesh": how many cells across and down the canvas the flat shape is laid on. "target" follows the target of the project: Web 64, Desktop 128, Render 256. Every cell is at most 12 triangles, so 512 needs the Render target
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"edge":"smooth","x":50,"y":50,"turn":0,"tilt":0,"roll":0,"scale":1}
 
@@ -45,4 +47,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Glass: a glass b in front of an ink b, on lime"
 - example "Fog: beams of light between letters"
 - example "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it"
-- example "Motion blur: a camera that sweeps past"
+- example "A title as polygons that twists along its length, lit with sharp facets"

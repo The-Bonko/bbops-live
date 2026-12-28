@@ -31,7 +31,7 @@ export const BALLOON = {
   params: {
     pressure: { v: 4, min: -2, max: 20, soft: [0, 6], help: 'how hard it is blown up: 0 is empty, 1 is soft, 5 is tight. Wire a beat into it and it breathes' },
     round: { v: 0.1, min: 0, max: 1, help: 'how round its skin is by itself: 0 is two flat pieces of foil, 1 a body without folds' },
-    thick: { v: 6, min: 0.1, max: 100, soft: [1, 40], help: 'for "round": how far from the edge it goes on getting thicker, in % of the canvas height. For a circle with its own radius here it is a ball' },
+    thick: { tab: MOVE, v: 6, min: 0.1, max: 100, soft: [1, 40], help: 'for "round": how far from the edge it goes on getting thicker, in % of the canvas height. For a circle with its own radius here it is a ball' },
     stretch: { v: 0.3, min: 0, max: 1, help: 'how much the skin gives: 0 is foil that keeps its size and folds along the seam, 0.7 is rubber that blows up round and full' },
     wind: { tab: MOVE, v: 2.15, min: 0, max: 10, soft: [0, 4], help: 'how hard the wind blows: 0 is still air' },
     finish: { v: 'foil', choice: Object.keys(FINISH), fixed: true, help: 'what it is made of: shiny foil, rubber, or matt' },

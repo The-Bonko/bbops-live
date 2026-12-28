@@ -93,7 +93,7 @@
 - "Points with memory: a crowd that makes room": pattern, pointsbegin, pointfield, pointforce, pointer, shape, lfo, math, distance
 - "Light: cut shapes under a lamp that follows the pointer": shape, math, blur, rampgen, pointer, lightsrc, lightcast
 - "Rays: a gold ring in a photo studio": shape3d, volumecombine, volumesurface, cameraview, lightsrc, studiolight, shade, lens, pointer
-- "Damage: painted letters with broken edges": text, extrude, pointer, volumedamage, shape3d, volumecombine, cameraview, volumesurface, lightsrc
+- "Damage: painted letters with broken edges": text, extrude, pointer, edgedamage, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Caustics: the light that one glass ring bends together, on orange": shape3d, volumecombine, cameraview, volumesurface, surface, lightsrc, shade, kernel, lens
 - "Posters: a photo and a title of its own on every poster, and new ones keep coming in": pointer, layout, comp
 - "Living space: planes that make room for each other and for the mouse": layout, pointer, comp, noise, rampgen, mix, stripes, colour, blend
@@ -109,6 +109,7 @@
 - "Letters on cords, heavy and swinging": text, pointer, hangingletters
 - "Hand Tracker: paint in the air with your fingers, or with the mouse": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Rain on a window: drops run, the glass mists over": image, pointer, wetglass
+- "Rain on a window, made of blocks: drops are born on the peaks the rain makes": image, pointer, rainglass
 - "A word in the air as a hologram": text, pointer, holo, glow
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
 - "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math

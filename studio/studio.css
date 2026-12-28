@@ -57,7 +57,12 @@ main { display: flex; min-height: 0; min-width: 0; } /* at the left the Renders 
 .stage { position: relative; overflow: hidden; background: var(--bg); }
 .stage:fullscreen { background: #000; }
 .frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #000; box-shadow: 0 0 0 1px var(--line), 0 20px 60px rgba(0, 0, 0, 0.5); }
-.frame iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+.frame iframe { width: 100%; height: 100%; border: 0; display: block; background: transparent; color-scheme: normal; }
+/* The empty frame (no src yet: about:blank at 300 x 150) is not shown: it was a hard white box at the top left while the
+   studio loaded. Transparent, and "normal" like the canvas page itself, so the browser paints no opaque backdrop behind a
+   document whose colour scheme differs from the studio's dark one. A page of your own keeps white behind it (.own). */
+.frame:has(> iframe:not([src])) { visibility: hidden; }
+.frame iframe.own { background: #fff; }
 .work.behind .stage { position: absolute; inset: 0; }
 .work.behind .graphpane { position: absolute; inset: 0; height: auto !important; min-height: 0; background: none; } /* no veil over the picture: you see the true colours */
 .work.behind .split { display: none; }
@@ -238,8 +243,10 @@ kbd { font: 11px ui-monospace, Consolas, monospace; background: var(--field); bo
 .port.out[class*="t-"] .dot, .port.in.wired[class*="t-"] .dot { background: var(--kind, #aab1c2); }
 .wiretip .kind { color: var(--kind); font-size: 11px; margin-top: 2px; }
 /* What flows: bright dashes that travel from left to right while the clock runs. */
-.flow { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 15; stroke-dashoffset: var(--flow, 0); pointer-events: none; opacity: 0.35; }
-.graph.flowing .flow { opacity: 0.95; }
+.flow { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 15; pointer-events: none; opacity: 0.35;
+  animation: wireflow 0.3556s linear infinite paused; animation-delay: var(--flowfrom, 0s); } /* 16 px at 45 px a second (graph.js FLOW_MS) */
+.graph.flowing .flow { opacity: 0.95; animation-play-state: running; }
+@keyframes wireflow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -16; } }
 /* A block: the frame around a Block Begin, its Block End and what lies between. */
 /* Frames and notes (graph.notes): the colour is a name, the same for both. */
 .nc-grey { --paper: #8b93a5; } .nc-red { --paper: #e0605c; } .nc-orange { --paper: #e8934a; } .nc-yellow { --paper: #e6c84f; } .nc-green { --paper: #6dbb6a; } .nc-blue { --paper: #4d94e0; } .nc-purple { --paper: #a07be0; }
@@ -612,7 +619,7 @@ input.pulls { cursor: ew-resize; } input.pulls:focus { cursor: text; } input.pul
 .param .wdelay, .param .wends { display: flex; align-items: center; gap: 3px; }
 .param .wlate { cursor: ew-resize; touch-action: none; }
 .param .wlate:hover { color: var(--text); }
-.dropbtn.light .fps { color: inherit; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.dropbtn.light .fps { color: inherit; font-size: 10.5px; font-variant-numeric: tabular-nums; display: inline-block; min-width: 9ch; text-align: right; } /* "no frames" while a graph builds and "60 fps" take the same room: the box beside it stands still */
 .dropbtn.light .fps:not(:empty)::after { content: " fps"; }
 .dropbtn.light .fps:empty::after { content: "no frames"; }
 

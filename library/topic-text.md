@@ -46,7 +46,7 @@
 - cues: Cues (points, time -> row value, since value, progress value, on value). Says which of a set of points is "now", by a time in seconds that each of them carries: the lines of a song, the captions of a film, the steps of a …
 - pointarrange: Point Arrange (points -> out points). Puts the points in another arrangement: in steps from the first to the last, scattered by chance, larger, turned or in a colour.
 - letterswap: Letter Swap (points -> out points). Now and then a letter shows another letter for a moment.
-- extrude: Extrude (distance -> out volume). Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
+- extrude: Extrude (distance -> out volume, mesh mesh). Gives a flat shape a thickness, or turns it around as on a lathe ("as"): it becomes a solid, as a volume.
 - letterwalk: Letter Walk (points, target, walls, time -> out points). Lets the letters of a Text walk to the places of another Text, over a grid, in straight lines and without ever touching.
 - hangingletters: Hanging Letters (points, push -> out color, points points). Hangs every letter of a Text on a cord.
 - balloon: Balloon (shape, picture, gust, volume, camera, pos, press -> out color, points points, depth mono). Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into "shape".
@@ -54,7 +54,7 @@
 ## Examples (larger; the nodes in them)
 - "Rubber: rings of words that you pull open": text, shape, curveduplicate, textoncurve, elastic, rendertype, colour, rampgen, mix
 - "Weathering: iron letters that rust while you look": text, extrude, shape3d, cameraview, weathering
-- "Damage: painted letters with broken edges": text, extrude, pointer, volumedamage, shape3d, volumecombine, cameraview, volumesurface, lightsrc
+- "Damage: painted letters with broken edges": text, extrude, pointer, edgedamage, shape3d, volumecombine, cameraview, volumesurface, lightsrc
 - "Deform: a word that is wrung, slowly": text, extrude, volumedeform, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Any screen: a title that fills every format": text, stagger, pointstyle, rendertype
 - "Kinetic type: three arrangements of one word, without keys": text, stagger, pointarrange, rendertype, renderpoints, cursor, trail, key, kernel
@@ -66,6 +66,7 @@
 - "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
 - "Drawn line: words that run along a line drawn with the pen": draw, text, textoncurve, rendertype
+- "A title as polygons that twists along its length, lit with sharp facets": text, extrude, meshdeform, cameraview, rendermesh, lightsrc, shade
 - "Lava lamp: a word in goop": text, extrude, pattern, pointnoise, pointstovolume, volumecombine, volumedeform, cameraview, studiolook
 - "Word morph: one word becomes another": text, extrude, lfo, volumecombine, cameraview, studiolook
 - "Coral: it grows out of a letter": text, extrude, volumegrow, cameraview, studiolook

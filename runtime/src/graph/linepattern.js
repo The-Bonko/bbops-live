@@ -10,6 +10,8 @@
 //
 // The picture makes the lines thinner where it is dark: an engraving.
 
+import { flowPhase, TIDY } from './flowphase.js';
+
 export const LINES = ['stripes', 'waves', 'weave', 'truchet', 'maze'];
 const TILED = ['truchet', 'maze'];
 
@@ -114,6 +116,10 @@ const LINE = {
   return vec4f(near - h, clamp((q.x + q.y) * 0.5 + 0.5, 0.0, 1.0), sqrt(max(1.0 - near * near / max(h * h, 0.000001), 0.0)), id);`,
 };
 
+// Along a "flow": where the place lies across the flow (x) and along it (y), in cycles of the frequencies f (in periods:
+// 1 is a cycle a period). See flowphase.js.
+const flowAt = (c, f) => `${flowPhase(c)}(p, ${size(c)}, ${f} / ${size(c)}, vec2f(cos(${c.u('turn')} * 0.01745329), sin(${c.u('turn')} * 0.01745329)), ${c.u('tidy')}, ${c.has('seed') ? `u32(${c.u('seed')}) * 101u` : '0u'})`;
+
 const MIDDLE = {
   stripes: (c) => `  let go: f32 = clamp(${c.u('width')}, 0.0, 1.0) * 0.5${phase(c) ? ` + ${phase(c)}` : ''};
   return vec2f(floor(p.x - go + 0.5) + go, 0.0);`,
@@ -133,17 +139,40 @@ const MIDDLE = {
   maze: () => '  return floor(p) + vec2f(0.5);',
 };
 
-const line = (c) => c.fn('line', 'vec4f', () => LINE[c.choice('type')](c), c.wired('picture') ? ', thin: f32' : '');
-const at = (c) => `${line(c)}(${into(c)}(p)${c.wired('picture') ? `, clamp(${c.in('picture')}.x, 0.0, 1.0)` : ''})`;
-const plain = (c) => c.choice('type') === 'stripes' && !c.wired('picture') && !phase(c);
+// With a "flow" wired in: stripes and waves across the phase of the waves instead of across the canvas, and the weave in
+// the frame of the flow: four strands each way, which keeps the over and under of every crossing.
+const FLOWS = ['stripes', 'waves', 'weave'];
+const flowing = (c) => FLOWS.includes(c.choice('type')) && c.wired('flow');
+LINE.flow = (c) => `  let y: f32 = ${flowAt(c, 'vec2f(1.0, 0.0)')}.x${phase(c) ? ` - (${phase(c)})` : ''};
+  let j: f32 = floor(y + 0.5);
+  let h: f32 = ${half(c)};
+  let d: f32 = abs(y - j) - h;
+  return vec4f(d, 0.0, sqrt(max(1.0 - (d + h) * (d + h) / max(h * h, 0.000001), 0.0)), rnd(u32(i32(j) + 4096), 3u, ${seed(c, 5)}));`;
+// (a wave of "length" periods along the flow, whose swing pushes the stripes across it)
+LINE.flowwaves = (c) => `  let f: vec2f = ${flowAt(c, `vec2f(1.0, 1.0 / max(${c.u('length')}, 0.5))`)};
+  let a: f32 = (f.y${phase(c) ? ` - (${phase(c)})` : ''}) * 6.2831853;
+  let y: f32 = f.x + sin(a) * ${c.u('bend')};
+  let slope: f32 = cos(a) * ${c.u('bend')} * 6.2831853 / max(${c.u('length')}, 0.5);
+  let j: f32 = floor(y);
+  let h: f32 = ${half(c)};
+  let d: f32 = abs(y - j - 0.5) - h;
+  return vec4f(d / sqrt(1.0 + slope * slope), fract(f.y), sqrt(max(1.0 - (d + h) * (d + h) / max(h * h, 0.000001), 0.0)), rnd(u32(i32(j) + 4096), 3u, ${seed(c, 5)}));`;
+const lineKind = (c) => (!flowing(c) ? c.choice('type') : ({ stripes: 'flow', waves: 'flowwaves' })[c.choice('type')] || c.choice('type'));
+// Where the line of a kind is looked up: in periods on the canvas, or in the frame of the flow.
+const lookAt = (c) => (!flowing(c) ? `${into(c)}(p)` : c.choice('type') === 'weave' ? `fract(${flowAt(c, 'vec2f(0.25)')}.yx) * 4.0` : 'p');
+const line = (c) => c.fn('line', 'vec4f', () => LINE[lineKind(c)](c), c.wired('picture') ? ', thin: f32' : '');
+const at = (c) => `${line(c)}(${lookAt(c)}${c.wired('picture') ? `, clamp(${c.in('picture')}.x, 0.0, 1.0)` : ''})`;
+const plain = (c) => c.choice('type') === 'stripes' && !c.wired('picture') && !phase(c) && !flowing(c);
 
 export const stripes = {
   moves: 'speed',
-  group: 'Generate', title: 'Line Pattern', also: ['Stripes', 'Waves', 'Weave', 'Truchet', 'Maze', 'Labyrinth', 'Fabric', 'Basket', 'Engraving', 'Hatching', 'Blinds', 'Lines'],
+  group: 'Generate', title: 'Line Pattern', also: ['Stripes', 'Waves', 'Weave', 'Truchet', 'Maze', 'Labyrinth', 'Fabric', 'Basket', 'Engraving', 'Hatching', 'Blinds', 'Lines', 'Phasor noise', 'Fingerprint', 'Zebra', 'Flow lines', 'Stripes along a flow', 'Reaction diffusion look'],
   help: 'Lines in five kinds, 1 on a line and 0 between: stripes, waves, a weave of strands that go over and under each other, and Truchet and a maze, where every tile lies one way or the other. ' +
     '"distance" is how far a place is from the edge of a line, "along" runs from 0 to 1 along it in every period, "height" is how high it lies, for a Shade, and "id" is a random number for every stripe, wave or strand, and for every tile of Truchet and the maze. ' +
-    '"cells" is all of that on one wire: a Cell Transform turns stripes as the slats of a blind.',
-  in: [{ name: 'picture', type: 'mono', help: 'makes the lines thinner where it is dark, and leaves them away at black: a picture engraved in lines' }],
+    '"cells" is all of that on one wire: a Cell Transform turns stripes as the slats of a blind. ' +
+    'With a "flow" wired in the stripes follow it: a fingerprint or zebra stripes along the lines of a photo, contour lines that flow around a logo.',
+  in: [{ name: 'picture', type: 'mono', help: 'makes the lines thinner where it is dark, and leaves them away at black: a picture engraved in lines' },
+    { name: 'flow', type: 'vector', help: 'for "stripes", "waves" and "weave": a direction at every place (an Edge Flow of a photo, the curl of a Slope around a logo) that the lines follow, a period apart, splitting and ending where it turns, as the lines of a finger. "turn" then turns them against it: 90 runs them across. Truchet and the maze are tiles that lie one way or the other on a square grid and ignore it' }],
   types: { out: { type: 'mono', label: 'mask' }, distance: 'mono', along: 'mono', height: 'mono', id: 'mono', centre: 'vector', size: 'vector', cells: 'cells' },
   tabs: { Motion: true },
   together: ['seed'],
@@ -157,6 +186,7 @@ export const stripes = {
     length: { when: { type: ['waves'] }, port: true, v: 9, min: 0.5, max: 100, soft: [2, 30], help: 'for "waves": how long a wave is, in periods' },
     seed: { wakes: true, v: 0, min: 0, max: 99, step: 1, help: 'other numbers, and for "truchet" and "maze" another way through' },
     phase: { wakes: true, tab: 'Motion', v: 0, min: -100, max: 100, soft: [0, 4], help: 'how far it has moved: periods for the stripes, the waves and the weave, quarter turns for the tiles of "truchet" and "maze". They lie still at every whole number. For keys' },
+    tidy: TIDY,
     speed: { wakes: true, tab: 'Motion', v: 0, min: -10, max: 10, soft: [-1, 1], help: 'how fast it moves by itself, in periods or quarter turns per second' },
   },
   out: {

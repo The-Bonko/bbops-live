@@ -64,6 +64,9 @@
 - strands: Strands (points, direction, volume, mask -> out points). Grows a strand out of every point: a row of points that starts along the way the point faces and bends with a noise in space, a direction you wire …
 - holdtogether: Hold Together (points, shape, volume, mask, links -> out points, hangs value). Keeps the points of a strand at their distance from each other, between Points Begin and Points End, so a row of points hangs and swings as a hair …
 - pointgrab: Point Grab (points, pos, press, camera -> out points). Takes hold of the points under the pointer when it goes down, between Points Begin and Points End.
+- peakpoints: Peaks to Points (field -> out points). Puts a point on every peak of a field: the places that are higher than all around them, such as the drops of rain in a field of water, the bright …
+- absorb: Absorb (points, field -> out points, field as its input). Lets every point take up what lies under it in a field, and empties the field there.
+- fuse: Fuse (points -> out points). Points that touch become one: the larger takes the smaller in, and grows by its volume ("as": the cube of the size adds up, as drops of water do) or …
 - pointrelax: Point Relax (points, distance, volume -> out points). Keeps points apart: every point moves away from the points that are closer to it than "distance".
 - pointcells: Point Cells (points -> out mono, id mono, distance mono, centre vector, colour color, cells cells). Cells from your own points: every place joins the point that is nearest, so each point gets a piece of the canvas, and the pieces move with the …
 - strangeattractor: Strange Attractor (points, mask -> out points). Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, …
@@ -86,6 +89,7 @@
 - litpoints: Lit Points (points, camera, surface, surface2, surface3, around -> out color, depth mono). Lights points as real grains: every point is a little ball with a lit side, that covers what is behind it and throws a shadow on the others.
 - sandplate: Sand Plate (audio, hit, surface, surface2, around -> out color, points points, camera camera). Sand on a plate that rings: the grains slide to where the plate stands still, and draw its figure in the light.
 - hair: Hair (points, volume, camera, push, around -> out color, points points, depth mono). Grows hair out of points, lets it swing and lights it.
+- plexusweb: Plexus (nothing -> out color, points points). Drifting points, each linked to its nearest within "reach" as they move, with faint triangles between three that are linked to each other.
 
 ## Examples (larger; the nodes in them)
 - "Routes: the shortest ways over the hills": noise, contrast, quantize, rampgen, remap, pointer, colour, follow, mix
@@ -112,6 +116,7 @@
 - "Points: a soft shadow on the floor under them": pattern, lfo, cameraview, renderpoints, floorshadow, colour, blend
 - "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it": pattern, pointsbegin, pointer, pointforce, pointcollide, pointsend, links, linklines, renderlines
 - "Light through a cloud: a sphere falloff in space passes through points from back to front": pattern, lfo, falloff, pointstyle, cameraview, renderpoints
+- "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
 - "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender": text, scatter, pointattribute, pointmerge, subnet, fluid3d, cameraview, colour, fluidsurface

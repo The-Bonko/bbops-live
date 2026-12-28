@@ -191,15 +191,17 @@ export const EXAMPLES = {
     // goes to hover, a click opens it, and after a second and a half it goes back by itself. The Follow makes a spring of
     // the jump from one state to the next, and the Shape and the Colour have a look for each state. Open the context
     // panel on States to see the machine: the state it is in lights up, and the arrow that fires flashes.
+    // The button lies low in the picture: in the middle the nodes and wires of the studio lay over it and took the
+    // pointer, so the button seemed to do nothing (27 Dec 2026).
     graph: {
       format: 2, ground: '#08090b',
       nodes: {
-        hit: { type: 'shape', x: 40, y: 60, name: 'where it feels', params: { shape: 'box', width: 34, height: 15, round: 0.5 } },
+        hit: { type: 'shape', x: 40, y: 60, name: 'where it feels', params: { shape: 'box', y: 74, width: 34, height: 15, round: 0.5 } },
         bt: { type: 'button', x: 300, y: 60, params: { mode: 'plain' } },
         d: { type: 'director', x: 560, y: 60, params: { states: 'idle, hover, open', cues: 'idle > hover when b > 0.5\nhover > idle when b < 0.5\nhover > open on a\nidle > open on a\nopen > idle after 1.5 if b < 0.5\nopen > hover after 1.5' } },
         sp: { type: 'follow', version: 2, x: 820, y: 60, params: { mode: 'spring', time: 0.45, bounce: 0.55 } },
-        sh: { type: 'shape', x: 1080, y: 60, ports: ['state'], params: { shape: 'box', state: 0 },
-          states: [{ name: 'idle', params: { width: 26, height: 10, round: 0.5 } }, { name: 'hover', params: { width: 31, height: 13, round: 0.5 } }, { name: 'open', params: { width: 62, height: 44, round: 0.12 } }] },
+        sh: { type: 'shape', x: 1080, y: 60, ports: ['state'], params: { shape: 'box', y: 74, state: 0 },
+          states: [{ name: 'idle', params: { width: 26, height: 10, round: 0.5 } }, { name: 'hover', params: { width: 31, height: 13, round: 0.5 } }, { name: 'open', params: { width: 62, height: 40, round: 0.12 } }] },
         co: { type: 'colour', x: 1080, y: 300, ports: ['state'], params: { state: 0 },
           states: [{ name: 'idle', params: { colour: LAV } }, { name: 'hover', params: { colour: LIME } }, { name: 'open', params: { colour: LIME } }] },
         gr: { type: 'colour', x: 1080, y: 480, params: { colour: INK } },
@@ -742,5 +744,140 @@ EXAMPLES.nearthemouse = {
   tips: [
     { at: 'fo', text: 'One Falloff on the Pointer: 1 near the mouse, 0 far away. It goes into three sliders, each with a range on its wire (what 0 and 1 become).' },
     { at: 'wa', text: '"amount", "radius" and "exposure" take a field per pixel: the word "per pixel" on their port. Click it and the slider takes one number, the one at the middle of the canvas, as other sliders do.' },
+  ],
+};
+
+// Stones that come up through sand (Height Blend): the Blend on "height" lays the stones where they stand higher than the
+// sand, and its output "which" lays their colours the same way. Height to Normal gives of that height the rims that
+// catch the light ("edges") and the low places between the stones where dirt stays ("cavities").
+EXAMPLES.stonesinsand = {
+  title: 'Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them',
+  short: 'Stones in sand', added: '2026-12-27',
+  ledger: { technique: 'height blend, curvature and cavity of a height', ground: 'sand', composition: 'all over', motion: 'still', input: 'none' },
+  graph: { format: 2, detail: 'fine',
+    nodes: {
+      sand: { type: 'noise', version: 2, x: 40, y: 40, params: { basis: 'simplex', scale: 26, detail: 0.6, speed: 0 } },
+      sq: { type: 'remap', x: 300, y: 40, params: { toLow: 0.25, toHigh: 0.55 } },
+      rock: { type: 'cellular', x: 40, y: 220, params: { scale: 150, type: 'F1', jitter: 0.9 } },
+      iv: { type: 'invert', x: 300, y: 220 },
+      hb: { type: 'blend', x: 560, y: 120, params: { mode: 'height', offset: -0.25, contrast: 0.85 } },
+      cs: { type: 'colour', x: 560, y: 320, params: { colour: [0.86, 0.78, 0.62] } },
+      cr: { type: 'colour', x: 560, y: 420, params: { colour: [0.42, 0.44, 0.5] } },
+      cm: { type: 'blend', x: 820, y: 320, params: { mode: 'mix' } },
+      kc: { type: 'cache', x: 820, y: 40 },
+      hn: { type: 'heighttonormal', x: 1080, y: 40, params: { relief: 40, width: 5, around: 24 } },
+      lt: { type: 'colour', x: 1080, y: 420, params: { colour: LAV } },
+      rim: { type: 'blend', x: 1080, y: 220, params: { mode: 'screen', amount: 0.6 } },
+      dk: { type: 'colour', x: 1340, y: 420, params: { colour: [0.2, 0.14, 0.1] } },
+      dirt: { type: 'blend', x: 1340, y: 220, params: { mode: 'multiply', amount: 0.7 } },
+      out: { type: 'output', x: 1600, y: 220 },
+    },
+    wires: [
+      w('rock', 'out', 'iv', 'source'), w('sand', 'out', 'sq', 'source'), w('sq', 'out', 'hb', 'a'), w('iv', 'out', 'hb', 'b'),
+      w('cs', 'out', 'cm', 'a'), w('cr', 'out', 'cm', 'b'), w('hb', 'which', 'cm', 'mask'),
+      w('hb', 'out', 'kc', 'source'), w('kc', 'out', 'hn', 'height'), w('cm', 'out', 'rim', 'a'), w('lt', 'out', 'rim', 'b'), w('hn', 'edges', 'rim', 'mask'),
+      w('rim', 'out', 'dirt', 'a'), w('dk', 'out', 'dirt', 'b'), w('hn', 'cavities', 'dirt', 'mask'), w('dirt', 'out', 'out', 'source'),
+    ],
+  },
+  tips: [
+    { at: 'hb', text: '"height" compares a and b: where the stones stand above the sand they come through. "offset" lifts them, "contrast" makes the border hard.' },
+    { at: 'cm', text: '"which" of the first Blend says where the stones lie: this Blend lays their colour there, so colour and height agree.' },
+    { at: 'hn', text: '"edges" is where the relief bends out, "cavities" where it lies low between higher ground: masks for wear and dirt.' },
+  ],
+};
+
+// Embossed letters that are worn: the text, softened, is a height. Its rims catch the light and wear to bare metal,
+// and dirt stays at the foot of every letter.
+EXAMPLES.worntype = {
+  title: 'Worn type: embossed letters whose rims wear off and whose feet gather dirt, from the height of the text',
+  short: 'Worn type', added: '2026-12-27',
+  ledger: { technique: 'curvature and cavity of a height', ground: 'lavender', composition: 'one word', motion: 'still', input: 'none' },
+  graph: { format: 2, detail: 'fine',
+    nodes: {
+      t: { type: 'text', version: 2, x: 40, y: 80, params: { text: 'WORN', size: 30, weight: 900, font: HOUSE_FONT, colour: INK, letters: 'never' } },
+      bl: { type: 'blur', x: 300, y: 80, params: { radius: 6, grid: 'auto', fieldat: 'each' } },
+      hn: { type: 'heighttonormal', x: 560, y: 80, params: { relief: 60, width: 3, edge: 0.6, around: 24, cavity: 1 } },
+      g: { type: 'colour', x: 300, y: 300, params: { colour: LAV } },
+      ink: { type: 'colour', x: 300, y: 400, params: { colour: BLUE } },
+      cm: { type: 'blend', x: 560, y: 300, params: { mode: 'mix' } },
+      li: { type: 'colour', x: 820, y: 400, params: { colour: LIME } },
+      rim: { type: 'blend', x: 820, y: 200, params: { mode: 'screen', amount: 0.9 } },
+      dk: { type: 'colour', x: 1080, y: 400, params: { colour: NIGHT } },
+      dirt: { type: 'blend', x: 1080, y: 200, params: { mode: 'multiply', amount: 0.8 } },
+      out: { type: 'output', x: 1340, y: 200 },
+    },
+    wires: [
+      w('t', 'out', 'bl', 'source'), w('bl', 'out', 'hn', 'height'), w('g', 'out', 'cm', 'a'), w('ink', 'out', 'cm', 'b'), w('t', 'out', 'cm', 'mask'),
+      w('cm', 'out', 'rim', 'a'), w('li', 'out', 'rim', 'b'), w('hn', 'edges', 'rim', 'mask'),
+      w('rim', 'out', 'dirt', 'a'), w('dk', 'out', 'dirt', 'b'), w('hn', 'cavities', 'dirt', 'mask'), w('dirt', 'out', 'out', 'source'),
+    ],
+  },
+  tips: [
+    { at: 'bl', text: 'The blur makes a slope of the edge of every letter: a height with rims, not a cliff.' },
+    { at: 'hn', text: '"edges": the rims of the letters, where paint wears off first. "cavities": their feet, where dirt stays. "width" and "around" say how far each reaches.' },
+  ],
+};
+
+// A cellular F2 runs above 1 and would be white in large patches. A Remap on levels with "ends: auto" finds its darkest
+// and its brightest by itself and stretches those to 0 and 1, whatever "scale" is.
+EXAMPLES.autolevels = {
+  title: 'Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest',
+  short: 'Auto levels', added: '2026-12-27',
+  ledger: { technique: 'levels that find their own range', ground: 'ink', composition: 'all over', motion: 'drift', input: 'none' },
+  graph: { format: 2, detail: 'fine',
+    nodes: {
+      ce: { type: 'cellular', x: 40, y: 80, params: { type: 'F2', scale: 90, speed: 0.3 } },
+      lv: { type: 'remap', x: 300, y: 80, params: { as: 'levels', ends: 'auto', gamma: 1.4 } },
+      r: { type: 'ramp', x: 560, y: 80, params: { low: INK, high: LIME } },
+      out: { type: 'output', x: 820, y: 80 },
+    },
+    wires: [w('ce', 'out', 'lv', 'source'), w('lv', 'out', 'r', 'source'), w('r', 'out', 'out', 'source')],
+  },
+  tips: [{ at: 'lv', text: '"ends: auto": the darkest of the pattern becomes 0 and the brightest 1, a step later. "low" and "high" cut into that range; try "ends: by hand" to see F2 go above 1.' }],
+};
+
+// Stripes that follow the lines of a word, as the ridges of a finger: the Edge Flow of the text says at every place which
+// way its outline goes, also far from it, and the Line Pattern lays its stripes along that, a period apart.
+EXAMPLES.fingerprint = {
+  title: 'Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns',
+  short: 'Fingerprint', added: '2026-12-27',
+  ledger: { technique: 'stripes along a direction field', ground: 'lavender', composition: 'one word in a field of lines', motion: 'still', input: 'none' },
+  graph: { format: 2, detail: 'fine',
+    nodes: {
+      t: { type: 'text', version: 2, x: 40, y: 80, params: { text: 'FLOW', size: 30, weight: 900, font: HOUSE_FONT, colour: INK, letters: 'never' } },
+      ef: { type: 'edgeflow', x: 300, y: 80, params: { smooth: 120 } },
+      lp: { type: 'stripes', x: 560, y: 80, params: { period: 14, width: 0.45 } },
+      g: { type: 'colour', x: 560, y: 300, params: { colour: LAV } },
+      ink: { type: 'colour', x: 560, y: 400, params: { colour: BLUE } },
+      cm: { type: 'blend', x: 820, y: 300, params: { mode: 'mix' } },
+      out: { type: 'output', x: 1080, y: 300 },
+    },
+    wires: [w('t', 'out', 'ef', 'source'), w('ef', 'out', 'lp', 'flow'), w('g', 'out', 'cm', 'a'), w('ink', 'out', 'cm', 'b'), w('lp', 'out', 'cm', 'mask'), w('cm', 'out', 'out', 'source')],
+  },
+  tips: [
+    { at: 'ef', text: 'Edge Flow: the way the outline of the letters goes, at every place, also far from them. "smooth" says how far it reaches.' },
+    { at: 'lp', text: 'With a "flow" wired in the stripes follow it, a period apart. "turn" 90 runs them across the flow; "tidy" low splits them more, as a finger.' },
+  ],
+};
+
+// Cobbles laid around a word: the Edge Flow of the text says which way its outline goes, and the rows of a Tile Pattern
+// follow it, bending around the letters and breaking where the flow turns, as a paver lays them around a square.
+EXAMPLES.cobbles = {
+  title: 'Cobbles: rows of tiles that bend around a word, laid along the flow of its outline',
+  short: 'Cobbles', added: '2026-12-27',
+  ledger: { technique: 'tiles along a direction field', ground: 'ink', composition: 'one word in a paved field', motion: 'still', input: 'none' },
+  graph: { format: 2, detail: 'fine',
+    nodes: {
+      t: { type: 'text', version: 2, x: 40, y: 80, params: { text: 'PAVE', size: 30, weight: 900, font: HOUSE_FONT, colour: INK, letters: 'never' } },
+      ef: { type: 'edgeflow', x: 300, y: 80, params: { smooth: 120 } },
+      tp: { type: 'tiles', x: 560, y: 80, params: { layout: 'brick', width: 44, height: 26, gap: 4, round: 0.4 } },
+      r: { type: 'ramp', x: 820, y: 200, params: { low: NIGHT, high: LILAC } },
+      cm: { type: 'blend', x: 1080, y: 120, params: { mode: 'multiply' } },
+      out: { type: 'output', x: 1340, y: 120 },
+    },
+    wires: [w('t', 'out', 'ef', 'source'), w('ef', 'out', 'tp', 'flow'), w('tp', 'id', 'r', 'source'), w('r', 'out', 'cm', 'a'), w('tp', 'out', 'cm', 'b'), w('cm', 'out', 'out', 'source')],
+  },
+  tips: [
+    { at: 'tp', text: 'With a "flow" wired in the rows follow it. "turn" 90 lays them across it; "tidy" low shifts and breaks the rows as if laid by hand.' },
   ],
 };

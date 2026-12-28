@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plexus, a recipe node · bbops live library</title>
+<meta name="description" content="Drifting points, each linked to its nearest within &quot;reach&quot; as they move, with faint triangles between three that are linked to each other.">
+<link rel="canonical" href="https://bbops.live/library/plexusweb.html">
+<link rel="alternate" type="text/markdown" href="plexusweb.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Plexus, a recipe node">
+<meta property="og:description" content="Drifting points, each linked to its nearest within &quot;reach&quot; as they move, with faint triangles between three that are linked to each other.">
+<meta property="og:url" content="https://bbops.live/library/plexusweb.html">
+<meta property="og:image" content="https://bbops.live/library/share/plexusweb.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Plexus, a recipe node","item":"https://bbops.live/library/plexusweb.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe node · <a href="topic-particles.html">Particles</a>, <a href="topic-recipes.html">Recipes</a></p>
+<h1>Plexus</h1>
+<p class="lead">Drifting points, each linked to its nearest within <code>reach</code> as they move, with faint triangles between three that are linked to each other. Move the mouse through it and the points are pushed the way it goes. Inside are a Point Pattern, a Points block with a Point Force and a Point Collide on wrap, Links on nearest and live, two Link Lines (lines and triangles), a Render Lines, a Render Sheet and a Render Points: press I to see them, and <code>Make editable</code> to lay the points on a Text or a photo instead.</p>
+<figure class="live" data-graph="graphs/plexusweb.json">
+  <img src="pics/plexusweb.webp" alt="What Plexus makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=plexusweb">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><p>Nothing: it makes something by itself.</p><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>out</b> <small>color</small></li><li><i class="w w-points" title="points wire"></i><b>points</b> <small>points</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-points"><td><code>points</code></td><td>360</td><td>3 to 20000</td><td>how many points drift</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>150</td><td>1 to 1000</td><td>how long a link can be, in pixels: a link fades out before it breaks</td></tr>
+<tr id="p-nearest"><td><code>nearest</code></td><td><code>3</code></td><td><code>1</code> <code>2</code> <code>3</code> <code>4</code></td><td>to how many of its nearest points every point is linked</td></tr>
+<tr id="p-fill"><td><code>fill</code></td><td>0.16</td><td>0 to 1</td><td>how strong the triangles between three linked points are: 0 none</td></tr>
+</tbody></table>
+<h3>Look</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-drift"><td><code>drift</code></td><td>60</td><td>0 to 600</td><td>how hard the slow curl pushes the points</td></tr>
+<tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(221,255,117)"></span></td><td></td><td>the colour of the points, the lines and the triangles</td></tr>
+<tr id="p-ground"><td><code>ground</code></td><td><span class="swatch" style="background:rgb(8,9,11)"></span></td><td></td><td>the colour behind it</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="network">Network</h3><p>the plexus as it comes: three links each, faint faces</p><p class="small"> · also found as Network</p>
+<h3 id="constellation">Constellation</h3><p>few points far apart, single long lines and no faces</p><p class="small"><code>points</code> 90 · <code>reach</code> 260 · <code>nearest</code> <code>2</code> · <code>fill</code> 0 · also found as Constellation</p>
+<h3 id="web">Web</h3><p>many points close together, every one linked to four, a dense web</p><p class="small"><code>points</code> 1200 · <code>reach</code> 80 · <code>nearest</code> <code>4</code> · <code>fill</code> 0.08 · also found as Web</p>
+<h3 id="crystal">Crystal</h3><p>bright faces between the points, hardly drifting</p><p class="small"><code>points</code> 220 · <code>reach</code> 220 · <code>nearest</code> <code>4</code> · <code>fill</code> 0.45 · <code>drift</code> 12 · also found as Crystal</p>
+
+<h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="plexusweb.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

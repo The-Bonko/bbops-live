@@ -72,7 +72,7 @@
 </div>
 <h2>Sliders</h2>
 <table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
-<tr id="p-measure"><td><code>measure</code></td><td><code>from above</code></td><td><code>from above</code> <code>curvature</code> <code>hollow</code> <code>thickness</code> <code>height</code> <code>distance</code></td><td><code>from above</code>: 1 where the surface faces up, 0.5 on a wall, 0 underneath. <code>curvature</code>: 0.5 where it is flat, towards 1 on edges and points, towards 0 in folds. <code>hollow</code>: 1 deep in a hole or a corner, 0 in the open. <code>thickness</code>: 1 where the shape is thick, less where it is a thin sheet or a tip. <code>height</code>: 0 at the bottom of the canvas, 1 at the top. <code>distance</code>: 0 on the shape in <code>from</code>, 1 at <code>radius</code> away from it</td></tr>
+<tr id="p-measure"><td><code>measure</code></td><td><code>from above</code></td><td><code>from above</code> <code>curvature</code> <code>hollow</code> <code>thickness</code> <code>height</code> <code>distance</code> <code>edges</code></td><td><code>from above</code>: 1 where the surface faces up, 0.5 on a wall, 0 underneath. <code>curvature</code>: 0.5 where it is flat, towards 1 on edges and points, towards 0 in folds. <code>hollow</code>: 1 deep in a hole or a corner, 0 in the open. <code>thickness</code>: 1 where the shape is thick, less where it is a thin sheet or a tip. <code>height</code>: 0 at the bottom of the canvas, 1 at the top. <code>distance</code>: 0 on the shape in <code>from</code>, 1 at <code>radius</code> away from it. <code>edges</code>: 0 on a flat side and in a fold, 1 on the edge of a right angle and more on a sharper one (clamped at 1): into <code>mask</code> of a Volume Combine on subtract it cuts only the edges (Edge Damage)</td></tr>
 <tr id="p-radius"><td><code>radius</code></td><td>3</td><td>0.1 to 100</td><td>how far around a place it looks, in % of the canvas height: the size of the edges, holes and sheets it finds, and for <code>distance</code> how far away gives 1</td></tr>
 </tbody></table>
 
@@ -83,7 +83,7 @@
 </main>
 </div>
 <footer class="foot">
-  <p>bbops live is an open node studio for moving images and interaction in the browser. This library is made from the studio itself, so it says what the studio has today. <a href="volumemeasure.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="volumemeasure.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
   <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
   <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
 </footer>

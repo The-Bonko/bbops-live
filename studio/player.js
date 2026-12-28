@@ -76,6 +76,7 @@ async function play() {
     const opts = { src: url, onLost };
     if (P.format) opts.format = P.format;
     if (P.into) opts.into = P.into;
+    if (P.poster) { opts.poster = P.poster; $('cover').hidden = true; } // (a demo: its still stands there until its kernels are built, not a card)
     $('box').hidden = !P.into;
     if (q.get('backend')) opts.backend = q.get('backend');
     if (q.get('looks') === 'serial') opts.trackerOverlap = false; // (tools/phone/camera.html: a tracker reads a picture only after the model looked at the one before)
@@ -193,7 +194,7 @@ async function preflight(p, name, from, play) {
 }
 async function go(work, name, from) {
   dropPanel(); P.work = work; P.name = name || ''; P.from = from; P.tries = 0;
-  if (from !== 'demo') { P.demo = ''; P.format = undefined; P.into = undefined; }
+  if (from !== 'demo') { P.demo = ''; P.format = undefined; P.into = undefined; P.poster = ''; }
   document.title = (P.name ? P.name.replace(/\.live\.(json|zip)$|\.json$/i, '') + ' · ' : '') + 'bbops live Player';
   if (from !== 'address' && from !== 'last' && from !== 'demo') keepLast(work, P.name);
   note(`took ${P.name || 'a work'} (${from})`);
@@ -249,6 +250,7 @@ async function openDemo(key) {
   upright?.(graph);
   const project = e.comps || e.style ? { main: 'main', comps: [{ id: 'main', name: 'Main', graph }, ...(e.comps || [])], ...(e.style ? { style: e.style } : null) } : { graph };
   P.demo = key; P.format = 'x1080'; // (made on a canvas 1080 high, as "Fit" in the studio)
+  P.poster = `demos/posters/${encodeURIComponent(key)}.webp`; // (tools/posters.mjs; a demo without one: the image fails and goes)
   P.into = PHONE && WIDE.has(key) && !upright ? '#box' : undefined;
   window.bbCount?.('phone/demo/' + key);
   await go(new Blob([JSON.stringify(project)], { type: 'application/json' }), NAMES[key] || shortOf(key), 'demo');

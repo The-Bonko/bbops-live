@@ -1,7 +1,7 @@
 # surfacemasks: Surface Masks
 Shelf: Light
 
-Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust. Wire in the "surface" of a Volume Surface. Straight out of here a mask is very even: multiply it with a Noise that goes through a Map, and put a Levels behind it, so it breaks up as real wear does. Then wire it into "mask" of a Blend of two colours for "source" of a Surface, or into "roughMap" or "reliefMap". It only works on volumes (Shape 3D, Extrude, Volume Combine, Volume Displace), not on points or a fluid.
+Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust. Wire in the "surface" of a Volume Surface. Straight out of here a mask is very even: multiply it with a Noise that goes through a Map, and put a Levels behind it, so it breaks up as real wear does. Then wire it into "mask" of a Blend of two colours for "source" of a Surface, or into "roughMap" or "reliefMap". It only works on volumes (Shape 3D, Extrude, Volume Combine, Volume Displace), not on points or a fluid. For a flat height (embossed letters, a relief from a picture) the outputs "edges" and "cavities" of a Height to Normal give the same two masks.
 
 ## In
 - surface (surface): the "surface" of a Volume Surface, also through a Surface

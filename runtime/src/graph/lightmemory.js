@@ -28,6 +28,7 @@
 //                 place, and over how many pictures it is kept
 //   lightsoft     smooths along the surface, not across an edge, as wide as that grain asks for, and not across a
 //                 change that is larger than the grain (as SVGF does). lightwide, for bounced light: wider where little was kept
+//   lightatrous   for bounced light, when the Shade asks for "bounce filter: edges": a few passes a-trous, as SVGF does
 //
 // The light that shapes throw on each other ("bounce") is the third of these. Mirror, glass and bounce each have a probe,
 // rays, a memory and a filter of their own, and share the others.
@@ -51,6 +52,7 @@ const PARTS = ['lens', 'row0', 'row1', 'row2'];
 const KEPT = 32; // pictures it remembers at most while something changes
 export const SETTLED = 512; // and where nothing does: after that many the rays come round again
 const MOVING = 16; // the same for a mirror or glass: what they show changes faster than the surface they are on
+const SHORT = 8; // bounced light while something changes near it (lightFront "after": short)
 const FIRST = 16; // what a picture that starts anew counts for: it has many rays at once
 export const ALONE = 'U.shadow > 96.0'; // the quality of a Render: nothing is kept
 
@@ -213,12 +215,41 @@ export const lightProbe = {
   state: {
     // (one probe for every two by two cells, at the middle of them: Light Moved looks 16 cells around anyway)
     prec: 'f32', light: true, scale: () => 2,
+    // With "again" (bounced light, see lightAgain): when the camera moved, the ray of one picture ago is sent once more from
+    // the same place in the world, and only what it meets now decides. The light all around a surface does not change
+    // with the camera, so a camera that turns no longer throws the kept light away. (Close is enough there: the place
+    // went through the camera and back, so the last bits differ.)
     step: (c) => `  let now: vec4f = ${c.in('source')};
   let old: vec4f = ${c.grid}Raw(c);
   let more: f32 = abs(now.w) + 1.0;
-  let same: bool = now.x == old.x && now.y == old.y && now.z == old.z && more == abs(old.w);
-  return vec4f(now.xyz, select(-more, more, same));`,
+  ${c.wired('again') ? 'var' : 'let'} same: bool = now.x == old.x && now.y == old.y && now.z == old.z && more == abs(old.w);
+${c.wired('again') ? `  let again: vec4f = ${c.in('again')};
+  if (again.w > -1.5) {
+    let over: vec3f = abs(again.xyz - old.xyz) - abs(old.xyz) * ${AGAIN_NEAR} - vec3f(0.0005);
+    same = again.w < 0.0 || max(over.x, max(over.y, over.z)) <= 0.0;
+  }
+` : ''}  return vec4f(now.xyz, select(-more, more, same));`,
   },
+  out: { out: (c) => `  return ${c.grid}Raw(clamp(vec2i(floor(p * 0.5)), vec2i(0), vec2i(ceil(U.grid * 0.5)) - vec2i(1)));` },
+};
+const AGAIN_NEAR = '0.002'; // how near the light of a probe sent again has to be to what it was, as a share
+// Where the probe of bounced light went from, in the space of the world, one picture ago (the parts "bouncedSpot" and
+// "bouncedSpotN" of a Shade): "b" keeps the last picture's place while the grid takes this one.
+export const lightSpot = {
+  ...hidden, title: 'Light Spot', help: 'Where a probe of a Shade was sent from one picture ago.', in: [{ name: 'source' }], types: { out: 'value' },
+  hold: {
+    prec: 'f32', scale: () => 2,
+    steps: [
+      { to: 'b', body: (c) => { c.read(c.grid); return `  return ${c.grid}Raw(c);`; } },
+      { to: '', body: (c) => `  return ${c.in('source')};` },
+    ],
+  },
+  out: { out: (c) => { c.read(c.gridB); return `  return ${c.gridB}Raw(clamp(vec2i(floor(p * 0.5)), vec2i(0), vec2i(ceil(U.grid * 0.5)) - vec2i(1)));`; } },
+};
+// That probe sent again from there (the part "bouncedAgain"): w -2 when the camera did not move, -1 where there was no place.
+export const lightAgain = {
+  ...hidden, title: 'Light Again', help: 'A probe of a Shade sent again from where it went one picture ago.', in: [{ name: 'source' }], types: { out: 'value' },
+  hold: { prec: 'f32', scale: () => 2, steps: [{ to: '', body: (c) => `  return ${c.in('source')};` }] },
   out: { out: (c) => `  return ${c.grid}Raw(clamp(vec2i(floor(p * 0.5)), vec2i(0), vec2i(ceil(U.grid * 0.5)) - vec2i(1)));` },
 };
 const WAYS = ['probe', 'probeG', 'probeB'];
@@ -289,6 +320,7 @@ const fresh = (c) => `${ALONE} || ${c.in('eye', 'vec2f(4.5, 0.5)')}.z < 0.5`;
 
 export const lightFront = {
   ...hidden, title: 'Light Front', help: 'How far a surface is and was, and how long its light is kept.', in: [], types: { out: 'value' },
+  params: { after: { label: 'after a change', v: 'long', choice: ['long', 'short'], help: `over how many pictures light is kept while something changed near it: "long" ${KEPT}, "short" ${SHORT} (bounced light, which is not held to the rays around, so what it kept wears off sooner)` } },
   state: {
     prec: 'f32', light: true,
     // (a Render: what the light of a place counts for grows with the times it was drawn, and the filter narrows by that)
@@ -311,7 +343,7 @@ ${before(c, 'face.w', 'n', `    let was: vec4f = ${c.grid}Raw(vec2i(cell));
     count = count + was.z * g;
     all = all + g;
 `)}  if (all < 0.05) { return vec4f(face.w, old.x, 1.0, ${KEPT}.0); }
-  return vec4f(face.w, old.x, min(floor(count / all + 0.5) + 1.0, select(${KEPT}.0, ${SETTLED}.0, quiet >= ${KEPT}.0)), quiet);`),
+  return vec4f(face.w, old.x, min(floor(count / all + 0.5) + 1.0, select(${c.choice('after') === 'short' ? SHORT : KEPT}.0, ${SETTLED}.0, quiet >= ${KEPT}.0)), quiet);`),
   },
   out: { out: (c) => raw(c, c.grid) },
 };
@@ -492,17 +524,21 @@ ${whole(c) ? `  // (a Render: the grain of the mean of all the times it was draw
   let n: vec3f = ${NORMAL('face')};
 ${lookup(c)}  if (all < 0.05) { return vec4f(bright, bright * bright, 1.0, sqrt(around)); }
   sum = sum / all;
-  var most: f32 = ${MOVING}.0;
+${c.wired('met') ? `  var most: f32 = ${MOVING}.0;
   if (!along) { most = ${KEPT}.0; }
-  if (front.w >= ${KEPT}.0) { most = ${SETTLED}.0; }
+  if (front.w >= ${KEPT}.0) { most = ${SETTLED}.0; }` : `  // (bounced light: as many pictures as its memory keeps)
+  let most: f32 = max(front.z, 1.0);`}
   let count: f32 = min(floor(sum.z + 0.5) + 1.0, most);
   let part: f32 = max(1.0 / count, 0.1);
   let one: f32 = mix(sum.x, bright, part);
   let two: f32 = mix(sum.y, bright * bright, part);
   // Over the pictures: that also sees what changes. So the smallest of both, once there are a few pictures.
   var grain: f32 = around;
-  if (count > 3.5) { grain = min(grain, max(two - one * one, 0.0)); }
-  return vec4f(one, two, count, sqrt(grain / count));`}`,
+${c.wired('met') ? `  if (count > 3.5) { grain = min(grain, max(two - one * one, 0.0)); }
+` : `  // (bounced light has no sharp parts of its own: the larger of both. The rays of one picture around a place may all
+  // be dark by chance, and over the pictures it also counts a change that a lamp made, which is to be smoothed too)
+  grain = max(grain, max(two - one * one, 0.0));
+`}  return vec4f(one, two, count, sqrt(grain / count));`}`,
   },
   out: { out: (c) => raw(c, c.grid) },
 };
@@ -527,6 +563,7 @@ const sharp = (c) => c.fn('sharp', 'vec4f', () => { const part = c.fn('part', 'f
 
 export const lightMemory = {
   ...hidden, title: 'Light Memory', help: 'The mean of the rays over the last steps.', in: [], types: { out: 'value' },
+  params: { clip: { v: 'tight', choice: ['tight', 'none'], help: 'after a change: "tight" holds the kept light to what the rays around say now (a mirror, glass), "none" lets it wear off by itself (bounced light)' } },
   state: {
     prec: 'f32', light: true,
     // (a Render: the plain mean of every time this picture was drawn, each place for itself)
@@ -545,7 +582,10 @@ ${lookup(c)}  if (all < 0.05) { return now; }
     let fine: vec4f = ${sharp(c)}(p, q);
     if (fine.w >= 0.0) { sum = fine; }
   }
-  if (front.w < ${KEPT}.0) {
+${c.choice('clip') === 'none' ? `  // (bounced light is not held to the rays around: those are two a place, and light that comes from a few bright rays
+  // is uneven by nature, so in a dark neighbourhood the kept light was cut and every change went dark for a second or two.
+  // It wears off by being kept over fewer pictures instead, see "after a change" on lightFront)
+` : `  if (front.w < ${KEPT}.0) {
     // Something changed not long ago. What the rays around this place say now: the kept light stays within that.
     var mean: vec4f = vec4f(0.0);
     var square: vec4f = vec4f(0.0);
@@ -563,7 +603,7 @@ ${lookup(c)}  if (all < 0.05) { return now; }
     let wide: vec4f = sqrt(max(square / max(many, 1.0) - mean * mean, vec4f(0.0))) * 0.5 + 0.002;
     sum = clamp(sum, mean - wide, mean + wide);
   }
-  return mix(sum, now, 1.0 / count);`),
+`}  return mix(sum, now, 1.0 / count);`),
   },
   out: { out: (c) => raw(c, c.grid) },
 };
@@ -645,6 +685,97 @@ const softer = (wide) => ({
 export const lightSoft = softer('60.0 * face.z');
 export const lightWide = softer('120.0'); // for light from all around, which has no sharp parts
 
+// "bounce filter: edges" of a Shade: bounced light smoothed as SVGF does, a-trous. A few passes of a small kernel of 5 by 5
+// (1, 4, 6, 4, 1), each with its cells twice as far apart (1, 2, 4, 8 cells), so the last pass reaches 30 cells for the cost
+// of 25 looks a pass. A neighbour counts as it lies in the plane of this place, faces the same way, and has about the same
+// light: "about" is four times the grain that is left here. The grain starts as what Light Grain measured (over the
+// pictures and around the place) and goes along through the passes: each pass takes the grain out that its own mean
+// takes out (the sum of the weights squared). So the passes stop at an edge of light where the grain is low, and smooth
+// on where it is high. Between the passes w carries both how much of the rays met something (the whole number, in 1023ths)
+// and the grain (the fraction: grain / (grain + 1)); the last pass gives w as lightWide does.
+const ATROUS = { low: 3, high: 4 }; // passes per target (a Render keeps lightWide)
+const LIGHT_STOP = '4.0'; // how many times the grain the light of a neighbour may differ before it stops counting
+const unpackGrain = (w) => `(fract(${w}) / max(1.0 - fract(${w}), 0.0001))`;
+const atrousPass = (c, k, last) => {
+  const first = k === 0, far = 1 << k;
+  const from = first ? null : (last - k + 1) % 2 === 0 ? c.grid : c.gridB; // the grid the pass before wrote
+  if (from) c.read(from);
+  const read = (q) => (first ? c.in('kept', q) : `${from}Raw(clamp(vec2i(floor(${q})), vec2i(0), vec2i(U.cells) - vec2i(1)))`);
+  const share = (v) => (first ? `${v}.w` : `floor(${v}.w) / 1023.0`);
+  const grain = (v, q) => (first ? `${c.in('grain', q)}.w` : unpackGrain(`${v}.w`));
+  const done = k === last;
+  return `  let front: vec4f = ${c.in('front')};
+  if (front.x < 0.0) { return vec4f(0.0, 0.0, 0.0, -1.0); }
+  let face: vec4f = ${c.in('face')};
+  let n: vec3f = ${NORMAL('face')};
+  let at: vec3f = ${spot(c)}(p, face.w);
+  ${first ? 'var' : 'let'} here: vec4f = ${read('p')};
+  if (here.w < 0.0) { return vec4f(0.0, 0.0, 0.0, -1.0); }
+${first ? `  // A place far darker or brighter than all eight around it is a speck of chance (a place whose memory just began):
+  // it is held within the darkest and the brightest of those, or its own light would stop every neighbour. (The share of
+  // its rays that met something with it, so light and share stay together: in an even world they are one number.)
+  var low: vec4f = vec4f(100000.0);
+  var most: vec4f = vec4f(0.0);
+  var beside: f32 = 0.0;
+  for (var y: i32 = -1; y <= 1; y++) {
+    for (var x: i32 = -1; x <= 1; x++) {
+      if (x == 0 && y == 0) { continue; }
+      let s: vec4f = ${read('p + vec2f(f32(x), f32(y))')};
+      if (s.w >= 0.0) { low = min(low, s); most = max(most, s); beside = beside + 1.0; }
+    }
+  }
+  if (beside > 2.5) { here = clamp(here, low, most); }
+` : ''}  let bright: f32 = dot(here.rgb, ${LUM});
+  let grain: f32 = ${grain('here', 'p')};
+${first ? `  // (how far the light may differ goes by the grain of the cells around, as one cell may have had calm rays by chance)
+  var near: f32 = 0.0;
+  var weigh: f32 = 0.0;
+  for (var y: i32 = -1; y <= 1; y++) {
+    for (var x: i32 = -1; x <= 1; x++) {
+      let s: vec4f = ${c.in('grain', 'p + vec2f(f32(x), f32(y))')};
+      if (s.z < 0.5) { continue; }
+      let g: f32 = f32((2 - abs(x)) * (2 - abs(y)));
+      near = near + s.w * s.w * g;
+      weigh = weigh + g;
+    }
+  }
+  let stop: f32 = ${LIGHT_STOP} * sqrt(near / max(weigh, 0.0001)) + 0.0005;` : `  let stop: f32 = ${LIGHT_STOP} * grain + 0.0005;`}
+  var sum: vec4f = vec4f(here.rgb, ${share('here')}) * 0.140625;
+  var all: f32 = 0.140625;
+  var left: f32 = grain * grain * 0.019775390625;
+  for (var y: i32 = -2; y <= 2; y++) {
+    for (var x: i32 = -2; x <= 2; x++) {
+      if (x == 0 && y == 0) { continue; }
+      let q: vec2f = p + vec2f(f32(x), f32(y)) * ${far}.0;
+      if (q.x < 0.0 || q.y < 0.0 || q.x > U.cells.x || q.y > U.cells.y) { continue; }
+      let there: vec4f = ${c.in('face', 'q')};
+      if (there.w < 0.0) { continue; }
+      let v: vec4f = ${read('q')};
+      if (v.w < 0.0) { continue; }
+      let off: f32 = dot(n, ${spot(c)}(q, there.w) - at) / (1.0 + 0.002 * face.w);
+      let g: f32 = select(select(0.0625, 0.25, abs(x) == 1), 0.375, x == 0) * select(select(0.0625, 0.25, abs(y) == 1), 0.375, y == 0);
+      let w: f32 = g * exp(-off * off - abs(dot(v.rgb, ${LUM}) - bright) / stop) * pow(max(dot(n, ${NORMAL('there')}), 0.0), 64.0);
+      let gv: f32 = ${grain('v', 'q')};
+      sum = sum + vec4f(v.rgb, ${share('v')}) * w;
+      all = all + w;
+      left = left + gv * gv * w * w;
+    }
+  }
+  let mean: vec4f = sum / all;
+${done ? `${c.wired('quiet') ? `  // (with "denoise" of the Shade below 1 the bare rays of this picture show through)
+  return mix(${c.in('rays')}, mean, ${c.in('quiet')}.x);` : '  return mean;'}` : `  let after: f32 = sqrt(left) / all;
+  return vec4f(mean.rgb, floor(clamp(mean.w, 0.0, 1.0) * 1023.0 + 0.5) + min(after / (after + 1.0), 0.999));`}`;
+};
+export const lightAtrous = {
+  ...hidden, title: 'Light A-Trous', help: 'Smooths bounced light along a surface and not across an edge of its light.', in: [], types: { out: 'value' },
+  hold: {
+    prec: 'f32', scale: () => 1,
+    steps: (c) => { const last = (ATROUS[c.level] || ATROUS.high) - 1;
+      return Array.from({ length: last + 1 }, (_, k) => ({ to: (last - k) % 2 === 0 ? '' : 'b', body: (c) => atrousPass(c, k, last) })); },
+  },
+  out: { out: (c) => raw(c, c.grid) },
+};
+
 // Every Shade with a world that says something about "bounce", or about "matte" (or "dispersion") and mirrors it or is seen through. After the cameras.
 // level: the target; for a Render ('ultra') the eye is a lightPass.
 // defs: the library (compile.js hands it over). With it a Shade whose world holds a shape with a space of its own (the
@@ -706,33 +837,53 @@ export function resolveLightMemory(graph, level = 'high', defs = null) {
     camera(eye, PARTS); camera(front, PARTS);
     join(eye, 'out', id, 'eye'); join(eye, 'out', front, 'eye');
     join(id, 'facing', face, 'source'); join(face, 'out', front, 'face'); join(face, 'out', id, 'face');
+    // Bounced light belongs to the surface and does not change when only the camera moves (its probe is sent again from
+    // where it went, lightAgain), a mirror and glass do: beside them it has a front and a "moved" of its own.
+    const bounces = ways.some((w) => w[2] === 'B') && level !== 'ultra', apart = bounces && ways.length > 1;
+    const frontB = apart ? add('frontB', 'lightfront') : front, movedB = apart ? add('movedB', 'lightmoved') : moved;
+    if (bounces) out.nodes[frontB].params = { after: 'short' };
+    if (apart) { join(movedB, 'out', frontB, 'moved'); camera(frontB, PARTS); join(eye, 'out', frontB, 'eye'); join(face, 'out', frontB, 'face'); }
     // (a Render keeps nothing, so there is nothing to find back)
     const own = level !== 'ultra' && spaced(id, 'world') ? add('own', 'lightmet') : null;
     if (own) {
       out.nodes[own].params = { key: 'own' };
       camera(own, PARTS); join(eye, 'out', own, 'eye'); join(face, 'out', own, 'face');
-      join(id, 'facingMet', own, 'source'); join(own, 'out', front, 'own');
+      join(id, 'facingMet', own, 'source'); join(own, 'out', front, 'own'); if (apart) join(own, 'out', frontB, 'own');
+    }
+    if (bounces) {
+      const spot = add('spotB', 'lightspot'), spotN = add('spotNB', 'lightspot'), again = add('againB', 'lightagain');
+      join(id, 'bouncedSpot', spot, 'source'); join(id, 'bouncedSpotN', spotN, 'source'); join(id, 'bouncedAgain', again, 'source');
+      join(spot, 'out', id, 'spotAt'); join(spotN, 'out', id, 'spotN');
     }
     for (const [part, input, G] of ways) {
-      const rays = add('rays' + G, 'lightrays'), kept = add('kept' + G, 'lightmemory'), soft = add('soft' + G, G === 'B' ? 'lightwide' : 'lightsoft');
+      const edges = G === 'B' && bounces && nodes[id].params?.bounceFilter === 'edges'; // (a Render keeps lightWide)
+      const rays = add('rays' + G, 'lightrays'), kept = add('kept' + G, 'lightmemory'), soft = add('soft' + G, edges ? 'lightatrous' : G === 'B' ? 'lightwide' : 'lightsoft');
       const probe = add('probe' + G, 'lightprobe');
+      const [fr, mv] = G === 'B' ? [frontB, movedB] : [front, moved];
+      if (G === 'B' && bounces) { join(`${id}_againB`, 'out', probe, 'again'); out.nodes[kept].params = { clip: 'none' }; }
+      if (edges) {
+        const grain = add('grain' + G, 'lightgrain');
+        camera(grain, PARTS); join(eye, 'out', grain, 'eye'); join(face, 'out', grain, 'face');
+        join(rays, 'out', grain, 'rays'); join(fr, 'out', grain, 'front'); join(grain, 'out', soft, 'grain');
+        if (own) join(own, 'out', grain, 'own');
+      }
       if (G !== 'B') {
         // (bounced light belongs to the surface itself and has no sharp parts: there the plain lookup and filter do as well)
         const met = add('met' + G, 'lightmet'), grain = add('grain' + G, 'lightgrain');
         for (const to of [met, grain]) { camera(to, PARTS); join(eye, 'out', to, 'eye'); join(face, 'out', to, 'face'); }
         join(id, part + 'Met', met, 'source');
-        join(rays, 'out', grain, 'rays'); join(front, 'out', grain, 'front');
+        join(rays, 'out', grain, 'rays'); join(fr, 'out', grain, 'front');
         for (const to of [grain, kept]) join(met, 'out', to, 'met');
         for (const to of [kept, soft]) join(grain, 'out', to, 'grain');
         if (own) { out.nodes[met].params = { key: 'own' }; join(own, 'out', grain, 'own'); }
       }
       if (own) join(own, 'out', kept, 'own');
-      join(id, part + 'Probe', probe, 'source'); join(probe, 'out', moved, 'probe' + G);
+      join(id, part + 'Probe', probe, 'source'); join(probe, 'out', mv, 'probe' + G);
       camera(kept, PARTS); camera(soft, ['lens']);
       join(id, part, rays, 'source'); join(rays, 'out', kept, 'rays'); join(eye, 'out', kept, 'eye');
-      for (const to of [kept, soft]) { join(face, 'out', to, 'face'); join(front, 'out', to, 'front'); }
+      for (const to of [kept, soft]) { join(face, 'out', to, 'face'); join(fr, 'out', to, 'front'); }
       if (speaks(id, 'denoise')) { join(id, 'quiet', soft, 'quiet'); join(rays, 'out', soft, 'rays'); }
-      if ((nodes[id].params?.tone ?? 'off') !== 'off') out.nodes[soft].params = { kind: 'light' };
+      if ((nodes[id].params?.tone ?? 'off') !== 'off' && !edges) out.nodes[soft].params = { kind: 'light' };
       if (level === 'ultra') join(eye, 'out', soft, 'eye');
       join(kept, 'out', soft, 'kept'); join(soft, 'out', id, input);
     }

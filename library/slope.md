@@ -15,3 +15,6 @@ The direction in which a field rises (x, y), per 100 pixels. "curl" turns that a
 - mode = "gradient" (one of gradient | curl): "gradient" points up the hill, "curl" goes around it
 - reach = 6 (1 to 60): how far apart it compares
 - gain = 1 (0 to 500): strength
+
+## Used in
+- recipe "Slope blur"

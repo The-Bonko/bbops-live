@@ -10,6 +10,15 @@ import { NONE, floodPass } from '../nodes.js'; // (used inside functions only: n
 
 // A Remap that moves a range, or one that does what Levels did (fronts.js).
 const RANGE = { as: ['range'] }, LEVELS = { as: ['levels'] };
+// Height Blend: how far b lies on top of a, from 0 to 1, by comparing their heights (the brightness of a picture).
+const HEIGHT = { mode: ['height'] };
+const heightOf = (c, k, v) => (c.typeOf(k) === 'color' ? `dot(${v}.rgb, vec3f(0.299, 0.587, 0.114))` : `${v}.x`);
+function heightWhich(c, a, b) {
+  const k = `clamp(${c.in('mask')}.x, 0.0, 1.0) * ${c.u('amount')}`;
+  if (c.choice('mode') !== 'height') return k;
+  const ha = heightOf(c, 'a', a || c.in('a')), hb = heightOf(c, 'b', b || c.in('b'));
+  return `clamp((${hb} + ${c.u('offset')} - ${ha}) / max(1.0 - ${c.u('contrast')}, 0.0005) + 0.5, 0.0, 1.0) * ${k}`;
+}
 
 export const ADJUST = {
   math: {
@@ -174,10 +183,10 @@ ${curve === 'filmic' && linear ? '  let y: vec3f = filmCurve(x);' : curve === 'f
   },
   remap: {
     perPoint: {},
-    group: 'Adjust', title: 'Remap', also: ['Range Mapper', 'Map range', 'Fit range', 'Rescale', 'Normalize', 'Levels', 'Gamma', 'Input levels', 'Black point', 'White point'],
+    group: 'Adjust', title: 'Remap', also: ['Range Mapper', 'Map range', 'Fit range', 'Rescale', 'Normalize', 'Levels', 'Gamma', 'Input levels', 'Black point', 'White point', 'Auto Levels', 'Auto contrast', 'Histogram Scan', 'Histogram Range', 'Stretch to fit'],
     help: 'Moves a range of values to another: "from low" becomes "to low" and "from high" becomes "to high", with everything between in proportion. ' +
       'With limit "clamp" nothing leaves the new range. Of a picture it changes the colour and leaves the coverage alone. ' +
-      'With "as" on "levels" it stretches the values between "low" and "high" to 0…1 and bends them with "gamma" (Levels).',
+      'With "as" on "levels" it stretches the values between "low" and "high" to 0…1 and bends them with "gamma" (Levels); with "ends: auto" it finds the darkest and the brightest of the picture by itself (Auto Levels, Normalize).',
     in: [{ name: 'source' }],
     types: { out: { from: 'source' } },
     params: {
@@ -188,8 +197,10 @@ ${curve === 'filmic' && linear ? '  let y: vec3f = filmCurve(x);' : curve === 'f
       limit: { show: RANGE, v: 'clamp', choice: ['clamp', 'none'], help: 'clamp keeps the result between "to low" and "to high"' },
       // "levels" is the Levels (fronts.js), with "low", "high" and "gamma".
       as: { v: 'range', choice: ['range', 'levels'], help: '"range": from one range to another. "levels": the values between low and high stretched to 0…1 and bent with gamma' },
-      low: { show: LEVELS, when: LEVELS, v: 0, min: 0, max: 1, help: 'levels: this value becomes 0' },
-      high: { show: LEVELS, when: LEVELS, v: 1, min: 0, max: 1, help: 'levels: this value becomes 1' },
+      // "auto" is a Levels that finds its black and white in the picture (autolevels.js).
+      ends: { show: LEVELS, v: 'by hand', choice: ['by hand', 'auto'], help: 'levels: "by hand" stretches from "low" to "high". "auto" finds the darkest and the brightest of the picture itself, a step later, and stretches those to 0 and 1: a Distance or a cellular F2 that goes above 1, a camera whose light changes. "low" and "high" then cut into that range' },
+      low: { show: LEVELS, when: LEVELS, v: 0, min: 0, max: 1, help: 'levels: this value becomes 0. With "ends: auto": how far into the range that was found black begins' },
+      high: { show: LEVELS, when: LEVELS, v: 1, min: 0, max: 1, help: 'levels: this value becomes 1. With "ends: auto": how far into the range that was found white begins' },
       gamma: { show: LEVELS, when: LEVELS, v: 1, min: 0.1, max: 5, help: 'levels: above 1 keeps only the peaks' },
     },
     out: { out: (c) => {
@@ -418,21 +429,29 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
   return ${c.typeOf('source') === 'color' ? 'vec4f(vec3f(s.a) - s.rgb, s.a)' : 'vec4f(1.0) - s'};` },
   },
   blend: {
-    group: 'Combine', title: 'Blend', also: ['Composite', 'Over', 'Add', 'Multiply', 'Screen', 'Layer', 'Merge', 'Comp', 'Darken', 'Min', 'Mix', 'Lerp', 'Crossfade', 'Interpolate'],
+    group: 'Combine', title: 'Blend', also: ['Composite', 'Over', 'Add', 'Multiply', 'Screen', 'Layer', 'Merge', 'Comp', 'Darken', 'Min', 'Mix', 'Lerp', 'Crossfade', 'Interpolate', 'Height Blend', 'Height mix', 'Height merge'],
     help: 'Lays b on top of a. "over" covers, "add" adds light, "multiply" darkens, "screen" brightens, "max" keeps the brightest, "pigment" mixes them as paint: blue and yellow give green, at amount 1 in equal parts. "min" keeps the darkest of the two, as ink that does not cover ink: feed a Blend in min back through a Feedback and a moving mark leaves a trail. ' +
-      '"mask" says where b counts, the amount how much. "mix" goes from a to b in proportion (Mix): at amount 0.5 half of each, coverage and all; "mask" then says how far, per place, in the place of the amount.',
+      '"mask" says where b counts, the amount how much. "mix" goes from a to b in proportion (Mix): at amount 0.5 half of each, coverage and all; "mask" then says how far, per place, in the place of the amount. ' +
+      '"height" lays b on a where b stands higher, as stones that come up through sand (Height Blend of Substance Designer): a and b are heights, or pictures whose brightness is their height. "offset" lifts b, "contrast" makes the border hard. ' +
+      'Of two heights the output is the height of both together; the output "which" is where b lies on top, for the "mask" of a second Blend that lays the colours of the two over each other the same way.',
     in: [{ name: 'a', help: 'below' }, { name: 'b', help: 'on top' }, { name: 'mask', type: 'mono', label: 'mask', default: 'vec4f(1.0)', help: 'where b counts; for "mix": how far from a to b, per place' }],
-    types: { out: { widest: ['a', 'b'] } },
+    types: { out: { widest: ['a', 'b'] }, which: { type: 'mono', label: 'mask' } },
     params: {
       // "mix" is the Mix (fronts.js), with "mask" as its "by".
-      mode: { v: 'over', choice: [...Object.keys(BLEND), 'mix'] },
+      mode: { v: 'over', choice: [...Object.keys(BLEND), 'mix', 'height'] },
       amount: { v: 1, min: 0, max: 1, help: 'how much of b' },
+      offset: { late: true, when: HEIGHT, show: HEIGHT, v: 0, min: -1, max: 1, help: 'height: lifts b above a (above 0) or sinks it (below 0), so more or less of it comes through' },
+      contrast: { late: true, when: HEIGHT, show: HEIGHT, v: 0.9, min: 0, max: 1, help: 'height: how hard the border is where b comes through a. 0 is a soft fade over the whole range of heights, 1 a sharp edge' },
     },
-    out: { out: (c) => { if (c.choice('mode') === 'pigment') c.lib('pigment'); return `  let a: vec4f = ${c.in('a')};
+    out: { out: (c) => { if (c.choice('mode') === 'height') return `  let a: vec4f = ${c.in('a')};
+  let b: vec4f = ${c.in('b')};
+  let k: f32 = ${heightWhich(c, 'a', 'b')};
+  return mix(a, b, k);`; if (c.choice('mode') === 'pigment') c.lib('pigment'); return `  let a: vec4f = ${c.in('a')};
   let top: vec4f = ${c.in('b')};
   let k: f32 = clamp(${c.in('mask')}.x, 0.0, 1.0) * ${c.u('amount')};
   let b: vec4f = top * k;
-  return ${BLEND[c.choice('mode')] || BLEND.over};`; } },
+  return ${BLEND[c.choice('mode')] || BLEND.over};`; },
+    which: (c) => `  return vec4f(${heightWhich(c)});` },
   },
   transform: {
     group: 'Filter', title: 'Transform', gizmo: { kind: 'transform' }, also: ['Move', 'Rotate', 'Scale', 'Translate', 'Offset', 'Transform points', 'Move points', 'Tilt', 'Lay flat', 'Curve Transform', 'Move curves', 'Transform curves'],

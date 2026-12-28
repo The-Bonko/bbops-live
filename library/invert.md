@@ -30,5 +30,6 @@ One minus the input: what was 1 becomes 0. Of a picture it inverts the colour an
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
 - example "Hand Tracker: paint over yourself with your fingers"
 - example "Hand Tracker: paint yourself onto the paper"
+- example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
 - example "Cracks: break through a palette of glass"
 - example "A photo engraved in lines"

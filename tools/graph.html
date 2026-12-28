@@ -30,7 +30,8 @@
   // An example can bring comps of its own, that its Comp nodes show.
   const comps = asked.startsWith('example:') || !GRAPHS[name] ? EXAMPLES[name]?.comps || null : null;
   // An example names its files as the studio finds them (fonts/...): this page then looks from there as well.
-  if (asked.startsWith('example:')) document.head.append(Object.assign(document.createElement('base'), { href: new URL('../studio/', location.href).href }));
+  // (also for graph:<name> of an example that tools/graphs.js does not have: before 28 Dec its photo was not found)
+  if (asked.startsWith('example:') || (!GRAPHS[name] && EXAMPLES[name])) document.head.append(Object.assign(document.createElement('base'), { href: new URL('../studio/', location.href).href }));
   // A test has no camera: a graph that looks through one looks at a film in its place (camstand.js).
   let models;
   if (hasCamera({ graph })) { ({ graph, models } = feed({ graph }, { steady: true })); window.__camfeed = true; }

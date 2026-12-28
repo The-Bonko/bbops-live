@@ -101,8 +101,10 @@ import { BLOCK_POINTS as POOL_ROOM } from './mpm.js';
 import { splatGrid, splatBandsGrid, splatAngles } from './splatin.js';
 import { triGrid, objGrid, matGrid, texGrid, cdfGrid, glowGrid } from '../core/meshtris.js';
 import { cacheGrid } from '../core/cachefile.js';
-import { atlasOf, atlasReader, plainRow, resolveCombines, resolveExtrudes, resolveHeights } from './volume.js';
+import { resolveWorldCache } from './worldcache.js';
+import { atlasOf, atlasReader, plainRow, resolveCombines, resolveDetailSkip, resolveExtrudes, resolveHeights } from './volume.js';
 import { resolvePillars } from './volumepillars.js';
+import { wideTri, wideNoTri } from './sop.js';
 // What a slider with "perPixel" takes at the place it works on (see u() in context()); a value is one number everywhere.
 const FIELD_TYPES = new Set(['mono', 'vector', 'color']);
 const warned = new Set(); // wires into a slider without "p:" that were named in the console already
@@ -394,6 +396,8 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   graph = resolveCameras(floor ? askFloor(graph) : graph);
   // A Render Points whose "motion" is read remembers where its points were.
   graph = resolvePaint(resolveMotion(graph));
+  // A Shade with "secondary" on cached gets the world of its secondary rays in a box of cells.
+  graph = resolveWorldCache(graph, level);
   // The rays of a matte mirror get their memory.
   graph = resolveLightMemory(graph, level, NODES);
   graph = resolveLampSum(graph, level);
@@ -454,6 +458,9 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   // Fewer points, where the governor asks it of a device that cannot keep up (index.js, weblimits.js); fewer: whether it can.
   const fewer = fewerCloth || hasFewer(graph);
   graph = fewerPoints(graph, points);
+  // A Volume Detail right behind a Smoke 3D leaves out its noise far from the smoke (the same picture, sooner; after every
+  // change to the resolution of the smoke above, which it counts on).
+  graph = resolveDetailSkip(graph);
   let types = inferTypes(graph, LIBRARY);
   // Displaying a node that gives points: they are no picture, so a Render Points of the
   // moment is put behind it (it is not in the graph, and goes when the display goes). Curves get a Rasterize.
@@ -505,6 +512,9 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
 
   const fns = new Map();     // name -> { text, deps, reads, libs }, in the order kernels need them
   const stack = [], busy = new Set();
+  // A graph with a node of the SOP layer (sop.js) has the wide struct of a triangle (face, edge, group, colours per corner);
+  // every other graph keeps the struct as it was, and with it its kernel text.
+  const sopGraph = Object.values(nodes).some((n) => NODES[n?.type]?.sop) || (graph?.wires || []).some((w) => w.from?.[1] === 'mesh' && (nodes[w.from[0]]?.type === 'shape3d' || nodes[w.from[0]]?.type === 'extrude'));
   const used = new Set();    // nodes that take part
   // A parameter with "when" only exists while a choice of its node has one of the named values.
   // One that "wakes" only exists once the graph says something about it: a value of its own, keys, or a wire.
@@ -522,7 +532,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   const says = (id, word) => new RegExp(`^\\s*${word}\\s`, 'im').test(param(id)('rows') + '\n' + param(id)('tall') + '\n' + tabletOf(id));
   // The arrangement of a Layout for a tablet, or '' (most have none: then nothing of it is in what is made).
   const tabletOf = (id) => String(param(id)('tablet') ?? '').trim();
-  const exists = (id, p, k) => (!p.points || perPoint(id)) && (!p.wired || wired.has(id + '.' + p.wired)) && (!p.without || !wired.has(id + '.' + p.without)) && !p.volume && !p.onType && (!p.outs || read(id, p.outs)) && (!p.asked || lettered.includes(id)) && !p.plain && (!p.placed || !!(nodes[id].params?.in)) && (p.block === undefined || p.block < blockList(param(id)('rows'), param(id)('tall')).length) && (!p.only || p.only(param(id))) && (!p.onLine || says(id, p.onLine)) && (nodes[id].versions ? nodes[id].versions.some((v) => exists(v, p, k)) : true) && (!p.wakes || p.wakes === 'use' || speaks(id, k) || (!!p.woken && speaks(id, p.woken))) && (!p.when || !!nodes[id].versions || Object.entries(p.when).every(([ch, vals]) => vals.includes(String(nodes[id].params?.[ch] ?? NODES[nodes[id].type].params[ch].v))));
+  const exists = (id, p, k) => (!p.points || perPoint(id)) && (!p.wired || wired.has(id + '.' + p.wired)) && (!p.without || !wired.has(id + '.' + p.without)) && !p.volume && !p.onType && (!p.outs || read(id, p.outs)) && (!p.fromOut || (graph.wires || []).some((w) => w.from[0] === id && w.from[1] === p.fromOut)) && (!p.asked || lettered.includes(id)) && !p.plain && (!p.placed || !!(nodes[id].params?.in)) && (p.block === undefined || p.block < blockList(param(id)('rows'), param(id)('tall')).length) && (!p.only || p.only(param(id))) && (!p.onLine || says(id, p.onLine)) && (nodes[id].versions ? nodes[id].versions.some((v) => exists(v, p, k)) : true) && (!p.wakes || p.wakes === 'use' || speaks(id, k) || (!!p.woken && speaks(id, p.woken))) && (!p.when || !!nodes[id].versions || Object.entries(p.when).every(([ch, vals]) => vals.includes(String(nodes[id].params?.[ch] ?? NODES[nodes[id].type].params[ch].v))));
   const solvers = [];        // nodes with a grid, as they are found: with memory (state) or holding a result (hold)
   const held = new Map();    // grid of a node that holds its result -> its scale
   const atlases = new Map(); // grid that stores a volume as slices -> { n, cols, depth } (volume.js)
@@ -816,7 +826,27 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   // and leaves the points in grids as wide as the pool (seen), and the node and all that comes after it read those
   // (plan/fewer-kernels-23-dec-2026.md, step 4). Only where the chain is long enough to be worth the grids, and the pool
   // small enough: a grid of a part of a million points is 16 MB.
-  const SEEN_FROM = 3000, SEEN_WIDEST = 512;
+  const SEEN_FROM = 3000, SEEN_WIDEST = 512, SEES_FROM = 16;
+  // How many grids a function reads when every call in it is written out where it stands, as often as it stands there
+  // (a reader such as g_eAt, of a pool, counts once: it is four texels). That, not the length of its text, is what makes
+  // Direct3D's compiler slow: the triangles of Plexus read 93 a point, its Render Sheet 1395 a pixel (17 s).
+  // (The helpers of a node, c.fn, are no deps of their own: their calls count where their text has them.)
+  const readsOf = (first) => {
+    const got = new Set();
+    (function walk(n) { if (got.has(n) || !fns.has(n)) return; got.add(n); fns.get(n).deps.forEach(walk); })(first);
+    const memo = new Map();
+    const of = (name) => {
+      if (memo.has(name)) return memo.get(name);
+      memo.set(name, 0);
+      const text = fns.get(name).text.slice(fns.get(name).text.indexOf('{'));
+      let n = 0;
+      for (const m of text.matchAll(/\b(\w+)(?:At|Raw)\(/g)) if (!fns.has(m[0].slice(0, -1))) n++;
+      for (const d of got) { const k = d === name ? 0 : text.split(d + '(').length - 1; if (k) n += k * of(d); }
+      memo.set(name, n);
+      return n;
+    };
+    const r = of(first); return r;
+  };
   const seenMemo = new Map();
   const seenOf = (id) => {
     if (!sight.on) return null;
@@ -831,12 +861,24 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       let size = 0; for (const n of got) size += fns.get(n)?.text.length || 0;
       if (size >= SEEN_FROM) made = { from, end, ks: partsOf(end), wide: wideOf(end), g: `${grid(id)}_seen`, reader: `n_${id}_seen` };
     }
+    // A node that reads its points many times a pixel (def.sees: a Render Sheet asks fifteen corners) outside a block: the
+    // chain in front of it stands in its kernel as often, and a compiler that inlines every call (Direct3D's, under
+    // ANGLE) takes seconds over it. Where that chain reads many grids, it is worked out once a step, into grids as wide as
+    // the most points it can give (as c.room counts them: the room of a block, the counts as they are set, which are
+    // fixed in a build), and the node reads those; a point past them is none.
+    else if (from && types.out(from[0], from[1]).type === 'points' && def.sees && !inBlock(id)) {
+      const first = output(from[0], from[1]), most = pointCount(id, pin, ROOM), wide = 2 ** Math.ceil(Math.log2(Math.max(16, Math.sqrt(Math.max(most, 1)))));
+      const size = readsOf(first);
+      if (globalThis.SEEN_LOG) globalThis.SEEN_LOG.push({ id, most, wide, size });
+      if (wide <= SEEN_WIDEST && size >= SEES_FROM) made = { from, ks: [0, 1, 2, 3], wide, g: `${grid(id)}_seen`, reader: `n_${id}_seen`, most: true };
+    }
     seenMemo.set(id, made);
     return made;
   };
   const seenReader = (id, s) => emit(s.reader, 'i: u32', 'Point', () => {
     sight.used = true;
     for (const k of s.ks) { pools.set(`${s.g}_${k}`, { ks: s.ks, wide: s.wide }); now().reads.add(`${s.g}_${k}`); }
+    if (s.most) { now().libs.add('nopoint'); return `  if (i >= ${s.wide * s.wide}u) { return noPoint(i); }\n  return ${s.g}At(i);`; }
     return `  return ${s.g}At(i);`;
   });
 
@@ -976,7 +1018,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       if (types.out(from[0], from[1]).type === 'audio' && node.type !== 'null') throw fail(`${title(id)}: sound cannot go into "${name}" (put a Band in between)`, id); // (a Null hands it on: the ports of a subnet)
     };
     const c = {
-      id: own, swept: swept.has(id), grid: grid(id), gridB: grid(id) + '_b', gridC: grid(id) + '_c', detail: graph.detail, level,
+      id: own, swept: swept.has(id), grid: grid(id), gridB: grid(id) + '_b', gridC: grid(id) + '_c', detail: graph.detail, level, sop: sopGraph,
       // How many points come in through an input, as they are now (a number in the kernel text).
       count: (name) => Math.max(1, pointCount(id, name, null)),
       // The same as a u32 in kernel text, which stays right when the text of a Text changes.
@@ -1608,6 +1650,8 @@ ${pick('lo', 'k')}${pick('hi', 'l')}  if (t == 0.0) { return lo; }
     const n = nodes[from], ins = n.type === 'null' ? ['source'] : (NODES[n.type]?.in || []).filter((i) => i.type === 'volume').map((i) => i.name), on = (k) => leans(wired.get(from + '.' + k)?.[0], seen);
     if (n.type === 'null' || n.bypass || n.type === 'voltransform') return !!ins.length && on(ins[0]); // (a Transform moves the distance it gets, as it is)
     if (n.type === 'volumenoise') return param(from)('bound') === 'tight'; // (a noise is no distance: on "tight" it says about how far its skin is)
+    // (a subtract that only cuts where its mask says makes its distance smaller itself: volume.js, cutDepth)
+    if (n.type === 'volumecombine' && param(from)('mode') === 'subtract' && param(from)('only') !== 'everywhere' && ['a', 'b', 'mask'].every((k) => wired.has(from + '.' + k))) return true;
     return ['volumedisplace', 'volumedamage', 'volumedeform'].includes(n.type) || n.type === 'volumecombine' && param(from)('mode') === 'union' && ['a', 'b'].every((k) => wired.has(from + '.' + k)) && ['a', 'b'].map(on).some(Boolean); // (more than two are a chain of twos by now: resolveCombines)
   }
   // Is there a Volume Noise on "tight" anywhere in this volume? (The occlusion of a Shade then reads how far the world really is.)
@@ -2295,7 +2339,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     if (libs.has('surffilm')) libs.delete('surfmetal');
     if (libs.has('surffilm') || libs.has('surfmetal')) libs.delete('surf');
     let code = '';
-    for (const [k, text] of Object.entries(ALL_LIBS)) if (libs.has(k)) code += text;
+    for (const [k, text] of Object.entries(ALL_LIBS)) if (libs.has(k)) code += sopGraph && k === 'tri' ? wideTri(text) : sopGraph && k === 'notri' ? wideNoTri(text) : text;
     if (libs.has('pixeledge')) code += pixelEdge(name === 'compose' ? 'screen' : sharp ? 'fine' : 'cell');
     if (libs.has('valueedge')) code += valueEdge(name === 'compose');
     if (sharp && reads.has('text')) { reads.delete('text'); reads.add('fine'); if (textDistance) { if (!libs.has('pixeledge')) code += pixelEdge(name === 'compose' ? 'screen' : 'fine'); code += FINE_TEXT_DISTANCE; } else code += FINE_TEXT; }
@@ -2402,7 +2446,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   for (const [id, n] of meshes) grids[(n.splats ? 'splat_' : 'mesh_') + id] = n.splats ? { prec: 'f32', size: splatGrid(n.splats) } : { prec: 'f16', size: atlasOf(n).size };
   for (const [id, n] of caches) grids['cache_' + id] = { prec: 'f32', size: cacheGrid(n) };
   for (const [id, most] of trimeshes) Object.assign(grids, { ['meshtri_' + id]: { prec: 'f32', size: triGrid(most) }, ['meshobj_' + id]: { prec: 'f32', size: objGrid() }, ['meshmat_' + id]: { prec: 'f32', size: matGrid() } });
-  if (trimeshes.size) grids.meshtex = { prec: 'f16', size: texGrid() }; // the pictures of every Mesh In of the graph, in slots
+  if (trimeshes.size || (sopGraph && [...used].some((id) => nodes[id].type === 'rendermesh'))) grids.meshtex = { prec: 'f16', size: texGrid() }; // the pictures of every Mesh In of the graph, in slots (a graph of mesh nodes alone: empty)
   for (const id of areas) grids['meshcdf_' + id] = { prec: 'f32', size: cdfGrid(trimeshes.get(id) || 65536) };
   for (const id of glowing) grids['meshglow_' + id] = { prec: 'f32', size: glowGrid() };
   for (const [id, n] of meshes) if (n.splats && n.sh) grids['splatsh_' + id] = { prec: 'f16', size: splatBandsGrid(n.splats) }; // (the colour by the angle)
@@ -2721,7 +2765,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   // The parts of a node that the graph does not show, as the Perf panel says them (passes named h_<node>_<part>_<k>).
   const PART_SAID = { raysB: 'bounce light', rays: 'light rays', probeB: 'probes of bounce light', probe: 'light probes', probeG: 'probes of glow',
     lampsoft: 'soft shadow of the lamp', whole: 'mean of the still picture', softB: 'bounce light, smoothed', keptB: 'bounce light, kept', own: 'own light',
-    sdf: 'distance field', front: 'front', face: 'faces', moved: 'what moved', still: 'still count', eye: 'eye', press: 'pressure' };
+    sdf: 'distance field', front: 'front', face: 'faces', moved: 'what moved', still: 'still count', eye: 'eye', press: 'pressure', worldcache: 'cached world' };
   function load(o, times = null) {
     const picture = (o.w * o.dpr * o.scale) * (o.h * o.dpr * o.scale), cells = (o.w / o.cell) * (o.h / o.cell);
     // sizes: how many places a node works out each time it runs, as a part of the pixels of the picture (1: one for every
@@ -2956,13 +3000,14 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     // The models of the Mesh In nodes, for core/meshes.js.
     // The Object Picks, with the Mesh In whose objects they feel (through the Render Mesh their "id" comes from).
     // (and the Scatter on Surface nodes, whose "on" is a name in the same way)
-    picks: [...used].filter((id) => nodes[id].type === 'objectpick' || nodes[id].type === 'scatteronsurface').map((id) => {
+    picks: [...used].filter((id) => nodes[id].type === 'objectpick' || nodes[id].type === 'scatteronsurface' || (nodes[id].type === 'meshgroup' && nodes[id].params?.by === 'name')).map((id) => {
       const from = (to, name) => (graph.wires || []).find((w) => w.to[0] === to && w.to[1] === name)?.from[0];
       const pick = nodes[id].type === 'objectpick', rm = pick ? from(id, 'id') : null;
       // (through the Copy to Points nodes in between: their copies are of the objects of the Mesh In they copy)
-      const back = (m) => { for (let k = 0; k < 16 && m && nodes[m]?.type === 'copytopoints'; k++) m = from(m, 'mesh'); return m; };
+      const back = (m) => { for (let k = 0; k < 16 && m && (nodes[m]?.type === 'copytopoints' || NODES[nodes[m]?.type]?.sop); k++) m = from(m, nodes[m].type === 'meshmerge' ? 'a' : 'mesh'); return m; };
       const mi = back(pick ? (from(id, 'mesh') || (rm && nodes[rm]?.type === 'rendermesh' ? from(rm, 'mesh') : null)) : from(id, 'mesh'));
-      return { id, mesh: mi && nodes[mi]?.type === 'meshin' ? mi : null, key: pick ? 'object' : 'on', object: String(nodes[id].params?.[pick ? 'object' : 'on'] ?? '') };
+      const key = pick ? 'object' : nodes[id].type === 'meshgroup' ? 'name' : 'on';
+      return { id, mesh: mi && nodes[mi]?.type === 'meshin' ? mi : null, key, object: String(nodes[id].params?.[key] ?? '') };
     }),
     meshes: [...[...trimeshes].map(([id, most]) => ({ id, kind: 'tris', grid: 'meshtri_' + id, objs: 'meshobj_' + id, mats: 'meshmat_' + id, pics: 'meshtex', ...(areas.has(id) ? { cdf: 'meshcdf_' + id } : {}), ...(glowing.has(id) ? { glows: 'meshglow_' + id } : {}), n: most, src: String(nodes[id].params?.src ?? '') })), ...[...meshes].map(([id, n]) => (n.splats ? { id, grid: 'splat_' + id, n: n.splats, kind: 'splat', src: String(nodes[id].params?.src ?? ''), keep: String(nodes[id].params?.keep ?? NODES.splatin.params.keep.v), sh: !!n.sh, ...(n.sh ? { bands: 'splatsh_' + id } : {}) } : { id, grid: 'mesh_' + id, n, src: String(nodes[id].params?.src ?? '') }))],
     // The films and cameras, for core/films.js.

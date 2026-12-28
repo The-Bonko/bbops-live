@@ -33,7 +33,7 @@ export const LIVINGPAINT = {
     dry: { v: 5, min: 0.1, max: 600, soft: [0.5, 30], help: 'seconds before it is dry' },
     fade: { tab: 'Paint', v: 25, min: 0, max: 600, soft: [0, 60], help: 'seconds before dry paint has gone again; 0 is never' },
     fades: { hidden: true, tab: 'Paint', v: 'evenly', choice: ['evenly', 'at the end'], fixed: true, help: 'how dry paint goes: "evenly" pales from the moment it was laid, "at the end" stays as strong as it was for most of "fade" and goes in its last quarter' },
-    thick: { v: 0.05, min: 0, max: 1, help: 'how much body the paint has: 0 is watercolour, 1 is oil paint' },
+    thick: { tab: 'Paint', v: 0.05, min: 0, max: 1, help: 'how much body the paint has: 0 is watercolour, 1 is oil paint' },
     colours: { tab: 'Colours', v: 'four', choice: ['four', 'only the last'], fixed: true, help: 'whether the swarm paints with four colours or with one' },
     first: { show: { colours: ['four'] }, tab: 'Colours', v: [0.17, 0.24, 0.86], port: false, help: 'a colour of the swarm' },
     second: { show: { colours: ['four'] }, tab: 'Colours', v: [0.72, 0.62, 0.98], port: false, help: 'a colour of the swarm' },

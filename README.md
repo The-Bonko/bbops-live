@@ -1,5 +1,7 @@
 # bbops live
 
+**Node-based live visuals.** Runs in your browser. Ships to web, screens and desktop.
+
 Living web features at VFX quality (particles, light, interaction) that run on top of an ordinary web page. The text stays real HTML. The page gives elements a role as an attribute, and one small script connects those roles to a simulation on the GPU.
 
 ## The package

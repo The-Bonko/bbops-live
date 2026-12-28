@@ -51,8 +51,18 @@ const LEVELS = `.bbops-live-type .bbops-live-card[data-lv]{background:transparen
 const PAGE_MOST = PAGE_ROWS * POINTS_W; // points of a Render Lines that are drawn on the page
 // The lines through the points of a Render Lines (lines.js PAGE_ROW: per point x, y, width, line; and its colour), with
 // canvas 2D: k pixels per CSS pixel. A point of width 0, or one on another line, ends the line before it.
+// A line that lies wholly outside the canvas is not stroked: a curve through the middles between its points never leaves
+// the box of its points, and a stroke reaches half its width beyond it (round caps and joins), so what is left out would
+// not have reached a pixel. The same pixels, and on a phone that shows a part of the world, fewer strokes.
+// lineCounts: how many lines were stroked and left out (for tools/phone/homes.html).
+// (off: stroke them all, for tools/pagelines.mjs, which compares the pixels)
+// (px: the canvas pixels a CSS pixel the page lines were drawn at last, ms: the time spent drawing them, both for homes.html)
+export const lineCounts = { drawn: 0, out: 0, off: false, px: 0, ms: 0 };
+if (typeof globalThis !== 'undefined') globalThis.bbopsLineCounts = lineCounts;
 export function strokeLines(ctx, L, data, n, time, k) {
   const at = (i, r) => (((i % POINTS_W) + Math.floor(i / POINTS_W) * 2 * POINTS_W) + r * POINTS_W) * 4;
+  const cw = ctx.canvas?.width ?? Infinity, ch = ctx.canvas?.height ?? Infinity, m = ctx.getTransform?.();
+  const plain = !m || (m.a === 1 && m.b === 0 && m.c === 0 && m.d === 1 && m.e === 0 && m.f === 0); // (a drawing into another canvas may move it: then everything is stroked)
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.globalCompositeOperation = L.add ? 'lighter' : 'source-over';
   const dashed = L.pattern !== 'solid', run = (L.speed || 0) * time;
@@ -61,10 +71,18 @@ export function strokeLines(ctx, L, data, n, time, k) {
     if (b - a < 1) return;
     const o = at(a, 0), c = at(a, 1), alpha = Math.min(1, Math.max(0, data[c + 3])) * L.gain;
     if (!(alpha > 0)) return;
-    const wide = Math.max(0.5, data[o + 2] * ((L.start + L.end) / 2 || 1)), col = [0, 1, 2].map((j) => Math.round(Math.min(1, Math.max(0, data[c + j] / Math.max(data[c + 3], 1e-6))) * 255));
-    ctx.beginPath();
+    const wide = Math.max(0.5, data[o + 2] * ((L.start + L.end) / 2 || 1));
     // through the middles between the points, with the points as handles: a smooth line, also from few points
     const x = (i) => data[at(i, 0)] * k, y = (i) => data[at(i, 0) + 1] * k;
+    if (plain && !lineCounts.off) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let i = a; i <= b; i++) { const px = x(i), py = y(i); if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+      const pad = wide * k / 2 + 2;
+      if (x1 + pad < 0 || y1 + pad < 0 || x0 - pad > cw || y0 - pad > ch) { lineCounts.out++; return; } // (NaN: drawn, as before)
+    }
+    lineCounts.drawn++;
+    const col = [0, 1, 2].map((j) => Math.round(Math.min(1, Math.max(0, data[c + j] / Math.max(data[c + 3], 1e-6))) * 255));
+    ctx.beginPath();
     ctx.moveTo(x(a), y(a));
     for (let i = a + 1; i < b; i++) ctx.quadraticCurveTo(x(i), y(i), (x(i) + x(i + 1)) / 2, (y(i) + y(i + 1)) / 2);
     ctx.lineTo(x(b), y(b));
@@ -232,9 +250,21 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     t.layout = layout; t.n = n; t.last = null; t.moving = false; t.still = 0; t.levels = []; t.measure = new Map(); t.wrote = null; t.said = null; t.over = null; t.asDot = null; t.dotCss = null; t.dotsDone = false;
   }
   // "layer: page" of a Render Lines: its lines on a canvas of the page, at every pixel of the screen.
+  // On a phone (a coarse pointer, as for the Web level and PHONE_RATIO in index.js) at 2 pixels a CSS pixel, not 3: every
+  // line is stroked twice every picture, and on a phone at 3x that was most of a picture (plan/graph-home-against-code-
+  // home-27-dec-2026.md, 9-11 frames a second with them, 40-44 without). A screen at 2x or less draws as before, so does
+  // every computer; widths and dashes stay in CSS pixels (k), so only the sharpness changes. ?linepx=1|2|3 asks for it.
+  const LINE_PX = (() => {
+    const asked = typeof location !== 'undefined' ? +new URLSearchParams(location.search).get('linepx') : 0;
+    if (asked >= 1 && asked <= 3) return asked;
+    return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 2 : 3;
+  })();
   const LINE_NUMS = ['width', 'start', 'end', 'dash', 'gap', 'rest', 'speed', 'offset', 'vary', 'gain', 'soft'];
   function pageLines(t, data, n, time) {
-    const c = t.el, k = Math.min(devicePixelRatio || 1, 3), w = Math.round(pane.cssW * k), h = Math.round(pane.cssH * k);
+    // (k: pixels of the canvas per pixel of the pane, where the points are. With a format the pane is shown pane.k times
+    // as large as its own pixels (the studio's Fit), and the canvas covers the layer of the pane: without pane.k in k the
+    // lines were drawn pane.k times too small or too large beside the cards, 27 Dec 2026)
+    const c = t.el, px = Math.min(devicePixelRatio || 1, LINE_PX), k = px * pane.k, w = Math.round(pane.w * k), h = Math.round(pane.h * k);
     if (c.style.display) c.style.display = '';
     // (only drawn again when something on it changed: the points, the size, or the time where its dashes run)
     // (its numbers are sliders that change without a new build: read where they are now, and a change draws again)
@@ -242,9 +272,10 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
     const sig = LINE_NUMS.map((q) => L[q]).join(), runs = L.pattern !== 'solid' && !!L.speed;
     if (c.width === w && c.height === h && t.n === n && t.last && t.sig === sig && (!runs || t.time === time) && same(t.last, data)) { t.last = data; return; }
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    const ctx = c.getContext('2d');
+    const ctx = c.getContext('2d'), t0 = performance.now();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
     strokeLines(ctx, L, data, n, time, k);
+    lineCounts.px = px; lineCounts.ms += performance.now() - t0;
     t.last = data; t.n = n; t.time = time; t.sig = sig; t.L = L;
   }
   const same = (a, b) => { if (a === b) return true; if (!a || !b || a.length !== b.length) return false; for (let j = 0; j < a.length; j++) if (a[j] !== b[j]) return false; return true; };
@@ -256,8 +287,9 @@ export function createType(list, { backend, opt, sharp = 1, most = 4096, missed,
   // (that is what it is for: a phone composes thirty moving elements easily and four hundred not). The colour of a dot is
   // what its own CSS gives the dot, read once per card; a ring where that CSS gives it a shadow.
   function dotsOn(t, dots) {
-    const c = t.dotsEl ||= (() => { const el = document.createElement('canvas'); Object.assign(el.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none' }); t.el.before(el); return el; })();
-    const k = Math.min(devicePixelRatio || 1, 3), w = Math.round(t.pw * k), h = Math.round(t.ph * k);
+    const c = t.dotsEl ||= (() => { const el = document.createElement('canvas'); el.className = 'bbops-live-dots'; Object.assign(el.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none' }); t.el.before(el); return el; })();
+    // (t.pw: CSS pixels of the page; k: pixels of the canvas per pixel of the pane, where the dots are: see pageLines)
+    const dpr = Math.min(devicePixelRatio || 1, 3), k = dpr * pane.k, w = Math.round(t.pw * dpr), h = Math.round(t.ph * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
     t.dotCss ||= [];
