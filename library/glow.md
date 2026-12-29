@@ -34,5 +34,5 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "A key that lights it up"
 - example "Volumes: a glowing ball inside a dark cloud"
 - example "Volumes: a fire, and the smoke it leaves"
-- example "Volumes: the fire in house colours"
 - example "Hand Tracker: a light that you hold between your fingers"
+- example "Face Tracker: lines of light on your face, brighter when you open your mouth"

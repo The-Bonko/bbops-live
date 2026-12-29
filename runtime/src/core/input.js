@@ -154,6 +154,13 @@ export function createInput() {
   // one that was there.
   const put = (list, q) => { const k = list.findLastIndex((x) => x.at <= q.at); if (q.self && k >= 0 && list[k].at === q.at && list[k].self) list[k] = q; else list.splice(k + 1, 0, q); if (list.length > 1000) list.shift(); };
   const giveAt = (name, value, at) => { if (!given.has(name)) given.set(name, []); put(given.get(name), { at, v: value, s: String(value), self: true }); };
+  // A value of the project (graph/vars.js): what a name is before the first step. A new start takes the place of the old one.
+  const start = (name, value) => {
+    if (!given.has(name)) given.set(name, []);
+    const list = given.get(name), n = typeof value === 'number' ? value : String(value).trim() && Number.isFinite(Number(value)) ? Number(value) : null, q = { at: -1, v: n, s: String(value), start: true };
+    const k = list.findIndex((x) => x.start);
+    if (k >= 0) list[k] = q; else list.unshift(q);
+  };
   const unsay = () => { for (const [name, list] of given) { const rest = list.filter((q) => !q.self); if (rest.length) given.set(name, rest); else given.delete(name); } };
   on(document, 'bbops-live:input', (e) => { if (e.detail) give(e.detail.name, e.detail.value); });
   givePinch = (v) => give('bbops-live:pinch', v);
@@ -341,7 +348,7 @@ export function createInput() {
   });
 
   return {
-    pointer, pulses, audio, marks, midi, enableMidi, takeMidi, give, giveAt, unsay, pageAt, wordAt, sample, stamp, forget, waitOne, updatePulses, readAudio, fire, listen, lastGiven,
+    pointer, pulses, audio, marks, midi, enableMidi, takeMidi, give, giveAt, start, unsay, pageAt, wordAt, sample, stamp, forget, waitOne, updatePulses, readAudio, fire, listen, lastGiven,
     get scrollVel() { return scrollVel; },
     api: { midi: { enable: enableMidi, send: takeMidi, get devices() { return midi.devices; }, get error() { return midi.error; } }, mic: useMic, element: useElement, stop: stopAudio, get active() { return audio.active; }, get levels() { return audio.level; }, get error() { return audio.error; },
       // The last samples of what it hears, into a Float32Array (2048 of them, or more for a Notes); false when it hears nothing.

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Datamosh · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Datamosh</h1>
 <p class="lead">The picture is kept in a block and never drawn anew: every step it is only pushed along the way the camera picture moves (an Optical Flow into a Warp), with a little of the real picture mixed in. So what moves drags the old picture with it, as a film with its key frames taken out. <code>amount</code> of the Blend is how fast it heals.</p>
 <figure class="live" data-graph="graphs/recipe-datamosh.json">
-  <img src="pics/recipe-datamosh.webp" alt="Datamosh" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-datamosh.webp" alt="Datamosh" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FDatamosh">Open in the studio</a>
 </figure>
 

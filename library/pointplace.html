@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Point Place, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Point Place</h1>
 <p class="lead">Puts every point where the point of <code>places</code> with the same row stands; its size, colour and the rest stay its own. <code>amount</code> says how far: 1 there, 0 where it was. Rows that <code>places</code> does not have stay where they are. In front of a Points Begin it gives a simulation a start that was worked out before: let it run, keep its places in a Table (node tools/bakeplaces.mjs does that) and wire the Table into <code>places</code>, so a swarm that needs seconds to settle starts settled. <code>home</code> goes along when <code>home</code> is on, so a spring keeps the new place.</p>
 <figure class="live" data-graph="graphs/pointplace.json">
-  <img src="pics/pointplace.webp" alt="What Point Place makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointplace.webp" alt="What Point Place makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=pointplace">Open in the studio</a>
 </figure>
 

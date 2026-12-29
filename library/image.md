@@ -31,7 +31,5 @@ A picture as input: a file you choose, or an address. It keeps its own sharpness
 - recipe "A picture in two colours"
 - example "Points with memory: a picture that lets go"
 - example "Rain on a window: drops run, the glass mists over"
-- example "Rain on a window, made of blocks: drops are born on the peaks the rain makes"
-- example "A photo under water that the hand stirs, made of blocks"
 - example "A photo engraved in lines"
 - example "A photo that cracks and falls in a heap of shards"

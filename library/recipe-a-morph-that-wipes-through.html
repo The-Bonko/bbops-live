@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A morph that wipes through · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>A morph that wipes through</h1>
 <p class="lead">A Volume Combine on <code>morph</code> goes from a bar to a ring, but only inside its <code>mask</code>: a hidden ball that an Oscillator moves from left to right and back. Inside the mask it is the ring already, outside still the bar; <code>feather</code> is how soft the front is.</p>
 <figure class="live" data-graph="graphs/recipe-a-morph-that-wipes-through.json">
-  <img src="pics/recipe-a-morph-that-wipes-through.webp" alt="A morph that wipes through" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-a-morph-that-wipes-through.webp" alt="A morph that wipes through" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20morph%20that%20wipes%20through">Open in the studio</a>
 </figure>
 

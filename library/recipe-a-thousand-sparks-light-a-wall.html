@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A thousand sparks light a wall · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>A thousand sparks light a wall</h1>
 <p class="lead">More lamps than a Light can be: the sparks are drawn twice. Once as wide soft dots (the Render Points on <code>glow</code>), and that picture goes into <code>glow</code> of the Light Cast, which lights the wall with it from where it is brightest. And once small, on top. <code>scale</code> of the wide one is how far a spark shines; <code>lean</code> on the Light Cast how much the relief shows.</p>
 <figure class="live" data-graph="graphs/recipe-a-thousand-sparks-light-a-wall.json">
-  <img src="pics/recipe-a-thousand-sparks-light-a-wall.webp" alt="A thousand sparks light a wall" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-a-thousand-sparks-light-a-wall.webp" alt="A thousand sparks light a wall" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20thousand%20sparks%20light%20a%20wall">Open in the studio</a>
 </figure>
 

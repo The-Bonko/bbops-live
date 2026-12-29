@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volume Slice, a volume node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Volume Slice</h1>
 <p class="lead">A flat cut through a volume, as a picture: <code>out</code> is 1 inside the volume, <code>distance</code> is how far every place of the cut is from the surface, in pixels, negative inside. Move <code>z</code> to walk through the volume.</p>
 <figure class="live" data-graph="graphs/volumeslice.json">
-  <img src="pics/volumeslice.webp" alt="What Volume Slice makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/volumeslice.webp" alt="What Volume Slice makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=volumeslice">Open in the studio</a>
 </figure>
 

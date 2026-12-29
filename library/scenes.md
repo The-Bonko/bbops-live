@@ -46,3 +46,4 @@ Shows one scene out of up to 8 and goes to another with a cut, a fade or a wipe:
 ## Used in
 - example "Menu: a bar that goes to three scenes"
 - example "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile"
+- example "Figure as splats: a modelled figure drawn by a ray through every pixel, or as discs on its skin"

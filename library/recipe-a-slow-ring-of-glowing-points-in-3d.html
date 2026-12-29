@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A slow ring of glowing points in 3D · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>A slow ring of glowing points in 3D</h1>
 <p class="lead">A Pattern <code>cylinder</code> of one row and no height is a ring of points in 3D. The LFO turns it once in 40 seconds (<code>spin</code> of the Transform), the Camera View looks at it a little from above (<code>tilt</code>), and Render Points with a glow and a Glow make lights of the dots.</p>
 <figure class="live" data-graph="graphs/recipe-a-slow-ring-of-glowing-points-in-3d.json">
-  <img src="pics/recipe-a-slow-ring-of-glowing-points-in-3d.webp" alt="A slow ring of glowing points in 3D" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-a-slow-ring-of-glowing-points-in-3d.webp" alt="A slow ring of glowing points in 3D" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20slow%20ring%20of%20glowing%20points%20in%203D">Open in the studio</a>
 </figure>
 

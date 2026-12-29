@@ -6,7 +6,6 @@
 - "Colour that spreads from shapes": Every letter gets a colour of its own (Flood Fill), and the Mono to SDF carries that colour out to every place around the letters: each place takes …
 - "Rings of tiles": A Tile Pattern on "polar": rings around the middle, each cut in wedges.
 - "Dry mud": The pieces between the cracks get a height: a Blur makes the cracks soft and a Remap turns them over, so a crack is low and a piece is high with a …
-- "Engraved in lines": A Line Pattern with a picture wired in: the lines get thin where the picture is dark and go away at black, so the picture is engraved in lines.
 - "Cracks": A Cracks: old paint, rock or broken glass.
 - "Cracks that grow where you click": A click starts the Envelope, and that is the "progress" of the Cracks.
 - "An ink trail": Two Wanders move a dot of ink over paper.
@@ -54,9 +53,6 @@
 - "Letters packed with circles that just touch": text, monosdf, scatter, circlepack, renderpoints
 - "Neighbours: every letter has its own piece of ground": text, pointnoise, pointcells, rampgen, celltransform, rendertype, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
-- "Shuffle: three masks packed in one picture, the channels swapped round": stripes, noise, checkerboard, function, join, shuffle
-- "Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest": cellular, remap, ramp
 - "Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns": text, edgeflow, stripes, colour, blend
-- "Cobbles: rows of tiles that bend around a word, laid along the flow of its outline": text, edgeflow, tiles, ramp, blend
 - "A photo engraved in lines": image, convert, invert, stripes, rampgen
 - "Music as the grooves of a record": audioin, spectrum, stripes, remap, polar, shape, math, rampgen

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fireflies · bbops live library</title>
@@ -12,9 +13,9 @@
 <meta property="og:title" content="Fireflies">
 <meta property="og:description" content="Six points wander over the canvas (Point Noise, &quot;along&quot; on &quot;flat&quot; so they stay at their height), and the Light hangs a lamp at each of them: &quot;points&quot; of the…">
 <meta property="og:url" content="https://bbops.live/library/recipe-fireflies.html">
-<meta property="og:image" content="https://bbops.live/library/share/recipe-fireflies.jpg">
-<meta property="og:image:width" content="640">
-<meta property="og:image:height" content="360">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
@@ -61,7 +62,7 @@
 <h1>Fireflies</h1>
 <p class="lead">Six points wander over the canvas (Point Noise, <code>along</code> on <code>flat</code> so they stay at their height), and the Light hangs a lamp at each of them: <code>points</code> of the Light, and <code>lamps</code> says how many. The Light Cast lights a wall of Noise with them, and the Render Points draws the flies themselves on top. More points than <code>lamps</code> still fly, but only the first ones give light.</p>
 <figure class="live" data-graph="graphs/recipe-fireflies.json">
-  <img src="pics/recipe-fireflies.webp" alt="Fireflies" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-fireflies.webp" alt="Fireflies" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FFireflies">Open in the studio</a>
 </figure>
 

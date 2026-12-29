@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio Hub, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Audio Hub</h1>
 <p class="lead">A sound and the numbers you use most of it, at once: <code>level</code> how loud it is, <code>bass</code>, <code>mid</code> and <code>high</code> three parts of it, <code>hit</code> the seconds since the last hit, <code>phase</code> and <code>tempo</code> the beat, all from 0 to 1 but the last two. <code>audio</code> is the sound itself, for more blocks behind it. Inside are an Audio In, four Bands, an Onset and a Beat: press I to see them, and <code>Make editable</code> to change more than the sliders here. From a file everything is exact; the microphone and the sound of the page are live. Select it and open the Audio view to see what it hears, and to record a take of a live sound.</p>
 <figure class="live" data-graph="graphs/audiohub.json">
-  <img src="pics/audiohub.webp" alt="Moves to the music: a recipe with Audio Hub" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/audiohub.webp" alt="Moves to the music: a recipe with Audio Hub" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FMoves%20to%20the%20music">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-moves-to-the-music.html">Moves to the music</a>, the smallest graph with this node in it.</p>
 
@@ -88,7 +89,7 @@
 <h3 id="dance">Dance</h3><p>a tight bass for the kick, quick to fall, every hit counts</p><p class="small"><code>bass</code> 150 · <code>treble</code> 4000 · <code>calm</code> 0.1 · <code>sensitivity</code> 0.6 · also found as Dance</p>
 <h3 id="speech">Speech</h3><p>the voice in the mid, calm, only clear words count as a hit</p><p class="small"><code>bass</code> 300 · <code>treble</code> 3400 · <code>calm</code> 0.35 · <code>sensitivity</code> 0.3 · also found as Speech</p>
 <h3 id="ambient">Ambient</h3><p>slow swells, hardly a hit</p><p class="small"><code>bass</code> 250 · <code>treble</code> 2000 · <code>calm</code> 1.2 · <code>sensitivity</code> 0.15 · also found as Ambient</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Moves to the music"><a href="recipe-moves-to-the-music.html" title="Moves to the music"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></i><img src="pics/recipe-moves-to-the-music.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Moves to the music</b><small>The bass the microphone hears makes the Shape grow.</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Moves to the music"><a href="recipe-moves-to-the-music.html" title="Moves to the music"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></i><img src="pics/recipe-moves-to-the-music.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Moves to the music</b><small>The bass the microphone hears makes the Shape grow.</small></a></li></ul>
 <h2>More for Recipes</h2><p class="near"><a href="weathering.html">Weathering</a> <a href="studiolook.html">Studio Look</a> <a href="goop.html">Goop</a> <a href="volumetrail.html">Volume Trail</a> <a href="grow.html">Volume Grow</a> <a href="letterwalk.html">Letter Walk</a> <a href="barchart.html">Bar Chart</a> <a href="linechart.html">Line Chart</a> <a href="ringchart.html">Ring Chart</a> <a href="litpoints.html">Lit Points</a> <a href="sandplate.html">Sand Plate</a> <a href="hair.html">Hair</a></p>
 
 </article>

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Letters pushed by the mouse · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Letters pushed by the mouse</h1>
 <p class="lead">Every letter is a point, and the Effector moves it away from the Pointer. <code>radius</code> of the Pointer says how near, <code>height</code> how far.</p>
 <figure class="live" data-graph="graphs/recipe-letters-pushed-by-the-mouse.json">
-  <img src="pics/recipe-letters-pushed-by-the-mouse.webp" alt="Letters pushed by the mouse" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-letters-pushed-by-the-mouse.webp" alt="Letters pushed by the mouse" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FLetters%20pushed%20by%20the%20mouse">Open in the studio</a>
 </figure>
 

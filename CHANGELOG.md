@@ -1,5 +1,44 @@
 # Changelog
 
+## 29 December 2026, evening
+
+**Scene logic**
+- Scene logic is one system: a comp feels, decides, moves and holds a state, and a comp is the component. Example Chips: one Chip comp used three times as a button, hovered it springs and turns lime, picked it tells the main Director.
+- States are linked by name, a Director has followers, a Comp node has state and event outputs, and a slider can be Different in this instance (right click), with ↺ to give it back.
+- The page can set and find values by path, such as 'Card/Title.width'. Text follows a Director's spring.
+
+**The figure in a Model**
+- Mode 4 Paint: scene colours and a dropper, materials (matte, gloss, metal, glass, glow), brushes spot, stripe and fill (V), soft with Shift, rub out with Ctrl, the wall of a hole, and a Noise, Tiles or Image dropped on a part as its texture.
+- Mode 5 Move: pins bend the figure like rubber; a click makes a pin hold. Hold R and drag a pin to record a move: it plays as a loop, with speed, reverse, offset and smooth in a list.
+- Handles as in a sculpting app, loose clay takes strokes, an outline grows onto a part, auto mirror with a twin that follows, a Work Light while a hand works (L holds it), faint pickable dots on the other parts.
+- A picture dropped on the workspace of a Model becomes its parts; dropped on a part it lands on its surface.
+- Behaviours on the pins of a Pose: chips that make the figure breathe, wiggle, look at the mouse and follow through, built as recipes of nodes; a recording pulled out as Keys; the pins are sliders that take a wire.
+- Blocks linked to My nodes: a block saved there or added from there stays linked, a change inside goes to every copy, with a lock on its head and Detach in its menu.
+
+**Looking inside a mesh**
+- Inspect a mesh wire: triangles, faces, objects, its box, its groups (a click tints their faces in the picture), the rows it carries, live or cooked.
+- The point table of a Mesh to Points lists its groups by name. Groups a node makes are named in its panel.
+- Panel cube numbers its faces anew; an older file is told about its old numbering, with a button.
+
+**Light and materials**
+- Rays see the Surface: a material and a Map per object in mirrors and bounces (rays see, on the Shade; on for new Shades).
+- Map as normal map from a file, with bumps; relief and normal maps seen in mirrors; a roughness map in reflections.
+- Map around a shape (sphere, cylinder) and repeat tile or hex.
+- Light that settles: the memory of light and the Half Light rest after 512 steps in which nothing they read changed, so a still scene costs almost nothing.
+- Denoise on the Output of a Render, guided by the Shade; Render converges with a new row of paths every pass.
+- Anti-alias temporal on the Output (off by default); still pictures are made smooth once they rest.
+- Smoke of a Volume Render cuts the beams of a Fog (example Smoke in the beams).
+- Volume to Splats and Render Points blend nearest (example Figure as splats); tools/phone/splats.html measures it on a phone.
+
+**Examples**
+- The examples were reviewed: 38 merged into another (a note on each says how to get what the other showed), 3 removed, 4 recipes merged. Old addresses open what took their place.
+- New: Chips, Hop (Controls, a Button with a trigger area, states on a spring, project values), Smoke in the beams, Figure as splats.
+- Loose words falls again; the type panels of the Player are back on Type drum, Stretch, Loose words and Kinetic. Coral rests at 12 s.
+- Posters of examples with cooked meshes show their mesh (Group tower, Baked mushrooms, Poly rock).
+
+**Safety**
+- A Content-Security-Policy on the studio, the Player, the home and the library: scripts only from this site.
+
 ## 29 December 2026
 
 **Clay**

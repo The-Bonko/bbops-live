@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brush, a simulate node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Brush</h1>
 <p class="lead">Draws the way that points go, as strokes of a brush with hairs: thin where it is fast, and drier the further it goes. With nothing wired in, the mouse or a finger is the brush (switch on Play in the studio, and drag on the canvas). Points in a Points block, a Hand Tracker or a point that an Oscillator moves draw too. <code>out</code> are the strokes as they stay on the canvas; wire it into a Wet Paint and the paint flows and dries.</p>
 <figure class="live" data-graph="graphs/brush.json">
-  <img src="pics/brush.webp" alt="Paint with the mouse: a recipe with Brush" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/brush.webp" alt="Paint with the mouse: a recipe with Brush" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FPaint%20with%20the%20mouse">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-paint-with-the-mouse.html">Paint with the mouse</a>, the smallest graph with this node in it.</p>
 
@@ -98,7 +99,7 @@
 <h3 id="signature">Signature</h3><p>thin where it is fast</p><p class="small"><code>size</code> 14 · <code>hairs</code> 0.1 · <code>dry</code> 0 · <code>swift</code> 1.6 · <code>tip</code> 3 · <code>steady</code> 0.5 · also found as Signature</p>
 <h3 id="chalk">Chalk</h3><p>dry, with a grain</p><p class="small"><code>size</code> 34 · <code>hairs</code> 0.9 · <code>fine</code> 40 · <code>dry</code> 0.7 · <code>reach</code> 4 · <code>swift</code> 0.1 · <code>tip</code> 0 · also found as Chalk</p>
 <h3 id="wide-brush">Wide brush</h3><p>coarse hairs that run dry</p><p class="small"><code>size</code> 120 · <code>hairs</code> 0.8 · <code>fine</code> 22 · <code>dry</code> 0.6 · <code>reach</code> 8 · also found as Wide brush</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Paint with the mouse"><a href="recipe-paint-with-the-mouse.html" title="Paint with the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c-3 1-8 6-10 10l1 1c4-2 9-8 9-11z"/><path d="M10 14c-3 0-3 2-4 4-.5 1-1.500 1.500-3 1.500 3 2 7.500 1 8-4.500"/></svg></i><img src="pics/recipe-paint-with-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Paint with the mouse</b><small>A Brush with nothing wired in follows the mouse or a finger.</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Paint with the mouse"><a href="recipe-paint-with-the-mouse.html" title="Paint with the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c-3 1-8 6-10 10l1 1c4-2 9-8 9-11z"/><path d="M10 14c-3 0-3 2-4 4-.5 1-1.500 1.500-3 1.500 3 2 7.500 1 8-4.500"/></svg></i><img src="pics/recipe-paint-with-the-mouse.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Paint with the mouse</b><small>A Brush with nothing wired in follows the mouse or a finger.</small></a></li></ul>
 <h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
 
 </article>

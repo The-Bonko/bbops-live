@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wet Glass, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Wet Glass</h1>
 <p class="lead">Rain on a window in front of the picture: drops land and stay, and where enough water comes together a drop starts to run, each at a speed of its own. A running drop takes the drops it meets along, leaves a thin trail that breaks up into beads, and stops where the glass holds it until it is heavy enough again. Every drop is a lens that shows what is behind it, and where the glass is dry it mists over. Wire a Pointer glow into <code>wipe</code> to wipe the window with a finger: the water is pushed aside into a ridge. Wire a Brush or a Text into <code>water</code> to pour water on it. It remembers: the rain builds up as it plays.</p>
 <figure class="live" data-graph="graphs/wetglass.json">
-  <img src="pics/wetglass.webp" alt="What Wet Glass makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/wetglass.webp" alt="What Wet Glass makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=wetglass">Open in the studio</a>
 </figure>
 
@@ -94,7 +95,7 @@
 <tr id="p-grid"><td><code>grid</code></td><td><code>fine</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine the water is: <code>fine</code> is twice as fine as the grid of the canvas, <code>half</code> is cheap</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/rainwindow"><a href="example-rainwindow.html" title="Rain on a window: drops run, the glass mists over"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-rainwindow.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Rain</b><small>Drops run, the glass mists over</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/rainwindow"><a href="example-rainwindow.html" title="Rain on a window: drops run, the glass mists over"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-rainwindow.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Rain</b><small>Drops run, the glass mists over</small></a></li></ul>
 <h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="dither.html">Dither</a> <a href="blur.html">Blur</a> <a href="sharpedge.html">Sharp Edge</a> <a href="hatch.html">Hatch</a> <a href="ascii.html">ASCII</a> <a href="halftone.html">Halftone</a> <a href="filmfinish.html">Film Finish</a> <a href="pixelsort.html">Pixel Sort</a> <a href="pixelstretch.html">Pixel Stretch</a> <a href="holo.html">Holo</a> <a href="timefield.html">Time Field</a></p>
 
 </article>

@@ -25,14 +25,14 @@ import { MOST_KEYS, limitsOf, trackOf } from './tracks.js';
 import { DELAY_MOST, stepsOf } from './delay.js';
 import { meant } from './advice.js';
 import { outputFix, wrongType } from './remedy.js';
-import { MOST_STATES, STATE, STATE_BY, STATE_NAME, canState, differing, differs, glides, nearest } from './states.js';
+import { GLIDE, MOST_STATES, STATE, STATE_BY, STATE_NAME, canState, differing, differs, directorInto, directorNames, followersOf, glides, nameKey, nearest } from './states.js';
 import { presetValues, presetable } from './presets.js';
 import { letGo } from './style.js';
 import { CODED, CODE_DEFAULTS, reslot, leftSlots, readSlots, writeSlots } from './codesliders.js';
 import { varyWrong } from './vary.js';
 import { shownComp } from './project.js';
 import { defOf, insideOf, ends, flatten, flatOut, levelAt, safeName, emptySubnet, target, PATH } from './subnet.js';
-import { modelNode, moveStep as moveModelStep, addPart as addModelPart, addClay as addModelClay } from './model.js';
+import { modelNode, moveStep as moveModelStep, addPart as addModelPart, addClay as addModelClay, addPose as addModelPose } from './model.js';
 import { strokesOf, strokesText, strokeOf } from './sculptstrokes.js';
 import { modelToCm } from './modelcm.js';
 
@@ -203,9 +203,24 @@ export function modelInCm(at, id, W, H) {
   return true;
 }
 // The Sculpt of the Model shown (the clay of its Klei mode): the one there, or a new one at the end of its trunk.
+export function addPose(at) {
+  if (at.locked || at.owner?.kind !== 'model') return null;
+  return addModelPose(at.g, { newId });
+}
 export function addClay(at) {
   if (at.locked || at.owner?.kind !== 'model') return null;
   return addModelClay(at.g, { newId });
+}
+// A texture onto a part of a Model (its mode Paint, a drag from the library onto it): a node of that type beside the part,
+// wired into its "map", in place of one that was there. Gives the id of the new node, or null.
+export function mapPart(at, part, type, params = null) {
+  const p = at.g.nodes[part];
+  if (at.locked || at.owner?.kind !== 'model' || p?.type !== 'shape3d' || !at.library[type]) return null;
+  const old = (at.g.wires || []).find((w) => w.to[0] === part && w.to[1] === 'map');
+  const id = addNode(at, type, (p.x || 0) - 260, (p.y || 0) + 40, params);
+  if (old) at.g.wires = at.g.wires.filter((w) => w !== old);
+  if (!connect(at, [id, 'out'], [part, 'map'])) { delete at.g.nodes[id]; if (old) at.g.wires.push(old); return null; }
+  return id;
 }
 export function connect(at, from, to) {
   const { g, library, owner } = at;
@@ -216,7 +231,7 @@ export function connect(at, from, to) {
     if (!fits(a, b.type, b.takes)) return false;
   }
   // The states of a Text take a Blend Space and nothing else (states.js).
-  if (paramOf(def(at, to[0]), to[1])?.says === 'space' && !(g.nodes[from[0]]?.type === 'blendspace' && from[1] === STATE)) return false;
+  if (paramOf(def(at, to[0]), to[1])?.says === 'space' && !(['blendspace', 'director'].includes(g.nodes[from[0]]?.type) && from[1] === STATE)) return false;
   // A wire from the "+" of the Input: a new input of the subnet, or (onto a
   // parameter) a new parameter of it, with the range and the value of that one.
   if (from[1] === PLUS) {
@@ -246,7 +261,58 @@ export function connect(at, from, to) {
   g.wires = g.wires.filter((w) => !(w.to[0] === to[0] && w.to[1] === to[1])); // an input takes one wire
   g.wires.push({ from, to });
   showPort(at, to);
+  if (g.nodes[from[0]]?.type === 'director' && from[1] === STATE && to[1] === PORT + STATE) giveNames(at, to[0], from[0]);
   return true;
+}
+// A node that begins to follow a Director: when none of its states has a name of the Director, its states take the
+// names of the Director in order, so they are linked by name from now on (states.js directorInto).
+export function giveNames(at, id, dir) {
+  const n = at.g.nodes[id], d = at.g.nodes[dir];
+  if (!n?.states || !d) return false;
+  const names = directorNames(d, at.library);
+  if (n.states.some((st) => names.some((x) => nameKey(x) === nameKey(st.name)))) return false; // (already linked by name)
+  n.states.forEach((st, i) => { if (names[i]) st.name = names[i]; });
+  return true;
+}
+// ---------------------------------------------------------------- a state across several nodes
+// A Director has followers: the nodes whose "state" it drives (states.js followersOf). A state of the Director is the
+// state of that name on each of them, each with its own sliders: underneath it stays states per node, linked by name.
+// Keep the followers as they stand now as the state j of the Director: a follower that has a state of that name gets
+// its sliders now (what differs, and what changed since it came there), one that has none gets a new state of that name.
+// nowOf(id): the numbers to keep of a follower, { param: number }, when those are not the ones written in it (keys).
+// Gives the followers that were kept.
+export function saveDirectorState(at, dir, j, nowOf = () => ({})) {
+  const d = at.g.nodes[dir], names = d && directorNames(d, at.library), name = names?.[j];
+  if (at.locked || !name) return [];
+  const kept = [];
+  for (const id of followersOf(at.g, dir)) {
+    const n = at.g.nodes[id], df = def(at, id), now = { ...Object.fromEntries(differing(n).filter((k) => k in (n.params || {})).map((k) => [k, n.params[k]])), ...(nowOf(id) || {}) }, i = n.states.findIndex((st) => nameKey(st.name) === nameKey(name));
+    if (i < 0) { if (saveState(at, id, { name, now, from: nearest(n) }) != null) kept.push(id); continue; }
+    const here = n.states[i].params, was = n.was || {};
+    for (const k of differing(n)) here[k] = structuredClone(now[k] ?? n.params[k] ?? df.params[k]?.v);
+    for (const k of canState(df)) if (k in was && !(k in here) && !same(was[k] ?? df.params[k].v, n.params[k] ?? df.params[k].v)) {
+      for (const st of n.states) st.params[k] = structuredClone(was[k] ?? df.params[k].v);
+      here[k] = structuredClone(n.params[k] ?? df.params[k].v);
+    }
+    delete n.was;
+    kept.push(id);
+  }
+  return kept;
+}
+// Put every follower on the state j of the Director, to change it: what moves "state" sleeps meanwhile (as a click on a
+// state of one node does), so they stand still there. Gives the followers that went.
+export function goDirectorState(at, dir, j) {
+  const d = at.g.nodes[dir], name = d && directorNames(d, at.library)[j];
+  if (at.locked || !name) return [];
+  const went = [];
+  for (const id of followersOf(at.g, dir)) {
+    const n = at.g.nodes[id], i = n.states.findIndex((st) => nameKey(st.name) === nameKey(name));
+    if (i < 0) continue;
+    (n.mute ||= {})[STATE] = true;
+    goState(at, id, i);
+    went.push(id);
+  }
+  return went;
 }
 // Take wires of this level away (the wires themselves, as they are in the graph). Says whether any went.
 export function unwire(at, wires) {
@@ -486,7 +552,11 @@ export function saveState(at, id, { name, now = {}, from } = {}) {
   const n = at.g.nodes[id], d = n && def(at, id), can = canState(d);
   if (at.locked || !can.length || n.states?.length >= MOST_STATES) return null;
   const params = (n.params ||= {});
-  if (!n.states) { n.states = [{ name: name || 'State 1', params: {} }]; params[STATE] = 0; delete n.was; return 0; }
+  if (!n.states) { // a new list of states goes to the state a wire asks for on a spring (states.js, GLIDE)
+    n.states = [{ name: name || 'State 1', params: {} }]; params[STATE] = 0; delete n.was;
+    if (!d.params[GLIDE]) params[GLIDE] = 'spring'; // (a Text too: it springs on the page, index.js)
+    return 0;
+  }
   const i = from ?? nearest(n), here = n.states[i].params, was = n.was || {}, made = {};
   const before = (k) => (k in was ? was[k] ?? d.params[k].v : null);
   for (const k of differing(n)) {
@@ -512,11 +582,28 @@ export function goState(at, id, i) {
   Object.assign(n.params, structuredClone(n.states[i].params));
   return true;
 }
+// Renaming a state renames it in a Director that drives this node too (its list and its cue lines), and in the other
+// nodes that Director drives: they stay linked by name (states.js, directorInto).
 export function renameState(at, id, i, name) {
   const s = at.g.nodes[id]?.states?.[i];
   if (at.locked || !s || !String(name).trim()) return false;
-  s.name = String(name).trim();
+  const was = s.name, to = String(name).trim().replace(/[,>#]/g, ' ').trim() || s.name, dir = directorInto(at.g, id, at.library);
+  s.name = to;
+  const j = dir ? dir.matched.findIndex((x) => x === i) : -1;
+  if (j >= 0) {
+    renameInDirector(at.g.nodes[dir.from], j, dir.names, to);
+    for (const other of followersOf(at.g, dir.from)) if (other !== id) for (const t of at.g.nodes[other].states) if (nameKey(t.name) === nameKey(was)) t.name = to;
+  }
   return true;
+}
+// A state of a Director gets another name: in its list, and wherever a cue line names it as from or to.
+export function renameInDirector(d, j, names, to) {
+  const was = names[j];
+  if (!d || was === undefined) return;
+  const list = [...names]; list[j] = to;
+  d.params ||= {}; d.params.states = list.join(', ');
+  const word = to.replace(/\s+/g, ''), is = (w) => nameKey(w) === nameKey(was);
+  if (typeof d.params.cues === 'string') d.params.cues = d.params.cues.split('\n').map((line) => line.replace(/^(\s*)(\S+)(\s*>\s*)(\S+)/, (all, a, from, b, into) => (line.trim().startsWith('#') ? all : a + (is(from) ? word : from) + b + (is(into) ? word : into)))).join('\n');
 }
 // Change the order, which is the way "state" glides: the state at i changes places with the one at j.
 export function moveState(at, id, i, j) {
@@ -525,6 +612,77 @@ export function moveState(at, id, i, j) {
   [list[i], list[j]] = [list[j], list[i]];
   eachStop(n, (v) => (v === i ? j : v === j ? i : v));
   return true;
+}
+// ---------------------------------------------------------------- interaction
+// "+ Interaction" on a node with states (the quick way of Spline: on hover, go to that state, with a spring). It writes
+// ordinary nodes beside it, which you can open and change: what feels it (a Button on "plain" with this node as its
+// area for hover, click and drag; a Key for a key), a Director with the states of this node and a cue line or two, and
+// a wire from the "state" of the Director into the slider "state" of the node, which goes on "stateglide" (states.js).
+// More interactions on the same node add cues to the same Director. on: 'hover', 'click', 'drag' or 'key'; to: the
+// number of the state to go to; key: for 'key' (a choice of the Key node); glide: 'spring' or 'jump'.
+// Gives { director, feels } (the ids), or null when it cannot (no states, or nothing to feel it with).
+export const INTERACTIONS = ['hover', 'click', 'drag', 'key'];
+export function addInteraction(at, id, { on = 'hover', to = 1, key = 'space', glide = 'spring' } = {}) {
+  const { g, library } = at, n = g.nodes[id];
+  if (at.locked || !glides(n) || !INTERACTIONS.includes(on) || !n.states[to]) return null;
+  const names = n.states.map((s) => s.name.replace(/[,>#]/g, ' ').trim() || 'state'), home = nearest(n, 0) === to ? (to ? 0 : 1) : 0;
+  // The Director this node already listens to, or a new one.
+  const into = (g.wires || []).find((w) => w.to[0] === id && w.to[1] === PORT + STATE);
+  let dir = into && g.nodes[into.from[0]]?.type === 'director' && into.from[1] === STATE ? into.from[0] : null;
+  const x = +n.x || 0, y = +n.y || 0;
+  if (!dir) {
+    dir = addNode(at, 'director', x - 280, y + 200, { states: names.join(', '), cues: '', start: home });
+    g.wires = (g.wires || []).filter((w) => w !== into);
+    g.wires.push({ from: [dir, STATE], to: [id, PORT + STATE] });
+  }
+  const d = g.nodes[dir], used = new Set((g.wires || []).filter((w) => w.to[0] === dir).map((w) => w.to[1]));
+  // (a Director that is there: the states it lacks are added to it, by name: states.js links them by name)
+  const have = directorNames(d, library), lack = [names[to], names[home]].filter((x, k, all) => all.indexOf(x) === k && !have.some((h) => nameKey(h) === nameKey(x)));
+  if (lack.length && have.length + lack.length <= MOST_STATES) d.params.states = [...have, ...lack].join(', ');
+  const input = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].find((k) => !used.has(k));
+  if (!input) return null;
+  // What feels it.
+  let feels, out;
+  if (on === 'key') { feels = addNode(at, 'key', x - 560, y + 200 + 140 * used.size, { key }); out = 'age'; }
+  else if (renderOf(g, id)) { // an object of a model: an Object Pick on the "id" of the Render Mesh that draws it
+    const r = renderOf(g, id);
+    feels = Object.keys(g.nodes).find((k) => g.nodes[k].type === 'objectpick' && (g.wires || []).some((w) => w.from[0] === r && w.from[1] === 'id' && w.to[0] === k && w.to[1] === 'id'));
+    if (!feels) { feels = addNode(at, 'objectpick', x - 560, y + 200 + 140 * used.size, { object: '' }); g.wires.push({ from: [r, 'id'], to: [feels, 'id'] }); }
+    out = on === 'hover' ? 'over' : on === 'drag' ? 'down' : 'click';
+  } else {
+    const area = Object.keys(library[n.type]?.types || { out: 1 })[0] || 'out';
+    const t = hasTypes(library) ? inferTypes(g, library).out(id, area).type : 'mono';
+    if (!['mono', 'color'].includes(t)) return null; // (a camera or a light has no area to feel: a Key does)
+    if (on === 'drag') { feels = addNode(at, 'drag', x - 560, y + 200 + 140 * used.size, {}); out = 'held'; g.wires.push({ from: [id, area], to: [feels, 'area'] }); }
+    else {
+      feels = Object.keys(g.nodes).find((k) => g.nodes[k].type === 'button' && g.nodes[k].params?.mode === 'plain' && (g.wires || []).some((w) => w.from[0] === id && w.to[0] === k && w.to[1] === 'area'));
+      if (!feels) { feels = addNode(at, 'button', x - 560, y + 200 + 140 * used.size, { mode: 'plain' }); g.wires.push({ from: [id, area], to: [feels, 'area'] }); }
+      out = on === 'hover' ? 'hover' : 'click';
+    }
+  }
+  g.wires.push({ from: [feels, out], to: [dir, input] });
+  const there = names[to].replace(/\s+/g, ''), back = names[home].replace(/\s+/g, ''); // (a cue line names a state without spaces)
+  const lines = on === 'hover' || on === 'drag'
+    ? [`${back} > ${there} when ${input} > 0.5`, `${there} > ${back} when ${input} < 0.5`]
+    : [`${back} > ${there} on ${input}`, `${there} > ${back} on ${input}`];
+  d.params.cues = [String(d.params.cues || '').trim(), `# ${on}${on === 'key' ? ' ' + key : ''}: to ${there}`, ...lines].filter(Boolean).join('\n');
+  n.params ||= {};
+  n.params[GLIDE] = glide === 'jump' ? 'jump' : 'spring';
+  if (n.mute?.[STATE]) { delete n.mute[STATE]; if (!Object.keys(n.mute).length) delete n.mute; } // (a click on a state put it to sleep)
+  return { director: dir, feels };
+}
+// The Render Mesh that draws a node: the node itself, or the first one its mesh goes into (through other nodes of the mesh).
+function renderOf(g, id) {
+  if (g.nodes[id]?.type === 'rendermesh') return id;
+  const seen = new Set([id]), todo = [id];
+  while (todo.length) {
+    const at = todo.shift();
+    for (const w of g.wires || []) if (w.from[0] === at && !seen.has(w.to[0]) && g.nodes[w.to[0]]) {
+      if (g.nodes[w.to[0]].type === 'rendermesh' && w.to[1] === 'mesh') return w.to[0];
+      if (['mesh', 'source', 'a', 'b'].includes(w.to[1]) || /^mesh/.test(w.to[1])) { seen.add(w.to[0]); todo.push(w.to[0]); }
+    }
+  }
+  return null;
 }
 // Take a state away. With one left there is nothing to glide between: the node stands in that one, and what moved
 // "state" goes. With the last one the node has no states any more.
@@ -1113,6 +1271,33 @@ export function promote(at, id, k) {
   if (!keep.refs.length) delete keep.refs;
   return { wires: false };
 }
+// ---------------------------------------------------------------- one instance differs
+// "Different in this instance": in a comp looked at through one of its Comp nodes, a slider is published as a knob of the
+// comp (promote, as the arrow beside it does) and this Comp node gets the value it has now. One mechanism: the other
+// instances keep the value of the comp. at: the top level of the comp; parent: the level the Comp node stands in;
+// node: the id of that Comp node. Gives { name, param } (param: of the Comp node), or null. Changing structure for one
+// instance alone stays makeEditable.
+export function differInInstance(at, id, k, parent, node) {
+  const n = at.g.nodes[id], p = def(at, id)?.params?.[k], c = parent?.g?.nodes?.[node];
+  if (!n || !p || at.locked || parent.locked || c?.type !== 'comp' || at.owner) return null;
+  if (!promoted(at, id, k) && !promote(at, id, k)) return null;
+  const knob = at.g.wires.find((w) => w.to[0] === id && w.to[1] === PORT + k && at.g.nodes[w.from[0]]?.type === 'subin');
+  const ref = (ends(at.g).inn?.refs || []).find((r) => r.node === id && r.param === k);
+  const name = knob ? knob.from[1] : ref?.name;
+  if (!name) return null;
+  const param = 'v_' + name;
+  (c.params ||= {})[param] = structuredClone(n.params?.[k] ?? p.v);
+  return { name, param };
+}
+// Does a Comp node have a value of its own for what its comp puts outside (other than the comp has)? def: defOf the Comp node.
+export const differsFromComp = (node, param, d) => param.startsWith('v_') && node?.params?.[param] !== undefined && !same(node.params[param], d?.params?.[param]?.v);
+// Back to the value of the comp.
+export function resetToComp(at, id, param) {
+  const n = at.g.nodes[id];
+  if (at.locked || n?.type !== 'comp' || !param.startsWith('v_') || n.params?.[param] === undefined) return false;
+  delete n.params[param];
+  return true;
+}
 // Is a parameter of a node of this level shown on the subnet around it?
 export const promoted = (at, id, k) => (keeper(at)?.refs || []).some((r) => r.node === id && r.param === k) ||
   (at.g.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k && at.g.nodes[w.from[0]]?.type === 'subin' && at.g.nodes[w.from[0]].knobs?.some((x) => x.name === w.from[1])));
@@ -1181,7 +1366,7 @@ export function validate(root, library) {
         say(b, `${db.title}: the slider "${k}" takes no wire (${why}), so this wire would do nothing. ${p.dom || p.choice ? 'Keys on the slider, or a state of the node, do move it. ' : ''}${can.length ? `Sliders of ${db.title} that take a wire: ${can.slice(0, 12).join(', ')}${can.length > 12 ? ', …' : ''}` : `No slider of ${db.title} takes a wire`}`);
       }
       else if (!db.in.some((i) => i.name === w.to[1]) && !paramOf(db, w.to[1])) say(b, `${db.title} has no input "${w.to[1]}"${meant(w.to[1], [...db.in.map((i) => i.name), ...(w.to[1].startsWith(PORT) ? Object.keys(db.params).filter((k) => portable(db.params[k])).map((k) => PORT + k) : [])])}`);
-      else if (paramOf(db, w.to[1])?.says === 'space' && !(nodes[a].type === 'blendspace' && w.from[1] === STATE)) say(b, `${db.title}: only the "state" of a Blend Space goes into "state"`);
+      else if (paramOf(db, w.to[1])?.says === 'space' && !(['blendspace', 'director'].includes(nodes[a].type) && w.from[1] === STATE)) say(b, `${db.title}: only the "state" of a Blend Space or a Director goes into "state"`);
       else if (known(a) && !isEnd(nodes[b]) && !insideOf(nodes[b], library)) {
         const from = types.out(...w.from).type, { type: to, takes } = types.wants(...w.to);
         if (!fits(from, to, takes)) { const fix = wrongType(nodes, w, from, to, library); say(b, `${db.title}: "${w.to[1]}" ${to === 'any' ? 'does not take' : `asks for ${to}, not`} ${from}${fix ? `: ${fix}` : ''}`); }

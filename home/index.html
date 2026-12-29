@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>bbops live: Node-based live visuals</title>
 <meta name="description" content="Node-based live visuals. Runs in your browser. Ships to web, screens and desktop. Simulations, light, type and interaction, built from nodes: every node and every example, as one living register.">
@@ -20,7 +21,7 @@
 <link rel="icon" href="/studio/icons/studio-192.png">
 <link rel="apple-touch-icon" href="/studio/icons/studio-192.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"bbops live","url":"https://bbops.live/","description":"Node-based live visuals. Runs in your browser. Ships to web, screens and desktop."},{"@type":"WebApplication","name":"bbops live studio","url":"https://bbops.live/studio/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (a browser with WebGPU or WebGL2)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}]}</script>
-<script>if (/[?&]graph(&|=|$)/.test(location.search)) location.replace('graph/' + location.hash);</script><!-- the home as a graph of its own nodes, beside this one -->
+<script src="graphgo.js"></script><!-- the home as a graph of its own nodes, beside this one -->
 <link rel="stylesheet" href="home.css">
 <script src="../studio/count.js" async></script>
 </head>

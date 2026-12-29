@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>As Light, a adjust node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>As Light</h1>
 <p class="lead">Draws the input as light: every channel saturates softly by itself and adds to a dark page. On a light page it becomes ink, which keeps its hue and gets more opaque. <code>gain</code> is the brightness. Put it before the Output for a picture that glows.</p>
 <figure class="live" data-graph="graphs/light.json">
-  <img src="pics/light.webp" alt="What As Light makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/light.webp" alt="What As Light makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=light">Open in the studio</a>
 </figure>
 

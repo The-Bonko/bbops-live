@@ -94,6 +94,25 @@ export function resolveSurfaces(graph, library, inferTypes, clear = false) {
     if (nodes[id].bypass) { if (!into(id, 'source') && list[0]?.color) wires.push({ from: list[0].color, to: [id, 'source'] }); continue; }
     list.forEach((s, k) => { for (const [part, from] of Object.entries(s)) wires.push({ from, to: [id, `s${k}${part}`] }); });
     if (seesThrough(graph, id)) list.forEach((s, k) => { const from = solidOf(graph, id, s.depth, s.look?.[0] || id); if (from) wires.push({ from, to: [id, `s${k}solid`] }); });
+    // "rays see" on surface (rays.js): a ray that meets the shape of a surface with a Surface shows it in the look of that
+    // Surface. So the volume behind the surface comes along (as for glass), its colour where a Map lays it on, and the Maps
+    // and Surfaces in front of it are told to answer at the place a ray met (map.js, RAY_HIT). A flag says that a Map lays
+    // it on the shape itself, so the place in its space is worked out (s<k>rayown).
+    if (raysSee(graph, id)) list.forEach((s, k) => {
+      const look = s.look?.[0];
+      if (nodes[look]?.type !== 'surface') return;
+      const from = solidOf(graph, id, s.depth, null);
+      if (!from) return;
+      if (!wires.some((w) => w.to[0] === id && w.to[1] === `s${k}solid`)) wires.push({ from, to: [id, `s${k}solid`] });
+      const source = s.color && nodes[s.color[0]]?.type === 'surface' ? into(s.color[0], 'source') : null;
+      if (source && mapped(graph, source[0])) wires.push({ from: s.color, to: [id, `s${k}raycolor`] });
+      // A normal map (a Map "as" normal map into "normal" of a Surface) is asked at that place too: a normal in the world there.
+      const bump = s.normal && nodes[s.normal[0]]?.type === 'surface' ? into(s.normal[0], 'normal') : null;
+      if (bump && nodes[bump[0]]?.type === 'map' && !nodes[bump[0]].bypass && nodes[bump[0]].params?.as === 'normal map') wires.push({ from: s.normal, to: [id, `s${k}raynormal`] });
+      const up = upstream(graph, look), vs = s.depth?.[0];
+      for (const m of up) if (['map', 'surface'].includes(nodes[m]?.type) && !nodes[m].bypass) more[m] = { ...(more[m] || nodes[m]), params: { ...(more[m] || nodes[m]).params, inRays: 'on' } };
+      if (nodes[vs]?.type === 'volumesurface' && [...up].some((m) => nodes[m]?.type === 'map' && !nodes[m].bypass && nodes[m].params?.attach !== 'world')) wires.push({ from: [vs, 'own'], to: [id, `s${k}rayown`] });
+    });
     const many = list.length + (['source', 'depth', 'normal'].some((port) => into(id, port)) ? 1 : 0);
     if (!list.some((s) => hazy(s.thru ? s.thru[0] : id)) || (many < 2 && !into(id, 'behind'))) continue;
     // Then what is behind stays sharp, and the Shade and every surface that asked for haze say so.
@@ -177,6 +196,20 @@ function mapped(graph, id) {
     for (const w of graph.wires || []) if (w.to[0] === k) at.push(w.from[0]);
   }
   return false;
+}
+
+// Does this Shade show the look of the Surfaces in what its rays meet ("rays see" on surface), and has it a world?
+const raysSee = (graph, id) => { const n = graph.nodes[id]; return !n.bypass && n.params?.rayLook === 'surface' && !!wireInto(graph, id, 'world'); };
+// Every node in front of this one, along any of its inputs but a camera.
+function upstream(graph, id) {
+  const seen = new Set(), at = [id];
+  while (at.length) {
+    const k = at.pop();
+    if (seen.has(k) || !graph.nodes[k]) continue;
+    seen.add(k);
+    for (const w of graph.wires || []) if (w.to[0] === k && w.to[1] !== 'camera') at.push(w.from[0]);
+  }
+  return seen;
 }
 
 // Does this Shade speak of the shadow of glass, and has it a world to cast one?

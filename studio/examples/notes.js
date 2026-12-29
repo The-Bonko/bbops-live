@@ -440,9 +440,53 @@ export const NOTES = {
 };
 
 // Puts the notes of an example in its graph, above their nodes (keeps notes that are there already).
+// What an example took over from one merged into it on the demo review (29 Dec 2026, MOVED in examples.js): how to get
+// what the other one showed, with a slider or a node of this one.
+export const FROM = {
+  flame: [{ at: 't1', text: 'House colours: put a Convert to mono and a Ramp after the Tone Map, and the fire takes the stops of the Ramp.' }],
+  cards: [{ at: 'c', text: 'Add card lines to the rows of the Layout (24 make a wall) and give the comp stripes: tiles that each vary, push and flow.' }],
+  spacetype: [{ at: 'ty', text: 'A Blend Space mixes anything with a number: name its points after materials (chrome, wax, ink, copper) and wire it into a Shade, and one ring moves between them.' }],
+  attractor: [{ at: 'e', text: 'Swap the Strange Attractor for a Point Force that attracts to a Shape 3D (a torus): the points are pulled onto a ring and drift over it.' }],
+  rainwindow: [{ at: 'pt', text: 'Rain Glass is this same rain made of blocks you can open: drops born on the peaks the rain makes.' }],
+  hologram: [{ at: 'gl', text: 'Hologram is this same look made of blocks you can open: swap it in for the Holo to change its parts.' }],
+  foilcard: [{ at: 'n', text: 'Hologram with look foil is this same foil made of blocks you can open: swap it in for the Holo.' }],
+  ripples: [{ at: 'bg', text: 'Put an Image here instead of the colour: a photo under water that the finger stirs. Pond is the same water made of blocks.' }],
+  handpaint: [{ at: 'b1', text: 'Blend multiply at 0.55: the paint lies over your camera picture. Screen at 0.4: windows of you painted onto the paper.' }],
+  arrangements: [{ at: 'sh', text: 'Instead of keys: a Pointer click into a Counter and a Point Switch sets the text anew on every tap; a Point Delay lets each letter follow on a spring.' }],
+  logo: [{ at: 'ra', text: 'Set edge to feather each and feather to 20: soft edges worked out from the path itself, not blurred.' }],
+  timeblock: [{ at: 'vs', text: 'Set show to shell on the Time Volume: a cube of time whose sides are the edges of the picture, kept every step.' }],
+  linkmap: [{ at: 'tx', text: 'Give the Text a card html and card css: every name becomes a card of your own HTML, that shows less as it gets small.' }],
+  insidesphere: [{ at: 'ra', text: 'The same Falloff works on points: through a Point Style it lights only the points of a cloud that are inside the sphere.' }],
+  fingerprint: [{ at: 'g', text: 'Swap the Stripes for a Tile Pattern (layout brick): rows of tiles bend around the word along the same flow.' }],
+  avocado: [{ at: 'c1', text: 'A Render Mesh in place of the Volume Surface draws the model as its own triangles: sharp, and fast for big models.' }],
+  tower: [{ at: 'block', text: 'Put a Mesh Mirror with x and z on after the block: model one quarter and get four.' }],
+  twisted: [{ at: 'n2', text: 'As polygons: a Mesh Deform (twist, axis x) on the extruded title and a Render Mesh give sharp facets instead of a smooth surface.' }],
+  loud: [{ at: 'be', text: 'Without the sound this is a bevelled title on its own: bevel is how round the rim is, rows how smooth.' }],
+  islanddusk: [
+    { at: 'sc', text: 'Count is how many trees stand on the land: at 500 it is a forest.' },
+    { at: 'l1', text: 'Daylight: make this lamp a sun at elevation 30 and leave the Glow Lamps out; the boats and houses still answer a click.' },
+  ],
+  cornell: [{ at: 'all', text: 'Light it through one slot instead: a Light as sun at elevation 65 and a gap in the ceiling; all the rest of the room is lit by the bounce.' }],
+  spray: [{ at: 's', text: 'Set noise to worley and fill to walls on the Volume Noise: a ball of bubble skins instead of folded gyroid.' }],
+  beams: [{ at: 'g2', text: 'Fog mode screen with shafts 0.5, and the lamp behind the letters: rays found in the picture, cheaper than lit air.' }],
+  paintbox: [{ at: 'fo', text: 'A cup (a Shape 3D) in place of the floor: the paints pour into one glass and mix, matte against pearl.' }],
+  settle: [{ at: 'c1', text: 'Wire a Pointer into the turn of the camera to turn the glass by hand, and set antialias to temporal on the Output: the edges stay smooth while it moves.' }],
+  mobile: [{ at: 'gr', text: 'Rows with a "to" column make a tree: give it the groups of the library and their nodes, and the library falls as a graph.' }],
+  goop: [{ at: 'f1', text: 'The Goop node is all of this in one: with material chrome it is liquid metal.' }],
+  coral: [{ at: 'c1', text: 'The same growth can be built open: a Block Begin and Block End around two Noises, the step of the growth each frame.' }],
+  reaction: [{ at: 'x2', text: 'Start from many specks instead of one shape (a Noise as the start): the shells grow into a sponge.' }],
+  balloons: [{ at: 'l', text: 'Set room to closed and pieces to collide on the Balloon: the letters swell, fill the room and press each other out of shape.' }],
+  typedrum: [{ at: 'v', text: 'The look "Coil" on the panel (or wind 3 on the Point Pattern): the drum winds up into a ribbon of words in space, with a back of its own colour.' }],
+  weights: [{ at: 'sg', text: 'The look "Bands" on the panel (order "in a direction" on the Stagger): the widths travel through the lines as bands, one after another.' }],
+  loosewords: [{ at: 'c', text: 'The look "Fall" on the panel: gravity pulls the words down, and the Point Collide (edges all) is the floor they land and bounce on. Click to wake them: cold, the drag lets them sink only slowly.' }],
+  kinetic: [{ at: 'lf', text: 'The look "Burst" on the panel (shape square on the Oscillator): the word bursts open on the beat and springs back.' }],
+  hatchedcoral: [{ at: 'c', text: 'Take the Hatch away to see the coral lit as it is: gyroid walls of a Volume Noise inside a ball.' }],
+};
+
 export function noted(name, example) {
-  const list = NOTES[name] || example?.tips, g = example?.graph; // (tips: the notes of an example said in the example itself)
-  if (!list || !g?.nodes) return;
+  const own = NOTES[name] || example?.tips || [], list = [...own, ...(FROM[name] || [])], g = example?.graph; // (tips: the notes of an example said in the example itself)
+  if (!list.length) return;
+  if (!g?.nodes) return;
   g.notes ||= {};
   list.forEach(({ at, text }, i) => {
     const n = g.nodes[at];

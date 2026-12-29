@@ -230,6 +230,8 @@ import { absorbNode } from './absorb.js';
 import { fuseNode } from './fuse.js';
 import { circlePackNode } from './circlepack.js';
 import { pointCellsNode } from './pointcells.js';
+import { poseNode } from './pose.js';
+import { controlsNode } from './controls.js';
 import { floodFillNode } from './floodfill.js';
 import { fluid2dNode } from './fluid2d.js';
 import { meshMirror } from './meshmirror.js';
@@ -274,11 +276,13 @@ import { fogMapNode } from './fogmap.js';
 import { aroundLit } from './aroundlight.js';
 import { SEEN_BY_LAMP, mapOf, pointShadow } from './pointshadow.js';
 import { standingWave } from './standingwave.js';
+import { renderDenoise } from './renderdenoise.js';
 import { lampSoft, lampSoftHalf, lightAgain, lightAtrous, lightEye, lightFace, lightFront, lightGrain, lightMemory, lightMet, lightMoved, lightPass, lightProbe, lightRays, lightSpot, lightSum, lightSoft, lightStill, lightWhole, lightWide } from './lightmemory.js';
 import { LINEAR, LIT, TONE, lightOf, litLamps, onScreen, SEE, SEE_ID, SHADING, SURF, SURF_METAL, SURF_FILM, SURF_GLOWS, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
-import { mapNode } from './map.js';
+import { mapNode, RAY_HIT, MAP_STEP } from './map.js';
 import { surfaceMasks } from './surfacemasks.js';
 import { modelFocus } from './modelfocus.js';
+import { workLight } from './worklight.js';
 import { STYLIZER_LIBS, STYLIZER_NODES } from './stylizers.js';
 import { FINISH_NODES } from './finishing.js';
 import { wetGlassNode } from './wetglass.js';
@@ -312,6 +316,7 @@ import { glowLamps } from './meshglow.js';
 import { objectPick } from './objectpick.js';
 import { scatterOnSurface, copyToPoints, MESH_POINT_LIBS } from './meshpoints.js';
 import { meshToPoints, volumeToPoints, MESH_TO_POINTS_LIBS } from './meshtopoints.js';
+import { volumeToSplats } from './volumesplats.js';
 import { meshTransform, meshMerge, subdivide, polyExtrude, meshDeform, meshGroup, meshColor, SOP_LIBS, withMeshes } from './sop.js';
 import { COOK_NODES } from './cook.js';
 import { cameraHand, HAND_PARAMS } from './camerahand.js';
@@ -1049,6 +1054,7 @@ ${HALF_MIX(c)}  // (by squares of 16 pixels, so the pixels a group of the graphi
 NODES.pointtrace = pointTrace;
 NODES.pointpath = pointPath;
 // Internal: the rays of a matte mirror, kept over the steps and smoothed (put in by resolveLightMemory).
+NODES.renderdenoise = renderDenoise;
 Object.assign(NODES, { lighteye: lightEye, lightpass: lightPass, lightsum: lightSum, lightwhole: lightWhole, lampsoft: lampSoft, lampsofthalf: lampSoftHalf, lightstill: lightStill, lightface: lightFace, lightfront: lightFront, lightrays: lightRays, lightprobe: lightProbe, lightmet: lightMet, lightgrain: lightGrain, lightmoved: lightMoved, lightmemory: lightMemory, lightsoft: lightSoft, lightwide: lightWide, lightspot: lightSpot, lightagain: lightAgain, lightatrous: lightAtrous });
 // Internal: the light of a lamp through glass, as that lamp sees it (put in by resolveCaustics).
 NODES.glasscast = glassCast;
@@ -1358,9 +1364,12 @@ NODES.panorama = panoramaNode;
 NODES.studiolight = studioLightNode;
 NODES.surface = surfaceNode;
 NODES.map = mapNode;
+LIBS.rayhit = RAY_HIT; // (the place a ray of a Shade met, map.js)
+LIBS.mapstep = MAP_STEP; // (the steps of the hex tiles of a Map)
 NODES.surfacemasks = surfaceMasks;
 NODES.sculpt = sculptNode;
 NODES.modelfocus = modelFocus;
+NODES.worklight = workLight;
 NODES.meshin = meshIn;
 NODES.rendermesh = renderMesh;
 NODES.objectpick = objectPick;
@@ -1369,6 +1378,7 @@ NODES.copytopoints = copyToPoints;
 Object.assign(LIBS, MESH_POINT_LIBS);
 NODES.meshtopoints = meshToPoints;
 NODES.volumetopoints = volumeToPoints;
+NODES.volumesplats = volumeToSplats;
 Object.assign(LIBS, TRI_LIBS); // (the struct of a triangle, only in a kernel that reads a mesh)
 Object.assign(LIBS, SOP_LIBS);
 Object.assign(LIBS, MESH_TO_POINTS_LIBS); // (after the struct of a triangle: WebGL2 reads in order)
@@ -1780,6 +1790,8 @@ NODES.pointneighbours = pointNeighboursNode; // (a flock, and a number that spre
 NODES.pointrelax = pointRelaxNode; // (points that keep their distance, with the neighbour grid: pointrelax.js, near.js)
 NODES.pointspheres = pointSpheresNode; // (every point an exact ball, with the neighbour grid: pointspheres.js)
 NODES.pointcells = pointCellsNode; // (cells from your own points: pointcells.js)
+NODES.pose = poseNode; // (a solid bent by pins: pose.js, the mode Move of a Model)
+NODES.controls = controlsNode; // (keys and a touch stick steer one thing: controls.js)
 NODES.floodfill = floodFillNode; // (the islands of any mask: floodfill.js)
 NODES.fluid2d = fluid2dNode; // (a liquid in the plane, one bit per cell: fluid2d.js)
 NODES.meshmirror = meshMirror; // (a mesh mirrored over X, Y and Z or a plane: meshmirror.js)

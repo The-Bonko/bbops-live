@@ -36,6 +36,3 @@ A thin film of water over what lies under it, made of blocks: waves that run, bo
 - Pond: {}
 - Still pool: {"rain":0,"fade":6,"speed":22}
 - Shower: {"rain":9,"drop":0.12,"dropsize":0.7,"fade":1.2,"speed":45}
-
-## Used in
-- example "A photo under water that the hand stirs, made of blocks"

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Position, a generate node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Position</h1>
 <p class="lead">Where on the page: <code>uv</code> runs from 0 to 1 over the window, <code>pixels</code> is in CSS pixels. Both as (x, y). <code>width</code> and <code>height</code> are the size of the canvas in CSS pixels, and <code>aspect</code> is the width divided by the height: numbers to wire into a slider, so a piece fits a tall screen as well as a wide one.</p>
 <figure class="live" data-graph="graphs/position.json">
-  <img src="pics/position.webp" alt="What Position makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/position.webp" alt="What Position makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=position">Open in the studio</a>
 </figure>
 

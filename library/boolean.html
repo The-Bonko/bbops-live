@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boolean, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Boolean</h1>
 <p class="lead">Cuts one mesh out of another, joins them, or keeps what they share, with sharp edges where they meet: a title with a tube cut through it, a box with round holes. Both meshes have to be closed solids (a Shape 3D, an Extrude, a Bevel Extrude). It is cooked: a number moved cooks it again in the background, and the one before stays drawn until the new one is there. A mesh from a live node is taken as a still copy.</p>
 <figure class="live" data-graph="graphs/boolean.json">
-  <img src="pics/boolean.webp" alt="What Boolean makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/boolean.webp" alt="What Boolean makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=boolean">Open in the studio</a>
 </figure>
 
@@ -71,6 +72,9 @@
 <div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li></ul></div>
 </div>
 <h2>Sliders</h2>
+<h3>Writes groups</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-writes-cut"><td><code>writes_cut</code><br><small>cut</small></td><td><code>cut</code></td><td></td><td>the name of the group of the faces made where the solids cut each other, for the nodes after it (<code>only</code> on name). Rename it (say <code>cut2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+</tbody></table>
 <table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-op"><td><code>op</code><br><small>operation</small></td><td><code>subtract</code></td><td><code>subtract</code> <code>union</code> <code>intersect</code></td><td><code>subtract</code>: a without b. <code>union</code>: the two as one, inner walls gone. <code>intersect</code>: only what lies in both</td></tr>
 <tr id="p-hard"><td><code>hard</code></td><td>30</td><td>0 to 180</td><td>edges where two faces meet at more than this many degrees are hard: a sharp line in the light, kept by Smooth. Below it the light runs smoothly over the edge</td></tr>
@@ -79,7 +83,7 @@
 <tr id="p-triangles"><td><code>triangles</code></td><td><code>target</code></td><td><code>target</code> <code>16384</code> <code>65536</code> <code>262144</code> <code>1048576</code></td><td>how many triangles the result may have at most. <code>target</code> follows the target of the project: Web 65 536, Desktop 262 144, Render 1 048 576. A result with more says so</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/beveltitle"><a href="example-beveltitle.html" title="A title with a round bevel and a tube cut through it, cooked as polygons"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-beveltitle.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Bevel title</b><small>A title with a round bevel and a tube cut through it, cooked as polygons</small></a></li><li class="tile" style="--c:#08090B" data-id="example/loud"><a href="example-loud.html" title="A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-loud.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Loud title</b><small>A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/loud"><a href="example-loud.html" title="A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-loud.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Loud title</b><small>A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

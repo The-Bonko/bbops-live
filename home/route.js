@@ -31,7 +31,7 @@
   function chip(n) { return `<button class="rn" data-k="${h.esc(n.n.k)}"><i style="background:${h.SHELF[n.fam] || '#999'}"></i>${h.esc(n.n.t)}</button>`; }
   function render(it) {
     const { uses } = index(), used = (uses[it.n.k] || []).slice().sort(fewest), shown = used.slice(0, 3);
-    const thumbs = shown.map((e) => `<button class="rx" data-k="${h.esc(e.k)}"><img alt="" src="${h.exSmall(e.ex.k)}" onerror="this.onerror=null;this.src='${h.exPic(e.ex.k)}'"><span>${h.esc(e.ex.t)}</span></button>`).join('');
+    const thumbs = shown.map((e) => `<button class="rx" data-k="${h.esc(e.k)}"><img alt="" src="${h.exSmall(e.ex.k)}" data-else="${h.exPic(e.ex.k)}"><span>${h.esc(e.ex.t)}</span></button>`).join('');
     const near = used.length ? oftenWith(it.n.k) : kin(it);
     // (on a computer the node itself has grown and says its name and what it does: the card only adds, so nothing is said twice)
     const slim = !phone(); card.classList.toggle('slim', slim);

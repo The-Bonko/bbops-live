@@ -10,6 +10,7 @@ import { IN_SPACE } from '../fronts.js';
 import { BECOMES, SWAP, picks, picked, swapped } from '../walk.js';
 import { RIPPLE_CHOICES } from '../ripple.js';
 import { BLOCK_POINTS } from '../mpm.js';
+import { nearestSteps } from '../nearest.js';
 import { cameraParts, SURFACE_TYPES, SURFACE_OUTS, sheetOf, pictureOfBalls, ballsZ, lendsStamp, cellOf, extOf, lendMore, ballsMore, lendLine, surfaceSteps, surfaceOut, dotPart } from '../shade.js';
 import { collideVolume } from '../volume.js';
 import { pivoted, PIVOT } from '../camerahand.js';
@@ -1346,7 +1347,8 @@ ${c.given('fill') ? `  // filled from below as far as its point says, in its own
     types: { out: 'color', ...SURFACE_TYPES }, onAsk: SURFACE_OUTS,
     params: {
       shape: { v: 'disc', choice: ['disc', 'gaussian', 'glow', 'square', 'stamp', 'splat'], help: '"gaussian" is a soft blob that fades from its middle, without an edge; "stamp" draws the picture wired into "stamp" at every point; "splat" draws the splats of a Splat In as they were captured: each a blob stretched and turned in space (a point that is no splat is a round blob). Use it with blend "sorted"' },
-      blend: { v: 'add', choice: ['add', 'over', 'depth', 'sorted'], help: '"add" sums the light of points that overlap, "over" covers in the order of the rows, "depth" lets the nearest point cover, "sorted" covers from back to front: the points are sorted by depth on the video card in every picture, so see-through splats are right from every side (it costs a few passes more)' },
+      blend: { v: 'add', choice: ['add', 'over', 'depth', 'sorted', 'nearest'], help: '"add" sums the light of points that overlap, "over" covers in the order of the rows, "depth" lets the nearest point cover, "sorted" covers from back to front: the points are sorted by depth on the video card in every picture, so see-through splats are right from every side (it costs a few passes more). ' +
+        '"nearest" is for opaque splats that make a skin (a Volume to Splats): the nearest splat of every pixel wins without sorting, a flat one as a disc in space, and a small plane through the colours and normals of the splats around each pixel smooths the skin and keeps its edges. Use it with the shape "splat"' },
       scale: { v: 1, min: 0, max: 20, help: 'makes every point larger or smaller' },
       soft: { v: 0.3, min: 0, max: 1, help: 'how soft the edge of a dot is' },
       gain: { v: 1, min: 0, max: 10, help: 'brightness' },
@@ -1363,7 +1365,7 @@ ${c.given('fill') ? `  // filled from below as far as its point says, in its own
     hold: {
       prec: 'f16',
       scale: (c) => ({ fine: 0.5, half: 2 })[c.choice('grid')] || 1,
-      steps: (c) => [...depthOrder(c), {
+      steps: (c) => (c.choice('blend') === 'nearest' ? [...nearestSteps(c, c.asked('motion') || c.asked('id')), ...surfaceSteps(c).filter((st) => st.to === 't')] : [...depthOrder(c), {
         to: '', ...sheetOf(c), count: 'points', ...(pictureOfBalls(c) ? { more: true, z: ballsZ } : {}),
         blend: (c) => (c.choice('blend') === 'sorted' ? 'over' : c.choice('blend')), ...(lendsStamp(c) ? { more: 4 } : {}),
         ...(blurs(c) && bends(c) ? { cols: () => [BLUR_COLS, 1] } : {}), ...(blursStamp(c) ? { more: true } : {}),
@@ -1419,7 +1421,7 @@ ${blurs(c) ? blurQuad(c) : ''}${lendsStamp(c) ? lendMore(c, pictureOfBalls(c)) :
           // what lies behind them, and that differs from point to point.
           return c.choice('blend') === 'depth' ? `  let a: f32 = ${a};\n  if (a < ${c.choice('shape') === 'gaussian' ? '0.2' : '0.5'}) { return vec4f(0.0, 0.0, 0.0, -1.0); }\n  return vec4f(col.rgb * a, col.a);` : `  return col * (${a});`;
         },
-      }, ...surfaceSteps(c)],
+      }, ...surfaceSteps(c)]),
     },
     out: { out: (c) => `  return ${c.grid}At(p);`, ...surfaceOut },
     reads: (get, wired, speaks) => (speaks('facing') ? ['nrm'] : []),

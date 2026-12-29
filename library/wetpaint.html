@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wet Paint, a simulate node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Wet Paint</h1>
 <p class="lead">Paper that remembers paint: what comes into <code>paint</code> is wet, creeps until the paper stops it, mixes as pigment (blue and yellow give green), and dries with a dark edge. Dry paint stays where it is. <code>push</code> is what a brush drags along, <code>flow</code> a stream that moves the wet paint: a Noise, a swarm, music. <code>height</code> and <code>wet</code> are for a Light Cast (its <code>height</code> and <code>gloss</code>): wet paint shines, dry paint is mat. <code>layer</code> is the paint without its paper: lay it over anything. <code>loop</code> is only what is still wet: send it through a Transform or a Warp back into <code>paint</code> for a loop of your own.</p>
 <figure class="live" data-graph="graphs/wetpaint.json">
-  <img src="pics/wetpaint.webp" alt="Paint with the mouse: a recipe with Wet Paint" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/wetpaint.webp" alt="Paint with the mouse: a recipe with Wet Paint" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FPaint%20with%20the%20mouse">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-paint-with-the-mouse.html">Paint with the mouse</a>, the smallest graph with this node in it.</p>
 
@@ -99,7 +100,7 @@
 <h3 id="gouache">Gouache</h3><p>covers, with a mat edge</p><p class="small"><code>wet</code> 0.4 · <code>spread</code> 0.12 · <code>edge</code> 0.3 · <code>dry</code> 4 · <code>thick</code> 0.6 · also found as Gouache</p>
 <h3 id="oil">Oil</h3><p>stays where the brush left it, for a Light Cast</p><p class="small"><code>wet</code> 0.4 · <code>spread</code> 0 · <code>edge</code> 0 · <code>dry</code> 20 · <code>thick</code> 0.95 · <code>rough</code> 0.3 · also found as Oil</p>
 <h3 id="pale-stain">Pale stain</h3><p>dries and slowly goes</p><p class="small"><code>wet</code> 0.9 · <code>spread</code> 0.6 · <code>edge</code> 0.6 · <code>dry</code> 3 · <code>fade</code> 12 · <code>thick</code> 0 · also found as Pale stain</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Paint with the mouse"><a href="recipe-paint-with-the-mouse.html" title="Paint with the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c-3 1-8 6-10 10l1 1c4-2 9-8 9-11z"/><path d="M10 14c-3 0-3 2-4 4-.5 1-1.500 1.500-3 1.500 3 2 7.500 1 8-4.500"/></svg></i><img src="pics/recipe-paint-with-the-mouse.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Paint with the mouse</b><small>A Brush with nothing wired in follows the mouse or a finger.</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Paint with the mouse"><a href="recipe-paint-with-the-mouse.html" title="Paint with the mouse"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4c-3 1-8 6-10 10l1 1c4-2 9-8 9-11z"/><path d="M10 14c-3 0-3 2-4 4-.5 1-1.500 1.500-3 1.500 3 2 7.500 1 8-4.500"/></svg></i><img src="pics/recipe-paint-with-the-mouse.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Paint with the mouse</b><small>A Brush with nothing wired in follows the mouse or a finger.</small></a></li></ul>
 <h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="inkdrop.html">Ink Drop</a> <a href="inkcomb.html">Ink Comb</a> <a href="colorregions.html">Color Regions</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a></p>
 
 </article>

@@ -34,6 +34,3 @@ Rain on a window in front of the picture, made of blocks: drops land and stay, a
 - Drizzle: {"rain":0.5,"size":8,"stick":0.8,"mist":2.5,"fog":0.7}
 - Downpour: {"rain":2.6,"size":19,"stick":0.45,"mist":0.6,"speed":3.4,"fog":0.4}
 - Misted window: {"rain":0.15,"size":12,"mist":4,"fog":1.4,"blur":20,"regrow":8}
-
-## Used in
-- example "Rain on a window, made of blocks: drops are born on the peaks the rain makes"

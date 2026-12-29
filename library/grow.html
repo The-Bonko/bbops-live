@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volume Grow, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Volume Grow</h1>
 <p class="lead">A solid that changes as time runs: coral or mushrooms grow out of it, it drips, it melts, or it is eaten away. Wire a Shape 3D, an Extrude of a Text or a Mesh In into <code>volume</code>, and a Studio Look (or a Volume Surface with a Shade) behind it. It is built from blocks: a Block Begin and Block End that keep the volume, Noises in space, a Volume Lookup, Volume Measures, and Maths and Remaps on its distance. Press I to see them, and <code>Make editable</code> to grow it your own way. Only <code>melt</code> runs on one node inside. What comes out knows how old each part is (<code>on: age</code> of a Remap or a Ramp), except for <code>melt</code>.</p>
 <figure class="live" data-graph="graphs/grow.json">
-  <img src="pics/grow.webp" alt="What Volume Grow makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/grow.webp" alt="What Volume Grow makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=grow">Open in the studio</a>
 </figure>
 

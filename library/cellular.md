@@ -28,7 +28,5 @@ Cells around random points: "out" is the distance to the nearest point (0 at the
 ## Used in
 - recipe "A mosaic"
 - recipe "Letters that break where you click"
-- recipe "A picture that breaks into pieces"
 - recipe "A blind that turns to another picture"
 - example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
-- example "Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest"

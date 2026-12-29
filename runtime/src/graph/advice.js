@@ -16,6 +16,7 @@ import { limitsOf } from './tracks.js';
 import { SAYS, holesOf } from './holes.js';
 import { timesOf } from './layout.js';
 import { ASKS } from './volumenear.js';
+import { directorInto } from './states.js';
 
 // The inputs without which a node gives nothing. Where nothing wired in has a meaning of its own (a camera, a light, a
 // mask, the clock) it is not in the list.
@@ -144,6 +145,11 @@ export function advise(root, library) {
       if (!p || w.range || w.add) continue;
       const from = unit(w.from), [lo, hi] = p.soft || [p.min, p.max];
       if (from && hi - lo > WIDE) say(w.to[0], `${d.title}: ${from} gives 0 to 1, and the slider "${k}" runs from ${lo} to ${hi}. Give the wire a range, such as [${lo}, ${hi}]`);
+    }
+    // A Director into the "state" of a node: a state of it that the node has no state of that name for goes by its number.
+    for (const id of Object.keys(nodes)) {
+      const dir = nodes[id]?.states && directorInto(g, id, library);
+      if (dir?.missing.length) say(id, `the Director ${dir.from} has ${dir.missing.map((s) => `"${s}"`).join(', ')}, and this node no state of ${dir.missing.length > 1 ? 'those names' : 'that name'}: there it goes by number. Name a state of this node the same, or the state of the Director`);
     }
     for (const [id, n] of Object.entries(nodes)) if (n.type === 'subnet') level([...path, id]);
   })([]);

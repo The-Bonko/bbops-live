@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wandering spots · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Wandering spots</h1>
 <p class="lead">A few points by chance walk in straight lines (Point Noise <code>lines</code>, <code>snap</code> 4 ways), Points to Field makes soft spots of them, Mono to SDF the distance to their edge, and a Falloff fades from there over <code>reach</code>. Turn on Rings on the Falloff for ripples around them; wire the Falloff into a mask to make anything happen only near the spots.</p>
 <figure class="live" data-graph="graphs/recipe-wandering-spots.json">
-  <img src="pics/recipe-wandering-spots.webp" alt="Wandering spots" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-wandering-spots.webp" alt="Wandering spots" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FWandering%20spots">Open in the studio</a>
 </figure>
 

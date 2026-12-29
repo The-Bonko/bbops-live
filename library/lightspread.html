@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Light Spread, a light node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Light Spread</h1>
 <p class="lead">What glows is the light: everything on <code>emission</code> shines over the picture, fades with distance and is held back by what stands on <code>occluder</code>, which casts a shadow. A dot is a lamp, a word is a light box, a thousand points are a thousand lamps. Without <code>emission</code> the bright parts of the source shine (above <code>threshold</code>). <code>light</code> is the light alone. It works on a coarser grid, so shadows are soft; <code>full</code> is sharper and four times the work.</p>
 <figure class="live" data-graph="graphs/lightspread.json">
-  <img src="pics/lightspread.webp" alt="What Light Spread makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/lightspread.webp" alt="What Light Spread makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=lightspread">Open in the studio</a>
 </figure>
 

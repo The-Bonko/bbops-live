@@ -83,8 +83,8 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
     }
   }
   // The still copy of a live mesh, made again when its chain has other numbers.
-  async function still(x, i, step) {
-    const b = i.bake || i.field, s = x.stills.get(i.name), sig = b.sig(opt);
+  async function still(x, i, step, sig = (i.bake || i.field).sig(opt)) {
+    const b = i.bake || i.field, s = x.stills.get(i.name);
     if (s?.sig === sig) return s.busy ? null : s;
     if (s?.busy) return null;
     if (busy()) { if (!retry) retry = setTimeout(() => { retry = 0; ask(step); }, 50); return null; } // (what comes in still cooks)
@@ -114,8 +114,12 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
       for (const i of x.ins) {
         if (i.curves) continue;
         if (i.cook) { const k = keys.get(i.cook); if (!k || !kept.has(k)) ready = false; else { parts.push(i.name + '=' + k); meshes[i.name] = kept.get(k).soup; corners[i.name] = kept.get(k).corners; } continue; }
-        const s = x.stills.get(i.name);
-        if (!s || s.busy || s.sig !== (i.bake || i.field).sig(opt)) { ready = false; still(x, i, step); continue; }
+        // (a cooked node before the live chain of a still copy: its result first, in its grid, and the copy made again with it)
+        const ups = (i.bake || i.field).ups || [], upKeys = ups.map((u) => keys.get(u));
+        if (upKeys.some((k) => !k || !kept.has(k))) { ready = false; continue; }
+        if (ups.some((u) => { const y = byId.get(u); return y?.grid && y.shown !== keys.get(u); })) put();
+        const s = x.stills.get(i.name), sig = (i.bake || i.field).sig(opt) + (ups.length ? '|' + upKeys.join(',') : '');
+        if (!s || s.busy || s.sig !== sig) { ready = false; still(x, i, step, sig); continue; }
         if (!s.soup) { ready = false; continue; }
         parts.push(i.name + '=' + s.key);
         if (i.field) { fields[i.name] = s.soup; continue; }

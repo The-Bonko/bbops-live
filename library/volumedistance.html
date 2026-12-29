@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volume Distance, a volume node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Volume Distance</h1>
 <p class="lead">Makes a true distance out of any volume: how far every place is from its surface, in the whole box and not only near the shape. Put it behind a Math or a noise on a distance, behind a Volume Code that only says inside or outside, or behind smoke (<code>from: density</code>) to make a solid of it. Then a Volume Surface, soft shadows, a round seam of a Volume Combine and points that collide work as they should. It is kept in a box of cells and finds the distance in about eight steps, so a shape that moves is followed a few steps behind. It asks the volume before it 7 times: a Cache or a Block before it keeps that cheap.</p>
 <figure class="live" data-graph="graphs/volumedistance.json">
-  <img src="pics/volumedistance.webp" alt="What Volume Distance makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/volumedistance.webp" alt="What Volume Distance makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=volumedistance">Open in the studio</a>
 </figure>
 
@@ -82,7 +83,7 @@
 <tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height: half in front of the canvas and half behind it</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/reaction"><a href="example-reaction.html" title="Reaction: two substances that grow shells inside shells"><span class="pic"><i></i><img src="pics/example-reaction.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Reaction</b><small>Two substances that grow shells inside shells</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sponge"><a href="example-sponge.html" title="Sponge: the same reaction from many specks"><span class="pic"><i></i><img src="pics/example-sponge.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sponge</b><small>The same reaction from many specks</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/reaction"><a href="example-reaction.html" title="Reaction: two substances that grow shells inside shells"><span class="pic"><i></i><img src="pics/example-reaction.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Reaction</b><small>Two substances that grow shells inside shells</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

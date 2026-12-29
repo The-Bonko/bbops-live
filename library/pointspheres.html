@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Point Spheres, a volume node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Point Spheres</h1>
 <p class="lead">Every point becomes a ball, as a solid: exact and sharp at any distance, and thousands cost about what a few do. Each ball is as large as its point (<code>scale</code> times its size, at most <code>largest</code>) and has the colour of its point. Behind it a Volume Surface (its <code>rays</code> on exact works out where a ray meets a ball) and a Shade; join it in a Volume Combine on union with a Shape 3D as the floor or as a lamp, and at target Render the balls are of glass or metal for the paths of light. Only points inside the box (tab Box) are drawn. Keep <code>largest</code> close to the size of the balls: space is cut into cells of twice that size, and a cell holds the eight balls that reach into it first, so balls much smaller than <code>largest</code>, or balls that lie through each other in heaps, can go missing. A Points to Volume melts points together instead.</p>
 <figure class="live" data-graph="graphs/pointspheres.json">
-  <img src="pics/pointspheres.webp" alt="What Point Spheres makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointspheres.webp" alt="What Point Spheres makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=pointspheres">Open in the studio</a>
 </figure>
 
@@ -91,7 +92,7 @@
 <tr id="p-clear"><td><code>clear</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how far you look through it, as through glass. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/marbles"><a href="example-marbles.html" title="Marbles: seven hundred balls of glass on the points of a Scatter, each one exact"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="8" r="1.500"/><circle cx="14" cy="5.500" r="1.500"/><circle cx="18" cy="12" r="1.500"/><circle cx="9" cy="14" r="1.500"/><circle cx="15" cy="18" r="1.500"/><circle cx="5" cy="19" r="1.500"/></svg></i><img src="pics/example-marbles.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Marbles</b><small>Seven hundred balls of glass on the points of a Scatter, each one exact</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/marbles"><a href="example-marbles.html" title="Marbles: seven hundred balls of glass on the points of a Scatter, each one exact"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="8" r="1.500"/><circle cx="14" cy="5.500" r="1.500"/><circle cx="18" cy="12" r="1.500"/><circle cx="9" cy="14" r="1.500"/><circle cx="15" cy="18" r="1.500"/><circle cx="5" cy="19" r="1.500"/></svg></i><img src="pics/example-marbles.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Marbles</b><small>Seven hundred balls of glass on the points of a Scatter, each one exact</small></a></li></ul>
 <h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
 
 </article>

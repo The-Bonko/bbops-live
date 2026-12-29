@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Curve Morph, a curves node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Curve Morph</h1>
 <p class="lead">Turns the curves of a into those of b, with their colours and lines. Shapes are paired in their order; one without a partner grows out of its own middle.</p>
 <figure class="live" data-graph="graphs/curvemorph.json">
-  <img src="pics/curvemorph.webp" alt="What Curve Morph makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/curvemorph.webp" alt="What Curve Morph makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=curvemorph">Open in the studio</a>
 </figure>
 

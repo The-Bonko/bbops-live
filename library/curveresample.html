@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Curve Resample, a curves node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Curve Resample</h1>
 <p class="lead">Draws every path again through a number of points at equal distances. Few points and <code>straight</code> make a polygon of a circle; <code>smooth</code> bends through them.</p>
 <figure class="live" data-graph="graphs/curveresample.json">
-  <img src="pics/curveresample.webp" alt="What Curve Resample makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/curveresample.webp" alt="What Curve Resample makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=curveresample">Open in the studio</a>
 </figure>
 

@@ -11,9 +11,14 @@
 import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, mistake, withMore, finer, cellsOf } from './dialect.js';
 import { createTimes } from './times.js';
 import { UPSCALE_PASSES } from './upscale.js';
+import { SMOOTH } from './smooth.js';
 
 // A pass that draws points with a depth buffer: the nearest covers.
 const isDeep = (p) => p.blend === 'depth' || p.blend === 'nearest';
+// A splat pass that asks for the nearest point by atomics (Render Points "nearest"): ?atomic=0 draws it with the depth
+// buffer instead, as WebGL2 does (to compare the two).
+const noAtomics = !!(globalThis.location && new URLSearchParams(globalThis.location.search).get('atomic') === '0');
+const byAtomics = (p) => p.kind === 'splat' && p.free && p.atomic && p.blend === 'nearest' && !p.tri && !p.cols && p.to !== 'image' && !noAtomics;
 
 const UBYTES = P_COUNT * 16;
 const SLOTS = 16; // most simulation steps in one frame
@@ -134,7 +139,8 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
     if (gently && scopes.length) await breath();
     device.pushErrorScope('validation');
     if (p.extra) device.pushErrorScope('validation');
-    const vis = p.kind === 'cells' || p.kind === 'particles' || p.kind === 'scatter' ? COMPUTE : p.kind === 'splat' ? VERTEX | FRAGMENT : FRAGMENT;
+    const atomic = byAtomics(p);
+    const vis = p.kind === 'cells' || p.kind === 'particles' || p.kind === 'scatter' || atomic ? COMPUTE : p.kind === 'splat' ? VERTEX | FRAGMENT : FRAGMENT;
     const entries = [{ binding: 0, visibility: vis, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: UBYTES } }];
     let decl = `@group(0) @binding(0) var<uniform> P: array<vec4f, ${P_COUNT}>;\n`;
     let b = 1;
@@ -232,6 +238,89 @@ fn sum(i: u32) -> f32 {
 }`, null, null, (code) => device.createShaderModule({ label: name + ' total', code }));
       coming.push(total.then((t) => { passes[name].total = t.pipe; }));
       extra = { sums, many, total: null, manyGroup: device.createBindGroup({ layout: manyL, entries: [{ binding: 0, resource: { buffer: many } }] }) };
+    } else if (atomic) {
+      // The nearest splat of every cell without a depth buffer (Render Points "nearest", nearest.js): each splat writes
+      // its nearness into a whole number per cell (atomicMax), then, where it is the one that won, its row + 1 (atomicMax
+      // again: of two as near the larger row wins), and a last pass gives every cell what the fragment of that splat would
+      // have been. A maximum is the same in every order. WGSL has no 64-bit atomics, so nearness and row are two passes.
+      const mo = p.more ? `, mo: vec${p.more === 4 ? 4 : 2}f` : '', moArg = p.more ? ', mo' : '';
+      code = decl + (p.more ? withMore(body, p.more) : body) + /* wgsl */ `
+@group(1) @binding(0) var<storage, read_write> keys: array<atomic<u32>>;
+@group(1) @binding(1) var<uniform> many: vec4u;
+@group(1) @binding(2) var dstT: texture_storage_2d<${texFormat(p.to)}, write>;
+var<private> hitF: vec4f;
+var<private> hitZ: f32;
+// Does the quad of a, b, d (corners -1 -1, 1 -1, -1 1) cover the middle of pixel px? Then hitF is its fragment, hitZ its depth.
+fn coverAt(a: Splat, b: Splat, d: Splat, px: vec2f, wh: vec2f) -> bool {
+  let pa: vec2f = a.pos.xy * wh;
+  let ex: vec2f = (b.pos.xy - a.pos.xy) * wh;
+  let ey: vec2f = (d.pos.xy - a.pos.xy) * wh;
+  let det: f32 = ex.x * ey.y - ex.y * ey.x;
+  if (abs(det) < 1e-12) { return false; }
+  let q: vec2f = px - pa;
+  let t: vec2f = vec2f(q.x * ey.y - q.y * ey.x, ex.x * q.y - ex.y * q.x) / det;
+  if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) { return false; }
+  let uv: vec2f = t * 2.0 - 1.0;
+  let col: vec4f = a.col + (b.col - a.col) * t.x + (d.col - a.col) * t.y;
+  let fw: f32 = a.fw + (b.fw - a.fw) * t.x + (d.fw - a.fw) * t.y;${p.more ? `
+  let mo: vec${p.more === 4 ? 4 : 2}f = a.more + (b.more - a.more) * t.x + (d.more - a.more) * t.y;` : ''}
+  hitF = ${p.frag}(uv, col, fw${moArg});
+  if (hitF.a < 0.0) { return false; }
+  hitZ = clamp(${p.z ? `${p.z}(uv, col, fw${moArg})` : 'a.pos.w + (b.pos.w - a.pos.w) * t.x + (d.pos.w - a.pos.w) * t.y'}, 0.0, 1.0);
+  return true;
+}
+fn visit(i: u32, phase: u32) {
+  let a: Splat = ${p.fn}(i, vec2f(-1.0, -1.0));
+  if (a.pos.z < 0.5) { return; }
+  let b: Splat = ${p.fn}(i, vec2f(1.0, -1.0));
+  let d: Splat = ${p.fn}(i, vec2f(-1.0, 1.0));
+  let wh: vec2f = vec2f(f32(many.y), f32(many.z));
+  let pa: vec2f = a.pos.xy * wh;
+  let ex: vec2f = (b.pos.xy - a.pos.xy) * wh;
+  let ey: vec2f = (d.pos.xy - a.pos.xy) * wh;
+  let lo: vec2f = min(min(pa, pa + ex), min(pa + ey, pa + ex + ey));
+  let hi: vec2f = max(max(pa, pa + ex), max(pa + ey, pa + ex + ey));
+  let x0: i32 = max(i32(ceil(lo.x - 0.5)), 0);
+  let y0: i32 = max(i32(ceil(lo.y - 0.5)), 0);
+  let x1: i32 = min(min(i32(floor(hi.x - 0.5)), i32(many.y) - 1), x0 + 511);
+  let y1: i32 = min(min(i32(floor(hi.y - 0.5)), i32(many.z) - 1), y0 + 511);
+  for (var y: i32 = y0; y <= y1; y++) {
+    for (var x: i32 = x0; x <= x1; x++) {
+      if (!coverAt(a, b, d, vec2f(f32(x) + 0.5, f32(y) + 0.5), wh)) { continue; }
+      let key: u32 = 16777216u - u32(round(hitZ * 16777215.0));
+      let at: u32 = (u32(y) * many.y + u32(x)) * 2u;
+      if (phase == 0u) { atomicMax(&keys[at], key); }
+      else if (atomicLoad(&keys[at]) == key) { atomicMax(&keys[at + 1u], i + 1u); }
+    }
+  }
+}
+@compute @workgroup_size(64) fn near(@builtin(global_invocation_id) id: vec3u) { if (id.x < many.x) { visit(id.x, 0u); } }
+@compute @workgroup_size(64) fn row(@builtin(global_invocation_id) id: vec3u) { if (id.x < many.x) { visit(id.x, 1u); } }
+@compute @workgroup_size(8, 8) fn resolve(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= many.y || id.y >= many.z) { return; }
+  let k: u32 = atomicLoad(&keys[(id.y * many.y + id.x) * 2u + 1u]);
+  var out: vec4f = vec4f(0.0);
+  if (k > 0u) {
+    let i: u32 = k - 1u;
+    let a: Splat = ${p.fn}(i, vec2f(-1.0, -1.0));
+    let b: Splat = ${p.fn}(i, vec2f(1.0, -1.0));
+    let d: Splat = ${p.fn}(i, vec2f(-1.0, 1.0));
+    if (coverAt(a, b, d, vec2f(id.xy) + vec2f(0.5), vec2f(f32(many.y), f32(many.z)))) { out = hitF; }
+  }
+  textureStore(dstT, vec2i(id.xy), out);
+}`;
+      const oneE = [{ binding: 0, visibility: COMPUTE, buffer: { type: 'storage' } }, { binding: 1, visibility: COMPUTE, buffer: { type: 'uniform' } },
+        { binding: 2, visibility: COMPUTE, storageTexture: { access: 'write-only', format: texFormat(p.to) } }];
+      make = (now) => {
+        const bgl = device.createBindGroupLayout({ entries }), bgl1 = device.createBindGroupLayout({ entries: oneE });
+        const layout = device.createPipelineLayout({ bindGroupLayouts: [bgl, bgl1] }), m = module(code), eps = ['near', 'row', 'resolve'];
+        handed += 3;
+        if (now) { const pipes = eps.map((ep) => device.createComputePipeline({ layout, compute: { module: m, entryPoint: ep } })); return { pipe: pipes[0], pipes, bgl, bgl1 }; }
+        return Promise.all(eps.map((ep) => device.createComputePipelineAsync({ layout, compute: { module: m, entryPoint: ep } }))).then((pipes) => ({ pipe: pipes[0], pipes, bgl, bgl1 }));
+      };
+      const uni = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      own.add(uni);
+      extra = { uni, keys: null, kw: 0, kh: 0, ones: new Map() };
     } else if (p.kind === 'splat' && p.free) {
       // Points without a pool: the kernel works each one out from its row number.
       code = decl + (p.more ? withMore(body, p.more) : body) + /* wgsl */ `
@@ -297,11 +386,11 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
       make = (now) => pipelineOf(device, 'render', code, entries, { targets: [{ format }], topology: 'triangle-list' }, module, [], now);
     }
     const q = passes[name] = { ...p, name, pipe: null, bgl: null, make: null, ...extra };
-    const take = (made) => made.then((m) => { q.pipe = m.pipe; q.bgl = m.bgl; });
+    const take = (made) => made.then((m) => { q.pipe = m.pipe; q.bgl = m.bgl; if (m.pipes) { q.pipes = m.pipes; q.bgl1 = m.bgl1; } });
     // A pass that is only asked for now and then (the probe of a wire) is
     // built the first time it runs: its kernel holds every node. (One that fills a model is there from the start: its grid is read at once.)
     if (p.lazy && p.extra) q.make = (now) => (now ? Object.assign(q, make(true)) : take(make()));
-    else if (!p.extra && rest?.has(name)) { q.make = (now) => (now ? Object.assign(q, make(true)) : make().then((m) => { if (!q.pipe) { q.pipe = m.pipe; q.bgl = m.bgl; } })); q.rests = true; }
+    else if (!p.extra && rest?.has(name)) { q.make = (now) => (now ? Object.assign(q, make(true)) : make().then((m) => { if (!q.pipe) { q.pipe = m.pipe; q.bgl = m.bgl; if (m.pipes) { q.pipes = m.pipes; q.bgl1 = m.bgl1; } } })); q.rests = true; }
     else if (p.extra) {
       const built = take(make()).then(() => { if (later && !api.lost) api.onReady?.(); }, (e) => { if (!api.lost) leaveOut(name, e.message); });
       if (!later) tried.push(built);
@@ -457,6 +546,45 @@ ${UPSCALE_PASSES[kind]}
     rp.setPipeline(pipe); rp.setBindGroup(0, bg); rp.draw(3); rp.end();
   }
 
+  // Smooth edges (core/smooth.js): the picture of this moment mixed with a history, only when a frame asks (f.smooth).
+  // The last pass of the picture draws into "low"; the smooth pass writes the canvas (or "out", for an upscale after it)
+  // and the next history, of 16 bits a channel.
+  const sm = { low: null, out: null, hist: [null, null], cur: 0, pipes: {}, nums: null };
+  function smPipe(to) {
+    return sm.pipes[to] ||= device.createRenderPipeline({ layout: 'auto', primitive: { topology: 'triangle-list' }, vertex: { module: smModule(), entryPoint: 'vs' },
+      fragment: { module: smModule(), entryPoint: 'fs', targets: [{ format: to }, { format: 'rgba16float' }] } });
+  }
+  let smMod = null;
+  const smModule = () => (smMod ||= device.createShaderModule({ code: FULL_VS + `
+@group(0) @binding(0) var cur: texture_2d<f32>;
+@group(0) @binding(1) var hist: texture_2d<f32>;
+@group(0) @binding(2) var<uniform> Q: vec4f;
+fn curRaw(c: vec2i) -> vec4f { return textureLoad(cur, clamp(c, vec2i(0), vec2i(textureDimensions(cur)) - vec2i(1)), 0); }
+fn histRaw(c: vec2i) -> vec4f { return textureLoad(hist, clamp(c, vec2i(0), vec2i(textureDimensions(hist)) - vec2i(1)), 0); }
+${SMOOTH}
+struct SmoothOut { @location(0) shown: vec4f, @location(1) kept: vec4f };
+@fragment fn fs(@builtin(position) pos: vec4f) -> SmoothOut {
+  var o: SmoothOut;
+  o.kept = smoothAt(vec2i(floor(pos.xy)), Q);
+  o.shown = smoothShown(o.kept);
+  return o;
+}
+` }));
+  const smTex = (cur, w, h, fmt) => (cur && cur.width === w && cur.height === h ? cur : (drop(cur), texture({ size: [w, h], format: fmt, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })));
+  function smDraw(enc, s, from, to, toFormat, w, h, timed) {
+    const pipe = smPipe(toFormat);
+    let reset = s.reset;
+    for (let i = 0; i < 2; i++) { const t = smTex(sm.hist[i], w, h, 'rgba16float'); if (t !== sm.hist[i]) reset = true; sm.hist[i] = t; }
+    sm.nums ||= device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    own.add(sm.nums);
+    device.queue.writeBuffer(sm.nums, 0, new Float32Array([s.blend, reset ? 1 : 0, s.clip ? 1 : 0, 0]));
+    const prev = sm.hist[sm.cur], next = sm.hist[1 - sm.cur];
+    const bg = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: from.createView() }, { binding: 1, resource: prev.createView() }, { binding: 2, resource: { buffer: sm.nums } }] });
+    const rp = enc.beginRenderPass({ ...timed, colorAttachments: [{ view: to.createView(), ...clear }, { view: next.createView(), ...clear }] });
+    rp.setPipeline(pipe); rp.setBindGroup(0, bg); rp.draw(3); rp.end();
+    sm.cur = 1 - sm.cur;
+  }
+
   // A pass that is built the first time it runs (make), or one that is still on its way (later). In the studio (later)
   // it is made beside the picture; else at once, as a page or a test that reads it right after the step needs it.
   // The passes that rest at the start, right after the first picture: beside the pictures, all at once (one after
@@ -484,7 +612,7 @@ ${UPSCALE_PASSES[kind]}
     let g = groups.get(key);
     if (g) return g;
     const res = [{ buffer: ubuf, size: UBYTES }];
-    for (const r of p.reads) res.push(grids[r] ? grids[r].seen || grids[r].view[grids[r].cur] : special(r).createView());
+    for (const r of p.reads) { if (!grids[r] && !special(r)) throw new Error(`pass ${p.name} reads ${r}, which is no grid and no picture`); res.push(grids[r] ? grids[r].seen || grids[r].view[grids[r].cur] : special(r).createView()); }
     if (p.kind === 'cells') for (const g of [to, ...(p.also || [])]) { const t = grids[g]; res.push(t.view[t.tex.length > 1 && p.reads.includes(g) ? 1 - t.cur : t.cur]); }
     else if (p.kind === 'scatter') res.push({ buffer: p.sums });
     else if (p.kind === 'splat' && p.free) { /* nothing more to bind */ }
@@ -726,6 +854,8 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       const up = !guest && !wait && !api.exact && f.up ? f.up : null, outW = up ? up.w : f.rw, outH = up ? up.h : f.rh;
       if (!guest && !wait && (canvas.width !== outW || canvas.height !== outH)) { canvas.width = outW; canvas.height = outH; }
       if (up) ups.low = upTex(ups.low, f.rw, f.rh, format);
+      const smooth = !guest && !wait && !api.exact && f.smooth ? f.smooth : null;
+      if (smooth && !up) sm.low = smTex(sm.low, f.rw, f.rh, format);
       let drewLow = false;
       if (prog.hasSum && (!sum || sumW !== f.rw || sumH !== f.rh)) {
         drop(sum);
@@ -786,6 +916,22 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
           if (!all) groups.set(p.name + '=' + t.cur, all = device.createBindGroup({ layout: p.total.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: p.sums } }, { binding: 1, resource: t.view[t.cur] }] }));
           cp.setPipeline(p.total); cp.setBindGroup(0, all); cp.dispatchWorkgroups(Math.ceil(t.w / 8), Math.ceil(t.h / 8));
           cp.end();
+        } else if (p.pipes) { // (the nearest splat of every cell by atomics: see create)
+          const g = grids[p.to], spec = prog.grids[p.to], [W, H] = spec.size || spec.full ? [g.w, g.h] : cellsOf(spec, f.gridW, f.gridH);
+          if (!p.keys || p.kw !== W || p.kh !== H) {
+            if (p.keys) { own.delete(p.keys); p.keys.destroy(); }
+            p.keys = device.createBuffer({ size: Math.max(8, W * H * 8), usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+            own.add(p.keys); p.kw = W; p.kh = H; p.ones.clear();
+          }
+          const many = Math.max(0, Math.round(it.count || 0));
+          device.queue.writeBuffer(p.uni, 0, new Uint32Array([many, W, H, 0]));
+          let one = p.ones.get(g.view[g.cur]);
+          if (!one) p.ones.set(g.view[g.cur], one = device.createBindGroup({ layout: p.bgl1, entries: [{ binding: 0, resource: { buffer: p.keys } }, { binding: 1, resource: { buffer: p.uni } }, { binding: 2, resource: g.view[g.cur] }] }));
+          enc.clearBuffer(p.keys);
+          const cp = enc.beginComputePass(timed);
+          if (many) for (const pipe of p.pipes.slice(0, 2)) { cp.setPipeline(pipe); cp.setBindGroup(0, group(p), off); cp.setBindGroup(1, one); cp.dispatchWorkgroups(Math.ceil(many / 64)); }
+          cp.setPipeline(p.pipes[2]); cp.setBindGroup(0, group(p), off); cp.setBindGroup(1, one); cp.dispatchWorkgroups(Math.ceil(W / 8), Math.ceil(H / 8));
+          cp.end();
         } else if (p.kind === 'splat') {
           const toImage = p.to === 'image';
           const view = toImage ? sum.createView() : grids[p.to].view[grids[p.to].cur];
@@ -802,11 +948,11 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
           const many = p.free ? Math.max(0, Math.round(it.count || 0)) : n;
           rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); if (many) rp.draw(p.tri ? 3 : p.cols ? p.cols[1] * (p.cols[0] * 2 + 4) : 4, many); rp.end();
         } else {
-          const target = (wait || (up ? ups.low : ctx.getCurrentTexture())), bands = api.exact ? Math.min(64, Math.ceil((heavy.get(it.pass) || 0) / (api.chunk || CHUNK))) : 1;
+          const target = (wait || (up ? ups.low : smooth ? sm.low : ctx.getCurrentTexture())), bands = api.exact ? Math.min(64, Math.ceil((heavy.get(it.pass) || 0) / (api.chunk || CHUNK))) : 1;
           if (bands <= 1) {
             const rp = enc.beginRenderPass({ ...timed, colorAttachments: [{ view: target.createView(), ...clear }] });
             rp.setPipeline(p.pipe); rp.setBindGroup(0, group(p), off); rp.draw(3); rp.end();
-            if (up) drewLow = true;
+            if (up || smooth) drewLow = true;
           } else {
             // In bands, each its own list of work: the first clears, the others keep what is there. Timed from the start of the
             // first to the end of the last.
@@ -826,11 +972,14 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       if (drewLow) { // the picture to the size of the canvas
         lists.push(enc = device.createCommandEncoder());
         const screen = ctx.getCurrentTexture();
-        if (up.by === 'fsr') {
+        let low = up ? ups.low : sm.low;
+        if (smooth && !up) smDraw(enc, smooth, low, screen, format, f.rw, f.rh, clock?.of('smooth') || {});
+        else if (smooth) { sm.out = smTex(sm.out, f.rw, f.rh, format); smDraw(enc, smooth, low, sm.out, format, f.rw, f.rh, clock?.of('smooth') || {}); low = sm.out; }
+        if (!up) { /* on the canvas already */ } else if (up.by === 'fsr') {
           ups.mid = upTex(ups.mid, outW, outH, 'rgba8unorm');
-          upDraw(enc, 'easu', ups.low, ups.mid, 'rgba8unorm', f.rw, f.rh, outW, outH, 0, clock?.of('upscale easu') || {});
+          upDraw(enc, 'easu', low, ups.mid, 'rgba8unorm', f.rw, f.rh, outW, outH, 0, clock?.of('upscale easu') || {});
           upDraw(enc, 'rcas', ups.mid, screen, format, outW, outH, outW, outH, up.sharp, clock?.of('upscale rcas') || {});
-        } else upDraw(enc, 'stretch', ups.low, screen, format, f.rw, f.rh, outW, outH, 0, clock?.of('upscale stretch') || {});
+        } else upDraw(enc, 'stretch', low, screen, format, f.rw, f.rh, outW, outH, 0, clock?.of('upscale stretch') || {});
       }
       if (api.exact) lists.push(enc = device.createCommandEncoder()); // (the times are read after the last pass)
       clock?.close(api.exact ? enc : main);

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SDF Blend, a combine node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>SDF Blend</h1>
 <p class="lead">Joins two distance fields (a Shape&#39;s <code>distance</code>, or Mono to SDF): <code>union</code> is both shapes, <code>intersect</code> only where they overlap, <code>subtract</code> is a without b. <code>smooth</code> is a union that rounds the join over <code>radius</code> pixels.</p>
 <figure class="live" data-graph="graphs/sdfblend.json">
-  <img src="pics/sdfblend.webp" alt="A bottle from its outline: a recipe with SDF Blend" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/sdfblend.webp" alt="A bottle from its outline: a recipe with SDF Blend" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20bottle%20from%20its%20outline">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-a-bottle-from-its-outline.html">A bottle from its outline</a>, the smallest graph with this node in it.</p>
 
@@ -76,7 +77,7 @@
 <tr id="p-radius"><td><code>radius</code></td><td>30</td><td>0.5 to 400</td><td>smooth: how far from the join it rounds, in pixels</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A bottle from its outline"><a href="recipe-a-bottle-from-its-outline.html" title="A bottle from its outline"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/recipe-a-bottle-from-its-outline.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A bottle from its outline</b><small>Two flat shapes joined make the outline of a bottle.</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A bottle from its outline"><a href="recipe-a-bottle-from-its-outline.html" title="A bottle from its outline"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/recipe-a-bottle-from-its-outline.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>A bottle from its outline</b><small>Two flat shapes joined make the outline of a bottle.</small></a></li></ul>
 
 <p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/adjust.js#L620">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>

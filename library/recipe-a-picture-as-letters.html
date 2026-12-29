@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A picture as letters · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>A picture as letters</h1>
 <p class="lead">Every cell of the picture becomes a letter: dense where it is bright. <code>size</code> is the height of a cell, <code>set</code> the kind of letters.</p>
 <figure class="live" data-graph="graphs/recipe-a-picture-as-letters.json">
-  <img src="pics/recipe-a-picture-as-letters.webp" alt="A picture as letters" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-a-picture-as-letters.webp" alt="A picture as letters" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20picture%20as%20letters">Open in the studio</a>
 </figure>
 

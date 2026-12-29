@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dry mud · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Dry mud</h1>
 <p class="lead">The pieces between the cracks get a height: a Blur makes the cracks soft and a Remap turns them over, so a crack is low and a piece is high with a rounded edge. A Light Cast lights that relief, so every piece casts a shadow into the cracks. The Ramp gives every piece its own tint by its <code>id</code>.</p>
 <figure class="live" data-graph="graphs/recipe-dry-mud.json">
-  <img src="pics/recipe-dry-mud.webp" alt="Dry mud" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-dry-mud.webp" alt="Dry mud" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FDry%20mud">Open in the studio</a>
 </figure>
 

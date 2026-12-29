@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One solid, two letters · bbops live library</title>
@@ -12,9 +13,9 @@
 <meta property="og:title" content="One solid, two letters">
 <meta property="og:description" content="One block that is an A from the front and a B from the side. Each letter is an Extrude, deep enough to go through the other; the second one is turned a…">
 <meta property="og:url" content="https://bbops.live/library/recipe-one-solid-two-letters.html">
-<meta property="og:image" content="https://bbops.live/library/share/recipe-one-solid-two-letters.jpg">
-<meta property="og:image:width" content="640">
-<meta property="og:image:height" content="360">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
@@ -61,7 +62,7 @@
 <h1>One solid, two letters</h1>
 <p class="lead">One block that is an A from the front and a B from the side. Each letter is an Extrude, deep enough to go through the other; the second one is turned a quarter. A Volume Combine on <code>intersect</code> keeps only what lies inside both. The Oscillator turns the Camera so you see it change. A third Extrude, tilted a quarter, gives the view from above.</p>
 <figure class="live" data-graph="graphs/recipe-one-solid-two-letters.json">
-  <img src="pics/recipe-one-solid-two-letters.webp" alt="One solid, two letters" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-one-solid-two-letters.webp" alt="One solid, two letters" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FOne%20solid%2C%20two%20letters">Open in the studio</a>
 </figure>
 

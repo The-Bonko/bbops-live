@@ -9,7 +9,7 @@
 //   readScript(text)                            -> { graphs: [{ name, opts, nodes, wires }] } or throws with the line
 //   applyScript(current, text, { base, library }) -> { graph, applied: [...], conflicts: [...] }
 //     base: the graph the script was written from (the agent's starting point). Without it the current graph is the
-//     base: everything the script says differently is applied.
+//     base: everything the script says differently is applied (the command apply refuses a script without its base).
 //
 // The script is read as data, never run: a const of a call, a call, a literal (number, string, true/false/null, array,
 // object). A loop, a sum, a function or a variable in a value is refused with its line: a graph written with loops by the
@@ -203,6 +203,10 @@ export function readScript(text) {
 
 // ---------------------------------------------------------------- the difference, applied
 // A graph as the same data the script reads: levels of nodes (type, params as they stand, the written fields) and wires.
+// What the script does not write of a node (keys, drives, states, slots, notes, the inside of a subnet) is in "rest", as
+// sorted text: a change of the person there is a change too, so a node with new keys of theirs is not taken away unasked.
+const KEPT = new Set(['type', 'params', 'version', ...WRITTEN]);
+const sortedText = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((q) => [q, x[q]])) : x));
 function modelOf(graph, library) {
   const levels = {};
   const walk = (g, path) => {
@@ -210,6 +214,8 @@ function modelOf(graph, library) {
     for (const [id, n] of Object.entries(g.nodes || {})) {
       const node = { type: n.type, params: { ...(n.params || {}) } };
       for (const k of WRITTEN) if (n[k] !== undefined && n[k] !== '') node[k] = n[k];
+      const rest = Object.fromEntries(Object.entries(n).filter(([k, v]) => !KEPT.has(k) && v !== undefined));
+      if (Object.keys(rest).length) node.rest = sortedText(rest);
       lv.nodes[id] = node;
       if (n.type === 'subnet' && n.graph) walk(n.graph, [...path, id]);
     }
@@ -217,6 +223,14 @@ function modelOf(graph, library) {
   };
   walk(graph, []);
   return levels;
+}
+// A node of the person that already is what the script says of it (its params by value, and the fields the script writes).
+function sameAsScript(n, cn, library) {
+  for (const k of new Set([...Object.keys(n.params || {}), ...Object.keys(cn.params || {})])) {
+    const mineV = n.params?.[k] !== undefined ? n.params[k] : library[n.type]?.params?.[k]?.v;
+    if (!same(mineV, valueOf(cn, k, library))) return false;
+  }
+  return WRITTEN.every((k) => n[k] === undefined || same(n[k], cn[k]));
 }
 const valueOf = (node, k, library) => (node?.params?.[k] !== undefined ? node.params[k] : library[node?.type]?.params?.[k]?.v);
 const wireKey = (w) => `${w.from.join(':')}>${w.to.join(':')}`;
@@ -257,7 +271,12 @@ export function applyScript(current, text, { base = current, library, comp = nul
     for (const [id, n] of Object.entries(mine.nodes)) {
       if (b.nodes[id]) continue;
       if (!library[n.type]) { clash(`${id} (${n.type})`, `there is no node "${n.type}"`); continue; }
-      if (c.nodes[id]) { if (c.nodes[id].type !== n.type) { clash(`a new ${id}`, `the person made a ${c.nodes[id].type} called ${id} meanwhile`); continue; } }
+      if (c.nodes[id]) {
+        if (c.nodes[id].type !== n.type) { clash(`a new ${id}`, `the person made a ${c.nodes[id].type} called ${id} meanwhile`); continue; }
+        // The same id and type, made by the person meanwhile: theirs stays, unless it already is what the script says.
+        if (!sameAsScript(n, c.nodes[id], library)) clash(`a new ${id}`, `the person made a ${n.type} called ${id} meanwhile: theirs stays (give yours another id)`);
+        continue;
+      }
       else {
         const made = addNode(at, n.type, n.x ?? 0, n.y ?? 0);
         if (made !== id) { at.g.nodes[id] = at.g.nodes[made]; delete at.g.nodes[made]; }

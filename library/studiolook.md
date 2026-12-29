@@ -44,5 +44,5 @@ Puts shapes in a photo studio: on a floor, under one soft lamp, with darker seam
 - example "Word morph: one word becomes another"
 - example "Mushrooms: a shape written as code"
 - example "Coral: it grows out of a letter"
-- example "Coral from blocks: the same growth, built open"
 - example "Trail: a ball that draws a knot in the air"
+- example "Drift: a letter that is carried off on a flow"

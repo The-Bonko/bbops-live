@@ -2,6 +2,9 @@
 // The list of all examples is made in ../examples.js.
 
 import { w } from './shared.js';
+import { panelOn } from './panel.js';
+
+const INK = [0.0314, 0.0353, 0.0431], LAVENDER = [0.925, 0.886, 0.922];
 
 // The rubber sheet of the Elastic as a grid: a is "move" (pixels), b is "strain". Lines every 36 px of the sheet at rest.
 const SHEET = `let q: vec2f = (px - a.xy) / 36.0;
@@ -48,9 +51,11 @@ export const EXAMPLES = {
     // letters. They are so large that they run off the frame. In the block a curl noise blows them away in gusts (the LFO
     // on "mask"), and the Point Target springs each one back to its place. The Math turns a letter by how fast it flies.
     // Type another text: nothing else changes.
-    ledger: { technique: 'letters blown loose and sprung back', ground: 'lavender', composition: 'bleed', motion: 'scatter and return', input: 'none' },
+    ledger: { technique: 'letters blown loose and sprung back', ground: 'lavender', composition: 'bleed', motion: 'scatter and return', input: 'panel' },
     wall: { at: 3.2 },
-    graph: {
+    // The panel: the words, how often a gust comes and its shape (square bursts on the beat), how hard it blows and the
+    // spring that brings them home.
+    graph: panelOn({
       format: 2, detail: 'fine', ground: '#ece2eb',
       nodes: {
         te: { type: 'text', x: 40, y: 120, params: { text: 'LET\nGO', font: 'Anybody, system-ui, sans-serif', size: 76, weight: 900, stretch: 'expanded', leading: 0.8, tracking: -0.02, y: 52, width: 100, colour: [0.0314, 0.0353, 0.0431] } },
@@ -65,7 +70,11 @@ export const EXAMPLES = {
       },
       wires: [w('te', 'points', 'be', 'source'), w('be', 'out', 'fo', 'points'), w('lf', 'out', 'fo', 'mask'), w('fo', 'out', 'ta', 'points'), w('te', 'points', 'ta', 'target'),
         w('ta', 'out', 'en', 'points'), w('en', 'out', 'ma', 'a'), w('ma', 'out', 'ty', 'points'), w('ty', 'out', 'ou', 'source')],
-    },
+    }, [['te', 'text', { label: 'words', tab: 'Type' }], ['te', 'colour', { tab: 'Type' }],
+      ['lf', 'speed', { label: 'gusts per second', tab: 'Gust', range: [0.05, 2] }], ['lf', 'shape', { label: 'gust', tab: 'Gust' }],
+      ['fo', 'push', { label: 'force', tab: 'Gust', range: [0, 10000] }],
+      ['ta', 'stiffness', { label: 'spring', tab: 'Return' }], ['ta', 'damping', { tab: 'Return' }]],
+    [['Burst', { shape: 'square', speed: 0.5 }], ['Wobbly', { damping: 1.2, stiffness: 10 }], ['Fast', { speed: 1, damping: 8 }]]),
   },
   fit: {
     title: 'Any screen: a title that fills every format',
@@ -123,9 +132,11 @@ export const EXAMPLES = {
     // width of it, and the other letters of the line make room, so every line is wide in one place and squeezed in another.
     // A Point Attribute marks every second line and a Ramp on that mark gives it the lavender of the house. It needs a font with a width axis (a variable
     // font); this one is Anybody (OFL, see fonts/), and "file" of the Text takes one of your own.
-    ledger: { technique: 'width per letter in a wave', ground: 'orange', composition: 'stacked lines', motion: 'wave', input: 'none' },
+    ledger: { technique: 'width per letter in a wave', ground: 'orange', composition: 'stacked lines', motion: 'wave', input: 'panel' },
     wall: { at: 2.4 },
-    graph: {
+    // The panel: the words and their two colours, how narrow and how wide, and the wave: how fast, its shape, and the way
+    // it runs ("in a direction" makes bands that travel through the lines).
+    graph: panelOn({
       format: 2, detail: 'fine', ground: '#ff5c33',
       nodes: {
         te: { type: 'text', x: 40, y: 120, params: { text: 'STRETCH\nSQUEEZE\nSTRETCH\nSQUEEZE', file: 'fonts/Anybody-Variable.ttf', fit: 'box', width: 96, height: 96, weight: 900, stretch: 'extra expanded', leading: 0.8, colour: [0.0314, 0.0353, 0.0431] } },
@@ -137,7 +148,11 @@ export const EXAMPLES = {
         ou: { type: 'output', x: 1340, y: 120 },
       },
       wires: [w('te', 'points', 'li', 'points'), w('li', 'out', 'lc', 'source'), w('lc', 'out', 'sg', 'points'), w('sg', 'out', 'wa', 'time'), w('wa', 'out', 'ty', 'points'), w('ty', 'out', 'ou', 'source')],
-    },
+    }, [['te', 'text', { label: 'words', tab: 'Type' }], ['lc', 'low', { label: 'colour', tab: 'Type' }], ['lc', 'high', { label: 'every second line', tab: 'Type' }],
+      ['ty', 'width0', { label: 'narrowest', tab: 'Type' }], ['ty', 'width1', { label: 'widest', tab: 'Type' }],
+      ['wa', 'speed', { label: 'waves per second', tab: 'Motion' }], ['wa', 'shape', { label: 'wave', tab: 'Motion' }],
+      ['sg', 'order', { label: 'the way it runs', tab: 'Motion' }]],
+    [['Bands', { order: 'in a direction' }], ['Square', { shape: 'square', speed: 0.25 }], ['Ink', { low: LAVENDER, high: INK }]]),
   },
   louder: {
     title: 'LOUDER: rows of type that swell with the music',

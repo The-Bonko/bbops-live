@@ -109,14 +109,14 @@ const FIRST = process.env.BBOPS_GPU_FIRST === '1';
 const othersFirst = () => { try { return readdirSync(DIR).some((f) => { const m = /^first-(\d+)$/.exec(f); if (!m || +m[1] === process.pid) return false; if (alive(+m[1])) return true; try { unlinkSync(join(DIR, f)); } catch {} return false; }); } catch { return false; } };
 export async function gpuSlot(who = 'a tool') {
   mkdirSync(DIR, { recursive: true });
-  let told = false;
+  let told = false; const t0 = Date.now();
   const mine = join(DIR, `first-${process.pid}`);
   if (FIRST) { try { closeSync(openSync(mine, 'w')); } catch {} }
   const unmark = () => { if (FIRST) try { unlinkSync(mine); } catch {} };
   for (;;) {
     if (FIRST || !othersFirst()) for (let i = 0; i < SLOTS; i++) {
       const file = join(DIR, `slot-${i}`);
-      if (!held.has(file) && take(file, who)) { unmark(); held.add(file); holder = who; last = wrote = Date.now(); watching(); lower(); return () => release(file); }
+      if (!held.has(file) && take(file, who)) { unmark(); if (told) console.log(`(${who}: the GPU was free after ${((Date.now() - t0) / 1000).toFixed(0)} s of waiting)`); held.add(file); holder = who; last = wrote = Date.now(); watching(); lower(); return () => release(file); }
     }
     if (!told) { console.log(`(${who}: waiting for the GPU, ${SLOTS} browser runs at a time on this machine)`); told = true; }
     await sleep(400 + Math.random() * 400);

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weathering, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Weathering</h1>
 <p class="lead">Rust that starts at the edges of a shape and runs down it in streaks, lit. Wire the shape into <code>volume</code>: a Mesh In, a Shape 3D, an Extrude; a floor goes into <code>world</code>. It grows with the time; <code>age</code> says how far. <code>layer</code> is the mask of the rust, for a look of your own; <code>surface</code> goes into a Shade of your own. Inside are a Surface Flow, a Surface Filter, a Volume Surface, a Blend, a Surface, a Light and a Shade: press I to see them, and <code>Make editable</code> to change more.</p>
 <figure class="live" data-graph="graphs/weathering.json">
-  <img src="pics/weathering.webp" alt="What Weathering makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/weathering.webp" alt="What Weathering makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=weathering">Open in the studio</a>
 </figure>
 
@@ -91,7 +92,7 @@
 <h3 id="old-iron">Old iron</h3><p>patches of rust that hardly run</p><p class="small"><code>from</code> <code>edges</code> · <code>length</code> 60 · <code>speed</code> 40 · <code>amount</code> 0.75 · <code>spots</code> 18 · <code>soft</code> 6 · also found as Old iron</p>
 <h3 id="washed-down">Washed down</h3><p>from the top, in thin lines, as after years of rain</p><p class="small"><code>from</code> <code>top</code> · <code>length</code> 300 · <code>speed</code> 80 · <code>amount</code> 0.5 · <code>spots</code> 8 · <code>soft</code> 2 · also found as Washed down</p>
 <h3 id="in-the-corners">In the corners</h3><p>rust that starts in the hollows and runs out a little</p><p class="small"><code>from</code> <code>hollows</code> · <code>length</code> 120 · <code>speed</code> 50 · <code>amount</code> 0.7 · <code>spots</code> 40 · <code>soft</code> 8 · also found as In the corners</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/rusted"><a href="example-rusted.html" title="Weathering: iron letters that rust while you look"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-rusted.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Rust</b><small>Iron letters that rust while you look</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/rusted"><a href="example-rusted.html" title="Weathering: iron letters that rust while you look"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-rusted.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Rust</b><small>Iron letters that rust while you look</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

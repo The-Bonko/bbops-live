@@ -21,3 +21,4 @@ Fills a volume with smoke that stands still: thick inside, with a soft edge that
 ## Used in
 - recipe "Sparks in smoke"
 - example "Volumes: a glowing ball inside a dark cloud"
+- example "Fog and smoke: a cloud that drifts through the beams and cuts them"

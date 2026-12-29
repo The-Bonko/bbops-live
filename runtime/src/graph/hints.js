@@ -170,6 +170,17 @@ export function swimming(graph, library) {
   for (const w of graph?.wires || []) if (swims(graph, library, w.to[0], w.to[1], types)) said.push([w.to[0], `the field in "${w.to[1].replace(/^p:/, '')}" (from ${w.from[0]}) ${SWIMS}`]);
   return said;
 }
+// A Drive on hover or click that moves the "state" of a node: it feels the pointer over the whole canvas (the Pointer
+// "inside"), not over the node itself. "+ Interaction" writes a Button with the node as its area into a Director.
+export function feltEverywhere({ nodes = {} }) {
+  const said = [];
+  for (const [id, n] of Object.entries(nodes)) {
+    const dr = n?.drives?.state;
+    if (!n?.states || !dr || isMuted(n, 'state') || !['hover', 'click'].includes(dr.source)) continue;
+    said.push([id, `has a Drive on ${dr.source} on "state": it feels the pointer anywhere on the canvas, not over this node. "+ Interaction" in the row of states, or a Button with this node as its "area" into a Director, feels the node itself (and goes there on a spring)`]);
+  }
+  return said;
+}
 export function hintsOf(root, library) {
   const found = [], end = (root?.duration || DURATION) * FPS;
   (function level(g, path) {
@@ -193,6 +204,7 @@ export function hintsOf(root, library) {
     for (const [id, message] of skimming(g || {}, library)) say(id, message);
     for (const [id, message] of swimming(g || {}, library)) say(id, message);
     for (const [id, message] of htmlHints(g || {})) say(id, message);
+    for (const [id, message] of feltEverywhere(g || {})) say(id, message);
     for (const same of alike.values()) if (same.length >= MANY) say(same[0].id, `${same.map((s) => `${s.id}.${s.k}`).join(', ')} have the same keys. Put them once on a channel of a Conductor and wire that into all of them; a "delay" (seconds) on a wire lets one come after the other`);
     for (const { ids, size } of repeated(g || {})) say(ids[0], `${ids.join(', ')} are the ends of ${ids.length} parts that are built the same, of ${size} nodes each. Make it once: a comp, shown in a Layout that names its block ${ids.length} times, with what differs by a rule under "vary" (for curves: a Curve Duplicate)`);
   })(root, []);

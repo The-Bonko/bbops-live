@@ -36,5 +36,5 @@ Keeps points out of a shape, or inside it, between Points Begin and Points End. 
 - example "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it"
 - example "A photo that cracks and falls in a heap of shards"
 - example "A word that falls apart into letters"
-- example "Type fall: words that drop to the floor and can be thrown"
+- example "Loose words: they rest, wake when touched, can be thrown and fall into order"
 - example "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row"

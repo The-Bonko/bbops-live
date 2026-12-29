@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mesh Out, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Mesh Out</h1>
 <p class="lead">Saves the mesh that comes in as a file for another program: GLB (glTF, with colours, normals and uv, for Blender, Cinema 4D, a web page or a game engine) or OBJ. It passes the mesh on unchanged: put it before the Render Mesh. Right click on it and choose <code>Save mesh file</code>. The named groups of the mesh become parts of the file (<code>groups</code>). Hard edges stay hard (a corner on such an edge is two corners in the file). The file is in metres with y upwards; <code>metres</code> says how tall the canvas is.</p>
 <figure class="live" data-graph="graphs/meshout.json">
-  <img src="pics/meshout.webp" alt="What Mesh Out makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/meshout.webp" alt="What Mesh Out makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=meshout">Open in the studio</a>
 </figure>
 
@@ -79,7 +80,7 @@
 <tr id="p-facets"><td><code>facets</code></td><td><code>as made</code></td><td><code>as made</code> <code>smooth</code></td><td>the normals in the file: <code>as made</code> (hard edges sharp), or <code>smooth</code> everywhere (as Render Mesh says it)</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/loud"><a href="example-loud.html" title="A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-loud.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Loud title</b><small>A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB</small></a></li><li class="tile" style="--c:#08090B" data-id="example/polyrock"><a href="example-polyrock.html" title="A rock of distances made polygons with sharp facets, ready to save as a GLB"><span class="pic"><i></i><img src="pics/example-polyrock.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Poly rock</b><small>A rock of distances made polygons with sharp facets, ready to save as a GLB</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/loud"><a href="example-loud.html" title="A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-loud.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Loud title</b><small>A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB</small></a></li><li class="tile" style="--c:#08090B" data-id="example/polyrock"><a href="example-polyrock.html" title="A rock of distances made polygons with sharp facets, ready to save as a GLB"><span class="pic"><i></i><img src="pics/example-polyrock.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Poly rock</b><small>A rock of distances made polygons with sharp facets, ready to save as a GLB</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

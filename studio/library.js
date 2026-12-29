@@ -38,7 +38,7 @@ const FIRST = [DEMOS, 'Recipes'];
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const tone = (group) => 'g-' + group.toLowerCase().replace(/\s+/g, '-');
 
-export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts = () => [], said = () => [], openDemo = null }) { // said: what the summary above it offers already (now.js)
+export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts = () => [], said = () => [], openDemo = null, ontoPart = null }) { // said: what the summary above it offers already (now.js)
   let place = ''; // '': the start, a topic, or ALL; kept in this browser
   try { const kept = JSON.parse(localStorage.getItem(KEY))?.place; if (kept === ALL || kept === DEMOS || Object.hasOwn(TOPICS, kept)) place = kept; } catch { /* none kept */ }
   const tops = {}; // how far each place was scrolled, to come back to
@@ -306,7 +306,7 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
       if (!ghost) { dragged = true; ghost = el('div', { className: `lghost ${tone(e.group)}`, textContent: e.title }); main.ownerDocument.body.append(ghost); }
       ghost.style.transform = `translate(${p.clientX + 10}px, ${p.clientY + 6}px)`;
     };
-    main.onpointerup = (p) => { const was = ghost; drop(); if (was && main.ownerDocument.elementFromPoint(p.clientX, p.clientY)?.closest('.graph')) put(e, { x: p.clientX, y: p.clientY }); };
+    main.onpointerup = (p) => { const was = ghost; drop(); if (was && main.ownerDocument.elementFromPoint(p.clientX, p.clientY)?.closest('.graph') && !(e.type && !e.chain && ontoPart?.(e, { x: p.clientX, y: p.clientY }))) put(e, { x: p.clientX, y: p.clientY }); };
     main.onpointercancel = drop;
     main.onclick = () => {
       if (dragged) { dragged = false; return; }

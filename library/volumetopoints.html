@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volume to Points, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Volume to Points</h1>
 <p class="lead">Points in a volume, or on its surface, live: as many tries as <code>count</code> in a box (tab Box), and those inside the shape are kept (<code>inside</code>), or every try is moved onto the surface along the way the distance grows (<code>surface</code>, with the normal there). With the colour of the volume where it has one. For a Points block that starts from the shape, sand that fills a letter, dust on the skin of a rock. When the volume moves or changes, the points follow at once.</p>
 <figure class="live" data-graph="graphs/volumetopoints.json">
-  <img src="pics/volumetopoints.webp" alt="What Volume to Points makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/volumetopoints.webp" alt="What Volume to Points makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=volumetopoints">Open in the studio</a>
 </figure>
 
@@ -89,7 +90,7 @@
 <tr id="p-depth"><td><code>depth</code></td><td>100</td><td>1 to 400</td><td>how deep</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/loud"><a href="example-loud.html" title="A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-loud.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Loud title</b><small>A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/loud"><a href="example-loud.html" title="A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-loud.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Loud title</b><small>A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB</small></a></li></ul>
 <h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
 
 </article>

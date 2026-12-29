@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ASCII, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>ASCII</h1>
 <p class="lead">Draws a picture as letters, one for every cell: a dense one where it is bright, an empty one where it is dark. The letters are a small font of the node itself (a ramp from <code> </code> to <code>@</code>, blocks, or dots), so the node needs nothing else. For real text in your own font use a Text with Render Type instead.</p>
 <figure class="live" data-graph="graphs/ascii.json">
-  <img src="pics/ascii.webp" alt="A picture as letters: a recipe with ASCII" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/ascii.webp" alt="A picture as letters: a recipe with ASCII" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20picture%20as%20letters">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-a-picture-as-letters.html">A picture as letters</a>, the smallest graph with this node in it.</p>
 
@@ -83,7 +84,7 @@
 <tr id="p-invert"><td><code>invert</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td><code>on</code>: dense letters where it is dark</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture as letters"><a href="recipe-a-picture-as-letters.html" title="A picture as letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/recipe-a-picture-as-letters.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A picture as letters</b><small>Every cell of the picture becomes a letter: dense where it is bright.</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture as letters"><a href="recipe-a-picture-as-letters.html" title="A picture as letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/recipe-a-picture-as-letters.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>A picture as letters</b><small>Every cell of the picture becomes a letter: dense where it is bright.</small></a></li></ul>
 <h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="dither.html">Dither</a> <a href="blur.html">Blur</a> <a href="sharpedge.html">Sharp Edge</a> <a href="hatch.html">Hatch</a> <a href="halftone.html">Halftone</a> <a href="filmfinish.html">Film Finish</a> <a href="pixelsort.html">Pixel Sort</a> <a href="pixelstretch.html">Pixel Stretch</a> <a href="wetglass.html">Wet Glass</a> <a href="holo.html">Holo</a> <a href="timefield.html">Time Field</a></p>
 
 </article>

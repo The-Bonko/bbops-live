@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sparks in smoke · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Sparks in smoke</h1>
 <p class="lead">A cloud with no lamp at all: the sparks that drift through it are its light. A Light Gather adds the light of all sparks up in a box of cells, and the Volume Render reads that box in <code>glow</code>, so the smoke lights up around every spark. <code>reach</code> of the Light Gather is how far a spark shines.</p>
 <figure class="live" data-graph="graphs/recipe-sparks-in-smoke.json">
-  <img src="pics/recipe-sparks-in-smoke.webp" alt="Sparks in smoke" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-sparks-in-smoke.webp" alt="Sparks in smoke" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FSparks%20in%20smoke">Open in the studio</a>
 </figure>
 

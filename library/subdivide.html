@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Subdivide, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Subdivide</h1>
 <p class="lead">Splits every triangle into four, <code>levels</code> times: 4, 16 or 64 triangles for each. The shape stays as it is, but it has more corners, so a Mesh Deform bends it smoothly and a Poly Extrude works on smaller faces. It stays within the triangles the target allows (Web 65 536, Desktop 262 144, Render 1 048 576). For a rounder shape, Smooth (cooked) is the one.</p>
 <figure class="live" data-graph="graphs/subdivide.json">
-  <img src="pics/subdivide.webp" alt="What Subdivide makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/subdivide.webp" alt="What Subdivide makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=subdivide">Open in the studio</a>
 </figure>
 

@@ -17,4 +17,5 @@ A number that the page gives, the counterpart of Event Out: an HTML menu, the ba
 - value = 0 (-1000 to 1000): what it gives until the page gives something
 
 ## Used in
+- example "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"
 - example "HTML: an info panel of your own HTML and CSS, on a living ground"

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Colours that flow · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Colours that flow</h1>
 <p class="lead">A slow Noise, mapped to the colours of a Ramp: night, lilac, lavender and lime.</p>
 <figure class="live" data-graph="graphs/recipe-colours-that-flow.json">
-  <img src="pics/recipe-colours-that-flow.webp" alt="Colours that flow" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-colours-that-flow.webp" alt="Colours that flow" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FColours%20that%20flow">Open in the studio</a>
 </figure>
 

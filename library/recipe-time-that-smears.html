@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Time that smears · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Time that smears</h1>
 <p class="lead">The left of the picture shows now, the right a second ago: whatever moves is smeared like a wave. Wire a field into <code>field</code> for time that ripples around it.</p>
 <figure class="live" data-graph="graphs/recipe-time-that-smears.json">
-  <img src="pics/recipe-time-that-smears.webp" alt="Time that smears" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-time-that-smears.webp" alt="Time that smears" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FTime%20that%20smears">Open in the studio</a>
 </figure>
 

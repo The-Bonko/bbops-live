@@ -220,6 +220,74 @@ export const EXAMPLES = {
       { at: 'hint', text: 'Move the mouse over the button in the picture: it grows and turns lime. Click it: it opens, and springs back after a second and a half.' },
     ],
   },
+  hop: {
+    title: 'A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score',
+    short: 'Hop', added: '2026-12-29',
+    ledger: { technique: 'game blocks, values of the project, interaction on a spring', ground: 'ink', composition: 'one ball on a floor', motion: 'spring', input: 'keys, touch and a button' },
+    // The round "Lessons from Spline" (29 Dec 2026, plan/spline-lessons-29-dec-2026.md) in one small game:
+    //   Controls          steers the ball (keys, the arrows, a touch stick), with grip, friction and a jump
+    //   a Button + place  is the trigger area around the ring: its "click" fires when the ball comes in
+    //   Counter + Event Out "score"   count the catches and set the value of the project "score"
+    //   the value "score" (graph.vars, the Values view)   read by the Text ({score}) and by a Page In that moves the ring
+    //   the Reset button  made with "+ Interaction" (a Button on plain and a Director: on hover it goes to its state
+    //                     "hover" on a spring); its click sets "score" to 0 (an Event Out with a "value")
+    //   the ring          pops on a spring when it is caught: its states go on "stateglide: spring"
+    // A host page sets the score with work.set('score', 10) and hears every catch with work.on('score', f) (embed.js).
+    graph: {
+      format: 2, detail: 'fine', ground: '#08090b',
+      vars: [{ name: 'score', v: 0 }],
+      nodes: {
+        ct: { type: 'controls', x: 40, y: 60, name: 'the player', params: { as: 'side', startx: 20, starty: 78, floor: 78, speed: 45, jump: 120 } },
+        ball: { type: 'shape', x: 300, y: 60, ports: ['x', 'y'], params: { shape: 'circle', width: 5, height: 5, fieldat: 'each' } },
+        trig: { type: 'button', x: 560, y: 60, name: 'the trigger area', params: { mode: 'plain', threshold: 0.2 } },
+        cn: { type: 'counter', x: 820, y: 60, name: 'catches', params: { end: 'free', max: 1000 } },
+        es: { type: 'eventout', x: 1080, y: 60, name: 'sets the score', params: { name: 'score' } },
+        pi: { type: 'pagein', x: 40, y: 420, name: 'reads the score', params: { name: 'score' } },
+        gx: { type: 'math', x: 300, y: 420, params: { op: 'expression', expr: '12 + fract(sin((a + 1) * 12.9898) * 43758.5453) * 70' } },
+        gy: { type: 'math', x: 300, y: 560, params: { op: 'expression', expr: '78 - 24 * mod(a, 2)' } },
+        pop: { type: 'math', x: 300, y: 700, params: { op: 'expression', expr: '1 - step(0.18, a)' } },
+        goal: { type: 'shape', x: 560, y: 420, ports: ['x', 'y', 'state'], name: 'the ring', params: { shape: 'ring', state: 0, stateglide: 'spring', statetime: 0.35, statebounce: 0.7, fieldat: 'each' },
+          states: [{ name: 'rest', params: { width: 7, height: 7 } }, { name: 'caught', params: { width: 12, height: 12 } }] },
+        rb: { type: 'shape', x: 40, y: 860, ports: ['state'], name: 'the Reset button', params: { shape: 'box', x: 89, y: 9, round: 0.5, state: 0, stateglide: 'spring', statetime: 0.3, statebounce: 0.6, fieldat: 'each' },
+          states: [{ name: 'rest', params: { width: 15, height: 7 } }, { name: 'hover', params: { width: 18, height: 8.5 } }] },
+        rh: { type: 'button', x: 300, y: 860, name: 'feels the Reset button', params: { mode: 'plain' } },
+        rd: { type: 'director', x: 560, y: 860, params: { states: 'rest, hover', cues: '# hover: to hover\nrest > hover when a > 0.5\nhover > rest when a < 0.5', start: 0 } },
+        zero: { type: 'value', x: 820, y: 860, params: { value: 0 } },
+        er: { type: 'eventout', x: 1080, y: 860, name: 'sets the score to 0', params: { name: 'score' } },
+        fl: { type: 'shape', x: 820, y: 420, name: 'the floor', params: { shape: 'box', y: 93, width: 220, height: 20 } },
+        gr: { type: 'colour', x: 1340, y: 40, params: { colour: INK } },
+        cf: { type: 'colour', x: 1340, y: 200, params: { colour: NIGHT } },
+        cg: { type: 'colour', x: 1340, y: 360, params: { colour: LIME } },
+        cb: { type: 'colour', x: 1340, y: 520, params: { colour: LAV } },
+        m1: { type: 'mix', x: 1600, y: 100 },
+        m2: { type: 'mix', x: 1860, y: 100 },
+        m3: { type: 'mix', x: 2120, y: 100 },
+        m4: { type: 'mix', x: 2380, y: 100 },
+        sc: { type: 'text', x: 1860, y: 420, name: 'the score', params: { text: 'SCORE {score}', font: HOUSE_FONT, size: 5, weight: 800, x: 22, y: 10, width: 40, colour: LIME } },
+        rt: { type: 'text', x: 1860, y: 580, name: 'Reset', params: { text: 'RESET', font: HOUSE_FONT, size: 2.4, weight: 800, x: 89, y: 9, width: 14, colour: INK } },
+        hint: { type: 'text', x: 1860, y: 740, name: 'what to do', params: { text: 'Arrows or W A S D to run, space to jump. On a phone: drag', font: HOUSE_FONT, size: 2.6, weight: 700, y: 91, width: 90, colour: LAV } },
+        b1: { type: 'blend', x: 2640, y: 100 },
+        b2: { type: 'blend', x: 2900, y: 100 },
+        b3: { type: 'blend', x: 3160, y: 100 },
+        ou: { type: 'output', x: 3420, y: 100, params: { denoise: 'on' } },
+      },
+      wires: [w('ct', 'x', 'ball', 'p:x'), w('ct', 'y', 'ball', 'p:y'), w('goal', 'out', 'trig', 'area'), w('ct', 'pos', 'trig', 'place'), w('trig', 'click', 'cn', 'event'),
+        w('trig', 'click', 'es', 'source'), w('cn', 'out', 'es', 'value'),
+        w('pi', 'out', 'gx', 'a'), w('pi', 'out', 'gy', 'a'), w('trig', 'click', 'pop', 'a'), w('gx', 'out', 'goal', 'p:x'), w('gy', 'out', 'goal', 'p:y'), w('pop', 'out', 'goal', 'p:state'),
+        w('rb', 'out', 'rh', 'area'), w('rh', 'hover', 'rd', 'a'), w('rd', 'state', 'rb', 'p:state'), w('rh', 'click', 'cn', 'reset'), w('rh', 'click', 'er', 'source'), w('zero', 'out', 'er', 'value'),
+        w('gr', 'out', 'm1', 'a'), w('cf', 'out', 'm1', 'b'), w('fl', 'out', 'm1', 'by'), w('m1', 'out', 'm2', 'a'), w('cg', 'out', 'm2', 'b'), w('goal', 'out', 'm2', 'by'),
+        w('m2', 'out', 'm3', 'a'), w('cb', 'out', 'm3', 'b'), w('ball', 'out', 'm3', 'by'), w('m3', 'out', 'm4', 'a'), w('cb', 'out', 'm4', 'b'), w('rb', 'out', 'm4', 'by'),
+        w('m4', 'out', 'b1', 'a'), w('sc', 'out', 'b1', 'b'), w('b1', 'out', 'b2', 'a'), w('rt', 'out', 'b2', 'b'), w('b2', 'out', 'b3', 'a'), w('hint', 'out', 'b3', 'b'), w('b3', 'out', 'ou', 'source')],
+    },
+    tips: [
+      { at: 'ct', text: 'Controls steers the ball: the arrows or W A S D run, space jumps, a drag steers on a phone. Switch on Play (M) and click the canvas, so the keys reach it.' },
+      { at: 'trig', text: 'A Button with a "place" is a trigger area: it feels where the ball is instead of the mouse, and its "click" fires when the ball comes into the ring.' },
+      { at: 'es', text: 'This Event Out sets the value of the project "score" to the count of catches (its "value"). Open the context panel on Values to see it change.' },
+      { at: 'pi', text: 'A Page In reads the value "score" by its name; the Maths move the ring with it. The Text writes it where it says {score}.' },
+      { at: 'rd', text: 'Made with "+ Interaction" on the Reset button: on hover it goes to its state "hover" on a spring. Its click sets "score" to 0.' },
+      { at: 'goal', text: 'The ring pops when it is caught: its states go on a spring ("stateglide"), which can turn round halfway.' },
+    ],
+  },
   floorshadow: {
     title: 'Points: a soft shadow on the floor under them',
     short: 'Floor shadow', added: '2026-12-25',
@@ -268,6 +336,56 @@ export const EXAMPLES = {
     tips: [
       { at: 'ra', text: 'edge feather each: every shape soft by itself. Try feather: only the outline of the word, from the distance to its paths.' },
       { at: 'lf', text: 'Breathes the feather between 0 and 60 pixels. Take it off and drag feather yourself.' },
+    ],
+  },
+  chips: {
+    title: 'A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them',
+    short: 'Chips', added: '2026-12-29',
+    ledger: { technique: 'component as a comp', ground: 'ink', composition: 'a row of three', motion: 'spring', input: 'hover and click' },
+    // A component is a comp (CONCEPT.md, "Scene logic is four parts"). The comp Chip is one button: a Button feels, a
+    // Director decides (idle, hover, on), a Follow springs and the Shape and the Colour have a look per state. Its label is
+    // a text it puts outside, and its Event Out "picked" is an output of every Comp node that shows it. The main comp shows
+    // it three times: each Comp node has its own label, and its slider "state" puts one of them in "on" from the start.
+    // The title follows the Director of the main comp, linked by name, on a spring.
+    graph: {
+      format: 2, ground: '#08090b',
+      nodes: {
+        la: { type: 'layout', x: 40, y: 40, params: { rows: 'column\n  head 1.2\n  row 1\n    one\n    two\n    three\n  foot 0.6', gap: 2, pad: 6 } },
+        k1: { type: 'comp', x: 40, y: 260, name: 'Small', params: { comp: 'Chip', in: 'one', v_label: 'SMALL' } },
+        k2: { type: 'comp', x: 40, y: 420, name: 'Medium', params: { comp: 'Chip', in: 'two', v_label: 'MEDIUM', state: 2 } },
+        k3: { type: 'comp', x: 40, y: 580, name: 'Large', params: { comp: 'Chip', in: 'three', v_label: 'LARGE' } },
+        d: { type: 'director', x: 340, y: 260, params: { states: 'wait, picked', cues: 'wait > picked on a\nwait > picked on b\nwait > picked on c\npicked > wait after 2.5' } },
+        ti: { type: 'text', x: 600, y: 260, name: 'title', ports: ['state'], params: { text: 'PICK A SIZE', in: 'head', fit: 'box', width: 100, height: 70, x: 50, y: 60, align: 'center', font: HOUSE_FONT, weight: 900, stretch: 'expanded', tracking: -0.02, colour: LAV, state: 0, stateglide: 'spring' },
+          states: [{ name: 'wait', params: { colour: LAV, height: 70 } }, { name: 'picked', params: { colour: LIME, height: 90 } }] },
+        bg: { type: 'colour', x: 340, y: 520, params: { colour: INK } },
+        b1: { type: 'blend', x: 860, y: 260 }, b2: { type: 'blend', x: 1100, y: 260 }, b3: { type: 'blend', x: 1340, y: 260 }, b4: { type: 'blend', x: 1580, y: 260 },
+        ou: { type: 'output', x: 1820, y: 260 },
+      },
+      wires: [w('k1', 'e_picked', 'd', 'a'), w('k2', 'e_picked', 'd', 'b'), w('k3', 'e_picked', 'd', 'c'), w('d', 'state', 'ti', 'p:state'),
+        w('bg', 'out', 'b1', 'a'), w('k1', 'out', 'b1', 'b'), w('b1', 'out', 'b2', 'a'), w('k2', 'out', 'b2', 'b'), w('b2', 'out', 'b3', 'a'), w('k3', 'out', 'b3', 'b'),
+        w('b3', 'out', 'b4', 'a'), w('ti', 'out', 'b4', 'b'), w('b4', 'out', 'ou', 'source')],
+    },
+    comps: [{ id: 'ch', name: 'Chip', graph: { format: 2, nodes: {
+      in: { type: 'subin', x: 40, y: 40, ports: [], knobs: [], refs: [{ name: 'label', node: 'tx', param: 'text' }] },
+      hit: { type: 'shape', x: 40, y: 200, name: 'where it feels', params: { shape: 'box', width: 150, height: 72, round: 0.5 } },
+      bt: { type: 'button', x: 300, y: 200, params: { mode: 'plain' } },
+      d: { type: 'director', x: 560, y: 200, params: { states: 'idle, hover, on', cues: 'idle > hover when b > 0.5\nhover > idle when b < 0.5\nidle > on on a\nhover > on on a\non > hover on a' } },
+      eo: { type: 'eventout', x: 560, y: 440, params: { name: 'picked' } },
+      sp: { type: 'follow', version: 2, x: 820, y: 200, params: { mode: 'spring', time: 0.4, bounce: 0.5 } },
+      sh: { type: 'shape', x: 1080, y: 200, ports: ['state'], params: { shape: 'box', state: 0 },
+        states: [{ name: 'idle', params: { width: 136, height: 58, round: 0.5 } }, { name: 'hover', params: { width: 148, height: 70, round: 0.5 } }, { name: 'on', params: { width: 148, height: 70, round: 0.18 } }] },
+      co: { type: 'colour', x: 1080, y: 440, ports: ['state'], params: { state: 0 },
+        states: [{ name: 'idle', params: { colour: LAV } }, { name: 'hover', params: { colour: LIME } }, { name: 'on', params: { colour: LIME } }] },
+      gr: { type: 'colour', x: 1080, y: 620, params: { colour: INK } },
+      tx: { type: 'text', x: 1340, y: 440, name: 'label', params: { text: 'CHIP', fit: 'box', width: 56, height: 26, x: 50, y: 50, align: 'center', font: HOUSE_FONT, weight: 800, stretch: 'expanded', colour: INK } },
+      mx: { type: 'mix', x: 1340, y: 200 }, m2: { type: 'mix', x: 1600, y: 200 }, o: { type: 'output', x: 1860, y: 200 } },
+    wires: [w('hit', 'out', 'bt', 'area'), w('bt', 'click', 'd', 'a'), w('bt', 'hover', 'd', 'b'), w('bt', 'click', 'eo', 'source'), w('d', 'state', 'sp', 'source'),
+      w('sp', 'out', 'sh', 'p:state'), w('sp', 'out', 'co', 'p:state'), w('gr', 'out', 'mx', 'a'), w('co', 'out', 'mx', 'b'), w('sh', 'out', 'mx', 'by'),
+      w('mx', 'out', 'm2', 'a'), w('gr', 'out', 'm2', 'b'), w('tx', 'out', 'm2', 'by'), w('m2', 'out', 'o', 'source')] } }],
+    tips: [
+      { at: 'k2', text: 'Open it to see the Chip: one button, three times. "label" is its own on every Comp node, and the slider "state" puts this one in "on" from the start.' },
+      { at: 'd', text: 'The Event Out "picked" of each Chip is an output of its Comp node: a click on any of them goes to "picked".' },
+      { at: 'ti', text: 'Its states are named after those of the Director: wired into "state", it follows it by name, on a spring.' },
     ],
   },
   worlds: {

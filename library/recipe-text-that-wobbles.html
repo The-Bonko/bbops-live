@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Text that wobbles · bbops live library</title>
@@ -12,9 +13,9 @@
 <meta property="og:title" content="Text that wobbles">
 <meta property="og:description" content="The flow of a Noise pushes the picture of the text aside. &quot;amount&quot; of the Warp is how much.">
 <meta property="og:url" content="https://bbops.live/library/recipe-text-that-wobbles.html">
-<meta property="og:image" content="https://bbops.live/library/share/recipe-text-that-wobbles.jpg">
-<meta property="og:image:width" content="640">
-<meta property="og:image:height" content="360">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
@@ -61,7 +62,7 @@
 <h1>Text that wobbles</h1>
 <p class="lead">The flow of a Noise pushes the picture of the text aside. <code>amount</code> of the Warp is how much.</p>
 <figure class="live" data-graph="graphs/recipe-text-that-wobbles.json">
-  <img src="pics/recipe-text-that-wobbles.webp" alt="Text that wobbles" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-text-that-wobbles.webp" alt="Text that wobbles" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FText%20that%20wobbles">Open in the studio</a>
 </figure>
 

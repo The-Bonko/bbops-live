@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Swatch Graph, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Swatch Graph</h1>
 <p class="lead">A graph that falls: every row of the table is a disc with its label, joined by a soft wire to the row that <code>to</code> names (counted from 1, 0 is none). They fall, hang on each other, bump and pile up, and in Play you can take one and throw it. A column <code>colour</code> paints the discs, <code>label</code> is written on them. Inside are a Table, Links, a Points block with a Hold Together on <code>links</code> and a Point Relax, and Link Lines with a Render Lines: press I to see them, and <code>Make editable</code> to change more.</p>
 <figure class="live" data-graph="graphs/swatchgraph.json">
-  <img src="pics/swatchgraph.webp" alt="What Swatch Graph makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/swatchgraph.webp" alt="What Swatch Graph makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=swatchgraph">Open in the studio</a>
 </figure>
 
@@ -116,7 +117,7 @@
 <tr id="p-font"><td><code>font</code></td><td><code>ui-monospace, Consolas, monospace</code></td><td></td><td>a font family as in CSS</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/mobile"><a href="example-mobile.html" title="A mobile: discs that hang from one hook"><span class="pic"><i></i><img src="pics/example-mobile.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Mobile</b><small>Discs that hang from one hook</small></a></li><li class="tile" style="--c:#08090B" data-id="example/stackhome"><a href="example-stackhome.html" title="The library as a graph that falls: groups and their nodes"><span class="pic"><i></i><img src="pics/example-stackhome.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Falling graph</b><small>Groups and their nodes</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/mobile"><a href="example-mobile.html" title="A mobile: discs that hang from one hook"><span class="pic"><i></i><img src="pics/example-mobile.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Mobile</b><small>Discs that hang from one hook</small></a></li></ul>
 <h2>More for Dynamics</h2><p class="near"><a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointcollide.html">Point Collide</a> <a href="pointtarget.html">Point Target</a> <a href="rendertype.html">Render Type</a> <a href="renderpoints.html">Render Points</a> <a href="cachein.html">Cache In</a> <a href="cellpoints.html">Cells to Points</a> <a href="rendercells.html">Render Cells</a> <a href="holdtogether.html">Hold Together</a> <a href="pointgrab.html">Point Grab</a></p>
 
 </article>

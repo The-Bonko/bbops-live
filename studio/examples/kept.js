@@ -107,7 +107,7 @@ export const EXAMPLES = {
     // edges with a noise that travels with the smoke, and a Volume Cache of 256 cells keeps that for the Volume Render.
     // The Volume Render adds its lamps up as light ("tone" on open), and the Tone Map at the end bends the sum as film does.
     graph: {
-      format: 2, duration: 16,
+      format: 2, duration: 16, detail: 'fine',
       nodes: {
         s1: { type: 'shape3d', x: 40, y: 80, params: { x: 50, y: 52, width: 105, height: 105, depth: 105 } },
         s2: { type: 'cloud', x: 300, y: 80, params: { amount: 1, soft: 90, billow: 260, scale: 36, layers: '5', seed: 3 } },
@@ -210,6 +210,38 @@ export const EXAMPLES = {
       },
       wires: [w('t1', 'out', 'n2', 'distance'), w('n2', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'), w('n3', 'surface', 'n5', 'surface'), w('n3', 'color', 'n5', 'source'), w('n2', 'out', 'n5', 'world'),
         w('g1', 'light', 'g2', 'lights'), w('g2', 'light', 'n5', 'light'), w('n5', 'out', 'f1', 'source'), w('n5', 'depth', 'f1', 'depth'), w('n2', 'out', 'f1', 'world'), w('g1', 'light', 'f1', 'light'), w('f1', 'out', 'n6', 'source')],
+    },
+  },
+  smokebeams: {
+    title: 'Fog and smoke: a cloud that drifts through the beams and cuts them',
+    short: 'Smoke in the beams', added: '2026-12-29',
+    ledger: { technique: 'smoke shadows in lit air', ground: 'ink', composition: 'centred', motion: 'drift', input: 'none' },
+    // "beams" with a cloud between the lamp and the letters. The Volume Render shows the cloud, lit by the same Light as the
+    // Fog: so the Fog, with "beam shadows" on map, lets the cloud keep the light out of the air too. Its shadow is a cone
+    // of dark air that moves with it, and the beams between the letters thin out where it passes.
+    tips: [{ at: 'v1', text: 'The Volume Render and the Fog share the Light g1: that is all the Fog needs to let this smoke cut its beams. Its density and shadow say how dark.' },
+      { at: 'f1', text: 'beam shadows map: the lamp looks once at the letters and once at the smoke. Set it to walk and the cloud no longer cuts the beams.' }],
+    graph: {
+      format: 2, duration: 16, detail: 'fine',
+      nodes: {
+        t1: { type: 'text', x: 40, y: 80, params: { text: 'bbops', size: 36, weight: 800 } },
+        n2: { type: 'extrude', x: 300, y: 80, params: { depth: 5, round: 1, grid: 'fine', edge: 'smooth', x: 50, y: 50, colour: [0.06, 0.07, 0.06] } },
+        c1: { type: 'cameraview', x: 300, y: 420, params: { tilt: -4, distance: 230, fog: 0 } },
+        n3: { type: 'volumesurface', x: 560, y: 80, params: { steps: '128', grid: 'fine' } },
+        s1: { type: 'shape3d', x: 40, y: 700, params: { shape: 'sphere', x: 42, y: 40, z: -12, width: 34, height: 26, depth: 20 },
+          drives: { x: { source: 'time', shape: 'expression', expr: '50 + 16 * sin(t * 0.39)' } } },
+        k1: { type: 'cloud', x: 300, y: 700, params: { amount: 1.2, soft: 40, billow: 60, scale: 14 } },
+        g1: { type: 'lightsrc', x: 560, y: 420, params: { x: 50, y: 50, height: -30, radius: 70, colour: HOUSE.lime, intensity: 4, softness: 0.05 } },
+        g2: { type: 'lightsrc', x: 820, y: 600, params: { x: 22, y: 8, height: 90, radius: 200, colour: [0.8, 0.88, 1.0], intensity: 0.5, softness: 0.4 } },
+        n5: { type: 'shade', x: 820, y: 80, params: { tone: 'film', gloss: 0.9, rough: 0.3, environment: [0.3, 0.36, 0.3], ambient: 0.25 } },
+        v1: { type: 'volumerender', x: 1080, y: 420, params: { tone: 'film', density: 4, shadow: 1, colour: [0.8, 0.85, 0.8], ambient: 0.05, steps: '64', lightGrid: '48', dither: 'settle', grain: 'blue' } },
+        f1: { type: 'fog', x: 1340, y: 80, params: { mode: 'lit air', tone: 'film', beamShadows: 'map', amount: 0.3, colour: [0.9, 0.95, 0.9], glow: 0.6, ambient: 0, reach: 40, patchy: 0.35, patchSize: 35, drift: 1.5 } },
+        n6: { type: 'output', x: 1600, y: 80, params: { denoise: 'on' } },
+      },
+      wires: [w('t1', 'out', 'n2', 'distance'), w('n2', 'out', 'n3', 'volume'), w('c1', 'out', 'n3', 'camera'), w('n3', 'surface', 'n5', 'surface'), w('n3', 'color', 'n5', 'source'), w('n2', 'out', 'n5', 'world'),
+        w('g1', 'light', 'g2', 'lights'), w('g2', 'light', 'n5', 'light'), w('s1', 'out', 'k1', 'volume'), w('k1', 'out', 'v1', 'volume'), w('n5', 'out', 'v1', 'behind'), w('n5', 'depth', 'v1', 'depth'),
+        w('c1', 'out', 'v1', 'camera'), w('g1', 'light', 'v1', 'light'), w('n2', 'out', 'v1', 'world'),
+        w('v1', 'out', 'f1', 'source'), w('n5', 'depth', 'f1', 'depth'), w('n2', 'out', 'f1', 'world'), w('g1', 'light', 'f1', 'light'), w('f1', 'out', 'n6', 'source')],
     },
   },
   planes: {

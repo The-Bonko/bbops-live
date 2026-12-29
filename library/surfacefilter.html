@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Surface Filter, a volume node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Surface Filter</h1>
 <p class="lead">Blurs, grows or shrinks a mask over the surface of a shape, in space: it follows the shape round its edges and never bleeds through a thin wall. By itself it starts from <code>from</code> (the top, the edges, spots); behind another surface node it takes what that one made (<code>from: layer</code>). Put a Volume Surface behind it and wire its <code>layer</code> into a Blend or into <code>roughMap</code> of a Surface. The tab Box: its cells lie in a box around the shape.</p>
 <figure class="live" data-graph="graphs/surfacefilter.json">
-  <img src="pics/surfacefilter.webp" alt="What Surface Filter makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/surfacefilter.webp" alt="What Surface Filter makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=surfacefilter">Open in the studio</a>
 </figure>
 

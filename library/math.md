@@ -40,5 +40,5 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Worn edges"
 - recipe "Stains and dust"
 - recipe "Scratches"
+- recipe "A trigger area"
 - example "Water: waves that meet and run through each other"
-- example "Smoke: light smoke that rises around two lime shapes, on deep green"

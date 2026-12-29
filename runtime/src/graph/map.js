@@ -18,29 +18,137 @@ import { LENS, SLOPE, VIEW_PARTS, slopeText } from './shade.js';
 
 const GONE = '100000000.0'; // in pixels: from here on there is no surface
 
+// The place a ray of a Shade met (rays.js, "rays see" on surface), while that Shade asks a surface there for its colour and
+// look: rayAt is that place in the world of this file (w 1 while it is asked), rayFace the way it faces there, rayOwn and
+// rayOwnFace the same in the space of the shape it lies on (w 1 where it has one). A Map that a Shade asks so (its hidden
+// "inRays", set by surfacerig.js) gives the texture there instead of at the pixel. rayLook, rayMetal and rayCol are what
+// the Shade got back: the look, the metal and the colour of that surface (y of rayLook, w of rayCol below 0: nothing).
+// rayJx, rayJy and rayJz: how far the space of the shape moves for a step along x, y and z of the world, there (a Map
+// "as" normal map turns its normal back into the world with them). rayBent: the way that surface faces there with its
+// normal map or relief on it, in the world (w 1 where it has one).
+export const RAY_HIT = `
+var<private> rayAt: vec4f = vec4f(0.0);
+var<private> rayFace: vec3f = vec3f(0.0, 0.0, 1.0);
+var<private> rayOwn: vec4f = vec4f(0.0);
+var<private> rayOwnFace: vec4f = vec4f(0.0);
+var<private> rayLook: vec4f = vec4f(-1.0);
+var<private> rayMetal: f32 = 0.0;
+var<private> rayCol: vec4f = vec4f(-1.0);
+var<private> rayJx: vec3f = vec3f(1.0, 0.0, 0.0);
+var<private> rayJy: vec3f = vec3f(0.0, 1.0, 0.0);
+var<private> rayJz: vec3f = vec3f(0.0, 0.0, 1.0);
+var<private> rayBent: vec4f = vec4f(0.0);
+`;
+
 // The text of the texture at a place of the world, as a function (p, w, m): w is that place in cells from the middle of
 // the canvas, m which way the surface faces there (length 1). It knows nothing of a screen or a camera, so something
 // else that finds a place, a ray that hits a shape, can ask it too.
+//
+// "as" normal map: what it gives is not the texture but how much it tilts the surface, in the space it lies in (xyz): the
+// picture is read as a normal map (red to the right of the picture, green up), and ta and up say which way the right and
+// the top of the picture lie on the surface there.
 export const mapAt = (c, input = 'source') => c.fn('mapAt', 'vec4f', () => {
-  const at = (u) => c.in(input, `U.grid * 0.5 + ${u}`);
+  const bumps = c.choice('as') === 'normal map';
+  // (with "repeat": the canvas over and over, or in hex tiles; see mapHex)
+  const repeat = c.choice('repeat');
+  const raw = (u) => (repeat === 'hex' ? `${mapHex(c, input)}(p, ${u})` : c.in(input, `U.grid * 0.5 + ${repeat === 'tile' ? WRAP(u) : u}`));
+  const at = (u, ta, up) => (bumps ? `${mapBump(c)}(p, ${raw(u)}, ${ta}, ${up})` : raw(u));
   // Seen from the side, what is nearer lies to the left; from above, nearer is lower.
-  const flat = { front: 'q.xy', top: 'q.xz', side: 'vec2f(-q.z, q.y)' }[c.choice('projection')];
+  // Around: the canvas once around at "size" 1, its middle in front ("sphere" also once from the top to the bottom).
+  const round = `atan2(q.x, q.z) * 0.15915494 * U.grid.x / max(${c.u('size')}, 0.001)`;
+  const flat = { front: 'q.xy', top: 'q.xz', side: 'vec2f(-q.z, q.y)', cylinder: `vec2f(${round}, q.y)`,
+    sphere: `vec2f(${round}, (asin(clamp(q.y / max(length(q), 0.0001), -1.0, 1.0)) * 0.31830989) * U.grid.y / max(${c.u('size')}, 0.001))` }[c.choice('projection')];
+  const around = 'normalize(vec3f(q.z, 0.0, -q.x) + vec3f(0.000001, 0.0, 0.0))';
+  const axes = { front: ['vec3f(1.0, 0.0, 0.0)', 'vec3f(0.0, -1.0, 0.0)'], top: ['vec3f(1.0, 0.0, 0.0)', 'vec3f(0.0, 0.0, -1.0)'], side: ['vec3f(0.0, 0.0, -1.0)', 'vec3f(0.0, -1.0, 0.0)'],
+    cylinder: [around, 'vec3f(0.0, -1.0, 0.0)'], sphere: [around, 'normalize(normalize(q) * (q.y / max(length(q), 0.0001)) - vec3f(0.0, 1.0, 0.0) + vec3f(0.0, 0.0, 0.000001))'] }[c.choice('projection')];
   const to = c.choice('counts') === 'middle' ? `vec3f(${c.u('x')}, ${c.u('y')}, ${c.u('z')}) * 0.01 * U.grid.y`
     : `vec3f((${c.u('x')} - 50.0) * U.grid.x, (${c.u('y')} - 50.0) * U.grid.y, ${c.u('z')} * U.grid.y) * 0.01`;
   const start = `  let q: vec3f = (w - ${to}) / max(${c.u('size')}, 0.001);
 `;
-  if (flat) return `${start}  return ${at(flat)};`;
+  if (flat) return `${start}  return ${at(flat, ...(axes || []))};`;
   // Three sides that run into each other. What is seen from the back, the left or below is turned around, so letters
   // read well there too. A side that hardly counts is not worked out.
   return `${start}  let a: vec3f = abs(m);
   let k: vec3f = pow(a / max(max(a.x, max(a.y, a.z)), 0.0001), vec3f(max(${c.u('blend')}, 1.0)));
   var sum: vec4f = vec4f(0.0);
   var all: f32 = 0.0;
-  if (k.x > 0.002) { sum = sum + ${at('vec2f(select(q.z, -q.z, m.x >= 0.0), q.y)')} * k.x; all = all + k.x; }
-  if (k.y > 0.002) { sum = sum + ${at('vec2f(q.x, select(q.z, -q.z, m.y >= 0.0))')} * k.y; all = all + k.y; }
-  if (k.z > 0.002) { sum = sum + ${at('vec2f(select(-q.x, q.x, m.z >= 0.0), q.y)')} * k.z; all = all + k.z; }
+  if (k.x > 0.002) { sum = sum + ${at('vec2f(select(q.z, -q.z, m.x >= 0.0), q.y)', 'vec3f(0.0, 0.0, select(1.0, -1.0, m.x >= 0.0))', 'vec3f(0.0, -1.0, 0.0)')} * k.x; all = all + k.x; }
+  if (k.y > 0.002) { sum = sum + ${at('vec2f(q.x, select(q.z, -q.z, m.y >= 0.0))', 'vec3f(1.0, 0.0, 0.0)', 'vec3f(0.0, 0.0, select(-1.0, 1.0, m.y >= 0.0))')} * k.y; all = all + k.y; }
+  if (k.z > 0.002) { sum = sum + ${at('vec2f(select(-q.x, q.x, m.z >= 0.0), q.y)', 'vec3f(select(-1.0, 1.0, m.z >= 0.0), 0.0, 0.0)', 'vec3f(0.0, -1.0, 0.0)')} * k.z; all = all + k.z; }
   return sum / max(all, 0.0001);`;
 }, ', w: vec3f, m: vec3f');
+
+// "repeat" tile: a place u (cells from the middle of the canvas) back into the canvas, so the canvas lies over and over.
+const WRAP = (u) => `((fract((${u}) / U.grid + 0.5) - 0.5) * U.grid)`;
+// "repeat" hex: the canvas over and over, but in tiles of a grid of triangles about 0.6 of a canvas high, each corner moved
+// by a step of its own; in every place the three corners around it count, most the nearest, so no grid shows (after
+// Heitz and Neyret, "High-performance by-example noise", and Mikkelsen, "Practical real-time hex-tiling"). It is only
+// moved, not turned, so a normal map stays right.
+const mapHex = (c, input) => c.fn('mapHex', 'vec4f', () => {
+  const tap = (v) => `${c.in(input, `U.grid * 0.5 + ${WRAP(`u + mapStep(${v}) * U.grid`)}`)}`;
+  c.lib('mapstep');
+  return `  let s: vec2f = u / U.grid.y * 1.7320508;
+  let g: vec2f = vec2f(s.x - 0.57735027 * s.y, 1.15470054 * s.y);
+  let b: vec2f = floor(g);
+  let f: vec2f = g - b;
+  let z: f32 = 1.0 - f.x - f.y;
+  var w: vec3f = vec3f(z, f.y, f.x);
+  var v1: vec2f = b;
+  var v2: vec2f = b + vec2f(0.0, 1.0);
+  var v3: vec2f = b + vec2f(1.0, 0.0);
+  if (z < 0.0) { w = vec3f(-z, 1.0 - f.y, 1.0 - f.x); v1 = b + vec2f(1.0, 1.0); v2 = b + vec2f(1.0, 0.0); v3 = b + vec2f(0.0, 1.0); }
+  let k: vec3f = pow(max(w, vec3f(0.0)), vec3f(${c.u('sharp')}));
+  let all: f32 = max(k.x + k.y + k.z, 0.000001);
+  // (in a loop, so the texture stands once in the kernel: under WebGL2 that builds much faster)
+  var sum: vec4f = vec4f(0.0);
+  let three: i32 = min(3, max(i32(U.shadow), 16));
+  for (var i: i32 = 0; i < three; i++) {
+    let v: vec2f = select(select(v1, v2, i == 1), v3, i == 2);
+    sum = sum + ${tap('v')} * select(select(k.x, k.y, i == 1), k.z, i == 2);
+  }
+  return sum / all;`;
+}, ', u: vec2f');
+// The step of a corner of that grid: two numbers from 0 to 1, the same on every computer.
+export const MAP_STEP = `
+fn mapStep(v: vec2f) -> vec2f {
+  var h: u32 = (u32(i32(v.x) + 65536) * 73856093u) ^ (u32(i32(v.y) + 65536) * 19349663u);
+  h = (h ^ (h >> 13u)) * 1274126177u;
+  h = h ^ (h >> 16u);
+  return vec2f(f32(h & 65535u), f32(h >> 16u)) / 65535.0;
+}
+`;
+
+// A pixel of a normal map as a tilt: s the picture there, ta and up which way its right and its top lie. Where there is no
+// picture (outside an Image), no tilt.
+const mapBump = (c) => c.fn('mapBump', 'vec4f', () => `  if (s.a <= 0.0) { return vec4f(0.0, 0.0, 0.0, s.a); }
+  let t: vec3f = s.rgb / s.a * 2.0 - vec3f(1.0);
+  return vec4f((ta * t.x + up * (t.y * ${c.choice('green') === 'down' ? '-1.0' : '1.0'})) * ${c.u('bumps')}, s.a);`, ', s: vec4f, ta: vec3f, up: vec3f');
+// The way the surface faces at p, in front of the camera (as the Shade has it).
+const mapFace = (c, place) => c.fn('mapFace', 'vec3f', () => (c.wired('normal') ? `  let nv: vec4f = ${c.in('normal')};
+  if (nv.w > 0.001 && dot(nv.xyz, nv.xyz) > 0.000001) { return normalize(nv.xyz); }
+  return vec3f(0.0, 0.0, 1.0);` : `  let at: vec3f = ${place}(p);
+${slopeText(place)}  return ${SLOPE};`));
+// A tilt d in the space of the shape, in front of the camera: from how that space and the place move from this pixel to the
+// next ones (so it turns, and is as large, as the shape is there).
+const ownTurn = (c, place) => c.fn('ownTurn', 'vec3f', () => `  let o: vec4f = ${c.in('own')};
+  let at: vec3f = ${place}(p);
+  var ox: vec4f = ${c.in('own', 'p + vec2f(1.0, 0.0)')};
+  var ax: vec3f = ${place}(p + vec2f(1.0, 0.0)) - at;
+  if (ox.w < 0.5) { ox = ${c.in('own', 'p - vec2f(1.0, 0.0)')}; ax = ${place}(p - vec2f(1.0, 0.0)) - at; }
+  var oy: vec4f = ${c.in('own', 'p + vec2f(0.0, 1.0)')};
+  var ay: vec3f = ${place}(p + vec2f(0.0, 1.0)) - at;
+  if (oy.w < 0.5) { oy = ${c.in('own', 'p - vec2f(0.0, 1.0)')}; ay = ${place}(p - vec2f(0.0, 1.0)) - at; }
+  let ex: vec3f = ox.xyz - o.xyz;
+  let ey: vec3f = oy.xyz - o.xyz;
+  let g: vec3f = vec3f(dot(ex, ex), dot(ex, ey), dot(ey, ey));
+  let det: f32 = g.x * g.z - g.y * g.y;
+  if (ox.w < 0.5 || oy.w < 0.5 || abs(det) < 0.00000001) { return vec3f(0.0); }
+  let a: f32 = (g.z * dot(ex, d) - g.y * dot(ey, d)) / det;
+  let b: f32 = (g.x * dot(ey, d) - g.y * dot(ex, d)) / det;
+  let k: f32 = sqrt(length(cross(ax, ay)) / max(length(cross(ex, ey)), 0.00000001));
+  return (ax * a + ay * b) / max(k, 0.000001);`, ', d: vec3f');
+// A face n with a tilt d on it: d along the surface only.
+const tilted = (n, d) => `normalize(${n} + ${d} - ${n} * dot(${d}, ${n}))`;
 
 // "filter" on pixel: the texture as the whole pixel sees it. dx and dy are how far the world moves from this pixel to the
 // next one to the right and down. Where that is more than a cell of the texture, one place per pixel would skip over its
@@ -69,27 +177,46 @@ export const mapNode = {
   types: { out: { from: 'source' } },
   params: {
     attach: { v: 'object', choice: ['object', 'world'], help: '"object": the texture moves and turns with the shape it lies on (a Shape 3D or an Extrude, through a Volume Surface); where a shape has no space of its own it lies in the world. "world": it stays where it is in the world, and a shape that moves goes through it' },
-    projection: { v: 'triplanar', choice: ['triplanar', 'front', 'top', 'side'], help: 'from where the texture is laid on it. "triplanar": from the front, the top and the side at once, each where the surface faces that way, so nothing is stretched. "front", "top" and "side": straight through from one side, for a picture or a logo; it stretches where the surface turns away' },
+    projection: { v: 'triplanar', choice: ['triplanar', 'front', 'top', 'side', 'sphere', 'cylinder'], help: 'from where the texture is laid on it. "triplanar": from the front, the top and the side at once, each where the surface faces that way, so nothing is stretched. "front", "top" and "side": straight through from one side, for a picture or a logo; it stretches where the surface turns away. "sphere": around the middle of the texture (x, y, z), as a map on a globe: at "size" 1 the canvas goes once around and once from the top to the bottom, with its middle in front; the back has a seam where its left and right edges meet. "cylinder": once around, as a label on a can, and up as it is in the canvas' },
+    repeat: { v: 'off', choice: ['off', 'tile', 'hex'], help: 'what lies past the edge of the canvas. "off": what the texture has there (a Noise goes on, a picture ends). "tile": the canvas over and over, for a picture that tiles. "hex": the same, but in tiles that are each moved by a step of their own and run into each other, so a large surface shows no rows of the same picture. Hex costs three times the texture. For a picture, give the Image "fit" stretch, so the canvas is the picture' },
+    sharp: { when: { repeat: ['hex'] }, late: true, v: 6, min: 1, max: 32, soft: [2, 16], help: 'for "hex": how sharply the tiles meet. Low is a wide, soft blend that washes out a picture with contrast; high a narrow one where you may see the edges' },
     size: { v: 1, min: 0.01, max: 100, soft: [0.1, 4], help: 'how large the texture is: at 1 as large as in the canvas, at 2 twice as large' },
+    as: { v: 'texture', choice: ['texture', 'normal map'], fixed: true, help: 'what the picture in "source" is. "texture": a colour or a number, that comes out as it is laid on. "normal map": the picture of a normal map, such as comes with a material from a file (blue-violet, red to the right, green up): what comes out is the way the surface faces with it on, for "normal" of a Surface. So bumps, seams and scratches catch the light, also in a mirror (a Shade with "rays see" on surface). The picture is read as it is, not as a colour' },
+    green: { when: { as: ['normal map'] }, v: 'up', choice: ['up', 'down'], help: 'for "normal map": which way green points in the picture. "up" for most files (OpenGL, Blender, glTF); "down" for those made for DirectX (Unreal, some of Substance): with the wrong one, bumps look like dents' },
+    bumps: { when: { as: ['normal map'] }, late: true, v: 1, min: 0, max: 8, soft: [0, 2], help: 'for "normal map": how much it tilts the surface: 1 as the picture says, 0 not at all, 2 twice as steep' },
     blend: { show: { projection: ['triplanar'] }, v: 4, min: 1, max: 64, soft: [1, 16], help: 'how the three sides run into each other: low is wide and soft, high is a sharp seam' },
     filter: { tab: 'Quality', v: 'off', choice: ['off', 'pixel'], help: '"pixel": where one pixel covers more than a cell of the texture (far off, or a small "size"), four places of it are averaged, so a fine pattern does not flicker or shimmer as the camera or the shape moves. Up close it is the same as "off". It costs up to four times the texture there' },
     x: { tab: 'Place', v: 50, min: -1000, max: 1000, soft: [0, 100], help: 'where the middle of the texture lies, in % of the canvas width, as on a Shape 3D or out of a Screen to 3D: 50 is the middle (on the object: the middle of the shape)' },
     y: { tab: 'Place', v: 50, min: -1000, max: 1000, soft: [0, 100], help: 'the same from top to bottom, in % of the canvas height: 50 is the middle' },
     z: { tab: 'Place', v: 0, min: -1000, max: 1000, soft: [-100, 100], help: 'moves it towards you, in % of the canvas height' },
+    inRays: { hidden: true, v: 'off', choice: ['off', 'on'], help: 'set by the editor, not by hand: "on" while a Shade asks this texture at the places its rays meet (its "rays see" on surface)' },
     counts: { tab: 'Place', show: { counts: ['middle'] }, v: 'edge', choice: ['edge', 'middle'], label: 'counts from', help: 'only on a Map of an older project. "middle": x and y count from the middle, both in % of the canvas height, as they did there. "edge": as on every other node, with 50 in the middle' },
   },
   out: { out: (c) => {
-    const flat = !c.wired('depth') && !c.wired('normal'), pixel = c.choice('filter') === 'pixel';
+    const flat = !c.wired('depth') && !c.wired('normal'), pixel = c.choice('filter') === 'pixel', bumps = c.choice('as') === 'normal map';
+    // As a normal map: the tilt d (text that gives it, in the space it was laid in) on the face n, as a normal in front of the
+    // camera (turn: d into that space, from d.xyz).
+    const bent = (d, n, turn = 'd.xyz') => `  let d: vec4f = ${d};\n  let dv: vec3f = ${turn};\n  return vec4f(${tilted(n, 'dv')}, 1.0);`;
     // tex: the texture at w, facing m; with "filter" on pixel spread over what the pixel covers (dx, dy: kernel text)
     const tex = (w, m, dx, dy) => (pixel ? `${mapPixel(c)}(p, ${w}, ${m}, ${dx}, ${dy})` : `${mapAt(c)}(p, ${w}, ${m})`);
     if (pixel) c.lib('cover');
-    if (flat) return `${pixel ? '  let e: f32 = pixelCells();\n' : ''}  return ${tex('vec3f(p - U.grid * 0.5, 0.0)', 'vec3f(0.0, 0.0, 1.0)', 'vec3f(e, 0.0, 0.0)', 'vec3f(0.0, e, 0.0)')};`;
+    const flatTex = () => tex('vec3f(p - U.grid * 0.5, 0.0)', 'vec3f(0.0, 0.0, 1.0)', 'vec3f(e, 0.0, 0.0)', 'vec3f(0.0, e, 0.0)');
+    if (flat) return `${pixel ? '  let e: f32 = pixelCells();\n' : ''}${bumps ? bent(flatTex(), 'vec3f(0.0, 0.0, 1.0)') : `  return ${flatTex()};`}`;
     // Where the surface is in front of the camera, as a Shade works it out.
     const place = c.fn('place', 'vec3f', () => `  let lens: vec4f = ${LENS(c)};
   var far: f32 = ${c.wired('depth') ? `${c.in('depth', 'p')}.x / U.cell` : 'lens.x'};
   if (far * U.cell >= ${GONE}) { far = lens.x; }
   return vec3f((p - U.grid * 0.5) / max(lens.y * mix(1.0, lens.x / max(far, 0.01 * lens.x), lens.z), 0.0001), lens.x - far);`);
-    return `${c.wired('depth') ? `  if (${c.in('depth')}.x >= ${GONE}) { return vec4f(0.0); } // no surface here\n` : ''}${c.wired('own') ? `  let o: vec4f = ${c.in('own')};
+    // Asked at the place a ray met (see RAY_HIT): there, in the space of the shape or in the world.
+    let rayed = '';
+    if (c.choice('inRays') === 'on') {
+      c.lib('rayhit');
+      const ownTex = tex('rayOwn.xyz', 'rayOwnFace.xyz', 'vec3f(0.0)', 'vec3f(0.0)'), worldTex = tex('rayAt.xyz', 'rayFace', 'vec3f(0.0)', 'vec3f(0.0)');
+      // (as a normal map: a normal in the world, turned back out of the space of the shape with the steps of rayJx ... rayJz)
+      const ownBent = `{\n      let d: vec4f = ${ownTex};\n      let b: vec3f = ${tilted('rayOwnFace.xyz', 'd.xyz')};\n      return vec4f(normalize(vec3f(dot(rayJx, b), dot(rayJy, b), dot(rayJz, b))), 1.0);\n    }`;
+      rayed = `  if (rayAt.w > 0.5) {\n${c.wired('own') ? `    if (rayOwn.w > 0.5 && rayOwnFace.w > 0.5) ${bumps ? ownBent : `{ return ${ownTex}; }`}\n` : ''}${bumps ? bent(worldTex, 'rayFace').replace(/^/gm, '  ') : `    return ${worldTex};`}\n  }\n`;
+    }
+    return `${rayed}${c.wired('depth') ? `  if (${c.in('depth')}.x >= ${GONE}) { return vec4f(0.0); } // no surface here\n` : ''}${c.wired('own') ? `  let o: vec4f = ${c.in('own')};
   let on: vec4f = ${c.in('ownnormal')};
   if (o.w > 0.5 && on.w > 0.5) {${pixel ? `
     // (how far the space of the shape moves to the next pixel, where that pixel is on the shape too)
@@ -97,13 +224,13 @@ export const mapNode = {
     let ox: vec4f = ${c.in('own', 'p + vec2f(oe, 0.0)')};
     let oy: vec4f = ${c.in('own', 'p + vec2f(0.0, oe)')};
     let odx: vec3f = select(vec3f(0.0), ox.xyz - o.xyz, ox.w > 0.5);
-    let ody: vec3f = select(vec3f(0.0), oy.xyz - o.xyz, oy.w > 0.5);` : ''}${c.wired('ownb') ? `
+    let ody: vec3f = select(vec3f(0.0), oy.xyz - o.xyz, oy.w > 0.5);` : ''}${c.wired('ownb') && !bumps ? `
     // In a rounded join the texture of the other shape flows over, as its colour does.
     let ob: vec4f = ${c.in('ownb')};
     let obn: vec4f = ${c.in('ownbnormal')};
     let mine: vec4f = ${tex('o.xyz', 'on.xyz', 'odx', 'ody')};
     if (ob.w > 0.0005 && obn.w > 0.5) { return mix(mine, ${tex('ob.xyz', 'obn.xyz', 'odx', 'ody')}, ob.w); }
-    return mine;` : ` return ${tex('o.xyz', 'on.xyz', 'odx', 'ody')};`} } // in the space of the shape
+    return mine;` : bumps ? `\n    let nf: vec3f = ${mapFace(c, place)}(p);\n  ${bent(tex('o.xyz', 'on.xyz', 'odx', 'ody'), 'nf', `${ownTurn(c, place)}(p, d.xyz - on.xyz * dot(d.xyz, on.xyz))`).replace(/\n/g, '\n  ')}\n ` : ` return ${tex('o.xyz', 'on.xyz', 'odx', 'ody')};`} } // in the space of the shape
 ` : ''}  let at: vec3f = ${place}(p);
 ${c.wired('normal') ? `  let nv: vec4f = ${c.in('normal')};
   var n: vec3f = vec3f(0.0, 0.0, 1.0);
@@ -115,6 +242,6 @@ ${c.wired('normal') ? `  let nv: vec4f = ${c.in('normal')};
   let ay: vec3f = ${place}(p + vec2f(0.0, pe)) - at;
 ` : ''}${c.wired('row0') ? `  // Back out of the camera, into the world.
 ${VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('')}  let u: vec3f = at - vec3f(row0.w, row1.w, row2.w);
-  return ${tex('row0.xyz * u.x + row1.xyz * u.y + row2.xyz * u.z', 'row0.xyz * n.x + row1.xyz * n.y + row2.xyz * n.z', 'row0.xyz * ax.x + row1.xyz * ax.y + row2.xyz * ax.z', 'row0.xyz * ay.x + row1.xyz * ay.y + row2.xyz * ay.z')};` : `  return ${tex('at', 'n', 'ax', 'ay')};`}`;
+${((t) => (bumps ? bent(t, 'n', 'vec3f(dot(row0.xyz, d.xyz), dot(row1.xyz, d.xyz), dot(row2.xyz, d.xyz))') : `  return ${t};`))(tex('row0.xyz * u.x + row1.xyz * u.y + row2.xyz * u.z', 'row0.xyz * n.x + row1.xyz * n.y + row2.xyz * n.z', 'row0.xyz * ax.x + row1.xyz * ax.y + row2.xyz * ax.z', 'row0.xyz * ay.x + row1.xyz * ay.y + row2.xyz * ay.z'))}` : bumps ? bent(tex('at', 'n', 'ax', 'ay'), 'n') : `  return ${tex('at', 'n', 'ax', 'ay')};`}`;
   } },
 };

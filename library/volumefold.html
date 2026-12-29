@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volume Fold, a volume node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Volume Fold</h1>
 <p class="lead">Folds space into itself before the shape is asked: mirrored, moved, turned and made larger, again and again, so one ball becomes a crystal, a box a fractal of rooms and a torus a knot of rings. Wire a Shape 3D or an Extrude into it and put it in the middle of the fold (<code>x</code>, <code>y</code>, <code>z</code>). <code>shift</code> and the turns are the same for every fold, so one slider changes all of it at once: drive them and it unfolds. Every fold costs a few lines per step of every ray, and stays sharp: behind it a Volume Surface and a Shade, as for any solid.</p>
 <figure class="live" data-graph="graphs/volumefold.json">
-  <img src="pics/volumefold.webp" alt="What Volume Fold makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/volumefold.webp" alt="What Volume Fold makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=volumefold">Open in the studio</a>
 </figure>
 
@@ -89,7 +90,7 @@
 <tr id="p-z"><td><code>z</code></td><td>0</td><td>-400 to 400</td><td>the middle, in % of the canvas height: above 0 is towards you, below 0 behind the canvas</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/foldcrystal"><a href="example-foldcrystal.html" title="Volume Fold: a ball and a ring folded into a crystal that slowly unfolds"><span class="pic"><i></i><img src="pics/example-foldcrystal.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Fold crystal</b><small>A ball and a ring folded into a crystal that slowly unfolds</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/foldcrystal"><a href="example-foldcrystal.html" title="Volume Fold: a ball and a ring folded into a crystal that slowly unfolds"><span class="pic"><i></i><img src="pics/example-foldcrystal.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Fold crystal</b><small>A ball and a ring folded into a crystal that slowly unfolds</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

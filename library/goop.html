@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Goop, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Goop</h1>
 <p class="lead">Melts points into one soft shape, lit in a studio: wire points into <code>points</code> (a Pattern, a Text to Points, the points of a simulation). Every point is a ball as large as the point, and balls that come close flow into each other, with their colours. <code>smooth</code> says how far they melt. Inside are a Points to Volume (<code>as: goop</code>) and a Studio Look: press I to see them, and <code>Make editable</code> to change more. <code>volume</code> gives the shape itself, for a Volume Combine with other shapes.</p>
 <figure class="live" data-graph="graphs/goop.json">
-  <img src="pics/goop.webp" alt="What Goop makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/goop.webp" alt="What Goop makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=goop">Open in the studio</a>
 </figure>
 
@@ -91,7 +92,7 @@
 <h3 id="lava">Lava</h3><p>melts far, slow and thick</p><p class="small"><code>smooth</code> 24 · <code>size</code> 1.2 · also found as Lava</p>
 <h3 id="chrome-drops">Chrome drops</h3><p>liquid metal that mirrors the studio</p><p class="small"><code>material</code> <code>chrome</code> · <code>color</code> <code>none</code> · <code>smooth</code> 14 · also found as Chrome drops</p>
 <h3 id="clay">Clay</h3><p>matte, as modelled by hand</p><p class="small"><code>material</code> <code>clay</code> · <code>smooth</code> 6 · <code>fill</code> 0.8 · also found as Clay</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/chromedrops"><a href="example-chromedrops.html" title="Chrome drops: liquid metal"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-chromedrops.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Chrome</b><small>Liquid metal</small></a></li><li class="tile" style="--c:#08090B" data-id="example/slime"><a href="example-slime.html" title="Slime: goop on the points of a fluid"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M12 12l8-4.500M12 12L4 7.500M12 12v9" opacity=".5"/></svg></i><img src="pics/example-slime.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Slime</b><small>Goop on the points of a fluid</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/slime"><a href="example-slime.html" title="Slime: goop on the points of a fluid"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M12 12l8-4.500M12 12L4 7.500M12 12v9" opacity=".5"/></svg></i><img src="pics/example-slime.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Slime</b><small>Goop on the points of a fluid</small></a></li></ul>
 <h2>More for Recipes</h2><p class="near"><a href="weathering.html">Weathering</a> <a href="studiolook.html">Studio Look</a> <a href="volumetrail.html">Volume Trail</a> <a href="grow.html">Volume Grow</a> <a href="letterwalk.html">Letter Walk</a> <a href="audiohub.html">Audio Hub</a> <a href="barchart.html">Bar Chart</a> <a href="linechart.html">Line Chart</a> <a href="ringchart.html">Ring Chart</a> <a href="litpoints.html">Lit Points</a> <a href="sandplate.html">Sand Plate</a> <a href="hair.html">Hair</a></p>
 
 </article>

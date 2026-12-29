@@ -33,7 +33,7 @@ import { createAreas, pictureIn } from './layout.js';
 import { valueAt } from './tracks.js';
 import { createScenes } from './scenes.js';
 import { createMask } from '../core/roles.js';
-import { WRAP, compFor, knobsOf, refsOf } from './project.js';
+import { WRAP, compDirector, compFor, knobsOf, ownName, refsOf } from './project.js';
 import { compParams, SEP } from './subnet.js';
 import { NODES } from './nodes.js';
 import { createOrders } from './orderplan.js';
@@ -91,7 +91,8 @@ function cannot(f) {
 // later: the Comp nodes whose comp may be built when it is asked for (prepare), not now: those in states of a Director
 // that are more than one cue away. Until it is built such a node waits (waits), and shows nothing.
 // listen: the names a Page In of the project listens to (an Event Out inside a comp with one of those names is heard).
-export async function createInstances({ feature, comps, backend, create, canvas, quality, tone, compileGraph, later = null, offline = false, redraw = () => {}, listen = null }) {
+// each: the names of the values of the project that every instance has for itself (project.js eachNames).
+export async function createInstances({ feature, comps, backend, create, canvas, quality, tone, compileGraph, later = null, offline = false, redraw = () => {}, listen = null, each = new Set() }) {
   const defs = new Map(), bases = new Map(), list = [], problems = [];
   const same = (a, b) => (Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, n) => x === b[n]) : a === b);
   const hide = async (design) => { const layer = design.items[0]?.el.parentElement; if (layer) { layer.style.visibility = 'hidden'; layer.setAttribute('aria-hidden', 'true'); } await design.loaded(); await document.fonts.ready; return design; };
@@ -179,7 +180,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
         if (size) b.exact = true; // a format of its own: grids of exactly that size
         if (design) b.ownText = true; // the letters are of the instance (enter in the backends)
         Object.assign(d, { feature: f, opt, prog, backend: b, size, knobs: knobsOf(d.comp), tracks: Object.entries(f.tracks || {}), delays: f.delays ? createDelays(f.delays, { tracks: {}, set() {}, put() {} }) : null,
-          live: [...knobsOf(d.comp), ...base.outs.filter((o) => o.kind === 'live')], dom: base.outs.filter((o) => o.kind === 'dom'), tables: base.outs.filter((o) => o.kind === 'table'), files: base.outs.filter((o) => o.kind === 'photo' || o.kind === 'film' || o.kind === 'mesh'),
+          live: [...knobsOf(d.comp), ...base.outs.filter((o) => o.kind === 'live'), ...stateKnob(d.comp)], dom: base.outs.filter((o) => o.kind === 'dom'), tables: base.outs.filter((o) => o.kind === 'table'), files: base.outs.filter((o) => o.kind === 'photo' || o.kind === 'film' || o.kind === 'mesh'),
           spare: design, mask: design ? createMask() : null, fine: Object.values(prog.passes).some((p) => p.reads.includes('fine')) });
         if (f.image) d.photos = createPhotos(b, { count: () => coming(d).size, changed: (src) => { for (const i of list) if (i.def === d && i.photo === src) { i.dirty = true; redraw(); } } });
         stats.definitions++;
@@ -187,6 +188,8 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     } catch (e) { d.bad = e.message; }
     stats.ms += performance.now() - t0;
   }
+  // The slider "state" of a Comp node: the Director at the top of its comp goes there (director.js, "outside").
+  function stateKnob(comp) { const dir = compDirector(comp); return dir && dir.names.length > 1 ? [{ name: 'state', param: 'state', key: dir.key, director: INNER + dir.id }] : []; }
   // One Comp node: its definition (built, or shared with a node before it) and its instance.
   async function add(c, gently = false) {
     if (!compFor(comps, c.comp)) { problems.push([c.id, c.comp ? `There is no comp named "${c.comp}" in this project.` : 'Choose the comp to show.']); return; }
@@ -194,7 +197,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     if (d.plan) await raise(d, base, gently);
     if (d.bad) { problems.push([c.id, `"${comp.name}" is not shown: ${d.bad}.`]); return; }
     const opt = { ...d.opt };
-    list.push({ id: c.id, own: given_, says: c.node?.says || null, texture: c.texture, def: d, mode: c.memory, place: c.place, fills, opt, key: 'i:' + c.id,
+    list.push({ id: c.id, own: given_, says: c.node?.says || null, stateLink: c.stateLink || null, texture: c.texture, def: d, mode: c.memory, place: c.place, fills, opt, key: 'i:' + c.id,
       fresh: new Set(d.feature.blocks || []), emitted: new Map(), U: new Float32Array(P_COUNT * 4),
       age: 0, seen: 0, live: false, shown: false, size: [0, 0, 0, 0], textFor: '', design: null, dirty: false });
     // A Scenes inside the comp: every instance is at its own scene (scenes.js), on its own time.
@@ -207,11 +210,15 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     // Its Events, Directors and the Event Outs the project listens to: worked out on the clock of the instance, with readings of
     // its own grids (director.js). What an Event Out lets through is given to the page at the page step after the one its step
     // ran at (pages: instance step -> page step). The page waits for the readings (ready), so it plays back to the step.
-    const timed = [...(d.feature.eventNodes || []), ...(d.feature.heard || []), ...(d.feature.directors || [])];
+    // A value of the project that every instance has for itself goes by a name of its own (ownName), and so does what the
+    // Comp node tells through its own event outputs.
+    const outside = d.live.find((k) => k.param === 'state');
+    if (outside) opt[outside.key] = -1;
+    const timed = [...(d.feature.eventNodes || []), ...(d.feature.heard || []), ...(d.feature.directors || []).map((x) => (outside && x.id === outside.director ? { ...x, outside: outside.key } : x))];
     if (timed.length) {
       me.pages = new Map();
       me.clock = createDirectors(timed, { opt, backend: { readLater: (g) => { d.backend.enter(me.key); return d.backend.readLater(g); } }, inputsAt: (f) => keysAt(me, f),
-        told: (h, count, step) => { const p = me.pages.get(step); if (p !== undefined) say?.(h.heard, count, (p + 1) * DT); } });
+        told: (h, count, step) => { const p = me.pages.get(step); if (p === undefined) return; if (!each.has(h.heard)) say?.(h.heard, count, (p + 1) * DT); say?.(ownName(c.id, h.heard), count, (p + 1) * DT); } });
     }
     if (d.feature.scenes) me.scenes = createScenes(d.feature.scenes, { backend: d.backend, opt, pure: !Object.keys(d.feature.memory || {}).length,
       keysOf: (k) => d.feature.tracks?.[k] || null, setAt: (f) => { keysAt(me, f); me.clock?.at(f); }, cutOf: (id, f) => me.clock?.cutAt(id, f) || null });
@@ -311,6 +318,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
       let v = opt[i.id + '_' + k.param];
       const says = i.says?.[k.param], told = says ? said(i.id, k.param) : null;
       if (Number.isFinite(told)) v = says.add ? v + told : told;
+      if (k.param === 'state' && i.stateLink && Number.isFinite(v)) v = i.stateLink[Math.min(i.stateLink.length - 1, Math.max(0, Math.round(v)))]; // (a Director outside: by name)
       const was = k.key in i.opt ? i.opt[k.key] : i.curves?.values[k.key];
       if (was === undefined || !(Array.isArray(v) ? v.every(Number.isFinite) : Number.isFinite(v)) || same(was, v)) continue;
       put(i, k.key, Array.isArray(v) ? [...v] : v); other = true;
@@ -399,7 +407,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     i.films?.update(at, !!env.playing, view?.runs || null, env.turn);
     i.orders?.send(); i.meshes?.send();
     d.prog.lay.pack(U, o, o.cell);
-    b.frame({ params: [U], run: f.plan({ steps, present: true, o, views: view ? [view] : null, size: [gw, gh] }).filter((it) => it.pass !== 'image'), gridW: gw, gridH: gh, activeN: 0, rw, rh });
+    b.frame({ params: [U], run: f.plan({ steps, present: true, o, views: view ? [view] : null, size: [gw, gh], at: steps ? at : null }).filter((it) => it.pass !== 'image'), gridW: gw, gridH: gh, activeN: 0, rw, rh });
     if (steps && i.clock) { i.clock.read(); for (const k of i.pages.keys()) if (k < at - 600) i.pages.delete(k); }
     if (steps) { i.age += 1; if (view) for (const blk of view.runs) i.fresh.delete(blk); else i.fresh.clear(); }
     i.shown = true;
@@ -421,7 +429,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
   function pageInAt(i, f, o, at) {
     const T = pageStep * DT, t = at * DT;
     for (const e of f.inputs) {
-      const got = pageOf?.(e.name, T);
+      const got = each.has(e.name) ? pageOf?.(ownName(i.id, e.name), T) ?? pageOf?.(e.name, -DT / 2) : pageOf?.(e.name, T); // (a value of its own, from the start value of the project)
       o[e.id + '_now'] = got?.v ?? o[e.id + '_value'];
       if (e.id + '_letters' in o) o[e.id + '_letters'] = got?.length ?? 0;
       if (!got) { o[e.id + '_at'] = -1e6; continue; }
@@ -441,6 +449,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     async exact(turn, opt, said, again = false) { for (const i of list) if (i.films && !i.def.backend.lost) { const at = again ? Math.max(0, i.age - 1) : i.on || (i.live && i.mode !== 'restart') ? i.age : 0; if (numbers(i, opt, said)) i.dirty = true; keysAt(i, at); await i.films.exact(at, turn); } },
     // The clock of the page stands still: so do they.
     rest() { for (const i of list) i.films?.rest(); },
+    onSig() { return list.map((i) => (i.on ? 1 : 0)).join(''); }, // which comps are on (the anti-alias starts again when that changes)
     knobs, // the numbers of the page that are knobs of an instance
     // Comps that wait to be built: build them now (prepare), are any of these not there yet (waits), the ones that wait.
     prepare, waits: (ids) => ids.some((id) => waiting.has(id) || building.has(id)), pending: () => [...waiting.keys(), ...building],

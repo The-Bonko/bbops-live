@@ -41,6 +41,7 @@
 // Volume Render looks at the row "density" instead: smoke, which has no surface.
 
 import { outlineSdf, BEAN } from './outline.js';
+import { paintColour } from './partpaint.js';
 import { LENS, NOTHING, TONE, VIEW_PARTS, lightOf, linear, litLamps, onScreen, onScreenOver } from './shade.js';
 import { UNIT, boxOf } from './box.js';
 import { EDGE } from './smoothedge.js';
@@ -216,6 +217,17 @@ export const PLACE = {
 // The colour of a shape. It only exists once the graph speaks of it; until then the shape has none (c.tinted of compile.js).
 const COLOUR = { wakes: true, late: true, label: 'color', v: [0.8, 0.8, 0.8], help: 'the colour of this shape. A Volume Surface gives it in "surface" and "color", and it shows in mirrors, through glass and in bounced light' };
 const ownColour = (c) => (c.has('colour') ? `  return vec4f(${c.u('colour')}, 1.0);` : '  return vec4f(0.0);');
+// A part of a Model painted in the mode Paint (partpaint.js): its colour with the dabs over it, in its own space.
+// A texture wired into "map" lies on it in its own space (from the front, the side and the top, each where the shape
+// faces that way), so it moves and turns with the part; the paint goes over it.
+const mappedColour = (c) => `  let w: vec3f = pow(abs(q / max(h, vec3f(0.0001))), vec3f(4.0));
+  let ws: vec3f = w / max(w.x + w.y + w.z, 0.0001);
+  let mapped: vec3f = ${c.in('map', 'q.xy + U.grid * 0.5')}.xyz * ws.z + ${c.in('map', 'q.zy + U.grid * 0.5')}.xyz * ws.x + ${c.in('map', 'q.xz + U.grid * 0.5')}.xyz * ws.y;
+`;
+const paintedColour = (c) => {
+  if (c.wired('map')) return local(c) + mappedColour(c) + (c.has('paint') ? paintColour(c.painted(), 'mapped') : '  return vec4f(mapped, 1.0);');
+  return c.has('paint') ? local(c) + paintColour(c.painted(), c.has('colour') ? c.u('colour') : 'vec3f(0.8)') : ownColour(c);
+};
 
 // The material of a shape: the row "look" holds its gloss, rough, metal and clear, with rough 0 for a shape that has none
 // and takes the look of the Shade. A Volume Combine passes it on and mixes it in a rounded join; a Volume Surface gives it
@@ -263,7 +275,7 @@ const shape3d = {
   group: 'Volume', title: 'Shape 3D', gizmo: { kind: 'space', handles: 'shape' }, also: ['SDF', 'Sphere', 'Box', 'Capsule', 'Torus', 'Ring', 'Donut', 'Bagel', 'Cylinder', 'Cup', 'Glass', 'Bowl', 'Primitive', 'Solid', 'Cone', 'Pyramid', 'Octahedron', 'Diamond', 'Box frame', 'Chain link', 'Dome'],
   help: 'A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup. It is a distance to its surface at every place, so nothing is stored and it is sharp at every size. ' +
     'Look at it with a Volume Surface and a Shade, cut it with a Volume Slice, join it with a Volume Combine, or let points collide with it (Point Collide). Select it and drag the arrows in the picture to move it, also while a simulation runs.',
-  in: [], types: { out: 'volume' },
+  in: [{ name: 'map', type: 'color', help: 'a texture on it (a Noise, Tiles, an Image): it lies on the shape in its own space, so it moves and turns with it, and takes the place of "color". Nothing wired: "color"' }], types: { out: 'volume' },
   fresh: { zero: 'nothing', fieldat: 'each' },
   params: {
     shape: { tab: 'Shape', v: 'sphere', choice: Object.keys(SHAPES3D), help: 'which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth. ' +
@@ -282,6 +294,8 @@ const shape3d = {
     top: { show: { shape: ['cone', 'round cone'] }, when: { shape: ['cone', 'round cone'] }, tab: 'Shape', late: true, port: true, v: 0, min: 0, max: 1, help: 'for a cone: how wide it is at the top, as a part of the bottom: 0 is a point, 1 as wide as below' },
     cut: { show: { shape: ['cut sphere'] }, when: { shape: ['cut sphere'] }, tab: 'Shape', late: true, port: true, v: 0.3, min: -1, max: 1, help: 'for a cut sphere, a dome: where its flat bottom lies, above the middle as a part of the radius: 0 is half a sphere, towards 1 a low cap, below 0 more than half' },
     colour: { tab: 'Shape', ...COLOUR },
+    holewall: { tab: 'Material', late: true, v: 'off', choice: ['off', 'on'], help: 'when this shape cuts a hole (subtract in a Volume Combine): "on" gives the wall of the hole the colour of this shape, as a cut through a painted shell shows what is inside' },
+    paint: { tab: 'Shape', wakes: true, late: true, hidden: true, text: true, asset: true, v: '', help: 'the paint on it, from the mode Paint of a Model: a dab a line, "x y z size red green blue soft", the place in its own space over its half sizes (-1 to 1 across it), so the paint goes along when it moves, turns or grows. Soft 0 is a hard edge, 1 soft; 2 more rubs out' },
     ...MATERIAL,
     glow: GLOW,
     mist: MIST,
@@ -291,7 +305,7 @@ const shape3d = {
   out: { out: () => '' },
   // "at size 0" on nothing: a shape that is 0 wide, high and deep is far from everything, so it casts no shadow either (a
   // point is near a ray to a lamp, and the soft shadow of one ray made a blot of it).
-  volume: { sdf: (c) => { const s = SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (c.choice('zero') === 'nothing' ? '  if (max(h.x, max(h.y, h.z)) <= 0.0) { return vec4f(1000000.0); }\n' : '') + (typeof s === 'function' ? s(c) : s); }, color: ownColour, look: ownLook, heat: glowRow((c) => shape3d.volume.sdf(c), true),
+  volume: { sdf: (c) => { const s = SHAPES3D[c.choice('shape')] || SHAPES3D.sphere; return local(c) + (c.choice('zero') === 'nothing' ? '  if (max(h.x, max(h.y, h.z)) <= 0.0) { return vec4f(1000000.0); }\n' : '') + (typeof s === 'function' ? s(c) : s); }, color: paintedColour, look: ownLook, heat: glowRow((c) => shape3d.volume.sdf(c), true),
     own: (c) => `${local(c)}  return vec4f(q, 1.0);`, frame: (c) => `${local(c)}  return vec4f(q, 1.0);`, id: shapeId,
     // Where a ray meets it, and a place on it when it glows (exact.js).
     hit: shapeHit, lamp: shapeLamp, medium: shapeMedium, lampable: (param) => lampable(String(param('shape'))) },
@@ -385,7 +399,7 @@ const modeOf = (n, k, op) => {
 const BLEND = 20;
 export function resolveCombines(graph) {
   const wiredTo = (id, k) => (graph.wires || []).some((w) => w.to[0] === id && w.to[1] === k);
-  const nodes = graph?.nodes || {}, ids = Object.keys(nodes).filter((id) => nodes[id].type === 'volumecombine' && (graph.wires || []).some((w) => w.to[0] === id && (MORE_VOLUMES.includes(w.to[1]) || (w.to[1] === 'b' && opOf(nodes[id], 'b') && wiredTo(id, 'a')))));
+  const nodes = graph?.nodes || {}, walls = (w) => nodes[w.from[0]]?.params?.holewall === 'on', ids = Object.keys(nodes).filter((id) => nodes[id].type === 'volumecombine' && (graph.wires || []).some((w) => w.to[0] === id && (MORE_VOLUMES.includes(w.to[1]) || (w.to[1] === 'b' && (opOf(nodes[id], 'b') || walls(w)) && wiredTo(id, 'a')))));
   if (!ids.length) return graph;
   const out = { ...graph, nodes: { ...nodes }, wires: [...graph.wires] };
   for (const id of ids) {
@@ -397,8 +411,10 @@ export function resolveCombines(graph) {
     list.slice(1).forEach((from, i, rest) => {
       const at = i === rest.length - 1 ? id : `${id}_j${i}`, k = named[i + 1][0], op = opOf(n, k);
       const own = op ? { params: { ...n.params, mode: modeOf(n, k, op), only: 'everywhere' }, alias: { smooth: 'blend' + k } } : { params: { ...n.params } };
+      // (a cutter that colours the wall of its hole: "holewall" on its Shape 3D)
+      if (walls({ from })) own.params.cutwall = 'on'; else delete own.params.cutwall;
       if (at !== id) { out.nodes[at] = { type: 'volumecombine', x: n.x || 0, y: n.y || 0, like: id, ...own }; for (const w of driven) out.wires.push({ from: w.from, to: [at, w.to[1]], ...(w.range ? { range: w.range } : null) }); }
-      else if (op) out.nodes[id] = { ...n, ...own };
+      else if (op || own.params.cutwall) out.nodes[id] = { ...n, ...own };
       out.wires.push({ from: last, to: [at, 'a'] }, { from, to: [at, 'b'] });
       last = [at, 'out'];
     });
@@ -519,6 +535,7 @@ const volumeCombine = {
     only: { show: { mode: ['subtract'] }, when: { mode: ['subtract'] }, late: true, v: 'everywhere', choice: ['everywhere', 'inside the mask', 'by the density of the mask'], help: 'for "subtract": where b is cut out of a. "everywhere": as a plain subtract. "inside the mask": only inside the shape in "mask", fading out over "feather". "by the density of the mask": as deep as the density of "mask" says, 0 nothing and 1 all of b: a Volume Measure on "edges" in "mask" cuts b out of the edges only (Edge Damage)' },
     spread: { port: true, show: { mode: ['subtract'], only: ['by the density of the mask'] }, when: { mode: ['subtract'], only: ['by the density of the mask'] }, late: true, v: 1, min: 0.01, max: 100, soft: [0.05, 10], help: 'for "by the density of the mask": the shortest way, in % of the canvas height, over which that density can go from 0 to 1. A ray takes smaller steps by it: too much and the cut shows holes, too little and it costs more steps' },
     feather: FEATHER,
+    cutwall: { hidden: true, late: true, v: 'off', choice: ['off', 'on'], help: 'for "subtract": the wall of the hole takes the colour of what cut it (set from "holewall" on that Shape 3D)' },
     ...INPUT_OPS,
   },
   out: { out: () => '' },
@@ -549,6 +566,12 @@ const volumeCombine = {
       if (shapes) return loopNear(c, shapes, 'color');
       if (c.wired('a') && c.wired('b') && c.choice('mode') === 'subtract' && limited(c)) return cutColour(c);
       const a = `${c.vol('a', 'color')}(p)`, b = `${c.vol('b', 'color')}(p)`, full = modeHere(c), mode = hardMode(full);
+      // (the wall of the hole in the colour of what cut it: where the cutter is the nearer surface, as in its distance)
+      if (c.wired('a') && c.wired('b') && mode === 'subtract' && c.choice('cutwall') === 'on') {
+        const gap = `-${c.vol('b')}(p).x - ${c.vol('a')}(p).x`;
+        if (full !== mode) return `  return mix(${a}, ${b}, clamp(0.5 + 0.5 * (${gap}) / max(${c.u('smooth')}, 0.0001), 0.0, 1.0));`;
+        return `  if (${gap} >= 0.0) { return ${b}; }\n  return ${a};`;
+      }
       if (!c.wired('b') || mode === 'subtract') return `  return ${a};`;
       if (!c.wired('a')) return `  return ${b};`;
       if (full !== mode) return `  return mix(${b}, ${a}, ${softShare(c, full)});`;
@@ -694,7 +717,7 @@ const volumeDisplace = {
       if (c.wired('height')) {
         const flat = c.choice('projection') !== 'triplanar', own = inOwn(c);
         // The text of a Map, with its middle in the middle of the shape.
-        const lay = mapAt({ ...c, choice: (k) => (k === 'counts' ? 'middle' : c.choice(k)), u: (k) => (k === 'size' ? c.u('size') : k === 'blend' ? '4.0' : '0.0') }, 'height');
+        const lay = mapAt({ ...c, choice: (k) => (k === 'counts' ? 'middle' : k === 'as' ? 'texture' : k === 'repeat' ? 'off' : c.choice(k)), u: (k) => (k === 'size' ? c.u('size') : k === 'blend' ? '4.0' : '0.0') }, 'height');
         return `${nearby(c)}  var at: vec3f = p - vec3f(U.grid * 0.5, 0.0);
   var facing: vec3f = vec3f(0.0, 0.0, 1.0);
 ${flat ? '' : `  // Which way the shape faces here, looked at as wide as the dents are deep, so one side runs over into the next slowly enough.

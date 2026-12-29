@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notes, a input node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Notes</h1>
 <p class="lead">Which notes sound in the music, whatever their octave: <code>c</code>, <code>cs</code> (C sharp) and so on to <code>b</code> are 0 to 1, the strongest of the moment is 1. <code>out</code> is all twelve as a picture, from C on the left to B on the right. <code>root</code> is the note the chord stands on (0 is C, 11 is B), <code>minor</code> is 1 in a minor chord, and <code>age</code> is the seconds since the chord changed, as the <code>click</code> of a Pointer. Wire <code>audio</code> of an Audio In into it. It hears tones that last, so drums do not count; it is at its best with chords, a piano or a pad, and it guesses in a dense mix.</p>
 <figure class="live" data-graph="graphs/notes.json">
-  <img src="pics/notes.webp" alt="What Notes makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/notes.webp" alt="What Notes makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=notes">Open in the studio</a>
 </figure>
 

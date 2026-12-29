@@ -112,8 +112,10 @@ export const VISITOR = {
     moves: true,
     group: 'Input', title: 'Hotspot', also: ['Button', 'Hover', 'Hit', 'Area'],
     help: 'An area of the canvas (a Shape, the letters of a Text, any mono) that feels the pointer. "hover" is the area under the pointer, "down" is that while pressed, ' +
-      '"click" is the seconds since a press that began inside it (wire it into a Toggle or a Counter). "threshold" is how much of the area counts as inside.',
-    in: [{ name: 'source', type: 'mono', label: 'mask', default: 'vec4f(0.0)', help: 'the area: above the threshold is inside' }],
+      '"click" is the seconds since a press that began inside it (wire it into a Toggle or a Counter). "threshold" is how much of the area counts as inside. ' +
+      'With a place wired into "place" it is a trigger area: it feels that place instead of the pointer, as the "pos" of Controls or of a tracker. Then "hover" and "down" are 1 while the place is inside, and "click" is the seconds since it came in.',
+    in: [{ name: 'source', type: 'mono', label: 'mask', default: 'vec4f(0.0)', help: 'the area: above the threshold is inside' },
+      { name: 'place', type: 'vector', help: 'a place from 0 to 1 (y downwards) that it feels instead of the pointer: the "pos" of Controls, a tracker, a Point Measure. Then it is a trigger area: "click" is when the place came in' }],
     types: { hover: 'value', down: 'value', click: 'value' },
     params: {
       threshold: { v: 0.5, min: 0.01, max: 1, help: 'how much of the area counts as inside' },
@@ -123,15 +125,20 @@ export const VISITOR = {
       ...MEMO,
       // x: the time of the last click in the area, y: when the pointer went down last, z: 1 once it has started,
       // w: 1 once a click has counted (for "wait")
-      step: (c) => `  let s: vec4f = ${c.grid}Raw(vec2i(0));
+      step: (c) => (c.wired('place') ? `  let s: vec4f = ${c.grid}Raw(vec2i(0));
+  let inside: bool = ${c.in('source', `(${c.in('place', 'U.grid * 0.5')}.xy * U.view / U.cell)`)}.x > ${c.u('threshold')};
+  let enters: bool = inside && s.y < 0.5 && s.z > 0.5;
+  let was: f32 = select(-1.0, s.x, s.z > 0.5);
+` + (c.has('wait') ? `  let counts: bool = enters && (s.w < 0.5 || U.time - s.x >= ${c.u('wait')});
+  return vec4f(select(was, U.time, counts), select(0.0, 1.0, inside), 1.0, select(s.w, 1.0, counts));` : `  return vec4f(select(was, U.time, enters), select(0.0, 1.0, inside), 1.0, 0.0);`) : `  let s: vec4f = ${c.grid}Raw(vec2i(0));
   let hit: bool = ${c.in('source', 'U.pointer')}.x > ${c.u('threshold')} && U.pointerOn > 0.5;
   let fresh: bool = s.z > 0.5 && U.pressAt != s.y;
 ` + (c.has('wait') ? `  let counts: bool = fresh && hit && (s.w < 0.5 || U.time - s.x >= ${c.u('wait')});
-  return vec4f(select(s.x, U.time, counts), U.pressAt, 1.0, select(s.w, 1.0, counts));` : `  return vec4f(select(s.x, U.time, fresh && hit), U.pressAt, 1.0, 0.0);`),
+  return vec4f(select(s.x, U.time, counts), U.pressAt, 1.0, select(s.w, 1.0, counts));` : `  return vec4f(select(s.x, U.time, fresh && hit), U.pressAt, 1.0, 0.0);`)),
     },
     out: {
-      hover: (c) => `  return vec4f(select(0.0, 1.0, ${c.in('source', 'U.pointer')}.x > ${c.u('threshold')} && U.pointerOn > 0.5));`,
-      down: (c) => `  return vec4f(select(0.0, 1.0, ${c.in('source', 'U.pointer')}.x > ${c.u('threshold')} && U.pointerOn > 0.5 && U.pointerDown > 0.5));`,
+      hover: (c) => (c.wired('place') ? `  return vec4f(${c.grid}Raw(vec2i(0)).y);` : `  return vec4f(select(0.0, 1.0, ${c.in('source', 'U.pointer')}.x > ${c.u('threshold')} && U.pointerOn > 0.5));`),
+      down: (c) => (c.wired('place') ? `  return vec4f(${c.grid}Raw(vec2i(0)).y);` : `  return vec4f(select(0.0, 1.0, ${c.in('source', 'U.pointer')}.x > ${c.u('threshold')} && U.pointerOn > 0.5 && U.pointerDown > 0.5));`),
       click: (c) => `  let s: vec4f = ${c.grid}Raw(vec2i(0));
   return vec4f(select(${UNREACHED}, U.time - s.x, s.x >= 0.0));`,
     },
@@ -144,8 +151,10 @@ export const VISITOR = {
     moves: true,
     group: 'Input', title: 'Button', also: ['Press', 'Hover', 'Switch', 'Click area', 'Hotspot', 'Hit', 'Area'],
     help: 'An area that feels the pointer, as a button. Wire a Shape (or the letters of a Text) into "area". "hover" glides from 0 to 1 while the pointer is over it, "on" flips with every click and swings there like a spring, ' +
-      '"down" is 1 while it is pressed and "click" is the seconds since the last click (wire that into a Counter or an Event Out). Dive in to see the small nodes it is made of. With "mode: plain" it only feels: nothing glides or swings, "hover" is 0 or 1, and "on" gives nothing.',
-    in: [{ name: 'area', type: 'mono', label: 'mask', default: 'vec4f(0.0)', help: 'the area: a Shape, the letters of a Text' }],
+      '"down" is 1 while it is pressed and "click" is the seconds since the last click (wire that into a Counter or an Event Out). Dive in to see the small nodes it is made of. With "mode: plain" it only feels: nothing glides or swings, "hover" is 0 or 1, and "on" gives nothing. ' +
+      'With a place wired into "place" (the "pos" of Controls, a tracker) it is a trigger area: it feels that place instead of the pointer, and "click" fires when the place comes in; "hover" glides as the place comes and goes.',
+    in: [{ name: 'area', type: 'mono', label: 'mask', default: 'vec4f(0.0)', help: 'the area: a Shape, the letters of a Text' },
+      { name: 'place', type: 'vector', help: 'a trigger area: a place from 0 to 1 (y downwards) that it feels instead of the pointer, as the "pos" of Controls. Then "hover" is 1 while the place is inside the area (it glides there in mode "button"), and "click" is the seconds since it came in' }],
     types: { hover: 'value', down: 'value', click: 'value', on: 'value' },
     params: {
       mode: { v: 'button', choice: ['button', 'plain'], fixed: true, help: '"button" glides and remembers whether it is on; "plain" only says what the pointer does, for when you build the rest yourself' },
@@ -156,7 +165,7 @@ export const VISITOR = {
     out: { hover: () => '  return vec4f(0.0);', down: () => '  return vec4f(0.0);', click: () => '  return vec4f(0.0);', on: () => '  return vec4f(0.0);' },
     inside: {
       nodes: {
-        in: { type: 'subin', x: 40, y: 120, ports: [{ name: 'area', help: 'the area: a Shape, the letters of a Text' }], knobs: BUTTON_KNOBS },
+        in: { type: 'subin', x: 40, y: 120, ports: [{ name: 'area', help: 'the area: a Shape, the letters of a Text' }, { name: 'place', help: 'a place it feels instead of the pointer (a trigger area)' }], knobs: BUTTON_KNOBS },
         hot: { type: 'hotspot', x: 300, y: 20 },
         glide: { type: 'follow', x: 560, y: 20, params: { mode: 'smooth', time: 0.25 }, ports: ['time'] },
         flip: { type: 'toggle', x: 560, y: 190 },
@@ -165,6 +174,7 @@ export const VISITOR = {
       },
       wires: [
         { from: ['in', 'area'], to: ['hot', 'source'] },
+        { from: ['in', 'place'], to: ['hot', 'place'] },
         { from: ['hot', 'hover'], to: ['glide', 'source'] }, { from: ['in', 'glide'], to: ['glide', 'p:time'] },
         { from: ['hot', 'click'], to: ['flip', 'event'] }, { from: ['flip', 'out'], to: ['spring', 'source'] },
         { from: ['in', 'spring'], to: ['spring', 'p:time'] }, { from: ['in', 'bounce'], to: ['spring', 'p:bounce'] },
@@ -322,7 +332,8 @@ export const VISITOR = {
     help: 'Tells the page when something happens: every time "source" fires (see Toggle), the document gets the event "bbops-live:event" with { name, count, value } in its detail, ' +
       'for a kiosk that has to navigate or a page that listens. It also gives the number of times it fired. It looks a few times per second. ' +
       'Inside the project it is heard as well: every Page In with the same name, here or in a comp a Comp node shows, gives that count at the next step (four steps later when what fires it is known only to the video card), and its age starts again.',
-    in: [{ name: 'source', default: NO_EVENT, help: 'an age that falls back to 0 on an event, or a level' }],
+    in: [{ name: 'source', default: NO_EVENT, help: 'an age that falls back to 0 on an event, or a level' },
+      { name: 'value', type: 'value', help: 'what a Page In and a value of the project with this name are set to when it fires, inside the project; without it they get the count. A number only the video card knows is the one of four steps before' }],
     types: { out: 'value' },
     params: {
       name: { v: 'event', text: true, asset: true, help: 'the name the page hears it by' },

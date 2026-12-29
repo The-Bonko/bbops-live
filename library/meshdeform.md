@@ -21,6 +21,3 @@ Bends a mesh as space bends: "noise" wobbles it, "bend" curves it along "axis", 
 - cx = 50 (-100 to 200) [takes no wire] [only when mode is bend or twist or taper]: where the middle of the bend is, in % of the canvas width
 - cy = 50 (-100 to 200) [takes no wire] [only when mode is bend or twist or taper]: in % of the canvas height
 - cz = 0 (-400 to 400) [takes no wire] [only when mode is bend or twist or taper]: in % of the canvas height, above 0 towards you
-
-## Used in
-- example "A title as polygons that twists along its length, lit with sharp facets"

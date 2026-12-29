@@ -17,14 +17,16 @@ import { createInspector } from './inspect.js';
 import { createAudioView } from './audioview.js';
 import { createNow } from './now.js';
 import { createStates } from './states.js';
+import { createValues } from './values.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-const NUMBERS = ['value', 'mono', 'vector', 'color', 'points'];
+const NUMBERS = ['value', 'mono', 'vector', 'color', 'points', 'mesh'];
 // shape: 'column' stands at the left; 'strip' at the timeline, open beside whatever the column shows.
 export const VIEWS = [
   { id: 'browse', title: 'Library', shape: 'column', fits: () => true, help: 'Everything there is to add (Shift+Tab)' },
   { id: 'inspect', title: 'Inspect', shape: 'column', fits: (type) => NUMBERS.includes(type), help: 'What runs through a wire, as numbers: the one you select, and those you pinned' },
   { id: 'states', title: 'States', shape: 'column', fits: () => true, help: 'A Director as a state machine: its states as boxes, its cues as arrows, the state it is in lit. Drag from one state to another to make a cue' },
+  { id: 'values', title: 'Values', shape: 'column', fits: () => true, help: 'The values of the project: named numbers or words that every part reads and sets by name (a Page In, a Text with {name}, an Event Out, the host page), with what they are now' },
   { id: 'audio', title: 'Audio', shape: 'column', fits: (type) => type === 'audio', help: 'The sound of an Audio In over the timeline: its waveform, its spectrum and its Bands as boxes you drag' },
   // A strip lies above the line of the timeline and shares its ruler (motion.js); its tab opens and closes it, and a click on another
   // tab closes it too. (The button at the timeline opens it beside the view that is there.)
@@ -37,19 +39,19 @@ const keyOf = (s) => s.flat?.join('|') || s.from.join('|');
 // on a view (null: closed); letGo(): no wire selected any more; go(flat): to the node of an output;
 // spots: marks a point in the picture (points.js).
 // audio: what the Audio view needs (audioview.js). strip: { open(), toggle() } of the Motion strip.
-export function createContext({ host, quick, reader, pick, letGo, go, spots, audio, strip = null, summary, states: statesIo = null }) {
+export function createContext({ host, quick, reader, pick, letGo, go, spots, tint = null, renumber = null, audio, strip = null, summary, states: statesIo = null, values: valuesIo = null }) {
   const tabs = el('div', { className: 'ctabs', role: 'tablist', ariaLabel: 'What this panel shows' });
   const inspect = el('div', { className: 'cinspect', id: 'inspect' }), hint = el('p', { className: 'hint', textContent: 'Select a wire or a node to see what comes out of it. Pin it to keep it here while you look at something else.' });
-  const sound = el('div', { className: 'cinspect caudio' }), machine = el('div', { className: 'cinspect cmachine' }), body = { browse: host.querySelector('#library'), inspect, audio: sound, states: machine };
+  const sound = el('div', { className: 'cinspect caudio' }), machine = el('div', { className: 'cinspect cmachine' }), named = el('div', { className: 'cinspect cvalues' }), body = { browse: host.querySelector('#library'), inspect, audio: sound, states: machine, values: named };
   const heard = createAudioView(sound, audio);
   host.prepend(el('div', { className: 'rhead' }, tabs, el('span', { className: 'grow' }), el('button', { type: 'button', className: 'rclose', textContent: '×', title: 'Close this panel', ariaLabel: 'Close this panel', onclick: () => pick(null) })));
   const top = el('div', { className: 'cnow' }); host.querySelector('.rhead').after(top);
-  host.append(inspect, sound, machine);
-  const schema = statesIo ? createStates(machine, statesIo) : null;
+  host.append(inspect, sound, machine, named);
+  const schema = statesIo ? createStates(machine, statesIo) : null, kept = valuesIo ? createValues(named, valuesIo) : null;
 
   let view = null, active = false, subject = null; // subject: what the selection points at
   const pins = new Map(); // key -> { s, card }
-  const card = (root, keep) => createInspector(root, { go: (s) => go(s.flat), spots, stopRow: statesIo?.stopRow, ...keep });
+  const card = (root, keep) => createInspector(root, { go: (s) => go(s.flat), spots, tint, renumber, stopRow: statesIo?.stopRow, ...keep });
   const small = card(quick, { onClose: letGo, onPin: pin });
   const followBox = el('div', { className: 'icard follow' }), followed = card(followBox, { onPin: pin });
   inspect.append(followBox, hint);
@@ -96,6 +98,7 @@ export function createContext({ host, quick, reader, pick, letGo, go, spots, aud
     hint.hidden = !!subject || pins.size > 0;
     heard.follow(subject); heard.show(view === 'audio' && active);
     schema?.show(view === 'states' && active);
+    kept?.show(view === 'values' && active);
   }
   return {
     pick,
@@ -115,5 +118,8 @@ export function createContext({ host, quick, reader, pick, letGo, go, spots, aud
     selected: (id) => schema?.follow(id),
     signals: (m) => schema?.heard(m),
     states: () => { if (!!schema?.has() !== tabs.textContent.includes('States')) sync(); else schema?.draw(); },
+    // The Values view: what the page says they are now, and a graph that changed.
+    values: (now) => kept?.heard(now),
+    valuesChanged: () => kept?.draw(),
   };
 }

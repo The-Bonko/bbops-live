@@ -11,6 +11,3 @@ Four numbers as the four channels of a picture. Without "a" it is opaque.
 
 ## Out
 - out (color)
-
-## Used in
-- example "Shuffle: three masks packed in one picture, the channels swapped round"

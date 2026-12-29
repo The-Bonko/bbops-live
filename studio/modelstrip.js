@@ -2,7 +2,8 @@
 //
 // The graph of the Model as a list of steps, from the first shape to the last step: a part that joins a step stands
 // just before it, with its op and blend. A click on a step shows the model as it is there (the display flag on that
-// node) and selects it; a click on "Model" shows all of it again. A step of the trunk can be dragged to another place
+// node) and selects it; a click on "Model" or Escape in the picture shows all of it again. Nothing else in a Model
+// shows less than the whole model (graph.js setView): selecting, adding and Display leave the picture as it is. A step of the trunk can be dragged to another place
 // (edit.js, moveStep: the trunk is wired again). Tab on a step goes to it in the real graph. Nothing here is kept
 // apart from the graph: every step is a node, every op a slider. A Sculpt (the clay of Clay, key 2) says how many
 // strokes it has, and a slider beside it turns them back and forth (its "played"): the sculpt as it was, stroke by stroke.
@@ -43,7 +44,7 @@ export function createModelStrip(host, editor, library, { set = null, done = nul
       g.nodes[s.id]?.type === 'sculpt' ? el('small', { textContent: `${strokesIn(g.nodes[s.id])} strokes` }) : '',
       g.nodes[s.id]?.type === 'sculpt' ? el('small', { className: 'cooking', textContent: cookWords(), hidden: !cookWords(), title: 'The strokes are worked out again in the background (something before the last stroke, or the shape it sculpts on, changed); the clay as it was stays in sight until then' }) : '');
       b.dataset.id = s.id;
-      b.onclick = () => { const e = editor(); if (e.shown !== s.id) e.setView(s.id); e.select(s.id); };
+      b.onclick = () => { const e = editor(); if (e.shown !== s.id) e.setView(s.id, { step: true }); e.select(s.id); };
       b.onkeydown = (e) => {
         if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); editor().focus(s.id); document.getElementById('graph')?.focus({ preventScroll: true }); }
         else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); (e.key === 'ArrowRight' ? b.nextElementSibling : b.previousElementSibling)?.focus(); }
@@ -65,7 +66,7 @@ export function createModelStrip(host, editor, library, { set = null, done = nul
       return el('span', { className: 'clay' }, b, r);
     };
     const whole = el('button', { type: 'button', className: 'step whole' + (!shown || !g.nodes[shown] ? ' shown' : ''), textContent: 'Model', title: 'Show the whole model again' });
-    whole.onclick = () => { const e = editor(); if (e.shown && g.nodes[e.shown]) e.setView(e.shown); };
+    whole.onclick = () => { const e = editor(); if (e.shown && g.nodes[e.shown]) e.setView(e.shown, { step: true }); };
     host.replaceChildren(el('b', { textContent: 'Steps' }), ...steps.filter((s) => s.role !== 'more').map(chip), el('i', { className: 'arrow', textContent: '→' }), whole,
       ...steps.filter((s) => s.role === 'more').map(chip));
   }

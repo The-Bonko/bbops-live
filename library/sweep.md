@@ -12,6 +12,7 @@ Carries a profile of curves along a path of curves: a tube along a line, a neon 
 - mesh (mesh)
 
 ## Sliders (name = start value, range)
+- writes_caps = "caps" (text): the name of the group of the caps on the ends, for the nodes after it ("only" on name). Rename it (say "caps2" for a second one in a chain) or leave it empty to write no group
 - size = 1 (0 to 20): how large the profile is: 1 as it is drawn
 - twist = 0 (-3600 to 3600): how far it turns around the path from start to end, in degrees
 - end = 1 (0 to 10): how large it is at the end, times its size at the start

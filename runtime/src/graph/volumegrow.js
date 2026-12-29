@@ -154,6 +154,7 @@ ${grows(c) ? '  d = min(d, shape); // the shape itself stays\n' : '  d = max(d, 
 export const volumeGrow = {
   hidden: true, // the library offers the recipe Volume Grow (growrecipe.js), which has every kind from blocks: this node is its motor for "melt", and what older graphs hold
   moves: true,
+  rests: 'rest', // (after "rest" seconds its steps are left out: compile.js)
   group: 'Volume', title: 'Volume Grow', also: ['Growth', 'Coral', 'Mushroom', 'Drip', 'Melt', 'Erode', 'Level set', 'Sculpt over time', 'Organic', 'Accretion', 'Stalactite', 'Fungus', 'Moss'],
   help: 'A solid that changes as time runs: coral or mushrooms grow out of it, it drips, it melts, or it is eaten away. It keeps the shape in a box of cells and moves its surface a little every step, so it has a memory: at the start of the time it is the shape that went in. ' +
     'Wire a Shape 3D, an Extrude of a Text or a Mesh In into "volume", and a Volume Surface with a Shade, or a Studio Look, behind it. It is as sharp as its cells: make the box (tab Box) no larger than what grows needs.',
@@ -171,6 +172,7 @@ export const volumeGrow = {
     runny: { v: 1, min: 0, max: 1, when: { mode: ['melt'] }, help: 'how easily the melt runs out sideways: at 1 it ends as a flat puddle, at a low number it stays a heap for long' },
     smooth: { v: 0.5, min: 0, max: 1, when: { mode: ['coral', 'branches', 'mushroom', 'drip', 'erode'] }, help: 'how much the surface is evened out every step: round and soft at a high number, finer and rougher at a low one' },
     seed: { v: 0, min: 0, max: 1000, step: 1, when: { mode: ['coral', 'branches', 'mushroom', 'drip', 'erode'] }, help: 'another number is another pattern' },
+    rest: { v: 0, wakes: true, min: 0, max: 600, soft: [0, 60], help: 'after so many seconds it stops and holds what it has: once it has grown, the picture after it no longer has to be worked out again every step, which makes a still scene almost free. 0: it never stops, and keeps evening out its surface' },
     tint: { tab: 'Colour', v: [1, 0.361, 0.2], when: { mode: ['coral', 'branches', 'mushroom', 'drip'] }, help: 'the colour of what has grown' },
     tintAmount: { tab: 'Colour', label: 'tint amount', v: 0, wakes: true, min: 0, max: 1, when: { mode: ['coral', 'branches', 'mushroom', 'drip'] }, help: 'how much of that colour what has grown gets, more the further from the shape. At 0 it has the colour of the shape' },
     resolution: { v: '96', choice: ['32', '48', '64', '96', '128', '192', '256', '384'], live: '192', help: 'how many cells the box has each way: more is sharper, and eight times the work for twice the number. Past 192 it is render only: the studio plays 192 on target Render, and a render works it out in full (another size grows another coral, so the proxy differs)' }, ...BOX,

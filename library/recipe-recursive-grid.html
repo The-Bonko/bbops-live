@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recursive grid · bbops live library</title>
@@ -12,9 +13,9 @@
 <meta property="og:title" content="Recursive grid">
 <meta property="og:description" content="A Tile Pattern that is cut in two again and again, more often where a slow Noise is bright.">
 <meta property="og:url" content="https://bbops.live/library/recipe-recursive-grid.html">
-<meta property="og:image" content="https://bbops.live/library/share/recipe-recursive-grid.jpg">
-<meta property="og:image:width" content="640">
-<meta property="og:image:height" content="360">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
@@ -61,7 +62,7 @@
 <h1>Recursive grid</h1>
 <p class="lead">A Tile Pattern that is cut in two again and again, more often where a slow Noise is bright. Every tile takes a colour by its own number.</p>
 <figure class="live" data-graph="graphs/recipe-recursive-grid.json">
-  <img src="pics/recipe-recursive-grid.webp" alt="Recursive grid" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-recursive-grid.webp" alt="Recursive grid" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FRecursive%20grid">Open in the studio</a>
 </figure>
 

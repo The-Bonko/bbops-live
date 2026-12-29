@@ -44,6 +44,8 @@ export function deadNodes(graph, compileGraph, library = {}, { ms = 4000 } = {})
       // (a choice only: a number can be read under another name, worked out on the page from look, so finding it in no
       // kernel says nothing; tried over the examples, nine in ten of such numbers were alive)
       if (!p.choice) continue;
+      // (where every new node of this type starts, as the studio and add write it: nobody chose it, so it is no mistake to tell of)
+      if (d.fresh && k in d.fresh && JSON.stringify(v) === JSON.stringify(d.fresh[k])) continue;
       const g = copy(graph); delete g.nodes[id].params[k];
       if (same(g)) dead.push({ node: id, kind: 'slider', param: k });
     }

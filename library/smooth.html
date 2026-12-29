@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smooth, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Smooth</h1>
 <p class="lead">Makes a mesh round by Catmull-Clark: every face splits into quads and every corner moves towards the mean of those around it, levels times. Edges stay sharp where two faces meet at more than <code>hard</code> degrees, and open edges. So a box with its edges hard stays a box, and below <code>hard</code> it becomes a pebble. It is cooked in the background; a mesh from a live node is taken as a still copy.</p>
 <figure class="live" data-graph="graphs/smooth.json">
-  <img src="pics/smooth.webp" alt="What Smooth makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/smooth.webp" alt="What Smooth makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=smooth">Open in the studio</a>
 </figure>
 

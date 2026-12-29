@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Absorb, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Absorb</h1>
 <p class="lead">Lets every point take up what lies under it in a field, and empties the field there. <code>out</code> is the points with what they took, <code>field</code> the field with a hole under every point. On <code>size</code> the field is water (in pixels of height) and a point is a drop: what it takes makes it larger, as a volume, so a drop that runs through water grows and one that takes up a smaller drop grows a little. On <code>number</code> what it took is added to a number of its own. Between Points Begin and Points End it keeps taking, every step: rain on glass that runs into drops, a creature that grazes a field, a brush that soaks up paint. Put the field into a Block End through <code>field</code> so the field remembers what was taken.</p>
 <figure class="live" data-graph="graphs/absorb.json">
-  <img src="pics/absorb.webp" alt="What Absorb makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/absorb.webp" alt="What Absorb makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=absorb">Open in the studio</a>
 </figure>
 

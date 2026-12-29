@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Optical Flow, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Optical Flow</h1>
 <p class="lead">Says for every place of a film or a camera which way the picture moves there and how fast, in pixels a second. <code>flow</code> pushes a Smoke or a Trail, or carries points (a Point Flow with <code>speed</code> on 1). <code>mask</code> is white where something moves. For one thing that has to be held on to for long, use a Point Tracker.</p>
 <figure class="live" data-graph="graphs/opticalflow.json">
-  <img src="pics/opticalflow.webp" alt="Datamosh: a recipe with Optical Flow" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/opticalflow.webp" alt="Datamosh: a recipe with Optical Flow" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FDatamosh">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-datamosh.html">Datamosh</a>, the smallest graph with this node in it.</p>
 
@@ -78,7 +79,7 @@
 <tr id="p-quality"><td><code>quality</code></td><td><code>normal</code></td><td><code>fast</code> <code>normal</code> <code>fine</code></td><td>how large the picture is that it compares: 256, 384 or 640 places on its longest side. <code>fine</code> sees smaller things and asks more of the video card</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Datamosh"><a href="recipe-datamosh.html" title="Datamosh"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/recipe-datamosh.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Datamosh</b><small>The picture is kept in a block and never drawn anew: every step it is only pushed along…</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Datamosh"><a href="recipe-datamosh.html" title="Datamosh"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/recipe-datamosh.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Datamosh</b><small>The picture is kept in a block and never drawn anew: every step it is only pushed along…</small></a></li></ul>
 <h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="edgeflow.html">Edge Flow</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="filmfinish.html">Film Finish</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="cornerpin.html">Corner Pin</a></p>
 
 </article>

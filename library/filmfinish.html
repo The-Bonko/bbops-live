@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Film Finish, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Film Finish</h1>
 <p class="lead">Finishes a picture as film, a tape or an old screen would show it: grain, dust, a split of the colours, the wobble and colour bleed of a tape, scanlines, a curved glass and the three stripes of a screen. Every part is off at 0, so one node is a light grain or a whole broken television. Put it last, before the Output.</p>
 <figure class="live" data-graph="graphs/filmfinish.json">
-  <img src="pics/filmfinish.webp" alt="What Film Finish makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/filmfinish.webp" alt="What Film Finish makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=filmfinish">Open in the studio</a>
 </figure>
 

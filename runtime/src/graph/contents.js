@@ -100,11 +100,16 @@ export function nodeCard(type, library) {
     (d.fresh ? `\n  in a new graph write ${JSON.stringify(d.fresh)}` : '') +
     (d.begin ? `\n  a pair: "block": "<id of its ${library[d.pair]?.title}>" beside its "type"` : '');
 }
-export function aboutPage(words, chains, types, library, entries, full = false) {
+export function aboutPage(words, chains, types, library, entries, full = false, fit = null) {
+  // fit: what of the words the first recipe leaves out ({ missing: [{ what, add }], space }), from tools/asking.mjs fitOf
+  const lacks = (fit?.missing || []).filter((m) => m.add.some((t) => library[t]));
+  types = [...new Set([...lacks.flatMap((m) => m.add.filter((t) => library[t])), ...types])];
   const first = chains[0], own = first ? [...new Set(Object.values(first.nodes).map((n) => n.type))].filter((t) => library[t] && !library[t].sink) : [];
   const more = types.filter((t) => !own.includes(t)), near = own.length > 12 ? own.slice(0, 12) : [...own, ...more].slice(0, Math.max(own.length + 3, 9)), page = (t) => nodePage(t, library, entries).replace(/\n\n/g, '\n').replace(/\n## Used in[\s\S]*$/, '\n').replace(/^- (?:every slider with a number|no slider takes|the sliders ).*\n/m, '');
   return `# To make: ${words}\n\n${HOW}\n\n${WAY}\n\n` + (near.includes('layout') ? `${NOTES.Layout}\n\n` : '') + // what only the Layout needs, where it is at hand
     (first ? `## To begin from: "${first.title}"\n${first.why || ''}\n${brief(first)}\n\n` : '') +
+    (first && lacks.length ? `Not in it yet, and asked: ${lacks.map((m) => `${m.what} (${m.add.filter((t) => library[t]).join(', ')})`).join('; ')}. Add those to it, or begin from "empty".\n\n` : '') +
+    (first && fit?.space ? 'It is in 3D, and the words ask nothing of space or light: a flat start may be shorter.\n\n' : '') +
     (chains.length > 1 ? `Others: ${chains.slice(1).map((c) => `"${c.title}"`).join(', ')}\n\n` : '') +
     (full ? `## The nodes for it, in full\n\n${near.map(page).join('\n')}\n`
       : `## The nodes for it (name=start value; "node <type> <type>" for what every slider does, about --full for all of them at once)\n\n${near.map((t) => nodeCard(t, library)).join('\n')}\n\n`) +

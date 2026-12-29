@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Strange Attractor, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Strange Attractor</h1>
 <p class="lead">Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, and wherever it starts it ends up on the same shape. <code>system</code> is which formulas (Thomas, Lorenz, Aizawa, Halvorsen), <code>size</code> how large the shape is and <code>shape</code> changes how tangled it is. Many points (a Point Pattern on <code>random 3d</code>) and a Camera show it as a cloud of threads. It sets the speed of the points: put Point Force or Point Collide behind it to push them off their orbit, or give it a <code>lag</code> so the forces before it keep counting.</p>
 <figure class="live" data-graph="graphs/strangeattractor.json">
-  <img src="pics/strangeattractor.webp" alt="What Strange Attractor makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/strangeattractor.webp" alt="What Strange Attractor makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=strangeattractor">Open in the studio</a>
 </figure>
 
@@ -90,7 +91,7 @@
 <tr id="p-maskname"><td><code>maskname</code></td><td><code>t</code></td><td></td><td>for <code>its number</code>: the name of the number, as a Stagger or a Point Attribute writes it</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/attractor"><a href="example-attractor.html" title="Attractor: forty thousand points on one tangled orbit"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-attractor.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Attractor</b><small>Forty thousand points on one tangled orbit</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/attractor"><a href="example-attractor.html" title="Attractor: forty thousand points on one tangled orbit"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/example-attractor.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Attractor</b><small>Forty thousand points on one tangled orbit</small></a></li></ul>
 <h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a> <a href="pointblend.html">Point Blend</a> <a href="gridroute.html">Grid Route</a></p>
 
 </article>

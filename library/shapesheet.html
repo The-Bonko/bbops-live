@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shape to Sheet, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Shape to Sheet</h1>
 <p class="lead">Makes a closed skin of points out of a flat shape: a front and a back that are sewn together along the edge. Wire a distance into it (a Mono to SDF behind a Text, or the <code>distance</code> of a Shape). Draw it with a Render Sheet with <code>sides</code> on <code>two</code>. In a Points block, with a Hold Together on <code>sheet</code> and <code>sides</code> on <code>two</code>, its <code>pressure</code> blows it up as a balloon. <code>round</code> gives it a thickness of its own: 0 is flat foil that wrinkles when it is blown up, 1 is a rounded body that does not.</p>
 <figure class="live" data-graph="graphs/shapesheet.json">
-  <img src="pics/shapesheet.webp" alt="What Shape to Sheet makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/shapesheet.webp" alt="What Shape to Sheet makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=shapesheet">Open in the studio</a>
 </figure>
 

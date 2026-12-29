@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spin, then grow · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Spin, then grow</h1>
 <p class="lead">The Stagger gives every letter its own time, with a character of its own (<code>vary</code>). Phases cuts that time in two: first <code>spin</code>, then <code>grow</code>, which the two Point Styles read by name.</p>
 <figure class="live" data-graph="graphs/recipe-spin-then-grow.json">
-  <img src="pics/recipe-spin-then-grow.webp" alt="Spin, then grow" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-spin-then-grow.webp" alt="Spin, then grow" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FSpin%2C%20then%20grow">Open in the studio</a>
 </figure>
 

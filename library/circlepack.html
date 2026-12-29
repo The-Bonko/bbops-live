@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Circle Packing, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Circle Packing</h1>
 <p class="lead">Lays a circle at every point, as large as it can be between the edge of a shape and the circles laid before it: a shape filled with circles of many sizes that just touch. Give it many points (a Scatter): the first ones become circles of <code>largest</code>, the later ones fill the room between them, smaller and smaller. Points with no room for <code>smallest</code> are left out. The size of every point is the radius of its circle, so a Render Points draws the circles, and the points go on to anything that takes points.</p>
 <figure class="live" data-graph="graphs/circlepack.json">
-  <img src="pics/circlepack.webp" alt="What Circle Packing makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/circlepack.webp" alt="What Circle Packing makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=circlepack">Open in the studio</a>
 </figure>
 
@@ -79,7 +80,7 @@
 <tr id="p-rounds"><td><code>rounds</code></td><td><code>16</code></td><td><code>8</code> <code>16</code> <code>32</code> <code>64</code></td><td>how often every circle is worked out. Each round settles the circles that only wait for circles settled before; 16 is enough for points at random, a long row of points in order may need more. Too few leaves circles that overlap. It is worked out for every picture: fewer points and rounds are cheaper</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/circlepack"><a href="example-circlepack.html" title="Letters packed with circles that just touch"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-circlepack.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Circles</b><small>Letters packed with circles that just touch</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/circlepack"><a href="example-circlepack.html" title="Letters packed with circles that just touch"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-circlepack.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Circles</b><small>Letters packed with circles that just touch</small></a></li></ul>
 <h2>More for Patterns</h2><p class="near"><a href="checkerboard.html">Checkerboard</a> <a href="stripes.html">Line Pattern</a> <a href="tiles.html">Tile Pattern</a> <a href="cellular.html">Cellular Noise</a> <a href="cracks.html">Cracks</a> <a href="mirror.html">Mirror</a> <a href="polar.html">Polar</a> <a href="celltransform.html">Cell Transform</a> <a href="floodfill.html">Flood Fill</a> <a href="curveduplicate.html">Curve Duplicate</a> <a href="pattern.html">Point Pattern</a> <a href="pointvalue.html">Point Value</a></p>
 
 </article>

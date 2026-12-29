@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rain on Glass, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Rain on Glass</h1>
 <p class="lead">Rain on a window in front of the picture, made of blocks: drops land and stay, and where the rain has made a drop heavy enough for the glass under it, it starts to run, each at a speed of its own. It takes up the water it runs through and the drops it meets, leaves a trail that breaks up into beads, and stops where the glass holds it. Every drop is a lens, and where the glass is dry it mists over. Inside are a Block for the glass with a Kernel for the weather, a Points block on a Peaks to Points with an Absorb, a Fuse and a Point Code for the drops, and a Render Points and a Kernel for the picture: press I to see them, and <code>Make editable</code> to let the drops run another way. Wire a Pointer glow into <code>wipe</code> to wipe the window.</p>
 <figure class="live" data-graph="graphs/rainglass.json">
-  <img src="pics/rainglass.webp" alt="What Rain on Glass makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/rainglass.webp" alt="What Rain on Glass makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=rainglass">Open in the studio</a>
 </figure>
 
@@ -95,7 +96,7 @@
 <h3 id="drizzle">Drizzle</h3><p>fine rain that hardly runs, many small drops on a lightly misted window</p><p class="small"><code>rain</code> 0.5 · <code>size</code> 8 · <code>stick</code> 0.8 · <code>mist</code> 2.5 · <code>fog</code> 0.7 · also found as Drizzle</p>
 <h3 id="downpour">Downpour</h3><p>heavy rain: large drops that run fast and often, little mist</p><p class="small"><code>rain</code> 2.6 · <code>size</code> 19 · <code>stick</code> 0.45 · <code>mist</code> 0.6 · <code>speed</code> 3.4 · <code>fog</code> 0.4 · also found as Downpour</p>
 <h3 id="misted-window">Misted window</h3><p>a window misted over, a drop now and then, slow to clear where it is wiped</p><p class="small"><code>rain</code> 0.15 · <code>size</code> 12 · <code>mist</code> 4 · <code>fog</code> 1.4 · <code>blur</code> 20 · <code>regrow</code> 8 · also found as Misted window</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/rainonglass"><a href="example-rainonglass.html" title="Rain on a window, made of blocks: drops are born on the peaks the rain makes"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-rainonglass.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Rain on glass</b><small>Drops are born on the peaks the rain makes</small></a></li></ul>
+
 <h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="dither.html">Dither</a> <a href="blur.html">Blur</a> <a href="sharpedge.html">Sharp Edge</a> <a href="hatch.html">Hatch</a> <a href="ascii.html">ASCII</a> <a href="halftone.html">Halftone</a> <a href="filmfinish.html">Film Finish</a> <a href="pixelsort.html">Pixel Sort</a> <a href="pixelstretch.html">Pixel Stretch</a> <a href="wetglass.html">Wet Glass</a> <a href="holo.html">Holo</a></p>
 
 </article>

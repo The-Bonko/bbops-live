@@ -3,6 +3,10 @@
 //    On a phone, or when the page asks for less motion, it waits for a press on Play.
 //  - The search box searches the whole library in the browser, with the search of the studio (catalogue.js: search()).
 
+// A picture with data-gone that is not there goes (no handler stands in the markup): one that failed before this ran,
+// and every later one.
+for (const i of document.querySelectorAll('img[data-gone]')) if (i.complete && !i.naturalWidth) i.remove();
+addEventListener('error', (e) => { if (e.target?.tagName === 'IMG' && e.target.hasAttribute('data-gone')) e.target.remove(); }, true);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(pointer: coarse)').matches;
 
 // ---- the live picture
@@ -92,7 +96,7 @@ if (ask) {
     const best = scored.filter((x) => x.f >= Math.max(0.5, top - 0.2)).sort((a, b) => b.f - a.f || a.i - b.i).slice(0, 3).map((x) => x.h);
     const rest = got.filter((h) => !best.includes(h)), first = best.length ? best : got.slice(0, 3), others = best.length ? rest : got.slice(3);
     found.querySelector('h2').textContent = got.length ? `Best for “${q}”` : `Nothing for “${q}” yet: try other words, or one thing at a time`;
-    found.querySelector('ul.best').innerHTML = first.map(({ entry: e, why }) => `<li class="tile" style="--c:${e.c || '#939AA7'}"><a href="${esc(e.href)}" title="${esc(e.title)}"><span class="pic"><i>${icon(e)}</i><img src="pics/${esc(e.pic)}.webp" alt="" loading="lazy" onerror="this.remove()"></span><b>${esc(e.short || e.title)}</b><small><em>${esc(kind[e.kind] || e.kind)}</em>${esc(why ? ` · ${why}` : e.line ? ` · ${e.line}` : '')}</small></a></li>`).join('');
+    found.querySelector('ul.best').innerHTML = first.map(({ entry: e, why }) => `<li class="tile" style="--c:${e.c || '#939AA7'}"><a href="${esc(e.href)}" title="${esc(e.title)}"><span class="pic"><i>${icon(e)}</i><img src="pics/${esc(e.pic)}.webp" alt="" loading="lazy" data-gone></span><b>${esc(e.short || e.title)}</b><small><em>${esc(kind[e.kind] || e.kind)}</em>${esc(why ? ` · ${why}` : e.line ? ` · ${e.line}` : '')}</small></a></li>`).join('');
     found.querySelector('h3.more').hidden = !others.length; found.querySelector('h3.more').textContent = `${others.length} more`;
     found.querySelector('ul.more').innerHTML = others.map(({ entry: e, why }) => `<li><a href="${esc(e.href)}"><b>${esc(e.short || e.title)}</b></a> <small>${esc(kind[e.kind] || e.kind)}</small><span>${esc(why || e.line || '')}</span></li>`).join('');
     found.hidden = false; shelves.hidden = true;

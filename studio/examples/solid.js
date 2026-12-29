@@ -165,7 +165,7 @@ export const EXAMPLES = {
         g1: { type: 'meshgroup', x: 300, y: 80, params: { by: 'random', part: 0.4, seed: 3 } },
         f1: { type: 'falloff', x: 300, y: 300, params: { in: 'space', solid: 'sphere', y: 50, z: 0, width: 18, height: 18, depth: 18, reach: 160, ease: 'smooth' },
           keys: { x: [{ f: 0, v: 20, to: 'smooth' }, { f: 360, v: 80, to: 'smooth' }, { f: 720, v: 20 }] }, after: { x: 'loop' } },
-        pe: { type: 'polyextrude', x: 560, y: 80, params: { distance: 7, inset: 0.18, only: 'group' } },
+        pe: { type: 'polyextrude', x: 560, y: 80, params: { distance: 7, inset: 0.18, only: 'group', numbers: 'kept' } },
         mc: { type: 'meshcolor', x: 820, y: 80, params: { colour: [0.78, 1.0, 0.2], only: 'group' } },
         floor: { type: 'shape3d', x: 560, y: 360, params: { shape: 'box', x: 50, y: 78, width: 600, height: 2, depth: 600, columns: 1, rows: 1, colour: [0.32, 0.33, 0.36], zero: 'nothing' } },
         mm: { type: 'meshmerge', x: 1080, y: 80 },
@@ -247,7 +247,7 @@ export const EXAMPLES = {
     },
   },
   mirrored: {
-    title: 'One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes',
+    title: 'One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes; the roofs coloured by their group "top"',
     short: 'Mirrored', added: '2026-12-28',
     // Mesh Mirror makes four of one: the block (turned, off the middle) over the planes of X and Z through the middle of the
     // canvas, live, so a change to the block is a change to all four. The mirrored triangles face outwards as the block does
@@ -256,7 +256,8 @@ export const EXAMPLES = {
     ledger: { technique: 'mesh mirror, poly extrude', ground: 'dark studio', composition: 'one object on a floor', motion: 'falloff wander', input: 'none' },
     tips: [
       { at: 'mx', text: 'X and Z on: four copies. Y as well makes eight; "keep" off leaves only the mirrored ones.' },
-      { at: 'pe', text: 'Works on all four at once. "only" on name "mirror" pushes out the copies alone.' },
+      { at: 'pe', text: 'Works on all four at once, and writes the groups "top" (the roofs) and "side" (the walls): their names are under Writes groups. "only" on name "mirror" pushes out the copies alone.' },
+      { at: 'mc', text: 'Colours only the group "top" (only: name, named: top): pick another group in the list, "side" for the walls.' },
     ],
     graph: {
       format: 2, ground: '#15161a', detail: 'fine',

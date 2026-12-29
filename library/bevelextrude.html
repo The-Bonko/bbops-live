@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bevel Extrude, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Bevel Extrude</h1>
 <p class="lead">Makes curves a solid with a round bevel on both faces, as a title in Cinema 4D: an SVG logo, the outlines of a Trace of a Text, or any shape of Curves. The outlines are moved inwards along their corners in rows of a quarter circle; where the bevel is wider than the narrowest part of a letter it breaks, as it does there. It is cooked in the background; the result is a closed solid for a Boolean.</p>
 <figure class="live" data-graph="graphs/bevelextrude.json">
-  <img src="pics/bevelextrude.webp" alt="What Bevel Extrude makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/bevelextrude.webp" alt="What Bevel Extrude makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=bevelextrude">Open in the studio</a>
 </figure>
 
@@ -71,6 +72,12 @@
 <div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li></ul></div>
 </div>
 <h2>Sliders</h2>
+<h3>Writes groups</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-writes-front"><td><code>writes_front</code><br><small>front</small></td><td><code>front</code></td><td></td><td>the name of the group of the face towards you, for the nodes after it (<code>only</code> on name). Rename it (say <code>front2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+<tr id="p-writes-back"><td><code>writes_back</code><br><small>back</small></td><td><code>back</code></td><td></td><td>the name of the group of the face away from you, for the nodes after it (<code>only</code> on name). Rename it (say <code>back2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+<tr id="p-writes-bevel"><td><code>writes_bevel</code><br><small>bevel</small></td><td><code>bevel</code></td><td></td><td>the name of the group of the round bevel between the faces and the sides, for the nodes after it (<code>only</code> on name). Rename it (say <code>bevel2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+<tr id="p-writes-side"><td><code>writes_side</code><br><small>side</small></td><td><code>side</code></td><td></td><td>the name of the group of the walls it makes, for the nodes after it (<code>only</code> on name). Rename it (say <code>side2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+</tbody></table>
 <table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-depth"><td><code>depth</code></td><td>10</td><td>0.1 to 200</td><td>how deep it is, in % of the canvas height</td></tr>
 <tr id="p-bevel"><td><code>bevel</code></td><td>1.2</td><td>0 to 50</td><td>how wide the round of the bevel is, in % of the canvas height: 0 is a straight edge</td></tr>
@@ -87,7 +94,7 @@
 <tr id="p-triangles"><td><code>triangles</code></td><td><code>target</code></td><td><code>target</code> <code>16384</code> <code>65536</code> <code>262144</code> <code>1048576</code></td><td>how many triangles the result may have at most. <code>target</code> follows the target of the project: Web 65 536, Desktop 262 144, Render 1 048 576. A result with more says so</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/beveltitle"><a href="example-beveltitle.html" title="A title with a round bevel and a tube cut through it, cooked as polygons"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-beveltitle.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Bevel title</b><small>A title with a round bevel and a tube cut through it, cooked as polygons</small></a></li><li class="tile" style="--c:#08090B" data-id="example/loud"><a href="example-loud.html" title="A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-loud.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Loud title</b><small>A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/loud"><a href="example-loud.html" title="A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-loud.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Loud title</b><small>A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

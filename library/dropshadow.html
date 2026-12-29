@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drop Shadow, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Drop Shadow</h1>
 <p class="lead">A soft shadow under every thing in a picture, as the light throws it: letters, pieces, shapes. Wire the things (on nothing, before the ground) into <code>picture</code>, and put what comes out over the ground with a Blend. Wire into <code>height</code> what lifts them, 0 to 1 (the Falloff that makes letters come up under the mouse, the <code>thickness</code> of a Render Points): what stands higher throws its shadow further away, and lighter. Inside are a Kernel that reads where the shadow falls, a Blur, and a Kernel that lays the picture over it.</p>
 <figure class="live" data-graph="graphs/dropshadow.json">
-  <img src="pics/dropshadow.webp" alt="What Drop Shadow makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/dropshadow.webp" alt="What Drop Shadow makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=dropshadow">Open in the studio</a>
 </figure>
 

@@ -12,3 +12,6 @@ One number, the same everywhere.
 
 ## Sliders (name = start value, range)
 - value = 1 (0 to 10): the number
+
+## Used in
+- example "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"

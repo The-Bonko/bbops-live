@@ -14,7 +14,6 @@
 - "Letters that bounce off a shape": Every letter of the Text is a point that falls.
 - "Letters that break where you click": The letters themselves cut into pieces: Cells to Points keeps every cell of the Cellular Noise that has any part in a letter, and Render Cells draws …
 - "Trails of light": Every point of a Points block draws the way it has come.
-- "A picture that breaks into pieces": Shards of a Cellular Noise blow away one after another and fly back.
 - "Glass that breaks and falls": A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.
 - "Points that gather round the mouse": A few thousand points drift in a curl of noise (the "noise" of the Point Force), and its "pull" draws them to the place of the Pointer; "push" is …
 
@@ -47,23 +46,19 @@
 ## Examples (larger; the nodes in them)
 - "Points with memory: a picture that lets go": image, pattern, pointsbegin, noise, compare, pointforce, invert, pointtarget, pointsend
 - "Points with memory: a crowd that makes room": pattern, pointsbegin, pointfield, pointforce, pointer, shape, lfo, math, distance
-- "Kinetic type: letters that let go and come back": text, lfo, pointsbegin, pointforce, pointtarget, pointsend, math, rendertype
+- "Kinetic type: letters that let go and come back": text, lfo, pointsbegin, pointforce, pointtarget, pointsend, math, rendertype, subin
 - "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again": audioin, beat, math, pattern, pointsbegin, stagger, pointforce, pointtarget, pointsend
 - "Type your name: letters that fill the screen": text, stagger, rendertype
 - "Points that draw the way they have come, in ink": pattern, pointsbegin, pointforce, pointsend, pointtrail, renderlines
 - "Letters full of balls: they bump into each other": text, monosdf, pattern3d, pointsbegin, lfo, pointforce, pointrelax, pointsend, renderpoints
 - "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
 - "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
-- "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to": table, text, pattern, links, view, pointer, linkfocus, transform, pointstyle
 - "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it": pattern, pointsbegin, pointer, pointforce, pointcollide, pointsend, links, linklines, renderlines
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Boxes that fall, tumble and stack up": fallingboxes, colour, blend
 - "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointrelease, pointcollide
 - "A mobile: discs that hang from one hook": swatchgraph, colour, blend
-- "The library as a graph that falls: groups and their nodes": swatchgraph, colour, blend
 - "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointrelease, pointcollide, pointrelax
 - "Motion blur: points in a curl": pattern3d, pointsbegin, pointforce, pointsend, pointstyle, cameraview, renderpoints
-- "Type fall: words that drop to the floor and can be thrown": text, pointsbegin, pointforce, pointgrab, pointrelax, pointcollide, pointsend, rendertype, subin
 - "Loose words: they rest, wake when touched, can be thrown and fall into order": text, pointsbegin, menu, pointer, math, envelope, pointforce, pattern, pointtarget
 - "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row": table, text, pattern, pointsbegin, menu, pointer, math, envelope, pointforce
-- "Type burst: a word that bursts open on the beat and springs back": text, pointsbegin, lfo, pointforce, pointtarget, pointsend, rendertype, subin

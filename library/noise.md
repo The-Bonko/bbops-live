@@ -61,7 +61,7 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Words around a blob"
 - recipe "Fireflies"
 - recipe "A thousand sparks light a wall"
-- recipe "Engraved in lines"
 - recipe "Marble"
 - recipe "Cracks that grow where you click"
 - recipe "Colours that flow"
+- recipe "Kaleidoscope"

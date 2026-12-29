@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sand Plate, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Sand Plate</h1>
 <p class="lead">Sand on a plate that rings: the grains slide to where the plate stands still, and draw its figure in the light. Wire the <code>audio</code> of an Audio In into it and every chord has a figure of its own, and every kick throws the sand up; without sound <code>figure</code> says it, and the mouse blows the sand away. <code>grains</code> is how many there are on the Desktop target; on a phone a twelfth of that, larger, and in a render a third more. Inside are a Standing Wave, a Points block with a Point Flow and three Point Forces, and a Lit Points: press I to see them, and <code>Make editable</code> to give the plate another shape. <code>points</code> are the grains, for a look of your own, and <code>camera</code> is what you look through, for what else stands on the plate.</p>
 <figure class="live" data-graph="graphs/sandplate.json">
-  <img src="pics/sandplate.webp" alt="Sand on a plate: a recipe with Sand Plate" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/sandplate.webp" alt="Sand on a plate: a recipe with Sand Plate" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FSand%20on%20a%20plate">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-sand-on-a-plate.html">Sand on a plate</a>, the smallest graph with this node in it.</p>
 
@@ -101,7 +102,7 @@
 <h3 id="beads">Beads</h3><p>large loose balls that glitter</p><p class="small"><code>size</code> 2.4 · <code>heap</code> 0 · <code>shine</code> 2 · <code>wide</code> 1.6 · also found as Beads</p>
 <h3 id="against-the-light">Against the light</h3><p>lit from behind, with long shadows towards you</p><p class="small"><code>light</code> -85 · <code>heap</code> 0.7 · <code>wide</code> 1.4 · <code>mellow</code> 0.2 · also found as Against the light</p>
 <h3 id="wild">Wild</h3><p>thrown high, and slow to find its place</p><p class="small"><code>throw</code> 2.4 · <code>settle</code> 0.45 · <code>wide</code> 1.8 · also found as Wild</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Sand on a plate"><a href="recipe-sand-on-a-plate.html" title="Sand on a plate"><span class="pic"><i></i><img src="pics/recipe-sand-on-a-plate.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sand on a plate</b><small>Choose a sound file in the Audio In: every chord draws its own figure in the sand and…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sandgold"><a href="example-sandgold.html" title="Sand, gold and glass on music"><span class="pic"><i></i><img src="pics/example-sandgold.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sand plate</b><small>Sand, gold and glass on music</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Sand on a plate"><a href="recipe-sand-on-a-plate.html" title="Sand on a plate"><span class="pic"><i></i><img src="pics/recipe-sand-on-a-plate.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Sand on a plate</b><small>Choose a sound file in the Audio In: every chord draws its own figure in the sand and…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sandgold"><a href="example-sandgold.html" title="Sand, gold and glass on music"><span class="pic"><i></i><img src="pics/example-sandgold.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Sand plate</b><small>Sand, gold and glass on music</small></a></li></ul>
 <h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
 
 </article>

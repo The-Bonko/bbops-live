@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fuse, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Fuse</h1>
 <p class="lead">Points that touch become one: the larger takes the smaller in, and grows by its volume (<code>as</code>: the cube of the size adds up, as drops of water do) or by its area (as spots of ink do). Of two of the same size the first row stays. The one that is taken in is gone; in a Points block it is free again to be born anew at the source. Between Points Begin and Points End it works every step: drops on a window that run into each other, cells that merge, a crowd of bubbles that pop into larger ones. It looks only <code>reach</code> around a point: no two points larger together than that should be able to touch.</p>
 <figure class="live" data-graph="graphs/fuse.json">
-  <img src="pics/fuse.webp" alt="What Fuse makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/fuse.webp" alt="What Fuse makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=fuse">Open in the studio</a>
 </figure>
 

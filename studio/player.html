@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>bbops live Player</title>
@@ -39,6 +40,9 @@
   #screens h2 { margin: 0 0 6px; font: 600 18px "Anybody", Inter, sans-serif; }
   #screens button { text-align: left; display: flex; justify-content: space-between; gap: 20px; }
   #screens button span { color: var(--dim); }
+  /* A demo can be opened in the studio as a copy of your own (remix), as on the home and in the library. */
+  #remix { position: fixed; z-index: 2147482950; right: 14px; top: 12px; color: var(--text); background: var(--glass); border: 1px solid var(--line); border-radius: 7px; padding: 6px 11px; font-size: 12.5px; text-decoration: none; opacity: 0.55; transition: opacity 0.3s; }
+  #remix:hover, #remix:focus-visible { opacity: 1; color: var(--accent); }
   #hint, #toast { position: fixed; z-index: 2147482900; left: 16px; bottom: 14px; color: var(--dim); background: var(--glass); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; font-size: 12.5px; opacity: 0; transition: opacity 0.4s; pointer-events: none; }
   #toast { bottom: auto; top: 14px; color: var(--warning); max-width: 60vw; }
   #hint.on, #toast.on { opacity: 1; }
@@ -90,27 +94,12 @@
 <body>
 <div id="box" hidden></div>
 <div id="cover"><div class="card start" id="card"><h1>bbops live Player</h1><p>Starting…</p></div></div>
-<script>
-  // A demo shows its poster (a still of its first picture, tools/posters.mjs) before anything else has loaded, in the place of
-  // the canvas; the runtime takes it over and fades the live picture in over it (plan/first-picture-27-dec-2026.md).
-  { const k = new URLSearchParams(location.search).get('demo');
-    if (k && /^[\w-]+$/.test(k)) {
-      const i = new Image(); i.className = 'bbops-live-poster'; i.dataset.early = ''; i.alt = ''; i.setAttribute('aria-hidden', 'true');
-      i.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none';
-      // The poster stands on the screen from its own load, not from when the runtime has loaded and takes it over:
-      // that is the time of the marks (the runtime does not mark again). High priority: it is the first thing seen.
-      i.fetchPriority = 'high';
-      try { performance.setResourceTimingBufferSize(1000); } catch {} // (the Player reads some 300 modules: its poster stays in the list)
-      i.onload = () => { const c = document.getElementById('cover'); if (c && c.querySelector('.card.start')) c.hidden = true;
-        requestAnimationFrame(() => { try { performance.mark('bbops:poster'); performance.mark('bbops:picture'); } catch {} }); };
-      i.onerror = () => i.remove();
-      i.src = 'demos/posters/' + k + '.webp'; document.body.prepend(i);
-    } }
-</script>
+<script src="playerposter.js"></script>
 <div id="screens" hidden></div>
 <div id="demos" hidden></div>
 <div id="phonebar"><button type="button" id="back">‹ Demos</button><a id="site" href="../" aria-label="To bbops.live">bbops<i>.live</i></a><span id="rectime"></span><button type="button" id="rec" aria-label="Record a clip"></button></div>
 <div id="clipsheet" hidden><video id="clipvideo" playsinline loop muted controls></video><p id="clipnote"></p><button type="button" id="clipshare">Share…</button><a id="clipsave" href="#">Save to phone</a><button type="button" id="clipagain">Back to the demo</button></div>
+<a id="remix" hidden target="_blank" rel="noopener">Open in studio ↗</a>
 <div id="hint"></div>
 <div id="toast" role="status"></div>
 <pre id="info" hidden></pre>

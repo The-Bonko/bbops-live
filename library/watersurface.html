@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Water Surface, a simulate node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Water Surface</h1>
 <p class="lead">A thin film of water over the canvas: waves that run, bounce off the edges and fade. The pointer pushes the water where it moves, a press drops a stone (one clear ring), and a slow rain keeps it alive by itself. <code>out</code> shows what is wired into <code>under</code> (letters, a photo) seen through the water: bent by its slope and lit a little where it tilts. <code>height</code>, <code>slope</code> and <code>light</code> are the water on its own: a slope into a Warp, a light into a Math. Anything wired into <code>push</code> makes waves too, where it is bright.</p>
 <figure class="live" data-graph="graphs/watersurface.json">
-  <img src="pics/watersurface.webp" alt="What Water Surface makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/watersurface.webp" alt="What Water Surface makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=watersurface">Open in the studio</a>
 </figure>
 
@@ -97,7 +98,7 @@
 <tr id="p-substeps"><td><code>substeps</code></td><td>3</td><td>1 to 8</td><td>how many small steps a frame of 1/60 s takes: more lets fast waves run on a fine grid</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ripples"><a href="example-ripples.html" title="Ripples: a word under a thin film of water, the finger drags waves through it and a tap drops a stone"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-ripples.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ripples</b><small>A word under a thin film of water, the finger drags waves through it and a tap drops a stone</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ripples"><a href="example-ripples.html" title="Ripples: a word under a thin film of water, the finger drags waves through it and a tap drops a stone"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-ripples.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Ripples</b><small>A word under a thin film of water, the finger drags waves through it and a tap drops a stone</small></a></li></ul>
 <h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="inkdrop.html">Ink Drop</a> <a href="inkcomb.html">Ink Comb</a> <a href="colorregions.html">Color Regions</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a></p>
 
 </article>

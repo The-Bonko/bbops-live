@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Point Flow, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Point Flow</h1>
 <p class="lead">Lets points go along with a flow, between Points Begin and Points End: each point reads the direction at its own place and takes over that speed, sooner or later. Wire the <code>flow</code> of a Noise into it, or the direction of a Distance.</p>
 <figure class="live" data-graph="graphs/pointflow.json">
-  <img src="pics/pointflow.webp" alt="What Point Flow makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointflow.webp" alt="What Point Flow makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=pointflow">Open in the studio</a>
 </figure>
 
@@ -83,7 +84,7 @@
 
 
 <h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointcollide.html">Point Collide</a></p>
-<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/points.js#L976">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/points.js#L977">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>
 </main>
 </div>

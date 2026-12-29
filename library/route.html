@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Route, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Route</h1>
 <p class="lead">The shortest way from every start point to the goal, as a row of points. Wire the <code>distance</code> of a Distance into it (method <code>fast</code> follows a goal that moves at once) and points into <code>starts</code>, for example a Scatter; show it with Render Points. The goal is the <code>seed</code> of that Distance, and its <code>cost</code> is the ground the ways go around. <code>progress</code> makes the routes grow: give it keys, a Drive or a wire. Every point carries numbers of its own, for a Point Style: <code>id</code> (which route, the first is 0), <code>u</code> (0 at the start, 1 at the goal) and <code>cost</code> (the distance that is left). At most 512 routes; more starts are left out.</p>
 <figure class="live" data-graph="graphs/route.json">
-  <img src="pics/route.webp" alt="What Route makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/route.webp" alt="What Route makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=route">Open in the studio</a>
 </figure>
 
@@ -85,7 +86,7 @@
 <tr id="p-colour"><td><code>colour</code></td><td><span class="swatch" style="background:rgb(255,255,255)"></span></td><td></td><td>the colour of every point</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/routes"><a href="example-routes.html" title="Routes: the shortest ways over the hills"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/example-routes.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Routes</b><small>The shortest ways over the hills</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/routes"><a href="example-routes.html" title="Routes: the shortest ways over the hills"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 3 3 1"/></svg></i><img src="pics/example-routes.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Routes</b><small>The shortest ways over the hills</small></a></li></ul>
 <h2>More for Hair and lines</h2><p class="near"><a href="shade.html">Shade</a> <a href="pointstocurves.html">Points to Curves</a> <a href="curvestopoints.html">Curves to Points</a> <a href="draw.html">Draw</a> <a href="strands.html">Strands</a> <a href="holdtogether.html">Hold Together</a> <a href="pointinsert.html">Point Insert</a> <a href="pointtrail.html">Point Trail</a> <a href="piecepoints.html">Piece Points</a> <a href="renderlines.html">Render Lines</a> <a href="brush.html">Brush</a> <a href="hair.html">Hair</a></p>
 
 </article>

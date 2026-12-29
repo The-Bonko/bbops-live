@@ -1,5 +1,6 @@
 // Anonymous visit counts with GoatCounter (https://www.goatcounter.com): no cookies, no personal data.
-// Only on bbops.live itself: a copy on localhost, a laptop or another host counts nothing and loads nothing.
+// Only on bbops.live itself: a copy on localhost, a laptop or another host counts nothing and loads nothing. The counter
+// script is served from this site (studio/goatcounter.js); only the count itself goes to bbops.goatcounter.com.
 // One file for the home, the library, the studio and the Player. A page counts its address without the query (so a
 // search, a film's name or a file's place is never sent). Events are counted by name with window.bbCount(name):
 // 'open-studio/<from>' for a click on a link to the studio, 'get-updates/<from>' for the newsletter form, 'example/<key>' for an example opened, 'install/<app>'.
@@ -16,7 +17,7 @@
   const s = document.createElement('script');
   s.async = true;
   s.dataset.goatcounter = 'https://bbops.goatcounter.com/count';
-  s.src = 'https://gc.zgo.at/count.js';
+  s.src = '/studio/goatcounter.js';
   s.onload = () => { while (waiting.length && window.goatcounter?.count) window.goatcounter.count(waiting.shift()); };
   document.head.append(s);
   // A click on a link to the studio, from a page that is not the studio: where it came from is the first part of the path.

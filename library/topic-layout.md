@@ -32,3 +32,4 @@ The masks of a Layout push and flow by themselves (Motion), and its output "fiel
 - "Cards: one designed card, and every copy has its own title, number, colours and drawing": layout, comp
 - "Living space: planes that make room for each other and for the mouse": layout, pointer, comp, noise, rampgen, mix, stripes, colour, blend
 - "Blend Space: one word between five styles, with a block that is a joystick": pointer, layout, follow, blendspace, text, rendertype, shape, colour, mix
+- "A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them": layout, comp, director, text, colour, blend

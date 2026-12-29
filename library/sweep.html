@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sweep, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Sweep</h1>
 <p class="lead">Carries a profile of curves along a path of curves: a tube along a line, a neon sign from a handwritten word, a ribbon that twists. The profile is taken around its own middle; the path lies in the plane of the canvas. A closed path makes a ring; an open one gets its two ends filled. It is cooked in the background.</p>
 <figure class="live" data-graph="graphs/sweep.json">
-  <img src="pics/sweep.webp" alt="What Sweep makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/sweep.webp" alt="What Sweep makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=sweep">Open in the studio</a>
 </figure>
 
@@ -71,6 +72,9 @@
 <div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li></ul></div>
 </div>
 <h2>Sliders</h2>
+<h3>Writes groups</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-writes-caps"><td><code>writes_caps</code><br><small>caps</small></td><td><code>caps</code></td><td></td><td>the name of the group of the caps on the ends, for the nodes after it (<code>only</code> on name). Rename it (say <code>caps2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+</tbody></table>
 <table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-size"><td><code>size</code></td><td>1</td><td>0 to 20</td><td>how large the profile is: 1 as it is drawn</td></tr>
 <tr id="p-twist"><td><code>twist</code></td><td>0</td><td>-3600 to 3600</td><td>how far it turns around the path from start to end, in degrees</td></tr>

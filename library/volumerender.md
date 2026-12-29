@@ -53,4 +53,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Sparks in smoke"
 - example "Volumes: a glowing ball inside a dark cloud"
 - example "Volumes: a fire, and the smoke it leaves"
-- example "Volumes: the fire in house colours"
+- example "Fog and smoke: a cloud that drifts through the beams and cuts them"

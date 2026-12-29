@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rings of tiles · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Rings of tiles</h1>
 <p class="lead">A Tile Pattern on <code>polar</code>: rings around the middle, each cut in wedges. Every wedge is a cell, so the Stagger lets them go one after another from the middle outwards and the Cell Transform fades each one. The Ramp gives every wedge its own colour by its <code>id</code>. Try <code>wedges</code>, <code>width</code> and <code>shift</code> on the Tile Pattern.</p>
 <figure class="live" data-graph="graphs/recipe-rings-of-tiles.json">
-  <img src="pics/recipe-rings-of-tiles.webp" alt="Rings of tiles" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-rings-of-tiles.webp" alt="Rings of tiles" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FRings%20of%20tiles">Open in the studio</a>
 </figure>
 

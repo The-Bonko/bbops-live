@@ -8,6 +8,9 @@
 // delay. It has no kernel of its own: like a Director it is worked out in plain code at every fixed step (director.js,
 // createDirectors), and what comes out are two numbers of the page, the time of the last event and how many there were.
 
+import { varNames } from './vars.js';
+import { knownAt } from './director.js';
+
 // The outputs that are an age that falls back to 0 when something happens, and the inputs that take one. New nodes say
 // `{ type: 'value', label: 'event' }` themselves; these were there before the label.
 const OUTS = {
@@ -46,7 +49,8 @@ export const eventNode = {
   uses: ['a sound that plays only the first time a visitor clicks, until the page goes back to its start', 'a button whose click counts only while a menu is open, or comes half a second later'],
   help: 'The logic of events: up to four clicks come in (the "click" of a Button, a Pointer or a Point Buttons, a cue of a Director, a message of a Page In), and one comes out, as an age that falls back to 0 and a count, like a click. ' +
     '"mode" says which get through. any: every one of them. once: only the first, until "reset" fires. gate: only while "open" is above 0.5. every: every n-th one. delay: "delay" seconds later, and a new one before that starts the wait again (it comes once, after the last). ' +
-    'A plain number counts as an event when it rises past 0.5. It is worked out at every fixed step, as a Director is; a click that only the video card knows counts four steps later, so a session plays back exactly.',
+    'A plain number counts as an event when it rises past 0.5. It is worked out at every fixed step, as a Director is; a click that only the video card knows counts four steps later, so a session plays back exactly. ' +
+    'In scene logic (feel > decide > move > state) it is a "decide" without states: for what has states, a Director; on the card a Toggle, Counter or Hold does the same for numbers.',
   in: [
     ...EVENT_INPUTS.map((k) => ({ name: k, type: 'value', label: 'event', help: `an event: an age that falls back to 0 (a click), or a number that rises past 0.5${k === 'a' ? '' : '. Every one counts, as one more'}` })),
     { name: 'open', type: 'value', help: 'for "gate": events get through while this is above 0.5. Nothing wired: always' },
@@ -87,15 +91,33 @@ export function resolveHeard(graph, listen = null) {
     let input;
     if (s && !s.bypass && (s.type === 'event' && port === 'age' || ['pagein', 'director'].includes(s.type) && port === 'age')) input = { key: `${src}_at`, kind: 'at', node: src, out: 'age' };
     else { const log = `${id}Heard`; out.nodes[log] = { type: 'cuelog', like: id }; out.wires.push({ from: [id, 'out'], to: [log, 'source'] }); input = { log, kind: 'count' }; }
+    // With a "value" wired the name is set to that number when it fires, not to the count: a hidden node writes it down too.
+    let value = wires.findLast((w) => w.to[0] === id && w.to[1] === 'value');
+    while (value && nodes[value.from[0]]?.type === 'null' && !nodes[value.from[0]].bypass) value = wires.findLast((w) => w.to[0] === value.from[0] && w.to[1] === 'source');
+    // A number plain code knows at the step itself (a Value, a Page In, the state of a Director, the count of an Event) is
+    // read there; only one the video card works out is written down and read LATE steps later.
+    const into = (to, p) => wires.findLast((w) => w.to[0] === to && w.to[1] === p);
+    const known = value && knownAt(nodes[value.from[0]], value.from[0], value.from[1], into);
+    if (known) input = { ...input, value: { key: known.key, kind: 'level', node: value.from[0] } };
+    else if (value && nodes[value.from[0]]) {
+      const log = `${id}HeardValue`;
+      out.nodes[log] = { type: 'cuelog', like: id };
+      out.wires = out.wires.filter((w) => !(w.to[0] === id && w.to[1] === 'value'));
+      out.wires.push({ from: value.from, to: [log, 'source'] });
+      input = { ...input, value: { log, kind: 'level' } };
+    }
     out.nodes[id] = { ...nodes[id], heardInput: input };
   }
   return out;
 }
 // The names every Page In of a project listens to: in the graph, its subnets and its comps.
 export function namesHeard(graph, comps = []) {
-  const names = new Set();
+  const names = varNames(graph); // (and the values of the project: a Text with {name} reads them, vars.js)
   const walk = (g) => { for (const n of Object.values(g?.nodes || {})) { if (n.type === 'pagein' && !n.bypass) names.add(String(n.params?.name ?? 'scene')); if (n.graph) walk(n.graph); } };
   walk(graph); for (const c of comps || []) walk(c.graph);
+  // (an output of a Comp node for an Event Out of its comp: that Event Out is heard, by that instance alone: project.js)
+  const ports = (g) => { for (const w of g?.wires || []) if (g.nodes?.[w.from[0]]?.type === 'comp' && /^e_/.test(w.from[1])) names.add(w.from[1].slice(2)); for (const n of Object.values(g?.nodes || {})) if (n.graph) ports(n.graph); };
+  ports(graph); for (const c of comps || []) ports(c.graph);
   return names;
 }
 // Who sends and who listens, per name, in a project: { name: { send: [{ comp, node }], listen: [{ comp, node }] } }.

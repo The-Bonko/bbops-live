@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volume to Mesh, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Volume to Mesh</h1>
 <p class="lead">Makes polygons of a volume: its surface in a box, with sharp edges where the volume has them (dual contouring). So what was made of distances (a Volume Combine of shapes, a Volume Noise, a Text with depth) can go on as a mesh: through Poly Extrude, a Boolean, or out as a file with Mesh Out. It looks at the volume at <code>detail</code> places each way in the box, on the video card, and makes the polygons in the background. What moves in the volume by itself is taken as a still copy, made again when a number changes.</p>
 <figure class="live" data-graph="graphs/volumetomesh.json">
-  <img src="pics/volumetomesh.webp" alt="What Volume to Mesh makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/volumetomesh.webp" alt="What Volume to Mesh makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=volumetomesh">Open in the studio</a>
 </figure>
 
@@ -98,7 +99,7 @@
 <tr id="p-lod"><td><code>lod</code><br><small>level of detail</small></td><td><code>full</code></td><td><code>full</code> <code>half</code> <code>quarter</code> <code>auto</code></td><td>how many places of the still copy the polygons are made from: <code>full</code> all of them (<code>detail</code> each way), <code>half</code> every second (a quarter of the triangles), <code>quarter</code> every fourth (a sixteenth). <code>auto</code>: full, half when its mesh is copied or on a phone, a quarter when both</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/polyrock"><a href="example-polyrock.html" title="A rock of distances made polygons with sharp facets, ready to save as a GLB"><span class="pic"><i></i><img src="pics/example-polyrock.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Poly rock</b><small>A rock of distances made polygons with sharp facets, ready to save as a GLB</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/polyrock"><a href="example-polyrock.html" title="A rock of distances made polygons with sharp facets, ready to save as a GLB"><span class="pic"><i></i><img src="pics/example-polyrock.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Poly rock</b><small>A rock of distances made polygons with sharp facets, ready to save as a GLB</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

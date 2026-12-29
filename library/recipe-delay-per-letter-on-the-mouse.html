@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Delay per letter on the mouse · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Delay per letter on the mouse</h1>
 <p class="lead">The Point Style moves all letters with the mouse; the Point Delay makes each next letter 70 ms later, on a spring, so the word follows like a tail.</p>
 <figure class="live" data-graph="graphs/recipe-delay-per-letter-on-the-mouse.json">
-  <img src="pics/recipe-delay-per-letter-on-the-mouse.webp" alt="Delay per letter on the mouse" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-delay-per-letter-on-the-mouse.webp" alt="Delay per letter on the mouse" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FDelay%20per%20letter%20on%20the%20mouse">Open in the studio</a>
 </figure>
 

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>It rests, and wakes when touched · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>It rests, and wakes when touched</h1>
 <p class="lead">The words drift on a stream (Point Noise) and away from the mouse (Point Force on the flow of the Pointer). An Envelope on the seconds since the last click is the heat: a click warms it to 1, and it cools to 0 over <code>release</code>. Warm, the stream pushes and the drag of the Points End is light; cold, the stream is off and the drag heavy, so everything comes to a real rest.</p>
 <figure class="live" data-graph="graphs/recipe-it-rests-and-wakes-when-touched.json">
-  <img src="pics/recipe-it-rests-and-wakes-when-touched.webp" alt="It rests, and wakes when touched" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-it-rests-and-wakes-when-touched.webp" alt="It rests, and wakes when touched" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FIt%20rests%2C%20and%20wakes%20when%20touched">Open in the studio</a>
 </figure>
 

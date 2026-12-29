@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A countdown · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>A countdown</h1>
 <p class="lead"><code>moment</code> of the Time is when it is zero: a time such as 18:00, or a day and a time. <code>day</code> gives the time it is now.</p>
 <figure class="live" data-graph="graphs/recipe-a-countdown.json">
-  <img src="pics/recipe-a-countdown.webp" alt="A countdown" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-a-countdown.webp" alt="A countdown" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20countdown">Open in the studio</a>
 </figure>
 

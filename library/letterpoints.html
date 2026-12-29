@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Letter Points, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Letter Points</h1>
 <p class="lead">Fills every letter of a Text with points that carry the number of the letter (<code>piece</code>), for a Hold Shape that keeps each letter whole between Points Begin and Points End: the letters then fall, tumble and lie on each other. Wire <code>points</code> of the Text into <code>letters</code> and its picture into <code>shape</code>. The first point of every letter stands in its middle, a fiftieth of the letter in size, with a quarter more on its <code>piece</code>. After the Points End a Point Code with if (fract(@piece) &gt; 0.1) { q.size = q.size * 50.0; @piece = floor(@piece); } else { @piece = -1.0; } and a Render Type with <code>pick</code> on piece draw the real letters there.</p>
 <figure class="live" data-graph="graphs/letterpoints.json">
-  <img src="pics/letterpoints.webp" alt="What Letter Points makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/letterpoints.webp" alt="What Letter Points makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=letterpoints">Open in the studio</a>
 </figure>
 
@@ -78,7 +79,7 @@
 <tr id="p-cover"><td><code>cover</code></td><td>0.5</td><td>0 to 1</td><td>how much the picture has to cover a place for it to be a point</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/letters"><a href="example-letters.html" title="A word that falls apart into letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-letters.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Falling letters</b><small>A word that falls apart into letters</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/letters"><a href="example-letters.html" title="A word that falls apart into letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-letters.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Falling letters</b><small>A word that falls apart into letters</small></a></li></ul>
 <h2>More for Dynamics</h2><p class="near"><a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointcollide.html">Point Collide</a> <a href="pointtarget.html">Point Target</a> <a href="rendertype.html">Render Type</a> <a href="renderpoints.html">Render Points</a> <a href="cachein.html">Cache In</a> <a href="cellpoints.html">Cells to Points</a> <a href="rendercells.html">Render Cells</a> <a href="holdtogether.html">Hold Together</a> <a href="pointgrab.html">Point Grab</a></p>
 
 </article>

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A click that changes it · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>A click that changes it</h1>
 <p class="lead">A click turns the Toggle over, the Time Filter makes a glide of it, and the wire says from which size to which.</p>
 <figure class="live" data-graph="graphs/recipe-a-click-that-changes-it.json">
-  <img src="pics/recipe-a-click-that-changes-it.webp" alt="A click that changes it" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-a-click-that-changes-it.webp" alt="A click that changes it" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20click%20that%20changes%20it">Open in the studio</a>
 </figure>
 

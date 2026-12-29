@@ -85,7 +85,7 @@ export function indexHtml(title) {
 
   // What the work publishes, and the names it listens to and tells:
   if (work) console.log('bbops live: controls', work.controls.map((c) => c.name), 'inputs', work.inputs, 'events', work.events);
-  // work.set('glow', 0.8);          a control by its name
+  // work.set('glow', 0.8);          a control by its name; else a value or Page In; else 'Path/To/Node.param'
   // work.input('scene', 2);         a number for every Page In called "scene"
   // work.on('done', (e) => {});     every time an Event Out called "done" fires
 </script>
@@ -117,10 +117,16 @@ On a site of your own, three ways:
       import { embed } from './${title}/runtime/src/embed.js';
       const work = await embed('#stage', './${title}/project.live.json');
       work.set('glow', 0.8);                       // a control the work publishes
+      work.set('score', 3);                        // else a value of the project or a Page In of that name
+      work.set('Card/Title.size', 40);             // else a node by its path (subnets, comps) and a parameter
       work.input('scene', 2);                      // a number for its Page In nodes
       work.on('done', (e) => console.log(e));      // when one of its Event Out nodes fires
     </script>
    One work per page: the runtime draws one graph at a time.
+
+work.set(name, value) looks in this order: a control below, a value of the project or a Page In, then a node
+by its path ('Card/Title.size'). A node inside a comp changes in every instance of that comp; one instance alone
+changes what the comp publishes, through its Comp node.
 
 What this work publishes (its Input node), for work.set(name, value):
 ${list(controls.map((c) => `${c.name} (${c.kind}${c.kind === 'slider' ? `, ${c.min} to ${c.max}` : ''}${c.choices ? ': ' + c.choices.join(', ') : ''})`))}

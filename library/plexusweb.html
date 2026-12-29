@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plexus, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Plexus</h1>
 <p class="lead">Drifting points, each linked to its nearest within <code>reach</code> as they move, with faint triangles between three that are linked to each other. Move the mouse through it and the points are pushed the way it goes. Inside are a Point Pattern, a Points block with a Point Force and a Point Collide on wrap, Links on nearest and live, two Link Lines (lines and triangles), a Render Lines, a Render Sheet and a Render Points: press I to see them, and <code>Make editable</code> to lay the points on a Text or a photo instead.</p>
 <figure class="live" data-graph="graphs/plexusweb.json">
-  <img src="pics/plexusweb.webp" alt="What Plexus makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/plexusweb.webp" alt="What Plexus makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=plexusweb">Open in the studio</a>
 </figure>
 

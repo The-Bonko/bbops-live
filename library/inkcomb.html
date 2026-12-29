@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ink Comb, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Ink Comb</h1>
 <p class="lead">The pointer pulls colour along the way it moves, most on its own line and less further away, as a stylus pulled through ink on water. Nothing is lost: colour goes round the end of a stroke, so regions keep their area. <code>tines</code> pulls several parallel lines at once, a comb. Put it between a Block Begin and a Block End (type color), with a Color Regions on <code>memory</code>, so the strokes add up and stay sharp.</p>
 <figure class="live" data-graph="graphs/inkcomb.json">
-  <img src="pics/inkcomb.webp" alt="What Ink Comb makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/inkcomb.webp" alt="What Ink Comb makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=inkcomb">Open in the studio</a>
 </figure>
 
@@ -80,7 +81,7 @@
 <tr id="p-spacing"><td><code>spacing</code></td><td>7</td><td>0.5 to 40</td><td>how far apart the tines are, in % of the shorter side</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/marbling"><a href="example-marbling.html" title="Marbling: drops of ink that push each other into rings, combed by hand"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-marbling.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Marbling</b><small>Drops of ink that push each other into rings, combed by hand</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/marbling"><a href="example-marbling.html" title="Marbling: drops of ink that push each other into rings, combed by hand"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-marbling.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Marbling</b><small>Drops of ink that push each other into rings, combed by hand</small></a></li></ul>
 <h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="inkdrop.html">Ink Drop</a> <a href="colorregions.html">Color Regions</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a></p>
 
 </article>

@@ -7,6 +7,7 @@
 //
 //   const follow = createFollow({ host, handle, ready, dirty, take });
 //   follow.opened(file)   this is what was read from the disk or written to it (a File): from here on it counts
+//   follow.refused(save)  Save was refused because the file changed on disk meanwhile: ask, and save again or take it
 //   take(preset, asked)   puts it in the studio
 
 // A file by its address on the server of the studio, for a studio that was not given a file by hand: an agent writes a
@@ -19,17 +20,30 @@ export function addressHandle(address) {
   if (url.origin !== location.origin || !/\.json$/i.test(url.pathname)) throw new Error('?follow= takes the address of a .json file on this server, such as /out/piece/work.live.json');
   const name = decodeURIComponent(url.pathname.split('/').pop());
   const mark = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
-  return {
-    kind: 'file', name, address: url.pathname,
+  // base: the sum of the text the studio has as its own (opened, taken over or saved). Save sends it, and the server
+  // refuses (409) when the file is other than that now: an agent wrote it in the second before. keepOther: Save anyway,
+  // and the server keeps the other version beside the file first.
+  // (SHA-256 of the UTF-8 of the text; where the browser has no crypto.subtle, no base is sent and Save writes as before)
+  let base = null;
+  const sum = async (t) => { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join(''); } catch { return null; } };
+  const handle = {
+    kind: 'file', name, address: url.pathname, keepOther: false,
+    accept(t) { base = sum(String(t)); },
     async getFile() { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(`${url.pathname} is not there (${r.status})`); const t = await r.text(); return new File([t], name, { lastModified: mark(t) }); },
     async createWritable() {
       let text = '';
       return { write: async (t) => { text = String(t); }, close: async () => {
-        const r = await fetch('/file', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: decodeURIComponent(url.pathname), text }) });
-        if (!r.ok) throw new Error((await r.json().catch(() => null))?.error || `the server did not take it (${r.status}); it has to be serve.py of this checkout, on this computer`);
+        const keep = handle.keepOther; handle.keepOther = false;
+        const r = await fetch('/file', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: decodeURIComponent(url.pathname), text, base: await base, keep }) });
+        const got = await r.json().catch(() => null);
+        if (r.status === 409) throw Object.assign(new Error(got?.error || `${name} changed on disk since you opened it`), { changed: true });
+        if (!r.ok) throw new Error(got?.error || `the server did not take it (${r.status}); it has to be serve.py of this checkout, on this computer`);
+        base = sum(text);
+        if (got?.kept) handle.kept = got.kept;
       } };
     },
   };
+  return handle;
 }
 
 const EVERY = 1000, LATE = 4; // LATE: so many looks in a row that it is no JSON, before that is said (a file can be half written)
@@ -46,9 +60,18 @@ export function createFollow({ host, handle, ready, dirty, take }) {
     host.hidden = false;
     if (!buttons.length && !wrong) off = setTimeout(hide, 5000);
   }
-  async function opened(file, own = true) { hide(); of = handle(); broken = 0; stamp = file ? stampOf(file) : ''; if (own && file) text = await file.text(); }
-  function put(p, name) {
-    try { take(p); tell(`${name} changed, and the studio took it over. Ctrl+Z goes back.`); } catch (e) { tell(`${name} changed, but it cannot be used: ${e.message}`, [], true); }
+  async function opened(file, own = true) { hide(); of = handle(); broken = 0; stamp = file ? stampOf(file) : ''; if (own && file) { text = await file.text(); of?.accept?.(text); } }
+  function put(p, name, t = text) {
+    try { take(p); handle()?.accept?.(t); tell(`${name} changed, and the studio took it over. Ctrl+Z goes back.`); } catch (e) { tell(`${name} changed, but it cannot be used: ${e.message}`, [], true); }
+  }
+  // Save was refused: the file changed on disk in the second before (an agent wrote it). Nothing is lost either way.
+  async function refused(saveAgain) {
+    const h = handle(); if (!h) return;
+    let p = null, now = '';
+    try { now = await (await h.getFile()).text(); p = JSON.parse(now); } catch {}
+    tell(`${h.name} changed on disk just before you saved (an agent, or another studio). Nothing was written.`, [
+      ...(p ? [['Take the file', 'Your version stays one step back: Ctrl+Z', () => { text = now; put(p, h.name, now); }, 'go']] : []),
+      ['Save mine', 'Writes your version; the other one is kept beside the file first', () => { h.keepOther = true; saveAgain(); }]], true);
   }
   async function look() {
     const h = handle();
@@ -66,10 +89,10 @@ export function createFollow({ host, handle, ready, dirty, take }) {
       stamp = at; text = now; broken = 0;
       if (!dirty()) put(p, h.name);
       else tell(`${h.name} changed on disk, and you have work here that is not saved.`, [
-        ['Take the file', 'Your version stays one step back: Ctrl+Z', () => put(p, h.name), 'go'],
-        ['Keep mine', 'The studio stays as it is. Save writes it over the file', () => {}]]);
+        ['Take the file', 'Your version stays one step back: Ctrl+Z', () => put(p, h.name, now), 'go'],
+        ['Keep mine', 'The studio stays as it is. Save writes yours, and keeps the other version beside the file first', () => { h.keepOther = true; }]]);
     } catch { /* moved, or being written: the next look */ } finally { looking = false; }
   }
   setInterval(look, EVERY);
-  return { opened, look };
+  return { opened, look, refused };
 }

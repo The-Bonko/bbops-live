@@ -12,6 +12,7 @@
 
 import { P_COUNT, SCATTER_MOST, SCATTER_UNIT, toGLSL, mistake, withMore, GLSL_SELECT, finer, cellsOf } from './dialect.js';
 import { createTimes } from './times.js';
+import { SMOOTH } from './smooth.js';
 import { UPSCALE_PASSES } from './upscale.js';
 
 // A pass that draws points with a depth buffer: the nearest covers.
@@ -180,9 +181,22 @@ export async function create(canvas, prog, opt, guest = false, later = false, ge
     const block = gl.getUniformBlockIndex(p, 'Numbers');
     if (block !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, block, 0);
     return { p, P: loc('P'), partA: loc('partA'), partB: loc('partB'), sumT: loc('sumT'),
-      reads: reads.map((r) => loc('r_' + r)) };
+      reads: reads.map((r) => loc('r_' + r)), wants: wantsOf(shaders), given: null, givenAt: -1 };
   }
   const program = (...a) => finished(begun(...a));
+  // How many vec4s of P a program reads: up to the highest P[n] in its text (all of them where one is indexed by a
+  // number worked out while it runs). Only those are handed over at a draw: a kernel reads a few of the 512, and every
+  // vec4 handed over goes through the browser to the driver at every draw (smoke on Desktop: 15 to 25% less time on the
+  // processor per step, plan/smoke-on-webgl2-29-dec-2026.md). The values a kernel reads are the same.
+  function wantsOf(shaders) {
+    let most = 0;
+    for (const [, src] of shaders) {
+      const text = src.replace(/uniform vec4 P\[\d+\];|vec4 P\[\d+\];/g, '');
+      if (/\bP\[(?!\d+\])/.test(text)) return P_COUNT;
+      for (const m of text.matchAll(/\bP\[(\d+)\]/g)) most = Math.max(most, +m[1] + 1);
+    }
+    return Math.min(P_COUNT, most);
+  }
 
   const common = toGLSL(prog.common);
   const passes = {};
@@ -512,6 +526,50 @@ ${GLSL_SELECT}
 vec4 fromRaw(ivec2 c) { return texelFetch(r_from, clamp(c, ivec2(0), ivec2(P[0].xy) - 1), 0); }
 ${toGLSL(UPSCALE_PASSES[kind])}
 void main() { o0 = upMain(floor(gl_FragCoord.xy), P[0].xy, P[0].zw, P[1].x); }`, 'upscale ' + kind, ['from']];
+  // Smooth edges (core/smooth.js): the last pass of the picture draws into "low"; the smooth program mixes it with the
+  // history into the next history (16 bits a channel), and a second one puts that on the canvas (or into "out" for an
+  // upscale after it). WebGL2 cannot write the canvas and a texture in one pass.
+  const sm = { low: null, out: null, hist: [null, null], cur: 0, progs: {} };
+  const smHead = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform vec4 P[1];
+out vec4 o0;
+${GLSL_SELECT}
+`;
+  const smProg = (kind) => (sm.progs[kind] ||= kind === 'mix' ? program(VS_FULL, smHead + `uniform highp sampler2D r_cur;
+uniform highp sampler2D r_hist;
+vec4 curRaw(ivec2 c) { return texelFetch(r_cur, clamp(c, ivec2(0), textureSize(r_cur, 0) - 1), 0); }
+vec4 histRaw(ivec2 c) { return texelFetch(r_hist, clamp(c, ivec2(0), textureSize(r_hist, 0) - 1), 0); }
+${toGLSL(SMOOTH)}
+void main() { o0 = smoothAt(ivec2(floor(gl_FragCoord.xy)), P[0]); }`, 'smooth', ['cur', 'hist'])
+    : program(VS_FULL, smHead + `uniform highp sampler2D r_hist;
+vec4 curRaw(ivec2 c) { return vec4(0.0); }
+vec4 histRaw(ivec2 c) { return vec4(0.0); }
+${toGLSL(SMOOTH)}
+void main() { o0 = smoothShown(texelFetch(r_hist, ivec2(gl_FragCoord.xy), 0)); }`, 'smooth shown', ['hist']));
+  function smF16(cur, w, h) {
+    if (cur && cur.w === w && cur.h === h) return cur;
+    if (cur) { gl.deleteTexture(cur.t); gl.deleteFramebuffer(cur.f); }
+    const t = f16(w, h);
+    return { t, f: fbo(t), w, h };
+  }
+  function smDraw(s, from, to, w, h) {
+    let reset = s.reset;
+    for (let i = 0; i < 2; i++) { const t = smF16(sm.hist[i], w, h); if (t !== sm.hist[i]) reset = true; sm.hist[i] = t; }
+    const prev = sm.hist[sm.cur], next = sm.hist[1 - sm.cur];
+    let pr = smProg('mix');
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.useProgram(pr.p); gl.uniform4fv(pr.P, new Float32Array([s.blend, reset ? 1 : 0, s.clip ? 1 : 0, 0]));
+    bind(0, from, pr.reads[0]); bind(1, prev.t, pr.reads[1]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, next.f); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    pr = smProg('shown');
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.useProgram(pr.p); gl.uniform4fv(pr.P, new Float32Array([0, 0, 0, 0])); bind(0, next.t, pr.reads[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    sm.cur = 1 - sm.cur;
+  }
   function upTarget(cur, w, h) {
     if (cur && cur.w === w && cur.h === h) return cur;
     if (cur) { gl.deleteTexture(cur.t); gl.deleteFramebuffer(cur.f); }
@@ -529,9 +587,18 @@ void main() { o0 = upMain(floor(gl_FragCoord.xy), P[0].xy, P[0].zw, P[1].x); }`,
   const bind = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); };
   // Use a program and bind what it reads; returns the next free texture unit.
   let numbers = null;
+  // The numbers a program was last given in this picture (drawn): a pass that runs again (the rounds of a pressure)
+  // with the same numbers need not hand them over again. Only within one picture: the numbers of a step are written
+  // before the picture and stay as they are until it is drawn.
+  let drawn = 0, numbersGiven = null;
   function use(p, U) {
     gl.useProgram(p.pr.p);
-    if (!blocked) { gl.uniform4fv(p.pr.P, U); return bound(p); }
+    if (!blocked) {
+      if (p.pr.given !== U || p.pr.givenAt !== drawn) { if (p.pr.P && p.pr.wants) gl.uniform4fv(p.pr.P, U, 0, p.pr.wants * 4); p.pr.given = U; p.pr.givenAt = drawn; }
+      return bound(p);
+    }
+    if (numbersGiven === U) { gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, numbers); return bound(p); }
+    numbersGiven = U;
     numbers ||= gl.createBuffer();
     gl.bindBuffer(gl.UNIFORM_BUFFER, numbers);
     gl.bufferData(gl.UNIFORM_BUFFER, U, gl.DYNAMIC_DRAW); // (the whole of it anew: a driver then need not wait for a draw that still reads the last)
@@ -703,10 +770,13 @@ void main() {
     },
     frame(f) {
       if (api.lost) return;
+      drawn++; numbersGiven = null;
       const wait = f.hold === undefined ? null : waiting(f.hold, f.rw, f.rh);
       const up = !guest && !wait && f.up ? f.up : null, outW = up ? up.w : f.rw, outH = up ? up.h : f.rh;
       if (!guest && !wait && (canvas.width !== outW || canvas.height !== outH)) { canvas.width = outW; canvas.height = outH; }
       if (up) ups.low = upTarget(ups.low, f.rw, f.rh);
+      const smooth = !guest && !wait && f.smooth ? f.smooth : null;
+      if (smooth && !up) sm.low = upTarget(sm.low, f.rw, f.rh);
       let drewLow = false;
       if (prog.hasSum && (!sum || sumW !== f.rw || sumH !== f.rh)) {
         if (sum) { gl.deleteTexture(sum); gl.deleteFramebuffer(sumF); }
@@ -717,7 +787,7 @@ void main() {
       gl.bindVertexArray(vao);
       gl.disable(gl.BLEND);
       if (times?.on || waitingTimes.length) collectTimes();
-      const timed = times?.on && waitingTimes.length < 8 ? [] : null;
+      const timed = times?.on && waitingTimes.length < 48 ? [] : null; // (pictures taken back to back are all timed: their answers come a few later)
 
       for (const it of f.run) {
         if (it.clear) { // that grid as it was before the first step
@@ -809,7 +879,7 @@ void main() {
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
           const u = use(p, U);
           if (prog.hasSum) bind(u, sum, p.pr.sumT);
-          if (wait) gl.bindFramebuffer(gl.FRAMEBUFFER, wait.f); else if (up) { gl.bindFramebuffer(gl.FRAMEBUFFER, ups.low.f); drewLow = true; }
+          if (wait) gl.bindFramebuffer(gl.FRAMEBUFFER, wait.f); else if (up || smooth) { gl.bindFramebuffer(gl.FRAMEBUFFER, (up ? ups.low : sm.low).f); drewLow = true; }
           gl.viewport(0, 0, f.rw, f.rh);
           gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -819,14 +889,17 @@ void main() {
       }
       if (drewLow) { // the picture to the size of the canvas
         const clock = timed ? (spareQueries.pop() || gl.createQuery()) : null;
-        if (clock) { timed.push(['upscale ' + up.by, clock]); gl.beginQuery(timer.TIME_ELAPSED_EXT, clock); }
-        if (up.by === 'fsr') {
+        if (clock) { timed.push([up ? 'upscale ' + up.by : 'smooth', clock]); gl.beginQuery(timer.TIME_ELAPSED_EXT, clock); }
+        let low = up ? ups.low.t : sm.low.t;
+        if (smooth && !up) smDraw(smooth, low, null, f.rw, f.rh);
+        else if (smooth) { sm.out = upTarget(sm.out, f.rw, f.rh); smDraw(smooth, low, sm.out.f, f.rw, f.rh); low = sm.out.t; }
+        if (!up) { /* on the canvas already */ } else if (up.by === 'fsr') {
           ups.mid = upTarget(ups.mid, outW, outH);
-          upDraw('easu', ups.low.t, ups.mid.f, f.rw, f.rh, outW, outH, 0);
+          upDraw('easu', low, ups.mid.f, f.rw, f.rh, outW, outH, 0);
           upDraw('rcas', ups.mid.t, null, outW, outH, outW, outH, up.sharp);
-        } else upDraw('stretch', ups.low.t, null, f.rw, f.rh, outW, outH, 0);
+        } else upDraw('stretch', low, null, f.rw, f.rh, outW, outH, 0);
         if (clock) gl.endQuery(timer.TIME_ELAPSED_EXT);
-        countedPasses += up.by === 'fsr' ? 2 : 1;
+        countedPasses += (up ? (up.by === 'fsr' ? 2 : 1) : 0) + (smooth ? 2 : 0);
       }
       api.counts.passes = countedPasses; api.counts.targets = countedTargets;
       if (timed?.length) waitingTimes.push(timed);
@@ -852,7 +925,7 @@ void main() { o0 = texelFetch(r_from, ivec2(gl_FragCoord.xy), 0); }`, 'show', ['
       gl.bindTexture(gl.TEXTURE_2D, null);
     },
     timing: (on) => times?.start(on),
-    times: () => times?.read() || null, // { pass: ms per picture }, or null: not asked for, not there yet, or not possible
+    times: () => { if (times?.on && waitingTimes.length && !api.lost) collectTimes(); return times?.read() || null; }, // { pass: ms per picture }, or null: not asked for, not there yet, or not possible (the answers that came are taken in without a picture)
     done: () => { gl.finish(); return Promise.resolve(); },
     memory: () => { let n = 0; for (const b of held.values()) n += b; return n; }, // bytes of the textures this backend holds now
     // Keep what these grids hold now, to mix from after the next step. list: "blends" of a graph.

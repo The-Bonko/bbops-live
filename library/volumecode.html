@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volume Code, a volume node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Volume Code</h1>
 <p class="lead">Your own shape, written as a distance: a few lines of WGSL that say how far a place is from its surface. For shapes that are in no list: a mushroom, a cloud, a little figure. You have q (the place: 0 in the middle of the shape, y up, in % of the canvas height) and t (seconds), and you set d (the distance, negative inside). Set col for a colour and look for a material (CLAY, PLASTIC, CHROME, GLASS). Helpers: sdSphere(q, r), sdEllipsoid(q, r3), sdBox(q, half3), sdRoundBox(q, half3, r), sdCapsule(q, a, b, r), sdCone(q, a, b, ra, rb), sdTorus(q, ring, tube), sdCylinder(q, halfHeight, r), sdPlane(q, level), smin(a, b, k) and smax(a, b, k) for rounded joins, nearer(a, b, k) to mix colours along a join, turnX, turnY, turnZ(q, degrees). With a volume wired in, prev(q) is its distance at q and prevDensity(q) its density, at any place: behind a Block Begin that is the block one step ago, so prev(q + vec3f(1.0, 0.0, 0.0)) is the neighbour to the right. Set density for smoke or a rule of your own. A number written as {name 40} becomes a slider with that name (eight at most); {name 40 0 200} gives it a range. bbops fills in what WGSL wants beyond that: the type of a let or var, the point of a whole number (let r = 2 * x is fine), vec3&lt;f32&gt; as vec3f, a name WebGL2 keeps for itself; and it says a name or function it does not know on the node, with its line.</p>
 <figure class="live" data-graph="graphs/volumecode.json">
-  <img src="pics/volumecode.webp" alt="What Volume Code makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/volumecode.webp" alt="What Volume Code makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=volumecode">Open in the studio</a>
 </figure>
 
@@ -98,7 +99,7 @@ col = mix(vec3f(0.93, 0.89, 0.92), vec3f(1.0, 0.36, 0.2), nearer(cap, stem, 4.0)
 <tr id="p-clear"><td><code>clear</code></td><td>0</td><td>0 to 1</td><td>for <code>own</code>: how far you look through it, as through glass. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front <small>(only when {&quot;material&quot;:[&quot;own&quot;]})</small></td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/mushrooms"><a href="example-mushrooms.html" title="Mushrooms: a shape written as code"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z" opacity=".55"/><path d="M10 9.500L7.500 12l2.500 2.500M14 9.500l2.500 2.500-2.500 2.500"/></svg></i><img src="pics/example-mushrooms.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Mushrooms</b><small>A shape written as code</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/mushrooms"><a href="example-mushrooms.html" title="Mushrooms: a shape written as code"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z" opacity=".55"/><path d="M10 9.500L7.500 12l2.500 2.500M14 9.500l2.500 2.500-2.500 2.500"/></svg></i><img src="pics/example-mushrooms.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Mushrooms</b><small>A shape written as code</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

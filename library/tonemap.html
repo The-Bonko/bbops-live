@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tone Map, a adjust node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Tone Map</h1>
 <p class="lead">Brings light that is brighter than white back into the picture, the way film does: bright parts roll off softly and keep their colour, where they would clip to flat white. Put it last, behind a Volume Render or a Shade and its Glow. <code>exposure</code> makes the whole picture brighter or darker first, in stops.</p>
 <figure class="live" data-graph="graphs/tonemap.json">
-  <img src="pics/tonemap.webp" alt="What Tone Map makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/tonemap.webp" alt="What Tone Map makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=tonemap">Open in the studio</a>
 </figure>
 
@@ -78,7 +79,7 @@
 <tr id="p-white"><td><code>white</code></td><td>4</td><td>1 to 64</td><td>for <code>soft</code>: how bright light has to be to come out white</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ember"><a href="example-ember.html" title="Volumes: a glowing ball inside a dark cloud"><span class="pic"><i></i><img src="pics/example-ember.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ember</b><small>A glowing ball inside a dark cloud</small></a></li><li class="tile" style="--c:#08090B" data-id="example/flame"><a href="example-flame.html" title="Volumes: a fire, and the smoke it leaves"><span class="pic"><i></i><img src="pics/example-flame.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Fire</b><small>A fire, and the smoke it leaves</small></a></li><li class="tile" style="--c:#08090B" data-id="example/housefire"><a href="example-housefire.html" title="Volumes: the fire in house colours"><span class="pic"><i></i><img src="pics/example-housefire.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>House fire</b><small>The fire in house colours</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ember"><a href="example-ember.html" title="Volumes: a glowing ball inside a dark cloud"><span class="pic"><i></i><img src="pics/example-ember.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Ember</b><small>A glowing ball inside a dark cloud</small></a></li><li class="tile" style="--c:#08090B" data-id="example/flame"><a href="example-flame.html" title="Volumes: a fire, and the smoke it leaves"><span class="pic"><i></i><img src="pics/example-flame.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Fire</b><small>A fire, and the smoke it leaves</small></a></li></ul>
 
 <p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/adjust.js#L168">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>

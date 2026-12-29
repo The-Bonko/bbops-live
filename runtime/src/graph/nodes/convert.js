@@ -192,7 +192,8 @@ export const CONVERT = {
     help: 'Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as "home > smoke on a if b = 0": from home to smoke when a click comes in on a, while b is 0. ' +
       'Wire its "state" into the "pick" of a Scenes and the Scenes shows the scene of that state, with a fade or a wipe that a cue may give ("with wipe 0.8"). "age" is the seconds in this state, "on0" to "on7" are 1 while it is in that state. ' +
       'What makes a cue go: "on a" (a click: an age that starts again, as the "click" of a Button), "when a > 0.5" (the moment that becomes true), "after 3" (seconds in the state) and "at end" (the comp in view has played its length). "any > home ..." goes from every state. ' +
-      'The comps of the states one cue away are built in advance, so a click does not wait for them.',
+      'The comps of the states one cue away are built in advance, so a click does not wait for them. ' +
+      'It is the "decide" of scene logic (feel > decide > move > state): wire its "state" into the "state" of a node with states and that node goes to the state with the same name (by number when no name is the same), on its spring; every node wired so is a follower, and "Save state" in the States view keeps a state on all of them.',
     in: CUE_INPUTS.map((k) => ({ name: k, type: 'value', help: `a number the cues call "${k}": a click, a "chosen", a Page In, a slider` })),
     grow: { names: CUE_INPUTS, min: 2 },
     perState: 'on', // (the studio shows as many of these outputs as there are states)

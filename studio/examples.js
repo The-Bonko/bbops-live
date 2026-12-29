@@ -49,10 +49,37 @@ for (const [k, e] of Object.entries(EXAMPLES)) if (!SAVED[k]) noted(k, e); // (a
 
 // Which group an example is in, and the examples the studio lists (not the retired ones).
 export const groupOf = (k) => group[k];
-export const SHOWN = Object.fromEntries(Object.entries(EXAMPLES).filter(([k]) => group[k] !== 'retired'));
-// The examples made before "detail" are drawn at every pixel of the screen too (B, 23 Dec 2026), with the grids they had:
+// Examples taken out of the list on B's demo review (29 Dec 2026, out/demo-review/list.json): each was merged into the
+// one it names (its best part went there as a note or a choice) or removed. Their graphs stay here, so tests and old
+// files still open them; an address that names one (?open=example/<key>, ?demo=<key>) opens what it names instead:
+// an example, a recipe ('recipe/<title>') or a node.
+export const MOVED = {
+  housefire: 'example/flame', planes: 'example/cards', spacematerial: 'example/spacetype', swarm: 'example/attractor',
+  rainonglass: 'example/rainwindow', hologramblocks: 'example/hologram', foilblocks: 'example/foilcard', pondblocks: 'example/ripples',
+  selfpaint: 'example/handpaint', paintwindow: 'example/handpaint', layouts: 'example/arrangements', feather: 'example/logo',
+  timecube: 'example/timeblock', owncards: 'example/linkmap', lightthrough: 'example/insidesphere', cobbles: 'example/fingerprint',
+  meshdrawn: 'example/avocado', mirrored: 'example/tower', twistedtitle: 'example/twisted', beveltitle: 'example/loud',
+  forest: 'example/islanddusk', islandwalk: 'example/islanddusk', room: 'example/cornell', froth: 'example/spray',
+  shafts: 'example/beams', halfhalf: 'example/paintbox', smoothglass: 'example/settle', stackhome: 'example/mobile',
+  chromedrops: 'example/goop', coralblocks: 'example/coral', sponge: 'example/reaction', squeeze: 'example/balloons',
+  typecoil: 'example/typedrum', typebands: 'example/weights', typefield: 'recipe/Letters that drift apart',
+  typecascade: 'recipe/Letters one after another', typefall: 'example/loosewords', typeburst: 'example/kinetic',
+  // removed: the node they showed, or the example that shows the same thing
+  shuffle: 'convert', autolevels: 'remap', // (Convert on "shuffle", Remap on "levels": fronts.js)
+  gyroidcoral: 'example/hatchedcoral',
+};
+// The recipes merged on the same review: an address that names one opens the other.
+export const MOVED_RECIPES = {
+  'recipe/Engraved in lines': 'recipe/A picture engraved in lines', 'recipe/A flock of points': 'recipe/Flock',
+  'recipe/A picture that breaks into pieces': 'recipe/Glass that breaks and falls', 'recipe/A wall of words': 'recipe/A wall of words that sways',
+};
+// What an address that asks for an example or a recipe opens: 'example/<key>', 'recipe/<title>' or a node type.
+export const movedTo = (id) => (id?.startsWith('example/') && MOVED[id.slice(8)]) || MOVED_RECIPES[id] || id;
+export const SHOWN = Object.fromEntries(Object.entries(EXAMPLES).filter(([k]) => group[k] !== 'retired' && !MOVED[k]));
+// The examples made before "detail" are drawn at every pixel of the screen too (B, 23 Dec 2026), with the grids they had
+// (the moved ones too, so they draw as they drew):
 // the same simulations, sharp edges. The retired ones stay as they were: tests compare them.
-for (const e of Object.values(SHOWN)) for (const g of [e.graph || e, ...Object.values(e.comps || {}).map((c) => c.graph || c)]) if (g?.nodes && !g.detail) g.draw ??= 'full';
+for (const [k, e] of Object.entries(EXAMPLES)) if (group[k] !== 'retired') for (const g of [e.graph || e, ...Object.values(e.comps || {}).map((c) => c.graph || c)]) if (g?.nodes && !g.detail) g.draw ??= 'full';
 
 // A name of one or two words per example, for the library panel and the menu: the long title says the rest, on hover.
 // An example without one here is shown by the part of its title before the colon.

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Camera Motion, a field node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Camera Motion</h1>
 <p class="lead">Says for every place of a picture how fast it moves over the canvas because the camera moves, in pixels a second. It needs the <code>depth</code> of that picture (of a Shade, a Volume Surface or a Render Points) and looks through the same camera. A Vector Blur smears the picture along it. It only knows the camera: a thing that moves by itself stands still in it.</p>
 <figure class="live" data-graph="graphs/cameramotion.json">
-  <img src="pics/cameramotion.webp" alt="What Camera Motion makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/cameramotion.webp" alt="What Camera Motion makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=cameramotion">Open in the studio</a>
 </figure>
 
@@ -75,7 +76,7 @@
 <tr id="p-gain"><td><code>gain</code></td><td>1</td><td>-20 to 20</td><td>makes the flow stronger. 1 is as fast as the camera moves; below 0 it goes the other way</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/sweep"><a href="example-sweep.html" title="Motion blur: a camera that sweeps past"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-sweep.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Motion blur</b><small>A camera that sweeps past</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/sweep"><a href="example-sweep.html" title="Motion blur: a camera that sweeps past"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-sweep.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Motion blur</b><small>A camera that sweeps past</small></a></li></ul>
 <h2>More for Film and camera</h2><p class="near"><a href="edgeflow.html">Edge Flow</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="filmfinish.html">Film Finish</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a> <a href="cornerpin.html">Corner Pin</a></p>
 
 </article>

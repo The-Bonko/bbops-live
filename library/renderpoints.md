@@ -21,7 +21,7 @@ Draws points as a picture: every point a dot of its own size and colour. "add" s
 
 ## Sliders (name = start value, range)
 - shape = "disc" (one of disc | gaussian | glow | square | stamp | splat): "gaussian" is a soft blob that fades from its middle, without an edge; "stamp" draws the picture wired into "stamp" at every point; "splat" draws the splats of a Splat In as they were captured: each a blob stretched and turned in space (a point that is no splat is a round blob). Use it with blend "sorted"
-- blend = "add" (one of add | over | depth | sorted): "add" sums the light of points that overlap, "over" covers in the order of the rows, "depth" lets the nearest point cover, "sorted" covers from back to front: the points are sorted by depth on the video card in every picture, so see-through splats are right from every side (it costs a few passes more)
+- blend = "add" (one of add | over | depth | sorted | nearest): "add" sums the light of points that overlap, "over" covers in the order of the rows, "depth" lets the nearest point cover, "sorted" covers from back to front: the points are sorted by depth on the video card in every picture, so see-through splats are right from every side (it costs a few passes more). "nearest" is for opaque splats that make a skin (a Volume to Splats): the nearest splat of every pixel wins without sorting, a flat one as a disc in space, and a small plane through the colours and normals of the splats around each pixel smooths the skin and keeps its edges. Use it with the shape "splat"
 - scale = 1 (0 to 20): makes every point larger or smaller
 - soft = 0.3 (0 to 1): how soft the edge of a dot is
 - gain = 1 (0 to 10): brightness
@@ -44,5 +44,5 @@ Draws points as a picture: every point a dot of its own size and colour. "add" s
 - recipe "Sparks in smoke"
 - recipe "Particle life"
 - recipe "A picture in dots"
-- recipe "A flock of points"
 - recipe "Burst from the click"
+- recipe "A splat capture that turns into another"

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crop, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Crop</h1>
 <p class="lead">Keeps a rectangle of the input and clears the rest. <code>edge</code> softens the sides.</p>
 <figure class="live" data-graph="graphs/crop.json">
-  <img src="pics/crop.webp" alt="What Crop makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/crop.webp" alt="What Crop makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=crop">Open in the studio</a>
 </figure>
 

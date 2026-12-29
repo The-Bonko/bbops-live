@@ -16,6 +16,3 @@ A checkerboard of 0 and 1, turned around the middle of the canvas. "edge" soften
 - edge = 1 (0 to 40): how soft the edges are
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
-
-## Used in
-- example "Shuffle: three masks packed in one picture, the channels swapped round"

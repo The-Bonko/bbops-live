@@ -46,5 +46,5 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Masks: worn paint and dust on a gear"
 - example "Glass: a glass b in front of an ink b, on lime"
 - example "Fog: beams of light between letters"
+- example "Fog and smoke: a cloud that drifts through the beams and cuts them"
 - example "Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it"
-- example "A title as polygons that twists along its length, lit with sharp facets"

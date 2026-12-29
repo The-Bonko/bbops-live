@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peaks to Points, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Peaks to Points</h1>
 <p class="lead">Puts a point on every peak of a field: the places that are higher than all around them, such as the drops of rain in a field of water, the bright spots of a picture, or the tops of a noise. The canvas is cut into <code>across</code> by <code>across</code> squares and every square gives at most one point, on the highest top in it; a square without a top higher than <code>least</code> gives a row without a point. The point gets a size that goes with how high its top is (<code>ratio</code> times the height, in pixels) and the height itself as a number (its <code>name</code>). Into a Points Begin on <code>as source</code> every square is a row of the block: a point is born there as soon as a peak comes up in it. An Absorb behind it lets the point take up what lies under it.</p>
 <figure class="live" data-graph="graphs/peakpoints.json">
-  <img src="pics/peakpoints.webp" alt="What Peaks to Points makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/peakpoints.webp" alt="What Peaks to Points makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=peakpoints">Open in the studio</a>
 </figure>
 

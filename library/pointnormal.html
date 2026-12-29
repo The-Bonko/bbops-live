@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Point Normal, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Point Normal</h1>
 <p class="lead">Gives every point a normal: the way it faces <code>outwards</code>. A Point Effector can then push points along it (<code>along: normal</code>). <code>height</code> reads the slope of a picture at the point (a Noise as a relief: the normal leans away from where it is high), <code>from a place</code> faces away from a place, <code>velocity</code> faces the way the point moves, <code>direction</code> is one way for all. A Point Pattern in space and Points on Edge already give a normal; this node replaces it.</p>
 <figure class="live" data-graph="graphs/pointnormal.json">
-  <img src="pics/pointnormal.webp" alt="What Point Normal makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointnormal.webp" alt="What Point Normal makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=pointnormal">Open in the studio</a>
 </figure>
 
@@ -84,7 +85,7 @@
 
 
 
-<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/points.js#L359">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/points.js#L360">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>
 </main>
 </div>

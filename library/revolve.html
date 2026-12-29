@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Revolve, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Revolve</h1>
 <p class="lead">Turns a profile of curves around an upright axis into a solid: a vase, a bottle, a ring, a chess piece. The profile is drawn on one side of the axis; a closed one makes a solid, an open one that starts and ends on the axis too. Turned less than all the way round, a closed profile gets its two ends filled. It is cooked in the background.</p>
 <figure class="live" data-graph="graphs/revolve.json">
-  <img src="pics/revolve.webp" alt="What Revolve makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/revolve.webp" alt="What Revolve makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=revolve">Open in the studio</a>
 </figure>
 
@@ -71,6 +72,9 @@
 <div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li></ul></div>
 </div>
 <h2>Sliders</h2>
+<h3>Writes groups</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-writes-caps"><td><code>writes_caps</code><br><small>caps</small></td><td><code>caps</code></td><td></td><td>the name of the group of the caps on the ends, for the nodes after it (<code>only</code> on name). Rename it (say <code>caps2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+</tbody></table>
 <table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-axis"><td><code>axis</code></td><td>50</td><td>-100 to 200</td><td>where the upright axis stands, in % of the canvas width</td></tr>
 <tr id="p-angle"><td><code>angle</code></td><td>360</td><td>1 to 360</td><td>how far it turns, in degrees</td></tr>

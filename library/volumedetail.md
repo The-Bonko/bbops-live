@@ -30,4 +30,3 @@ It has memory: it keeps something from one step to the next, so a picture depend
 ## Used in
 - example "Volumes: a glowing ball inside a dark cloud"
 - example "Volumes: a fire, and the smoke it leaves"
-- example "Volumes: the fire in house colours"

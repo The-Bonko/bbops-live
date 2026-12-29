@@ -159,16 +159,20 @@ export const EXAMPLES = {
     title: 'Coral: it grows out of a letter',
     // A Volume Grow keeps the letter in a box of cells and moves its surface a little every step: branches of coral
     // walk out of it, in orange. Restart the time and it begins again. Try "mushroom", "drip", "melt" and "erode" on
-    // the node, and "scale" for finer or coarser growth.
+    // the node, and "scale" for finer or coarser growth. After 12 seconds it rests ("rest"): it has grown, and from
+    // then on the picture is kept instead of worked out again, so a laptop goes quiet; it also stops before the
+    // branches break up into crumbs.
     goop: true,
     ledger: { technique: 'volume that grows', ground: 'lavender cove', composition: 'one letter', motion: 'grows', input: 'none' },
     wall: { at: 6 },
     graph: {
-      format: 2, ground: '#ece2eb',
+      // (level: web: on "auto" it plays at the Web level everywhere, which looks almost the same here at half the work,
+      // so a laptop does not start at the Desktop level and change level while it grows)
+      format: 2, ground: '#ece2eb', level: 'web',
       nodes: {
         t1: { type: 'text', x: 40, y: 80, params: { text: 'b', size: 62, font: 'Anybody', weight: 900, y: 52 } },
         e1: { type: 'extrude', x: 300, y: 80, params: { depth: 22, colour: BLUE, material: 'soft plastic' } },
-        g1: { type: 'volumegrow', x: 560, y: 80, params: { mode: 'coral', speed: 4, reach: 18, scale: 14, amount: 0.5, smooth: 0.3, tintAmount: 1, resolution: '128', width: 62, height: 100, depth: 62 } },
+        g1: { type: 'volumegrow', x: 560, y: 80, params: { mode: 'coral', speed: 4, reach: 18, scale: 14, amount: 0.5, smooth: 0.3, tintAmount: 1, resolution: '128', width: 62, height: 100, depth: 62, rest: 12 } },
         c1: { type: 'cameraview', x: 560, y: 420, params: { turn: 24, tilt: -12, distance: 230, zoom: 1.05, fog: 0 } },
         s1: { type: 'studiolook', x: 820, y: 80, params: { floor: 84, smooth: 'soft' } },
         n6: { type: 'output', x: 1080, y: 80 },

@@ -24,7 +24,7 @@ Air you can see, between the camera and what stands in the picture. Wire the pic
 - reach = 100 (0 to 2000): how far the air goes on behind the canvas, in % of its height: where nothing stands, that is how much air you look into
 - ambient = 0.08 (0 to 3): how bright the air is where no lamp reaches it
 - glow = 0.35 (-0.9 to 0.9): how much the air glows around a lamp you look towards: 0 is as bright from every side, higher gives a glow around the lamp and brighter beams that come towards you
-- beamShadows = "walk" (one of walk | map) [only when mode is lit air]: how the air finds out where the shapes of "world" keep the light out. "walk": every step of the air walks to every lamp. "map": every lamp looks once at the world for a map of how far its light gets, and the air reads that: the same beams for a fraction of the work, the edges as soft as a cell of the map. Lamps after the fourth still walk. Only with a Light wired
+- beamShadows = "walk" (one of walk | map) [only when mode is lit air]: how the air finds out where the shapes of "world" keep the light out. "walk": every step of the air walks to every lamp. "map": every lamp looks once at the world for a map of how far its light gets, and the air reads that: the same beams for a fraction of the work, the edges as soft as a cell of the map. Lamps after the fourth still walk. With map, a Volume Render that shares a Light with this Fog keeps that light out of the air behind its smoke too, as dark as its density and shadow say (wire the same Light into both). Only with a Light wired
 - shadows = 1 (0 to 1): how dark the air is behind the shapes of "world": this is what makes beams. A Light can be set to cast none
 - layer = 0 (0 to 400): how thick the layer of fog on the floor is, in % of the canvas height: above it the air thins out. 0 is the same air everywhere
 - floor = 100 (-400 to 400): where the floor is for "layer", in % of the canvas height from the top: 100 is the bottom of the canvas
@@ -46,6 +46,5 @@ Always write these in a new graph, as the studio does (the start values above ar
 
 ## Used in
 - example "Fog: beams of light between letters"
-- example "Walk on the island: click the lighthouse, the houses and the boat"
+- example "Fog and smoke: a cloud that drifts through the beams and cuts them"
 - example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"
-- example "Shafts: light from behind the letters, found in the picture"

@@ -1,10 +1,11 @@
 # button: Button
 Shelf: Input
 
-An area that feels the pointer, as a button. Wire a Shape (or the letters of a Text) into "area". "hover" glides from 0 to 1 while the pointer is over it, "on" flips with every click and swings there like a spring, "down" is 1 while it is pressed and "click" is the seconds since the last click (wire that into a Counter or an Event Out). Dive in to see the small nodes it is made of. With "mode: plain" it only feels: nothing glides or swings, "hover" is 0 or 1, and "on" gives nothing.
+An area that feels the pointer, as a button. Wire a Shape (or the letters of a Text) into "area". "hover" glides from 0 to 1 while the pointer is over it, "on" flips with every click and swings there like a spring, "down" is 1 while it is pressed and "click" is the seconds since the last click (wire that into a Counter or an Event Out). Dive in to see the small nodes it is made of. With "mode: plain" it only feels: nothing glides or swings, "hover" is 0 or 1, and "on" gives nothing. With a place wired into "place" (the "pos" of Controls, a tracker) it is a trigger area: it feels that place instead of the pointer, and "click" fires when the place comes in; "hover" glides as the place comes and goes.
 
 ## In
 - area (mono) "mask": the area: a Shape, the letters of a Text
+- place (vector): a trigger area: a place from 0 to 1 (y downwards) that it feels instead of the pointer, as the "pos" of Controls. Then "hover" is 1 while the place is inside the area (it glides there in mode "button"), and "click" is the seconds since it came in
 - every slider with a number, as "p:<name>"
 
 ## Out
@@ -23,8 +24,8 @@ An area that feels the pointer, as a button. Wire a Shape (or the letters of a T
 
 ## Used in
 - recipe "A button that reacts"
+- recipe "A trigger area"
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
-- example "Hand Tracker: paint over yourself with your fingers"
-- example "Hand Tracker: paint yourself onto the paper"
 - example "Director: hover and click the button, it opens and springs back (a small state machine)"
+- example "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"
 - example "Cracks: break through a palette of glass"

@@ -34,6 +34,6 @@ Moves, turns and scales the input around the middle of the canvas. A volume (a S
 - example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"
 - example "A slit-scan in space: a block of moments, cut at a slant"
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
-- example "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to"
 - example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"
 - example "Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across"
+- example "Type drum: a band of words that turns in space"

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A skeleton of light · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>A skeleton of light</h1>
 <p class="lead">The Body Tracker gives your joints as points in the order of the lines of a body, and a Render Lines draws them. The Trail lets every move linger. Set <code>many</code> on the Body Tracker for more people.</p>
 <figure class="live" data-graph="graphs/recipe-a-skeleton-of-light.json">
-  <img src="pics/recipe-a-skeleton-of-light.webp" alt="A skeleton of light" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-a-skeleton-of-light.webp" alt="A skeleton of light" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20skeleton%20of%20light">Open in the studio</a>
 </figure>
 

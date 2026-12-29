@@ -698,14 +698,15 @@ export function createGizmos(host, api) {
         for (const a of free) {
           const t = at(plus(P, AXES[a], L)), len = t && Math.hypot(t[0] - c[0], t[1] - c[1]);
           if (!t || len < this.reach * 0.14) continue; // it points straight at you: turn the camera to hold it
-          const u = [(t[0] - c[0]) / len, (t[1] - c[1]) / len], out = Math.min(10, len * 0.4), neck = [t[0] - u[0] * 11, t[1] - u[1] * 11];
+          // (in the workspace of a Model the tips are fat, as in WOMP: easy to take on a part that fills the picture)
+          const fat = ws ? [16, 7.5] : [11, 5], u = [(t[0] - c[0]) / len, (t[1] - c[1]) / len], out = Math.min(10, len * 0.4), neck = [t[0] - u[0] * fat[0], t[1] - u[1] * fat[0]];
           const line = { x1: c[0] + u[0] * out, y1: c[1] + u[1] * out, x2: t[0], y2: t[1] };
           const title = `Move along ${a}${a === 'y' ? ' (up and down)' : a === 'z' ? ' (towards you and away)' : ''}. Ctrl: in steps of 5`;
           part('line', a, 'shaft a' + a, { ...line, x2: neck[0], y2: neck[1] }, title);
-          part('polygon', a, 'tip a' + a, { points: flat([t, [neck[0] - u[1] * 5, neck[1] + u[0] * 5], [neck[0] + u[1] * 5, neck[1] - u[0] * 5]]) }, title);
+          part('polygon', a, 'tip a' + a, { points: flat([t, [neck[0] - u[1] * fat[1], neck[1] + u[0] * fat[1]], [neck[0] + u[1] * fat[1], neck[1] - u[0] * fat[1]]]) }, title);
           part('line', a, 'grab', line, title); // wide and unseen, easy to hit
         }
-        if (free.length === (n.def.params[zOf(n)] ? 3 : 2)) handles.push({ name: 'move', at: c, cursor: 'move', title: 'Move it in the plane of the screen (Ctrl: in steps of 5, Shift: along one axis)' });
+        if (free.length === (n.def.params[zOf(n)] ? 3 : 2)) handles.push({ name: 'move', at: c, cursor: 'move', ...(ws ? { square: true } : null), title: 'Move it in the plane of the screen (Ctrl: in steps of 5, Shift: along one axis)' });
         if (api.byHand(n.id)) note(c[0], c[1] + this.reach + 24, 'In your hand: its keys take over again when you let go');
         return { shapes, handles, parts };
       },
@@ -729,6 +730,12 @@ export function createGizmos(host, api) {
         if (!c) return true;
         const tiny = Math.min(...h.filter((v) => v > 0)) * px < (coarse() ? 22 : 8);
         if (spec.outline) for (const line of spec.outline(h, p)) { const d = path(line); if (d) shapes.push(sv('path', { d })); }
+        // In the workspace of a Model the wire of the true shape, as in WOMP: a ball as rings of latitude and longitude, seen
+        // also where it sinks into a soft seam (the lines are drawn over the picture)
+        if (api.shaping?.() && val(n, 'shape') === 'sphere') {
+          const r = h[0], rings = [circle('y', r), circle('x', r), circle('z', r), circle('y', r * 0.866, r * 0.5), circle('y', r * 0.866, -r * 0.5)];
+          for (const line of rings) { const d = path(line); if (d) { const w = sv('path', { d, class: 'gwire' }); w.dataset.solid = '1'; shapes.push(w); } }
+        }
         const title = (k) => k[0].toUpperCase() + k.slice(1);
         spec.handles.forEach((s, k) => {
           const name = `h${k}`;
@@ -1059,26 +1066,67 @@ export function createGizmos(host, api) {
   });
   window.addEventListener('keyup', (e) => { if (FLY[e.key] && flew) { api.done(flew); flew = null; } });
 
-  // The other things in space that are in the picture: a ring at each, a click selects it.
+  // The other shapes in the picture that are not selected: a faint dot in the middle of each, as in the workspace of a
+  // Model (modelspace.js, the same look: .mmark), and a click on it selects it. The things in space (Shape 3D, Mesh In,
+  // Extrude, a lamp: api.spots) and the flat shapes of this level that reach the picture (Shape, Box, Text, Image,
+  // HTML: candidates). One dot per shape, never a ring and a dot.
+  // In a work that feels a click (runtime clicks.js) a plain click is the work's: the dots are hollow there and let it
+  // pass, and Ctrl + click or X picks. With many dots only those near the pointer are clear (the others very faint).
+  // The menu of the picture hides them (UI.shapeDots, studio.js).
+  const DOTS = new Set(['box', 'text', 'image', 'html']), MANY = 12, NEAR = 110;
+  let dotsAt = []; // [{ x, y, el }] in pixels of the window, for the pointer that comes near (many dots)
+  function middleOf(c) {
+    const shapes = outlineOf(c);
+    if (!shapes.length) return null;
+    probe ||= sv('svg', { class: 'gprobe', style: 'position: fixed; left: 0; top: 0; width: 0; height: 0; overflow: visible; visibility: hidden; pointer-events: none' });
+    if (!probe.isConnected) document.body.append(probe);
+    probe.replaceChildren(...shapes);
+    let box = null;
+    for (const x of shapes) {
+      let b; try { b = x.getBBox(); } catch { continue; }
+      if (b.width <= 0 && b.height <= 0) continue;
+      box = box ? [Math.min(box[0], b.x), Math.min(box[1], b.y), Math.max(box[2], b.x + b.width), Math.max(box[3], b.y + b.height)] : [b.x, b.y, b.x + b.width, b.y + b.height];
+    }
+    probe.replaceChildren();
+    return box && [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+  }
   function drawSpots(f, spots) {
+    dotsAt = [];
+    if ((api.dotsOn && !api.dotsOn()) || xmode) return; // (X shows outlines instead)
+    const marks = [], sel = api.node()?.id;
     for (const s of spots) {
       const here = eyeOf(s.cam).to(KINDS.space.place(s, f));
-      if (!here) continue;
-      const [cx, cy] = KINDS.space.screen(f, here.at);
-      if (cx < f.l || cy < f.t || cx > f.l + f.w || cy > f.t + f.h) continue;
-      const ring = sv('circle', { cx, cy, r: 6, class: 'spot' }), t = sv('title');
-      t.textContent = `${s.title} (${s.id}): click to move it`; ring.append(t);
+      if (here) marks.push({ id: s.id, title: s.title, at: KINDS.space.screen(f, here.at) });
+    }
+    if (DOTS.size && api.levelIds) for (const c of candidates(f)) {
+      if (!DOTS.has(c.name) || c.id === sel) continue;
+      const at = middleOf(c);
+      if (at) marks.push({ id: c.id, title: c.n.node.name || c.n.def.title, at });
+    }
+    const shown = marks.filter(({ at: [cx, cy] }) => cx >= f.l && cy >= f.t && cx <= f.l + f.w && cy <= f.t + f.h);
+    if (!shown.length) return;
+    const passive = !!api.feelsClicks?.(), g = sv('g', { class: `gdots${passive ? ' passive' : ''}${shown.length > MANY ? ' many' : ''}` });
+    for (const s of shown) {
+      const [cx, cy] = s.at, ring = sv('circle', { cx, cy, r: 9, class: 'spot' }), dot = sv('circle', { cx, cy, r: 3, class: 'gdot' }), t = sv('title');
+      t.textContent = passive ? `${s.title} (${s.id}): Ctrl + click or X to pick it (a plain click is the work's)` : `${s.title} (${s.id}): click to select it`; ring.append(t);
       ring.dataset.spot = s.id;
       ring.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         e.preventDefault(); e.stopPropagation();
-        // Alt + drag that begins on a ring moves the camera, as anywhere else in the picture
+        // Alt + drag that begins on a dot moves the camera, as anywhere else in the picture
         if (e.altKey) { if (api.camera()) { turning = { x: e.clientX, y: e.clientY }; svg.setPointerCapture?.(e.pointerId); navigate({ phase: 'start', button: 0, x: e.clientX, y: e.clientY }); } return; }
         api.select(ring.dataset.spot);
       });
-      out.append(ring);
+      g.append(ring, dot);
+      dotsAt.push({ x: cx + f.ox, y: cy + f.oy, el: dot });
     }
+    out.append(g);
   }
+  // Many dots: those near the pointer come out (no new drawing, only a class).
+  window.addEventListener('pointermove', (e) => {
+    if (dotsAt.length <= MANY) return;
+    for (const d of dotsAt) d.el.classList.toggle('near', Math.hypot(d.x - e.clientX, d.y - e.clientY) < NEAR);
+  }, { passive: true });
   // While the clock runs, keys can move the camera or the thing itself, and a mask can move (it, or what stands in it): drawn again only when something did move.
   let stood = '';
   const places = (n, spots) => JSON.stringify([n && ['space', 'light'].includes(n.def.gizmo?.kind) ? [n.id, n.node.params, api.view(n.id)] : 0, n?.def.gizmo?.kind === 'layout' ? api.masksNow(n) : 0, n?.area?.at, spots.map((s) => [s.id, s.cam, s.node.params])]);
@@ -1142,7 +1190,7 @@ export function createGizmos(host, api) {
     const built = kind.build(n, f);
     // Under every line a darker, wider one, so it reads on any picture, also a white or a lime one.
     for (const s of built.shapes) { const under = s.cloneNode(); under.removeAttribute('data-h'); under.setAttribute('class', 'ghalo'); out.append(under); }
-    for (const s of built.shapes) { if (!s.classList.contains('body')) s.setAttribute('class', (s.dataset.solid ? 'gline solid' : 'gline') + (kind.neutral ? ' neutral' : '')); out.append(s); }
+    for (const s of built.shapes) { if (!s.classList.contains('body')) s.setAttribute('class', (s.dataset.solid ? 'gline solid' : 'gline') + (kind.neutral ? ' neutral' : '') + (s.classList.contains('gwire') ? ' gwire' : '')); out.append(s); }
     for (const s of built.parts || []) out.append(s);
     // A node that shows only some of its parameters (a subnet) gets only the
     // handles that write one of those: n.only is the list.

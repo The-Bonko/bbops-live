@@ -279,6 +279,9 @@ export function createScenes(kit, { backend, opt, setAt, pure, keysOf = () => nu
   const copy = () => ({ states: structuredClone(states), ran: new Set(ran), next });
 
   return {
+    // Which scenes every Scenes shows now (two during a transition, the weighted ones of a Blend Space): for the studio,
+    // whose dots and picking follow only what is in view (studio.js scenesShown).
+    shown: () => Object.fromEntries(kit.list.map((s) => [s.id, shows(s.id)])),
     // What is in view for every step of a frame. steps 0 (or still): only for the picture at this moment.
     frame(at, steps, still) {
       if (steps > 0) {

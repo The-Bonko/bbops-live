@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volume Trail, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Volume Trail</h1>
 <p class="lead">A moving shape leaves the way it went behind as a solid, in real 3D: wire a shape that moves into <code>shape</code> (a Shape 3D or an Extrude with an LFO on its place, a hand). <code>fade</code> lets the old part get thinner until it is gone; at 0 it stays for ever. The volume that comes out knows how old each part is: put a Ramp behind it with <code>on: age</code> and <code>to: colour</code> (and a Remap before it for the seconds). Inside are a Block Begin, a Math, a Volume Combine and a Block End: press I to see them, and <code>Make editable</code> to change more.</p>
 <figure class="live" data-graph="graphs/volumetrail.json">
-  <img src="pics/volumetrail.webp" alt="What Volume Trail makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/volumetrail.webp" alt="What Volume Trail makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=volumetrail">Open in the studio</a>
 </figure>
 
@@ -78,7 +79,7 @@
 <tr id="p-room"><td><code>room</code></td><td>90</td><td>10 to 400</td><td>how large the box is that holds the trail, in % of the canvas height: what goes out of it is cut off</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/trailknot"><a href="example-trailknot.html" title="Trail: a ball that draws a knot in the air"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c2.5-8 4.5-8 7 0s4.5 8 7 0c1-3 2-4 4-4"/></svg></i><img src="pics/example-trailknot.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Trail</b><small>A ball that draws a knot in the air</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/trailknot"><a href="example-trailknot.html" title="Trail: a ball that draws a knot in the air"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c2.5-8 4.5-8 7 0s4.5 8 7 0c1-3 2-4 4-4"/></svg></i><img src="pics/example-trailknot.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Trail</b><small>A ball that draws a knot in the air</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

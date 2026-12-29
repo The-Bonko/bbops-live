@@ -28,3 +28,4 @@ Shows another comp of this project, as it is there: change that comp and every n
 - example "Cards: one designed card, and every copy has its own title, number, colours and drawing"
 - example "Living space: planes that make room for each other and for the mouse"
 - example "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile"
+- example "A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them"

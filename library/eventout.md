@@ -7,6 +7,7 @@ It has memory: it keeps something from one step to the next, so a picture depend
 
 ## In
 - source (any) "event": an age that falls back to 0 on an event, or a level
+- value (value): what a Page In and a value of the project with this name are set to when it fires, inside the project; without it they get the count. A number only the video card knows is the one of four steps before
 
 ## Out
 - out (value)
@@ -14,3 +15,6 @@ It has memory: it keeps something from one step to the next, so a picture depend
 ## Sliders (name = start value, range)
 - name = "event" (text): the name the page hears it by
 - mode = "event" (one of event | level): "event": an age starts again. "level": a number rises above 0.5
+
+## Used in
+- example "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"

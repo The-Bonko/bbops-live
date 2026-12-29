@@ -5,42 +5,22 @@
 // graph (the arrow beside a parameter), so the Player shows them as a small panel over the picture: the words, a colour
 // or two, a speed, and the one number that changes the character of the piece. A look or two at the bottom of the panel.
 
-import { describe } from '../../runtime/src/graph/nodes.js';
-import { levelOf, promote, setShown, savePanelPreset } from '../../runtime/src/graph/edit.js';
+import { panelOn } from './panel.js';
 import { wiresOf } from '../recipes.js';
 
 const LIME = [0.867, 1, 0.459], INK = [0.0314, 0.0353, 0.0431], BLUE = [0.231, 0.357, 1], CORAL = [1, 0.361, 0.2];
 const ANYBODY = 'Anybody, system-ui, sans-serif';
-let library;
 
 // A graph from a chain: nodes { id: [type, params] } laid out from left to right in the order given, wires as the recipes
 // write them ('a.out>b.points', with [lo,hi] for the range of a wire into a parameter), an Output "o" at the end.
 // panel: [[node, param, { label, tab, range }]] in the order of the panel (range: where the slider goes, for a number); looks: [[name, { published name: value }]].
 // A Points Begin is paired with the Points End of its block: block names the id of that End.
 function work({ ground, nodes, wires, panel, looks = [], block }) {
-  library ||= describe();
   const g = { format: 2, detail: 'fine', ground, nodes: {}, wires: wiresOf(wires) };
   Object.entries(nodes).forEach(([id, [type, params]], k) => { g.nodes[id] = { type, x: 260 + k * 230, y: 40 + (k % 2) * 60, params: params || {} }; });
   if (block) for (const [b, e] of Object.entries(block)) g.nodes[b].block = e;
   g.nodes.o = { type: 'output', x: 260 + Object.keys(nodes).length * 230, y: 40, params: {} };
-  const at = levelOf(g, [], library);
-  const names = [];
-  for (const [id, k, shown] of panel) {
-    const before = new Set(names);
-    promote(at, id, k);
-    const inn = Object.values(g.nodes).find((n) => n.type === 'subin');
-    const name = [...(inn.knobs || []).map((x) => x.name), ...(inn.refs || []).map((x) => x.name)].find((x) => !before.has(x));
-    names.push(name);
-    const { range, ...rest } = shown || {};
-    if (shown) setShown(at, name, rest);
-    const knob = range && (inn.knobs || []).find((x) => x.name === name);
-    if (knob) knob.soft = range; // (the slider of the panel goes from range[0] to range[1])
-  }
-  Object.values(g.nodes).find((n) => n.type === 'subin').order = names; // (the order of the panel: as listed)
-  savePanelPreset(at, 'As it came');
-  const inn = Object.values(g.nodes).find((n) => n.type === 'subin');
-  for (const [name, set] of looks) inn.presets.push({ name, params: { ...inn.presets[0].params, ...set } });
-  return g;
+  return panelOn(g, panel, looks);
 }
 
 export const EXAMPLES = {
@@ -61,8 +41,10 @@ export const EXAMPLES = {
       },
       wires: 't.out>r.picture d.out>x.source l.out>x.p:spin[-180,180] x.out>r.points v.out>r.camera r.out>o.source',
       panel: [['t', 'text', { label: 'words', tab: 'Type' }], ['d', 'colour', { tab: 'Type' }], ['d', 'height', { label: 'band', tab: 'Type', range: [8, 40] }],
-        ['l', 'speed', { label: 'spin', tab: 'Motion', range: [0, 0.3] }], ['v', 'tilt', { tab: 'Motion' }]],
-      looks: [['Ink', { text: 'THE OTHER SIDE OF ', colour: INK, tilt: 30 }], ['Coral, slow', { colour: CORAL, speed: 0.025, height: 30 }]],
+        ['l', 'speed', { label: 'spin', tab: 'Motion', range: [0, 0.3] }], ['v', 'tilt', { tab: 'Motion' }],
+        ['d', 'wind', { label: 'turns of the ribbon', tab: 'Shape' }], ['r', 'back', { tab: 'Shape' }], ['r', 'backcolour', { label: 'back colour', tab: 'Shape' }]],
+      looks: [['Ink', { text: 'THE OTHER SIDE OF ', colour: INK, tilt: 30 }], ['Coral, slow', { colour: CORAL, speed: 0.025, height: 30 }],
+        ['Coil', { wind: 3, height: 34, tilt: 12, back: 'plain', backcolour: CORAL }]],
     }),
     tips: [
       { at: 'd', text: 'A Point Pattern on "cylinder": the points of a drum. Height is how wide the band of words is.' },
@@ -224,16 +206,20 @@ export const EXAMPLES = {
         k: ['pointtarget', { to: 'points', how: 'spring', stiffness: 120, damping: 22 }],
         x: ['pointrelax', { apart: 'distance', distance: 130, strength: 0.4, bounce: 0 }],
         gb: ['pointgrab', { radius: 40, lag: 0.03, glide: 1.2 }],
+        c: ['pointcollide', { edges: 'all', bounce: 0.35, slide: 0.8, margin: 60 }],
         e: ['pointsend', { drag: 1, fade: 0 }],
         r: ['rendertype', { grid: 'fine', breathe: 4, lean: 7, give: 0.08, lift: 0.08 }],
       },
       block: { b: 'e' },
-      wires: 't.points>b.source b.out>f.points f.out>p.points p.out>k.points k.out>x.points x.out>gb.points gb.out>e.points e.out>r.points r.out>o.source '
+      wires: 't.points>b.source b.out>f.points f.out>p.points p.out>k.points k.out>x.points x.out>gb.points gb.out>c.points c.out>e.points e.out>r.points r.out>o.source '
         + 'm.motion>p.force me.click>a.a m.click>a.b a.out>h.age h.out>s.a me.chosen>s.b s.out>f.p:push[0,240] h.out>e.p:drag[18,1] '
         + 'g.out>k.target me.chosen>k.mask me.chosen>x.p:strength[0.4,0]',
       panel: [['t', 'text', { label: 'words', tab: 'Type' }], ['t', 'colour', { tab: 'Type' }],
-        ['h', 'release', { label: 'awake for', tab: 'Feel', range: [0.5, 8] }], ['gb', 'glide', { tab: 'Feel', range: [0, 3] }], ['r', 'breathe', { tab: 'Feel', range: [0, 16] }]],
-      looks: [['Restless', { release: 7, breathe: 10 }], ['Heavy', { release: 0.8, glide: 0.3, breathe: 1 }]],
+        ['h', 'release', { label: 'awake for', tab: 'Feel', range: [0.5, 8] }], ['gb', 'glide', { tab: 'Feel', range: [0, 3] }], ['r', 'breathe', { tab: 'Feel', range: [0, 16] }],
+        ['t', 'size', { tab: 'Type' }], ['x', 'bounce', { label: 'bounce off each other', tab: 'Feel' }], ['x', 'distance', { label: 'room between words', tab: 'Feel', range: [40, 300] }],
+        ['f', 'y', { label: 'gravity', tab: 'Fall', range: [0, 2000] }], ['c', 'bounce', { label: 'bounce on the floor', tab: 'Fall' }]],
+      looks: [['Restless', { release: 7, breathe: 10 }], ['Heavy', { release: 0.8, glide: 0.3, breathe: 1 }],
+        ['Bouncy', { bounce: 0.7, glide: 2, size: 7 }], ['Fall', { y: 1800, bounce2: 0.35, release: 6, distance: 160 }]],
     }),
     tips: [
       { at: 'h', text: 'The heat: a click warms it to 1, and over "release" it cools to 0 again.' },

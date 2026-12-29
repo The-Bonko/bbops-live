@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mesh to Points, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Mesh to Points</h1>
 <p class="lead">A point on every face, every corner or every edge of a mesh, live: with the normal there, the colour of the mesh, and the number of the face and its groups as @face and @group (for a Point Code, a Point Value or a Falloff by name). <code>faces</code>: the middle of every face (a quad is one face). <code>corners</code>: every corner of every face, once per face (a corner that four faces share gives four points, as the vertices of a mesh do). <code>edges</code>: the middle of every edge, once on a closed mesh (on an open border about half of them). Put a Copy to Points behind it to stand something on every face or corner, or a Render Points to see them. For points spread over the surface, Scatter on Surface.</p>
 <figure class="live" data-graph="graphs/meshtopoints.json">
-  <img src="pics/meshtopoints.webp" alt="What Mesh to Points makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/meshtopoints.webp" alt="What Mesh to Points makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=meshtopoints">Open in the studio</a>
 </figure>
 

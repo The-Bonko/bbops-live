@@ -53,4 +53,3 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Point Tracker and Corner Pin: a poster that sticks to a wall that moves"
 - example "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile"
 - example "Tiles: a wall that turns over into another picture"
-- example "Cobbles: rows of tiles that bend around a word, laid along the flow of its outline"

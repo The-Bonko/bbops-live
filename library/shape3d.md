@@ -4,7 +4,7 @@ Shelf: Volume
 A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or cup. It is a distance to its surface at every place, so nothing is stored and it is sharp at every size. Look at it with a Volume Surface and a Shade, cut it with a Volume Slice, join it with a Volume Combine, or let points collide with it (Point Collide). Select it and drag the arrows in the picture to move it, also while a simulation runs.
 
 ## In
-- nothing
+- map (color): a texture on it (a Noise, Tiles, an Image): it lies on the shape in its own space, so it moves and turns with it, and takes the place of "color". Nothing wired: "color"
 - every slider with a number, as "p:<name>", but columns, rows
 
 ## Out
@@ -29,6 +29,7 @@ A solid shape in space, as a volume: a sphere, box, capsule, torus, cylinder or 
 - top = 0 (0 to 1) [only when shape is cone or round cone]: for a cone: how wide it is at the top, as a part of the bottom: 0 is a point, 1 as wide as below
 - cut = 0.3 (-1 to 1) [only when shape is cut sphere]: for a cut sphere, a dome: where its flat bottom lies, above the middle as a part of the radius: 0 is half a sphere, towards 1 a low cap, below 0 more than half
 - colour = [0.8,0.8,0.8] (a list of 3): the colour of this shape. A Volume Surface gives it in "surface" and "color", and it shows in mirrors, through glass and in bounced light
+- holewall = "off" (one of off | on): when this shape cuts a hole (subtract in a Volume Combine): "on" gives the wall of the hole the colour of this shape, as a cut through a painted shell shows what is inside
 - material = "none" (one of none | clay | soft plastic | chrome | glass | own): what this shape is made of, for a Shade behind a Volume Surface. "none": it takes the look of that Shade, as every shape did. Clay, soft plastic, chrome and glass are ready-made; "own" gives it sliders of its own. So one Shade lights a chrome ball beside a clay one, and in a rounded join (Volume Combine) the two flow into each other. A Surface node behind the Volume Surface takes the place of all of them
 - gloss = 0.6 (0 to 3) [only when material is own]: for "own": how strong its highlight is. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front
 - rough = 0.4 (0.05 to 1) [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull. A field wired into it is read at every place of the shape: a Falloff in space where the place is, any other field at its x and y, as seen from the front

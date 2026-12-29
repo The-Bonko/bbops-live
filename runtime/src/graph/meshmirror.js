@@ -4,7 +4,7 @@
 // normals are mirrored with it. Corners within "weld" of a plane are put on it, on both sides, so the seam closes.
 
 import { UNIT } from './box.js';
-import { SOP, MESH_IN, GROUP_PARAMS, groupTest, maskOf, capOf } from './sop.js';
+import { SOP, MESH_IN, GROUP_PARAMS, groupTest, maskOf, capOf, madeParams, madeName } from './sop.js';
 
 const AXES = ['x', 'y', 'z'];
 // The copies, as masks of the axes mirrored (1 x, 2 y, 4 z): every combination of the axes that are on, 0 (as it comes in)
@@ -21,7 +21,7 @@ export const meshMirror = {
   ...SOP, group: 'Points', title: 'Mesh Mirror', added: '2026-12-28',
   also: ['Mirror', 'Symmetry', 'Symmetrize', 'Reflect', 'Mirror SOP', 'Flip mesh', 'Kaleidoscope', 'Half model'],
   help: 'Mirrors a mesh over the planes of X, Y and Z through a point, any of them at once (two, four or eight copies), or over a plane of its own. ' +
-    'Model one half, or a quarter, and the rest follows as you change it, live. The mirrored triangles face outwards as the originals do, with their normals mirrored, and are in the group "mirror". ' +
+    'Model one half, or a quarter, and the rest follows as you change it, live. The mirrored triangles face outwards as the originals do, with their normals mirrored, and are in the group "mirror" (its name under Writes groups). ' +
     '"weld" puts the corners near a plane onto it on both sides, so the seam is closed and the light runs smoothly over it; the corners stay two (a weld into one is a cook: a Mesh Compact after it). ' +
     'With "only" it mirrors the faces of one group alone. What crosses a plane is mirrored as it is: cut it first, or let "weld" close a seam that touches.',
   uses: ['half a vase or a mask modelled once and mirrored over X, then pushed out by a Poly Extrude', 'a star of eight from one piece, mirrored over X, Y and Z at once'],
@@ -42,6 +42,7 @@ export const meshMirror = {
     weld: { v: 0, min: 0, max: 10, soft: [0, 2], help: 'corners nearer to a plane than this (in % of the canvas height) are put on it, on both sides, and their smooth normals lie along it: the seam closes. 0 leaves them' },
     flipuv: { label: 'flip uv', v: 'off', choice: ['off', 'on'], help: '"on": a mirrored triangle has its picture mirrored too (u becomes 1 - u), so a word on it reads backwards as in a mirror. "off": the same picture, read the right way' },
     ...GROUP_PARAMS,
+    ...madeParams('meshmirror'),
   },
   after: ['polyextrude', 'rendermesh', 'meshcompact'],
   icon: '<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 6 4 12l5 6z"/><path d="M15 6l5 6-5 6z"/>',
@@ -50,7 +51,7 @@ export const meshMirror = {
     mesh: (c) => {
       c.lib('notri'); c.lib('sopkit');
       const own = c.choice('plane') === 'own', list = mirrorsOf((k) => c.choice(k)), n = list.length, only = c.choice('only') !== 'all';
-      const mirror = maskOf(c, 'mirror');
+      const mirror = maskOf(c, madeName(c, 'mirror'));
       const sOf = list.map((m, j) => (m ? `  if (j == ${j}u) { s = ${m}u; }\n` : '')).join('');
       // over the planes: what flips (axes), or the way the plane faces (own)
       const flip = own ? '' : '  let f: vec3f = vec3f(select(1.0, -1.0, (s & 1u) != 0u), select(1.0, -1.0, (s & 2u) != 0u), select(1.0, -1.0, (s & 4u) != 0u));\n';

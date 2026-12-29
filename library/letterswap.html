@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Letter Swap, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Letter Swap</h1>
 <p class="lead">Now and then a letter shows another letter for a moment. Put it in front of a Render Type, which draws them. Behind a Point Walk, <code>while: on the way</code> lets it happen only while a letter walks, so the words are right before and after. The text itself does not change: a screen reader and a search find the real words.</p>
 <figure class="live" data-graph="graphs/letterswap.json">
-  <img src="pics/letterswap.webp" alt="What Letter Swap makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/letterswap.webp" alt="What Letter Swap makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=letterswap">Open in the studio</a>
 </figure>
 

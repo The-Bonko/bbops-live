@@ -43,5 +43,4 @@ Rows of numbers as points: one row is one point, and its columns are numbers wit
 - recipe "Lines on their time"
 - recipe "The next text at every click"
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
-- example "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to"
 - example "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row"

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Point Arrange, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Point Arrange</h1>
 <p class="lead">Puts the points in another arrangement: in steps from the first to the last, scattered by chance, larger, turned or in a colour. With every slider at rest they stay where they are. Make a few arrangements and keep each with <code>+ State</code>; the slider <code>state</code> then glides from one to the other. With <code>stateby: name</code> every point reads its own place along them, such as the <code>t</code> of a Stagger with <code>then: go on</code>, so the points leave one after another and one Stagger does all the moves.</p>
 <figure class="live" data-graph="graphs/pointarrange.json">
-  <img src="pics/pointarrange.webp" alt="What Point Arrange makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointarrange.webp" alt="What Point Arrange makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=pointarrange">Open in the studio</a>
 </figure>
 
@@ -87,7 +88,7 @@
 <h2>Kinds and presets</h2>
 <h3 id="staircase">Staircase</h3><p>every next point a step lower</p><p class="small"><code>across</code> 0 · <code>down</code> 60 · <code>unit</code> <code>pixels</code> · also found as Staircase</p>
 <h3 id="thrown-about">Thrown about</h3><p>loose on the canvas, each turned its own way</p><p class="small"><code>scatter</code> 160 · <code>turns</code> 90 · <code>unit</code> <code>pixels</code> · also found as Thrown about</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/arrangements"><a href="example-arrangements.html" title="Kinetic type: three arrangements of one word, without keys"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-arrangements.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Arrangements</b><small>Three arrangements of one word, without keys</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/arrangements"><a href="example-arrangements.html" title="Kinetic type: three arrangements of one word, without keys"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-arrangements.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Arrangements</b><small>Three arrangements of one word, without keys</small></a></li></ul>
 <h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="floodfill.html">Flood Fill</a> <a href="trace.html">Trace</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="piecepoints.html">Piece Points</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a></p>
 
 </article>

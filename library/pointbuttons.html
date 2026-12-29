@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Point Buttons, a input node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Point Buttons</h1>
 <p class="lead">Makes a button of every point: one node for three buttons or thirty. Wire a Point Pattern into <code>points</code> and a Shape into <code>area</code>, and wire the same Shape into the <code>stamp</code> of a Render Points (shape <code>stamp</code>) behind this node: the Shape is then drawn at every point, and that is also where the pointer is felt. Every point gets numbers of its own, by name: <code>hover</code> (glides from 0 to 1), <code>on</code> (swings to 1 like a spring) and <code>press</code> (1 while the button is held down). The knobs under Look use them right here; a Point Style behind this node can do more with them. <code>chosen</code> is the number of the button that was clicked last (the first is 0, -1 is none), <code>click</code> is the seconds since the last click on any button. Without an <code>area</code> a button is a disc of the size of its point. At most 256 buttons.</p>
 <figure class="live" data-graph="graphs/pointbuttons.json">
-  <img src="pics/pointbuttons.webp" alt="What Point Buttons makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointbuttons.webp" alt="What Point Buttons makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=pointbuttons">Open in the studio</a>
 </figure>
 
@@ -91,7 +92,7 @@
 
 
 <h2>More for Interaction</h2><p class="near"><a href="envelope.html">Envelope</a> <a href="html.html">HTML</a> <a href="opticalflow.html">Optical Flow</a> <a href="inkdrop.html">Ink Drop</a> <a href="inkcomb.html">Ink Comb</a> <a href="curvehit.html">Curve Hit</a> <a href="screento3d.html">Screen to 3D</a> <a href="pointgrab.html">Point Grab</a> <a href="linkfocus.html">Link Focus</a> <a href="timefilter.html">Time Filter</a> <a href="toggle.html">Toggle</a> <a href="counter.html">Counter</a></p>
-<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/visitor.js#L180">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/visitor.js#L190">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>
 </main>
 </div>

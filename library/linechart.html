@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Line Chart, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Line Chart</h1>
 <p class="lead">Numbers as a line, sharp at every size, with a dot, a name and its number at each. Type or paste the numbers in <code>rows</code>. Inside are a Table, a Points to Curves and a Text: press I to see them, and <code>Make editable</code> to change more. <code>points</code> gives every number as a point, for smoke, sparks or labels of your own.</p>
 <figure class="live" data-graph="graphs/linechart.json">
-  <img src="pics/linechart.webp" alt="What Line Chart makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/linechart.webp" alt="What Line Chart makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=linechart">Open in the studio</a>
 </figure>
 

@@ -195,6 +195,7 @@ async function preflight(p, name, from, play) {
 async function go(work, name, from) {
   dropPanel(); P.work = work; P.name = name || ''; P.from = from; P.tries = 0;
   if (from !== 'demo') { P.demo = ''; P.format = undefined; P.into = undefined; P.poster = ''; }
+  $('remix').hidden = from !== 'demo' || PHONE; // (the studio wants a computer: on a phone it says so itself)
   document.title = (P.name ? P.name.replace(/\.live\.(json|zip)$|\.json$/i, '') + ' · ' : '') + 'bbops live Player';
   if (from !== 'address' && from !== 'last' && from !== 'demo') keepLast(work, P.name);
   note(`took ${P.name || 'a work'} (${from})`);
@@ -243,13 +244,18 @@ async function fromAddress(src) {
 }
 // A demo of the studio, as a project of its own (as the studio opens an example).
 async function openDemo(key) {
-  const { EXAMPLES, shortOf } = await import('./examples.js');
+  const { EXAMPLES, shortOf, movedTo } = await import('./examples.js');
+  // (a demo taken out of the list plays the one that took its place; one that became a recipe or a node opens in the studio)
+  const to = movedTo('example/' + key);
+  if (!to.startsWith('example/')) { location.replace('./?open=' + encodeURIComponent(to)); return; }
+  key = to.slice(8);
   const e = EXAMPLES[key];
   if (!e) { card('error', 'There is no such demo', `<code>${esc(key)}</code>`); return; }
   const upright = (PHONE && innerHeight > innerWidth && UPRIGHT[key]) || null, graph = structuredClone(e.graph); // (false?.() is not a call that does nothing: it throws)
   upright?.(graph);
   const project = e.comps || e.style ? { main: 'main', comps: [{ id: 'main', name: 'Main', graph }, ...(e.comps || [])], ...(e.style ? { style: e.style } : null) } : { graph };
   P.demo = key; P.format = 'x1080'; // (made on a canvas 1080 high, as "Fit" in the studio)
+  $('remix').href = `./?open=example/${encodeURIComponent(key)}`; // a copy of the demo, to change in the studio
   P.poster = `demos/posters/${encodeURIComponent(key)}.webp`; // (tools/posters.mjs; a demo without one: the image fails and goes)
   P.into = PHONE && WIDE.has(key) && !upright ? '#box' : undefined;
   window.bbCount?.('phone/demo/' + key);
@@ -258,12 +264,13 @@ async function openDemo(key) {
 // The demos as pictures to tap.
 async function gallery() {
   stopClip(false);
-  P.api?.destroy(); P.api = null; P.work = null; clearTimeout(P.timer); P.demo = ''; $('box').hidden = true;
+  P.api?.destroy(); P.api = null; P.work = null; clearTimeout(P.timer); P.demo = ''; $('box').hidden = true; $('remix').hidden = true;
   const { EXAMPLES, shortOf } = await import('./examples.js');
-  const tile = (k) => `<button type="button" class="tile" data-k="${k}"><i class="pic"><img src="demos/${k}.webp" alt="" loading="lazy" onerror="this.remove()"></i><span>${esc(NAMES[k] || shortOf(k))}</span></button>`;
+  const tile = (k) => `<button type="button" class="tile" data-k="${k}"><i class="pic"><img src="demos/${k}.webp" alt="" loading="lazy"></i><span>${esc(NAMES[k] || shortOf(k))}</span></button>`;
   const list = (title, keys) => `<h2>${title}</h2><div class="tiles">${keys.filter((k) => EXAMPLES[k]).map(tile).join('')}</div>`;
   const d = $('demos');
   d.innerHTML = '<a class="brand" href="../">bbops<i>.live</i></a>' + list('With your camera', CAMERA_DEMOS) + list('Touch them', TOUCH_DEMOS) + '<p class="small">The studio with its nodes is made for a computer: open bbops.live there.</p>';
+  for (const i of d.querySelectorAll('img')) i.addEventListener('error', () => i.remove(), { once: true }); // (a demo without its picture)
   d.hidden = false; $('cover').hidden = true; document.body.classList.remove('playing');
   document.title = 'bbops live demos';
   history.replaceState(null, '', location.pathname + (q.has('phone') ? '?phone' : ''));

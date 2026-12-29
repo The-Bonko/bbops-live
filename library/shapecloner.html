@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shape Cloner, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Shape Cloner</h1>
 <p class="lead">Puts one shape on many points and lets a wave run through them: every copy opens, turns and takes a colour in its own time. Wire a Falloff into <code>falloff</code> and the copies near it do the same, wherever you drag it or the mouse takes it; <code>wave: off</code> leaves only that. Wire a picture into <code>shape</code> for a shape of your own, with a Point Value inside it for what changes. A <code>click</code> or an Onset in <code>time</code> plays the wave from there. Inside are a Point Pattern, a Stagger, a Point Style, a Shape with a Point Value and a Render Points: press I to see them, and <code>Make editable</code> to change more.</p>
 <figure class="live" data-graph="graphs/shapecloner.json">
-  <img src="pics/shapecloner.webp" alt="What Shape Cloner makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/shapecloner.webp" alt="What Shape Cloner makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=shapecloner">Open in the studio</a>
 </figure>
 

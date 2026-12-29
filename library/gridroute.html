@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grid Route, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Grid Route</h1>
 <p class="lead">Finds a way over a grid for every point, from its start to its target, in straight lines and without ever touching: a cell belongs to one point at a time, so a point waits or goes around. It gives curves with their own times, one path for each point. Wire them into <code>curves</code> of a Follow Curve, with the same points as in <code>starts</code>, and they go; or draw them with a Rasterize. Who is in the first row leaves first (a Point Sort changes that), and row 5 goes to the target in row 5 (a Point Match changes that). It works for points that are known before the picture is made: those of a Text, a Point Pattern or a Curves to Points, where they are set out. For a second walk after the first, wire the targets of the first into <code>starts</code>.</p>
 <figure class="live" data-graph="graphs/gridroute.json">
-  <img src="pics/gridroute.webp" alt="What Grid Route makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/gridroute.webp" alt="What Grid Route makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=gridroute">Open in the studio</a>
 </figure>
 

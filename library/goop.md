@@ -34,5 +34,4 @@ Melts points into one soft shape, lit in a studio: wire points into "points" (a 
 - Clay: {"material":"clay","smooth":6,"fill":0.8}
 
 ## Used in
-- example "Chrome drops: liquid metal"
 - example "Slime: goop on the points of a fluid"

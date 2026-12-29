@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Points on Edge, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Points on Edge</h1>
 <p class="lead">Puts points on the edge of a picture: where it crosses <code>level</code> (the outline of a Shape, of letters, a contour line of a Noise). Every point tries a few short lines at random and stops where one crosses the edge; one that finds no edge is left out. The points have no order along the edge: they are not a path yet.</p>
 <figure class="live" data-graph="graphs/edgepoints.json">
-  <img src="pics/edgepoints.webp" alt="What Points on Edge makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/edgepoints.webp" alt="What Points on Edge makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=edgepoints">Open in the studio</a>
 </figure>
 
@@ -84,7 +85,7 @@
 
 
 <h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="floodfill.html">Flood Fill</a> <a href="trace.html">Trace</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="piecepoints.html">Piece Points</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a> <a href="textoncurve.html">Text on Curve</a></p>
-<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/points.js#L182">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
+<p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/points.js#L183">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>
 </main>
 </div>

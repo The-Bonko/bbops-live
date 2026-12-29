@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hanging Letters, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Hanging Letters</h1>
 <p class="lead">Hangs every letter of a Text on a cord. At rest they stand where the Text has them; the wind makes them swing, and what you wire into <code>push</code> does too. Other points work as well: <code>points</code> gives where they hang now, for a Render Points or lamps of your own. Inside are a Strands (the cords), a Points block with a Hold Together, and a Point Blend that brings the letters to the ends: press I to see them, and <code>Make editable</code> to change more.</p>
 <figure class="live" data-graph="graphs/hangingletters.json">
-  <img src="pics/hangingletters.webp" alt="Letters on cords: a recipe with Hanging Letters" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/hangingletters.webp" alt="Letters on cords: a recipe with Hanging Letters" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FLetters%20on%20cords">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-letters-on-cords.html">Letters on cords</a>, the smallest graph with this node in it.</p>
 
@@ -84,7 +85,7 @@
 <h3 id="breeze">Breeze</h3><p>every letter swings a little, its own way</p><p class="small"><code>wind</code> 0.5 · <code>calm</code> 1 · also found as Breeze</p>
 <h3 id="storm">Storm</h3><p>thrown about</p><p class="small"><code>wind</code> 2 · <code>calm</code> 0.4 · also found as Storm</p>
 <h3 id="balloons">Balloons</h3><p>light on long cords</p><p class="small"><code>length</code> 420 · <code>gravity</code> 0.3 · <code>wind</code> 0.3 · <code>calm</code> 3 · also found as Balloons</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Letters on cords"><a href="recipe-letters-on-cords.html" title="Letters on cords"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-letters-on-cords.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Letters on cords</b><small>Every letter hangs on a cord and swings in the wind.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/hanging"><a href="example-hanging.html" title="Letters on cords, heavy and swinging"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-hanging.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hanging</b><small>Letters on cords, heavy and swinging</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Letters on cords"><a href="recipe-letters-on-cords.html" title="Letters on cords"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-letters-on-cords.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Letters on cords</b><small>Every letter hangs on a cord and swings in the wind.</small></a></li><li class="tile" style="--c:#08090B" data-id="example/hanging"><a href="example-hanging.html" title="Letters on cords, heavy and swinging"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-hanging.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Hanging</b><small>Letters on cords, heavy and swinging</small></a></li></ul>
 <h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="floodfill.html">Flood Fill</a> <a href="trace.html">Trace</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="piecepoints.html">Piece Points</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a></p>
 
 </article>

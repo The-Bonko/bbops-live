@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volume Measure, a volume node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Volume Measure</h1>
 <p class="lead">What a shape is like at each place, as a number from 0 to 1 in its row <code>density</code>: whether it faces up (snow), is an edge or a fold, lies in a hollow (rust, dirt), how thick it is, how high it lies, how far it is from another shape. The shape itself goes through. Put a Remap or a Ramp behind it with <code>on: density</code>: to <code>colour</code> it paints the shape, in the <code>b</code> of a Math in a block it says where the shape grows.</p>
 <figure class="live" data-graph="graphs/volumemeasure.json">
-  <img src="pics/volumemeasure.webp" alt="What Volume Measure makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/volumemeasure.webp" alt="What Volume Measure makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=volumemeasure">Open in the studio</a>
 </figure>
 
@@ -76,7 +77,7 @@
 <tr id="p-radius"><td><code>radius</code></td><td>3</td><td>0.1 to 100</td><td>how far around a place it looks, in % of the canvas height: the size of the edges, holes and sheets it finds, and for <code>distance</code> how far away gives 1</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/reaction"><a href="example-reaction.html" title="Reaction: two substances that grow shells inside shells"><span class="pic"><i></i><img src="pics/example-reaction.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Reaction</b><small>Two substances that grow shells inside shells</small></a></li><li class="tile" style="--c:#08090B" data-id="example/sponge"><a href="example-sponge.html" title="Sponge: the same reaction from many specks"><span class="pic"><i></i><img src="pics/example-sponge.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sponge</b><small>The same reaction from many specks</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/reaction"><a href="example-reaction.html" title="Reaction: two substances that grow shells inside shells"><span class="pic"><i></i><img src="pics/example-reaction.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Reaction</b><small>Two substances that grow shells inside shells</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

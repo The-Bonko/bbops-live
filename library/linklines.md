@@ -27,5 +27,4 @@ Draws the links of a Links node between points as they are now: for every link a
 
 ## Used in
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
-- example "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to"
 - example "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it"

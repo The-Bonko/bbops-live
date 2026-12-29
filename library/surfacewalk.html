@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Surface Walk, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Surface Walk</h1>
 <p class="lead">Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run down, paint that creeps. A point lands on the surface nearest to it, keeps to it and turns where it goes by a noise (<code>wander</code>); <code>fall</code> pulls it downhill. For the trail it leaves: Points to Volume behind the Points End, into <code>source</code> of a Surface Flow with <code>speed</code> 0 and <code>from: source</code>.</p>
 <figure class="live" data-graph="graphs/surfacewalk.json">
-  <img src="pics/surfacewalk.webp" alt="What Surface Walk makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/surfacewalk.webp" alt="What Surface Walk makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=surfacewalk">Open in the studio</a>
 </figure>
 

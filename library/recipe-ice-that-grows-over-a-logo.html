@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ice that grows over a logo · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Ice that grows over a logo</h1>
 <p class="lead">Growth starts in the letters and goes out from there. <code>reach</code> says how far, <code>lasts</code> when it melts.</p>
 <figure class="live" data-graph="graphs/recipe-ice-that-grows-over-a-logo.json">
-  <img src="pics/recipe-ice-that-grows-over-a-logo.webp" alt="Ice that grows over a logo" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-ice-that-grows-over-a-logo.webp" alt="Ice that grows over a logo" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FIce%20that%20grows%20over%20a%20logo">Open in the studio</a>
 </figure>
 

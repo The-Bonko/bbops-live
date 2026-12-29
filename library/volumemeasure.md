@@ -17,4 +17,3 @@ What a shape is like at each place, as a number from 0 to 1 in its row "density"
 
 ## Used in
 - example "Reaction: two substances that grow shells inside shells"
-- example "Sponge: the same reaction from many specks"

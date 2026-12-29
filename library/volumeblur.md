@@ -19,4 +19,3 @@ One row of a volume becomes the mean of what lies around each place. On the dist
 
 ## Used in
 - example "Reaction: two substances that grow shells inside shells"
-- example "Sponge: the same reaction from many specks"

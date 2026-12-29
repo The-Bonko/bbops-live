@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Curve Trim, a curves node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Curve Trim</h1>
 <p class="lead">Keeps a part of every path, measured along its length: wire an Oscillator into <code>end</code> and a line draws itself. <code>shift</code> moves that part along; on a closed path it goes round and round. Trim works on lines: give the curves a line with Curve Style (a fill closes the part straight across). With points in <code>points</code> that part is divided: every point gets a piece of it, as long as its number says and in its colour. A circle becomes a ring chart, a road on a map its stages.</p>
 <figure class="live" data-graph="graphs/curvetrim.json">
-  <img src="pics/curvetrim.webp" alt="What Curve Trim makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/curvetrim.webp" alt="What Curve Trim makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=curvetrim">Open in the studio</a>
 </figure>
 

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fluid 2D, a simulate node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Fluid 2D</h1>
 <p class="lead">A liquid in the plane of the picture: it pours out of <code>source</code>, falls, runs around <code>walls</code> in thin threads and drops, and gathers into pools. Nothing of it gets lost, and every cell holds one bit of it with its own place inside the cell, so a thread one pixel wide stays one. The pointer stirs it. <code>dye</code> is the liquid in the colour it was poured in (a picture with coverage), <code>density</code> how much liquid there is (a mask), <code>velocity</code> how fast it goes (pixels per second), for a Trail, a Warp or a Light Cast.</p>
 <figure class="live" data-graph="graphs/fluid2d.json">
-  <img src="pics/fluid2d.webp" alt="What Fluid 2D makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/fluid2d.webp" alt="What Fluid 2D makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=fluid2d">Open in the studio</a>
 </figure>
 
@@ -102,7 +103,7 @@
 <h3 id="water">Water</h3><p>it splashes and flows apart</p><p class="small"><code>pressure</code> 2 · <code>cohesion</code> 0.05 · <code>viscosity</code> 0.02 · <code>rest</code> 1 · also found as Water</p>
 <h3 id="honey">Honey</h3><p>thick and slow, it folds over itself</p><p class="small"><code>viscosity</code> 0.85 · <code>cohesion</code> 0.5 · <code>gravity</code> 300 · <code>pressure</code> 0.6 · also found as Honey</p>
 <h3 id="mercury">Mercury</h3><p>it pulls itself into beads that roll</p><p class="small"><code>rest</code> 1.8 · <code>cohesion</code> 0.8 · <code>pressure</code> 1.5 · <code>viscosity</code> 0.05 · also found as Mercury</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/pour"><a href="example-pour.html" title="Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-pour.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Pour</b><small>Orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/pour"><a href="example-pour.html" title="Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-pour.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Pour</b><small>Orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink</small></a></li></ul>
 <h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="inkdrop.html">Ink Drop</a> <a href="inkcomb.html">Ink Comb</a> <a href="colorregions.html">Color Regions</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a></p>
 
 </article>

@@ -125,6 +125,42 @@ export function refsOf(comp) {
   for (const n of Object.values(comp?.graph?.nodes || {})) if (n.type === 'subin') return n.refs || [];
   return [];
 }
+// A component is a comp (CONCEPT.md, "Scene logic is four parts"). The first Director at the top level of a comp gives
+// its Comp nodes a slider "state", so an instance can be put in a state of the comp from outside: { id, names, start,
+// key } with key the number of the built comp that the instance reads (instances.js), or null.
+export function compDirector(comp) {
+  for (const [id, n] of Object.entries(comp?.graph?.nodes || {})) if (n.type === 'director' && !n.bypass) {
+    const names = String(n.params?.states ?? 'home, one, two').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 8);
+    return { id, names, start: Math.min(Math.max(0, Math.round(+n.params?.start || 0)), Math.max(0, names.length - 1)), key: `${WRAP}_${id}_outside` };
+  }
+  return null;
+}
+// The Event Outs a comp sends: their names, in it and its subnets. A Comp node has an output for each ("e_<name>"),
+// which fires for that instance alone.
+export function compEvents(comp) {
+  const out = new Set(), walk = (g) => { for (const n of Object.values(g?.nodes || {})) { if (n.type === 'eventout' && !n.bypass) out.add(String(n.params?.name ?? 'event')); if (n.graph) walk(n.graph); } };
+  walk(comp?.graph);
+  return [...out].filter((x) => /^[\w-]+$/.test(x)).slice(0, 8);
+}
+export const EVENT_PORT = 'e_';
+// The values of the project that every instance has for itself (graph.vars with each: true).
+export const eachNames = (graph) => new Set((Array.isArray(graph?.vars) ? graph.vars : []).filter((v) => v?.each && String(v.name ?? '').trim()).map((v) => String(v.name).trim()));
+// The name an instance says or hears a name of its own by, on the bus of the page: "#<Comp node>:<name>".
+export const ownName = (comp, name) => `#${comp}:${name}`;
+// A wire from the output "e_<name>" of a Comp node is a Page In of its own, hidden, that hears "#<Comp node>:<name>":
+// what that instance says when its Event Out of that name fires (instances.js). So it counts as any message of the
+// project: at the next step, on both backends, and a Director that reads it knows it at the step itself.
+export function resolveCompEvents(graph) {
+  const nodes = graph?.nodes || {}, wires = graph?.wires || [], list = wires.filter((w) => nodes[w.from[0]]?.type === 'comp' && w.from[1].startsWith(EVENT_PORT));
+  if (!list.length) return graph;
+  const out = { ...graph, nodes: { ...nodes }, wires: wires.filter((w) => !list.includes(w)) };
+  for (const w of list) {
+    const [id, port] = w.from, name = port.slice(EVENT_PORT.length), ear = `${id}Ev${name.replace(/\W/g, '')}`;
+    out.nodes[ear] ||= { type: 'pagein', params: { name: ownName(id, name), value: 0 } };
+    out.wires.push({ ...w, from: [ear, 'age'] });
+  }
+  return out;
+}
 // The comps Comp nodes can show now: the studio and a page say so before a graph is read or built.
 const shown = { comps: null };
 export const showComps = (comps) => { shown.comps = Array.isArray(comps) ? comps : null; };
@@ -134,6 +170,9 @@ export const shownComp = (node) => compFor(shown.comps, node?.params?.comp ?? ''
 // (And one for everything else the comp puts outside: compParams in subnet.js.)
 export function knobParams(node) {
   const comp = compFor(shown.comps, node?.params?.comp ?? ''), out = {};
+  const dir = compDirector(comp);
+  if (dir && dir.names.length > 1) out.state = { v: dir.start, min: 0, max: dir.names.length - 1, step: 1, late: true, comp: 'state', names: dir.names,
+    help: `the state of ${comp.name}, as its Director says: ` + dir.names.map((s, i) => `${i} is ${s}`).join(', ') + '. Keys, a slider or a wire put this instance there; a Director wired here goes to the state with the same name' };
   for (const k of knobsOf(comp)) out[k.param] = { v: k.v, min: k.min, max: k.max, label: k.name, help: k.help || `"${k.name}" of ${comp.name}, for this node alone`, knob: true, ...(k.step ? { step: k.step } : {}), ...(k.soft ? { soft: k.soft } : {}), ...(k.tab ? { tab: k.tab } : {}) };
   return out;
 }

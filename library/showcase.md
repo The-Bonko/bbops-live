@@ -1,6 +1,6 @@
 # Showcase
 
-183 whole demos made in bbops live. Open one in the studio to take it apart.
+147 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -25,12 +25,10 @@
 - [Pop: orange letters of liquid that fall into a glass, on lavender](https://bbops.live/library/example-waterletters.md): An example: 10 nodes.
 - [Volumes: a glowing ball inside a dark cloud](https://bbops.live/library/example-ember.md): An example: 19 nodes.
 - [Volumes: a fire, and the smoke it leaves](https://bbops.live/library/example-flame.md): An example: 8 nodes.
-- [Volumes: the fire in house colours](https://bbops.live/library/example-housefire.md): An example: 10 nodes.
 - [Fog: beams of light between letters](https://bbops.live/library/example-beams.md): An example: 8 nodes.
 - [Curves: a word of circles and bars from an SVG file, that answers the pointer piece by piece](https://bbops.live/library/example-logo.md): An example: 5 nodes.
-- [Kinetic type: letters that let go and come back](https://bbops.live/library/example-kinetic.md): An example: 8 nodes.
+- [Kinetic type: letters that let go and come back](https://bbops.live/library/example-kinetic.md): An example: 9 nodes.
 - [Any screen: a title that fills every format](https://bbops.live/library/example-fit.md): An example: 5 nodes.
-- [Planes: 24 tiles that vary, push and flow](https://bbops.live/library/example-planes.md): An example: 1 nodes.
 - [Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches](https://bbops.live/library/example-livingpaint.md): An example: 14 nodes.
 - [Marbling: drops of ink that push each other into rings, combed by hand](https://bbops.live/library/example-marbling.md): An example: 9 nodes.
 - [Ripples: a word under a thin film of water, the finger drags waves through it and a tap drops a stone](https://bbops.live/library/example-ripples.md): An example: 4 nodes.
@@ -39,7 +37,7 @@
 - [Cards: one designed card, and every copy has its own title, number, colours and drawing](https://bbops.live/library/example-cards.md): An example: 2 nodes.
 - [Living space: planes that make room for each other and for the mouse](https://bbops.live/library/example-space.md): An example: 15 nodes.
 - [Kinetic type: three arrangements of one word, without keys](https://bbops.live/library/example-arrangements.md): An example: 10 nodes.
-- [Stretch and squeeze: a width for every letter](https://bbops.live/library/example-weights.md): An example: 6 nodes.
+- [Stretch and squeeze: a width for every letter](https://bbops.live/library/example-weights.md): An example: 7 nodes.
 - [Depth of Field: a focus that travels down a row](https://bbops.live/library/example-focus.md): An example: 15 nodes.
 - [Live Depth: a new lamp in the picture of your camera](https://bbops.live/library/example-relight.md): An example: 5 nodes.
 - [Live Depth: the picture of your camera as points in space](https://bbops.live/library/example-cloud.md): An example: 6 nodes.
@@ -48,7 +46,6 @@
 - [Tracked Labels: a note on everything that moves](https://bbops.live/library/example-tracklabels.md): An example: 8 nodes.
 - [Point Tracker and Corner Pin: a poster that sticks to a wall that moves](https://bbops.live/library/example-trackpin.md): An example: 13 nodes.
 - [Blend Space: one word between five styles, with a block that is a joystick](https://bbops.live/library/example-spacetype.md): An example: 14 nodes.
-- [Blend Space: one ring between five materials](https://bbops.live/library/example-spacematerial.md): An example: 10 nodes.
 - [Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile](https://bbops.live/library/example-worlds.md): An example: 9 nodes.
 - [Charts: a poster with one big number, and the week in bars beside it](https://bbops.live/library/example-charts.md): An example: 7 nodes.
 - [Curve Hit: a bell on a sign that feels the pointer, and rings](https://bbops.live/library/example-bell.md): An example: 20 nodes.
@@ -64,6 +61,7 @@
 - [Threads that flow through a noise](https://bbops.live/library/example-flowlines.md): An example: 5 nodes.
 - [Letters on cords, heavy and swinging](https://bbops.live/library/example-hanging.md): An example: 3 nodes.
 - [Points that draw the way they have come, in ink](https://bbops.live/library/example-trails.md): An example: 6 nodes.
+- [Fog and smoke: a cloud that drifts through the beams and cuts them](https://bbops.live/library/example-smokebeams.md): An example: 11 nodes.
 - [Hand Tracker: paint in the air with your fingers, or with the mouse](https://bbops.live/library/example-handpaint.md): An example: 26 nodes.
 - [Letters full of balls: they bump into each other](https://bbops.live/library/example-ballpit.md): An example: 9 nodes.
 - [Letters packed with circles that just touch](https://bbops.live/library/example-circlepack.md): An example: 5 nodes.
@@ -71,79 +69,55 @@
 - [Life: cells that are born and die by their neighbours](https://bbops.live/library/example-life.md): An example: 5 nodes.
 - [Veins: points that follow their own trail into veins](https://bbops.live/library/example-veins.md): An example: 7 nodes.
 - [Attractor: forty thousand points on one tangled orbit](https://bbops.live/library/example-attractor.md): An example: 7 nodes.
-- [Swarm: points that are pulled onto a ring and drift over it](https://bbops.live/library/example-swarm.md): An example: 8 nodes.
 - [Rain on a window: drops run, the glass mists over](https://bbops.live/library/example-rainwindow.md): An example: 3 nodes.
-- [Rain on a window, made of blocks: drops are born on the peaks the rain makes](https://bbops.live/library/example-rainonglass.md): An example: 3 nodes.
 - [A word in the air as a hologram](https://bbops.live/library/example-hologram.md): An example: 4 nodes.
-- [A word in the air as a hologram, made of blocks](https://bbops.live/library/example-hologramblocks.md): An example: 4 nodes.
-- [Foil letters of blocks that shine as the pointer moves over them](https://bbops.live/library/example-foilblocks.md): An example: 4 nodes.
-- [A photo under water that the hand stirs, made of blocks](https://bbops.live/library/example-pondblocks.md): An example: 2 nodes.
 - [Foil letters that shine as the pointer moves over them](https://bbops.live/library/example-foilcard.md): An example: 4 nodes.
 - [A slit-scan in space: a block of moments, cut at a slant](https://bbops.live/library/example-timeblock.md): An example: 10 nodes.
 - [A moving dot as a sculpture of its way through time](https://bbops.live/library/example-timesculpture.md): An example: 8 nodes.
-- [Hand Tracker: paint over yourself with your fingers](https://bbops.live/library/example-selfpaint.md): An example: 27 nodes.
-- [Hand Tracker: paint yourself onto the paper](https://bbops.live/library/example-paintwindow.md): An example: 29 nodes.
 - [Face Tracker: fire from your eyes, and from your mouth when you open it](https://bbops.live/library/example-firebreath.md): An example: 11 nodes.
-- [Point Switch: a headline that sets itself anew on every tap](https://bbops.live/library/example-layouts.md): An example: 10 nodes.
 - [LOUDER: rows of type that swell with the music](https://bbops.live/library/example-louder.md): An example: 6 nodes.
 - [Tiles: a wall that turns over into another picture](https://bbops.live/library/example-tilewall.md): An example: 19 nodes.
 - [Director: hover and click the button, it opens and springs back (a small state machine)](https://bbops.live/library/example-springbutton.md): An example: 10 nodes.
+- [A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score](https://bbops.live/library/example-hop.md): An example: 30 nodes.
 - [Points: a soft shadow on the floor under them](https://bbops.live/library/example-floorshadow.md): An example: 8 nodes.
-- [Curves: soft edges that are worked out from the path, not blurred](https://bbops.live/library/example-feather.md): An example: 3 nodes.
+- [A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them](https://bbops.live/library/example-chips.md): An example: 11 nodes.
 - [HTML: an info panel of your own HTML and CSS, on a living ground](https://bbops.live/library/example-infopanel.md): An example: 8 nodes.
 - [HTML: a poster of your own HTML that melts under the pointer](https://bbops.live/library/example-htmlmelt.md): An example: 8 nodes.
-- [Time Volume: a cube of time, its sides the edges of the picture](https://bbops.live/library/example-timecube.md): An example: 17 nodes.
 - [Slit Strip: one line of a picture, kept every step, as a picture of time](https://bbops.live/library/example-slitfinish.md): An example: 13 nodes.
 - [Drawn line: words that run along a line drawn with the pen](https://bbops.live/library/example-drawnline.md): An example: 4 nodes.
-- [Shuffle: three masks packed in one picture, the channels swapped round](https://bbops.live/library/example-shuffle.md): An example: 6 nodes.
 - [Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map](https://bbops.live/library/example-linkmap.md): An example: 14 nodes.
-- [Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to](https://bbops.live/library/example-owncards.md): An example: 13 nodes.
 - [Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it](https://bbops.live/library/example-plexus.md): An example: 16 nodes.
-- [Light through a cloud: a sphere falloff in space passes through points from back to front](https://bbops.live/library/example-lightthrough.md): An example: 7 nodes.
 - [Inside the sphere: a Falloff in space colours lit 3D letters only where they lie inside it](https://bbops.live/library/example-insidesphere.md): An example: 10 nodes.
 - [Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow](https://bbops.live/library/example-nearthemouse.md): An example: 8 nodes.
 - [Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them](https://bbops.live/library/example-stonesinsand.md): An example: 14 nodes.
 - [Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text](https://bbops.live/library/example-worntype.md): An example: 20 nodes.
-- [Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest](https://bbops.live/library/example-autolevels.md): An example: 3 nodes.
 - [Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own](https://bbops.live/library/example-floodstones.md): An example: 8 nodes.
 - [Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across](https://bbops.live/library/example-maketile.md): An example: 4 nodes.
 - [Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns](https://bbops.live/library/example-fingerprint.md): An example: 6 nodes.
-- [Cobbles: rows of tiles that bend around a word, laid along the flow of its outline](https://bbops.live/library/example-cobbles.md): An example: 5 nodes.
-- [Render Mesh: a model drawn as triangles, lit like everything else](https://bbops.live/library/example-meshdrawn.md): An example: 9 nodes.
 - [Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light](https://bbops.live/library/example-panelcube.md): An example: 11 nodes.
 - [A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes](https://bbops.live/library/example-patternon.md): An example: 6 nodes.
 - [Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes](https://bbops.live/library/example-tower.md): An example: 15 nodes.
-- [One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes](https://bbops.live/library/example-mirrored.md): An example: 11 nodes.
-- [A title as polygons that twists along its length, lit with sharp facets](https://bbops.live/library/example-twistedtitle.md): An example: 7 nodes.
 - [Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall](https://bbops.live/library/example-jar.md): An example: 7 nodes.
 - [Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles](https://bbops.live/library/example-bakedfield.md): An example: 10 nodes.
 - [Sculpt: a face pushed into a lump of clay, stroke after stroke, and back](https://bbops.live/library/example-clay.md): An example: 7 nodes.
-- [A title with a round bevel and a tube cut through it, cooked as polygons](https://bbops.live/library/example-beveltitle.md): An example: 9 nodes.
 - [A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB](https://bbops.live/library/example-loud.md): An example: 18 nodes.
 - [A rock of distances made polygons with sharp facets, ready to save as a GLB](https://bbops.live/library/example-polyrock.md): An example: 8 nodes.
 - [A low-poly island: turn it with the mouse, the lighthouse answers the pointer](https://bbops.live/library/example-island.md): An example: 8 nodes.
-- [A forest on the island: points on the land, a tree on every point](https://bbops.live/library/example-forest.md): An example: 10 nodes.
-- [Walk on the island: click the lighthouse, the houses and the boat](https://bbops.live/library/example-islandwalk.md): An example: 21 nodes.
 - [Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows](https://bbops.live/library/example-islanddusk.md): An example: 17 nodes.
 - [Cracks: break through a palette of glass](https://bbops.live/library/example-shatter.md): An example: 48 nodes.
-- [Paths of light: a closed room, lit by one slot of sun](https://bbops.live/library/example-room.md): An example: 17 nodes.
-- [Volume Noise: a coral of gyroid walls inside a ball, lit from the sky](https://bbops.live/library/example-gyroidcoral.md): An example: 8 nodes.
 - [Hatch: the coral drawn in crossing lines of ink](https://bbops.live/library/example-hatchedcoral.md): An example: 9 nodes.
 - [Volume Fold: a ball and a ring folded into a crystal that slowly unfolds](https://bbops.live/library/example-foldcrystal.md): An example: 8 nodes.
 - [Volume Pillars: a field of columns that rises and falls with a noise](https://bbops.live/library/example-pillars.md): An example: 7 nodes.
 - [Glow: shapes that light the shapes around them](https://bbops.live/library/example-lanterns.md): An example: 13 nodes.
 - [Dispersion: a gem that splits light into a rainbow](https://bbops.live/library/example-gem.md): An example: 16 nodes.
 - [Soft spray: a ball eaten by folded gyroid noise, turned with the mouse](https://bbops.live/library/example-spray.md): An example: 7 nodes.
-- [Froth: a ball of bubble skins from worley cells, turned with the mouse](https://bbops.live/library/example-froth.md): An example: 7 nodes.
 - [Cornell Box: a room lit by one lamp in its ceiling](https://bbops.live/library/example-cornell.md): An example: 12 nodes.
 - [Exact shapes: seven solids, each with a material of its own, under one lamp](https://bbops.live/library/example-exactshapes.md): An example: 14 nodes.
 - [Endless: one block repeated to the horizon, each cell its own size, turn and colour](https://bbops.live/library/example-endless.md): An example: 7 nodes.
 - [Marbles: seven hundred balls of glass on the points of a Scatter, each one exact](https://bbops.live/library/example-marbles.md): An example: 8 nodes.
 - [Softbox: a cube with round edges in a studio that is not there](https://bbops.live/library/example-softbox.md): An example: 4 nodes.
 - [Flask: a drink that stays level in a swinging flask of glass](https://bbops.live/library/example-flask.md): An example: 10 nodes.
-- [Shafts: light from behind the letters, found in the picture](https://bbops.live/library/example-shafts.md): An example: 7 nodes.
 - [Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink](https://bbops.live/library/example-pour.md): An example: 13 nodes.
-- [Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender](https://bbops.live/library/example-halfhalf.md): An example: 14 nodes.
 - [Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender](https://bbops.live/library/example-paintbox.md): An example: 26 nodes.
 - [A photo engraved in lines](https://bbops.live/library/example-engraved.md): An example: 5 nodes.
 - [Music as the grooves of a record](https://bbops.live/library/example-grooves.md): An example: 12 nodes.
@@ -151,7 +125,6 @@
 - [Boxes that fall, tumble and stack up](https://bbops.live/library/example-boxes.md): An example: 3 nodes.
 - [A photo that cracks and falls in a heap of shards](https://bbops.live/library/example-shards.md): An example: 13 nodes.
 - [A mobile: discs that hang from one hook](https://bbops.live/library/example-mobile.md): An example: 3 nodes.
-- [The library as a graph that falls: groups and their nodes](https://bbops.live/library/example-stackhome.md): An example: 3 nodes.
 - [A word that falls apart into letters](https://bbops.live/library/example-letters.md): An example: 15 nodes.
 - [Motion blur: points in a curl](https://bbops.live/library/example-whirl.md): An example: 7 nodes.
 - [Motion blur: a camera that sweeps past](https://bbops.live/library/example-sweep.md): An example: 9 nodes.
@@ -159,29 +132,20 @@
 - [Lava lamp: a word in goop](https://bbops.live/library/example-lavalamp.md): An example: 9 nodes.
 - [Melting grid: one ball, repeated](https://bbops.live/library/example-meltgrid.md): An example: 7 nodes.
 - [Word morph: one word becomes another](https://bbops.live/library/example-wordmorph.md): An example: 8 nodes.
-- [Chrome drops: liquid metal](https://bbops.live/library/example-chromedrops.md): An example: 5 nodes.
 - [Mushrooms: a shape written as code](https://bbops.live/library/example-mushrooms.md): An example: 5 nodes.
 - [Coral: it grows out of a letter](https://bbops.live/library/example-coral.md): An example: 5 nodes.
-- [Coral from blocks: the same growth, built open](https://bbops.live/library/example-coralblocks.md): An example: 18 nodes.
 - [Trail: a ball that draws a knot in the air](https://bbops.live/library/example-trailknot.md): An example: 9 nodes.
 - [Drift: a letter that is carried off on a flow](https://bbops.live/library/example-drift.md): An example: 13 nodes.
 - [Reaction: two substances that grow shells inside shells](https://bbops.live/library/example-reaction.md): An example: 27 nodes.
-- [Sponge: the same reaction from many specks](https://bbops.live/library/example-sponge.md): An example: 28 nodes.
 - [Meltdown: a word runs out into a puddle](https://bbops.live/library/example-meltdown.md): An example: 7 nodes.
 - [Slime: goop on the points of a fluid](https://bbops.live/library/example-slime.md): An example: 4 nodes.
 - [Splats: a capture that becomes a word](https://bbops.live/library/example-splatmorph.md): An example: 6 nodes.
 - [Splats: a glazed ring blown to dust](https://bbops.live/library/example-splatglaze.md): An example: 7 nodes.
-- [Squeeze: balloon letters that swell and press each other out of shape](https://bbops.live/library/example-squeeze.md): An example: 3 nodes.
+- [Figure as splats: a modelled figure drawn by a ray through every pixel, or as discs on its skin](https://bbops.live/library/example-splatfigure.md): An example: 9 nodes.
 - [Heap: balloon letters that fall and lie on each other](https://bbops.live/library/example-heap.md): An example: 2 nodes.
 - [Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer](https://bbops.live/library/example-pudding.md): An example: 13 nodes.
 - [Cache: two galaxies, worked out once](https://bbops.live/library/example-galaxies.md): An example: 6 nodes.
 - [Type drum: a band of words that turns in space](https://bbops.live/library/example-typedrum.md): An example: 7 nodes.
-- [Type coil: a ribbon of words that winds up in space](https://bbops.live/library/example-typecoil.md): An example: 7 nodes.
-- [Type bands: lines of words that swell one after another](https://bbops.live/library/example-typebands.md): An example: 5 nodes.
-- [Type field: a wall of words in a slow current](https://bbops.live/library/example-typefield.md): An example: 4 nodes.
-- [Type cascade: letters that drop in one after another](https://bbops.live/library/example-typecascade.md): An example: 5 nodes.
-- [Type fall: words that drop to the floor and can be thrown](https://bbops.live/library/example-typefall.md): An example: 9 nodes.
-- [Loose words: they rest, wake when touched, can be thrown and fall into order](https://bbops.live/library/example-loosewords.md): An example: 16 nodes.
+- [Loose words: they rest, wake when touched, can be thrown and fall into order](https://bbops.live/library/example-loosewords.md): An example: 17 nodes.
 - [Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row](https://bbops.live/library/example-swatches.md): An example: 19 nodes.
 - [Type rays: words that stream out from the middle](https://bbops.live/library/example-typerays.md): An example: 6 nodes.
-- [Type burst: a word that bursts open on the beat and springs back](https://bbops.live/library/example-typeburst.md): An example: 8 nodes.

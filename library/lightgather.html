@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Light Gather, a light node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Light Gather</h1>
 <p class="lead">Makes every point a small lamp, for as many points as you like: sparks, embers, fireflies, the letters of a neon word. The light of all of them is gathered in a coarse box of cells in space, once a step, and a Shade reads that box. Wire it into <code>glow</code> of a Shade. A point shines in its own colour. Gathered light casts no shadows and is as coarse as the box: for a lamp that needs a shadow or a sharp gloss use a Light.</p>
 <figure class="live" data-graph="graphs/lightgather.json">
-  <img src="pics/lightgather.webp" alt="Sparks in smoke: a recipe with Light Gather" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/lightgather.webp" alt="Sparks in smoke: a recipe with Light Gather" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FSparks%20in%20smoke">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-sparks-in-smoke.html">Sparks in smoke</a>, the smallest graph with this node in it.</p>
 
@@ -84,7 +85,7 @@
 <tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height: half in front of the canvas and half behind it</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Sparks that light a word"><a href="recipe-sparks-that-light-a-word.html" title="Sparks that light a word"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-sparks-that-light-a-word.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sparks that light a word</b><small>A hundred and sixty sparks drift around solid letters, and every one of them is a small…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Sparks in smoke"><a href="recipe-sparks-in-smoke.html" title="Sparks in smoke"><span class="pic"><i></i><img src="pics/recipe-sparks-in-smoke.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Sparks in smoke</b><small>A cloud with no lamp at all: the sparks that drift through it are its light.</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Sparks that light a word"><a href="recipe-sparks-that-light-a-word.html" title="Sparks that light a word"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-sparks-that-light-a-word.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Sparks that light a word</b><small>A hundred and sixty sparks drift around solid letters, and every one of them is a small…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/Sparks in smoke"><a href="recipe-sparks-in-smoke.html" title="Sparks in smoke"><span class="pic"><i></i><img src="pics/recipe-sparks-in-smoke.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Sparks in smoke</b><small>A cloud with no lamp at all: the sparks that drift through it are its light.</small></a></li></ul>
 <h2>More for Light</h2><p class="near"><a href="light.html">As Light</a> <a href="heighttonormal.html">Height to Normal</a> <a href="lightsrc.html">Light</a> <a href="lightcast.html">Light Cast</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="studiolight.html">Studio Light</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="lightspread.html">Light Spread</a> <a href="glow.html">Glow</a></p>
 
 </article>

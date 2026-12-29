@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Height blend · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Height blend</h1>
 <p class="lead">The Blend on <code>height</code> lays b where it stands higher than a: here the bricks of a Tile Pattern come up through a Noise. <code>offset</code> lifts them, <code>contrast</code> makes the border hard; <code>which</code> is where b lies on top, for the colours.</p>
 <figure class="live" data-graph="graphs/recipe-height-blend.json">
-  <img src="pics/recipe-height-blend.webp" alt="Height blend" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-height-blend.webp" alt="Height blend" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FHeight%20blend">Open in the studio</a>
 </figure>
 

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mesh Mirror, a points node · bbops live library</title>
@@ -59,9 +60,9 @@
 <article>
 <p class="kicker">Points node · <a href="topic-3d.html">3D</a></p>
 <h1>Mesh Mirror</h1>
-<p class="lead">Mirrors a mesh over the planes of X, Y and Z through a point, any of them at once (two, four or eight copies), or over a plane of its own. Model one half, or a quarter, and the rest follows as you change it, live. The mirrored triangles face outwards as the originals do, with their normals mirrored, and are in the group <code>mirror</code>. <code>weld</code> puts the corners near a plane onto it on both sides, so the seam is closed and the light runs smoothly over it; the corners stay two (a weld into one is a cook: a Mesh Compact after it). With <code>only</code> it mirrors the faces of one group alone. What crosses a plane is mirrored as it is: cut it first, or let <code>weld</code> close a seam that touches.</p>
+<p class="lead">Mirrors a mesh over the planes of X, Y and Z through a point, any of them at once (two, four or eight copies), or over a plane of its own. Model one half, or a quarter, and the rest follows as you change it, live. The mirrored triangles face outwards as the originals do, with their normals mirrored, and are in the group <code>mirror</code> (its name under Writes groups). <code>weld</code> puts the corners near a plane onto it on both sides, so the seam is closed and the light runs smoothly over it; the corners stay two (a weld into one is a cook: a Mesh Compact after it). With <code>only</code> it mirrors the faces of one group alone. What crosses a plane is mirrored as it is: cut it first, or let <code>weld</code> close a seam that touches.</p>
 <figure class="live" data-graph="graphs/meshmirror.json">
-  <img src="pics/meshmirror.webp" alt="What Mesh Mirror makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/meshmirror.webp" alt="What Mesh Mirror makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=meshmirror">Open in the studio</a>
 </figure>
 
@@ -89,8 +90,11 @@
 <tr id="p-bit"><td><code>bit</code><br><small>group</small></td><td>1</td><td>1 to 32</td><td>which group, 1 to 32 (as a Mesh Group says it) <small>(only when {&quot;only&quot;:[&quot;group&quot;]})</small></td></tr>
 <tr id="p-named"><td><code>named</code></td><td><code></code></td><td></td><td>the name of the group: one a node before it makes (the list) or a Mesh Group wrote <small>(only when {&quot;only&quot;:[&quot;name&quot;]})</small></td></tr>
 </tbody></table>
+<h3>Writes groups</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-writes-mirror"><td><code>writes_mirror</code><br><small>mirror</small></td><td><code>mirror</code></td><td></td><td>the name of the group of the mirrored copies, for the nodes after it (<code>only</code> on name). Rename it (say <code>mirror2</code> for a second one in a chain) or leave it empty to write no group</td></tr>
+</tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/mirrored"><a href="example-mirrored.html" title="One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes"><span class="pic"><i></i><img src="pics/example-mirrored.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Mirrored</b><small>One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes</small></a></li></ul>
+
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

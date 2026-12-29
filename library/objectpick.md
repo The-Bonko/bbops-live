@@ -33,5 +33,4 @@ It has memory: it keeps something from one step to the next, so a picture depend
 
 ## Used in
 - example "A low-poly island: turn it with the mouse, the lighthouse answers the pointer"
-- example "Walk on the island: click the lighthouse, the houses and the boat"
 - example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

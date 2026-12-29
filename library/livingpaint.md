@@ -43,5 +43,3 @@ A canvas that never stands still: a swarm of brushes paints on it, and so does t
 - recipe "Paint with your hand in front of the camera"
 - example "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches"
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
-- example "Hand Tracker: paint over yourself with your fingers"
-- example "Hand Tracker: paint yourself onto the paper"

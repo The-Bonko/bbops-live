@@ -1,6 +1,6 @@
 # Techniques
 
-112 recipes that show how something is made: a few more nodes, each with its graph.
+109 recipes that show how something is made: a few more nodes, each with its graph.
 
 - [Letters that drift apart](https://bbops.live/library/recipe-letters-that-drift-apart.md): Every letter is a point, and a stream in space carries it away.
 - [Letters one after another](https://bbops.live/library/recipe-letters-one-after-another.md): The Stagger gives every letter its own moment; the Point Style says where it comes from.
@@ -45,7 +45,6 @@
 - [A thousand sparks light a wall](https://bbops.live/library/recipe-a-thousand-sparks-light-a-wall.md): More lamps than a Light can be: the sparks are drawn twice.
 - [Sparks that light a word](https://bbops.live/library/recipe-sparks-that-light-a-word.md): A hundred and sixty sparks drift around solid letters, and every one of them is a small lamp: a Light Gather adds…
 - [Dry mud](https://bbops.live/library/recipe-dry-mud.md): The pieces between the cracks get a height: a Blur makes the cracks soft and a Remap turns them over, so a crack is…
-- [Engraved in lines](https://bbops.live/library/recipe-engraved-in-lines.md): A Line Pattern with a picture wired in: the lines get thin where the picture is dark and go away at black, so the…
 - [Words that glitch apart](https://bbops.live/library/recipe-words-that-glitch-apart.md): A Stagger in random order, with "together" on word, gives every word a moment of its own.
 - [Sparks in smoke](https://bbops.live/library/recipe-sparks-in-smoke.md): A cloud with no lamp at all: the sparks that drift through it are its light.
 - [One solid, two letters](https://bbops.live/library/recipe-one-solid-two-letters.md): One block that is an A from the front and a B from the side.
@@ -61,7 +60,6 @@
 - [A picture in dots](https://bbops.live/library/recipe-a-picture-in-dots.md): Ink dots lie where the photo is light, and the Contrast leaves its grey ground out.
 - [Outlines](https://bbops.live/library/recipe-outlines.md): Only the edges of a shape or a text, with a little glow.
 - [Words along a shape that you pull](https://bbops.live/library/recipe-words-along-a-shape-that-you-pull.md): Every line of the Text goes round a shape of its own.
-- [A flock of points](https://bbops.live/library/recipe-a-flock-of-points.md): Points on a ball in space, carried along by a stream.
 - [Kaleidoscope](https://bbops.live/library/recipe-kaleidoscope.md): A moving Noise, mirrored, cut into four flat colours by a Ramp.
 - [Recursive grid](https://bbops.live/library/recipe-recursive-grid.md): A Tile Pattern that is cut in two again and again, more often where a slow Noise is bright.
 - [Tiles that turn over](https://bbops.live/library/recipe-tiles-that-turn-over.md): A picture lies on the tiles of a Tile Pattern.
@@ -87,7 +85,6 @@
 - [Letters that break where you click](https://bbops.live/library/recipe-letters-that-break-where-you-click.md): The letters themselves cut into pieces: Cells to Points keeps every cell of the Cellular Noise that has any part in a…
 - [Trails of light](https://bbops.live/library/recipe-trails-of-light.md): Every point of a Points block draws the way it has come.
 - [Beads in the light](https://bbops.live/library/recipe-beads-in-the-light.md): Every point is a ball in the light, with a shadow.
-- [A picture that breaks into pieces](https://bbops.live/library/recipe-a-picture-that-breaks-into-pieces.md): Shards of a Cellular Noise blow away one after another and fly back.
 - [Glass that breaks and falls](https://bbops.live/library/recipe-glass-that-breaks-and-falls.md): A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.
 - [A blind that turns to another picture](https://bbops.live/library/recipe-a-blind-that-turns-to-another-picture.md): The stripes of a Line Pattern are cells: each slat tips over and shows the other picture on its back.
 - [A picture engraved in lines](https://bbops.live/library/recipe-a-picture-engraved-in-lines.md): The picture makes the waves of a Line Pattern thicker and thinner.
@@ -112,5 +109,5 @@
 - [Scroll turns it](https://bbops.live/library/recipe-scroll-turns-it.md): How far the page is scrolled, 0 to 1, becomes a turn.
 - [A key that lights it up](https://bbops.live/library/recipe-a-key-that-lights-it-up.md): As long as the space bar is down the glow comes up.
 - [Lines of a map](https://bbops.live/library/recipe-lines-of-a-map.md): Lines where a noise has a round value, every fifth one thicker.
-- [A wall of words](https://bbops.live/library/recipe-a-wall-of-words.md): Rows of words, each word a point, so each can get its own size and glow: here by chance.
 - [A wall of words that sways](https://bbops.live/library/recipe-a-wall-of-words-that-sways.md): The rows slide to and fro, the lower ones further than the upper ones, as rows at different depths.
+- [A trigger area](https://bbops.live/library/recipe-a-trigger-area.md): A Button with a "place" feels where the ball is instead of the mouse: its "click" fires when the ball comes into the…

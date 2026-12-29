@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Point Measure, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Point Measure</h1>
 <p class="lead">Where a set of points is, as numbers: the box around them (<code>low</code> is its left top corner, <code>high</code> the right bottom one, <code>middle</code> its middle, all three 0 to 1 over the canvas as a Pointer gives a place), its <code>width</code> and <code>height</code> in pixels, and how many points there are. Wire them into sliders: a second Text beside the real width of the first (wire <code>high</code> into its place, with a range of 0 to 100), a frame that grows with the words, a camera that keeps everything in view. <code>by: size</code> counts each point with its size, so the box holds the letters and not only their middles.</p>
 <figure class="live" data-graph="graphs/pointmeasure.json">
-  <img src="pics/pointmeasure.webp" alt="What Point Measure makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointmeasure.webp" alt="What Point Measure makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=pointmeasure">Open in the studio</a>
 </figure>
 

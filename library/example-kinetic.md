@@ -1,6 +1,6 @@
 # Kinetic type: letters that let go and come back
 
-Letters that let go and come back. A demo of 8 nodes: open it in the studio to take it apart.
+Letters that let go and come back. A demo of 9 nodes: open it in the studio to take it apart.
 
 Open it: https://bbops.live/studio/?open=example%2Fkinetic
 The graph as JSON: https://bbops.live/library/graphs/example-kinetic.json
@@ -14,3 +14,4 @@ The graph as JSON: https://bbops.live/library/graphs/example-kinetic.json
 - pointsend: Points End. The end of a block for points.
 - math: Math. Combines two fields.
 - rendertype: Render Type. Draws the letters of a Text on their points: every letter stands where its point is, with the size, the turn and the colour of that point.
+- subin: Input. What comes into this subnet from outside.

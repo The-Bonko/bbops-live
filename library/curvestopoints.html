@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Curves to Points, a curves node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Curves to Points</h1>
 <p class="lead">Puts points on curves at equal distances, in order: the first point is at the start of the first path, the last one at the end of the last. Wire them into Render Points, a Points block or Point Buttons. Each point carries two numbers of its own: <code>along</code> is how far along its path it is (0 to 1), <code>path</code> is the number of that path (Point Style reads them). Its normal points out of the shape.</p>
 <figure class="live" data-graph="graphs/curvestopoints.json">
-  <img src="pics/curvestopoints.webp" alt="What Curves to Points makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/curvestopoints.webp" alt="What Curves to Points makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=curvestopoints">Open in the studio</a>
 </figure>
 

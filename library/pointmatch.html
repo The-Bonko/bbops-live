@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Point Match, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Point Match</h1>
 <p class="lead">Says who goes where. It gives the points of <code>places</code>, but in the rows of <code>who goes</code>: row 5 is the place for point 5. Wire that into the <code>target</code> of a Point Blend and every point goes to its own place. By the row, to the same letter (one sentence becomes another made of the same letters), to the nearest free place (short ways that hardly cross), or to a place with the same number under a name. Nobody shares a place unless <code>more</code> says so; who has none gets a point of size 0, which a Point Blend leaves where it is.</p>
 <figure class="live" data-graph="graphs/pointmatch.json">
-  <img src="pics/pointmatch.webp" alt="What Point Match makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointmatch.webp" alt="What Point Match makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=pointmatch">Open in the studio</a>
 </figure>
 

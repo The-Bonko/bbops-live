@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>You, in front of the words · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>You, in front of the words</h1>
 <p class="lead">The Body Tracker finds you in the picture of the camera and gives a <code>mask</code> that is 1 where you stand. A Blend lays the camera over the words only there, so you stand in front of the type without a green screen. <code>edge</code> of the Body Tracker is how soft your outline is.</p>
 <figure class="live" data-graph="graphs/recipe-you-in-front-of-the-words.json">
-  <img src="pics/recipe-you-in-front-of-the-words.webp" alt="You, in front of the words" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-you-in-front-of-the-words.webp" alt="You, in front of the words" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FYou%2C%20in%20front%20of%20the%20words">Open in the studio</a>
 </figure>
 

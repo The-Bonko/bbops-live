@@ -9,6 +9,15 @@
 export const GROUPS_MADE = { polyextrude: ['top', 'side'], bevelextrude: ['front', 'back', 'bevel', 'side'], boolean: ['cut'], revolve: ['caps'], sweep: ['caps'], meshmirror: ['mirror'] };
 export const MOST_GROUPS = 32;
 export const nameOf = (v) => String(v ?? '').trim();
+// The groups a node makes have names of their own, a parameter each ("writes_top" of a Poly Extrude, in the section
+// Writes groups), as first the name of what they are ("top"): rename one so that a second Poly Extrude writes "top2"; empty
+// writes none. madeBy: [what it is, its name] as the parameters stand (get(k): its value, undefined: as first).
+export const madeKey = (role) => 'writes_' + role;
+export const madeBy = (type, get) => (GROUPS_MADE[type] || []).map((r) => { const v = get(madeKey(r)); return [r, v == null ? r : nameOf(v)]; }).filter(([, n]) => n);
+const MADE_HELP = { top: 'the roofs it pushes out', side: 'the walls it makes', front: 'the face towards you', back: 'the face away from you', bevel: 'the round bevel between the faces and the sides', cut: 'the faces made where the solids cut each other', caps: 'the caps on the ends', mirror: 'the mirrored copies' };
+// Their parameters, for the definition of the node.
+export const madeParams = (type) => Object.fromEntries((GROUPS_MADE[type] || []).map((r) => [madeKey(r), { label: r, tab: 'Writes groups', v: r, text: true, groups: 'new', port: false,
+  help: `the name of the group of ${MADE_HELP[r] || 'what it makes'}, for the nodes after it ("only" on name). Rename it (say "${r}2" for a second one in a chain) or leave it empty to write no group` }]));
 // The names a node speaks of, as its parameters stand (get(k): its value).
 export function groupNamesOf(type, get) {
   const out = [];
@@ -19,13 +28,14 @@ export function groupNamesOf(type, get) {
   return out;
 }
 // name -> bit (32 down) for the nodes of a (flat) graph.
-export function groupTable(nodes, NODES) {
-  const names = new Set(), all = Object.values(nodes || {}).some((n) => n?.type === 'meshout' && !n.bypass && (n.params?.groups ?? 'parts') === 'parts');
+// every: each name that is made gets a bit, also one nobody reads (a Mesh Out that writes parts, a mesh wire that is inspected).
+export function groupTable(nodes, NODES, every = false) {
+  const names = new Set(), all = every || Object.values(nodes || {}).some((n) => n?.type === 'meshout' && !n.bypass && (n.params?.groups ?? 'parts') === 'parts');
   for (const n of Object.values(nodes || {})) {
     const d = NODES?.[n?.type];
     if (!d?.sop || n.bypass) continue;
     for (const name of groupNamesOf(n.type, (k) => n.params?.[k] ?? d.params?.[k]?.v)) names.add(name);
-    if (all) for (const name of GROUPS_MADE[n.type] || []) names.add(name);
+    if (all) for (const [, name] of madeBy(n.type, (k) => n.params?.[k] ?? d.params?.[k]?.v)) names.add(name);
   }
   return new Map([...names].sort().slice(0, MOST_GROUPS).map((name, k) => [name, MOST_GROUPS - k]));
 }
@@ -38,7 +48,7 @@ export function groupsUp(graph, id, NODES) {
       if (seen.has(from)) continue;
       seen.add(from);
       const n = graph.nodes?.[from], d = NODES?.[n?.type];
-      if (d) { for (const x of GROUPS_MADE[n.type] || []) names.add(x); if (n.type === 'meshgroup' && (n.params?.then ?? 'group') === 'group' && nameOf(n.params?.called)) names.add(nameOf(n.params.called)); }
+      if (d) { for (const [, x] of madeBy(n.type, (k) => n.params?.[k] ?? d.params?.[k]?.v)) names.add(x); if (n.type === 'meshgroup' && (n.params?.then ?? 'group') === 'group' && nameOf(n.params?.called)) names.add(nameOf(n.params.called)); }
       walk(from);
     }
   };

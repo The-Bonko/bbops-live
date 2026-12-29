@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Standing Wave, a generate node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Standing Wave</h1>
 <p class="lead">The figure of a plate that rings: <code>petals</code> around the middle and <code>rings</code> from the middle out. <code>out</code> is its height (0.5 is where it stands still), <code>lines</code> the still lines, where sand would gather, <code>distance</code> how far the nearest one is in pixels, <code>pull</code> the way to it, for a Point Force, and <code>mask</code> the plate itself. Wire <code>out</code> of a Notes into <code>notes</code> and every note adds a figure of its own, so each chord has its own drawing; while nothing sounds it is the figure of the sliders. <code>petals</code> and <code>rings</code> may lie between two whole numbers, so one figure flows into the next.</p>
 <figure class="live" data-graph="graphs/standingwave.json">
-  <img src="pics/standingwave.webp" alt="What Standing Wave makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/standingwave.webp" alt="What Standing Wave makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=standingwave">Open in the studio</a>
 </figure>
 

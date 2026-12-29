@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hatch, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Hatch</h1>
 <p class="lead">Draws a picture with lines of ink, as with a pen: the darker a place, the more layers of lines cross over it (<code>layers</code>, up to four, each at its own angle), and the thicker they are. <code>wobble</code> bends the lines as a hand does, <code>grain</code> gives the paper a tooth. <code>colour</code> on <code>source</code> draws the lines in the colours of the picture.</p>
 <figure class="live" data-graph="graphs/hatch.json">
-  <img src="pics/hatch.webp" alt="What Hatch makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/hatch.webp" alt="What Hatch makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=hatch">Open in the studio</a>
 </figure>
 
@@ -87,7 +88,7 @@
 <tr id="p-paper"><td><code>paper</code></td><td><span class="swatch" style="background:rgb(242,237,224)"></span></td><td></td><td>the colour of the paper</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/hatchedcoral"><a href="example-hatchedcoral.html" title="Hatch: the coral drawn in crossing lines of ink"><span class="pic"><i></i><img src="pics/example-hatchedcoral.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hatched coral</b><small>The coral drawn in crossing lines of ink</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/hatchedcoral"><a href="example-hatchedcoral.html" title="Hatch: the coral drawn in crossing lines of ink"><span class="pic"><i></i><img src="pics/example-hatchedcoral.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Hatched coral</b><small>The coral drawn in crossing lines of ink</small></a></li></ul>
 <h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="dither.html">Dither</a> <a href="blur.html">Blur</a> <a href="sharpedge.html">Sharp Edge</a> <a href="ascii.html">ASCII</a> <a href="halftone.html">Halftone</a> <a href="filmfinish.html">Film Finish</a> <a href="pixelsort.html">Pixel Sort</a> <a href="pixelstretch.html">Pixel Stretch</a> <a href="wetglass.html">Wet Glass</a> <a href="holo.html">Holo</a> <a href="timefield.html">Time Field</a></p>
 
 </article>

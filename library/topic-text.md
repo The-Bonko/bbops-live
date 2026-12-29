@@ -24,7 +24,6 @@
 - "Letters on cords": Every letter hangs on a cord and swings in the wind.
 - "Letters pushed by the mouse": Every letter is a point, and the Effector moves it away from the Pointer.
 - "Letters that grow near the mouse": Every letter is a point, and the Effector sets its size by the glow of the Pointer: the Text is drawn at its largest, and the Remap keeps a letter …
-- "A wall of words": Rows of words, each word a point, so each can get its own size and glow: here by chance.
 - "A wall of words that sways": The rows slide to and fro, the lower ones further than the upper ones, as rows at different depths.
 
 ## Nodes (inputs -> outputs)
@@ -60,17 +59,14 @@
 - "Deform: a word that is wrung, slowly": text, extrude, volumedeform, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "Any screen: a title that fills every format": text, stagger, pointstyle, rendertype
 - "Kinetic type: three arrangements of one word, without keys": text, stagger, pointarrange, rendertype, renderpoints, cursor, trail, key, kernel
-- "Stretch and squeeze: a width for every letter": text, pointattribute, rampgen, stagger, lfo, rendertype
+- "Stretch and squeeze: a width for every letter": text, pointattribute, rampgen, stagger, lfo, rendertype, subin
 - "Type your name: letters that fill the screen": text, stagger, rendertype
 - "Countdown: digits that stretch on every tick": time, math, text, stagger, rendertype
 - "Letters as foil balloons: pull at them": text, lfo, balloon
 - "Letters on cords, heavy and swinging": text, pointer, hangingletters
-- "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
 - "Drawn line: words that run along a line drawn with the pen": draw, text, textoncurve, rendertype
 - "Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own": noise, floodfill, ramp, blend, remap, colour
-- "A title as polygons that twists along its length, lit with sharp facets": text, extrude, meshdeform, cameraview, rendermesh, lightsrc, shade
-- "A title with a round bevel and a tube cut through it, cooked as polygons": text, trace, bevelextrude, shape3d, boolean, cameraview, rendermesh, lightsrc, shade
 - "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB": text, trace, bevelextrude, shape3d, boolean, audioin, spectrum, polyextrude, meshcolor
 - "Lava lamp: a word in goop": text, extrude, pattern, pointnoise, pointstovolume, volumecombine, volumedeform, cameraview, studiolook
 - "Word morph: one word becomes another": text, extrude, lfo, volumecombine, cameraview, studiolook
@@ -78,9 +74,5 @@
 - "Reaction: two substances that grow shells inside shells": shape3d, text, extrude, blockbegin, volumeblur, math, remap, blockend, volumedistance
 - "Meltdown: a word runs out into a puddle": text, extrude, shape3d, volumegrow, volumecombine, cameraview, studiolook
 - "Splats: a capture that becomes a word": splatin, stagger, pointblend, cameraview, renderpoints
-- "Squeeze: balloon letters that swell and press each other out of shape": text, lfo, balloon
 - "Heap: balloon letters that fall and lie on each other": text, balloon
-- "Type bands: lines of words that swell one after another": text, stagger, lfo, rendertype, subin
-- "Type field: a wall of words in a slow current": text, pointnoise, rendertype, subin
-- "Type cascade: letters that drop in one after another": text, stagger, pointstyle, rendertype, subin
 - "Type rays: words that stream out from the middle": shape, curveduplicate, text, textoncurve, rendertype, subin

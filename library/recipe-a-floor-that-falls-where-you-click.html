@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A floor that falls where you click · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>A floor that falls where you click</h1>
 <p class="lead">Every tile is a point in a Points block. The Stagger, started by a click, says who lets go: gravity for those, and the way home for the others.</p>
 <figure class="live" data-graph="graphs/recipe-a-floor-that-falls-where-you-click.json">
-  <img src="pics/recipe-a-floor-that-falls-where-you-click.webp" alt="A floor that falls where you click" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-a-floor-that-falls-where-you-click.webp" alt="A floor that falls where you click" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20floor%20that%20falls%20where%20you%20click">Open in the studio</a>
 </figure>
 

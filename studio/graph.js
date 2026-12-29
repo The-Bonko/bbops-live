@@ -85,6 +85,8 @@
 import { migrate, converts, PORT, portable, paramOf, sinkOf, takesIt, seenFor } from '../runtime/src/graph/types.js';
 import { ungrounded } from '../runtime/src/graph/ground.js';
 import * as edit from '../runtime/src/graph/edit.js';
+import * as behave from '../runtime/src/graph/behave.js';
+import { syncLinked as syncLinks } from './linked.js';
 import { iconOf } from './icons.js';
 import { fmt, paint } from './inspect.js';
 import { alive } from './points.js';
@@ -396,6 +398,28 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   const remembers = (id) => !!memory && mine(id).some((f) => memory.has(f) || [...memory].some((m) => m.startsWith(f + SEP)));
   const memoryWhy = (id, d) => (opens(id) || insideOf(graph.nodes[id], library) ? 'Holds a node with memory: what it shows depends on every step before, so the graph plays from the start' : 'Has memory: it keeps something from one step to the next, so what it shows depends on every step before');
   // Nodes that nothing on the way to the displayed node uses.
+  // The nodes of this level whose work reaches the picture when a node that chooses (Scenes, Switch) follows only the
+  // inputs it shows now: pickOf(flatId, node) gives their names, or null when that is not known (then all of them). For
+  // the dots and the picking in the picture (gizmo.js); the warnings of the graph keep "live" (every input).
+  function shownIds(pickOf) {
+    const fdef = (id) => library[flat.nodes[id]?.type], first = (id) => { const d = fdef(id); return d?.in[0] && flat.wires.find((w) => w.to[0] === id && w.to[1] === d.in[0].name); };
+    const seen = new Set();
+    function walk(id) {
+      if (!id || seen.has(id) || !flat.nodes[id]) return;
+      seen.add(id);
+      const n = flat.nodes[id], d = fdef(id);
+      if (d?.begin && n.block && fdef(n.block)?.end) walk(n.block);
+      if (n.bypass && !d?.sink) { walk(first(id)?.from[0]); return; }
+      let only = null;
+      try { only = pickOf?.(id, n) || null; } catch { only = null; }
+      const names = only && new Set([...only, ...(d?.in || []).filter((p) => !/^(scene\d+|[abcd])$/.test(p.name)).map((p) => p.name)]); // (the inputs that do not choose, a pattern, a "pick": always)
+      for (const w of flat.wires) if (w.to[0] === id && (!names || names.has(w.to[1]) || w.to[1].startsWith(PORT))) walk(w.from[0]);
+    }
+    const camShown = flat.view && isCam(flat.nodes[flat.view]?.type);
+    walk(flat.view && flat.nodes[flat.view] && !camShown ? flat.view : sinkOf(flat, library));
+    if (camShown) walk(flat.view);
+    return new Set(Object.keys(graph.nodes).filter((id) => graph.nodes[id].type === 'layout' || mine(id).some((f) => seen.has(f))));
+  }
   const findIdle = () => new Set(Object.keys(graph.nodes).filter((id) => graph.nodes[id].type !== 'layout' && !mine(id).some((f) => live.has(f)))); // (a Layout has no wires: it works by name)
   // Nodes whose output changes in time: by themselves, or because of what comes in.
   function findMoving() {
@@ -628,6 +652,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
         d.sink || end ? '' : flag('bypass', 'Bypass: pass the first input on unchanged (Q)'),
         el('span', { className: 'title' }, ...(iconOf(n.type) ? [el('b', { className: 'ic', innerHTML: iconOf(n.type) })] : []), d.title),
         d.group === 'Volume' || d.title === 'Camera' || /\b3D$/.test(d.title) ? el('i', { className: 'world3d', textContent: '3D', title: 'Works in 3D space' }) : '',
+        n.link ? el('i', { className: 'linked', innerHTML: LOCK, title: `Linked to "${n.link.title}" in My nodes: a change inside it goes to every copy, in every scene. Right-click: Detach` }) : '',
         net ? Object.assign(flag('dive', `Dive in: ${sizeOf(id)} nodes are inside (Enter or I, or a double click)`), { textContent: `${sizeOf(id)}${far ? ' nodes' : ''} ▸` }) : '',
         wrongHere.has(id) ? el('span', { className: 'bad', textContent: '!', title: wrongHere.get(id).map((w) => w.message).join('\n') }) : '',
         load && load.share[id] >= 0.02 ? el('span', { className: 'load', title: load.card ? 'What it takes on the video card per picture' : 'A guess of its share of the work per frame', textContent: load.card ? (load.share[id] * load.card).toFixed(2) + ' ms' : Math.round(load.share[id] * 100) + '%' }) : '',
@@ -1019,7 +1044,11 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     clearTimeout(refusalTimer); refusalTimer = setTimeout(() => { refusal.hidden = true; }, 5000);
   }
   function setCamera(id, pick) { edit.setCamera(here, id); if (pick && id && isCam(graph.nodes[id]?.type)) pickOnly(id); changed(true); }
-  function setView(id) {
+  // Inside a Model its own rule holds: the whole model stays in the picture, whatever is selected or added. Only the strip
+  // at the bottom shows it up to a step (how.step: modelstrip.js), and a click on "Model" or Escape shows all of it again.
+  const inModel = () => owner?.kind === 'model' && !locked;
+  function setView(id, how = {}) {
+    if (id && inModel() && !how.step && !isCam(graph.nodes[id]?.type)) return;
     const cam = id && isCam(graph.nodes[id]?.type) && whole.view !== full(id);
     if (!edit.setView(here, id)) return;
     if (cam) pickOnly(id); // a camera you look through is selected: its numbers are the ones you see move
@@ -1240,6 +1269,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // project file: a graph that uses one holds its own copy, so a file never
   // depends on what is saved here). They are listed in the palette as a shelf.
   const MINE = 'bbops-live-studio:mynodes', MY = 'my:';
+  const LOCK = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const savedNodes = () => stored(MINE).filter((e) => e && typeof e.title === 'string' && e.graph);
   const mineEntries = () => savedNodes().map((e) => [MY + e.title, { ...defOf({ type: 'subnet', ...(e.kind ? { kind: e.kind } : null), ...(e.space ? { space: e.space } : null), graph: e.graph, refs: e.refs, params: e.params }, library),
@@ -1253,10 +1283,14 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   function saveMine(id) {
     const n = graph.nodes[id];
     if (!n || n.type !== 'subnet' || locked) return null;
-    const title = (n.title || 'Subnet').trim() || 'Subnet';
+    const title = (n.title || 'Subnet').trim() || 'Subnet', was = savedNodes().find((e) => e.title === title);
+    // (it is linked from now on: a change of its inside goes to My nodes and to every other copy, linked.js)
+    const key = was?.key || n.link?.key || newKey(), at = Date.now(); // (saved over a block of the same name: that block, and its copies get this)
+    n.link = { key, title, at };
     // (a Model keeps its kind, so it comes back as a Model, with its workspace and its Bake tab; its picture is made by
     // the library the first time it is shown, and made again when it is saved again: library.js)
-    keep(MINE, [...savedNodes().filter((e) => e.title !== title), { title, ...(n.kind ? { kind: n.kind } : null), ...(n.space ? { space: n.space } : null), help: n.help || '', params: clone(n.params || {}), ...motion(n), refs: clone(n.refs || []), graph: clone(n.graph) }]);
+    keep(MINE, [...savedNodes().filter((e) => e.title !== title), { title, ...(n.kind ? { kind: n.kind } : null), ...(n.space ? { space: n.space } : null), help: n.help || '', params: clone(n.params || {}), ...motion(n), refs: clone(n.refs || []), graph: clone(n.graph), key, at }]);
+    draw();
     return title;
   }
   // My nodes as a file, to take them to another browser or computer. Importing adds them; one with a name that is there
@@ -1264,6 +1298,18 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   // The picture of a saved Model, made by the library (library.js modelPicture) and kept with it.
   function minePicture(title, src) { const all = savedNodes(), e = all.find((x) => x.title === title); if (!e || e.picture === src) return; e.picture = src; keep(MINE, all); }
   const MINE_KIND = 'bbops-live-mynodes';
+  const newKey = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  // The linked blocks of this graph and My nodes made to agree (linked.js): after every change. Whether the graph changed.
+  function syncLinked() {
+    const entries = savedNodes();
+    if (!entries.some((e) => e.key)) return false;
+    const r = syncLinks(whole, entries, Date.now());
+    if (r.saved) keep(MINE, entries);
+    if (r.graph) draw();
+    return r.graph;
+  }
+  // A linked block as a copy of its own (the right-click menu): the rest of its copies and My nodes stay as they are.
+  function detach(id) { const n = graph.nodes[id]; if (!n?.link || locked) return false; delete n.link; changed(false); return true; }
   const exportMine = () => JSON.stringify({ kind: MINE_KIND, version: 1, nodes: savedNodes() }, null, 1);
   function importMine(text) {
     let data; try { data = JSON.parse(text); } catch { throw new Error('this is not a JSON file'); }
@@ -1447,7 +1493,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const d = def(id), now = shown(), kind = d?.outs?.[d.out[0]]?.type;
     if (!from || !now || !d?.out.length || d.sink || d.begin || d.end || ['value', 'light', 'camera', 'surface', 'event'].includes(kind)) return;
     if (now !== from && !(def(now)?.sink && graph.wires.some((w) => w.from[0] === from && w.to[0] === now))) return;
-    if (wired || ['Generate'].includes(d.group)) edit.setView(here, id);
+    if ((wired || ['Generate'].includes(d.group)) && !inModel()) edit.setView(here, id);
   }
   // Add something from the library panel. at: where it was dropped, as { x, y } on the screen (on a wire: in between),
   // or null: behind the selected node, else in the middle of what you see. next: one of follows(), wired to that node.
@@ -1500,7 +1546,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     ghost(null);
     if (!made.ids.length) return null;
     // The Output has a picture already: the display flag goes to what was placed, so you see what you chose.
-    if (!made.shown && made.end) made.shown = !!edit.setView(here, ...made.end);
+    if (!made.shown && made.end && !inModel()) made.shown = !!edit.setView(here, ...made.end);
     selWire = null; pickOnly(made.ids[0]); changed(true);
     const xs = made.ids.map((id) => graph.nodes[id].x), ys = made.ids.map((id) => graph.nodes[id].y), r = root.getBoundingClientRect();
     const [x0, y0, x1, y1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs) + W, Math.max(...made.ids.map((id) => graph.nodes[id].y + hOf(id)))];
@@ -1538,7 +1584,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const id = edit.addNode(here, type.startsWith(MY) ? 'subnet' : type, menuAt[0] - (wire && !wire.fromOut ? W : 0), menuAt[1] - HEAD - PAD - ROW / 2, params);
     if (type.startsWith(MY)) {
       const e = savedNodes().find((x) => MY + x.title === type);
-      if (e) Object.assign(graph.nodes[id], { ...(e.kind ? { kind: e.kind } : null), ...(e.space ? { space: e.space } : null), title: e.title, help: e.help || undefined, params: clone(e.params || {}), ...motion(e), refs: e.refs?.length ? clone(e.refs) : undefined, graph: clone(e.graph) });
+      if (e && !e.key) { const all = savedNodes(), f = all.find((x) => x.title === e.title); if (f) { f.key = e.key = newKey(); f.at = e.at = Date.now(); keep(MINE, all); } }
+      if (e) Object.assign(graph.nodes[id], { ...(e.kind ? { kind: e.kind } : null), ...(e.space ? { space: e.space } : null), title: e.title, help: e.help || undefined, params: clone(e.params || {}), ...motion(e), refs: e.refs?.length ? clone(e.refs) : undefined, graph: clone(e.graph), ...(e.key ? { link: { key: e.key, title: e.title, at: e.at || 0 } } : null) });
     }
     const d = def(id);
     onNew(graph.nodes[id]);
@@ -1992,7 +2039,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const pinned = one && tools.pinned?.(id);
     const hold = () => { if (only) { sel.clear(); sel.add(id); selWire = null; } }; // (from the head of the parameters: this node is what it acts on)
     const items = [
-      { label: 'Display', key: 'R', title: 'Show this node on the canvas', ...act(() => setView(id), !one || shown() === id) },
+      { label: 'Display', key: 'R', title: inModel() ? 'In a Model the whole model stays in the picture: a step of the strip below shows it up to there' : 'Show this node on the canvas', ...act(() => setView(id), !one || shown() === id || inModel()) },
       { label: pinned ? 'Let go of the pin' : 'Pin parameters', key: 'Shift P', title: 'Keep the parameters of this node where they are while you select or add another', ...act(() => tools.pin(id), !one || !tools.pin) },
       { label: 'Dive in', key: 'Enter', title: 'Show what is inside this node', ...act(() => enter(id), !one || !opens(id)) },
       { label: 'Help in library', title: 'The page of this node in the library: what it does, its inputs and parameters', ...act(() => tools.help(id), !one || !tools.help || end) },
@@ -2010,6 +2057,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       { label: 'Copy', key: 'Ctrl C', ...act(() => { hold(); copy(); }) },
       { label: 'Fold into subnet', key: 'Ctrl G', title: 'Put what is selected into a subnet of its own', ...act(() => { hold(); collapse(); }, locked || end) },
       { label: 'Frame around', key: 'G', title: 'A frame around what is selected', ...act(() => { hold(); addNote('frame', [n.x, n.y]); }, locked) },
+      ...(one && n?.link ? [{ label: 'Detach', title: `Make this a copy of its own: a change inside it no longer goes to "${n.link.title}" in My nodes and its other copies, and theirs no longer come here`, ...act(() => { hold(); detach(id); }, locked) }] : []),
       { label: 'Save to My nodes', title: n?.kind === 'model' ? 'Keep this Model under "My nodes" in the Tab search and the library, in this browser: its knobs, presets and a picture' : 'Keep this subnet under "My nodes" in the Tab search, in this browser', ...act(() => saveMine(id), !one || n.type !== 'subnet' || locked) },
       { sep: true },
       { label: 'Delete', key: 'Del', ...act(() => { if (only) { sel.clear(); sel.add(id); selWire = null; } remove(); }, locked || ids.every((x) => isEnd(graph.nodes[x]))) },
@@ -2129,7 +2177,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const spot = () => { const r = root.getBoundingClientRect(), inside = mouse.x > r.left && mouse.x < r.right && mouse.y > r.top && mouse.y < r.bottom; return [inside ? mouse.x : r.left + 80, inside ? mouse.y : r.top + 60]; };
     if (e.key === 'Tab' && e.shiftKey && onLibrary) onLibrary();
     else if (e.key === 'Tab') openMenu(...spot());
-    else if (e.key === 'Escape') { if (sel.size || picked.size || selWire != null) { sel.clear(); selWire = null; onSelect(null); draw(); } else if (path.length) leave(); } // let go of the selection (and its handles on the canvas); with nothing selected, back out of a subnet
+    else if (e.key === 'Escape') { if (inModel() && shown() && graph.nodes[shown()] && !def(shown())?.sink) setView(shown(), { step: true }); /* (a step of the strip shown: the whole model first) */ else if (sel.size || picked.size || selWire != null) { sel.clear(); selWire = null; onSelect(null); draw(); } else if (path.length) leave(); } // let go of the selection (and its handles on the canvas); with nothing selected, back out of a subnet
     else if (e.key === 'Delete' || e.key === 'Backspace') remove();
     else if (mod && key === 'd') { copy(); paste(); }
     else if (mod && key === 'c') copy();
@@ -2193,17 +2241,33 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // Where the shown level is: the path of subnets, as ids and as titles, the
     // prefix its nodes have in the runtime, and the subnet node around it.
     get level() { return { path: [...path], titles: crumbs(), prefix, owner, locked }; },
-    saveMine, minePicture, exportMine, importMine, mineCount: () => savedNodes().length, def, enter, leave, collapse, makeEditable, promote, promoted, endPort, panel, savePreset,
+    saveMine, minePicture, exportMine, importMine, syncLinked, detach, mineCount: () => savedNodes().length, def, enter, leave, collapse, makeEditable, promote, promoted, endPort, panel, savePreset,
     opens,
     togglePort, link, openDrive, pullKeys, numbers, conductor,
     // Inside a Model: a step of its trunk to another place (the strip at the bottom, modelstrip.js).
     moveStep(id, to) { const done = edit.moveStep(here, id, to); if (done) changed(true); return done; },
     addPart(node, how) { const done = edit.addPart(here, node, how); if (done) changed(true); return done; },
+    // Parts made together (a picture, modelspace.js): the ones "gone" out first, then each of "list" ([{ node, how }]),
+    // all of it one step back. Gives the ids made.
+    swapParts(gone, list) {
+      if (here.locked || here.owner?.kind !== 'model') return [];
+      const ids = gone.filter((id) => graph.nodes[id]);
+      if (ids.length) edit.removeNodes(here, ids);
+      const made = [];
+      for (const { node, how } of list) { const done = edit.addPart(here, node, how); if (!done) break; made.push(done.id); }
+      if (ids.length || made.length) changed(true);
+      return made;
+    },
+    mapPart(part, type, params) { if (here.locked || here.owner?.kind !== 'model') return null; const id = edit.mapPart(here, part, type, params); if (id) changed(true); return id; },
+    addPose() { if (here.locked || here.owner?.kind !== 'model') return null; const had = Object.keys(graph.nodes).length, id = edit.addPose(here); if (id && Object.keys(graph.nodes).length !== had) changed(true); return id; },
     addClay() { const done = edit.addClay(here); if (done) changed(true); return done; },
+    // A behaviour of a pin of a Model (behave.js: addBehaviour, pullKeys, removeBehaviour), as one step back undoes it.
+    behave(name, ...args) { if (here.locked || here.owner?.kind !== 'model' || !['addBehaviour', 'pullKeys', 'removeBehaviour'].includes(name)) return null; const done = behave[name](here, ...args); if (done) changed(true); return done; },
     // Every node of the whole graph that takes a field at the middle where it could per pixel: read it per pixel (one step back undoes it).
     fieldsPerPixel() { const ids = edit.fieldsPerPixel(edit.levelOf(whole, [], library)); if (ids.length) changed(true); return ids; },
     // A wire from an output of this level into a slider, as dropping it there does (the channels of Motion).
     wireTo(from, to) { const done = connect(from, to); if (done) changed(true); return !!done; },
+    shownIds,
     get selected() { return sel.size === 1 ? [...sel][0] : null; },
     get selection() { return [...sel]; },
     get pickedNotes() { return [...picked]; },
@@ -2391,6 +2455,6 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     typeIn: (id) => (graph.nodes[id] && def(id)?.in[0] ? levelTypes().into(id, def(id).in[0].name)?.type ?? null : null),
     onVolume: (id) => !!graph.nodes[id] && takesIt(def(id)?.in[0]?.takes, 'volume') && levelTypes().into(id, def(id).in[0].name)?.type === 'volume',
     nodeMenu: (id, only) => nodeItems(id, only),
-    draw, fit, frameBeyond, beyondCount: () => beyondCount(), tidy, openMenu, palette, closePalette: closeMenu, get paletteOpen() { return !menu.hidden; }, stock, add, toggleFav, ghost, addChain, keepChain, saved: savedNodes, get subject() { const id = alone(); return id && { id, node: graph.nodes[id], seen: seen(here, id, library) }; }, get locked() { return locked; }, follows, recent: () => stored(RECENT), favourites: () => stored(FAVS), isFav: (type) => stored(FAVS).includes(type), setView, setViewOut, setCamera, toggleBypass, setWhy, toggleFold,
+    draw, fit, frameBeyond, beyondCount: () => beyondCount(), inModel: () => inModel(), tidy, openMenu, palette, closePalette: closeMenu, get paletteOpen() { return !menu.hidden; }, stock, add, toggleFav, ghost, addChain, keepChain, saved: savedNodes, get subject() { const id = alone(); return id && { id, node: graph.nodes[id], seen: seen(here, id, library) }; }, get locked() { return locked; }, follows, recent: () => stored(RECENT), favourites: () => stored(FAVS), isFav: (type) => stored(FAVS).includes(type), setView, setViewOut, setCamera, toggleBypass, setWhy, toggleFold,
   };
 }

@@ -9,6 +9,7 @@ export const OUTPUT = {
       'A graph may hold several Outputs, each with a format of its own (landscape and portrait, say); the View menu chooses which one you see.',
     in: [{ name: 'source', type: 'color', help: 'the picture: colour, with its coverage' }],
     sink: true,
+    fresh: { denoise: 'on' }, // a new Output takes the grain out of a Render; an older graph keeps its picture
     // Everything here belongs to the render (out: true): no kernel reads it, and changing it builds nothing again.
     params: {
       social: { label: 'for', v: 'own settings', choice: ['own settings', 'vertical 9:16', 'feed 4:5', 'square 1:1', 'wide 16:9', 'all four'], out: true, tab: 'Render', when: { file: ['mp4'] },
@@ -24,6 +25,15 @@ export const OUTPUT = {
         help: 'How many times every pixel of the file is worked out. 1 is the picture as the canvas draws it; more are averaged into one, so edges, thin lines and small dots come out smoother. ' +
           'It does not change the simulation or the size of the file. It takes that many times the pixels, so 16 is slow, and at a large format fewer may fit (the line above the button says how many). ' +
           'With "motion blur" on, every picture in between is shifted by another part of a pixel and counts as a sample too: 16 samples with a blur of 16 cost about as much as the blur alone.' },
+      antialias: { label: 'anti-alias', v: 'off', choice: ['off', 'temporal'], late: true,
+        help: 'Smoother edges while the picture moves. temporal: every picture is made shifted by another part of a pixel and mixed with the pictures before it, ' +
+          'kept only where they still look alike. Edges, thin lines and sparkle become calm and smooth; what moves fast leaves a short trail, as nothing tells it where a pixel came from. Best with a camera that stands still. It costs one pass over the picture. Off: every picture is drawn as it is. ' +
+          'A picture that rests (paused, or a graph that stands still) is made smooth either way. A render makes its own samples (samples, below) and does not use it.' },
+      denoise: { v: 'off', choice: ['off', 'on'], late: true, tab: 'Render',
+        help: 'For a project with target Render: takes the grain out of the light passes, along the surfaces of the Shade. The colour of a surface is taken out, the light that is left is smoothed where it is grainy, not over an edge, a turn or a step in depth, and the colour is put back. ' +
+          'Outlines, other paint, glowing surfaces and clear glass keep the plain mean. So 32 passes look about as clean as 128. The grain of every pixel is measured over the passes, so after many passes it does less by itself. Other targets do not use it.' },
+      denoiseStrength: { label: 'strength', v: 1, min: 0, max: 4, soft: [0, 2], late: true, tab: 'Render', when: { denoise: ['on'] },
+        help: 'how much light may differ and still be smoothed together, in units of the measured grain: 1 is about right, more is smoother and may lose fine light, 0 is off' },
       passes: { label: 'light passes', v: '16', choice: ['1', '4', '16', '64', '256', '1024'], out: true, tab: 'Render', when: { file: ['png', 'png sequence', 'mp4', 'webm'] },
         help: 'For a project with target Render and a Shade with "bounce" or "matte": how many times the light of every picture is worked out and averaged. Each time follows 8 new paths of light per place, from shape to shape. ' +
           '4 is a quick look with a soft filter over it; 64 and more is the light as it is, without a filter, and takes that many times as long. The same number gives the same file. Other targets and other projects render as they did.' },

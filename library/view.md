@@ -30,4 +30,3 @@ It has memory: it keeps something from one step to the next, so a picture depend
 
 ## Used in
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
-- example "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to"

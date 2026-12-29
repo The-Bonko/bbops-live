@@ -33,7 +33,6 @@
 - "Water: clear water that splashes into a blue dish, with the light it bends": pattern3d, shape3d, fluid3d, cameraview, lightsrc, fluidsurface, volumesurface, volumecombine, pointstodensity
 - "Volumes: a glowing ball inside a dark cloud": shape3d, cloud, volumecombine, smoke3d, volumedetail, volumecache, volumerender, glow, tonemap
 - "Volumes: a fire, and the smoke it leaves": shape3d, smoke3d, volumedetail, volumecache, volumerender, glow, tonemap, lightsrc
-- "Volumes: the fire in house colours": shape3d, smoke3d, volumedetail, volumecache, volumerender, tonemap, convert, rampgen, glow
 - "Marbling: drops of ink that push each other into rings, combed by hand": colour, blockbegin, noise, warp, inkcomb, inkdrop, colorregions, blockend
 - "Ripples: a word under a thin film of water, the finger drags waves through it and a tap drops a stone": colour, text, blend, watersurface
 - "Slime: goop on the points of a fluid": pattern3d, fluid3d, cameraview, goop

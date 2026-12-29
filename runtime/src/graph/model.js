@@ -15,6 +15,7 @@
 // inputs (b, c, …) are its parts, listed just before it.
 
 import { PLACE_KNOBS } from './modelcm.js';
+import { flipPaint } from './partpaint.js';
 
 export const isModel = (n) => n?.type === 'subnet' && n.kind === 'model';
 
@@ -140,7 +141,17 @@ export function freeSlot(g, defOf, near = null) {
 // Add a part to a Model's graph: a node (a Shape 3D, or a copy of one) joined at a free input with an op and a blend of
 // its own, as the hand that draws or copies a part in the workspace does (studio/modelspace.js). newId(g) names it.
 // Gives { id, of, input } or null.
-export function addPart(g, defOf, node, { op = 'union', blend = 20, near = null, newId }) {
+// mirror: a twin across the middle as well, in the same slot's Combine, that follows the part (mirrorOf). The result
+// then has "twin", its id.
+export function addPart(g, defOf, node, { op = 'union', blend = 20, near = null, newId, mirror = false }) {
+  const got = addOne(g, defOf, node, { op, blend, near, newId });
+  if (got && mirror) {
+    const t = addOne(g, defOf, { ...structuredClone(node), mirrorOf: got.id, params: mirrorParams(node.params || {}) }, { op, blend, near: got.of, newId });
+    if (t) { got.twin = t.id; g.nodes[t.id].y = g.nodes[got.id].y + 130; }
+  }
+  return got;
+}
+function addOne(g, defOf, node, { op = 'union', blend = 20, near = null, newId }) {
   const slot = freeSlot(g, defOf, near);
   if (!slot) return null;
   const id = newId(g), at = g.nodes[slot.of], fed = g.wires.filter((w) => w.to[0] === slot.of).map((w) => g.nodes[w.from[0]]).filter(Boolean);
@@ -150,10 +161,48 @@ export function addPart(g, defOf, node, { op = 'union', blend = 20, near = null,
   return { id, ...slot };
 }
 
+// A part and its twin across the mirror plane, the middle of the canvas from left to right (auto mirror: draw on one
+// side, the other follows). The twin is a Shape 3D of its own with "mirrorOf" the id of the one it follows; these are
+// its numbers: x the other way round from 50 (a % of the width, or a cm of a Model in cm, both with 50 the middle), the
+// turn around the upright axis and the roll the other way, an outline flipped in its own box. The rest as it is.
+export function mirrorParams(params) {
+  const out = { ...params };
+  if (Number.isFinite(+params.x)) out.x = Math.round((100 - +params.x) * 100) / 100;
+  for (const k of ['turn', 'roll']) if (Number.isFinite(+params[k]) && +params[k] !== 0) out[k] = -params[k];
+  if (typeof params.outline === 'string') out.outline = flipPath(params.outline);
+  if (typeof params.paint === 'string' && params.paint) out.paint = flipPaint(params.paint);
+  return out;
+}
+// SVG path data flipped left to right in a box of 100 (an outline: places in % of the box of its shape).
+export function flipPath(d) {
+  const out = [];
+  for (const [, cmd, args] of d.matchAll(/([MmLlCcSsQqTtHhVvZzAa])([^MmLlCcSsQqTtHhVvZzAa]*)/g)) {
+    const n = (args.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || []).map(Number), abs = cmd === cmd.toUpperCase(), up = cmd.toUpperCase();
+    const fx = (v) => Math.round((abs ? 100 - v : -v) * 100) / 100;
+    if (up === 'H') out.push(cmd + n.map(fx).join(' '));
+    else if (up === 'V' || up === 'Z') out.push(cmd + n.join(' '));
+    else if (up === 'A') out.push(cmd + n.map((v, i) => (i % 7 === 5 ? fx(v) : i % 7 === 4 ? 1 - v : v)).join(' ')); // (x of the end flipped, and the sweep)
+    else out.push(cmd + n.map((v, i) => (i % 2 === 0 ? fx(v) : v)).join(' '));
+  }
+  return out.join(' ');
+}
 // The clay of a Model: the Sculpt (sculpt.js) its strokes go on. It stands at the end of the trunk, just before the
 // output "volume", so it sculpts on everything the steps made, and what the trunk fed (the output, a Volume to Mesh)
 // gets the clay instead. With one there already, that one. Gives its id, or null when the Model has no output volume.
 export const clayOf = (g) => Object.keys(g?.nodes || {}).find((id) => g.nodes[id].type === 'sculpt' && !g.nodes[id].bypass) || null;
+// The Pose of the Model shown (its mode Move): the one there, or a new one at the very end of its trunk, after the clay.
+export const poseOf = (g) => Object.keys(g?.nodes || {}).find((id) => g.nodes[id].type === 'pose' && !g.nodes[id].bypass) || null;
+export function addPose(g, { newId }) {
+  const have = poseOf(g);
+  if (have) return have;
+  const out = Object.keys(g.nodes).find((id) => g.nodes[id].type === 'subout'), into = out && g.wires.find((w) => w.to[0] === out && w.to[1] === 'volume');
+  if (!into) return null;
+  const from = [...into.from], end = g.nodes[from[0]], id = newId(g);
+  g.nodes[id] = { type: 'pose', x: (end?.x ?? 0) + 130, y: (end?.y ?? 0) - 130, params: {} };
+  for (const w of g.wires) if (w.from[0] === from[0] && w.from[1] === from[1]) w.from = [id, 'out'];
+  g.wires.push({ from, to: [id, 'volume'] });
+  return id;
+}
 export function addClay(g, { newId }) {
   const have = clayOf(g);
   if (have) return have;

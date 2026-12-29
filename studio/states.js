@@ -37,9 +37,10 @@ const edge = ([x, y], [tx, ty]) => { const dx = tx - x, dy = ty - y, k = Math.mi
 export function createStates(root, io) {
   const box = el('div', { className: 'cstates' }), head = el('div', { className: 'shead' }), hint = el('p', { className: 'hint' });
   const pic = svg('svg', { class: 'schema', viewBox: `0 0 ${W} 240`, width: W, height: 240 });
-  box.append(head, pic, hint);
+  const followers = el('div', { className: 'sfollow' }); followers.hidden = true;
+  box.append(head, pic, followers, hint);
   root.append(box);
-  let on = false, chosen = null, heard = null, drag = null;
+  let on = false, chosen = null, heard = null, drag = null, followAt = null, followSig = '';
 
   // The Directors of this level and of the comps its Comp nodes show (key: its id, or "comp node/id"), and the one shown.
   const targets = () => {
@@ -61,7 +62,7 @@ export function createStates(root, io) {
     if (!on) return;
     const t = shown(), id = t?.id, n = t?.n;
     pic.replaceChildren();
-    if (!n) { head.replaceChildren(); hint.textContent = 'A Director on this level shows here as boxes and arrows: its states and its cues.'; pic.style.display = 'none'; return; }
+    if (!n) { head.replaceChildren(); followers.hidden = true; hint.textContent = 'A Director on this level shows here as boxes and arrows: its states and its cues.'; pic.style.display = 'none'; return; }
     pic.style.display = '';
     const states = statesOf(paramOf(n, 'states')), { cues } = readCues(paramOf(n, 'cues'), states);
     const h = states.length <= 2 ? 120 : states.length <= 4 ? 220 : 260;
@@ -94,6 +95,22 @@ export function createStates(root, io) {
       if (!t.comp) g2.onpointerdown = (e) => startDrag(e, id, n, i, at);
       pic.append(g2);
     });
+    // Its followers: the nodes whose "state" it drives. A state of the Director spans them all (edit.js saveDirectorState).
+    const fol = !t.comp && io.followers ? io.followers(id) : [];
+    const sig = fol.length ? id + '|' + states.join(',') + '|' + fol.map((f) => f.id + f.title).join(',') : '';
+    if (fol.length && sig === followSig) { /* (the same row: a choice that is open stays open) */ }
+    else if (fol.length) {
+      followSig = sig;
+      const pick = el('select', { className: 'sfstate', title: 'A state of the Director' });
+      states.forEach((nm, i) => pick.append(el('option', { value: String(i), textContent: nm })));
+      pick.value = String(followAt ?? (live ? live.state : Math.round(+paramOf(n, 'start') || 0)));
+      pick.onchange = () => { followAt = +pick.value; };
+      const say = (b, text) => { const was = b.textContent; b.textContent = text; setTimeout(() => { if (b.isConnected) b.textContent = was; }, 1400); };
+      const go = el('button', { type: 'button', className: 'sfgo', textContent: 'Go there', title: 'Put every follower on this state, to change it (what moves them sleeps meanwhile)', onclick: () => { followAt = +pick.value; const k = io.goFollowers(id, followAt); say(go, k ? `${k} there` : 'None has it'); } });
+      const keep = el('button', { type: 'button', className: 'sfsave', textContent: 'Save state', title: 'Keep every follower as it stands now as this state of the Director: one that has no state of this name gets one', onclick: () => { followAt = +pick.value; const k = io.saveFollowers(id, followAt); say(keep, k ? `Kept on ${k}` : 'Nothing to keep'); } });
+      followers.replaceChildren(el('span', { className: 'sflabel', textContent: 'Moves ' + fol.map((f) => f.title).join(', '), title: 'The nodes whose "state" this Director drives: each goes to its state of the same name' }), pick, go, keep);
+      followers.hidden = false;
+    } else { followers.hidden = true; followSig = ''; }
     hint.textContent = t.comp ? `As it runs in ${t.compNode}. Its cues are changed in the comp "${t.compName}" itself; Alt+click an arrow to stop the clock when it fires.` : live ? '' : 'Play to see the state it is in. Drag from one state to another to make a cue; shift+click an arrow to take it away.';
   }
 

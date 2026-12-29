@@ -47,5 +47,4 @@ Blows up a flat shape as a balloon: wire a Text, a Shape or any mask into "shape
 - recipe "Foil balloon letters"
 - example "Letters as foil balloons: pull at them"
 - example "A round balloon that the wind plays with"
-- example "Squeeze: balloon letters that swell and press each other out of shape"
 - example "Heap: balloon letters that fall and lie on each other"

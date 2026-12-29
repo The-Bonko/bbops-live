@@ -14,6 +14,7 @@ import { UNIT } from './box.js';
 import { MATERIALS } from './volume.js';
 import { COOK_CELLS, COOK_ACROSS, FIELD_ACROSS } from '../core/cookgeo.js';
 import { triCount } from './mesh.js';
+import { madeParams } from './groups.js';
 
 const COOK = { sop: true, cook: true, rule: 'verb', added: '2026-12-28', topics: ['3D'], group: 'Points' };
 const MESH = (name, help) => ({ name, type: 'mesh', help });
@@ -101,6 +102,7 @@ export const boolean = {
   in: [MESH('a', 'the first solid: what is cut, or one of the two to join'), MESH('b', 'the second solid: what cuts')],
   types: { mesh: 'mesh' },
   params: {
+    ...madeParams('boolean'),
     op: { label: 'operation', v: 'subtract', choice: ['subtract', 'union', 'intersect'], help: '"subtract": a without b. "union": the two as one, inner walls gone. "intersect": only what lies in both' },
     hard: HARD(30),
     triangles: MOST,
@@ -119,6 +121,7 @@ export const bevelextrude = {
   in: [CURVES('curves', 'the closed shapes to extrude: holes stay holes')],
   types: { mesh: 'mesh' },
   params: {
+    ...madeParams('bevelextrude'),
     depth: { v: 10, min: 0.1, max: 200, soft: [1, 40], help: 'how deep it is, in % of the canvas height' },
     bevel: { v: 1.2, min: 0, max: 50, soft: [0, 5], help: 'how wide the round of the bevel is, in % of the canvas height: 0 is a straight edge' },
     rows: { v: 4, min: 1, max: 24, step: 1, help: 'how many rows the round of the bevel has: more is rounder' },
@@ -140,6 +143,7 @@ export const revolve = {
   in: [CURVES('curves', 'the profile: the shape of half the outline, beside the axis')],
   types: { mesh: 'mesh' },
   params: {
+    ...madeParams('revolve'),
     axis: { v: 50, min: -100, max: 200, soft: [0, 100], help: 'where the upright axis stands, in % of the canvas width' },
     angle: { v: 360, min: 1, max: 360, help: 'how far it turns, in degrees' },
     steps: { v: 64, min: 3, max: 512, step: 1, soft: [8, 128], help: 'in how many steps it turns: more is rounder' },
@@ -161,6 +165,7 @@ export const sweep = {
   in: [CURVES('profile', 'the shape that is carried: its closed outlines, around their own middle'), CURVES('path', 'the way it goes: the first path of these curves')],
   types: { mesh: 'mesh' },
   params: {
+    ...madeParams('sweep'),
     size: { v: 1, min: 0, max: 20, soft: [0.1, 4], help: 'how large the profile is: 1 as it is drawn' },
     twist: { v: 0, min: -3600, max: 3600, soft: [-720, 720], help: 'how far it turns around the path from start to end, in degrees' },
     end: { v: 1, min: 0, max: 10, soft: [0, 2], help: 'how large it is at the end, times its size at the start' },

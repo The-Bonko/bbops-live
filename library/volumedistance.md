@@ -22,4 +22,3 @@ It has memory: it keeps something from one step to the next, so a picture depend
 
 ## Used in
 - example "Reaction: two substances that grow shells inside shells"
-- example "Sponge: the same reaction from many specks"

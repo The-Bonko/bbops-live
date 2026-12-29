@@ -47,3 +47,4 @@ Divides the canvas into masks with a name: rows, columns or a grid, all dragged 
 - example "Cards: one designed card, and every copy has its own title, number, colours and drawing"
 - example "Living space: planes that make room for each other and for the mouse"
 - example "Blend Space: one word between five styles, with a block that is a joystick"
+- example "A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them"

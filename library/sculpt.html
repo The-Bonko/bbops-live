@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sculpt, a volume node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Sculpt</h1>
 <p class="lead">Clay that strokes push out, carve in, smooth, inflate, pinch, flatten, groove and drag: the volume that goes in, with every stroke on it, in order. Draw them in the workspace of a Model with the Klei mode (key 2): a ring on the surface shows the brush, a drag is a stroke; A add, X carve, S smooth, I inflate, P pinch, F flatten, G groove, D drag, Shift smooths for a moment, Ctrl turns the brush round, [ and ] size it. The strokes are kept as text in <code>strokes</code>, one a line, so an agent writes one as a curve (node tools/agent.mjs sculpt), and <code>played</code> turns them back to watch the sculpt being made. Without a volume in it starts from a lump of clay. It is kept in a box of cells (tab Box): a smaller box is sharper for the same work.</p>
 <figure class="live" data-graph="graphs/sculpt.json">
-  <img src="pics/sculpt.webp" alt="What Sculpt makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/sculpt.webp" alt="What Sculpt makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=sculpt">Open in the studio</a>
 </figure>
 
@@ -90,7 +91,7 @@
 <tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height: half in front of the canvas and half behind it</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/clay"><a href="example-clay.html" title="Sculpt: a face pushed into a lump of clay, stroke after stroke, and back"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-5 3-9 7-9s7 4 7 9z"/><path d="M14 4l4 4-5 5-4-4z"/><path d="M9 13l-2 2"/></svg></i><img src="pics/example-clay.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Clay face</b><small>A face pushed into a lump of clay, stroke after stroke, and back</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/clay"><a href="example-clay.html" title="Sculpt: a face pushed into a lump of clay, stroke after stroke, and back"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-5 3-9 7-9s7 4 7 9z"/><path d="M14 4l4 4-5 5-4-4z"/><path d="M9 13l-2 2"/></svg></i><img src="pics/example-clay.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Clay face</b><small>A face pushed into a lump of clay, stroke after stroke, and back</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

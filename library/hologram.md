@@ -33,7 +33,3 @@ A picture as the light of a projector in the air, made of blocks: one tint, line
 - Calm: {"lines":3,"split":1,"glitch":0,"flicker":0.05}
 - Foil card: {"look":"foil"}
 - Broken signal: {"lines":8,"split":9,"edge":1.2,"glitch":0.9,"flicker":0.8}
-
-## Used in
-- example "A word in the air as a hologram, made of blocks"
-- example "Foil letters of blocks that shine as the pointer moves over them"

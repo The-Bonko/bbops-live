@@ -57,7 +57,7 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Letters that bounce off a shape"
 - recipe "Letters that break where you click"
 - recipe "Trails of light"
-- recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
 - recipe "Points that gather round the mouse"
 - example "Points with memory: a picture that lets go"
+- example "Points with memory: a crowd that makes room"

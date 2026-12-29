@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Letters that bounce off a shape · bbops live library</title>
@@ -12,9 +13,9 @@
 <meta property="og:title" content="Letters that bounce off a shape">
 <meta property="og:description" content="Every letter of the Text is a point that falls. The Point Collide keeps it out of the circle (its &quot;distance&quot;) and inside the canvas (&quot;edges&quot;), and &quot;bounce&quot;…">
 <meta property="og:url" content="https://bbops.live/library/recipe-letters-that-bounce-off-a-shape.html">
-<meta property="og:image" content="https://bbops.live/library/share/recipe-letters-that-bounce-off-a-shape.jpg">
-<meta property="og:image:width" content="640">
-<meta property="og:image:height" content="360">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
@@ -61,7 +62,7 @@
 <h1>Letters that bounce off a shape</h1>
 <p class="lead">Every letter of the Text is a point that falls. The Point Collide keeps it out of the circle (its <code>distance</code>) and inside the canvas (<code>edges</code>), and <code>bounce</code> says how much speed it keeps. The circle follows the mouse, so you can bat the letters about; wire another Shape, an SVG In or a Text into <code>distance</code> for another obstacle.</p>
 <figure class="live" data-graph="graphs/recipe-letters-that-bounce-off-a-shape.json">
-  <img src="pics/recipe-letters-that-bounce-off-a-shape.webp" alt="Letters that bounce off a shape" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-letters-that-bounce-off-a-shape.webp" alt="Letters that bounce off a shape" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FLetters%20that%20bounce%20off%20a%20shape">Open in the studio</a>
 </figure>
 

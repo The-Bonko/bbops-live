@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Point Release, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Point Release</h1>
 <p class="lead">Holds points at their home, without speed, between Points Begin and Points End, until their moment comes: <code>time</code> after <code>after</code> seconds, one after another over <code>spread</code> seconds when that is more than 0 (<code>order</code>); <code>touch</code> once the piece is held by a Point Grab or knocked further than <code>nudge</code> from its place. A piece (a letter of a Letter Points, a box of a Falling Boxes) waits and goes as a whole. Put it behind what pushes and keeps apart, so a picture stands whole first and then falls apart.</p>
 <figure class="live" data-graph="graphs/pointrelease.json">
-  <img src="pics/pointrelease.webp" alt="What Point Release makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointrelease.webp" alt="What Point Release makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=pointrelease">Open in the studio</a>
 </figure>
 
@@ -83,7 +84,7 @@
 <tr id="p-stays"><td><code>stays</code></td><td><code>back</code></td><td><code>back</code> <code>loose</code></td><td>once let go: <code>back</code> holds a piece again when it comes to rest near its home (within <code>nudge</code>); <code>loose</code> never holds it again, it keeps that in a number of the point, <code>released</code></td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/shards"><a href="example-shards.html" title="A photo that cracks and falls in a heap of shards"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-shards.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Shards</b><small>A photo that cracks and falls in a heap of shards</small></a></li><li class="tile" style="--c:#08090B" data-id="example/letters"><a href="example-letters.html" title="A word that falls apart into letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-letters.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Falling letters</b><small>A word that falls apart into letters</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/shards"><a href="example-shards.html" title="A photo that cracks and falls in a heap of shards"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/example-shards.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Shards</b><small>A photo that cracks and falls in a heap of shards</small></a></li><li class="tile" style="--c:#08090B" data-id="example/letters"><a href="example-letters.html" title="A word that falls apart into letters"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-letters.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Falling letters</b><small>A word that falls apart into letters</small></a></li></ul>
 <h2>More for Particles</h2><p class="near"><a href="falloff.html">Falloff</a> <a href="pattern.html">Point Pattern</a> <a href="edgepoints.html">Points on Edge</a> <a href="scatter.html">Scatter</a> <a href="effector.html">Point Effector</a> <a href="pointstyle.html">Point Style</a> <a href="pointvalue.html">Point Value</a> <a href="pointnoise.html">Point Noise</a> <a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointflow.html">Point Flow</a></p>
 
 </article>

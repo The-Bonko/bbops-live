@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Depth to Points, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Depth to Points</h1>
 <p class="lead">Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera. Wire the picture into <code>source</code> for its colours. The points face the way the surface does. With the depth of a Render Points the points land where those stood, whatever Camera it was seen through.</p>
 <figure class="live" data-graph="graphs/depthtopoints.json">
-  <img src="pics/depthtopoints.webp" alt="What Depth to Points makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/depthtopoints.webp" alt="What Depth to Points makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=depthtopoints">Open in the studio</a>
 </figure>
 
@@ -80,7 +81,7 @@
 <tr id="p-spread"><td><code>spread</code></td><td><code>straight</code></td><td><code>straight</code> <code>as a lens</code></td><td><code>straight</code> puts every point right behind its place in the picture, a relief. <code>as a lens</code> spreads what is far, as it was in front of the camera that took the picture: through a Camera that looks straight ahead you then see the picture itself. The depth of a Render Points through a Camera always goes back to where it was</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/cloud"><a href="example-cloud.html" title="Live Depth: the picture of your camera as points in space"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-cloud.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Depth cloud</b><small>The picture of your camera as points in space</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/cloud"><a href="example-cloud.html" title="Live Depth: the picture of your camera as points in space"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/><circle cx="9.2" cy="12" r="2.3"/></svg></i><img src="pics/example-cloud.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Depth cloud</b><small>The picture of your camera as points in space</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

@@ -118,7 +118,19 @@ export function connect({ origin, mount, features, contract, live, options }) {
 
   // Only counted while the studio shows it.
   let wantTimes = false, tracking = null; // tracking: stops the Track of a tracker
-  const timeIt = (l) => { l.timing?.(wantTimes); return (wantTimes && l.times?.()) || null; };
+  // Paused, the times are measured warm now and then: a few steps back to back, and back to the same step (index.js
+  // warmTimes). Playing, a fast card rests between pictures and its times count its lower clock.
+  let warm = null, warming = false, lastTimes = null; // warm: { l, frame, times, steps }
+  const warmFor = (l) => (warm && warm.l === l && warm.frame === l.shown() && l.st.paused ? warm : null);
+  function warmUp(l) {
+    if (warming || !wantTimes || !l.warmTimes || !l.st.paused || warmFor(l) || (warm?.l === l && warm.frame === l.shown() && !warm.times)) return;
+    const frame = l.shown(); warming = true;
+    setTimeout(async () => { // (after the pause has lasted a moment: stepping by hand comes first)
+      try { if (live() === l && l.st.paused && l.shown() === frame) { const r = await l.warmTimes(32); warm = { l, frame: l.shown(), times: r?.times || null, steps: r?.steps || 0 }; } }
+      finally { warming = false; } stats();
+    }, 1000);
+  }
+  const timeIt = (l) => { if (warming) return wantTimes ? lastTimes : null; const w = wantTimes && warmFor(l); if (w?.times) return w.times; l.timing?.(wantTimes); warmUp(l); return (lastTimes = (wantTimes && l.times?.()) || null); };
   // Where the masks of the Layouts are, every frame they moved, while the studio draws them.
   let wantMasks = false, masksSig = '', masksRaf = 0;
   function tellMasks() {
@@ -151,6 +163,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       problems: l.problems?.() || [], // what went wrong in a node while it runs: [{ node, message }]
       // Where the work of a graph is, per node (see "the load" in compile.js): in ms of the video card where the browser can
       // say that (measured), else a guess.
+      warm: warmFor(l)?.times ? warmFor(l).steps : 0, // the times of the load were measured warm, over so many steps back to back
       load: l._feature.load?.({ cell: st.opt.cell, scale: st.opt.scale, iters: st.opt.iters, dpr: Math.min(devicePixelRatio || 1, st.opt.maxDpr) * pane.k, w: pane.w, h: pane.h, view: l.inView?.() }, timeIt(l)) || null,
     });
     const roles = readRoles(), sig = JSON.stringify(roles);
@@ -230,6 +243,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
     const l = live();
     if (!wantThumbs || thumbBusy || late || !l?.graph) return; // late: another graph is on its way, this one is not started again
     if ((thumbWait -= 200) > 0) return;
+    if (l.working?.()) return; // (a hand works in a Model: the card draws what it does first, index.js work)
     if (!l._feature.atlas) { // the page started this graph itself, without previews
       thumbBusy = true;
       again({ graph: l.graph, quality: options().quality }).then(() => { if (range) live()?.setTimeline({ range }); }).catch(() => {}).finally(() => { thumbBusy = false; });
@@ -248,6 +262,29 @@ export function connect({ origin, mount, features, contract, live, options }) {
   // most 160 cells across, for the studio to draw. A value is one number.
   // More than one wire is read by taking turns: the probe holds one at a time.
   let wants = [], turn = 0, tries = 0, readAt = 0, inspectBusy = false;
+  // A mesh wire has no numbers at a place: the graph is built once more with graph.meshLook (compile.js), a pass that
+  // draws its triangles only when it is read, and that is read again only when something was drawn since (index.js meshLook).
+  let looking = null, grouping = false; // grouping: the points of a Mesh to Points are inspected, so every group needs a bit (graph.groupLook)
+  const lookOf = (g) => (g && (looking || grouping) ? { ...g, ...(looking ? { meshLook: looking } : null), ...(grouping ? { groupLook: true } : null) } : g);
+  async function lookMesh(l, want, next) {
+    const now = l.graph?.meshLook;
+    if (!now || now[0] !== want.node || now[1] !== want.out) {
+      looking = [want.node, want.out];
+      await again({ graph: lookOf(l.graph), quality: options().quality }).then(() => { if (range) live()?.setTimeline({ range }); }).catch(() => {});
+      return;
+    }
+    if (!l._feature.meshLook) { next(); send('inspected', { node: want.node, out: want.out, missing: true }); return; }
+    if (!l.st.settled || !l.st.drawn) { if (++tries > 40) next(); return; } // (not drawn yet: what it reads is not there)
+    const sig = `${l.st.drawn} ${l.st.frame} ${JSON.stringify(l.cooks().map((c) => [c.node, c.cooking, c.tris]))}`;
+    if (want.sig === sig || performance.now() - (want.at || 0) < 300) { next(); return; } // (nothing new, or read a moment ago)
+    const r = await l.meshLook();
+    next();
+    if (!r || !wants.includes(want)) return;
+    if (!r.real && !want.empty) { want.empty = true; return; } // (just after a build the first read can come before its triangles: only twice nothing is nothing)
+    want.empty = false;
+    want.sig = r.real ? sig : ''; want.at = performance.now(); // (none at all: asked again, a cook may still bring them)
+    send('inspected', { node: want.node, out: want.out, type: 'mesh', frame: l.shown(), paused: l.st.paused, mesh: r });
+  }
   const FIELD = 160;
   async function inspectTick() {
     const l = live();
@@ -262,6 +299,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       }
       // (a picture whose kernels did not build has no outputs to read: say so instead of failing on them)
       if (!l.probes) { next(); send('inspected', { node: want.node, out: want.out, error: 'Nothing is drawn: the kernels did not build (see the message on the picture).' }); return; }
+      if (l._feature.types?.(want.node, want.out)?.type === 'mesh') { await lookMesh(l, want, next); return; }
       const index = l.probes.findIndex(([id, out]) => id === want.node && out === want.out);
       const type = index >= 0 ? l._feature.types(want.node, want.out) : null;
       if (index < 0) { next(); send('inspected', { node: want.node, out: want.out, missing: true }); return; }
@@ -271,6 +309,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       next();
       if (!wants.includes(want)) return;
       const { data } = r;
+      if (r.points?.fromMesh && !l.graph?.groupLook) { grouping = true; await again({ graph: lookOf(l.graph), quality: options().quality }).then(() => { if (range) live()?.setTimeline({ range }); }).catch(() => {}); return; }
       if (r.points) { // a table: a row of 24 numbers for every point, as the kernels have them (lengths in cells of "cell" pixels)
         const msg = { node: want.node, out: want.out, type: 'points', label: type.label || null, frame: r.frame, paused: l.st.paused, page: [pane.w, pane.h], cell: r.cell, points: { ...r.points, data } };
         window.parent.postMessage({ bbopsLive: 'inspected', ...msg }, origin, [data.buffer]);
@@ -346,9 +385,12 @@ export function connect({ origin, mount, features, contract, live, options }) {
   setInterval(togetherTick, 25);
   // What the Directors and Events did (graph/director.js): the state each one is in, the cue that fired last, the
   // steps they fired, for the States view, the wires that flash and the ticks on the timeline. Sent when it changed.
-  let signalsSig = '', stopsAsked = [], stoppedSeen = null;
+  let signalsSig = '', stopsAsked = [], stoppedSeen = null, varsSig = '';
   setInterval(() => {
     const l = live(), d = l?._directors;
+    // (the values of the project as they are now, graph/vars.js: for the Values view)
+    const vars = l?.vars?.() || {}, vs = JSON.stringify(vars);
+    if (vs !== varsSig) { varsSig = vs; send('vars', { values: vars }); }
     // (a graph that was built again keeps the stops the studio asked for; one that stopped says where)
     if (l && l.stops !== undefined && stopsAsked.length && !l.stopsAsked?.length) l.setStops(stopsAsked);
     if (l?.st.stopped && l.st.stopped !== stoppedSeen && l.st.stopped.held) { stoppedSeen = l.st.stopped; send('stopped', { ...l.st.stopped }); stats(); }
@@ -447,6 +489,8 @@ export function connect({ origin, mount, features, contract, live, options }) {
   const record = () => { if (!recording) return; look(); requestAnimationFrame(record); };
 
   let answered = false, begun = null; // answered: what runs is what the studio asked for, not what the page began with (begun)
+  let workOpen = false; // (the workspace of a Model is open: one picture at a time, index.js gate)
+  let workLocked = false; // (the Work Light held by key L: every new graph of the workspace gets it)
   let mounting = 0, late = null; // late: numbers and keys that came while a graph was being built; the new one gets them too
   window.addEventListener('message', async (e) => {
     if (e.source !== window.parent || e.origin !== origin) return;
@@ -471,6 +515,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
       }
       case 'navplain': plainNav = !!m.on; break; // the wheel without Alt dollies the camera (the studio, while it does not play)
       case 'still': l?.setStill(!!m.on); break;
+      case 'work': if (m.open !== undefined) { workOpen = !!m.open; l?.gate?.(workOpen); } if (m.lock !== undefined) { workLocked = !!m.lock; l?.work?.({ lock: workLocked }); } break; // (the Work Light of the workspace of a Model: key L holds it, index.js)
       case 'mask': l?.setDebugMask(!!m.on); break;
       case 'pause': if (late) late.paused = !!m.on; l?.setPaused(!!m.on); stats(); break;
       case 'stops': stopsAsked = Array.isArray(m.list) ? m.list : []; l?.setStops(stopsAsked); break; // (stop here: the clock stops on the step where it happens)
@@ -508,6 +553,8 @@ export function connect({ origin, mount, features, contract, live, options }) {
       case 'inspect':
         wants = (m.list || (m.node ? [m] : [])).map(({ node, out }) => wants.find((w) => w.node === node && w.out === out) || { node, out });
         readAt = 0;
+        if (looking && !wants.some((w) => w.node === looking[0] && w.out === looking[1])) looking = null;
+        if (!wants.length) grouping = false; // (the pass stays in the graph until the next one: it is not drawn)
         if (!wants.length) l?.inspect?.(-1); // (a picture that did not build has no inspect)
         break;
       case 'together': {
@@ -534,7 +581,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
           // keeps what its blocks and solvers held.
           const keep = !!m.graph && m.frame !== undefined && m.seek === undefined;
           const ran = keep && !!live()?.graph;
-          await again({ feature, held: !!m.held, poster: m.poster || undefined, graph: m.graph || undefined, comps: m.comps || undefined, look: m.look || undefined, seed: m.seed || undefined, fresh: false, ...('format' in m ? { format: m.format } : null), quality: m.quality, proxy: (proxied = !!m.proxy), params: m.params || {}, keep, was: m.was, floor: !!m.floor, awake: m.awake || [], gently: !!m.gently,
+          await again({ feature, held: !!m.held, poster: m.poster || undefined, graph: lookOf(m.graph) || undefined, comps: m.comps || undefined, look: m.look || undefined, seed: m.seed || undefined, fresh: false, ...('format' in m ? { format: m.format } : null), quality: m.quality, proxy: (proxied = !!m.proxy), params: m.params || {}, keep, was: m.was, floor: !!m.floor, awake: m.awake || [], gently: !!m.gently,
             stale: () => id !== mounting }); // a newer graph came while this one waited or was built: only that one is built
           const was = ran && live() ? live().st.from : null; // the step it really was at when it went: it ran on while this one was built
           if (id === mounting) {
@@ -542,6 +589,8 @@ export function connect({ origin, mount, features, contract, live, options }) {
             if (Object.keys(p.params).length) live()?.set(p.params, true);
             if (p.timeline) live()?.setTimeline(p.timeline);
             if (p.paused !== undefined) live()?.setPaused(p.paused);
+            if (workLocked) live()?.work?.({ lock: true });
+            if (workOpen) live()?.gate?.(true);
           }
           if (id === mounting && m.seek > 0 && live()) await forward(live(), (m.seek | 0) + 1);
           // The graph was built again while the clock ran: carry on from that

@@ -27,7 +27,6 @@ Draws the pieces of a picture on the points of a Cells to Points: every point ca
 ## Used in
 - recipe "A floor that falls where you click"
 - recipe "Letters that break where you click"
-- recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
 - example "Cracks: break through a palette of glass"
 - example "A photo that cracks and falls in a heap of shards"

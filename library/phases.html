@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phases, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Phases</h1>
 <p class="lead">One time becomes a few movements after each other. Write them as <code>spin 0.6, stretch 0.4, rest 0.2</code>: a name and a length, and an ease behind it if that one is to be another. Each goes from 0 to 1 in its own part of the time; <code>overlap</code> lets the next start before the one before it is done, and <code>rest</code> only waits. Of points it writes every phase as a number by its name, read from a number of each point: the <code>t</code> of a Stagger (with <code>of: the whole</code>) or its seconds (<code>gives: seconds</code>), so every letter goes through the phases in its own time. A Point Style reads a phase by its name. Of one time, wired into <code>time</code> (a Keys, a Time, the <code>click</code> of a Pointer), it gives the first four phases as values.</p>
 <figure class="live" data-graph="graphs/phases.json">
-  <img src="pics/phases.webp" alt="Spin, then grow: a recipe with Phases" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/phases.webp" alt="Spin, then grow: a recipe with Phases" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FSpin%2C%20then%20grow">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-spin-then-grow.html">Spin, then grow</a>, the smallest graph with this node in it.</p>
 
@@ -85,7 +86,7 @@
 <tr id="p-seed"><td><code>seed</code></td><td>1</td><td>0 to 99</td><td>another seed: another character for every point with <code>vary</code></td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Spin, then grow"><a href="recipe-spin-then-grow.html" title="Spin, then grow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-spin-then-grow.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Spin, then grow</b><small>The Stagger gives every letter its own time, with a character of its own (&quot;vary&quot;).</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Spin, then grow"><a href="recipe-spin-then-grow.html" title="Spin, then grow"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-spin-then-grow.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Spin, then grow</b><small>The Stagger gives every letter its own time, with a character of its own (&quot;vary&quot;).</small></a></li></ul>
 <h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="floodfill.html">Flood Fill</a> <a href="trace.html">Trace</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="piecepoints.html">Piece Points</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a></p>
 
 </article>

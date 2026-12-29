@@ -391,6 +391,7 @@ async function nodeMeasure(backend) {
     let l;
     try {
       l = await mount({ into: host, graph, backend, paused: true, governor: false });
+      if (l.st.backend !== backend) { lines.push("  not on this device"); l.destroy?.(); show(); return; } // (navigator.gpu without an adapter: Samsung Internet)
       if (l.st.wrong?.length) throw new Error(l.st.wrong[0].message);
       await l.run(3);
       const step = async (o) => { const t = performance.now(); if (o) l.set(o); await l.run(1); return performance.now() - t; };

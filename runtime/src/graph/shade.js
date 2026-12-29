@@ -462,12 +462,14 @@ export const surfaceNode = {
     reach: { ...REACH, help: 'how thick it is, in pixels, where what is behind it has the colour of the surface; thinner is clearer, thicker is darker' },
     haze: { ...HAZE, help: 'how blurry what is behind it gets where it is thick, in pixels: frosted glass. 0 is clear' },
     fieldat: FIELD_AT,
+    inRays: { hidden: true, v: 'off', choice: ['off', 'on'], help: 'set by the editor, not by hand: "on" while a Shade asks this surface for its colour and look at the places its rays meet (its "rays see" on surface)' },
   },
   fresh: { fieldat: 'each' }, // a Surface made in the editor reads a field in its sliders at every place; an older graph keeps the middle
   out: { surface: () => '  return vec4f(0.0);' },
   parts: {
     // "cover" is only there behind a Map (surfacerig.js): a texture has no edge of its own, so it takes that of the surface.
-    color: (c) => (c.wired('cover') ? `  return ${c.in('source')} * ${c.in('cover')}.w;` : `  return ${c.in('source')};`),
+    // (asked at the place a ray met, map.js: there it covers all, as the ray met the shape)
+    color: (c) => (c.wired('cover') ? `  return ${c.in('source')} * ${c.choice('inRays') === 'on' ? (c.lib('rayhit'), `select(${c.in('cover')}.w, 1.0, rayAt.w > 0.5)`) : `${c.in('cover')}.w`};` : `  return ${c.in('source')};`),
     depth: (c) => `  return ${c.in('depth')};`,
     normal: (c) => `  return ${c.in('normal')};`,
     thick: (c) => `  return ${c.in('thickness')};`,
@@ -505,7 +507,7 @@ export const shadeNode = (lampsOf) => ({
   grow: { names: SURFACE_SLOTS, min: 1 }, tabs: { [DEFAULT_LOOK]: true, 'All surfaces': true, Environment: true, Rays: true, Tone: true },
   types: { out: 'color', depth: { type: 'mono', label: 'depth' } },
   // What a Shade made in the editor starts with: its mirror goes by "rough", it adds up in light, its glass is real and lets light through its shadow. An older graph keeps what it had.
-  fresh: { matte: 1, denoise: 1, tone: 'film', glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked', smokeLight: 'map', fieldat: 'each' },
+  fresh: { rayLook: 'surface', matte: 1, denoise: 1, tone: 'film', glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked', smokeLight: 'map', fieldat: 'each' },
   params: {
     // The look of what has no Surface of its own: one section, that goes when everything in this light has one ("look", see nodes.js).
     diffuse: { tab: 'All surfaces', v: 1, min: 0, max: 4, help: 'how much light of the lamps the surface scatters' },
@@ -528,6 +530,7 @@ export const shadeNode = (lampsOf) => ({
     haze: { ...HAZE, ...PLAIN, needs: 'surface', help: 'how blurry what is behind a surface gets where it is thick, in pixels: frosted glass. 0 is clear. It blurs the other surfaces and the picture in "behind"' },
     shadows: { ...RAYS, v: 1, min: 0, max: 1, help: 'how dark the shadows are that the world casts. How soft they are is the "softness" of the Light, and a Light can be set to cast none' },
     worldRays: { label: 'rays', tab: 'Rays', needs: 'world', v: 'walk', choice: ['walk', 'exact'], help: 'how the ray off a mirror and the ray through glass find what they meet. "walk" steps along the distance to the nearest shape. "exact" works out where the ray meets a shape, for a world of Shape 3D nodes and Point Spheres joined on union (as "rays" of a Volume Surface): sharp reflections at any distance, and many shapes cost less. In any other world it is "walk"' },
+    rayLook: { label: 'rays see', tab: 'Rays', needs: 'world', fixed: true, v: 'shade', choice: ['shade', 'surface'], help: 'what the ray off a mirror and the ray through glass show of a shape they meet. "surface": the look of the Surface of that shape in this Shade, with its colours and textures from a Map, so a marble ball in a chrome one is marble there too, and a matt one is matt. "shade": its colour in the volume, in the look of this Shade, as older graphs do. A shape counts as the shape of a surface when that surface is a Volume Surface of a part of "world"' },
     shadowRays: { label: 'shadow rays', tab: 'Rays', needs: 'world', v: 'walk', choice: ['walk', 'scan', 'exact'], help: '"exact", in a world of Shape 3D and Point Spheres nodes joined on union: four rays to the lamp that are each asked once where they meet a shape, hard and true to the shape; the edge of a wide lamp is fine grain instead of a smooth fade. It costs about what the walk does. how a ray to a lamp goes through the world. "walk" steps as far as the distance to the nearest shape says. "scan" is for a world whose distance says more than is true (a steep Volume Noise with "push", a fold, a Volume Code): a step is never longer than a set length that grows along the ray, another part of it in every pixel, so the rings such a world leaves in its shadows become fine grain. It takes more steps for the same reach, so a shadow from very far off can go missing at the Web target' },
     softOnWeb: { label: 'soft on the web', tab: 'Rays', needs: 'world', late: true, hidden: true, when: { softShadows: ['whole lamp'] }, v: 'off', choice: ['off', 'on'], fixed: true, help: 'for "soft shadows" on whole lamp: also on the Web target (a phone), for one pass more. Off, the Web target guesses the soft edge from one ray' },
     secondary: { label: 'secondary rays', tab: 'Rays', needs: 'world', late: true, fixed: true, v: 'exact', choice: ['exact', 'cached'], help: 'what the rays after the first one walk through: the bounce light, the shadows and the probes. "exact": the whole world, at every step. "cached": the world kept in a box of cells (a box twice the canvas each way, 128 cells at the Web target, 192 at Desktop), worked out once per picture: a heavy world (a Volume Damage, Displace, Deform or Repeat) costs a third or less, with shadows a little softer where they touch. The surface you see stays exact, and so does a Shape 3D joined on union (a floor); a heavy shape further away than the box casts no shadow. A Render walks the exact world' },
@@ -574,6 +577,7 @@ export const shadeNode = (lampsOf) => ({
     ...Object.fromEntries(['a', 'b', 'c'].map((s, j) => ['own' + s, (c) => `  return ${lampsOf(c, '0.3')[0][j]};`])),
     rest: (c) => together(c, lampsOf, wiredOf(c), 'rest'), wide: (c) => together(c, lampsOf, wiredOf(c), 'wide'),
     glint: shadeBody(lampsOf, 'glint'), glass: shadeBody(lampsOf, 'glass'), bounced: shadeBody(lampsOf, 'bounced'), facing: shadeBody(lampsOf, 'facing'), // for lightmemory.js
+    guideN: shadeBody(lampsOf, 'guideN'), guideA: shadeBody(lampsOf, 'guideA'), // for renderdenoise.js
     glintProbe: shadeBody(lampsOf, 'glintProbe'), glassProbe: shadeBody(lampsOf, 'glassProbe'), bouncedProbe: shadeBody(lampsOf, 'bouncedProbe'),
     glintMet: shadeBody(lampsOf, 'glintMet'), glassMet: shadeBody(lampsOf, 'glassMet'), facingMet: shadeBody(lampsOf, 'facingMet'),
     lampDark: shadeBody(lampsOf, 'lampDark'), // for lampSoft (lightmemory.js)
@@ -1043,6 +1047,8 @@ function shadeText(lampsOf, part) { return (c) => {
   t += `  let src: vec4f = ${c.wired('source') ? c.in('source') : `vec4f(0.8, 0.8, 0.8, 1.0) * ${cover}`};
 ${c.wired('world') ? `  if (src.a <= 0.0) { return vec4f(0.0${part === 'out' ? '' : ', 0.0, 0.0, -1.0'}); } // no rays from nothing\n` : ''}  let see: vec3f = normalize(vec3f(at.xy * -lens.z, max(lens.x - at.z, 0.01 * lens.x)));
 ${part === 'out' ? '  var lit: vec3f = vec3f(0.0);\n  var shine: vec3f = vec3f(0.0);\n' : ''}`;
+  if (part === 'guideN') return `${t}  return vec4f(n, lens.x - at.z);`;
+  if (part === 'guideA') return `${t}  return vec4f(${lightOf(c, 'src.rgb / max(src.a, 0.0001)')}, 1.0);`;
   const rays = worldOf(c, lampsOf);
   if (part === 'lampDark') return t.replace('return vec4f(0.0, 0.0, 0.0, -1.0); } // no rays', 'return vec4f(1.0, 1.0, 1.0, 0.0); } // no rays') + lampDarkText(c, lampsOf, rays, 'lens.x - at.z');
   if (part !== 'out') return t + chanceText(c, rays, part, roughOf(c), 'lens.x - at.z', { lampsOf, clear: clearOf(c), metal: c.has('metal') ? metalOf(c) : null, next: GONE, alone: true,
@@ -1172,6 +1178,13 @@ ${ks.filter((k) => !list[k].has('lit')).map((k) => `  if (which == ${k}) { facin
   let n: vec3f = facing.xyz;
 ${lampDarkText(c, lampsOf, rays, 'away')}`;
   }
+  // The nearest surface, for a denoiser after a Render (renderdenoise.js): how it faces and how far it is, or its colour.
+  if (part === 'guideN' || part === 'guideA') return `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
+  var away: f32 = ${GONE};
+${ks.map((k) => `  if (e${k} * U.cell < ${FAR} && e${k} < away) { which = ${k}; away = e${k}; }\n`).join('')}  if (which < 0) { return vec4f(0.0, 0.0, 0.0, -1.0); }
+  var s: Surf;
+${ks.map((k) => `  if (which == ${k}) { s = ${c.fn(`surf${k}`, 'Surf')}(p, away); }\n`).join('')}  if (s.col.a <= 0.0) { return vec4f(0.0, 0.0, 0.0, -1.0); }
+  ${part === 'guideN' ? `if (${glows ? 'dot(s.glow, vec3f(1.0)) > 0.0' : 'false'}) { return vec4f(0.0, 0.0, 0.0, -1.0); } // (giving light: what is seen is not light that falls on it)\n  return vec4f(s.n, away);` : `return vec4f(${lightOf(c, 's.col.rgb / max(s.col.a, 0.0001)')}${glows ? ' + s.glow' : ''}, 1.0);`}`;
   // The nearest surface, for the memory of light.
   if (/^(facing|facingMet|sharp|pane|bouncedSpotN?|bouncedAgain|(glint|glass|bounced)(Probe|Met)?)$/.test(part)) return `${ks.map((k) => `  let e${k}: f32 = ${c.fn(`far${k}`, 'f32')}(p);\n`).join('')}  var which: i32 = -1;
   var away: f32 = ${GONE};
@@ -1341,8 +1354,8 @@ ${rays.mirrors ? '  var met1: vec4f = vec4f(0.0);\n' : ''}  for (var m: i32 = 0;
 ${rays.mirrors ? '      if (m == 2) { end = end1; way2 = w1; }\n' : ''}      at2 = ${atMet};
       n2 = ${faceMet};
       see2 = ${seeMet};
-      rough2 = ${R.rough()};
-    }
+      rough2 = ${R.rough('end', 'n2')};
+${R.faceBent?.('n2') || ''}    }
 ${softens(c, rays) ? `    let got: Lit = ${R.lampsSoft()}(p, at2, n2, see2, rough2, select(-1.0, s.far, m == 0));
 ` : `    let got: Lit = ${R.lamps()}(p, at2, n2, see2, rough2);
 `}    if (m == 0) { lit = got.lit; shine = got.shine; } else {

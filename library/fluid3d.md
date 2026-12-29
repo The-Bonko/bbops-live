@@ -41,7 +41,6 @@ It has memory: it keeps something from one step to the next, so a picture depend
 ## Used in
 - example "Water: clear water that splashes into a blue dish, with the light it bends"
 - example "Pop: orange letters of liquid that fall into a glass, on lavender"
-- example "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender"
 - example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"
 - example "Slime: goop on the points of a fluid"
 - example "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer"

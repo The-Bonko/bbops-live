@@ -19,6 +19,57 @@ import { FRAME, smokeBox } from './smokemap.js';
 
 export const FOG_MAP = 512;
 export const FOG_LAMPS = 4;
+// The smoke of a Volume Render that shares a lamp with the Fog, as each lamp sees it: coarser, as smoke is soft.
+export const FOG_SMOKE = 256;
+
+// Where the ray o, d goes through the box of the smoke: from, to (to below from: it misses it).
+const smokeSpan = (c) => c.fn('fogSmokeSpan', 'vec2f', () => `${smokeBox(c, 'smoke')}  let way: vec3f = d + vec3f(0.00000137);
+  let ta: vec3f = (lo - o) / way;
+  let tb: vec3f = (lo + size - o) / way;
+  return vec2f(max(max(min(ta.x, tb.x), max(min(ta.y, tb.y), min(ta.z, tb.z))), 0.0), min(max(ta.x, tb.x), min(max(ta.y, tb.y), max(ta.z, tb.z))));`, ', o: vec3f, d: vec3f');
+
+// The ray of the smoke map at p (in its cells): where along it the smoke starts, where half of it lies behind, where it
+// ends, and how much light it takes in all (x, y, z, w; w 0: none). The same rays as those of the world (fogRays).
+function smokeRays(c, lamps) {
+  const list = lamps.slice(0, FOG_LAMPS), rho = c.vol('smoke', 'density');
+  return `  let tile: i32 = i32(floor(p.x / ${FOG_SMOKE}.0));
+  var la: vec4f = vec4f(0.0);
+  var lc: vec4f = vec4f(0.0);
+${list.map(([a, , cc], k) => `  if (tile == ${k}) { la = ${a}; lc = ${cc}; }
+`).join('')}  if (tile >= ${list.length} || lc.y < 0.5) { return vec4f(0.0); }
+${smokeBox(c, 'world')}${FRAME}  let u: vec2f = (vec2f(p.x - f32(tile) * ${FOG_SMOKE}.0, p.y) / ${FOG_SMOKE}.0) * 2.0 - 1.0;
+  var o: vec3f = eye;
+  var d: vec3f = w;
+  if (sun) { o = eye + (a * u.x + b * u.y) * fit.x; }
+  else {
+    var l: vec3f = vec3f(u, 1.0 - abs(u.x) - abs(u.y));
+    if (l.z < 0.0) { l = vec3f((1.0 - abs(u.yx)) * vec2f(select(-1.0, 1.0, u.x >= 0.0), select(-1.0, 1.0, u.y >= 0.0)), l.z); }
+    l = normalize(l);
+    d = a * l.x + b * l.y + w * l.z;
+  }
+  let span: vec2f = ${smokeSpan(c)}(p, o, d);
+  if (span.y <= span.x) { return vec4f(0.0); }
+  let many: i32 = clamp(i32(U.shadow), 24, 96);
+  let stride: f32 = (span.y - span.x) / f32(many);
+  var sum: f32 = 0.0;
+  var first: f32 = -1.0;
+  var last: f32 = 0.0;
+  for (var k: i32 = 0; k < many; k++) {
+    let v: f32 = max(${rho}(o + d * (span.x + stride * (f32(k) + 0.5))).x, 0.0);
+    if (v > 0.0) { if (first < 0.0) { first = span.x + stride * f32(k); } last = span.x + stride * f32(k + 1); }
+    sum = sum + v;
+  }
+  if (sum <= 0.0) { return vec4f(0.0); }
+  // (a second walk: where half of the smoke is passed, the smoke taken as even within each step)
+  var passed: f32 = last;
+  var got: f32 = 0.0;
+  for (var k: i32 = 0; k < many; k++) {
+    let v: f32 = max(${rho}(o + d * (span.x + stride * (f32(k) + 0.5))).x, 0.0);
+    if (v > 0.0 && got + v >= 0.5 * sum) { passed = span.x + stride * (f32(k) + clamp((0.5 * sum - got) / v, 0.0, 1.0)); break; }
+    got = got + v;
+  }
+  return vec4f(first, passed, last, sum * stride * max(${c.u('loss')}, 0.0) / (0.1 * U.grid.y));`;
+}
 
 // The ray of the map at p (in its cells). lamps: [a, b, c] of every lamp, kernel text.
 export function fogRays(c, lamps) {
@@ -91,7 +142,23 @@ export function fogMapLit(c) {
     }
     all = all + open * mix(1.0 - f.x, f.x, f32(k & 1)) * mix(1.0 - f.y, f.y, f32(k >> 1));
   }
-  return all;`, ', at: vec3f, la: vec4f, lc: vec4f, tile: i32');
+${c.wired('fogSmoke') ? `  // (and the smoke of a Volume Render on the way: the four rays of its map around, each read at this distance, the smoke
+  // taken as even between where it starts, where half of it is passed and where it ends)
+  let qs: vec2f = (m * 0.5 + 0.5) * ${FOG_SMOKE}.0 - 0.5;
+  let cs: vec2f = clamp(floor(qs), vec2f(0.0), vec2f(${FOG_SMOKE - 2}.0));
+  let fs: vec2f = clamp(qs - cs, vec2f(0.0), vec2f(1.0));
+  let bs: vec2f = cs + vec2f(f32(tile) * ${FOG_SMOKE}.0, 0.0) + 0.5;
+  var through: f32 = 0.0;
+  for (var k: i32 = 0; k < 4; k++) {
+    let v: vec4f = ${c.in('fogSmoke', 'bs + vec2f(f32(k & 1), f32(k >> 1))')};
+    var part: f32 = 0.0;
+    if (v.w > 0.0 && t > v.x) {
+      part = select(0.5 + 0.5 * clamp((t - v.y) / max(v.z - v.y, 0.0001), 0.0, 1.0), 0.5 * (t - v.x) / max(v.y - v.x, 0.0001), t < v.y);
+    }
+    through = through + exp(-v.w * part) * mix(1.0 - fs.x, fs.x, f32(k & 1)) * mix(1.0 - fs.y, fs.y, f32(k >> 1));
+  }
+  all = all * through;
+` : ''}  return all;`, ', at: vec3f, la: vec4f, lc: vec4f, tile: i32');
 }
 
 const FLOODS = Math.log2(FOG_MAP);
@@ -134,14 +201,18 @@ ${list.map(([a, , cc], k) => `  if (tile == ${k}) { la = ${a}; lc = ${cc}; }
 // lampsOf: the lamps of a reader, from nodes.js.
 export const fogMapNode = (lampsOf) => ({
   hidden: true, group: 'Utility', title: 'Fog Map', help: 'The shapes of the world as each lamp of a Fog sees them: how far a ray from the lamp goes before it meets one.',
-  in: [{ name: 'world', type: 'volume' }, { name: 'light', type: 'light' }], types: { out: 'value' },
+  in: [{ name: 'world', type: 'volume' }, { name: 'light', type: 'light' }, { name: 'smoke', type: 'volume' }], types: { out: 'value', smoke: 'value' },
+  params: { loss: { v: 0, min: 0, max: 1000, help: 'how fast the smoke takes light: the density of the Volume Render times its shadow' } },
   hold: {
     prec: 'f32',
     scale: () => 1,
-    steps: [{ to: 'h', size: [FOG_MAP * FOG_LAMPS, FOG_MAP], body: (c) => { c.lib('lights'); return fogRays(c, lampsOf(c, '0.3')); } },
+    steps: (c0) => [...(c0.wired('smoke') ? [{ to: 's', size: [FOG_SMOKE * FOG_LAMPS, FOG_SMOKE], body: (c) => { c.lib('lights'); return smokeRays(c, lampsOf(c, '0.3')); } }] : []),
+      { to: 'h', size: [FOG_MAP * FOG_LAMPS, FOG_MAP], body: (c) => { c.lib('lights'); return fogRays(c, lampsOf(c, '0.3')); } },
       ...Array.from({ length: FLOODS + 1 }, (_, i) => ({ to: (FLOODS - i) % 2 === 0 ? '' : 'b', size: [FOG_MAP * FOG_LAMPS, FOG_MAP], body: (c) => { c.lib('lights'); return flood(c, i, lampsOf(c, '0.3')); } }))],
   },
-  out: { out: (c) => { c.read(c.grid); return `  return ${c.grid}Raw(clamp(vec2i(floor(p)), vec2i(0), vec2i(${FOG_MAP * FOG_LAMPS - 1}, ${FOG_MAP - 1})));`; } },
+  out: { out: (c) => { c.read(c.grid); return `  return ${c.grid}Raw(clamp(vec2i(floor(p)), vec2i(0), vec2i(${FOG_MAP * FOG_LAMPS - 1}, ${FOG_MAP - 1})));`; },
+    // (without smoke wired there is no smoke map: a probe of the studio or of read, which builds every output, reads 0)
+    smoke: (c) => { if (!c.wired('smoke')) return '  return vec4f(0.0);'; c.read(c.grid + '_s'); return `  return ${c.grid}_sRaw(clamp(vec2i(floor(p)), vec2i(0), vec2i(${FOG_SMOKE * FOG_LAMPS - 1}, ${FOG_SMOKE - 1})));`; } },
 });
 
 // Every Fog in "lit air" with "beam shadows" on map, shapes in "world" and a Light gets its map. Before the lamps become wires.
@@ -151,7 +222,11 @@ export function resolveFogMap(graph, level = 'high') {
   // (how many lamps come in at an input: a Light and the Lights wired into its row)
   const lamps = (id, input, seen = new Set()) => wires.filter((w) => w.to[0] === id && w.to[1] === input && !seen.has(w.from[0])).reduce((n, w) => { seen.add(w.from[0]); const f = nodes[w.from[0]]; return n + (f?.type === 'lightsrc' && !f.bypass ? 1 : 0) + lamps(w.from[0], f?.type === 'lightsrc' ? 'lights' : 'source', seen); }, 0);
   // On the Web target one lamp walks: there the map and its flood cost more than the walk they save (plan/heavy-light-28-dec-2026.md).
-  const pays = (id) => level !== 'low' || lamps(id, 'light') >= 2;
+  // (the Lights that come in at an input, by id)
+  const lampIds = (id, input, seen = new Set()) => { for (const w of wires) if (w.to[0] === id && w.to[1] === input && !seen.has(w.from[0])) { const f = nodes[w.from[0]]; if (f?.type === 'lightsrc' && !f.bypass) seen.add(w.from[0]); lampIds(w.from[0], f?.type === 'lightsrc' ? 'lights' : 'source', seen); } return seen; };
+  // The smoke of a Volume Render that shares a lamp with the Fog keeps its light out of the beams too: the first such one.
+  const smokeOf = (id) => { const mine = lampIds(id, 'light'); return Object.keys(nodes).find((v) => { const n = nodes[v]; if (n.type !== 'volumerender' || n.bypass || (n.params?.show ?? 'lit') !== 'lit' || !into(v, 'volume')) return false; for (const l of lampIds(v, 'light')) if (mine.has(l)) return true; return false; }); };
+  const pays = (id) => level !== 'low' || lamps(id, 'light') >= 2 || !!smokeOf(id);
   const ids = Object.keys(nodes).filter((id) => nodes[id].type === 'fog' && !nodes[id].bypass && nodes[id].params?.mode === 'lit air' && nodes[id].params?.beamShadows === 'map' && into(id, 'world') && into(id, 'light') && pays(id));
   if (!ids.length) return graph;
   const out = { ...graph, nodes: { ...nodes }, wires: [...wires] };
@@ -160,6 +235,12 @@ export function resolveFogMap(graph, level = 'high') {
     out.nodes[map] = { type: 'fogmap', x: nodes[id].x || 0, y: nodes[id].y || 0, owner: id };
     for (const w of wires) if (w.to[0] === id && (w.to[1] === 'world' || w.to[1] === 'light')) out.wires.push({ ...w, to: [map, w.to[1]] });
     out.wires.push({ from: [map, 'out'], to: [id, 'fogMap'] });
+    const smoke = smokeOf(id);
+    if (smoke) {
+      const v = nodes[smoke].params || {}, from = wires.find((w) => w.to[0] === smoke && w.to[1] === 'volume');
+      out.nodes[map].params = { loss: (v.density ?? 3) * (v.shadow ?? 1) };
+      out.wires.push({ ...from, to: [map, 'smoke'] }, { from: [map, 'smoke'], to: [id, 'fogSmoke'] });
+    }
   }
   return out;
 }

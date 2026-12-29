@@ -29,6 +29,4 @@ A simple function of every value. "low" and "high" are what the function needs: 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
 ## Used in
-- example "Shuffle: three masks packed in one picture, the channels swapped round"
 - example "Melting grid: one ball, repeated"
-- example "Coral from blocks: the same growth, built open"

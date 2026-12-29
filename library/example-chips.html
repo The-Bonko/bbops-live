@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them · bbops live library</title>
+<meta name="description" content="A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them: an example made in bbops live, with Layout, Comp, Director, Text.">
+<link rel="canonical" href="https://bbops.live/library/example-chips.html">
+<link rel="alternate" type="text/markdown" href="example-chips.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them">
+<meta property="og:description" content="A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them: an example made in bbops live, with Layout, Comp, Director, Text.">
+<meta property="og:url" content="https://bbops.live/library/example-chips.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-chips.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them","item":"https://bbops.live/library/example-chips.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-layout.html">Layout</a>, <a href="topic-charts-and-icons.html">Charts and icons</a></p>
+<h1>A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them</h1>
+<p class="lead">One Chip, three times, each with its own label and its own state, and a title that hears them. A demo of 11 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-chips.json">
+  <img src="pics/example-chips.webp" alt="A button as a comp: one Chip, three times, each with its own label and its own state, and a title that hears them" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=example%2Fchips">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Comp</b> Open it to see the Chip: one button, three times. &quot;label&quot; is its own on every Comp node, and the slider &quot;state&quot; puts this one in &quot;on&quot; from the start.</li><li><b>Director</b> The Event Out &quot;picked&quot; of each Chip is an output of its Comp node: a click on any of them goes to &quot;picked&quot;.</li><li><b>Text</b> Its states are named after those of the Director: wired into &quot;state&quot;, it follows it by name, on a spring.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="6 20 2006 620" style="width:max(100%, 1244px)" role="img" aria-label="The graph: 12 nodes"><g class="wires"><path data-a="k1" data-b="d" d="M212 280C276 280 276 280 340 280" stroke="#9a929c"/><path data-a="k2" data-b="d" d="M212 440C276 440 276 280 340 280" stroke="#9a929c"/><path data-a="k3" data-b="d" d="M212 600C276 600 276 280 340 280" stroke="#9a929c"/><path data-a="d" data-b="ti" d="M512 280C556 280 556 280 600 280" stroke="#8FE08A"/><path data-a="bg" data-b="b1" d="M512 540C686 540 686 280 860 280" stroke="#F08AD2"/><path data-a="k1" data-b="b1" d="M212 280C536 280 536 280 860 280" stroke="#F08AD2"/><path data-a="b1" data-b="b2" d="M1032 280C1072 280 1060 280 1100 280" stroke="#9a929c"/><path data-a="k2" data-b="b2" d="M212 440C656 440 656 280 1100 280" stroke="#F08AD2"/><path data-a="b2" data-b="b3" d="M1272 280C1312 280 1300 280 1340 280" stroke="#9a929c"/><path data-a="k3" data-b="b3" d="M212 600C776 600 776 280 1340 280" stroke="#F08AD2"/><path data-a="b3" data-b="b4" d="M1512 280C1552 280 1540 280 1580 280" stroke="#9a929c"/><path data-a="ti" data-b="b4" d="M772 280C1176 280 1176 280 1580 280" stroke="#B8BEC9"/><path data-a="b4" data-b="ou" d="M1752 280C1792 280 1780 280 1820 280" stroke="#9a929c"/></g><a href="layout.html"><g class="gn" data-id="la" transform="translate(40 40)"><title>Layout: Divides the canvas into masks with a name: rows, columns or a grid, all dragged on the canvas itself.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Layout</text></g></a><a href="comp.html"><g class="gn" data-id="k1" transform="translate(40 260)"><title>Comp: Shows another comp of this project, as it is there: change that comp and every node that shows it changes along.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Comp</text></g></a><a href="comp.html"><g class="gn" data-id="k2" transform="translate(40 420)"><title>Comp: Shows another comp of this project, as it is there: change that comp and every node that shows it changes along.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Comp</text></g></a><a href="comp.html"><g class="gn" data-id="k3" transform="translate(40 580)"><title>Comp: Shows another comp of this project, as it is there: change that comp and every node that shows it changes along.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Comp</text></g></a><a href="director.html"><g class="gn" data-id="d" transform="translate(340 260)"><title>Director: Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Director</text></g></a><a href="text.html"><g class="gn" data-id="ti" transform="translate(600 260)"><title>Text: Real text on the canvas: drawn by the browser, so sharp at every size.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Text</text></g></a><a href="colour.html"><g class="gn" data-id="bg" transform="translate(340 520)"><title>Colour: One colour, the same everywhere.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Colour</text></g></a><a href="blend.html"><g class="gn" data-id="b1" transform="translate(860 260)"><title>Blend: Lays b on top of a.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#D3A5C0"/><text x="14" y="25">Blend</text></g></a><a href="blend.html"><g class="gn" data-id="b2" transform="translate(1100 260)"><title>Blend: Lays b on top of a.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#D3A5C0"/><text x="14" y="25">Blend</text></g></a><a href="blend.html"><g class="gn" data-id="b3" transform="translate(1340 260)"><title>Blend: Lays b on top of a.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#D3A5C0"/><text x="14" y="25">Blend</text></g></a><a href="blend.html"><g class="gn" data-id="b4" transform="translate(1580 260)"><title>Blend: Lays b on top of a.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#D3A5C0"/><text x="14" y="25">Blend</text></g></a><g class="gn" data-id="ou" transform="translate(1820 260)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(26 288)"><path class="stem" d="M28 118 L28 132"/><rect width="200" height="118" rx="3"/><text x="10" y="22">Open it to see the Chip: one</text><text x="10" y="39">button, three times. &quot;label&quot;</text><text x="10" y="56">is its own on every Comp node,</text><text x="10" y="73">and the slider &quot;state&quot; puts</text><text x="10" y="90">this one in &quot;on&quot; from the</text><text x="10" y="107">start.</text></g><g class="note" transform="translate(326 162)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">The Event Out &quot;picked&quot; of each</text><text x="10" y="39">Chip is an output of its Comp</text><text x="10" y="56">node: a click on any of them</text><text x="10" y="73">goes to &quot;picked&quot;.</text></g><g class="note" transform="translate(586 162)"><path class="stem" d="M28 84 L28 98"/><rect width="200" height="84" rx="3"/><text x="10" y="22">Its states are named after</text><text x="10" y="39">those of the Director: wired</text><text x="10" y="56">into &quot;state&quot;, it follows it by</text><text x="10" y="73">name, on a spring.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="layout.html">Layout</a><span>Divides the canvas into masks with a name: rows, columns or a grid, all dragged on the canvas itself.</span></li><li><a href="comp.html">Comp</a> <small>× 3</small><span>Shows another comp of this project, as it is there: change that comp and every node that shows it changes along.</span></li><li><a href="director.html">Director</a><span>Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as…</span></li><li><a href="text.html">Text</a><span>Real text on the canvas: drawn by the browser, so sharp at every size.</span></li><li><a href="colour.html">Colour</a><span>One colour, the same everywhere.</span></li><li><a href="blend.html">Blend</a> <small>× 4</small><span>Lays b on top of a.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-chips.json">graphs/example-chips.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="example-chips.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

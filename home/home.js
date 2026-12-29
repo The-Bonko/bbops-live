@@ -3,12 +3,15 @@
 // (tools/homedata.mjs) and the small pictures the studio already has.
 {
 // (on this computer the library is not built into the folder; its pictures are in the folder that is published, out/site)
+// A picture that is not there: data-else is the address to try instead, once (no handler stands in the markup).
+addEventListener('error', (e) => { const i = e.target; if (i?.tagName !== 'IMG' || !i.dataset.else) return; const next = i.dataset.else; delete i.dataset.else; i.src = next; }, true);
 const STUDIO = '../studio/', LIBRARY = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '../out/site/library/' : '../library/';
 const SHELF = { Generate: '#85C4A8', Points: '#B2D3B4', Volume: '#67A69B', Simulate: '#72B8BF', Filter: '#BD91D2', Combine: '#D3A5C0', Adjust: '#B8A7B9', Light: '#E1BD91', Curves: '#C59476', Input: '#8DAEE1', Page: '#9F9FCC', Utility: '#939AA7' };
 const FAM = Object.keys(SHELF);
 const WIRE = { mono: '#B8BEC9', vector: '#5CC8FF', color: '#F08AD2', colour: '#F08AD2', value: '#8FE08A', points: '#F0D24F', camera: '#B9A3FF', light: '#FFB347', curves: '#FF7A45', volume: '#5FE0D0', surface: '#E8C9A0', cells: '#C59476', audio: '#9F9FCC', any: '#9099A8' };
 const GROUP = { rubber: '#DDFF75', bouwdoos: '#FF5C33', solid: '#3B5BFF', wet: '#5CC8FF', measure: '#ECE2EB', kept: '#BD91D2' };
-const HERO = ['hair', 'smoke', 'caustics', 'rings', 'goop', 'waterletters', 'livingpaint', 'gold'];
+// (the first impression: light scenes first, B 29 Dec 2026; the heavy ones further out, BACK)
+const HERO = ['smoke', 'rings', 'hologram', 'shatter', 'caustics', 'goop', 'waterletters', 'livingpaint', 'gold'];
 const K = '#08090B', L = '#DDFF75', LAV = '#ECE2EB', OR = '#FF5C33';
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'), world = $('world'), bg = $('bg'), tint = Object.assign(document.createElement('div'), { id: 'tint' }), b2 = bg.getContext('2d'), cv = $('lines'), g = cv.getContext('2d'), fx = $('fx'), f = fx.getContext('2d');
@@ -43,7 +46,7 @@ function build([d, pics]) {
   for (const x of d.exs.filter((x) => x.pic)) {
     const hero = HERO.includes(x.k), sub = x.l.includes(':') ? x.l.slice(x.l.indexOf(':') + 1).trim() : '';
     add({ k: 'ex:' + x.k, ex: x, demo: true, deg: x.u.length, tier: hero ? 'a' : 'b', fam: 'demo', bw: hero ? 340 : 150, r: hero ? 210 : 100 },
-      `<div class="img"><img alt="" src="${exSmall(x.k)}" onerror="this.onerror=null;this.src='${exPic(x.k)}'"></div><div class="h" style="--c:${GROUP[x.g] || K}"><span class="t">${esc(x.t)}</span><a class="go" href="${openHref('example/' + x.k)}">Open demo ↗</a></div><div class="s">${esc(sub || x.l)}</div>`, (hero ? 'a' : 'b') + ' d');
+      `<div class="img"><img alt="" src="${exSmall(x.k)}" data-else="${exPic(x.k)}"></div><div class="h" style="--c:${GROUP[x.g] || K}"><span class="t">${esc(x.t)}</span><a class="go" href="${openHref('example/' + x.k)}">Open demo ↗</a></div><div class="s">${esc(sub || x.l)}</div>`, (hero ? 'a' : 'b') + ' d');
     x.u.forEach((u) => byKey[u] && edges.push([byKey['ex:' + x.k], byKey[u]]));
   }
   items.forEach((it) => { it.nb = new Set([it]); });

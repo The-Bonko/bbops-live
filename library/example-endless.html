@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Endless: one block repeated to the horizon, each cell its own size, turn and colour · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Endless: one block repeated to the horizon, each cell its own size, turn and colour</h1>
 <p class="lead">One block repeated to the horizon, each cell its own size, turn and colour. A demo of 7 nodes: open it in the studio to take it apart.</p>
 <figure class="live" data-graph="graphs/example-endless.json">
-  <img src="pics/example-endless.webp" alt="Endless: one block repeated to the horizon, each cell its own size, turn and colour" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/example-endless.webp" alt="Endless: one block repeated to the horizon, each cell its own size, turn and colour" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=example%2Fendless">Open in the studio</a>
 </figure>
 <h2>Try this</h2>

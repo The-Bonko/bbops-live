@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volume Lookup, a volume node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Volume Lookup</h1>
 <p class="lead">Asks a volume at another place than where you are. <code>on the shape</code>: at the nearest place on the surface of <code>shape</code>, so a pattern lies on that shape and reaches straight out of it and into it (spots that become stems, a colour that stays with where something stands). <code>one height</code>: at the same height everywhere, so the volume becomes columns that run up and down. It asks <code>shape</code> seven times: use a Cache or a Block Begin for it.</p>
 <figure class="live" data-graph="graphs/volumelookup.json">
-  <img src="pics/volumelookup.webp" alt="What Volume Lookup makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/volumelookup.webp" alt="What Volume Lookup makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=volumelookup">Open in the studio</a>
 </figure>
 

@@ -23,7 +23,7 @@
 
 import { dot, plus } from './view3d.js';
 
-export const VIEW_ID = '__view'; // the Camera a graph without one gets in the copy
+export const VIEW_ID = 'studioview'; // the Camera a graph without one gets in the copy (no '__': GLSL keeps names with two in a row for itself)
 const rad = (d) => ((+d || 0) * Math.PI) / 180;
 const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

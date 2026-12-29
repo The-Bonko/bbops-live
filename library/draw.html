@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Draw, a curves node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Draw</h1>
 <p class="lead">Curves you draw yourself. Select the node and draw on the canvas: a click adds a sharp point, a drag a smooth one, a click on the first point closes the path, Shift + click or Esc begins a new one. Click an end of an open line to go on from there; while drawing, click an end of another line to join the two. Click a point to choose its kind here in the parameters: smooth (handles in one line), corner (each handle on its own) or sharp (no handles); or cut the line there, or delete it (also the Delete key). Double-click or Alt + click swaps sharp and smooth, Alt + drag on a handle moves that one only. Closed paths are filled with <code>colour</code>, open ones are a line of <code>width</code>. The drawing is SVG path data in <code>path</code>, in % of the canvas, so you can paste a path from another program.</p>
 <figure class="live" data-graph="graphs/draw.json">
-  <img src="pics/draw.webp" alt="What Draw makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/draw.webp" alt="What Draw makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=draw">Open in the studio</a>
 </figure>
 
@@ -77,7 +78,7 @@
 <tr id="p-width"><td><code>width</code></td><td>3</td><td>0 to 100</td><td>how thick an open path is drawn, in pixels of the canvas. A Curve Style after this gives closed paths a line as well</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/drawnline"><a href="example-drawnline.html" title="Drawn line: words that run along a line drawn with the pen"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19c3-9 7-13 16-14"/><path d="M4 19l2-5 3 3z"/><circle cx="20" cy="5" r="1.5"/><path d="M11 9h5"/></svg></i><img src="pics/example-drawnline.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Drawn line</b><small>Words that run along a line drawn with the pen</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/drawnline"><a href="example-drawnline.html" title="Drawn line: words that run along a line drawn with the pen"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19c3-9 7-13 16-14"/><path d="M4 19l2-5 3 3z"/><circle cx="20" cy="5" r="1.5"/><path d="M11 9h5"/></svg></i><img src="pics/example-drawnline.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Drawn line</b><small>Words that run along a line drawn with the pen</small></a></li></ul>
 <h2>More for Hair and lines</h2><p class="near"><a href="shade.html">Shade</a> <a href="pointstocurves.html">Points to Curves</a> <a href="curvestopoints.html">Curves to Points</a> <a href="route.html">Route</a> <a href="strands.html">Strands</a> <a href="holdtogether.html">Hold Together</a> <a href="pointinsert.html">Point Insert</a> <a href="pointtrail.html">Point Trail</a> <a href="piecepoints.html">Piece Points</a> <a href="renderlines.html">Render Lines</a> <a href="brush.html">Brush</a> <a href="hair.html">Hair</a></p>
 
 </article>

@@ -22,4 +22,3 @@ Always write these in a new graph, as the studio does (the start values above ar
 ## Used in
 - example "Volumes: a glowing ball inside a dark cloud"
 - example "Volumes: a fire, and the smoke it leaves"
-- example "Volumes: the fire in house colours"

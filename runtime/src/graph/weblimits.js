@@ -18,6 +18,11 @@ const WEB = {
   volumesurface: { steps: '64' },
   // The finest noise of a Volume Displace is a few pixels on a phone, and every step of every ray works it out again.
   volumedisplace: { layers: (v) => String(Math.max(1, +v - 1)) },
+  // A Sculpt on bricks: on the S24 a stroke at 256 cells is 10 to 12 ms beside a picture of 6 (short strokes are fine,
+  // a long one drops a picture), at 512 23 to 35 ms and 40 MB (plan/modelling-step-3-28-dec-2026.md, measured 29 Dec).
+  sculpt: { cells: '256' },
+  // Volume to Splats: a lattice of 128 and room for 65536 splats (plan/splat-surface-29-dec-2026.md).
+  volumesplats: { detail: '128', points: '65536' },
 };
 
 export function resolveWeb(graph, level) {

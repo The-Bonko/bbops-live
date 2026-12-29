@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ink Drop, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Ink Drop</h1>
 <p class="lead">A drop of colour falls and grows, and pushes what is around it outward, keeping its area: an older drop becomes a thin ring around the new one, as on a marbling bath. It falls at every click of the pointer (a press that drags only combs), by itself every <code>every</code> seconds while nobody presses, or both. Each drop takes the next of its colours. Put it between a Block Begin and a Block End (type color), so what it pushed stays pushed; a Color Regions on <code>memory</code> in the same block keeps the edges sharp.</p>
 <figure class="live" data-graph="graphs/inkdrop.json">
-  <img src="pics/inkdrop.webp" alt="What Ink Drop makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/inkdrop.webp" alt="What Ink Drop makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=inkdrop">Open in the studio</a>
 </figure>
 
@@ -89,7 +90,7 @@
 <tr id="p-colour5"><td><code>colour5</code></td><td><span class="swatch" style="background:rgb(19,163,107)"></span></td><td></td><td>colour 5</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/marbling"><a href="example-marbling.html" title="Marbling: drops of ink that push each other into rings, combed by hand"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-marbling.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Marbling</b><small>Drops of ink that push each other into rings, combed by hand</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/marbling"><a href="example-marbling.html" title="Marbling: drops of ink that push each other into rings, combed by hand"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-marbling.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Marbling</b><small>Drops of ink that push each other into rings, combed by hand</small></a></li></ul>
 <h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="inkcomb.html">Ink Comb</a> <a href="colorregions.html">Color Regions</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a></p>
 
 </article>

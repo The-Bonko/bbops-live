@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke 3D, a volume node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Smoke 3D</h1>
 <p class="lead">Smoke that moves in space: it wells up in the volume wired into <code>source</code> (a Shape 3D, letters from an Extrude, Points to Volume), rises, curls and fades. A source that moves takes the air along. Wire a Volume Render behind it, with the same box (the tab Box). Give <code>amount</code> keys to stop the smoke, and <code>speed</code> keys to freeze it while a Camera moves around it. It is worked out step by step, so its memory grows with <code>resolution</code>: 128 has eight times the cells of 64.</p>
 <figure class="live" data-graph="graphs/smoke3d.json">
-  <img src="pics/smoke3d.webp" alt="What Smoke 3D makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/smoke3d.webp" alt="What Smoke 3D makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=smoke3d">Open in the studio</a>
 </figure>
 
@@ -106,7 +107,7 @@
 <h3 id="billow">Billow</h3><p>large, slow masses that roll and stay</p><p class="small"><code>amount</code> 14 · <code>rise</code> 350 · <code>curl</code> 6 · <code>fade</code> 25 · <code>eddies</code> 500 · <code>scale</code> 30 · <code>drag</code> 0.1 · <code>layers</code> <code>2</code> · <code>carry</code> <code>crisp</code> · <code>pressure</code> <code>two sizes</code> · also found as Billow</p>
 <h3 id="steam">Steam</h3><p>rises fast and is gone soon</p><p class="small"><code>amount</code> 12 · <code>rise</code> 2600 · <code>curl</code> 4 · <code>fade</code> 1.6 · <code>eddies</code> 1400 · <code>scale</code> 9 · also found as Steam</p>
 <h3 id="fog">Fog</h3><p>heavy, sinks and stays</p><p class="small"><code>amount</code> 6 · <code>rise</code> -250 · <code>curl</code> 2 · <code>fade</code> 40 · <code>eddies</code> 250 · <code>scale</code> 35 · <code>drag</code> 0.6 · also found as Fog</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ember"><a href="example-ember.html" title="Volumes: a glowing ball inside a dark cloud"><span class="pic"><i></i><img src="pics/example-ember.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Ember</b><small>A glowing ball inside a dark cloud</small></a></li><li class="tile" style="--c:#08090B" data-id="example/flame"><a href="example-flame.html" title="Volumes: a fire, and the smoke it leaves"><span class="pic"><i></i><img src="pics/example-flame.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Fire</b><small>A fire, and the smoke it leaves</small></a></li><li class="tile" style="--c:#08090B" data-id="example/housefire"><a href="example-housefire.html" title="Volumes: the fire in house colours"><span class="pic"><i></i><img src="pics/example-housefire.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>House fire</b><small>The fire in house colours</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/ember"><a href="example-ember.html" title="Volumes: a glowing ball inside a dark cloud"><span class="pic"><i></i><img src="pics/example-ember.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Ember</b><small>A glowing ball inside a dark cloud</small></a></li><li class="tile" style="--c:#08090B" data-id="example/flame"><a href="example-flame.html" title="Volumes: a fire, and the smoke it leaves"><span class="pic"><i></i><img src="pics/example-flame.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Fire</b><small>A fire, and the smoke it leaves</small></a></li></ul>
 <h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="inkdrop.html">Ink Drop</a> <a href="inkcomb.html">Ink Comb</a> <a href="colorregions.html">Color Regions</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a> <a href="pressure.html">Pressure 2D</a></p>
 
 </article>

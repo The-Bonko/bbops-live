@@ -21,7 +21,6 @@ Gives every cell of a pattern a point in its middle, as large as the cell. The p
 ## Used in
 - recipe "A floor that falls where you click"
 - recipe "Letters that break where you click"
-- recipe "A picture that breaks into pieces"
 - recipe "Glass that breaks and falls"
 - example "Cracks: break through a palette of glass"
 - example "A photo that cracks and falls in a heap of shards"

@@ -43,35 +43,71 @@ export function createStill(backend, prog) {
     return got;
   };
   const kept = new Map(); // node -> what it read when it was last worked out
+  const writes = new Map(); // node -> the grids it writes
   let left = 0, ran = 0;
+  const why = {}; // node -> why it was worked out the last time (for tools: a grid of its own, a texture, a number)
 
   return {
-    get stats() { return { left, ran }; },
+    get stats() {
+      const told = {};
+      for (const [id, w] of Object.entries(why)) {
+        if (typeof w === 'string') { told[id] = w; continue; }
+        const [was, now] = w.map((x) => x?.split(','));
+        told[id] = !was ? 'first' : 'changed ' + now.map((x, i) => (x !== was[i] ? `${now[i - 1] ?? ''}=${x}` : '')).filter(Boolean).slice(0, 3).join(' ');
+      }
+      return { left, ran, why: told };
+    },
     // How often a texture was written (with the times everything was put back), for what keeps a signature of its own (core/sculpts.js).
     versionOf: (name) => `${epoch}.${version.get(name) ?? -1}`,
     clear() { epoch++; },
     // The passes of a node have been put in the run: the grids they write are other ones now.
-    wrote(items) { for (const it of items) { const p = prog.passes[it.pass]; if (!p) continue; bump(it.to || p.to); for (const g of p.also || []) bump(g); } },
+    // A grid put back as it was before the first step (a Scenes, when a scene comes into view or one is empty) is changed
+    // too.
+    // by: the node they are of. A grid that another node writes as well (or a Scenes clears) is no longer what that
+    // node kept, so it has to write it again.
+    wrote(items, by) {
+      const gone = (g) => { for (const [id, to] of writes) if (id !== by && to.has(g)) kept.delete(id); };
+      for (const it of items) {
+        if (it.clear) { bump(it.clear); gone(it.clear); continue; }
+        const p = prog.passes[it.pass]; if (!p) continue;
+        for (const g of [it.to || p.to, ...(p.also || [])]) { bump(g); gone(g); }
+      }
+    },
+    // What a set of passes reads from outside it (light that settles, compile.js): the textures that "own" does not hold
+    // and the numbers, without the step number, which only picks the rays left to chance. The time does count: where a
+    // pass reads it, it comes from what the Shade lights (a noise that drifts, a shape that swings), so that moves.
+    outside(items, own, U, extra) {
+      const parts = [epoch, extra];
+      for (const it of items) {
+        const p = prog.passes[it.pass]; if (!p) continue;
+        for (const r of p.reads || []) if (!own.has(r)) parts.push(r, version.get(r) ?? 'x' + epoch + '.' + Math.random());
+        const u = U(it.slot || 0);
+        for (const i of placesOf(it.pass)) if (i !== 4) parts.push(u[i]);
+      }
+      return parts.join(',');
+    },
     // May the passes of this node be left out? items: what the plan was going to run for it; U(slot): the numbers of a step;
     // extra: what else decides how it is worked out (the size of the picture, how many rounds).
     same(id, items, U, extra, waits) {
       const own = new Set(), parts = [epoch, extra], mine = new Set();
-      for (const it of items) { const p = prog.passes[it.pass]; if (!p || it.clear) { kept.delete(id); return false; } mine.add(it.to || p.to); for (const g of p.also || []) mine.add(g); }
+      for (const it of items) { const p = prog.passes[it.pass]; if (!p || it.clear) { kept.delete(id); why[id] = 'clear'; return false; } mine.add(it.to || p.to); for (const g of p.also || []) mine.add(g); }
+      writes.set(id, mine);
       for (const it of items) {
         const p = prog.passes[it.pass], to = [it.to || p.to, ...(p.also || [])];
         for (const r of p.reads || []) {
           if (own.has(r)) continue; // written before, in this same run
-          if (mine.has(r)) { kept.delete(id); return false; } // a grid of its own, from the time before: a memory
+          if (mine.has(r)) { kept.delete(id); why[id] = 'memory ' + r; return false; } // a grid of its own, from the time before: a memory
           const v = version.get(r);
-          if (v === undefined) { kept.delete(id); return false; } // a texture that changes in a way unknown here
+          if (v === undefined) { kept.delete(id); why[id] = 'unknown ' + r; return false; } // a texture that changes in a way unknown here
           parts.push(r, v);
         }
         for (const g of to) own.add(g);
         const u = U(it.slot || 0);
-        parts.push(it.pass, it.repeat ?? 1, it.count ?? -1, ...placesOf(it.pass).map((i) => u[i]));
+        parts.push(it.pass, it.to ?? '', it.repeat ?? 1, it.count ?? -1, ...placesOf(it.pass).map((i) => u[i])); // (to: a Scenes puts a scene into another picture)
       }
       const sig = parts.join(',');
-      if (kept.get(id) === sig) { left++; return true; }
+      if (kept.get(id) === sig) { left++; delete why[id]; return true; }
+      why[id] = [kept.get(id), sig]; // (what changed is only worked out when asked: stats)
       // (a pass that is not built yet does not run: then there is nothing to keep)
       if (items.some((it) => waits(it.pass))) kept.delete(id); else kept.set(id, sig);
       ran++;

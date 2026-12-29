@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Words around a blob · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Words around a blob</h1>
 <p class="lead">The Trace draws a closed line around everything in the picture that is brighter than <code>level</code>: here a slow Noise, but a person cut out of a film or a logo from a PNG goes in the same way. The Text on Curve sets the words along those lines, and the Rasterize draws the shapes themselves. Try <code>level</code>, <code>smallest</code> and <code>simplify</code> on the Trace.</p>
 <figure class="live" data-graph="graphs/recipe-words-around-a-blob.json">
-  <img src="pics/recipe-words-around-a-blob.webp" alt="Words around a blob" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-words-around-a-blob.webp" alt="Words around a blob" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FWords%20around%20a%20blob">Open in the studio</a>
 </figure>
 

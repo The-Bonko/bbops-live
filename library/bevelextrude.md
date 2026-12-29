@@ -11,6 +11,10 @@ Makes curves a solid with a round bevel on both faces, as a title in Cinema 4D: 
 - mesh (mesh)
 
 ## Sliders (name = start value, range)
+- writes_front = "front" (text): the name of the group of the face towards you, for the nodes after it ("only" on name). Rename it (say "front2" for a second one in a chain) or leave it empty to write no group
+- writes_back = "back" (text): the name of the group of the face away from you, for the nodes after it ("only" on name). Rename it (say "back2" for a second one in a chain) or leave it empty to write no group
+- writes_bevel = "bevel" (text): the name of the group of the round bevel between the faces and the sides, for the nodes after it ("only" on name). Rename it (say "bevel2" for a second one in a chain) or leave it empty to write no group
+- writes_side = "side" (text): the name of the group of the walls it makes, for the nodes after it ("only" on name). Rename it (say "side2" for a second one in a chain) or leave it empty to write no group
 - depth = 10 (0.1 to 200): how deep it is, in % of the canvas height
 - bevel = 1.2 (0 to 50): how wide the round of the bevel is, in % of the canvas height: 0 is a straight edge
 - rows = 4 (1 to 24): how many rows the round of the bevel has: more is rounder
@@ -22,5 +26,4 @@ Makes curves a solid with a round bevel on both faces, as a title in Cinema 4D: 
 - triangles = "target" (one of target | 16384 | 65536 | 262144 | 1048576): how many triangles the result may have at most. "target" follows the target of the project: Web 65 536, Desktop 262 144, Render 1 048 576. A result with more says so
 
 ## Used in
-- example "A title with a round bevel and a tube cut through it, cooked as polygons"
 - example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lines on their time · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Lines on their time</h1>
 <p class="lead">The Table holds the lines with the second each one starts at. Cues says which row is now, and the Text shows that one (<code>rows</code> on <code>one</code>). A row with a time and no words is a pause. Paste your own lines in the Table, or a whole LRC or SRT file as it is; wire the place of a film or a sound into <code>time</code> of the Cues to follow that.</p>
 <figure class="live" data-graph="graphs/recipe-lines-on-their-time.json">
-  <img src="pics/recipe-lines-on-their-time.webp" alt="Lines on their time" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-lines-on-their-time.webp" alt="Lines on their time" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FLines%20on%20their%20time">Open in the studio</a>
 </figure>
 

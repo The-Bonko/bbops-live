@@ -23,9 +23,8 @@ It has memory: it keeps something from one step to the next, so a picture depend
 
 ## Used in
 - recipe "The next text at every click"
+- recipe "A trigger area"
 - example "Poster wall: pull a poster off, and the next one hangs there"
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
-- example "Hand Tracker: paint over yourself with your fingers"
-- example "Hand Tracker: paint yourself onto the paper"
-- example "Point Switch: a headline that sets itself anew on every tap"
+- example "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"
 - example "Cracks: break through a palette of glass"

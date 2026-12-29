@@ -36,7 +36,7 @@ export const statesOf = (text) => String(text ?? '').split(',').map((s) => s.tri
 // The cues of a Director as data: { cues: [{ from, to, kind, input, op, value, seconds, if, cut, line }], wrong: [messages] }.
 // from: a state number or -1 for any. kind: on, when, after, end.
 export function readCues(text, states) {
-  const cues = [], wrong = [], names = states.map((s) => s.toLowerCase());
+  const cues = [], wrong = [], names = states.map((s) => s.replace(/\s+/g, '').toLowerCase()); // ("State 1" is State1 in a line)
   const state = (w) => { if (/^\d+$/.test(w) && +w < states.length) return +w; const i = names.indexOf(w.toLowerCase()); return i; };
   const lines = String(text ?? '').split(/\n|;/).map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean);
   for (const line of lines) {
@@ -91,14 +91,7 @@ export function resolveDirectors(graph, library = {}) {
       if (!from || !nodes[from.from[0]]) continue; // nothing wired: it stays 0
       while (from && nodes[from.from[0]]?.type === 'null' && !nodes[from.from[0]].bypass) from = into(from.from[0], 'source');
       const s = from && nodes[from.from[0]], src = from?.from[0], port = from?.from[1];
-      const known = !s || s.bypass || into(src, PORT + 'value') ? null
-        // (an Event, or for an Event also the age of a Page In or a Director: known at the step itself)
-        : s.type === 'event' ? (port === 'count' ? { key: `${src}_now`, kind: 'count', out: 'count' } : { key: `${src}_at`, kind: 'at', out: 'age' })
-        : event && ['pagein', 'midiin', 'oscin', 'director'].includes(s.type) && port === 'age' ? { key: `${src}_at`, kind: 'at', out: 'age' }
-        : ['pagein', 'midiin'].includes(s.type) && port === 'out' ? { key: `${src}_now` }
-        : s.type === 'director' && port === 'state' ? { key: `${src}_now` }
-        : s.type === 'menu' && ['scene', 'chosen', 'opened'].includes(port) ? { key: `${src}_${port}` }
-        : s.type === 'value' || s.type === 'keys' && !into(src, 'time') ? { key: `${src}_value` } : null;
+      const known = knownAt(s, src, port, into, event);
       if (known) { inputs[name] = { kind: 'level', ...known, node: src }; continue; }
       const log = `${id}Cue${name}`;
       out.nodes[log] = { type: 'cuelog', like: id };
@@ -108,6 +101,20 @@ export function resolveDirectors(graph, library = {}) {
     out.nodes[id] = { ...nodes[id], cueInputs: inputs };
   }
   return out;
+}
+
+// What plain code knows of an output at the step itself, as the key of a number of the page; null: only the video card
+// knows it, and it is written down and read back LATE steps later. event: for an Event, the age of a Page In, a MIDI In,
+// an OSC In or a Director counts too. (Also what an Event Out sets a value of the project to, event.js.)
+export function knownAt(s, src, port, into, event = false) {
+  return !s || s.bypass || into(src, PORT + 'value') ? null
+    // (an Event, or for an Event also the age of a Page In or a Director: known at the step itself)
+    : s.type === 'event' ? (port === 'count' ? { key: `${src}_now`, kind: 'count', out: 'count' } : { key: `${src}_at`, kind: 'at', out: 'age' })
+    : event && ['pagein', 'midiin', 'oscin', 'director'].includes(s.type) && port === 'age' ? { key: `${src}_at`, kind: 'at', out: 'age' }
+    : ['pagein', 'midiin'].includes(s.type) && port === 'out' ? { key: `${src}_now` }
+    : s.type === 'director' && port === 'state' ? { key: `${src}_now` }
+    : s.type === 'menu' && ['scene', 'chosen', 'opened'].includes(port) ? { key: `${src}_${port}` }
+    : s.type === 'value' || s.type === 'keys' && !into(src, 'time') ? { key: `${src}_value` } : null;
 }
 
 // ---------------------------------------------------------------- running
@@ -157,7 +164,13 @@ export function createDirectors(given, { backend, opt, inputsAt = () => {}, leng
     const age = (step - st.at) * DT, test = (name, op, n) => now[name] !== null && OPS[op](now[name], n);
     const was = (name, op, n) => st.prev[name] !== undefined && st.prev[name] !== null && OPS[op](st.prev[name], n);
     let fired = -1;
-    for (let k = 0; k < d.cues.length && fired < 0; k++) {
+    // (outside: the slider "state" of the Comp node that shows the comp it is in. When that changes it goes there, before any cue)
+    let forced = false;
+    if (d.outside) {
+      const o = opt[d.outside], j = Number.isFinite(o) && o >= 0 ? Math.min(d.count - 1, Math.max(0, Math.round(o))) : -1;
+      if (j >= 0 && j !== st.out) { st.out = j; if (j !== st.cur) { st.cur = j; st.at = step; st.cue = -1; st.changes.push([step, j, -1]); forced = true; } }
+    }
+    for (let k = 0; k < d.cues.length && fired < 0 && !forced; k++) {
       const c = d.cues[k];
       if (c.from >= 0 && c.from !== st.cur || c.to === st.cur) continue;
       if (c.if && !test(c.if.input, c.if.op, c.if.value)) continue;
@@ -183,7 +196,7 @@ export function createDirectors(given, { backend, opt, inputsAt = () => {}, leng
     else if (d.mode === 'delay') { if (n) st.due = step + d.wait; if (st.due === step) { out = 1; st.due = -1; } }
     else out = n;
     for (const name of d.reads) if (now[name] !== null) st.prev[name] = now[name];
-    if (out) { st.count += out; st.when = step * DT; st.changes.push([step, st.count, st.when]); if (d.heard) told?.(d, st.count, step); }
+    if (out) { st.count += out; st.when = step * DT; st.changes.push([step, st.count, st.when]); if (d.heard) told?.(d, d.inputs.value ? now.value ?? st.count : st.count, step); } // (an Event Out with a "value": that number)
     st.next = step + 1;
     return true;
   }

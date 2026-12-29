@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pixel sort along the picture · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Pixel sort along the picture</h1>
 <p class="lead">An Edge Flow says which way the lines of the photo run, and the Pixel Sort takes that as its <code>direction</code>: every patch sorts its own way, so the streaks follow the bird. <code>directions</code> is how many ways there are, <code>smooth</code> of the Edge Flow how large the patches.</p>
 <figure class="live" data-graph="graphs/recipe-pixel-sort-along-the-picture.json">
-  <img src="pics/recipe-pixel-sort-along-the-picture.webp" alt="Pixel sort along the picture" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-pixel-sort-along-the-picture.webp" alt="Pixel sort along the picture" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FPixel%20sort%20along%20the%20picture">Open in the studio</a>
 </figure>
 

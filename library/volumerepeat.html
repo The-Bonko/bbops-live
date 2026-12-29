@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volume Repeat, a volume node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Volume Repeat</h1>
 <p class="lead">One solid, many times: in a grid, round a ring, or mirrored. Nothing is copied, so a hundred copies cost what a few do. Every copy can have its own size, turn and colour (tab Vary), a picture in <code>falloff</code> sets the size of each copy by where it stands, and with <code>smooth</code> neighbours melt into each other. Put the shape in the middle of the pattern (<code>x</code>, <code>y</code>, <code>z</code>: the middle of the canvas at first), and keep the copies about within their gap: a copy much larger than that is cut off. Behind it a Volume Surface and a Shade, or a Studio Look.</p>
 <figure class="live" data-graph="graphs/volumerepeat.json">
-  <img src="pics/volumerepeat.webp" alt="What Volume Repeat makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/volumerepeat.webp" alt="What Volume Repeat makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=volumerepeat">Open in the studio</a>
 </figure>
 
@@ -101,7 +102,7 @@
 <tr id="p-seed"><td><code>seed</code></td><td>0</td><td>0 to 1000</td><td>another number is another variation</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/endless"><a href="example-endless.html" title="Endless: one block repeated to the horizon, each cell its own size, turn and colour"><span class="pic"><i></i><img src="pics/example-endless.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Endless</b><small>One block repeated to the horizon, each cell its own size, turn and colour</small></a></li><li class="tile" style="--c:#08090B" data-id="example/meltgrid"><a href="example-meltgrid.html" title="Melting grid: one ball, repeated"><span class="pic"><i></i><img src="pics/example-meltgrid.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Melt grid</b><small>One ball, repeated</small></a></li><li class="tile" style="--c:#08090B" data-id="example/mushrooms"><a href="example-mushrooms.html" title="Mushrooms: a shape written as code"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z" opacity=".55"/><path d="M10 9.500L7.500 12l2.500 2.500M14 9.500l2.500 2.500-2.500 2.500"/></svg></i><img src="pics/example-mushrooms.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Mushrooms</b><small>A shape written as code</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/endless"><a href="example-endless.html" title="Endless: one block repeated to the horizon, each cell its own size, turn and colour"><span class="pic"><i></i><img src="pics/example-endless.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Endless</b><small>One block repeated to the horizon, each cell its own size, turn and colour</small></a></li><li class="tile" style="--c:#08090B" data-id="example/meltgrid"><a href="example-meltgrid.html" title="Melting grid: one ball, repeated"><span class="pic"><i></i><img src="pics/example-meltgrid.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Melt grid</b><small>One ball, repeated</small></a></li><li class="tile" style="--c:#08090B" data-id="example/mushrooms"><a href="example-mushrooms.html" title="Mushrooms: a shape written as code"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z" opacity=".55"/><path d="M10 9.500L7.500 12l2.500 2.500M14 9.500l2.500 2.500-2.500 2.500"/></svg></i><img src="pics/example-mushrooms.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Mushrooms</b><small>A shape written as code</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

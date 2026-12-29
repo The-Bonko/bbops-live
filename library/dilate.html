@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dilate Erode, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Dilate Erode</h1>
 <p class="lead">Makes the bright parts wider (<code>dilate</code>) or narrower (<code>erode</code>). It looks at about fifty places around every place, so put a Cache in front of it when its input is a long chain. <code>drive</code> changes the radius per place.</p>
 <figure class="live" data-graph="graphs/dilate.json">
-  <img src="pics/dilate.webp" alt="What Dilate Erode makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/dilate.webp" alt="What Dilate Erode makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=dilate">Open in the studio</a>
 </figure>
 

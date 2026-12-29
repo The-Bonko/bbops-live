@@ -46,7 +46,8 @@ export function partsOf(g, def, wh, now = (id, n) => n) {
     out.push({ id: owner || id, own: id, prefix, title: n.title || '', shape: q.shape ?? d.params.shape?.v ?? 'sphere', P: [(v('x') - 50) * wh, v('y') - 50, v('z')],
       h: [v('width') / 2, v('height') / 2, v('depth') / 2], turn: { turn: v('turn'), tilt: v('tilt'), roll: v('roll') }, round: v('round'), param: (k) => q[k] ?? d.params[k]?.v,
       op, blend: step?.blend ?? null, of: step?.of ?? null, input: step?.input ?? null, role: step?.role ?? 'more',
-      cuts: ['subtract', 'push', 'groove'].includes(op) || (op === null && /subtract/.test(g.nodes[step?.of]?.params?.mode || '')), model: !!owner });
+      cuts: ['subtract', 'push', 'groove'].includes(op) || (op === null && /subtract/.test(g.nodes[step?.of]?.params?.mode || '')), model: !!owner,
+      ...(n.mirrorOf && !owner && g.nodes[n.mirrorOf] ? { mirrorOf: n.mirrorOf } : null) });
   };
   for (const [id, n] of Object.entries(g?.nodes || {})) {
     if (n.bypass) continue;
@@ -56,6 +57,7 @@ export function partsOf(g, def, wh, now = (id, n) => n) {
   }
   return out;
 }
+export { mirrorParams, flipPath } from '../runtime/src/graph/model.js'; // (auto mirror: a twin across the middle)
 // The parameters x, y, z of a place in space (the other way round from partsOf).
 export const placeParams = (P, wh) => ({ x: 50 + P[0] / wh, y: 50 + P[1], z: P[2] });
 

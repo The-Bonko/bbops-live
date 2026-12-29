@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mesh Compact, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Mesh Compact</h1>
 <p class="lead">Keeps only the triangles a mesh really has, packed tight: what a Poly Extrude on a group left empty (its walls of the faces outside the group), what a Mesh Group deleted, the room after the end. Each live node has room for as many triangles as it could make, and a chain of extrudes multiplies that room until the target has none left; after a Mesh Compact the next one starts from the real count. Faces, hard edges, groups (their names too), uv and the colours of the corners stay as they come in. It is cooked: the mesh comes in as a still copy, made again when a number before it changes, so what moves there by itself does not move here.</p>
 <figure class="live" data-graph="graphs/meshcompact.json">
-  <img src="pics/meshcompact.webp" alt="What Mesh Compact makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/meshcompact.webp" alt="What Mesh Compact makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=meshcompact">Open in the studio</a>
 </figure>
 
@@ -78,7 +79,7 @@
 <tr id="p-triangles"><td><code>triangles</code></td><td><code>target</code></td><td><code>target</code> <code>16384</code> <code>65536</code> <code>262144</code> <code>1048576</code></td><td>how many triangles the result may have at most. <code>target</code> follows the target of the project: Web 65 536, Desktop 262 144, Render 1 048 576. A result with more says so</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/tower"><a href="example-tower.html" title="Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes"><span class="pic"><i></i><img src="pics/example-tower.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Group tower</b><small>Extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/tower"><a href="example-tower.html" title="Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes"><span class="pic"><i></i><img src="pics/example-tower.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Group tower</b><small>Extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

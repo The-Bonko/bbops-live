@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Surface Masks, a light node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Surface Masks</h1>
 <p class="lead">Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust. Wire in the <code>surface</code> of a Volume Surface. Straight out of here a mask is very even: multiply it with a Noise that goes through a Map, and put a Levels behind it, so it breaks up as real wear does. Then wire it into <code>mask</code> of a Blend of two colours for <code>source</code> of a Surface, or into <code>roughMap</code> or <code>reliefMap</code>. It only works on volumes (Shape 3D, Extrude, Volume Combine, Volume Displace), not on points or a fluid. For a flat height (embossed letters, a relief from a picture) the outputs <code>edges</code> and <code>cavities</code> of a Height to Normal give the same two masks.</p>
 <figure class="live" data-graph="graphs/surfacemasks.json">
-  <img src="pics/surfacemasks.webp" alt="What Surface Masks makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/surfacemasks.webp" alt="What Surface Masks makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=surfacemasks">Open in the studio</a>
 </figure>
 
@@ -86,7 +87,7 @@
 <tr id="p-attach"><td><code>attach</code></td><td><code>world</code></td><td><code>world</code> <code>object</code></td><td><code>world</code>: above is above, also when the shape turns over. <code>object</code>: it stays on the side it lies on, and turns with a Shape 3D or an Extrude</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/worn"><a href="example-worn.html" title="Masks: worn paint and dust on a gear"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-worn.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Worn</b><small>Worn paint and dust on a gear</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/worn"><a href="example-worn.html" title="Masks: worn paint and dust on a gear"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><rect x="11" y="11" width="9" height="9" rx="1"/></svg></i><img src="pics/example-worn.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Worn</b><small>Worn paint and dust on a gear</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a> <a href="cameramix.html">Camera Blend</a></p>
 
 </article>

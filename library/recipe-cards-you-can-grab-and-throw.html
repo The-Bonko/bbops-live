@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cards you can grab and throw · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Cards you can grab and throw</h1>
 <p class="lead">Every card is a point in a block, laid out by a Point Pattern; the Text with its rows of the Table in <code>data</code> goes into <code>type</code> of the Render Type, which puts a card on each point. A Point Grab takes hold of the card under the hand and lets it go with the speed it had; <code>glide</code> is how many seconds it flies on before the heavy drag of the Points End stops it, so a thrown card slides through the others, which the Point Relax pushes aside. The Render Type draws the cards and makes them lean and give as they move.</p>
 <figure class="live" data-graph="graphs/recipe-cards-you-can-grab-and-throw.json">
-  <img src="pics/recipe-cards-you-can-grab-and-throw.webp" alt="Cards you can grab and throw" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-cards-you-can-grab-and-throw.webp" alt="Cards you can grab and throw" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FCards%20you%20can%20grab%20and%20throw">Open in the studio</a>
 </figure>
 

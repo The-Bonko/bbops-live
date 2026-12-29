@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Corner Pin, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Corner Pin</h1>
 <p class="lead">Puts a picture in perspective, with its corners on four points: a poster on a wall, a screen in a film. Drag the corners, or wire in the points of a Point Tracker with four points, clicked from the top left with the clock. The picture then fades when a point is lost. <code>flatten</code> does the opposite: what lies between the four points fills the canvas, seen from straight ahead.</p>
 <figure class="live" data-graph="graphs/cornerpin.json">
-  <img src="pics/cornerpin.webp" alt="What Corner Pin makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/cornerpin.webp" alt="What Corner Pin makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=cornerpin">Open in the studio</a>
 </figure>
 
@@ -88,7 +89,7 @@
 <tr id="p-y4"><td><code>y4</code></td><td>75</td><td>-100 to 200</td><td>the bottom left corner, in % of the canvas height</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/trackpin"><a href="example-trackpin.html" title="Point Tracker and Corner Pin: a poster that sticks to a wall that moves"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg></i><img src="pics/example-trackpin.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Corner pin</b><small>A poster that sticks to a wall that moves</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/trackpin"><a href="example-trackpin.html" title="Point Tracker and Corner Pin: a poster that sticks to a wall that moves"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg></i><img src="pics/example-trackpin.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Corner pin</b><small>A poster that sticks to a wall that moves</small></a></li></ul>
 <h2>More for Film and camera</h2><p class="near"><a href="cameramotion.html">Camera Motion</a> <a href="edgeflow.html">Edge Flow</a> <a href="image.html">Image</a> <a href="filmin.html">Film In</a> <a href="camerain.html">Camera In</a> <a href="hsv.html">HSV Adjust</a> <a href="contrast.html">Contrast</a> <a href="filmfinish.html">Film Finish</a> <a href="livedepth.html">Live Depth</a> <a href="depthtonormal.html">Depth to Normal</a> <a href="depthoffield.html">Depth of Field</a> <a href="opticalflow.html">Optical Flow</a></p>
 
 </article>

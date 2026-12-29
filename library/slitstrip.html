@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Slit Strip, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Slit Strip</h1>
 <p class="lead">Keeps one line of the picture every step and lays the lines side by side: along one way the picture is time, along the other the line. What stands still becomes stripes, and what passes the line is drawn as it passes, stretched or squeezed by its speed: a dancer, a face that turns, a train. It reaches back many seconds at the full sharpness of the line, for little memory. <code>scroll</code> moves the picture on, the newest line at one side; <code>wipe</code> writes the lines in place, like a scanner.</p>
 <figure class="live" data-graph="graphs/slitstrip.json">
-  <img src="pics/slitstrip.webp" alt="What Slit Strip makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/slitstrip.webp" alt="What Slit Strip makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=slitstrip">Open in the studio</a>
 </figure>
 
@@ -83,7 +84,7 @@
 <tr id="p-detail"><td><code>detail</code></td><td><code>medium</code></td><td><code>low</code> <code>medium</code> <code>high</code></td><td>how many pixels a line keeps: low 512, medium 1024, high 2048</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/slitfinish"><a href="example-slitfinish.html" title="Slit Strip: one line of a picture, kept every step, as a picture of time"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-slitfinish.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Slit strip</b><small>One line of a picture, kept every step, as a picture of time</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/slitfinish"><a href="example-slitfinish.html" title="Slit Strip: one line of a picture, kept every step, as a picture of time"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c4 4.5 6 7.2 6 10a6 6 0 0 1-12 0c0-2.8 2-5.5 6-10z"/></svg></i><img src="pics/example-slitfinish.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Slit strip</b><small>One line of a picture, kept every step, as a picture of time</small></a></li></ul>
 <h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="dither.html">Dither</a> <a href="blur.html">Blur</a> <a href="sharpedge.html">Sharp Edge</a> <a href="hatch.html">Hatch</a> <a href="ascii.html">ASCII</a> <a href="halftone.html">Halftone</a> <a href="filmfinish.html">Film Finish</a> <a href="pixelsort.html">Pixel Sort</a> <a href="pixelstretch.html">Pixel Stretch</a> <a href="wetglass.html">Wet Glass</a> <a href="holo.html">Holo</a></p>
 
 </article>

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A newspaper print · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>A newspaper print</h1>
 <p class="lead">The darker a place, the larger the dot. <code>mode</code> cmyk prints in four inks, <code>mono</code> in one.</p>
 <figure class="live" data-graph="graphs/recipe-a-newspaper-print.json">
-  <img src="pics/recipe-a-newspaper-print.webp" alt="A newspaper print" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-a-newspaper-print.webp" alt="A newspaper print" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20newspaper%20print">Open in the studio</a>
 </figure>
 

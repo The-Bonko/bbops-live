@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Falling Boxes, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Falling Boxes</h1>
 <p class="lead">Boxes that fall, tumble and pile up, and in Play you can take one with the mouse and throw it. Every box is a square of points that a Hold Shape keeps in its shape, and a Point Relax keeps the boxes out of each other. Inside are a Point Pattern and a Point Code that lay out the boxes, a Points block with Point Force, Point Grab, Point Relax and Hold Shape, and a Render Points with square points: press I to see them.</p>
 <figure class="live" data-graph="graphs/fallingboxes.json">
-  <img src="pics/fallingboxes.webp" alt="What Falling Boxes makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/fallingboxes.webp" alt="What Falling Boxes makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=fallingboxes">Open in the studio</a>
 </figure>
 
@@ -93,7 +94,7 @@
 <tr id="p-colour4"><td><code>colour4</code></td><td><span class="swatch" style="background:rgb(219,217,237)"></span></td><td></td><td>the fourth colour</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/boxes"><a href="example-boxes.html" title="Boxes that fall, tumble and stack up"><span class="pic"><i></i><img src="pics/example-boxes.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Boxes</b><small>Boxes that fall, tumble and stack up</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/boxes"><a href="example-boxes.html" title="Boxes that fall, tumble and stack up"><span class="pic"><i></i><img src="pics/example-boxes.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Boxes</b><small>Boxes that fall, tumble and stack up</small></a></li></ul>
 <h2>More for Dynamics</h2><p class="near"><a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointcollide.html">Point Collide</a> <a href="pointtarget.html">Point Target</a> <a href="rendertype.html">Render Type</a> <a href="renderpoints.html">Render Points</a> <a href="cachein.html">Cache In</a> <a href="cellpoints.html">Cells to Points</a> <a href="rendercells.html">Render Cells</a> <a href="holdtogether.html">Hold Together</a> <a href="pointgrab.html">Point Grab</a></p>
 
 </article>

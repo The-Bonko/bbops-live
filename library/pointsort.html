@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Point Sort, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Point Sort</h1>
 <p class="lead">Puts the points in another order. They stay where they are: only their row changes, and with that who goes first in a Stagger, who goes where in a Point Blend, and who lies on top in a Render Points (<code>over</code>). The letters of a Text keep their shape, word and line. <code>left to right</code>, <code>top to bottom</code>, <code>from a place</code> and <code>by name</code> look at where the points are set out, so they need the points of a Text, a Point Pattern or a Curves to Points; nodes in between that move them change nothing about the order. The other orders work on all points.</p>
 <figure class="live" data-graph="graphs/pointsort.json">
-  <img src="pics/pointsort.webp" alt="What Point Sort makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointsort.webp" alt="What Point Sort makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=pointsort">Open in the studio</a>
 </figure>
 

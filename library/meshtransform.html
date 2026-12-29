@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mesh Transform, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Mesh Transform</h1>
 <p class="lead">Moves, turns and scales a mesh, around a point or every piece around its own middle. Wire a Falloff (or any mask) into <code>mask</code> and only what lies inside it moves, fading out with it: with <code>around</code> on <code>each piece</code> the faces near the Falloff fly apart while the rest stays, with <code>a point</code> the mesh bends softly where the mask fades.</p>
 <figure class="live" data-graph="graphs/meshtransform.json">
-  <img src="pics/meshtransform.webp" alt="What Mesh Transform makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/meshtransform.webp" alt="What Mesh Transform makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=meshtransform">Open in the studio</a>
 </figure>
 

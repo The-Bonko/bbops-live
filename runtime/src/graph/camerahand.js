@@ -115,9 +115,10 @@ ${pan ? `    // Shift and a drag: the point it turns around goes along with the 
     up: (c) => `  return vec4f(${c.u('bup')} + ${c.grid}Raw(vec2i(1, 0)).y);`,
     back: (c) => `  return vec4f(${c.u('bback')} + ${c.grid}Raw(vec2i(1, 0)).z);`,
     // where the orbit turns around: what the Shift drags moved it, in the numbers of a Camera (up is minus y)
-    pivotx: (c) => `  return vec4f(${c.u('bpivotx')} + ${c.grid}Raw(vec2i(1, 0)).x);`,
-    pivoty: (c) => `  return vec4f(${c.u('bpivoty')} - ${c.grid}Raw(vec2i(1, 0)).y);`,
-    pivotz: (c) => `  return vec4f(${c.u('bpivotz')} + ${c.grid}Raw(vec2i(1, 0)).z);`,
+    // (without pan the pivot sliders are not there: a probe of the studio or of read, which builds every output, reads 0)
+    pivotx: (c) => (c.choice('pan') === 'on' ? `  return vec4f(${c.u('bpivotx')} + ${c.grid}Raw(vec2i(1, 0)).x);` : '  return vec4f(0.0);'),
+    pivoty: (c) => (c.choice('pan') === 'on' ? `  return vec4f(${c.u('bpivoty')} - ${c.grid}Raw(vec2i(1, 0)).y);` : '  return vec4f(0.0);'),
+    pivotz: (c) => (c.choice('pan') === 'on' ? `  return vec4f(${c.u('bpivotz')} + ${c.grid}Raw(vec2i(1, 0)).z);` : '  return vec4f(0.0);'),
   },
 };
 

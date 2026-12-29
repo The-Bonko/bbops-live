@@ -25,11 +25,11 @@ export const PATH_RAYS = 8; // paths of each kind per place, every time a pictur
 export const PATH_TURNS = 8; // shapes a path meets at most
 export const PASSES_LIVE = 128; // times a paused canvas is drawn again before it rests
 
-// One number from 0 to 1 for ray k of pass "turn": a row that fills the room evenly however long it gets (an additive
-// recurrence), shifted by chance per place. Passes follow on each other, so all rays of a place are one such row.
-// (written so that the number stays fine after thousands of passes: a float holds no more than 24 bits)
-const part = (v) => v - Math.floor(v);
-const seq = (salt, by, y = 'y') => `fract(rnd(x, ${y}, ${salt}u) + fract(turn * ${part(PATH_RAYS * by).toFixed(7)}) + f32(k) * ${by.toFixed(7)})`;
+// One number from 0 to 1 for ray k of pass "turn": the rays of one pass a row that fills the room evenly (an additive
+// recurrence), shifted by chance per place and per pass. (Once the passes went on along that one row: every number of a
+// path then came from the same row, so the turns of a path went together and its light settled on a mean of its own per
+// place: a grain that no number of passes took out. Shifted anew every pass, the passes average to the light itself.)
+const seq = (salt, by, y = 'y') => `fract(rnd(x, ${y}, ${salt}u + u32(turn) * 7919u) + f32(k) * ${by.toFixed(7)})`;
 const BY = [0.7548777, 0.5698403, 0.8191725, 0.6710436];
 // (eight to a cell along each side: a kernel that works per pixel has paths of its own in every pixel)
 const PLACE = `  let x: u32 = u32(max(p.x, 0.0) * 8.0);

@@ -12,10 +12,10 @@ Cuts one mesh out of another, joins them, or keeps what they share, with sharp e
 - mesh (mesh)
 
 ## Sliders (name = start value, range)
+- writes_cut = "cut" (text): the name of the group of the faces made where the solids cut each other, for the nodes after it ("only" on name). Rename it (say "cut2" for a second one in a chain) or leave it empty to write no group
 - op = "subtract" (one of subtract | union | intersect): "subtract": a without b. "union": the two as one, inner walls gone. "intersect": only what lies in both
 - hard = 30 (0 to 180): edges where two faces meet at more than this many degrees are hard: a sharp line in the light, kept by Smooth. Below it the light runs smoothly over the edge
 - triangles = "target" (one of target | 16384 | 65536 | 262144 | 1048576): how many triangles the result may have at most. "target" follows the target of the project: Web 65 536, Desktop 262 144, Render 1 048 576. A result with more says so
 
 ## Used in
-- example "A title with a round bevel and a tube cut through it, cooked as polygons"
 - example "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB"

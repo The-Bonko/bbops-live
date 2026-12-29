@@ -19,7 +19,5 @@ It has memory: it keeps something from one step to the next, so a picture depend
 - example "Feedback in a block: a square that repeats itself into a tunnel"
 - example "Marbling: drops of ink that push each other into rings, combed by hand"
 - example "Life: cells that are born and die by their neighbours"
-- example "Coral from blocks: the same growth, built open"
 - example "Drift: a letter that is carried off on a flow"
 - example "Reaction: two substances that grow shells inside shells"
-- example "Sponge: the same reaction from many specks"

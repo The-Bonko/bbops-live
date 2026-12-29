@@ -12,7 +12,7 @@
 //
 // A Shade without a wire into "world" never comes here and keeps the kernel it had.
 
-import { VIEW_PARTS, ambientOf, aroundOf, lightOf, metallic, panesOf, straightOf } from './shade.js';
+import { SURFACE_SLOTS, VIEW_PARTS, ambientOf, aroundOf, lightOf, metallic, panesOf, straightOf } from './shade.js';
 import { boxOf } from './box.js';
 import { CAST_FIND, CAST_MAP, CAST_RAYS } from './caustics.js';
 import { SMOKE_LAMPS, smokeMapLens } from './smokemap.js';
@@ -119,6 +119,82 @@ export function raysOf(c, lamps) {
   return mix(colour, ${aroundOf(c, 'reflect(-see, n)')} * (alb + (vec3f(1.0) - alb) * edge), clamp(own.z, 0.0, 1.0));`, ', light: vec3f, shine: vec3f, rim: vec3f, end: vec3f, n: vec3f, see: vec3f')}(p, ${light}, ${shine}, ${rim}, ${end}, ${n}, ${see})`;
   // What the Shade shows of a place a ray met, in those three parts.
   const lit3 = (alb, light, shine, rim, end, n, see) => (looked && tinted ? wornAt(light, shine, rim, end, n, see) : worn(`${alb} * (${light}) + ${shine} + ${rim}`, end, n, see));
+  // "rays see" on surface: a ray that meets the shape of a surface of this Shade that has a Surface shows it in the look of
+  // that Surface: its gloss, rough, fresnel and metal, and its colours where a Map lays them on (surfacerig.js wires the
+  // volume behind each such surface as s<k>solid, the colour as s<k>raycolor). The shape is the surface whose volume is
+  // nearest to 0 at the place met. The Surface and its Maps are asked there (map.js, RAY_HIT): they answer with the
+  // texture at that place, in the space of the shape when the Map lies on it. A Shade without it keeps its text.
+  const owned = pick('rayLook') === 'surface' ? SURFACE_SLOTS.map((_, k) => k).filter((k) => c.wired(`s${k}solid`) && (c.wired(`s${k}look`) || c.wired(`s${k}raycolor`))) : [];
+  // The surfaces among them that bend the way they face: a normal map (s<k>raynormal) or a relief (s<k>relief).
+  const bending = owned.filter((k) => c.wired(`s${k}raynormal`) || c.wired(`s${k}relief`));
+  const shadeLook = () => `vec4f(${c.u('gloss', undefined, 'middle')}, ${c.u('rough', undefined, 'middle')}, ${c.u('fresnel', undefined, 'middle')}, 0.0)`;
+  // Which surface the place "end" (in the world) belongs to, as a number (-1: none), with its look in rayLook, rayMetal and
+  // rayCol. n: which way it faces, in front of the camera.
+  const seenAs = () => { c.lib('rayhit'); return c.fn('seenAs', 'f32', () => {
+    // The way surface k faces at end with its normal map and its relief on it, in rayBent: the relief from its height
+    // there and half a cell to the side, two ways along the surface (in the space of the shape too, with rayJx ... rayJz).
+    const bent = (k) => `${c.wired(`s${k}raynormal`) ? `    let bn: vec4f = ${c.in(`s${k}raynormal`, 'p', 'end')};
+    if (bn.w > 0.5 && dot(bn.xyz, bn.xyz) > 0.000001) { rayBent = vec4f(normalize(bn.xyz), 1.0); }
+` : ''}${c.wired(`s${k}relief`) ? `    let base: vec3f = select(wn, rayBent.xyz, rayBent.w > 0.5);
+    let t1: vec3f = normalize(cross(base, select(vec3f(0.0, 1.0, 0.0), vec3f(1.0, 0.0, 0.0), abs(base.y) > 0.9)));
+    let t2: vec3f = cross(base, t1);
+    let o0: vec4f = rayOwn;
+    var h: vec3f = vec3f(0.0);
+    for (var i: i32 = 0; i < 3; i++) {
+      let v: vec3f = select(select(vec3f(0.0), t1 * 0.5, i == 1), t2 * 0.5, i == 2);
+      rayAt = vec4f(end + v - ${CENTRE}, 1.0);
+      rayOwn = vec4f(o0.xyz + rayJx * v.x + rayJy * v.y + rayJz * v.z, o0.w);
+      h = h + ${c.in(`s${k}relief`, 'p', 'end')}.x * vec3f(f32(i == 0), f32(i == 1), f32(i == 2));
+    }
+    rayAt = vec4f(end - ${CENTRE}, 1.0);
+    rayOwn = o0;
+    rayBent = vec4f(normalize(base - (t1 * (h.y - h.x) + t2 * (h.z - h.x)) / 0.5), 1.0);
+` : ''}`;
+    const own = (k) => { const o = c.vol(`s${k}solid`, 'own'), axis = (j) => `vec3f(${['1.0, 0.0, 0.0', '0.0, 1.0, 0.0', '0.0, 0.0, 1.0'][j]})`; return `    let o: vec4f = ${o}(end);
+    if (o.w > 0.0) {
+${['x', 'y', 'z'].map((a, j) => `      var j${a}: vec3f = ${o}(end + ${axis(j)}).xyz - o.xyz;
+      if (abs(length(j${a}) - 1.0) > 0.01) { j${a} = o.xyz - ${o}(end - ${axis(j)}).xyz; }
+`).join('')}      let t: vec3f = jx * wn.x + jy * wn.y + jz * wn.z;
+      if (dot(t, t) > 0.000001) { rayOwn = o; rayOwnFace = vec4f(normalize(t), 1.0); }
+      rayJx = jx;
+      rayJy = jy;
+      rayJz = jz;
+    }
+`; };
+    return `  rayLook = vec4f(-1.0);
+  rayMetal = 0.0;
+  rayCol = vec4f(-1.0);
+${bending.length ? '  rayBent = vec4f(0.0);\n  rayJx = vec3f(1.0, 0.0, 0.0);\n  rayJy = vec3f(0.0, 1.0, 0.0);\n  rayJz = vec3f(0.0, 0.0, 1.0);\n' : ''}  var near: f32 = 0.75;
+  var k: i32 = -1;
+${owned.map((k) => `  {
+    let e: f32 = abs(${c.vol(`s${k}solid`)}(end).x);
+    if (e < near) { near = e; k = ${k}; }
+  }
+`).join('')}  if (k < 0) { return -1.0; }
+  let wn: vec3f = normalize(${toWorld()}(p, vec4f(n, 0.0)));
+${owned.map((k) => `  if (k == ${k}) {
+${c.wired(`s${k}rayown`) ? own(k) : ''}    rayAt = vec4f(end - ${CENTRE}, 1.0);
+    rayFace = wn;
+${bent(k)}${c.wired(`s${k}look`) ? `    rayLook = ${c.in(`s${k}look`, 'p', 'end')};\n` : ''}${c.wired(`s${k}metal`) ? `    rayMetal = ${c.in(`s${k}metal`, 'p', 'end')}.x;\n` : ''}${c.wired(`s${k}raycolor`) ? `    rayCol = ${c.in(`s${k}raycolor`, 'p', 'end')};\n` : ''}  }
+`).join('')}  rayAt = vec4f(0.0);
+  rayOwn = vec4f(0.0);
+  rayOwnFace = vec4f(0.0);
+  return f32(k);`;
+  }, ', end: vec3f, n: vec3f'); };
+  // The rough to light the place "end" with (it asks seenAs first, so seenLit after it knows that surface).
+  const seenRough = (end, n) => `${c.fn('seenRough', 'f32', () => `  let k: f32 = ${seenAs()}(p, end, n);
+  if (k >= 0.0 && rayLook.y >= 0.0) { return clamp(rayLook.y, 0.05, 1.0); }
+  return ${c.u('rough', undefined, 'middle')};`, ', end: vec3f, n: vec3f')}(p, ${end}, ${n})`;
+  // What the Shade shows of that place: as before (base) where it met no such surface, else in the look of that one.
+  // light: the colour times this; shine: the shine of the lamps, before the gloss.
+  const seenLit = (base, light, shine, end, n, see) => `${c.fn('seenLit', 'vec3f', () => `  if (rayLook.y < 0.0 && rayCol.w < 0.0) { return base; }
+  var alb: vec3f = ${hue('end')};
+  if (rayCol.w > 0.0) { alb = ${lightOf(c, 'rayCol.rgb / max(rayCol.a, 0.0001)')}; }
+  let look: vec4f = select(${shadeLook()}, rayLook, rayLook.y >= 0.0);
+  let edge: f32 = pow(1.0 - clamp(dot(n, see), 0.0, 1.0), 5.0);
+  let colour: vec3f = alb * light + shine * look.x + ${sky()} * (edge * look.z);
+  if (rayMetal <= 0.0) { return colour; }
+  return mix(colour, ${aroundOf(c, 'reflect(-see, n)')} * (alb + (vec3f(1.0) - alb) * edge), clamp(rayMetal, 0.0, 1.0));`, ', base: vec3f, light: vec3f, shine: vec3f, end: vec3f, n: vec3f, see: vec3f')}(p, ${base}, ${light}, ${shine}, ${end}, ${n}, ${see})`;
   // (four taps in a loop: so the distance of the world stands once in this function, not four times; see "rounds" below)
   const skin = () => c.fn('skin', 'vec3f', () => `  let e: vec2f = vec2f(0.5, -0.5);
   let taps: i32 = min(4, max(i32(U.shadow), 16));
@@ -337,14 +413,14 @@ ${FRAME}  let behind: f32 = max(at.z - ${c.in('castBox', 'vec2f(1.5, 0.5)')}.x, 
   let place: vec3f = o + d * t;
   let face: vec3f = ${skin()}(p, place);
   let at: vec3f = ${toView()}(p, vec4f(place, 1.0));
-  let n: vec3f = ${toView()}(p, vec4f(face, 0.0));
+  ${bending.length ? 'var' : 'let'} n: vec3f = ${toView()}(p, vec4f(face, 0.0));
   let see: vec3f = ${toView()}(p, vec4f(-d, 0.0));
   let lens: vec4f = ${c.wired('lens') ? c.in('lens', 'U.grid * 0.5') : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'};
   var lit: vec3f = vec3f(0.0);
   var shine: vec3f = vec3f(0.0);
-${lamps(c.u('rough', undefined, 'middle'))}${looked && tinted ? '' : `  let alb: vec3f = ${hue('place')};
+${owned.length ? `  let roughSeen: f32 = ${seenRough('place', 'n')};\n` : ''}${bending.length ? `  if (rayBent.w > 0.5) { n = ${toView()}(p, vec4f(rayBent.xyz, 0.0)); } // (its normal map, its relief)\n` : ''}${lamps(owned.length ? 'roughSeen' : c.u('rough', undefined, 'middle'))}${looked && tinted ? '' : `  let alb: vec3f = ${hue('place')};
 `}  let rim: f32 = pow(1.0 - clamp(dot(n, see), 0.0, 1.0), 5.0) * ${c.u('fresnel', undefined, 'middle')};
-  return vec4f(${inAir(c, lit3('alb', `lit * ${c.u('diffuse')} + ${skyAt('n')} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat('place')}, 0.0))` : ''}`, `shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * rim`, 'place', 'n', 'see'), 't')}, max(lens.x - at.z, 0.0001));`,
+  return vec4f(${inAir(c, ((light) => (owned.length ? seenLit(lit3('alb', light, `shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * rim`, 'place', 'n', 'see'), light, 'shine', 'place', 'n', 'see') : lit3('alb', light, `shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * rim`, 'place', 'n', 'see')))(`lit * ${c.u('diffuse')} + ${skyAt('n')} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat('place')}, 0.0))` : ''}`), 't')}, max(lens.x - at.z, 0.0001));`,
   ', o: vec3f, d: vec3f');
 
   // Rays left to chance: which way each goes comes from the place and the number of the ray. "h" is the way the
@@ -926,8 +1002,12 @@ ${lamps('rough', 'softFar')}  var both: Lit;
   both.shine = shine;
   return both;`, ', at: vec3f, n: vec3f, see: vec3f, rough: f32, softFar: f32'); },
       // What a ray shows of the place it met: the colour of the world there in that light, and how far it is from the camera.
-      shown: (end, at, n, see, got) => `vec4f(${lit3(looked && tinted ? '' : hue(end), `${got}.lit * ${c.u('diffuse')} + ${skyAt(n)} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat(end)}, 0.0))` : ''}`, `${got}.shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * (pow(1.0 - clamp(dot(${n}, ${see}), 0.0, 1.0), 5.0) * ${c.u('fresnel', undefined, 'middle')})`, end, n, see)}, max(${c.wired('lens') ? c.in('lens', 'U.grid * 0.5') : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'}.x - ${at}.z, 0.0001))`,
-      rough: () => c.u('rough', undefined, 'middle'), // (the place a ray meets, not the pixel: one number)
+      shown: (end, at, n, see, got) => { const light = () => `${got}.lit * ${c.u('diffuse')} + ${skyAt(n)} * ${c.u('ambient')}${glows ? ` + vec3f(max(${heat(end)}, 0.0))` : ''}`, before = lit3(looked && tinted ? '' : hue(end), light(), `${got}.shine * ${c.u('gloss', undefined, 'middle')}`, `${sky()} * (pow(1.0 - clamp(dot(${n}, ${see}), 0.0, 1.0), 5.0) * ${c.u('fresnel', undefined, 'middle')})`, end, n, see);
+        return `vec4f(${owned.length ? seenLit(before, light(), `${got}.shine`, end, n, see) : before}, max(${c.wired('lens') ? c.in('lens', 'U.grid * 0.5') : 'vec4f(2.0 * U.grid.y, 1.0, 0.0, 0.0)'}.x - ${at}.z, 0.0001))`;
+      },
+      // (after rough: the way the place a ray met faces, with the normal map or relief of its surface; rough asked seenAs)
+      faceBent: (n) => (bending.length ? `      if (rayBent.w > 0.5) { ${n} = ${toView()}(p, vec4f(rayBent.xyz, 0.0)); }\n` : ''),
+      rough: (end, n) => (owned.length && end ? seenRough(end, n) : c.u('rough', undefined, 'middle')), // (the place a ray meets, not the pixel: one number, or that of its surface with "rays see" on surface)
     },
     // How far that ray goes through the shape, in cells; below 0 when the surface is no shape of the world.
     inside: () => c.fn('inside', 'f32', () => `  let m: vec3f = ${toWorld()}(p, vec4f(n, 0.0));

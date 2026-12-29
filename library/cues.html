@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cues, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Cues</h1>
 <p class="lead">Says which of a set of points is <code>now</code>, by a time in seconds that each of them carries: the lines of a song, the captions of a film, the steps of a talk. Make the rows in a Table with a column <code>time</code> and a column <code>label</code> (or paste an LRC, SRT or WebVTT file into it as it is), wire its points into this node and into <code>data</code> of a Text, set <code>rows</code> of that Text to <code>one</code> and wire <code>row</code> into its <code>row</code>: it shows each line when its time has come. <code>since</code> (seconds since the line began) and <code>progress</code> (0 at its start, 1 when the next one comes) drive how it comes in, and <code>on</code> is 0 before the first line. Without a wire in <code>time</code> it follows the clock of the project; wire the place of a film or of a sound in to follow that.</p>
 <figure class="live" data-graph="graphs/cues.json">
-  <img src="pics/cues.webp" alt="Lines on their time: a recipe with Cues" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/cues.webp" alt="Lines on their time: a recipe with Cues" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FLines%20on%20their%20time">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-lines-on-their-time.html">Lines on their time</a>, the smallest graph with this node in it.</p>
 
@@ -77,7 +78,7 @@
 <tr id="p-last"><td><code>last</code></td><td>4</td><td>0.1 to 600</td><td>how many seconds the last row takes, for its <code>progress</code>: no row comes after it</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Lines on their time"><a href="recipe-lines-on-their-time.html" title="Lines on their time"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="1.500"/><path d="M3.500 9.500h17M9.500 9.500v10" opacity=".6"/></svg></i><img src="pics/recipe-lines-on-their-time.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Lines on their time</b><small>The Table holds the lines with the second each one starts at.</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Lines on their time"><a href="recipe-lines-on-their-time.html" title="Lines on their time"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="1.500"/><path d="M3.500 9.500h17M9.500 9.500v10" opacity=".6"/></svg></i><img src="pics/recipe-lines-on-their-time.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Lines on their time</b><small>The Table holds the lines with the second each one starts at.</small></a></li></ul>
 <h2>More for Text</h2><p class="near"><a href="text.html">Text</a> <a href="floodfill.html">Flood Fill</a> <a href="trace.html">Trace</a> <a href="edgepoints.html">Points on Edge</a> <a href="pointstyle.html">Point Style</a> <a href="pointblend.html">Point Blend</a> <a href="rendertype.html">Render Type</a> <a href="gridroute.html">Grid Route</a> <a href="piecepoints.html">Piece Points</a> <a href="pointsort.html">Point Sort</a> <a href="pointmatch.html">Point Match</a> <a href="followcurve.html">Follow Curve</a></p>
 
 </article>

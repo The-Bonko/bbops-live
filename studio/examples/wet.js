@@ -346,3 +346,24 @@ export const EXAMPLES = {
     },
   },
 };
+
+// The glass b of "settle" with the Output's anti-alias on temporal, and the camera on the mouse: while it turns, every
+// picture is shifted inside the pixel and mixed with the ones before, so the rims stay calm; let go and it settles sharp.
+EXAMPLES.smoothglass = {
+  title: 'Smooth edges: the glass b turned by the mouse, with temporal anti-alias on the Output',
+  short: 'Smooth edges',
+  added: '2026-12-29',
+  graph: {
+    ...EXAMPLES.settle.graph,
+    nodes: {
+      ...EXAMPLES.settle.graph.nodes,
+      pt: { type: 'pointer', x: 40, y: 760 },
+      n6: { ...EXAMPLES.settle.graph.nodes.n6, params: { ...EXAMPLES.settle.graph.nodes.n6.params, antialias: 'temporal' } },
+    },
+    wires: [...EXAMPLES.settle.graph.wires, { from: ['pt', 'x'], to: ['c1', 'p:turn'], range: [-40, 40] }],
+  },
+  tips: [
+    { at: 'n6', text: 'anti-alias temporal: every picture is shifted by another part of a pixel and mixed with the pictures before it, where they still look alike. The rims of the letters stop crawling while the camera turns. Set it to off to compare.' },
+    { at: 'pt', text: 'The pointer turns the camera. Move it slowly: what moves fast leaves a short trail, as nothing tells the mix where a pixel came from.' },
+  ],
+};

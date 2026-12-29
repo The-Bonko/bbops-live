@@ -36,4 +36,3 @@ It has memory: it keeps something from one step to the next, so a picture depend
 ## Used in
 - example "A slit-scan in space: a block of moments, cut at a slant"
 - example "A moving dot as a sculpture of its way through time"
-- example "Time Volume: a cube of time, its sides the edges of the picture"

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mesh Merge, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Mesh Merge</h1>
 <p class="lead">Up to four meshes as one: first all triangles of <code>a</code>, then of <code>b</code>, <code>c</code> and <code>d</code>. One Render Mesh draws them all, and every node after it works on all of them. For a mesh in the place of what two solids share or cut out, that is a Boolean (it cooks); this only puts them together.</p>
 <figure class="live" data-graph="graphs/meshmerge.json">
-  <img src="pics/meshmerge.webp" alt="What Mesh Merge makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/meshmerge.webp" alt="What Mesh Merge makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=meshmerge">Open in the studio</a>
 </figure>
 
@@ -72,7 +73,7 @@
 </div>
 
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/panelcube"><a href="example-panelcube.html" title="Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light"><span class="pic"><i></i><img src="pics/example-panelcube.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Panel cube</b><small>The panels of a cube rise where a Falloff passes, sharp in one light</small></a></li><li class="tile" style="--c:#08090B" data-id="example/tower"><a href="example-tower.html" title="Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes"><span class="pic"><i></i><img src="pics/example-tower.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Group tower</b><small>Extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes</small></a></li><li class="tile" style="--c:#08090B" data-id="example/mirrored"><a href="example-mirrored.html" title="One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes"><span class="pic"><i></i><img src="pics/example-mirrored.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Mirrored</b><small>One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/panelcube"><a href="example-panelcube.html" title="Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light"><span class="pic"><i></i><img src="pics/example-panelcube.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Panel cube</b><small>The panels of a cube rise where a Falloff passes, sharp in one light</small></a></li><li class="tile" style="--c:#08090B" data-id="example/tower"><a href="example-tower.html" title="Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes"><span class="pic"><i></i><img src="pics/example-tower.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Group tower</b><small>Extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes</small></a></li></ul>
 <h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
 
 </article>

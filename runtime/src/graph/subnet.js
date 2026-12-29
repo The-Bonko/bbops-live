@@ -53,9 +53,9 @@ import { channelName, channelParams, channelsOf, conductorIn, conductorInside, T
 import { named } from './delay.js';
 import { CODED, codeParams, inputNames } from './codesliders.js';
 import { MADE } from './recipes.js';
-import { WRAP, knobParams, refsOf, shownComp } from './project.js';
+import { EVENT_PORT, WRAP, compEvents, knobParams, refsOf, shownComp } from './project.js';
 import { driveId, everyOf, hasDrives, inBeats, isMuted, modulateInside, withDrives } from './modulate.js';
-import { glides, hasStates, perPointState, stateByParams, stateParam, stateTarget, withStates, STATE } from './states.js';
+import { directorInto, glideParams, glides, hasStates, perPointState, stateByParams, stateParam, stateTarget, withStates, STATE } from './states.js';
 
 export const SEP = '_';
 export const PATH = '/';
@@ -122,7 +122,7 @@ export function compParams(node, library) {
 // Subnet and its two end nodes what the node itself says. A node with states has the slider "state" as well.
 export function defOf(node, library) {
   const d = bareDef(node, library);
-  return d && glides(node) && !d.params[STATE] ? { ...d, params: { [STATE]: stateParam(node, d), ...(perPointState(d) ? stateByParams(node) : {}), ...d.params } } : d;
+  return d && glides(node) && !d.params[STATE] ? { ...d, params: { [STATE]: stateParam(node, d), ...(perPointState(d) ? stateByParams(node) : {}), ...glideParams(), ...d.params } } : d; // (a Text springs on the page: index.js)
 }
 function bareDef(node, library) {
   const d = library?.[node?.type];
@@ -136,7 +136,11 @@ function bareDef(node, library) {
     return { ...d, in: (node.ports || []).map((p) => ({ name: p.name, help: p.help || '', type: 'any', label: '' })), out: [], outs: {}, params: {} };
   }
   if (CODED[node.type]) { const names = d.params.names ? inputNames(node, d.in.filter((i) => i.type !== 'points').map((i) => i.name)) : {}; return { ...d, ...(typeof node.title === 'string' && node.title.trim() ? { title: node.title.trim().slice(0, 60) } : null), in: d.in.map((i) => (names[i.name] ? { ...i, label: names[i.name] } : i)), params: { ...d.params, ...codeParams(node, d.params, CODED[node.type]) } }; } // (the names its code gives its inputs stand on its ports) // its sliders have the names its code gives them
-  if (node.type === 'comp') { const more = compParams(node, library); return Object.keys(more).length ? { ...d, params: { ...d.params, ...more } } : d; } // the knobs of the comp it shows
+  if (node.type === 'comp') { // the knobs of the comp it shows, and an output for every Event Out in it
+    const more = compParams(node, library), events = compEvents(shownComp(node)).map((e) => EVENT_PORT + e);
+    const withOuts = events.length ? { ...d, out: [...d.out, ...events], outs: { ...d.outs, ...Object.fromEntries(events.map((o) => [o, { type: 'value', label: 'event' }])) } } : d;
+    return Object.keys(more).length ? { ...withOuts, params: { ...withOuts.params, ...more } } : withOuts;
+  }
   if (node.type === 'conductor') { // its channels: sliders and outputs
     const names = channelsOf(node).map((c) => c.name);
     return { ...d, out: names, outs: Object.fromEntries(names.map((o) => [o, { type: 'value' }])), params: { ...channelParams(node), ...d.params } };
@@ -291,7 +295,8 @@ export function target(prefix, g, id, k, library, stateAt) {
   t.track = t.key;
   if (!glides(t.node)) return t;
   const params = library[t.node.type]?.params || {}, page = t.param === STATE ? Object.values(params).some((p) => p.dom) : !!params[t.param]?.dom;
-  return Object.assign(t, stateTarget(t.node, t.param, t.flat, page, stateAt?.(t.node, t.flat)));
+  const link = t.node === g.nodes?.[id] ? directorInto(g, id, library)?.link || null : null; // (states linked by name to a Director)
+  return Object.assign(t, stateTarget(t.node, t.param, t.flat, page, stateAt?.(t.node, t.flat), link));
 }
 function plainTarget(prefix, g, id, k, library, stateAt) {
   const n = g.nodes?.[id];

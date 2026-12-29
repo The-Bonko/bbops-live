@@ -1,7 +1,7 @@
 # meshmirror: Mesh Mirror
 Shelf: Points
 
-Mirrors a mesh over the planes of X, Y and Z through a point, any of them at once (two, four or eight copies), or over a plane of its own. Model one half, or a quarter, and the rest follows as you change it, live. The mirrored triangles face outwards as the originals do, with their normals mirrored, and are in the group "mirror". "weld" puts the corners near a plane onto it on both sides, so the seam is closed and the light runs smoothly over it; the corners stay two (a weld into one is a cook: a Mesh Compact after it). With "only" it mirrors the faces of one group alone. What crosses a plane is mirrored as it is: cut it first, or let "weld" close a seam that touches.
+Mirrors a mesh over the planes of X, Y and Z through a point, any of them at once (two, four or eight copies), or over a plane of its own. Model one half, or a quarter, and the rest follows as you change it, live. The mirrored triangles face outwards as the originals do, with their normals mirrored, and are in the group "mirror" (its name under Writes groups). "weld" puts the corners near a plane onto it on both sides, so the seam is closed and the light runs smoothly over it; the corners stay two (a weld into one is a cook: a Mesh Compact after it). With "only" it mirrors the faces of one group alone. What crosses a plane is mirrored as it is: cut it first, or let "weld" close a seam that touches.
 
 ## In
 - mesh (mesh): the triangles: the "mesh" of a Shape 3D, an Extrude, a Mesh In or another mesh node
@@ -27,6 +27,4 @@ Mirrors a mesh over the planes of X, Y and Z through a point, any of them at onc
 - only = "all" (one of all | group | name): "all": every face. "name": only the faces of the group "named" (made by a Mesh Group, or by a node itself: "top" and "side" of a Poly Extrude, "front", "back", "bevel" and "side" of a Bevel Extrude, "cut" of a Boolean, "caps" of a Revolve or Sweep). "group": only those of a group by its number, 1 to 32
 - bit = 1 (1 to 32) [takes no wire] [only when only is group]: which group, 1 to 32 (as a Mesh Group says it)
 - named = "" (text) [only when only is name]: the name of the group: one a node before it makes (the list) or a Mesh Group wrote
-
-## Used in
-- example "One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes"
+- writes_mirror = "mirror" (text): the name of the group of the mirrored copies, for the nodes after it ("only" on name). Rename it (say "mirror2" for a second one in a chain) or leave it empty to write no group

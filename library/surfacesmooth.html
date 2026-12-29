@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Surface Smooth, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Surface Smooth</h1>
 <p class="lead">Melts the balls of a Render Points into one skin: it smooths a depth, and only joins what lies close together in depth, so a drop in front of the rest stays a drop. <code>normal</code> is where that skin faces, for a Shade. A colour wired into <code>source</code> is smoothed along with it, and comes out of <code>out</code>. Fluid Surface holds all of it in one node.</p>
 <figure class="live" data-graph="graphs/surfacesmooth.json">
-  <img src="pics/surfacesmooth.webp" alt="What Surface Smooth makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/surfacesmooth.webp" alt="What Surface Smooth makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=surfacesmooth">Open in the studio</a>
 </figure>
 

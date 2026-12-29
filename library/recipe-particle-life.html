@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Particle life · bbops live library</title>
@@ -12,9 +13,9 @@
 <meta property="og:title" content="Particle life">
 <meta property="og:description" content="Four kinds of points, and every kind follows or flees every other by a rule dealt by chance (&quot;kinds&quot; of the Point Neighbours).">
 <meta property="og:url" content="https://bbops.live/library/recipe-particle-life.html">
-<meta property="og:image" content="https://bbops.live/library/share/recipe-particle-life.jpg">
-<meta property="og:image:width" content="640">
-<meta property="og:image:height" content="360">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
@@ -61,7 +62,7 @@
 <h1>Particle life</h1>
 <p class="lead">Four kinds of points, and every kind follows or flees every other by a rule dealt by chance (<code>kinds</code> of the Point Neighbours). The Point Attribute gives every point its kind as a number, and the Ramp colours by that same number. <code>deal</code> deals the rules again: every number is another little world. <code>drag</code> of the Points End is how calm it is.</p>
 <figure class="live" data-graph="graphs/recipe-particle-life.json">
-  <img src="pics/recipe-particle-life.webp" alt="Particle life" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-particle-life.webp" alt="Particle life" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FParticle%20life">Open in the studio</a>
 </figure>
 

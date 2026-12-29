@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hologram, a recipe node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Hologram</h1>
 <p class="lead">A picture as the light of a projector in the air, made of blocks: one tint, lines that run, red and blue a little apart, an edge that glows, flicker and now and then a band that slips sideways. What is dark lets the ground through, so it lies over anything. Inside are a Kernel for the slip and the tilt, a Channel Split, two Transforms and a Channel Join for the colours, an Edge Detect, a Line Pattern and a Kernel that puts it together: press I to see them, and <code>Make editable</code> to change them.</p>
 <figure class="live" data-graph="graphs/hologram.json">
-  <img src="pics/hologram.webp" alt="What Hologram makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/hologram.webp" alt="What Hologram makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=hologram">Open in the studio</a>
 </figure>
 
@@ -95,7 +96,7 @@
 <h3 id="calm">Calm</h3><p>steady light without glitches, fine lines</p><p class="small"><code>lines</code> 3 · <code>split</code> 1 · <code>glitch</code> 0 · <code>flicker</code> 0.05 · also found as Calm</p>
 <h3 id="foil-card">Foil card</h3><p>the rainbow of a foil card with glitter, that moves as the pointer tilts it</p><p class="small"><code>look</code> <code>foil</code> · also found as Foil card</p>
 <h3 id="broken-signal">Broken signal</h3><p>wide lines, colours far apart, slipping and flickering often</p><p class="small"><code>lines</code> 8 · <code>split</code> 9 · <code>edge</code> 1.2 · <code>glitch</code> 0.9 · <code>flicker</code> 0.8 · also found as Broken signal</p>
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/hologramblocks"><a href="example-hologramblocks.html" title="A word in the air as a hologram, made of blocks"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-hologramblocks.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Hologram of blocks</b><small>A word in the air as a hologram, made of blocks</small></a></li><li class="tile" style="--c:#08090B" data-id="example/foilblocks"><a href="example-foilblocks.html" title="Foil letters of blocks that shine as the pointer moves over them"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-foilblocks.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Foil of blocks</b><small>Foil letters of blocks that shine as the pointer moves over them</small></a></li></ul>
+
 <h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="dither.html">Dither</a> <a href="blur.html">Blur</a> <a href="sharpedge.html">Sharp Edge</a> <a href="hatch.html">Hatch</a> <a href="ascii.html">ASCII</a> <a href="halftone.html">Halftone</a> <a href="filmfinish.html">Film Finish</a> <a href="pixelsort.html">Pixel Sort</a> <a href="pixelstretch.html">Pixel Stretch</a> <a href="wetglass.html">Wet Glass</a> <a href="holo.html">Holo</a></p>
 
 </article>

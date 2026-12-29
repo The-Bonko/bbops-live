@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Points to Curves, a curves node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Points to Curves</h1>
 <p class="lead">Draws lines between points, as curves: a line through them in row order, a line for every path of a Curves to Points, pairs, or a web in which every point is joined to its nearest neighbours. The curves stay sharp: style them with a Curve Style, or draw them with a Rasterize. It works for points that are known before the picture is made: those of a Text, a Point Pattern or a Curves to Points, where they are set out. Points that a simulation moved are on the graphics card, and are not read back (that would make the picture depend on the card).</p>
 <figure class="live" data-graph="graphs/pointstocurves.json">
-  <img src="pics/pointstocurves.webp" alt="What Points to Curves makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointstocurves.webp" alt="What Points to Curves makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=pointstocurves">Open in the studio</a>
 </figure>
 

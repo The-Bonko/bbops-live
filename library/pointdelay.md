@@ -34,4 +34,3 @@ It has memory: it keeps something from one step to the next, so a picture depend
 
 ## Used in
 - recipe "Delay per letter on the mouse"
-- example "Point Switch: a headline that sets itself anew on every tap"

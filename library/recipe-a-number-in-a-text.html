@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A number in a text · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>A number in a text</h1>
 <p class="lead">The number on the wire stands where the text says {a}. {a:0.0} has one digit behind the point, {a: low</p>
 <figure class="live" data-graph="graphs/recipe-a-number-in-a-text.json">
-  <img src="pics/recipe-a-number-in-a-text.webp" alt="A number in a text" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-a-number-in-a-text.webp" alt="A number in a text" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20number%20in%20a%20text">Open in the studio</a>
 </figure>
 

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paint with your hand in front of the camera · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Paint with your hand in front of the camera</h1>
 <p class="lead">The fingertips of a Hand Tracker are the brushes of a Living Paint. Allow the camera when the browser asks; <code>size</code> of the Hand Tracker is how wide a finger paints, and <code>bent: lifts</code> lifts the brush of a finger you bend: a fist paints nothing, one finger one line.</p>
 <figure class="live" data-graph="graphs/recipe-paint-with-your-hand-in-front-of-the-camera.json">
-  <img src="pics/recipe-paint-with-your-hand-in-front-of-the-camera.webp" alt="Paint with your hand in front of the camera" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-paint-with-your-hand-in-front-of-the-camera.webp" alt="Paint with your hand in front of the camera" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FPaint%20with%20your%20hand%20in%20front%20of%20the%20camera">Open in the studio</a>
 </figure>
 

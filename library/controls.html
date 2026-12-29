@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controls, a input node · bbops live library</title>
+<meta name="description" content="Steers one thing with the keys (the arrows, W A S D) and a touch stick, as in a game: it speeds up, slides to a stop and, from the side, jumps.">
+<link rel="canonical" href="https://bbops.live/library/controls.html">
+<link rel="alternate" type="text/markdown" href="controls.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Controls, a input node">
+<meta property="og:description" content="Steers one thing with the keys (the arrows, W A S D) and a touch stick, as in a game: it speeds up, slides to a stop and, from the side, jumps.">
+<meta property="og:url" content="https://bbops.live/library/controls.html">
+<meta property="og:image" content="https://bbops.live/library/share/recipe-a-trigger-area.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Controls, a input node","item":"https://bbops.live/library/controls.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Input node · <a href="topic-motion.html">Motion</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Controls</h1>
+<p class="lead">Steers one thing with the keys (the arrows, W A S D) and a touch stick, as in a game: it speeds up, slides to a stop and, from the side, jumps. <code>x</code> and <code>y</code> are where it is, in % of the canvas, as the x and y of a Shape: wire them there, into a Camera, a Transform or the <code>place</code> of a Button (a trigger area). <code>pos</code> is the same from 0 to 1, as the <code>pos</code> of a Pointer. <code>as: side</code> is a platform game: left and right steer, gravity pulls it down to <code>floor</code>, and up, W, space, a drag up or an event into <code>jump</code> makes it jump, only from the floor. <code>as: top</code> is seen from above: four ways, no gravity. It remembers where it is, so it plays from the start. The canvas must have the focus for keys: in the studio switch on Play (M) and click the canvas.</p>
+<figure class="live" data-graph="graphs/controls.json">
+  <img src="pics/controls.webp" alt="Steer with the keys: a recipe with Controls" width="640" height="360" loading="lazy" data-gone>
+  <a class="open" href="/studio/?open=recipe%2FSteer%20with%20the%20keys">Open in the studio</a>
+</figure><p class="cap">The recipe <a href="recipe-steer-with-the-keys.html">Steer with the keys</a>, the smallest graph with this node in it.</p>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-vector" title="vector wire"></i><b>steer</b> <small>vector</small><span>more steering from outside, -1 to 1 each way (y downwards), added to the keys: a Blend Space, a Drag, a tracked hand</span></li><li><i class="w w-value" title="value wire"></i><b>event</b> <small>value</small><span>an event that jumps: the <code>click</code> of a Button, the age of a Key</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-value" title="value wire"></i><b>x</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>y</b> <small>value</small></li><li><i class="w w-vector" title="vector wire"></i><b>pos</b> <small>vector</small></li><li><i class="w w-value" title="value wire"></i><b>speed</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>ground</b> <small>value</small></li><li><i class="w w-value" title="value wire"></i><b>event</b> <small>value</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-as"><td><code>as</code></td><td><code>side</code></td><td><code>side</code> <code>top</code></td><td><code>side</code>: a platform game, with gravity and a jump. <code>top</code>: seen from above, four ways and no gravity</td></tr>
+<tr id="p-keys"><td><code>keys</code></td><td><code>arrows and wasd</code></td><td><code>arrows and wasd</code> <code>arrows</code> <code>wasd</code></td><td>which keys steer. The jump is up, W or space</td></tr>
+<tr id="p-touch"><td><code>touch</code></td><td><code>stick</code></td><td><code>stick</code> <code>off</code></td><td><code>stick</code>: a press anywhere and a drag from there steers, as a stick on a game pad; a drag up jumps. Also with the mouse</td></tr>
+<tr id="p-speed"><td><code>speed</code></td><td>40</td><td>0 to 400</td><td>the top speed, in % of the canvas a second</td></tr>
+<tr id="p-grip"><td><code>grip</code></td><td>0.15</td><td>0.01 to 3</td><td>about how many seconds it takes to get to the top speed</td></tr>
+<tr id="p-friction"><td><code>friction</code></td><td>0.25</td><td>0.01 to 5</td><td>about how many seconds it slides on once you let go</td></tr>
+<tr id="p-gravity"><td><code>gravity</code></td><td>300</td><td>0 to 3000</td><td>for <code>side</code>: how hard it falls, in % of the canvas a second, each second</td></tr>
+<tr id="p-jump"><td><code>jump</code></td><td>110</td><td>0 to 600</td><td>for <code>side</code>: how fast it leaves the floor, in % a second. Higher jumps higher</td></tr>
+<tr id="p-bounce"><td><code>bounce</code></td><td>0</td><td>0 to 1</td><td>how much it bounces back from the edges: 0 stops there</td></tr>
+</tbody></table>
+<h3>Room</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-startx"><td><code>startx</code></td><td>50</td><td>0 to 100</td><td>where it starts, in % of the canvas width</td></tr>
+<tr id="p-starty"><td><code>starty</code></td><td>80</td><td>0 to 100</td><td>where it starts, in % of the canvas height</td></tr>
+<tr id="p-left"><td><code>left</code></td><td>5</td><td>-100 to 200</td><td>the left edge it stops at, in % of the canvas width</td></tr>
+<tr id="p-right"><td><code>right</code></td><td>95</td><td>-100 to 200</td><td>the right edge it stops at</td></tr>
+<tr id="p-top"><td><code>top</code></td><td>5</td><td>-100 to 200</td><td>the top edge it stops at, in % of the canvas height</td></tr>
+<tr id="p-floor"><td><code>floor</code></td><td>80</td><td>-100 to 200</td><td>the floor: where it stands from the side, the lower edge from above</td></tr>
+<tr id="p-reach"><td><code>reach</code></td><td>0.12</td><td>0.02 to 1</td><td>for the touch stick: how far a drag goes for full speed, in canvas heights</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Steer with the keys"><a href="recipe-steer-with-the-keys.html" title="Steer with the keys"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></i><img src="pics/recipe-steer-with-the-keys.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Steer with the keys</b><small>Controls steers a ball with the arrows or W A S D, and jumps with up or space; on a…</small></a></li><li class="tile" style="--c:#DDFF75" data-id="recipe/A trigger area"><a href="recipe-a-trigger-area.html" title="A trigger area"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></i><img src="pics/recipe-a-trigger-area.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>A trigger area</b><small>A Button with a &quot;place&quot; feels where the ball is instead of the mouse: its &quot;click&quot; fires…</small></a></li><li class="tile" style="--c:#08090B" data-id="example/hop"><a href="example-hop.html" title="A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></i><img src="pics/example-hop.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Hop</b><small>Run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score</small></a></li></ul>
+<h2>More for Motion</h2><p class="near"><a href="time.html">Time</a> <a href="lfo.html">Oscillator</a> <a href="envelope.html">Envelope</a> <a href="keys.html">Keys</a> <a href="modulate.html">Modulate</a> <a href="conductor.html">Conductor</a> <a href="celltransform.html">Cell Transform</a> <a href="curvetrim.html">Curve Trim</a> <a href="curvemorph.html">Curve Morph</a> <a href="pointvalue.html">Point Value</a> <a href="pointblend.html">Point Blend</a> <a href="gridroute.html">Grid Route</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="controls.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

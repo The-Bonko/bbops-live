@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Edge Detect, a filter node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Edge Detect</h1>
 <p class="lead">Finds edges: 0 where the input is flat, bright where it changes quickly. A picture is first made a number (its brightness).</p>
 <figure class="live" data-graph="graphs/edge.json">
-  <img src="pics/edge.webp" alt="What Edge Detect makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/edge.webp" alt="What Edge Detect makes" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=edge">Open in the studio</a>
 </figure>
 
@@ -79,7 +80,7 @@
 <tr id="p-kept"><td><code>kept</code></td><td><code>off</code></td><td><code>off</code> <code>full</code> <code>fine</code></td><td>off reads the input eight times at every pixel, so a long chain in front is worked out eight times. <code>full</code> keeps it once in a grid of the canvas first (much quicker to build and run, a little softer); <code>fine</code> keeps it twice as sharp (four times the memory)</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Outlines"><a href="recipe-outlines.html" title="Outlines"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-outlines.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Outlines</b><small>Only the edges of a shape or a text, with a little glow.</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Outlines"><a href="recipe-outlines.html" title="Outlines"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/recipe-outlines.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Outlines</b><small>Only the edges of a shape or a text, with a little glow.</small></a></li></ul>
 
 <p class="improve"><a href="https://github.com/The-Bonko/bbops-live/blob/main/runtime/src/graph/nodes/adjust.js#L702">Improve this page</a>: its words are the help texts of the node, in the source on GitHub.</p>
 </article>

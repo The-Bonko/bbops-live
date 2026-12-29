@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A button that reacts · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>A button that reacts</h1>
 <p class="lead">The Button knows when the Pointer is on the Shape; the Time Filter turns that into a glide, and the glow comes up.</p>
 <figure class="live" data-graph="graphs/recipe-a-button-that-reacts.json">
-  <img src="pics/recipe-a-button-that-reacts.webp" alt="A button that reacts" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-a-button-that-reacts.webp" alt="A button that reacts" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20button%20that%20reacts">Open in the studio</a>
 </figure>
 

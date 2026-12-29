@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Only the first click, or one later · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Only the first click, or one later</h1>
 <p class="lead">The Event lets only the first click through (<code>once</code>); set <code>mode</code> to delay and it comes half a second later, to every and only every second one counts. A click is an age that falls back to 0, so the Toggle turns over when one gets through.</p>
 <figure class="live" data-graph="graphs/recipe-only-the-first-click-or-one-later.json">
-  <img src="pics/recipe-only-the-first-click-or-one-later.webp" alt="Only the first click, or one later" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-only-the-first-click-or-one-later.webp" alt="Only the first click, or one later" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FOnly%20the%20first%20click%2C%20or%20one%20later">Open in the studio</a>
 </figure>
 

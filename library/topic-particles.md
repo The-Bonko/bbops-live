@@ -16,7 +16,6 @@
 - "Words that glitch apart": A Stagger in random order, with "together" on word, gives every word a moment of its own.
 - "Particle life": Four kinds of points, and every kind follows or flees every other by a rule dealt by chance ("kinds" of the Point Neighbours).
 - "A picture in dots": Ink dots lie where the photo is light, and the Contrast leaves its grey ground out.
-- "A flock of points": Points on a ball in space, carried along by a stream.
 - "A floor that falls where you click": Every tile is a point in a Points block.
 - "Burst from the click": A click starts the Envelope, and its blow goes into "pull" of the Point Force as a negative number, at the place you clicked: the points fly away …
 - "Letters that bounce off a shape": Every letter of the Text is a point that falls.
@@ -29,14 +28,12 @@
 - "Letters that break where you click": The letters themselves cut into pieces: Cells to Points keeps every cell of the Cellular Noise that has any part in a letter, and Render Cells draws …
 - "Trails of light": Every point of a Points block draws the way it has come.
 - "Beads in the light": Every point is a ball in the light, with a shadow.
-- "A picture that breaks into pieces": Shards of a Cellular Noise blow away one after another and fly back.
 - "Glass that breaks and falls": A click cracks the pane, and then the pieces of the Cracks fall, from the middle outwards.
 - "A drop of liquid": A ball of points becomes one calm drop with a skin of liquid.
 - "Letters pushed by the mouse": Every letter is a point, and the Effector moves it away from the Pointer.
 - "A grid that makes way for the mouse": A field of points that opens where the Pointer is, and closes again behind it.
 - "Letters that grow near the mouse": Every letter is a point, and the Effector sets its size by the glow of the Pointer: the Text is drawn at its largest, and the Remap keeps a letter …
 - "Points that gather round the mouse": A few thousand points drift in a curl of noise (the "noise" of the Point Force), and its "pull" draws them to the place of the Pointer; "push" is …
-- "A wall of words": Rows of words, each word a point, so each can get its own size and glow: here by chance.
 
 ## Nodes (inputs -> outputs)
 - falloff: Falloff (distance, pos, with, volume, mask -> out mono, distance mono, direction vector). Says where something counts: 1 inside a shape, fading to 0 over "reach".
@@ -59,6 +56,7 @@
 - copytopoints: Copy to Points (mesh, points, shape -> mesh mesh, points points). Puts the mesh on every point: its triangles once for each point, moved to the point.
 - meshtopoints: Mesh to Points (mesh -> out points). A point on every face, every corner or every edge of a mesh, live: with the normal there, the colour of the mesh, and the number of the face and its …
 - volumetopoints: Volume to Points (volume -> out points). Points in a volume, or on its surface, live: as many tries as "count" in a box (tab Box), and those inside the shape are kept ("inside"), or every …
+- volumesplats: Volume to Splats (volume -> out points). The skin of a volume as small opaque discs (splats): wherever the skin passes a cell of a box, one disc lies on it, facing the way the skin faces, …
 - cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
 - surfacewalk: Surface Walk (points, volume -> out points). Lets points crawl over the surface of a volume, between Points Begin and Points End: ants over a model, drops that run down, paint that creeps.
 - cellpoints: Cells to Points (cells, colour, mask -> out points). Gives every cell of a pattern a point in its middle, as large as the cell.
@@ -98,7 +96,7 @@
 - "Points with memory: a picture that lets go": image, pattern, pointsbegin, noise, compare, pointforce, invert, pointtarget, pointsend
 - "Points with memory: a crowd that makes room": pattern, pointsbegin, pointfield, pointforce, pointer, shape, lfo, math, distance
 - "Pop: orange letters of liquid that fall into a glass, on lavender": text, scatter, subnet, fluid3d, cameraview, colour, fluidsurface, shade, kernel
-- "Kinetic type: letters that let go and come back": text, lfo, pointsbegin, pointforce, pointtarget, pointsend, math, rendertype
+- "Kinetic type: letters that let go and come back": text, lfo, pointsbegin, pointforce, pointtarget, pointsend, math, rendertype, subin
 - "Any screen: a title that fills every format": text, stagger, pointstyle, rendertype
 - "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches": time, math, text, switch, pattern, shape, pointcode, rampgen, livingpaint
 - "Shape Cloner: a poster of shapes that opens on the beat, flies apart and stands tight again": audioin, beat, math, pattern, pointsbegin, stagger, pointforce, pointtarget, pointsend
@@ -112,31 +110,22 @@
 - "Neighbours: every letter has its own piece of ground": text, pointnoise, pointcells, rampgen, celltransform, rendertype, blend
 - "Veins: points that follow their own trail into veins": pattern, pointsbegin, pointcode, pointsend, pointfield, trail, rampgen
 - "Attractor: forty thousand points on one tangled orbit": pattern, pointsbegin, strangeattractor, pointsend, lfo, cameraview, renderpoints
-- "Swarm: points that are pulled onto a ring and drift over it": pattern, shape3d, pointsbegin, pointforce, pointsend, lfo, cameraview, renderpoints
-- "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
-- "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Face Tracker: fire from your eyes, and from your mouth when you open it": camerain, facetracker, pointcode, renderpoints, convert, smoke, math, rampgen, glow
 - "Points: a soft shadow on the floor under them": pattern, lfo, cameraview, renderpoints, floorshadow, colour, blend
 - "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it": pattern, pointsbegin, pointer, pointforce, pointcollide, pointsend, links, linklines, renderlines
-- "Light through a cloud: a sphere falloff in space passes through points from back to front": pattern, lfo, falloff, pointstyle, cameraview, renderpoints
 - "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
 - "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes": pattern, falloff, pointcode, copytopoints, renderpoints
 - "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes": shape3d, meshgroup, polyextrude, meshcompact, falloff, meshcolor, meshmerge, cameraview, rendermesh
-- "One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes": shape3d, meshmirror, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
 - "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles": subnet, shape3d, pattern, pointcode, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
-- "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender": text, scatter, pointattribute, pointmerge, subnet, fluid3d, cameraview, colour, fluidsurface
 - "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender": text, shape, scatter, pointmerge, pointattribute, idlepointer, shape3d, volumecombine, fluid3d
 - "A photo that cracks and falls in a heap of shards": image, cracks, cellpoints, pointsbegin, pointforce, shape, pointrelax, pointrelease, pointcollide
 - "A word that falls apart into letters": text, letterpoints, pointsbegin, pointforce, pointgrab, shape, pointrelease, pointcollide, pointrelax
 - "Motion blur: points in a curl": pattern3d, pointsbegin, pointforce, pointsend, pointstyle, cameraview, renderpoints
 - "Goop: balls that melt into each other": pattern, pointstyle, pointnoise, pointstovolume, shape3d, volumecombine, cameraview, volumesurface, lightsrc
-- "Chrome drops: liquid metal": pattern, pointstyle, pointnoise, cameraview, goop
 - "Splats: a glazed ring blown to dust": splatin, pointsbegin, pointforce, pointtarget, pointsend, cameraview, renderpoints
+- "Figure as splats: a modelled figure drawn by a ray through every pixel, or as discs on its skin": subnet, cameraview, lightsrc, volumesurface, shade, volumesplats, renderpoints, scenes
 - "Pudding: letters of jelly that drop, wobble and give way to a ball under the pointer": text, scatter, pointer, screento3d, shape3d, volumecombine, fluid3d, cameraview, fluidsurface
-- "Type cascade: letters that drop in one after another": text, stagger, pointstyle, rendertype, subin
-- "Type fall: words that drop to the floor and can be thrown": text, pointsbegin, pointforce, pointgrab, pointrelax, pointcollide, pointsend, rendertype, subin
 - "Loose words: they rest, wake when touched, can be thrown and fall into order": text, pointsbegin, menu, pointer, math, envelope, pointforce, pattern, pointtarget
 - "Swatches: the colours of the house as cards that rest, wake when touched, can be thrown and lie down in a row": table, text, pattern, pointsbegin, menu, pointer, math, envelope, pointforce
-- "Type burst: a word that bursts open on the beat and springs back": text, pointsbegin, lfo, pointforce, pointtarget, pointsend, rendertype, subin

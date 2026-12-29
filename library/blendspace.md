@@ -37,5 +37,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 
 ## Used in
 - example "Blend Space: one word between five styles, with a block that is a joystick"
-- example "Blend Space: one ring between five materials"
 - example "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile"

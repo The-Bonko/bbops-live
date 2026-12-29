@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dither, a adjust node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Dither</h1>
 <p class="lead">Gives a picture only a few values per channel and hides the steps with a pattern: from 2 levels (black and white, or the two colours of <code>duotone</code>) to 32. <code>bayer</code> is the regular pattern of old screens and prints, <code>noise</code> is grain, <code>gradient</code> a grain without clumps. Make <code>size</code> larger and every dot becomes a pixel of the old screen.</p>
 <figure class="live" data-graph="graphs/dither.json">
-  <img src="pics/dither.webp" alt="A picture in two colours: a recipe with Dither" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/dither.webp" alt="A picture in two colours: a recipe with Dither" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FA%20picture%20in%20two%20colours">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-a-picture-in-two-colours.html">A picture in two colours</a>, the smallest graph with this node in it.</p>
 
@@ -82,7 +83,7 @@
 <tr id="p-animate"><td><code>animate</code></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td><code>on</code>: the grain changes with every picture</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture in two colours"><a href="recipe-a-picture-in-two-colours.html" title="A picture in two colours"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/recipe-a-picture-in-two-colours.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>A picture in two colours</b><small>Two or a few levels per colour, and a pattern that hides the steps.</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/A picture in two colours"><a href="recipe-a-picture-in-two-colours.html" title="A picture in two colours"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 3 3-3 5 4"/></svg></i><img src="pics/recipe-a-picture-in-two-colours.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>A picture in two colours</b><small>Two or a few levels per colour, and a pattern that hides the steps.</small></a></li></ul>
 <h2>More for Stylize</h2><p class="near"><a href="quantize.html">Quantize</a> <a href="blur.html">Blur</a> <a href="sharpedge.html">Sharp Edge</a> <a href="hatch.html">Hatch</a> <a href="ascii.html">ASCII</a> <a href="halftone.html">Halftone</a> <a href="filmfinish.html">Film Finish</a> <a href="pixelsort.html">Pixel Sort</a> <a href="pixelstretch.html">Pixel Stretch</a> <a href="wetglass.html">Wet Glass</a> <a href="holo.html">Holo</a> <a href="timefield.html">Time Field</a></p>
 
 </article>

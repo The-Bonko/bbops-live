@@ -32,6 +32,4 @@ It has memory: it keeps something from one step to the next, so a picture depend
 
 ## Used in
 - example "Hand Tracker: paint in the air with your fingers, or with the mouse"
-- example "Hand Tracker: paint over yourself with your fingers"
-- example "Hand Tracker: paint yourself onto the paper"
 - example "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender"

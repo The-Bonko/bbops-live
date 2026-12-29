@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Point Insert, a points node · bbops live library</title>
@@ -61,7 +62,7 @@
 <h1>Point Insert</h1>
 <p class="lead">Between Points Begin and Points End: wherever two points after each other on a line are further apart than <code>longest</code>, a new point comes in the middle, in the row right after the first. So a line that is pushed apart grows longer and finer as it goes: put a Point Neighbours behind it that keeps the points apart, and a Point Smooth that keeps the line smooth, and it folds up as a coral or a brain (differential growth). The points stay in the order of their rows, so Point Smooth, Links on <code>chain</code> and Render Lines work on them as they do on any line. It needs room: a Points Begin on <code>as source</code> with <code>spare</code> rows behind the source; when they are full it stops.</p>
 <figure class="live" data-graph="graphs/pointinsert.json">
-  <img src="pics/pointinsert.webp" alt="Differential growth: a recipe with Point Insert" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/pointinsert.webp" alt="Differential growth: a recipe with Point Insert" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FDifferential%20growth">Open in the studio</a>
 </figure><p class="cap">The recipe <a href="recipe-differential-growth.html">Differential growth</a>, the smallest graph with this node in it.</p>
 
@@ -76,7 +77,7 @@
 <tr id="p-ends"><td><code>ends</code></td><td><code>open</code></td><td><code>open</code> <code>closed</code></td><td><code>closed</code> for a ring (a Circle, a Shape): the last point that is there and the first are a piece of the line as well, and it is cut when it grows too long; the new point comes right after the last one. One ring: a path does not close each of its parts</td></tr>
 </tbody></table>
 
-<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Differential growth"><a href="recipe-differential-growth.html" title="Differential growth"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-differential-growth.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Differential growth</b><small>A ring of points in a Points block that grows: Point Insert puts a new point in every…</small></a></li></ul>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#DDFF75" data-id="recipe/Differential growth"><a href="recipe-differential-growth.html" title="Differential growth"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="6.500" r="1.600"/><circle cx="12" cy="6.500" r="1.600"/><circle cx="17.500" cy="6.500" r="1.600"/><circle cx="6.500" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="17.500" cy="12" r="1.600"/><circle cx="6.500" cy="17.500" r="1.600"/><circle cx="12" cy="17.500" r="1.600"/><circle cx="17.500" cy="17.500" r="1.600"/></svg></i><img src="pics/recipe-differential-growth.webp" alt="" loading="lazy" width="320" height="180" data-gone></span><b>Differential growth</b><small>A ring of points in a Points block that grows: Point Insert puts a new point in every…</small></a></li></ul>
 <h2>More for Dynamics</h2><p class="near"><a href="pointsbegin.html">Points Begin</a> <a href="pointsend.html">Points End</a> <a href="pointforce.html">Point Force</a> <a href="pointcollide.html">Point Collide</a> <a href="pointtarget.html">Point Target</a> <a href="rendertype.html">Render Type</a> <a href="renderpoints.html">Render Points</a> <a href="cachein.html">Cache In</a> <a href="cellpoints.html">Cells to Points</a> <a href="rendercells.html">Render Cells</a> <a href="holdtogether.html">Hold Together</a> <a href="pointgrab.html">Point Grab</a></p>
 
 </article>

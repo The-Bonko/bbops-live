@@ -12,6 +12,8 @@
 //           brightness), x, y and length under the mouse
 //   color   the picture on a chequerboard, R, G, B and A under the mouse
 //   points  a table, one row per point (points.js)
+//   mesh    what it holds: triangles (and the room for them), faces, objects, the size of its box, its groups with how
+//           many faces each (a click tints one in the picture) and which rows it carries; live or cooked
 //
 // context.js makes the cards: one for the selection, and one for every output that is pinned.
 //
@@ -70,7 +72,7 @@ export function paint(m, scale = null) {
 }
 
 // One card. go(subject): its name was clicked; onPin, onClose: the buttons, left out when there is none.
-export function createInspector(root, { onClose, onPin, go, pinned = false, spots = null, stopRow = null }) {
+export function createInspector(root, { onClose, onPin, go, pinned = false, spots = null, stopRow = null, tint = null, renumber = null }) {
   const head = el('div', { className: 'ihead' });
   const buttons = [
     ...(onPin ? [el('button', { type: 'button', className: 'icon pinbtn', title: 'Pin: keep this output in the panel while you select something else', ariaLabel: 'Pin this output', innerHTML: PIN, onclick: () => onPin(info) })] : []),
@@ -82,7 +84,7 @@ export function createInspector(root, { onClose, onPin, go, pinned = false, spot
   const read = el('p', { className: 'iread' });
   const stats = el('table', { className: 'istats' });
   const note = el('p', { className: 'inote' });
-  const table = createTable({ spots });
+  const table = createTable({ spots, tint });
   const stopBox = el('div', { className: 'istops' }); // (stop here: stops.js)
   root.replaceChildren(head, route, big, view, line, read, stats, table.root, note, stopBox);
 
@@ -108,7 +110,7 @@ export function createInspector(root, { onClose, onPin, go, pinned = false, spot
     stats.replaceChildren(); note.textContent = '';
     view.hidden = true; line.hidden = true; big.hidden = true; read.hidden = false; table.reset(i);
   }
-  function hide() { table.reset(null); info = null; shown = ''; last = null; root.hidden = true; }
+  function hide() { if ((info?.type === 'mesh' || info?.type === 'points') && tint?.now()) tint.set(null); table.reset(null); info = null; shown = ''; last = null; root.hidden = true; }
 
   function update(m) {
     if (!info) return;
@@ -124,9 +126,43 @@ export function createInspector(root, { onClose, onPin, go, pinned = false, spot
     note.textContent = conv + (pinned ? '' : m.paused ? 'Paused: exact.' : 'One or two frames behind; pause for exact numbers.') +
       (m.bad ? ` ${m.bad} of ${m.total} places have no number (not reached, or NaN); they are left out below.` : '');
     if (m.type !== 'points') { table.hide(); read.hidden = false; }
-    if (m.type === 'points') points(m); else if (m.type === 'value') value(m); else field(m);
+    if (m.type === 'mesh') mesh(m); else if (m.type === 'points') points(m); else if (m.type === 'value') value(m); else field(m);
   }
 
+  // A mesh: counted on the page from one read of its triangles (runtime core/meshlook.js).
+  function mesh(m) {
+    view.hidden = line.hidden = true; big.hidden = false; read.hidden = false;
+    const x = m.mesh, n = (v) => v.toLocaleString('en-US'), size = (v) => fmt(+v.toFixed(2));
+    big.textContent = `${n(x.real)} triangles`;
+    const cooking = x.cooks?.find((c) => c.cooking), times = x.cooks?.filter((c) => c.ms > 0).map((c) => c.ms);
+    read.textContent = x.cooks?.length ? (cooking ? 'Cooked: cooking now…' : `Cooked${times?.length ? `: ${times.map((v) => fmt(v)).join(' + ')} ms` : ''}, still until its numbers change`) : 'Live: made on the video card every frame';
+    const rows = [
+      ['triangles', `${n(x.real)} of ${n(x.slots)} places`],
+      ['faces', n(x.faces)],
+      ['objects', x.copies > 1 ? `${n(x.objects)}, ${n(x.copies)} copies` : n(x.objects)],
+      ['size', x.box ? x.box.size.map(size).join(' × ') + ' % of the height' : '–'],
+      ['uv', x.rows.uv ? (x.rows.uv === x.real ? 'yes' : `on ${n(x.rows.uv)}`) : 'no'],
+      ['normals', x.rows.smooth ? (x.rows.smooth === x.real ? 'smooth' : `smooth on ${n(x.rows.smooth)}`) : 'flat'],
+      ['edges', `${n(x.rows.outer)} with an outer edge${x.rows.hard ? `, ${n(x.rows.hard)} with a hard one` : ''}`],
+      ['corner colours', x.rows.corners ? `on ${n(x.rows.corners)}` : 'no'],
+    ];
+    stats.replaceChildren(...rows.map(([k, v]) => el('tr', {}, el('th', { textContent: k }), el('td', { textContent: v, colSpan: 3 }))));
+    const groups = (x.groups || []).filter((g) => g.tris);
+    if (groups.length) {
+      stats.append(el('tr', {}, el('th', { textContent: 'groups', colSpan: 4 })));
+      for (const g of groups) {
+        const b = el('button', { type: 'button', className: 'igroup' + (tint?.now() === g.name ? ' on' : ''), textContent: g.name, title: tint ? 'Tint this group orange in the picture (click again: no tint)' : '', onclick: () => { if (!tint) return; tint.set(tint.now() === g.name ? null : g.name); mesh(last); } });
+        b.dataset.group = g.name;
+        stats.append(el('tr', {}, el('th', {}, b), el('td', { textContent: `${n(g.faces)} faces, ${n(g.tris)} triangles`, colSpan: 3 })));
+      }
+    }
+    note.textContent = (x.groups || []).some((g) => !g.tris) ? `Made in the graph but not here: ${x.groups.filter((g) => !g.tris).map((g) => g.name).join(', ')}.` : '';
+    // a Poly Extrude of before numbers its faces "times four": some walls share a number, so fewer faces are counted
+    if (x.old?.length) {
+      note.append(' Old face numbering on ' + x.old.join(', ') + ': some walls share a number, so the faces are fewer than there are. ');
+      if (renumber) note.append(el('button', { type: 'button', className: 'igroup', textContent: 'Number anew', title: 'Give every face a number of its own ("numbers: kept"). Mesh Group "index" and Mesh to Points then count every wall; the picture stays', onclick: () => x.old.forEach(renumber) }));
+    }
+  }
   function points(m) {
     view.hidden = line.hidden = big.hidden = true; stats.replaceChildren(); read.hidden = true; note.textContent = '';
     table.update(m);

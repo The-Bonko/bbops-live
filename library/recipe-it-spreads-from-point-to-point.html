@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-0Ttlb8HnrLF0TeT1lbTkfevz4gjJFEEu8EuRBoDBa/E='; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>It spreads from point to point · bbops live library</title>
@@ -12,9 +13,9 @@
 <meta property="og:title" content="It spreads from point to point">
 <meta property="og:description" content="A Point Attribute gives one point in every few hundred a 1 under the name &quot;hot&quot;.">
 <meta property="og:url" content="https://bbops.live/library/recipe-it-spreads-from-point-to-point.html">
-<meta property="og:image" content="https://bbops.live/library/share/recipe-it-spreads-from-point-to-point.jpg">
-<meta property="og:image:width" content="640">
-<meta property="og:image:height" content="360">
+<meta property="og:image" content="https://bbops.live/library/share/example-airmouse.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="bbops live">
 <link rel="stylesheet" href="library.css">
@@ -61,7 +62,7 @@
 <h1>It spreads from point to point</h1>
 <p class="lead">A Point Attribute gives one point in every few hundred a 1 under the name <code>hot</code>. Point Neighbours on <code>highest</code> lets every point take that number over from the points near it, so it runs through all of them, and a Ramp on <code>hot</code> colours it. <code>rate</code> is how fast it goes, <code>reach</code> how far a point looks.</p>
 <figure class="live" data-graph="graphs/recipe-it-spreads-from-point-to-point.json">
-  <img src="pics/recipe-it-spreads-from-point-to-point.webp" alt="It spreads from point to point" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <img src="pics/recipe-it-spreads-from-point-to-point.webp" alt="It spreads from point to point" width="640" height="360" loading="lazy" data-gone>
   <a class="open" href="/studio/?open=recipe%2FIt%20spreads%20from%20point%20to%20point">Open in the studio</a>
 </figure>
 

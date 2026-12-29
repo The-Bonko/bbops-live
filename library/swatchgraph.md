@@ -36,4 +36,3 @@ A graph that falls: every row of the table is a disc with its label, joined by a
 
 ## Used in
 - example "A mobile: discs that hang from one hook"
-- example "The library as a graph that falls: groups and their nodes"

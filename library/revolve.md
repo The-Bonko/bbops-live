@@ -11,6 +11,7 @@ Turns a profile of curves around an upright axis into a solid: a vase, a bottle,
 - mesh (mesh)
 
 ## Sliders (name = start value, range)
+- writes_caps = "caps" (text): the name of the group of the caps on the ends, for the nodes after it ("only" on name). Rename it (say "caps2" for a second one in a chain) or leave it empty to write no group
 - axis = 50 (-100 to 200): where the upright axis stands, in % of the canvas width
 - angle = 360 (1 to 360): how far it turns, in degrees
 - steps = 64 (3 to 512): in how many steps it turns: more is rounder

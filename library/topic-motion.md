@@ -20,6 +20,8 @@
 - "Only the first click, or one later": The Event lets only the first click through ("once"); set "mode" to delay and it comes half a second later, to every and only every second one counts.
 - "Scroll turns it": How far the page is scrolled, 0 to 1, becomes a turn.
 - "A key that lights it up": As long as the space bar is down the glow comes up.
+- "Steer with the keys": Controls steers a ball with the arrows or W A S D, and jumps with up or space; on a phone a drag steers.
+- "A trigger area": A Button with a "place" feels where the ball is instead of the mouse: its "click" fires when the ball comes into the ring, and a Counter counts the …
 
 ## Nodes (inputs -> outputs)
 - time: Time (nothing -> out value, day value, left value). Seconds since the start.
@@ -45,6 +47,7 @@
 - timefilter: Time Filter (source, hold, mask -> out as its input). Smooths a picture or a number over time: every place follows what comes in with a delay.
 - accumulate: Accumulate (source, reset -> out value). Adds up the number at "source" over time: 90 at the source is 90 more after every second.
 - drag: Drag (area -> x value, y value, held value, tap value, speed value). A number you move by hand: dragging moves "x" and "y" as far as the pointer moves (times "gain"), letting go throws it on, and it slows down over …
+- controls: Controls (steer, jump -> x value, y value, pos vector, speed value, ground value, jumped value). Steers one thing with the keys (the arrows, W A S D) and a touch stick, as in a game: it speeds up, slides to a stop and, from the side, jumps.
 - scenes: Scenes (scene0, scene1, scene2, scene3, scene4, scene5, scene6, scene7, pattern -> out color, now value, age0 value, age1 value, age2 value, age3 value, age4 value, age5 value, age6 value, age7 value). Shows one scene out of up to 8 and goes to another with a cut, a fade or a wipe: "pick" is the number of the scene.
 - director: Director (a, b, c, d, e, f, g, h -> state value, age value, on0 value, on1 value, on2 value, on3 value, on4 value, on5 value, on6 value, on7 value). Says which state a project is in, and when it goes to another: the states have names (home, smoke, water), and a cue is a line such as "home > smoke …
 - blendspace: Blend Space (pos -> state value, w0 value, w1 value, w2 value, w3 value, w4 value, w5 value, w6 value, w7 value, n0 value, n1 value, n2 value, n3 value). States as points on a plane, and where "pos" is, a weight for each: together always 1.
@@ -62,18 +65,15 @@
 - "Feedback in a block: a square that repeats itself into a tunnel": time, math, shape, blockbegin, transform, mix, blockend, rampgen
 - "Living Paint: the canvas that is never finished, a word is painted, dries, pales and grows branches": time, math, text, switch, pattern, shape, pointcode, rampgen, livingpaint
 - "Kinetic type: three arrangements of one word, without keys": text, stagger, pointarrange, rendertype, renderpoints, cursor, trail, key, kernel
-- "Stretch and squeeze: a width for every letter": text, pointattribute, rampgen, stagger, lfo, rendertype
+- "Stretch and squeeze: a width for every letter": text, pointattribute, rampgen, stagger, lfo, rendertype, subin
 - "Blend Space: one word between five styles, with a block that is a joystick": pointer, layout, follow, blendspace, text, rendertype, shape, colour, mix
-- "Blend Space: one ring between five materials": pointer, blendspace, colour, shape3d, volumesurface, cameraview, lightsrc, shade, blend
 - "Blend Space: four worlds around a quiet middle, and the pointer goes to one tile by tile": pointer, blendspace, comp, tiles, scenes
 - "Charts: a poster with one big number, and the week in bars beside it": time, math, text, barchart, blend
 - "Countdown: digits that stretch on every tick": time, math, text, stagger, rendertype
 - "Letters as foil balloons: pull at them": text, lfo, balloon
 - "Hair that swings, and the mouse combs it": lfo, pointer, pattern, shape3d, hair, kernel, lens
 - "Veins: points that follow their own trail into veins": pattern, pointsbegin, pointcode, pointsend, pointfield, trail, rampgen
-- "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
 - "Director: hover and click the button, it opens and springs back (a small state machine)": shape, button, director, follow, colour, mix, text, blend
-- "Squeeze: balloon letters that swell and press each other out of shape": text, lfo, balloon
+- "A mini game, all of the Spline round: run with the arrows or W A S D, jump with space, catch the lime ring, and Reset the score": controls, shape, button, counter, eventout, pagein, math, director, value
 - "Cache: two galaxies, worked out once": cachein, time, cameraview, renderpoints, colour, math
-- "Type bands: lines of words that swell one after another": text, stagger, lfo, rendertype, subin

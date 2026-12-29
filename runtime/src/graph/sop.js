@@ -17,9 +17,11 @@
 
 import { UNIT } from './box.js';
 import { MATERIALS } from './volume.js';
-import { GROUPS_MADE, nameOf } from './groups.js';
+import { GROUPS_MADE, nameOf, madeKey, madeParams } from './groups.js';
 
-export { GROUPS_MADE, MOST_GROUPS, groupNamesOf, groupTable, groupsUp } from './groups.js';
+export { GROUPS_MADE, MOST_GROUPS, groupNamesOf, groupTable, groupsUp, madeBy, madeKey, madeParams } from './groups.js';
+// The name of the group a node makes as what ("top"), as its parameter says (empty: none).
+export const madeName = (c, role) => nameOf(c.choice(madeKey(role)) ?? role);
 
 // The wide struct of a triangle, and noTri for it.
 const TRI_FIELDS = 'a: vec3f, obj: f32, b: vec3f, copy: f32, c: vec3f, picture: f32, na: vec3f, nb: vec3f, nc: vec3f, sa: vec3f, sb: vec3f, sc: vec3f, ta: vec2f, tb: vec2f, tc: vec2f, col: vec4f, look: vec4f, glow: vec4f';
@@ -522,7 +524,7 @@ export const polyExtrude = {
   also: ['Extrude faces', 'PolyExtrude', 'Push faces', 'Inset', 'Greebles', 'Extrude polygons', 'Faces out', 'Panels'],
   help: 'Pushes every face of the mesh out along the way it faces, with walls around it: the panels of a sci-fi box, a title whose faces pulse, a sphere that grows spikes on a sound. "inset" makes the face smaller before it goes out, "twist" turns it. ' +
     'Wire a Falloff, a Noise or any mask into "amount" for more where it is light (read at the middle of every face), or a sound into "distance" itself. With "only" on name it works on the faces of one group alone. A quad (two triangles) goes out as one face, and its roof is a quad again. ' +
-    'The faces it makes are groups of their own: "top" (the roofs) and "side" (the walls), so a second Poly Extrude on group "top" goes on from the roofs, and a third from those: a tower, a greeble.',
+    'The faces it makes are groups of their own: "top" (the roofs) and "side" (the walls), so a second Poly Extrude on group "top" goes on from the roofs, and a third from those: a tower, a greeble. Their names are under Writes groups: rename them ("top2" for a second one) or empty one to write none.',
   uses: ['the faces of a sphere that push out on the beat of a sound', 'panels of a box that rise where a Falloff passes'],
   in: [MESH_IN, { name: 'amount', type: 'mono', label: 'mask', help: 'how far each face goes, as a part of "distance": read at its middle (1 fully, 0 not). It also scales inset and twist' },
     { name: 'insets', type: 'mono', label: 'mask', aside: true, help: 'how much of "inset" each face gets, read at its middle: a Falloff, a Noise, a Falloff in space with a volume' },
@@ -533,6 +535,7 @@ export const polyExtrude = {
     inset: { v: 0, min: 0, max: 1, help: 'how much smaller the face gets towards its middle before it goes out: 0 as large, 1 a point' },
     twist: { v: 0, min: -360, max: 360, soft: [-90, 90], help: 'how far the face turns around the way it faces, in degrees' },
     ...GROUP_PARAMS,
+    ...madeParams('polyextrude'),
     numbers: { v: 'times four', choice: ['times four', 'kept'], hidden: true, help: 'how the faces it makes are numbered: "kept" (a new node) gives a roof the number of the face it came from and the walls numbers after all those, so the numbers stay as many as the triangles (for "index" of a Mesh Group); "times four" is that of before' },
   },
   fresh: { numbers: 'kept' },
@@ -544,8 +547,8 @@ export const polyExtrude = {
       c.lib('notri'); c.lib('sopkit');
       // (old ones: walls of faces of other groups that do not go out; every number four times that of before)
       const only = c.choice('only') === 'name', kept = c.choice('numbers') === 'kept';
-      const top = maskOf(c, 'top'), side = maskOf(c, 'side'), made = top !== '0u' || side !== '0u', made_ = made;
-      const clear = made ? `${(~(c.groupBit('top') ? 2 ** (c.groupBit('top') - 1) : 0) & ~(c.groupBit('side') ? 2 ** (c.groupBit('side') - 1) : 0)) >>> 0}u` : '';
+      const tn = madeName(c, 'top'), sn = madeName(c, 'side'), top = maskOf(c, tn), side = maskOf(c, sn), made = top !== '0u' || side !== '0u', made_ = made;
+      const clear = made ? `${(~(c.groupBit(tn) ? 2 ** (c.groupBit(tn) - 1) : 0) & ~(c.groupBit(sn) ? 2 ** (c.groupBit(sn) - 1) : 0)) >>> 0}u` : '';
       const wallId = kept ? 'many + f32(p) * 3.0 + f32(e)' : 'fid * 4.0 + f32(e) + 1.0';
       return `  let p: u32 = i / 7u;
   let k: u32 = i - p * 7u;
@@ -717,10 +720,10 @@ export const meshGroup = {
     smallest: { when: { by: ['size'] }, v: 0, min: 0, max: 10000, soft: [0, 100], late: true, help: 'for "size": the smallest area that counts, in square % of the canvas height (a face 10 by 10 is 100)' },
     largest: { when: { by: ['size'] }, v: 100, min: 0, max: 10000, soft: [0, 400], late: true, help: 'for "size": the largest area that counts' },
     code: { when: { by: ['code'] }, v: 'P.y > 0.0 && N.y > 0.5', code: true, help: 'for "code": one line of WGSL that is true for the faces to choose. P is the middle of the face (in % of the canvas height from its middle; x to the right, y up, z towards you), N the way it faces, face its number and i that of the triangle (u32: face % 3u == 0u), area its size in square %, rand a chance from 0 to 1 per face (by "seed"), object the number of its object, uv its place on its picture, t the seconds. && is and, || or, ! not' },
-    within: { v: '', text: true, groups: true, help: 'only among the faces of this group (empty: all faces): every other "top" of a Poly Extrude' },
+    within: { v: '', text: true, groups: true, empty: 'all faces', help: 'only among the faces of this group (empty: all faces): every other "top" of a Poly Extrude' },
     invert: { v: 'off', choice: ['off', 'on'], help: '"on": the faces that are not chosen (within "within")' },
     then: { v: 'group', choice: ['group', 'keep', 'delete'], help: '"group": they are put in the group "called" and nothing else changes. "keep": only they are left. "delete": they are gone' },
-    called: { label: 'called', when: { then: ['group'] }, v: '', text: true, groups: true, help: 'for "group": its name, for the nodes after it ("only" on name). Empty: the group by its number below' },
+    called: { label: 'called', when: { then: ['group'] }, v: '', text: true, groups: 'new', help: 'for "group": its name, for the nodes after it ("only" on name). Empty: the group by its number below' },
     bit: { label: 'group', when: { then: ['group'], called: [''] }, v: 1, min: 1, max: 32, step: 1, port: false, help: 'for "group" without a name: which group, 1 to 32' },
     mode: { when: { then: ['group'] }, v: 'add', choice: ['replace', 'add', 'subtract', 'intersect'], help: 'for "group": "replace" the group is the faces chosen, "add" they join those already in it, "subtract" they leave it, "intersect" only those in it and chosen stay' },
   },

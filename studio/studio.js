@@ -22,8 +22,9 @@ import { placeAll } from '../runtime/src/graph/chain.js';
 import { addressHandle, createFollow } from './ondisk.js';
 import { parseExpression } from '../runtime/src/graph/expr.js';
 import { defOf, flatten, insideOf, levelAt, ends, target, PATH, SEP } from '../runtime/src/graph/subnet.js';
-import { STATE, byPoint, canState, differing, differs, glides, nearest, stateable, MOST_STATES } from '../runtime/src/graph/states.js';
-import { camShown as isCamShown, levelOf, addNode as addNodeAt, connect as connectAt, setCamera as chooseCamera, goState, moveState, removeState, renameState, saveState, shapeWire, splitState, writeParam } from '../runtime/src/graph/edit.js';
+import { STATE, byPoint, canState, differing, differs, directorInto, followersOf, glides, nearest, stateable, MOST_STATES } from '../runtime/src/graph/states.js';
+import { mirrorParams } from './modelparts.js';
+import { camShown as isCamShown, levelOf, addNode as addNodeAt, connect as connectAt, setCamera as chooseCamera, goState, moveState, removeState, renameState, saveState, addInteraction, saveDirectorState, goDirectorState, differInInstance, differsFromComp, resetToComp, shapeWire, splitState, writeParam } from '../runtime/src/graph/edit.js';
 import { writeScreen } from '../runtime/src/graph/edit.js';
 import { DELAY_MOST, stepsOf } from '../runtime/src/graph/delay.js';
 import { advise } from '../runtime/src/graph/advice.js';
@@ -37,7 +38,7 @@ import { createMotion } from './motion.js';
 import { barOf, channelsOf, conductorFor, MOST_CHANNELS, tempoAt, tempoWire } from '../runtime/src/graph/conductor.js';
 import { driveId, driveOf, everyOf, isMuted, setMute } from '../runtime/src/graph/modulate.js';
 import { keepFile, isLocal, localName } from '../runtime/src/core/files.js';
-import { EXAMPLES, SHOWN, shortOf } from './examples.js';
+import { EXAMPLES, SHOWN, shortOf, movedTo } from './examples.js';
 // What usually comes after a node, for the palette: counted over the examples the studio lists (their comps too) and the recipes.
 learn([...Object.values(SHOWN).flatMap((e) => [e.graph, ...Object.values(e.comps || {}).map((c) => c.graph || c)]), ...recipeGraphs()]);
 // And what you do, as a row of its own ("Yours"): counted over the projects you saved and My nodes, when the studio opens,
@@ -341,6 +342,7 @@ window.addEventListener('message', (e) => {
       onState(m, e.origin); break;
     case 'stats': onStats(m); break;
     case 'stopped': stops.heard(m); break; // (stop here: stops.js)
+    case 'vars': context.values(m.values); break; // (the values of the project as they are now: runtime/src/studio.js)
     case 'signals': S.signals = m; context.signals(m); editor?.signals?.(m); if (S.clock?.paused) drawClock(); break; // (what the Directors and Events did: runtime/src/studio.js)
     case 'masks': if (masksAsked) { S.masksNow = m.layouts; gizmos.follow(); } break;
     case 'roles': S.roles = m.roles; drawRoles(); drawExamples(); break;
@@ -563,10 +565,10 @@ function drawLoad(m) {
   const budget = BUDGET[m.quality] ?? null, ms = m.ms;
   const running = m.fps > 0;
   $('l-frame').textContent = running ? `${ms.toFixed(1)} ms` : '';
-  $('l-budget').textContent = `${TARGET[m.quality] || m.quality}: ` + (running ? `${ms.toFixed(1)} ms a frame` : 'no frames (paused or still)') + (budget ? ` of ${budget.toFixed(1)} ms` : ' · no budget, a frame may take seconds') + (card ? ` · video card ${card.toFixed(2)} ms` : '')
+  $('l-budget').textContent = `${TARGET[m.quality] || m.quality}: ` + (running ? `${ms.toFixed(1)} ms a frame` : 'no frames (paused or still)') + (budget ? ` of ${budget.toFixed(1)} ms` : ' · no budget, a frame may take seconds') + (card ? ` · video card ${card.toFixed(2)} ms${m.warm ? ' (warm)' : running ? ' (resting between frames)' : ''}` : '')
     // Past realtime (graph/live.js): on Web they are held at the bound, on Screen they run in full and may not keep up, on Render they play fast.
     + (S.page?.beyond ? ` · ${S.page.beyond.nodes.length} past realtime (amber): ${m.quality === 'low' ? 'held at their live bound' : m.quality === 'ultra' ? (S.page.beyond.proxied ? 'played fast at their bound, rendered in full' : 'played in full') : 'played in full, it may not keep up'}` : '');
-  $('l-budget').title = card ? 'Measured on the video card, for the picture alone: without the small pictures on the nodes. The list says the heaviest passes, with the node and its part.' : 'The shares of the nodes are a guess from their kernels.';
+  $('l-budget').title = card ? 'Measured on the video card, for the picture alone: without the small pictures on the nodes. The list says the heaviest passes, with the node and its part.' + (m.warm ? ` Measured warm: ${m.warm} steps back to back while paused, then back to this step.` : ' While it plays a fast card rests between frames and starts each at a lower clock, so these times are higher than the work itself. Pause: a moment later they are measured warm.') : 'The shares of the nodes are a guess from their kernels.';
   const fill = $('l-fill');
   fill.style.width = budget && running ? Math.min(100, (ms / (budget * 2)) * 100) + '%' : '0';
   fill.className = budget && running ? (ms <= budget * 1.1 ? '' : ms <= budget * 1.6 ? 'warn' : 'over') : '';
@@ -695,6 +697,10 @@ const stops = createStops({ say: (t, d) => say(t, d), level: () => editor && ({ 
   told: (m) => { const t = $('t-stopped'); t.hidden = false; t.textContent = `stopped at step ${m.frame}`; t.title = `The clock stopped on the step where ${m.kind === 'cue' ? 'a cue fired' : m.kind === 'event' ? 'the Event let one through' : m.kind === 'fire' ? `an event came into "${m.input}"` : `the number passed ${m.value}`}. Play goes on from here`; clearTimeout(t.wait); t.wait = setTimeout(() => { t.hidden = true; }, 6000); } });
 const context = createContext({
   host: $('context'), quick: $('wireinspect'), reader, spots,
+  // a group clicked in the Inspect card of a mesh: tinted in the picture until it is clicked again (tintNow)
+  tint: { now: () => tintPicked, set: (name) => { tintPicked = name; retint(); } },
+  // a Poly Extrude with the face numbers of before, from the Inspect card of a mesh: numbered anew ("kept")
+  renumber: (id) => { const n = S.graph?.nodes?.[id]; if (!n || n.type !== 'polyextrude') return; n.params = { ...(n.params || {}), numbers: 'kept' }; pushHistory(); sendGraph(); drawNodePanel(); editor.draw(); },
   audio: { sounds, level: () => editor && ({ g: editor.graph, prefix: editor.level.prefix, root: S.graph, path: editor.level.path }), library: () => S.page.library, frame: () => Math.floor(frameNow()), duration: () => seconds(),
     selected: () => editor?.selected, select: (b) => onLevel(b) && editor.select(b.id),
     moveBand: (b, low, high, done) => setBlock(b, { low, high }, done), setCuts: (b, cuts, done) => setBlock(b, { cuts }, done),
@@ -714,6 +720,21 @@ const context = createContext({
     // (the comp a Comp node on this level shows: its Directors are in the States view too)
     compOf: (id) => { const n = editor?.graph.nodes[id]; return n?.type === 'comp' ? compFor(project().comps, n.params?.comp) : null; }, stopRow: (s) => { const a = stops.ui(s), b = talkRow(s); if (!a || !b) return a || b; const d = document.createElement('div'); d.append(a, b); return d; },
     setCues(id, text) { const n = editor?.graph.nodes[id]; if (!n || editor.level.locked) return; (n.params ||= {}).cues = text; pushHistory(); sendGraph(); drawNodePanel(); editor.draw(); },
+    // A state across the followers of a Director (edit.js): the nodes it drives, put on one of its states, or kept there.
+    followers: (id) => (editor ? followersOf(editor.graph, id).map((f) => ({ id: f, title: editor.graph.nodes[f].name || S.page?.library?.[editor.graph.nodes[f].type]?.title || f })) : []),
+    goFollowers(id, j) { if (!editor || editor.level.locked) return 0; const n = goDirectorState({ g: editor.graph, library: S.page.library, locked: false }, id, j).length; if (n) { pushHistory(); sendGraph(); drawNodePanel(); editor.draw(); } return n; },
+    saveFollowers(id, j) {
+      if (!editor || editor.level.locked) return 0;
+      const nowOf = (f) => Object.fromEntries(differing(editor.graph.nodes[f]).map((k) => [k, keys.value(aim(f, k))]));
+      const n = saveDirectorState({ g: editor.graph, library: S.page.library, locked: false }, id, j, nowOf).length;
+      if (n) { pushHistory(); sendGraph(); drawNodePanel(); editor.draw(); }
+      return n;
+    },
+  },
+  // The Values view (values.js): the values of the project, kept in the graph the page plays.
+  values: {
+    graph: () => S.graph, locked: () => !S.graph || !!editor?.level?.locked,
+    write(list) { if (!S.graph) return; if (list) S.graph.vars = list; else delete S.graph.vars; pushHistory(); sendGraph(); context.valuesChanged(); },
   },
 });
 // Who sends and who listens by the name of an Event Out or a Page In, in the whole project (event.js): an Event Out is heard
@@ -775,7 +796,8 @@ const editorTools = {
   saveMesh: (id, extra) => askMeshFile(id, extra),
   canvasSize: () => canvasSize(), // (the canvas drawn on now: Convert to cm on a Model keeps it where it is there)
   pin: (id) => togglePin(id), pinned: (id) => id === pinHere(),
-  shapeHere: (cx, cy) => (UI.layout === 'behind' ? pictureItems([0, 0], [cx, cy]).items.filter((it) => it.label === 'Select the shape here' && !it.off) : []),
+  // (the graph over the picture: its menu also has the lines of the shapes in the picture, the select, the snap, the dots)
+  shapeHere: (cx, cy) => (UI.layout === 'behind' ? pictureItems([0, 0], [cx, cy]).items.filter((it) => /^Select the shape here$|snapping shapes|^Snap shapes|dots of the shapes/.test(it.label) && !it.off) : []),
   help: (id) => { const d = editor?.def(id); if (d) { if (shelves.isOpen) shelves.toggle(); shelves.toggle(d.title); } },
   inspect: (s) => { context.pick('inspect'); inspectWire(s); },
   pinOutput: (s) => { context.pin(s); context.pick('inspect'); },
@@ -1339,6 +1361,26 @@ function pictureMenu(win) {
     showMenu(document, cx, cy, m.items, m);
   });
 }
+let clickMemo = {};
+// What a node that chooses shows now, for the dots and the picking in the picture (graph.js shownIds): the inputs of a
+// Scenes in view as the page has them (two during a transition), the input of a Switch its "pick" chooses. Null when it
+// is not known (a wire or a drive on the pick of a Switch, a page that has no answer): then every input counts.
+function choosing(id, n) {
+  if (n.type === 'scenes') {
+    let now = null;
+    try { now = frame.contentWindow?.bbopsLive?.scenesShown?.()?.[id]; } catch { now = null; }
+    return Array.isArray(now) && now.length ? now.map((i) => 'scene' + i) : null;
+  }
+  if (n.type === 'switch') {
+    // (only a Switch of the top level: inside a subnet its wires are those of the flat graph, not known here)
+    const top = editor.level.path.length === 0 && editor.graph.nodes[id] === n;
+    if (!top || n.drives?.pick || editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + 'pick')) return null;
+    const k = +(atNow(id, n).params?.pick ?? 0);
+    if (!Number.isFinite(k) || k > 3.5) return null; // (past "d" a Point Switch goes round: not ours to guess)
+    return [k < 0.5 ? 'a' : k < 1.5 ? 'b' : k < 2.5 ? 'c' : 'd'];
+  }
+  return null;
+}
 function pictureItems(at, client) {
   const graph = S.mode === 'graph' && !!editor && !!S.graph, picked = graph && editor.selected;
   const under = client && canPick() ? gizmos.shapesAt(...client) : [];
@@ -1348,6 +1390,8 @@ function pictureItems(at, client) {
       run: () => gizmos.pickAt(...client) },
     { label: UI.shapeSnap === false ? 'Snap shapes to each other' : 'Stop snapping shapes', title: UI.shapeSnap === false ? 'Shapes that are dragged click onto the edges, corners and middles of the others again' : 'Shapes that are dragged no longer click onto the others (X held down during a drag does this for a moment)', off: !graph,
       run: () => { UI.shapeSnap = UI.shapeSnap === false; keepUI(); } },
+    { label: UI.shapeDots === false ? 'Show the dots of the shapes' : 'Hide the dots of the shapes', title: UI.shapeDots === false ? 'A faint dot in the middle of every shape that is not selected again: a click on it selects it' : 'No faint dots in the middle of the shapes that are not selected (Ctrl + click and X still pick)', off: !graph,
+      run: () => { UI.shapeDots = UI.shapeDots === false; keepUI(); gizmos.draw(); } },
     { label: 'Go to the node that made this', title: 'Walk back from the picture and select the node this pixel comes from (flat pictures; a 3D render stops at the node that renders)', off: !graph || !editor.pixelStart(),
       run: async () => { const r = await whoMade({ editor, reader, at }); if (r.made) editor.focus(r.made); S.madeBy = r; } },
     { label: 'Probe here', title: picked ? 'What every node on the way to the picture is at this point (the summary of the selected node)' : 'Select a node first: the probe follows its chain', off: !picked,
@@ -1465,7 +1509,7 @@ function drawPath() {
   const inBox = (e) => { const r = box.getBoundingClientRect(); return r.width >= 1 && r.height >= 1 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom ? { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height } : null; };
   const behindNow = () => UI.layout === 'behind' && S.mode === 'graph' && !UI.play;
   graph.addEventListener('pointermove', (e) => {
-    if (from || e.buttons || !behindNow() || !empty(e.target)) return;
+    if (from || e.buttons || !behindNow() || !empty(e.target) || modelOpen()) return; // (in the workspace of a Model the mouse is its own: no picture again for a hover)
     const at = inBox(e);
     if (at) say('hover', at);
   });
@@ -2148,8 +2192,9 @@ function drawProxy() {
 }
 for (const [id, full] of [['t-proxy', false], ['t-fullplay', true]]) $(id).onclick = () => { if (!!UI.fullPlay === full) return; UI.fullPlay = full; keepUI(); drawProxy(); };
 // The group of the chosen mesh node, tinted in the picture (sop.js): what a Mesh Group writes or a node reads with "only".
-let tintSent = null;
+let tintSent = null, tintPicked = null;
 function tintNow() {
+  if (tintPicked) return tintPicked;
   const id = editor?.selected, n = id && editor.graph?.nodes?.[id], d = n && S.page?.library?.[n.type];
   if (!d || (n.type !== 'meshgroup' && !d.params?.only?.choice?.includes('name'))) return null; // (a node of the SOP layer that writes or reads a group)
   const get = (k) => n.params?.[k] ?? d.params?.[k]?.v;
@@ -2435,6 +2480,19 @@ function viewed(g) {
     copy.wires = [...copy.wires.filter((w) => !(w.to[0] === focus.o && w.to[1] === 'source')), { from: focus.from, to: [fid, 'source'] },
       { from: [focus.m, 'volume'], to: [fid, 'volume'] }, { from: [focus.vs, 'hit'], to: [fid, 'hit'] }, { from: [fid, 'out'], to: [focus.o, 'source'] }];
   }
+  // … and while a hand works, a quick light instead of the Shade (worklight.js): the page switches it (index.js, work).
+  if (focus) {
+    let wid = 'worklight'; while (copy.nodes[wid]) wid += 'x';
+    const fid = copy.wires.find((w) => w.to[0] === focus.o && w.to[1] === 'source').from[0], shade = copy.nodes[focus.from[0]];
+    copy.nodes[wid] = { type: 'worklight', params: { ...(Array.isArray(shade?.params?.environment) ? { sky: shade.params.environment } : null) } };
+    // (its own Volume Surface on the coarse grid, a ray for every second cell each way: the one of the Shade works on the
+    // grid of the canvas whatever size the picture is made at, and sleeps with the Shade; the focus reads this one too)
+    let vid = 'worksurface'; while (copy.nodes[vid]) vid += 'x';
+    copy.nodes[vid] = { ...structuredClone(copy.nodes[focus.vs]), params: { ...copy.nodes[focus.vs].params, grid: 'half', dither: 'off' } };
+    copy.wires = [...copy.wires.filter((w) => !(w.to[0] === fid && w.to[1] === 'source') && !(w.to[0] === fid && w.to[1] === 'hit')), { from: focus.from, to: [wid, 'source'] },
+      ...copy.wires.filter((w) => w.to[0] === focus.vs).map((w) => ({ from: w.from, to: [vid, w.to[1]] })), { from: [vid, 'hit'], to: [fid, 'hit'] },
+      ...['color', 'normal', 'hit', 'facing'].map((k) => ({ from: [vid, k], to: [wid, k] })), { from: [wid, 'out'], to: [fid, 'source'] }];
+  }
   // In the workspace of a Model the joins of its parts stay rounded at a blend of 0 (volume.js, "shaping"): a hand that
   // takes a blend up from 0 then changes a number and builds nothing. Back out of it, the exact join comes back.
   if (shaping) { let at = copy; for (const id of shaping) at = at?.nodes?.[id]?.graph; (function mark(h) { for (const n of Object.values(h?.nodes || {})) { if (n.type === 'volumecombine') n.shaping = true; if (n.graph) mark(n.graph); } })(at); }
@@ -2691,9 +2749,22 @@ const gizmos = createGizmos($('gizmos'), {
     }
   },
   snapping: () => UI.shapeSnap !== false, // (snapping of shapes to each other: the menu of the picture switches it)
+  dotsOn: () => UI.shapeDots !== false, // (the faint dots of the shapes that are not selected: the menu of the picture)
+  // Does the work feel a plain click (clicks.js)? Then a dot lets it pass. (Kept while the graph is the same object with
+  // the same types of nodes and as many wires.)
+  feelsClicks: () => {
+    const g = S.graph, key = g && [Object.values(g.nodes).map((n) => n.type).join(), g.wires.length, (S.project?.comps || []).length].join();
+    if (!g) return false;
+    if (clickMemo.g !== g || clickMemo.key !== key) clickMemo = { g, key, on: feelsClicks(g, S.page?.library, S.project?.comps || []) };
+    return clickMemo.on;
+  },
   overPicture: (t) => !!t?.closest?.('#gizmos, #stage') || (UI.layout === 'behind' && (t === $('graph') || (!!t?.closest?.('#graph') && ['world', 'nodes', 'frames', 'wires', 'graph'].some((k) => t.classList?.contains(k))))),
   // (only what reaches the picture that is shown: a shape that goes nowhere is chosen by its node)
-  levelIds: () => (S.mode === 'graph' && S.graph && editor && !editor.level.locked ? Object.keys(editor.graph.nodes).filter((id) => !editor.graph.nodes[id].bypass && !editor.isIdle(id)) : []),
+  levelIds: () => {
+    if (!(S.mode === 'graph' && S.graph && editor && !editor.level.locked)) return [];
+    const shown = editor.shownIds ? editor.shownIds(choosing) : null;
+    return Object.keys(editor.graph.nodes).filter((id) => !editor.graph.nodes[id].bypass && (shown ? shown.has(id) : !editor.isIdle(id)));
+  },
   view: viewOf, askMasks, masksNow: (n) => S.masksNow?.[editor.level.prefix + n.id],
   hug: hugNow,
   byHand: (id) => hand?.id === id,
@@ -2750,12 +2821,24 @@ function put(t, p, v, idle = false) {
     const next = typeof v === 'number' ? Math.round(v * 100) / 100 : v;
     if (lookByHand(t, next)) return;
     if (keys.write(t, next)) { refreshPanel(); return; }
-    writeParam(t, next); if (!idle) wakeUp(t);
+    writeParam(t, next); if (!idle) wakeUp(t); followTwins(t.node);
     if (t.key in S.page.values || S.building || ((p.dom || p.asset) && !idle)) say('set', { params: { [t.key]: next } });
     // While a handle or the camera is dragged only the picture has to keep up. Writing the
     // project down (drawExport keeps a copy in the browser) waits until the drag pauses or ends.
     clearTimeout(exportLater); exportLater = setTimeout(drawExport, 250);
     refreshPanel();
+}
+// Auto mirror (modelparts.js mirrorParams): a part of a Model with a twin across the middle ("mirrorOf" on the twin)
+// takes it along, whatever moved it: a handle, the workspace or the panel. The twin follows; it leads nothing.
+function followTwins(node) {
+  const g = editor?.graph;
+  if (!g || node?.type !== 'shape3d' || node.mirrorOf || editor.level.owner?.kind !== 'model') return;
+  const id = Object.keys(g.nodes).find((k) => g.nodes[k] === node);
+  if (!id) return;
+  for (const [tid, n] of Object.entries(g.nodes)) {
+    if (n.mirrorOf !== id) continue;
+    for (const [k, v] of Object.entries(mirrorParams(node.params || {}))) if (JSON.stringify(n.params?.[k]) !== JSON.stringify(v) && editor.def(tid)?.params?.[k]) gizmoSet(tid, k, v);
+  }
 }
 function gizmoDone(id) {
     if (hand) { for (const t of hand.lent.values()) keys.lend(t, false); hand = null; }
@@ -2892,11 +2975,26 @@ const modelSpace = createModelSpace({
     // camera where it is, and given back on the way out (viewcam.js).
     if (on && !viewCam.active && !UI.viewLock) { const h = box.offsetHeight; for (const phase of ['start', 'move', 'end']) viewCam.nav({ phase, button: 0, dx: 0, dy: 0, h }); heldView = viewCam.active; }
     if (!on && heldView) { heldView = false; if (viewCam.active) viewCam.back(); }
+    // … and the clock holds still: a picture that stands costs the card nothing (the Work Light, index.js), where a clock
+    // that runs draws the whole scene again every frame. Play goes on as asked; on the way out it plays again if it did.
+    // (only where the Work Light can stand in: a Model with a Volume Surface after it; else a held clock draws every
+    // change with the real light settling again, and a running one is cheaper)
+    say('work', { open: !!on }); // (every workspace: one picture at a time on the card, index.js gate)
+    if (on && S.page && !S.paused && focusOf(S.graph)) { S.heldForModel = true; say('pause', { on: true }); }
+    else if (!on && S.heldForModel) { S.heldForModel = false; if (S.paused) say('pause', { on: false }); }
     const need = on && (needsShaping() || !!focusOf(S.graph)); if (need || shapedCopy) sendGraph(); shapedCopy = need; gizmos.draw();
   },
   redraw: () => gizmos.draw(), rebuild: () => sendGraph(),
   addPart: (node, how) => editor.addPart(node, how),
+  swapParts: (gone, list) => editor.swapParts(gone, list),
+  mapPart: (part, type, params) => editor.mapPart(part, type, params),
+  addPose: () => editor.addPose(),
+  behave: (name, ...args) => editor.behave(name, ...args),
+  // (the nodes of a behaviour: the graph beside the picture, the first of them chosen)
+  openNodes: (ids) => { if (UI.layout !== 'split') { UI.layout = 'split'; keepUI(); syncLayout(); } editor.focus(ids[0]); editor.select(ids[0]); },
+  play: () => { if (S.page && S.paused) say('pause', { on: false }); }, // (a recording of Move plays at once)
   addClay: () => editor.addClay(),
+  workLock: (on) => say('work', { lock: !!on }),
   outer: () => { let g = S.graph; for (const id of editor.level.path.slice(0, -1)) g = g?.nodes?.[id]?.graph; return g; },
 });
 { const tick = () => { if (S.mode === 'graph' && editor && S.page?.library) modelSpace.draw(); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
@@ -3004,7 +3102,8 @@ let panelAsked = false;
 function refreshPanel(id) {
   if (panelAsked) return;
   panelAsked = true; // the numbers in the panel follow a drag ten times a second: building it on every frame costs the picture its smoothness
-  setTimeout(() => { panelAsked = false; if (!panels.some((p) => $(p).contains($(p).ownerDocument.activeElement))) drawNodePanel(); }, 100);
+  // (in the workspace of a Model three times a second: a slow laptop spent 40 % of a drag drawing the panel again)
+  setTimeout(() => { panelAsked = false; if (!panels.some((p) => $(p).contains($(p).ownerDocument.activeElement))) drawNodePanel(); }, modelOpen() ? 300 : 100);
 }
 new ResizeObserver(() => gizmos.draw()).observe(box);
 
@@ -3212,6 +3311,33 @@ function statesOf(id, node, d) {
   const row = el('div', { className: 'states' }, el('label', { textContent: 'States', title: 'The positions this node was kept in. A state holds only the sliders that differ (the filled dots); all others count for every state' }), ...chips,
     node.states.length < MOST_STATES ? el('button', { type: 'button', className: 'stsave', textContent: '+ Save state', title, onclick: keep }) : '', tools,
     isMuted(node, STATE) && (stateMoved(node) || node.keys?.[STATE]) ? el('button', { type: 'button', className: 'stwake', textContent: 'Let it move again', title: 'What moves "state" is asleep, so the node stands still while you work on it', onclick: () => { setMute(node, STATE, false); done(); } }) : '');
+  // A Director in front: which of its states goes to which state here (linked by name, states.js directorInto).
+  const dir = directorInto(editor.graph, id, S.page.library);
+  if (dir) {
+    const mine = node.states.map((st) => st.name), to = dir.names.map((nm, j) => (dir.link ? dir.link[j] : j)), by = (j) => dir.matched[j] >= 0;
+    row.append(el('div', { className: 'stlink' + (dir.missing.length ? ' wrong' : ''), title: 'The Director in front goes to the state with the same name here; a state of it without one goes by its number',
+      textContent: `${editor.graph.nodes[dir.from]?.name || 'Director ' + dir.from}: ` + dir.names.map((nm, j) => `${nm} → ${mine[to[j]] ?? '—'}${by(j) ? '' : ' (by number)'}`).join(', ') }));
+  }
+  // "+ Interaction" (edit.js, addInteraction): on hover, click, drag or a key, go to a state, on a spring or with a jump.
+  // It writes a Button or a Key and a Director beside the node, which you can open and change.
+  if (glides(node) && !g.locked) {
+    const pick = (cls, list, v) => { const s = el('select', { className: cls }); for (const [val, text] of list) s.append(el('option', { value: val, textContent: text })); s.value = v; return s; };
+    const open = el('button', { type: 'button', className: 'stint', textContent: '+ Interaction', title: 'On hover, a click, a drag or a key, go to one of these states: writes a Button or a Key and a Director beside this node' });
+    open.onclick = () => {
+      const on = pick('inon', [['hover', 'on hover'], ['click', 'on click'], ['drag', 'while dragged'], ['key', 'on a key']], 'hover');
+      const which = pick('inkey', ['space', 'enter', 'left', 'right', 'up', 'down', 'w', 'a', 's', 'd'].map((k) => [k, k]), 'space'); which.hidden = true;
+      const to = pick('into', node.states.map((st, i) => [String(i), 'go to ' + st.name]), String(Math.min(1, node.states.length - 1)));
+      const how = pick('inhow', [['spring', 'on a spring'], ['jump', 'at once']], 'spring');
+      on.onchange = () => { which.hidden = on.value !== 'key'; };
+      const add = el('button', { type: 'button', className: 'inadd', textContent: 'Add', onclick: () => {
+        const r = addInteraction(g, id, { on: on.value, to: +to.value, key: which.value, glide: how.value });
+        if (!r) { add.textContent = on.value === 'key' ? 'No free input' : 'Nothing to feel: try a key'; return; }
+        done(true);
+      } });
+      open.replaceWith(el('span', { className: 'stinter' }, on, which, to, how, add));
+    };
+    row.append(open);
+  }
   const show = () => { const at = there(), i = nearest(node, at); chips.forEach((c, j) => { c.classList.toggle('on', j === i); c.classList.toggle('near', j === i && at !== i); }); };
   show(); keys.also(show);
   // The dot in front of a slider: filled when it differs between the states.
@@ -3367,7 +3493,7 @@ function drawPanel(id, host, float) {
   const val = (k, p) => { const t = tgt(k); if (tallOn(t)) return t.node.screens[here][t.param]; if (t?.outer) return keys.value(t) ?? t.node.params?.[t.param] ?? knobOf(t.outer.name)?.v ?? node.params?.[k] ?? p.v; return (t && keys.value(t)) ?? node.params?.[k] ?? p.v; };
   let preset = null; // the row with the presets, which follows the sliders
   const put = (k, v) => { write(k, v); preset?.show(); };
-  const write = (k, v) => { const t = tgt(k) || { node, param: k }; if (tallOn(t)) { writeScreen(t, here, v); return; } if (keys.awake(t) && (same(keys.value(t), v) || keys.write(t, v))) return; writeParam(t, v); if (k === STATE) keys.follow(true); };
+  const write = (k, v) => { const t = tgt(k) || { node, param: k }; if (tallOn(t)) { writeScreen(t, here, v); return; } if (keys.awake(t) && (same(keys.value(t), v) || keys.write(t, v))) return; writeParam(t, v); followTwins(t.node); if (k === STATE) keys.follow(true); };
   // A choice: with keys the new word is a key at this time, else the kernels are built again with it.
   const choose = (k, v, build = true) => {
     const moves = !!keys.awake(tgt(k));
@@ -3394,7 +3520,7 @@ function drawPanel(id, host, float) {
   if (!end && !level.locked && !d.sink && genesFor(id, node, d)) head.append(chip('Variants', '', evolve.id === id, 'Twelve variants of the sliders of this node on a contact sheet: pick, breed, use', () => { evolve.open(id, editor.level.path.join(PATH)); drawNodePanel(); }));
   if (!d.sink && !end && !level.locked) head.append(keys.headControl(id));
   if (!d.sink && !end) head.append(chip('Bypass', 'byp', !!node.bypass, 'Pass the first input on unchanged (Q)', () => editor.toggleBypass([id])));
-  head.append(chip('Display', 'show', editor.shown === id, 'Show this node on the canvas (R)', () => editor.setView(id)),
+  head.append(editor.inModel() ? '' : chip('Display', 'show', editor.shown === id, 'Show this node on the canvas (R)', () => editor.setView(id)), // (in a Model the whole model stays: graph.js)
     UI.float && id !== pinHere() && !floats?.isOut('params') ? chip('At node', '', false, 'Hang the parameters next to the node again', () => { UI.float = null; keepUI(); drawNodePanel(); }) : '');
   const pinned = id === pinHere();
   head.append(el('button', { type: 'button', className: 'pinbtn' + (pinned ? ' on' : ''), innerHTML: '<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"/></svg>', onclick: () => togglePin(id),
@@ -3530,6 +3656,16 @@ function drawPanel(id, host, float) {
       press('Send to Conductor', '.chsend button');
     }
     press(level.owner ? (row.classList.contains('isout') ? 'Take back from the subnet panel' : 'Show on the subnet panel') : (row.classList.contains('isout') ? 'Take back inside this comp' : 'Show outside this comp'), ':scope > .toout');
+    // In a comp opened from one of its Comp nodes: this slider differs in that instance alone (edit.js differInInstance).
+    const via = S.via && S.via.comp === S.comp && compOf(project(), S.via.from) ? S.via : null;
+    if (via && !level.path.length && !level.locked && !end && node.type !== 'comp' && !['subin', 'subout'].includes(node.type)) {
+      gap();
+      items.push({ label: `Different in ${via.title}`, title: `Publish this slider as a knob of the comp and give ${via.title} its own value; the other instances keep the value of the comp`, run: () => {
+        const parent = { g: compOf(project(), via.from).graph, library: S.page.library, locked: false, path: [] };
+        const r = differInInstance({ ...level, g: editor.graph, library: S.page.library }, id, k, parent, via.node);
+        if (r) { pushHistory(); sendGraph(); drawExport(); editor.draw(); drawNodePanel(); }
+      } });
+    }
     const screens = screenItems(k, p);
     if (screens.length) { gap(); items.push(...screens); }
     while (items[items.length - 1]?.sep) items.pop();
@@ -3559,7 +3695,7 @@ function drawPanel(id, host, float) {
     block.append(el('div', { className: 'param choice' }, el('label', { textContent: 'comp', title: d.params.comp.help, style: 'cursor:help' }), pick));
     if (!others.length) block.append(el('p', { className: 'nodehelp', textContent: 'This project has one comp. Make another with the menu of comps in the bar at the top (New comp), then choose it here.' }));
     if (shown) {
-      block.append(el('div', { className: 'buttons' }, el('button', { type: 'button', textContent: `Open ${shown.name}`, title: 'Go to the comp this node shows', onclick: () => openComp(shown.id) })));
+      block.append(el('div', { className: 'buttons' }, el('button', { type: 'button', textContent: `Open ${shown.name}`, title: 'Go to the comp this node shows. A right click on a slider there makes it "Different in" this node alone', onclick: () => { const from = S.comp, title = node.name || nodeName(editor.level.prefix + id) || id; openComp(shown.id); S.via = { from, node: id, comp: shown.id, title }; } })));
       if (!knobsOf(shown).length && !refsOf(shown).length) block.append(el('p', { className: 'nodehelp', textContent: `${shown.name} puts nothing outside yet. Open it and use the small arrow beside a parameter (a number, a colour, a text, a choice): every Comp node then has its own value for it.` }));
     }
   }
@@ -3767,10 +3903,24 @@ function drawPanel(id, host, float) {
     } else if (p.text) {
       const box = el(p.lines ? 'textarea' : 'input', { value: val(k, p), spellcheck: false });
       if (!p.lines) box.type = 'text';
+      let pickGroup = null;
       if (p.groups) { // the names of the groups that reach this node, to choose from (a new one can be typed)
         const names = groupsUp(editor.graph, id, S.page?.library), list = 'groups-' + id + '-' + k;
         box.setAttribute('list', list); box.placeholder = names.length ? names.join(', ') : 'a name';
         into.append(el('datalist', { id: list }, ...names.map((x) => el('option', { value: x }))));
+        // A name that is read ("only" on name, "within"): picked from those that arrive, typed only for another one
+        if (p.groups === true && names.length) {
+          const now = String(val(k, p) ?? '').trim(), OTHER = '\u0000other';
+          pickGroup = el('select', { className: 'groupspick', title: 'the groups that arrive here, made or named by the nodes before it' },
+            el('option', { value: '', textContent: p.empty || 'none' }), ...[...new Set([...names, ...(now ? [now] : [])])].map((x) => el('option', { value: x, textContent: x })),
+            el('option', { value: OTHER, textContent: 'another name…' }));
+          pickGroup.value = now;
+          box.style.display = 'none';
+          pickGroup.onchange = () => {
+            if (pickGroup.value === OTHER) { box.style.display = ''; box.focus(); return; }
+            box.value = pickGroup.value; box.oninput(); box.onchange();
+          };
+        }
       }
       else if (p.table) box.rows = 7;
       if (node.type === 'layout') { // how far in a line stands counts here: Enter goes on as far in, Tab goes further in
@@ -3784,7 +3934,7 @@ function drawPanel(id, host, float) {
       box.oninput = () => { put(k, box.value); live(k, p, box.value); drawExport(); };
       box.onchange = () => { pushHistory(); if (p.out) { showViewing(); renders.draw(); } };
       into.append(p.lines ? el('div', { className: 'textbox' }, box)
-        : el('div', { className: 'param line' }, el('label', { textContent: k, title: p.help ? `${k}: ${p.help}` : k }), box));
+        : el('div', { className: 'param line' }, el('label', { textContent: p.label || k, title: p.help ? `${p.label || k}: ${p.help}` : k }), ...(pickGroup ? [pickGroup] : []), box));
     } else if (p.choice && p.dom) {
       const pick = el('select', {}, ...p.choice.map((c) => el('option', { value: c, textContent: c })));
       pick.value = val(k, p);
@@ -3920,6 +4070,11 @@ function drawPanel(id, host, float) {
     const made = made1 ? [made1] : [...into.children].slice(had);
     if (varyOf(node, k) && copies) for (const row of made) { row.classList.add('varied'); row.title = 'Every copy has its own: see Copies above'; }
     for (const row of made) { row.dataset.k = (p.label && p.label !== k ? `${k} ${p.label}` : k).toLowerCase(); if (p.row) row.classList.add('at-' + k.replace(/(\d+|High)$/, '').replace(/^(low|high)$/, 'colour')); }
+    // A Comp node with a value of its own for what its comp puts outside: marked, and one click back to the comp.
+    if (node.type === 'comp' && made[0] && differsFromComp(node, k, d) && !level.locked) {
+      made[0].classList.add('ownvalue');
+      made[0].append(el('button', { type: 'button', className: 'tocomp', textContent: '↺ comp', title: `This node has its own value; the comp has ${JSON.stringify(d.params[k].v)}. Click: back to the value of the comp`, onclick: () => { if (resetToComp({ g: editor.graph, locked: false }, id, k)) { pushHistory(); sendGraph(); drawExport(); drawNodePanel(); } } }));
+    }
     if (made[0] && !p.row && !level.locked && !end) { const t = tgt(k); if (t?.node && made[0].classList.contains('param')) styles.mark(made.find((r) => !r.querySelector('.pickstyle')) || made[0], t.node, t.param); }
     // Inside a subnet: the small arrow shows this parameter on the subnet itself.
     if (level.owner && !level.locked && !end && made[0] && !p.file) {
@@ -4167,6 +4322,7 @@ function openComp(id) {
   const p = project();
   if (id === S.comp || !compOf(p, id) || !editor || !S.page) return;
   clearTimeout(graphTimer);
+  S.via = null; // (which Comp node it was opened through: the button of that node says so again)
   pasts.set(S.comp, { list: past.list, at: past.at });
   S.comp = id; S.graph = compOf(p, id).graph;
   const was = pasts.get(id); past.list = was?.list || []; past.at = was?.at ?? -1;
@@ -4264,6 +4420,7 @@ function drawExport() {
   const p = preset(), name = S.fileName || `${p.feature}.live.json`;
   // A graph does not fit in an attribute: it is always a file.
   for (const n of document.querySelectorAll('.nofile')) n.hidden = S.mode === 'graph';
+  if (S.mode === 'graph' && S.graph && editor?.syncLinked?.()) sendGraph(); // (a linked block changed: its copies did too, linked.js)
   if (isStage() && S.mode === 'graph' && S.graph) keepCanvas();
   $('g-kept').hidden = !isStage();
   // Only in the studio on this computer, served by serve.py: there the example can be written into the code.
@@ -4326,8 +4483,10 @@ async function save(as) {
     if (S.mode === 'graph') rememberWork(S.fileName || 'canvas', JSON.parse(text)); // for the row "Yours" in the palette, from the next time the studio opens
     S.baseline = text;
   } catch (e) {
-    if (e.name !== 'AbortError') showNote(`<p><b>Could not save.</b> ${escapeHtml(e.message)}</p>`, true);
+    if (e.changed) follow.refused(() => save());
+    else if (e.name !== 'AbortError') showNote(`<p><b>Could not save.</b> ${escapeHtml(e.message)}</p>`, true);
   }
+  if (S.handle?.kept) { showNote(`<p><b>Saved.</b> The version that was on disk is kept beside it: ${escapeHtml(S.handle.kept)}</p>`); S.handle.kept = null; }
   drawExport();
 }
 
@@ -4400,6 +4559,14 @@ async function followAddress(address) {
     applyPreset(JSON.parse(await file.text()), file.name); S.heldStart = false;
   } catch (e) { S.handle = null; buildHeld(`<p><b>Could not follow that file.</b> ${escapeHtml(e.message)}</p>`); }
 }
+// A work of someone else (#live=, #room=) in a studio on this computer, which can save to disk: said once per load.
+const studioHere = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+let toldOthers = false;
+function othersWork() {
+  if (!studioHere || toldOthers) return '';
+  toldOthers = true;
+  return '<p>This is someone else\'s work. On this computer the studio can save to disk; links from others are safest on bbops.live.</p>';
+}
 // #live=…: a work that somebody shared by link (share.js). It opens as a work without a file; what was on the canvas
 // before stays among the versions this browser kept.
 async function openShared(code) {
@@ -4408,7 +4575,7 @@ async function openShared(code) {
     const p = JSON.parse(await readLink(code));
     if (!p.page && S.page) p.page = new URL(S.url, location.href).href;
     S.handle = null;
-    S.told = '<p><b>A shared work is on your canvas.</b> It is yours to change; Save keeps it as a file. What you had before is among the versions this browser kept (⟲).</p>';
+    S.told = '<p><b>A shared work is on your canvas.</b> It is yours to change; Save keeps it as a file. What you had before is among the versions this browser kept (⟲).</p>' + othersWork();
     applyPreset(p, ''); S.heldStart = false;
     window.bbCount?.('share/open');
   } catch (e) { S.told = ''; buildHeld(`<p><b>Could not open the shared work.</b> ${escapeHtml(e.message)}</p>`); }
@@ -4433,6 +4600,7 @@ liveRoom = createRoom({
     take(text, first) {
       const p = JSON.parse(text);
       if (!p.page && S.page) p.page = new URL(S.url, location.href).href;
+      if (first) S.told = (S.told || '') + othersWork();
       if (first || !editor || !S.graph || S.mode !== 'graph') { S.handle = null; applyPreset(p, ''); } else takeFile(p);
     },
     frame: () => Math.floor(frameNow()), playing: () => !!S.page && !S.paused,
@@ -4454,9 +4622,10 @@ $('g-share').onclick = async () => {
     try { await navigator.clipboard.writeText(link); copied = true; } catch { /* not allowed here: show it to copy by hand */ }
     const local = localFiles(p);
     showNote(`<p><b>${copied ? 'A link to this work is copied.' : 'A link to this work:'}</b> Whoever opens it gets the work as it is now, in a studio of their own. The work is in the link itself (${kb(size)}): nothing is kept on a server, and later changes here do not reach them.</p>` +
-      (copied ? '' : `<p><input type="text" readonly class="sharelink" value="${escapeHtml(link)}" onfocus="this.select()"></p>`) +
+      (copied ? '' : `<p><input type="text" readonly class="sharelink" value="${escapeHtml(link)}"></p>`) +
       (long ? '<p>The link is long: some mail and chat programs cut it. A .live.zip is safer for a work this size.</p>' : '') +
       (local.length ? `<p>${local.length === 1 ? 'One file' : `${local.length} files`} (a film or a sound kept in this browser) ${local.length === 1 ? 'does' : 'do'} not go along. For those, send a .live.zip.</p>` : ''), true);
+    note.querySelector('.sharelink')?.addEventListener('focus', (e) => e.target.select());
     window.bbCount?.('share/link');
   } catch (e) { showNote(`<p><b>Could not make a link.</b> ${escapeHtml(e.message)}</p>`, true); }
 };
@@ -4582,7 +4751,7 @@ function shield(on) {
 }
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
 addEventListener('dragenter', (e) => { if (hasFiles(e)) { e.preventDefault(); shield(true); } });
-addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; shield(true); const on = S.mode === 'graph' && keys.rowAt(e.clientX, e.clientY), text = on ? 'Drop a film here: a new clip at the nearest cut' : 'Drop the preset file here'; drop.classList.toggle('onrow', on); if (drop.firstElementChild.textContent !== text) drop.firstElementChild.textContent = text; } });
+addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; shield(true); const on = S.mode === 'graph' && keys.rowAt(e.clientX, e.clientY), text = on ? 'Drop a film here: a new clip at the nearest cut' : modelOpen() ? 'Drop a picture here: its outline swells into a part of the Model, its colours into parts of their own' : 'Drop the preset file here'; drop.classList.toggle('onrow', on); if (drop.firstElementChild.textContent !== text) drop.firstElementChild.textContent = text; } });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) shield(false); });
 addEventListener('drop', async (e) => {
   if (!hasFiles(e)) return;
@@ -4600,6 +4769,8 @@ addEventListener('drop', async (e) => {
   if (media && /\.(ply|splat|spz)$/i.test(media.name) && S.mode === 'graph' && editor) { editor.add('splatin', { src: await keepFile(media) }, { x: e.clientX, y: e.clientY }); return; }
   // A simulation from elsewhere becomes a Cache In.
   if (media && /\.bbcache(\.gz)?$/i.test(media.name) && S.mode === 'graph' && editor) { editor.add('cachein', { src: await keepFile(media) }, { x: e.clientX, y: e.clientY }); return; }
+  // A picture on the workspace of a Model becomes parts of it: its outline a body, its colours parts (pictureoutline.js).
+  if (media && /^image\//.test(media.type) && modelOpen()) { modelSpace.picture(media, { clientX: e.clientX, clientY: e.clientY }); return; }
   // A film or a picture over the row of scenes becomes a clip there.
   if (media && /^(video|image)\//.test(media.type) && S.mode === 'graph' && keys.rowAt(e.clientX, e.clientY)) { keys.dropOnRow(media, e.clientX); return; }
   // The handle lets Save write back to the very file that was dropped.
@@ -4717,6 +4888,8 @@ const shelves = createLibrary({
   host: $('library'), thumbs, ask, starts: startsHere, editor: () => editor, back: () => $('graph').focus({ preventScroll: true }),
   onOpen(on) { context.pick(on ? 'browse' : null); }, said: () => context.now.next,
   openDemo: (id) => openStart(EXAMPLES[id.replace(/^example\//, '')], id.replace(/^example\//, '')),
+  // (a texture dragged onto a part in the workspace of a Model lies on that part: modelspace.js)
+  ontoPart: (e, at) => modelOpen() && !!modelSpace.mapOnto?.(e, at),
 });
 $('b-library').onclick = $('g-library').onclick = () => shelves.toggle();
 // An agent looks through this canvas (serve.py /see, tools/agent.mjs studio --shot): only in a studio that follows a file by
@@ -4915,7 +5088,7 @@ $('home').onclick = startScreen;
 // An empty canvas, unless the address asks for a page (?page=…).
 {
   const page = new URLSearchParams(location.search).get('page');
-  S.opening = new URLSearchParams(location.search).get('open'); // a recipe, an example or a node to begin with (openingOf)
+  S.opening = movedTo(new URLSearchParams(location.search).get('open')); // (an example or recipe taken out of the list opens what took its place: MOVED) // a recipe, an example or a node to begin with (openingOf)
   S.following = new URLSearchParams(location.search).get('follow'); // a graph on this server that somebody else writes (followAddress)
   S.sharing = sharedIn(location.hash); // a work in the link itself (openShared)
   S.rooming = roomIn(location.hash) ? location.hash.slice(1 + ROOM_MARK.length) : null; // a live room to join (room.js)

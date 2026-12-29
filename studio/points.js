@@ -41,12 +41,12 @@ export function order(m, column, down) {
   return ids.sort((p, q) => rank[p] - rank[q] || (key[p] === key[q] ? p - q : key[p] < key[q] ? -way : way));
 }
 
-export function createTable({ spots }) {
+export function createTable({ spots, tint = null }) {
   const freeze = el('button', { type: 'button', className: 'pfreeze', textContent: 'Freeze', title: 'Keep the numbers of this moment in the table; the picture plays on', onclick: () => { frozen = frozen ? null : live; draw(); } });
   const pick = el('button', { type: 'button', className: 'ppick', title: 'Choose a point in the picture (Esc to leave)', ariaLabel: 'Choose a point in the picture', innerHTML: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg>', onclick: () => choosing() });
   const many = el('span', { className: 'pmany' }), bar = el('div', { className: 'ptbar' }, many, pick, freeze);
   const head = el('tr'), body = el('tbody'), wrap = el('div', { className: 'pwrap', tabIndex: 0, ariaLabel: 'The points, a row each' }, el('table', { className: 'ptable' }, el('thead', {}, head), body));
-  const note = el('p', { className: 'inote' }), root = el('div', { className: 'points', hidden: true }, bar, wrap, note);
+  const note = el('p', { className: 'inote' }), groups = el('div', { className: 'pgroups', hidden: true }), root = el('div', { className: 'points', hidden: true }, bar, wrap, groups, note);
   const who = {}; // the name of this table with the spots
 
   let info = null, live = null, frozen = null, chosen = null, by = null, down = true, columns = [], said = '', list = [], seen = new Set();
@@ -103,11 +103,33 @@ export function createTable({ spots }) {
       });
     });
     while (body.children.length > list.length) body.lastChild.remove();
+    grouped(m);
     many.textContent = `${count(there)} of ${count(rows)}`; many.title = 'Points that are there now, of all rows. A row of which the point is not born yet, or is gone, is grey';
     freeze.classList.toggle('on', !!frozen); freeze.ariaPressed = String(!!frozen); freeze.textContent = frozen ? 'Frozen' : 'Freeze';
     const lost = chosen !== null && chosen < live.points.rows && alive(live.points.data, chosen) && spots?.why(info);
     note.textContent = [frozen ? `The numbers of ${(frozen.frame / 60).toFixed(2)} s.` : live.paused ? 'Paused: exact.' : '',
       total > rows ? `The first ${count(rows)} of ${count(total)} points.` : '', rows > SHOWN ? `${SHOWN} rows are shown${by ? ', the first of the sort' : ''}.` : '', lost || ''].filter(Boolean).join(' ');
+  }
+  // Points of a Mesh to Points: how many there are in each group of the mesh, by its name (@group holds their bits).
+  // A click tints the faces of that group in the picture, as in the card of a mesh wire.
+  function grouped(m) {
+    const slot = m.points.names?.group, all = m.points.groups || [];
+    if (!m.points.fromMesh || !slot || !all.length) { groups.hidden = true; return; }
+    const { data, rows } = m.points, per = all.map(() => 0);
+    for (let i = 0; i < rows; i++) {
+      if (!alive(data, i)) continue;
+      const g = Math.round(data[i * EACH + AT[slot]]);
+      if (g) all.forEach(([, bit], k) => { if (Math.floor(g / 2 ** (bit - 1)) % 2) per[k]++; });
+    }
+    const said = JSON.stringify([per, tint?.now()]);
+    if (groups.dataset.said === said && !groups.hidden) return;
+    groups.dataset.said = said; groups.hidden = false;
+    groups.replaceChildren(el('span', { className: 'pglabel', textContent: 'groups' }), ...all.map(([name], k) => {
+      const b = el('button', { type: 'button', className: 'igroup' + (tint?.now() === name ? ' on' : ''), title: `${per[k]} points in the group "${name}"` + (tint ? '. Click to tint its faces in the picture, again for no tint' : ''),
+        onclick: () => { if (!tint) return; tint.set(tint.now() === name ? null : name); groups.dataset.said = ''; grouped(frozen || live); } }, el('b', { textContent: name }), ` ${count(per[k])}`);
+      b.dataset.group = name;
+      return b;
+    }));
   }
   function choose(id, jump = false) {
     chosen = id;

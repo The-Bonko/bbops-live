@@ -1,6 +1,6 @@
 # Basics
 
-14 recipes of a few nodes: the way into bbops live. Open one in the studio and change it.
+15 recipes of a few nodes: the way into bbops live. Open one in the studio and change it.
 
 - [Histogram select](https://bbops.live/library/recipe-histogram-select.md): A band around one height: 1 where the picture is within 0.05 of "0.5" in the Math, and soft over 0.04 more.
 - [Words that breathe and lean](https://bbops.live/library/recipe-words-that-breathe-and-lean.md): Only drawn, so it costs nothing and the points stay where they are: every word sways slowly on its own ("breathe", in…
@@ -16,3 +16,4 @@
 - [A newspaper print](https://bbops.live/library/recipe-a-newspaper-print.md): The darker a place, the larger the dot.
 - [A picture in two colours](https://bbops.live/library/recipe-a-picture-in-two-colours.md): Two or a few levels per colour, and a pattern that hides the steps.
 - [Time that smears](https://bbops.live/library/recipe-time-that-smears.md): The left of the picture shows now, the right a second ago: whatever moves is smeared like a wave.
+- [Steer with the keys](https://bbops.live/library/recipe-steer-with-the-keys.md): Controls steers a ball with the arrows or W A S D, and jumps with up or space; on a phone a drag steers.
