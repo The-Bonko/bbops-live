@@ -47,6 +47,8 @@ export function createStill(backend, prog) {
 
   return {
     get stats() { return { left, ran }; },
+    // How often a texture was written (with the times everything was put back), for what keeps a signature of its own (core/sculpts.js).
+    versionOf: (name) => `${epoch}.${version.get(name) ?? -1}`,
     clear() { epoch++; },
     // The passes of a node have been put in the run: the grids they write are other ones now.
     wrote(items) { for (const it of items) { const p = prog.passes[it.pass]; if (!p) continue; bump(it.to || p.to); for (const g of p.also || []) bump(g); } },

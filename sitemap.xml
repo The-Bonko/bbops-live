@@ -75,6 +75,7 @@
 <url><loc>https://bbops.live/library/opticalflow.html</loc></url>
 <url><loc>https://bbops.live/library/cornerpin.html</loc></url>
 <url><loc>https://bbops.live/library/vectorblur.html</loc></url>
+<url><loc>https://bbops.live/library/floodfill.html</loc></url>
 <url><loc>https://bbops.live/library/inkdrop.html</loc></url>
 <url><loc>https://bbops.live/library/inkcomb.html</loc></url>
 <url><loc>https://bbops.live/library/colorregions.html</loc></url>
@@ -171,6 +172,7 @@
 <url><loc>https://bbops.live/library/pointneighbours.html</loc></url>
 <url><loc>https://bbops.live/library/pointrelax.html</loc></url>
 <url><loc>https://bbops.live/library/pointcells.html</loc></url>
+<url><loc>https://bbops.live/library/meshmirror.html</loc></url>
 <url><loc>https://bbops.live/library/meshout.html</loc></url>
 <url><loc>https://bbops.live/library/strangeattractor.html</loc></url>
 <url><loc>https://bbops.live/library/circlepack.html</loc></url>
@@ -199,6 +201,7 @@
 <url><loc>https://bbops.live/library/linkfocus.html</loc></url>
 <url><loc>https://bbops.live/library/letterswap.html</loc></url>
 <url><loc>https://bbops.live/library/fluid3d.html</loc></url>
+<url><loc>https://bbops.live/library/sculpt.html</loc></url>
 <url><loc>https://bbops.live/library/meshin.html</loc></url>
 <url><loc>https://bbops.live/library/volumecode.html</loc></url>
 <url><loc>https://bbops.live/library/volumenoise.html</loc></url>
@@ -241,6 +244,7 @@
 <url><loc>https://bbops.live/library/brush.html</loc></url>
 <url><loc>https://bbops.live/library/wetpaint.html</loc></url>
 <url><loc>https://bbops.live/library/growth.html</loc></url>
+<url><loc>https://bbops.live/library/fluid2d.html</loc></url>
 <url><loc>https://bbops.live/library/watersurface.html</loc></url>
 <url><loc>https://bbops.live/library/elastic.html</loc></url>
 <url><loc>https://bbops.live/library/pointer.html</loc></url>
@@ -327,6 +331,10 @@
 <url><loc>https://bbops.live/library/recipe-every-third-line-the-other-way.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-slope-blur.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-height-blend.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-highpass.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-bevel.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-histogram-select.html</loc></url>
+<url><loc>https://bbops.live/library/recipe-colour-that-spreads-from-shapes.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-text-that-wobbles.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-text-that-glows.html</loc></url>
 <url><loc>https://bbops.live/library/recipe-text-made-of-dust.html</loc></url>
@@ -521,6 +529,7 @@
 <url><loc>https://bbops.live/library/example-timesculpture.html</loc></url>
 <url><loc>https://bbops.live/library/example-selfpaint.html</loc></url>
 <url><loc>https://bbops.live/library/example-paintwindow.html</loc></url>
+<url><loc>https://bbops.live/library/example-firebreath.html</loc></url>
 <url><loc>https://bbops.live/library/example-layouts.html</loc></url>
 <url><loc>https://bbops.live/library/example-louder.html</loc></url>
 <url><loc>https://bbops.live/library/example-tilewall.html</loc></url>
@@ -542,14 +551,19 @@
 <url><loc>https://bbops.live/library/example-stonesinsand.html</loc></url>
 <url><loc>https://bbops.live/library/example-worntype.html</loc></url>
 <url><loc>https://bbops.live/library/example-autolevels.html</loc></url>
+<url><loc>https://bbops.live/library/example-floodstones.html</loc></url>
+<url><loc>https://bbops.live/library/example-maketile.html</loc></url>
 <url><loc>https://bbops.live/library/example-fingerprint.html</loc></url>
 <url><loc>https://bbops.live/library/example-cobbles.html</loc></url>
 <url><loc>https://bbops.live/library/example-meshdrawn.html</loc></url>
 <url><loc>https://bbops.live/library/example-panelcube.html</loc></url>
 <url><loc>https://bbops.live/library/example-patternon.html</loc></url>
 <url><loc>https://bbops.live/library/example-tower.html</loc></url>
+<url><loc>https://bbops.live/library/example-mirrored.html</loc></url>
 <url><loc>https://bbops.live/library/example-twistedtitle.html</loc></url>
 <url><loc>https://bbops.live/library/example-jar.html</loc></url>
+<url><loc>https://bbops.live/library/example-bakedfield.html</loc></url>
+<url><loc>https://bbops.live/library/example-clay.html</loc></url>
 <url><loc>https://bbops.live/library/example-beveltitle.html</loc></url>
 <url><loc>https://bbops.live/library/example-loud.html</loc></url>
 <url><loc>https://bbops.live/library/example-polyrock.html</loc></url>
@@ -573,6 +587,8 @@
 <url><loc>https://bbops.live/library/example-marbles.html</loc></url>
 <url><loc>https://bbops.live/library/example-softbox.html</loc></url>
 <url><loc>https://bbops.live/library/example-flask.html</loc></url>
+<url><loc>https://bbops.live/library/example-shafts.html</loc></url>
+<url><loc>https://bbops.live/library/example-pour.html</loc></url>
 <url><loc>https://bbops.live/library/example-halfhalf.html</loc></url>
 <url><loc>https://bbops.live/library/example-paintbox.html</loc></url>
 <url><loc>https://bbops.live/library/example-engraved.html</loc></url>

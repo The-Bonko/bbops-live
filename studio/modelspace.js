@@ -1,7 +1,8 @@
 // bbops live studio — the workspace of a Model: shaping it in the picture (plan/modelling-step-2-28-dec-2026.md).
 //
 // Inside a Model (a Subnet with kind "model", runtime/src/graph/model.js) the picture becomes the place you work in:
-//   - modes, by key: 1 Shape (pick, slide, size, blend), 2 Clay (later: sculpting), 3 Look (only looking and picking);
+//   - modes, by key: 1 Shape (pick, slide, size, blend), 2 Clay (strokes on a Sculpt, plan/modelling-step-3-28-dec-2026.md),
+//     3 Look (only looking and picking);
 //   - the nodes step back to a fifth of their strength (they come back under the mouse), the strip of steps stays below;
 //   - the part under the mouse lights up in lime with its name and size in cm; a click selects it and its node, a click
 //     on nothing lets go, a double click on a Model inside this one goes into it;
@@ -9,19 +10,36 @@
 //     snap to steps of 5 cm, the middle of another part, the mirror plane); the wheel over the selected part sizes it,
 //     Alt + wheel sets its blend; a lime ring at the seam with what it sits on is the blend in the hand (drag outward:
 //     softer), and a number typed while dragging is taken with Enter. W or G shows the arrows of the selected part, R
-//     turns it by dragging, S hides or shows its size handles (the handles of studio/gizmo.js, which this reuses).
+//     turns it by dragging, S hides or shows its size handles (the handles of studio/gizmo.js, which this reuses);
+//   - in Shape, the draw buttons: a ball, a box or a cylinder as large as the drag, or an outline (modeloutline.js) that
+//     swells into a soft part (a Shape 3D on "outline"): begun on a part it grows out of the surface, begun on nothing it
+//     faces the view; Ctrl cuts in. The selected outline shows its points, and a drag moves one;
+//   - in Clay: a ring on the surface is the brush; a drag is a stroke on the Sculpt of the Model (one is put at the end of
+//     its trunk with the first stroke) with the brush of its key: A add, X carve, S smooth, I inflate, P pinch, F flatten,
+//     G groove, D drag. Shift smooths for as long as it is held, Ctrl turns the brush round (add carves, inflate shrinks),
+//     "mirror" in the bar makes every stroke on both sides of the middle. [ ] and the wheel size the brush, Alt + wheel
+//     sets its strength, a pen gives its pressure. Every stroke is one line of "strokes". (The letters are per mode: G, S
+//     and X mean the arrows, the size handles and no snapping only in Shape.)
 // Every hand writes a slider of a node (x, y, z, width, height, depth, turn, tilt, the blend of an input of a Volume
 // Combine), with one step to go back per gesture, so an agent reads and makes the same edits from the graph file.
 
-import { eyeOf, onPlane, plus, turned } from './view3d.js';
+import { dot, eyeOf, onPlane, plus, turned } from './view3d.js';
+import { placeOf as cmPlace } from '../runtime/src/graph/modelcm.js';
+import { snapAxes, solidAlong, planeTarget, reachAlong, snapPlace, words as snapWords, held as keysHeld } from './snap.js';
 import { SHAPE_HANDLES } from '../runtime/src/graph/shapehandles.js';
-import { cm, sizeWords, partsOf, placeParams, pick, supportOf, slide, seamOf, snapPlace, ringAround, sdf, normal, pxToUnits, unitsToPx, modelFacts, uprightTo } from './modelparts.js';
+import { clayOf } from '../runtime/src/graph/model.js';
+import { strokeOf, strokesOf, clayDabs, clayHit, NEAR_BRUSHES } from '../runtime/src/graph/sculptstrokes.js';
+import { clayReader } from '../runtime/src/graph/sculptread.js';
+import { partOf, fitted } from './modeloutline.js';
+import { anchorsOf, writePen } from '../runtime/src/graph/draw.js';
+import { cm, sizeWords, partsOf, placeParams, pick, supportOf, slide, seamOf, ringAround, sdf, normal, pxToUnits, unitsToPx, modelFacts, uprightTo, unturned } from './modelparts.js';
 
 const NS = 'http://www.w3.org/2000/svg';
+const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return v.map((x) => x / l); };
 const sv = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 export const MODES = [{ key: '1', id: 'shape', word: 'Shape', title: 'Shape (1): pick a part, slide it over the surface, size it with the wheel, blend it with Alt + wheel or the ring' },
-  { key: '2', id: 'clay', word: 'Clay', title: 'Clay (2): sculpting by hand comes in a later step', later: true },
+  { key: '2', id: 'clay', word: 'Clay', title: 'Clay (2): drag over the surface; A add, X carve, S smooth, I inflate, P pinch, F flatten, G groove, D drag; Shift smooths for a moment, Ctrl turns the brush round; [ ] or the wheel size it, Alt + wheel its strength' },
   { key: '3', id: 'look', word: 'Look', title: 'Look (3): only looking: turn around it with Alt + drag, pick a part to read its size' }];
 
 // api: active() whether the workspace is open (a Model is the level shown, in the graph, not playing, behind the nodes);
@@ -31,7 +49,11 @@ export const MODES = [{ key: '1', id: 'shape', word: 'Shape', title: 'Shape (1):
 // workspace opened or closed), redraw() (the handles of gizmo.js).
 export function createModelSpace(api) {
   let mode = 'shape', arrows = false, turning = false, sizes = true, was = false, drawing = null;
-  let hover = null, drag = null, typed = null, wheelRun = null;
+  let hover = null, drag = null, typed = null, wheelRun = null, cursor = null;
+  const brush = { radius: 4, strength: 0.5, kind: 'add', mirror: false };
+  // The brushes of Clay by key (sculptstrokes.js), and their words; those that Ctrl turns round, and how.
+  const KINDS = { a: 'add', x: 'carve', s: 'smooth', i: 'inflate', p: 'pinch', f: 'flatten', g: 'groove', d: 'drag' };
+  const ROUND = { add: 'carves', carve: 'adds', inflate: 'shrinks', pinch: 'spreads', groove: 'makes a ridge' };
   const svg = sv('svg', { class: 'modelspace' });
   const tag = el('div', { className: 'modeltag', hidden: true });
   const bar = el('div', { className: 'modelbar', hidden: true, role: 'group', ariaLabel: 'Modes of the Model' });
@@ -43,17 +65,38 @@ export function createModelSpace(api) {
     b.dataset.mode = m.id; b.onclick = () => setMode(m.id); return b;
   });
   // Draw a part: choose a shape, then click and drag on the model (the drag is its size; Ctrl: it cuts).
-  const DRAWN = [['sphere', 'Ball', '<circle cx="12" cy="12" r="7"/>'], ['box', 'Box', '<rect x="5" y="5" width="14" height="14" rx="2"/>'], ['cylinder', 'Cylinder', '<ellipse cx="12" cy="6.5" rx="6.5" ry="2.5"/><path d="M5.5 6.5v11c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-11"/>']];
+  const DRAWN = [['sphere', 'Ball', '<circle cx="12" cy="12" r="7"/>'], ['box', 'Box', '<rect x="5" y="5" width="14" height="14" rx="2"/>'], ['cylinder', 'Cylinder', '<ellipse cx="12" cy="6.5" rx="6.5" ry="2.5"/><path d="M5.5 6.5v11c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-11"/>'], ['outline', 'Outline', '<path d="M7 16c-3-3-2-9 3-10s9 2 8 7-4 3-6 5-3 1-5-2z"/>']];
   const draws = DRAWN.map(([shape, word, icon]) => {
-    const b = el('button', { type: 'button', className: 'draw', title: `Draw a ${word.toLowerCase()}: click and drag on the model, the drag is its size (Ctrl when you let go: it cuts in). Again or Escape: stop drawing`, innerHTML: `<svg viewBox="0 0 24 24">${icon}</svg>` });
+    const b = el('button', { type: 'button', className: 'draw', title: shape === 'outline' ? 'Draw an outline: it swells into a soft part, thin where it is thin. Begun on the model it grows out of the surface, begun on nothing it stands in the plane of the view (Ctrl when you let go: it cuts in). Again or Escape: stop drawing' : `Draw a ${word.toLowerCase()}: click and drag on the model, the drag is its size (Ctrl when you let go: it cuts in). Again or Escape: stop drawing`, innerHTML: `<svg viewBox="0 0 24 24">${icon}</svg>` });
     b.dataset.shape = shape; b.onclick = () => { drawing = drawing === shape ? null : shape; mode = 'shape'; draw(); }; return b;
   });
-  bar.append(...buttons, el('span', { className: 'vdiv' }), ...draws, busy);
+  // Clay: the brush, and mirror (both sides of the middle, as a Volume Deform with mirror does)
+  const kinds = Object.entries(KINDS).map(([k, kind]) => {
+    const b = el('button', { type: 'button', className: 'kind', title: `${kind[0].toUpperCase() + kind.slice(1)} (${k.toUpperCase()})${ROUND[kind] ? `; with Ctrl it ${ROUND[kind]}` : ''}` }, el('kbd', { textContent: k.toUpperCase() }), el('span', { textContent: kind }));
+    b.dataset.kind = kind; b.onclick = () => { brush.kind = kind; draw(); }; return b;
+  });
+  const mirrored = el('button', { type: 'button', className: 'kind mirror', title: 'Mirror: every stroke also on the other side of the middle' }, el('span', { textContent: 'mirror' }));
+  mirrored.onclick = () => { brush.mirror = !brush.mirror; draw(); };
+  const brushes = el('span', { className: 'kinds' }, ...kinds, mirrored);
+  bar.append(...buttons, el('span', { className: 'vdiv' }), ...draws, brushes, busy);
 
   // ---------------------------------------------------------------- what is where
   const F = () => api.frame();
-  const parts = () => { const ed = api.editor(), f = F(); return partsOf(ed.graph, (n) => api.def(n), f.w / Math.max(f.h, 1), (id, n) => api.now(id, n)); };
-  const eyeFor = (ps) => { const v = ps.length ? api.view(ps[0].id) : null; return v && !v.flat && !v.lost ? eyeOf(v.cam) : null; };
+  // A Model in cm (runtime/src/graph/modelcm.js): its level is a space of its own, as a square canvas 100 cm tall, that
+  // stands on the canvas at the place and the scale of the Model. Everything here works in that space (so a drag, a
+  // snap, a size and a blend are in cm whatever the canvas is); only the eye goes between it and the canvas.
+  const cmOf = () => { const o = api.editor()?.level?.owner; return o?.space === 'cm' ? cmPlace(o) : null; };
+  const WH = (f) => (cmOf() ? 1 : f.w / Math.max(f.h, 1)); // the width over the height of the space of the level
+  const HPX = (f) => (cmOf() ? 100 : f.css[1]); // how many of its pixels it is tall (a blend in pixels is then in cm)
+  const parts = () => { const ed = api.editor(), f = F(); return partsOf(ed.graph, (n) => api.def(n), WH(f), (id, n) => api.now(id, n)); };
+  const eyeFor = (ps) => {
+    const v = ps.length ? api.view(ps[0].id) : null, base = v && !v.flat && !v.lost ? eyeOf(v.cam) : null, m = base && cmOf();
+    if (!m) return base;
+    const f = F(), O = [(m.x - 50) * (f.w / Math.max(f.h, 1)), m.y - 50, m.z], k = m.scale;
+    return { look: base.look,
+      to(P) { const t = base.to(plus(O, P, k)); return t && { at: t.at, s: t.s * k }; },
+      ray(at) { const r = base.ray(at); return { ...r, o: plus(r.o, O, -1).map((q) => q / k), d: r.d.map((q) => q / k) }; } };
+  };
   const toScreen = (f, at) => [f.l + f.w / 2 + (at[0] / 100) * f.h, f.t + f.h / 2 + (at[1] / 100) * f.h];
   const rayAt = (f, eye, p) => eye.ray([((p[0] - f.l - f.w / 2) / f.h) * 100, ((p[1] - f.t - f.h / 2) / f.h) * 100]);
   const local = (e, f) => [e.clientX - f.ox, e.clientY - f.oy];
@@ -64,8 +107,44 @@ export function createModelSpace(api) {
     if (!inFrame(f, p)) return null;
     const ps = parts(), eye = eyeFor(ps);
     if (!eye) return null;
-    const got = pick(ps, rayAt(f, eye, p));
+    const ray = rayAt(f, eye, p), got = pick(ps, ray);
+    if (mode === 'clay') { const c = onClay(got, ps, ray, f); return c && { ...c, ps, eye, f, p }; }
     return got && { ...got, ps, eye, f, p };
+  }
+  // In Clay the ring lies on the clay: the shapes with every add and carve of the strokes so far (sculptstrokes.js). What
+  // only the page works out (smooth, pinch, flatten, drag) is read back from it once after such a stroke (clayRead,
+  // runtime/src/graph/sculptread.js): where it kept a brick the ring reads that, and the strokes drawn since on top.
+  let clayWas = null, clayRead = null, clayAsk = null, reads = 0;
+  const nearIn = (text) => strokesOf(text).some((q) => NEAR_BRUSHES.includes(q.brush));
+  function readClay(id, text) {
+    if (clayAsk === text) return;
+    clayAsk = text;
+    let tries = 0;
+    const again = async () => {
+      if (clayAsk !== text || ++tries > 100) return;
+      const g = api.editor().graph, now = String(g.nodes[id]?.params?.strokes ?? '');
+      if (now !== text) return;
+      if (api.building() || (api.cooking?.() || []).length) { setTimeout(again, 150); return; }
+      const r = await api.clay?.(id);
+      if (!r) { setTimeout(again, 150); return; }
+      if (r.strokes !== text) return;
+      clayRead = { id, text, at: clayReader(r) }; clayWas = null; reads++; draw();
+    };
+    setTimeout(again, 100);
+  }
+  function onClay(got, ps, ray, f) {
+    const g = api.editor().graph, id = clayOf(g), text = id ? String(g.nodes[id]?.params?.strokes ?? '') : '', wh = WH(f);
+    if (id && nearIn(text) && clayRead?.text !== text && !drag) readClay(id, text);
+    const read = clayRead?.id === id && clayRead.text && text.startsWith(clayRead.text) ? clayRead : null, since = read ? text.slice(read.text.length).trim() : text;
+    if (clayWas?.text !== text || clayWas.wh !== wh || clayWas.read !== read) clayWas = { text, wh, read, dabs: clayDabs(since, wh), reach: strokesOf(text).reduce((a, q) => Math.max(a, +q.radius || 0), 0) };
+    const dabs = clayWas.dabs, grow = Math.max(dabs.reduce((a, q) => Math.max(a, q[3]), 0), read ? clayWas.reach : 0);
+    if (!dabs.length && !read) return got && { ...got, N: normal(got.part, got.Q) };
+    const adds = ps.filter((q) => !q.cuts), first = (Q) => Math.min(...adds.map((q) => sdf(q, Q)));
+    const base = read ? (Q) => read.at(Q) ?? first(Q) : first, d = ray.d.map((v) => v / Math.hypot(...ray.d));
+    const near = got ? got.t - 2 * grow : 0, hit = clayHit(ray.o, d, base, dabs, near, got ? got.t + 2 * grow : near + 400);
+    if (!hit) return null;
+    const part = got?.part || adds.reduce((a, q) => (!a || sdf(q, hit.Q) < sdf(a, hit.Q) ? q : a), null);
+    return part && { part, t: hit.t, Q: hit.Q, N: hit.N };
   }
 
   // ---------------------------------------------------------------- drawing
@@ -90,27 +169,52 @@ export function createModelSpace(api) {
   function draw() {
     const on = api.active();
     if (on !== was) { was = on; api.changed(on); document.getElementById('work')?.classList.toggle('modelspace', on); if (!on) { hover = null; drag = null; } }
-    bar.hidden = !on; busy.hidden = !(on && api.building()); look.hidden = !on || mode !== 'look';
+    bar.hidden = !on; brushes.hidden = mode !== 'clay'; busy.hidden = !(on && api.building()); look.hidden = !on || mode !== 'look';
     if (!on) { if (drawn) { svg.replaceChildren(); tag.hidden = true; drawn = ''; } return; }
     for (const b of buttons) b.classList.toggle('on', b.dataset.mode === mode);
     for (const b of draws) { b.classList.toggle('on', b.dataset.shape === drawing); b.hidden = mode !== 'shape'; }
-    api.graph.classList.toggle('drawing', !!drawing && mode === 'shape');
+    api.graph.classList.toggle('drawing', (!!drawing && mode === 'shape') || mode === 'clay');
     const f = F();
     bar.style.left = `${f.l + f.w / 2}px`; bar.style.top = `${f.t + 10}px`;
-    const ps = parts(), eye = eyeFor(ps), sel = api.editor().selected, key = JSON.stringify([ps.map((p) => [p.id, p.own, p.P, p.h, p.turn, p.blend, p.op]), eye && [eye.look], f.l, f.t, f.w, f.h, hover?.id, sel, mode, drawing, drag && [drag.kind, drag.id, drag.r, drag.cut], typed]);
+    const ps = parts(), eye = eyeFor(ps), sel = api.editor().selected, key = JSON.stringify([cursor, brush, drag?.kind === 'clay' && drag.stroke.brush, ps.map((p) => [p.id, p.own, p.P, p.h, p.turn, p.blend, p.op]), eye && [eye.look], (drag?.guides || []).map((h) => [h.axis, h.target.v]), f.l, f.t, f.w, f.h, hover?.id, sel, mode, drawing, drag && [drag.kind, drag.id, drag.r, drag.cut, drag.screen?.length, drag.text], typed, ps.find((p) => p.id === sel && p.shape === 'outline')?.param('outline')]);
     if (key === drawn) return;
     drawn = key;
     if (mode === 'look') drawLook(f);
     svg.replaceChildren();
     if (!eye) return;
     const add = (pts, cls, close) => { const d = path(pts, close); if (d) svg.append(sv('path', { d, class: cls })); };
+    // the brush of Clay: a ring on the surface as large as it is
+    if (mode === 'clay') {
+      const kind = drag?.kind === 'clay' ? drag.stroke.brush : brush.kind, cls = `mbrush ${kind}${drag?.kind === 'clay' && drag.stroke.invert ? ' inverted' : ''}`;
+      const ring = (Q, N) => add(ringAround(Q, N, brush.radius).map((R) => { const q = eye.to(R); return q && toScreen(f, q.at); }).filter(Boolean), cls, true);
+      if (cursor) { ring(cursor.Q, cursor.N); if (brush.mirror) ring([-cursor.Q[0], cursor.Q[1], cursor.Q[2]], [-cursor.N[0], cursor.N[1], cursor.N[2]]); }
+      for (const b of kinds) b.classList.toggle('on', b.dataset.kind === brush.kind);
+      mirrored.classList.toggle('on', brush.mirror);
+      return;
+    }
     // the part under the mouse, in lime; the selected one as a thin line when the mouse is elsewhere
     for (const p of ps) {
       const lit = hover?.id === p.id && (!drag || drag.id === p.id), chosen = p.id === sel;
       if (!lit && !(chosen && mode === 'look')) continue;
       for (const line of outline(p, eye, f)) add(line, lit ? 'mpart lit' : 'mpart', p.shape === 'sphere');
     }
+    // the lines of a snap
+    for (const [A, B] of guideLines(eye, f)) svg.append(sv('line', { x1: A[0], y1: A[1], x2: B[0], y2: B[1], class: 'mguide' }));
     // a part being drawn: its rim on the surface, as large as the drag
+    // the points of the selected outline: drag one to change the outline (modeloutline.js, draw.js)
+    const shaped = mode === 'shape' && !drawing && (!drag || drag.kind === 'anchor') && ps.find((p) => p.id === sel && p.shape === 'outline' && !p.model);
+    if (shaped) {
+      const paths = drag?.kind === 'anchor' ? drag.paths : anchorsOf(String(shaped.param('outline') ?? ''));
+      paths.forEach((q, k) => q.pts.forEach((a, i) => {
+        const s = eye.to(plus(shaped.P, turned([(a.x / 50 - 1) * shaped.h[0], (a.y / 50 - 1) * shaped.h[1], 0], shaped.turn)));
+        if (!s) return;
+        const [x, y] = toScreen(f, s.at), dot = sv('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: matchMedia('(pointer: coarse)').matches ? 9 : 5, class: `manchor${drag?.kind === 'anchor' && drag.k === k && drag.i === i ? ' on' : ''}`, 'data-k': k, 'data-i': i });
+        const t = sv('title'); t.textContent = 'A point of the outline: drag it to change the shape'; dot.append(t);
+        dot.addEventListener('pointerdown', (e) => startAnchor(e, shaped, k, i));
+        svg.append(dot);
+      }));
+    }
+    if (drag?.kind === 'outline' && drag.screen.length > 1) svg.append(sv('path', { d: path(drag.screen, false), class: drag.cut ? 'mpart cut' : 'mpart lit' }));
     if (drag?.kind === 'draw' && drag.r > 0) add(ringAround(drag.Q0, drag.N, drag.r).map((Q) => { const q = eye.to(Q); return q && toScreen(f, q.at); }).filter(Boolean), drag.cut ? 'mpart cut' : 'mpart lit', true);
     // the blend in the hand: a ring at the seam of the selected part with what it sits on
     const ring = mode === 'shape' && ringOf(ps, eye, f);
@@ -132,7 +236,7 @@ export function createModelSpace(api) {
     if (!seam) return null;
     const c = eye.to(seam.K), px = c ? (c.s * f.h) / 100 : 0;
     // (10 px outside the seam and half the blend: where the part does not cover it, so a press on the part slides it)
-    const units = pxToUnits(p.blend, f.css[1]), r = seam.r + units * 0.5 + 12 / Math.max(px, 1e-6);
+    const units = pxToUnits(p.blend, HPX(f)), r = seam.r + units * 0.5 + 12 / Math.max(px, 1e-6);
     const pts = ringAround(seam.K, seam.N, r).map((Q) => { const q = eye.to(Q); return q && toScreen(f, q.at); }).filter(Boolean);
     return pts.length > 8 && c ? { p, on, units, pts, c: toScreen(f, c.at), px, r } : null;
   }
@@ -149,11 +253,55 @@ export function createModelSpace(api) {
     look.replaceChildren(el('b', { textContent: 'Look' }), ...checks.list.map((c) => el('div', { className: c.ok ? 'ok' : 'no', title: c.words }, el('i', { textContent: c.ok ? '✓' : '!' }), el('span', { textContent: c.name }), el('small', { textContent: c.words }))));
     look.dataset.sentence = checks.sentence();
   }
-  const facts = (f = F()) => modelFacts(api.editor().graph, (n) => api.def(n), f.w / Math.max(f.h, 1), { outer: api.outer(), hpx: f.css[1], now: (id, n) => api.now(id, n) });
-  const words = (p) => `${nameOf(p)} · ${sizeWords(p)}${p.op ? ` · ${p.op}${p.blend != null ? ' ' + cm(pxToUnits(p.blend, F().css[1])) : ''}` : ''}`;
+  const facts = (f = F()) => modelFacts(api.editor().graph, (n) => api.def(n), WH(f), { outer: api.outer(), hpx: HPX(f), place: cmOf(), now: (id, n) => api.now(id, n) });
+  const words = (p) => `${nameOf(p)} · ${sizeWords(p)}${p.op ? ` · ${p.op}${p.blend != null ? ' ' + cm(pxToUnits(p.blend, HPX(F()))) : ''}` : ''}`;
 
   // ---------------------------------------------------------------- the hands
-  function setMode(m) { if (MODES.find((x) => x.id === m && !x.later)) { mode = m; drag = null; api.redraw(); draw(); } }
+  function setMode(m) { if (MODES.find((x) => x.id === m && !x.later)) { mode = m; drag = null; cursor = null; api.redraw(); draw(); } }
+  // ---------------------------------------------------------------- Clay
+  // (Shift: smooth for a moment; Ctrl: the brush turned round, where it has a way round)
+  const brushOf = (e) => (e.shiftKey ? 'smooth' : brush.kind);
+  const invertOf = (e) => !!(e.ctrlKey || e.metaKey) && !!ROUND[brushOf(e)];
+  const clayWords = (b, inv = false) => `${b[0].toUpperCase() + b.slice(1)}${inv ? ` (Ctrl: ${ROUND[b]})` : ''}${brush.mirror ? ' · mirror' : ''} · ⌀ ${cm(2 * brush.radius)} · strength ${Math.round(brush.strength * 100)} %${!inv ? ' · Shift smooths' + (ROUND[b] ? `, Ctrl ${ROUND[b]}` : '') : ''}`;
+  const aimAt = (got) => ({ Q: got.Q.map((v) => Math.round(v * 100) / 100), N: (got.N || normal(got.part, got.Q)).map((v) => Math.round(v * 1000) / 1000) });
+  // A place of the stroke: where it is as the sliders of a Shape 3D say it (sculpt.js), the pressure, the time.
+  const placeOf = (d, Q, e) => { const t = placeParams(Q, WH(F())); return [t.x, t.y, t.z, e.pointerType === 'pen' ? Math.max(0.05, e.pressure || 0) : 1, (performance.now() - d.t0) / 1000]; };
+  function startClay(e, got) {
+    const had = clayOf(api.editor().graph), id = had || api.addClay();
+    if (!id) { say('This Model has no output "volume" for the clay to go on', e); return false; }
+    const n = api.editor().graph.nodes[id];
+    drag = { kind: 'clay', id, before: String(n?.params?.strokes ?? ''), stroke: { brush: brushOf(e), radius: brush.radius, strength: brush.strength, points: [], ...(invertOf(e) ? { invert: true } : null), ...(brush.mirror ? { mirror: 'x' } : null) }, t0: performance.now(), sent: 0, moved: false, wait: null, fresh: !had, seen: false, built: null };
+    drag.stroke.points.push(placeOf(drag, got.Q, e)); cursor = aimAt(got); drag.Q0 = got.Q;
+    sendClay();
+    say(clayWords(drag.stroke.brush, !!drag.stroke.invert), e);
+    return true;
+  }
+  function moveClay(e) {
+    const d = drag;
+    let got = under(e);
+    // (drag: the hand pulls the clay where it took hold across the screen, in the plane through that place, also off the
+    // surface; the stroke keeps where it took hold and where it is now)
+    if (d.stroke.brush === 'drag' && d.Q0) {
+      const f = F(), eye = eyeFor(parts()), Q = eye && onPlane(rayAt(f, eye, local(e, f)), d.Q0, eye.look);
+      if (Q) got = { Q, N: got?.N || cursor?.N || eye.look.map((v) => -v), part: got?.part };
+    }
+    if (!got) return;
+    cursor = aimAt(got);
+    const q = placeOf(d, got.Q, e), last = d.stroke.points[d.stroke.points.length - 1], wh = WH(F());
+    if (Math.hypot((q[0] - last[0]) * wh, q[1] - last[1], q[2] - last[2]) >= brush.radius * 0.1) { d.stroke.points.push(q); d.moved = true; }
+    // (the clay follows while you draw, ten times a second: every change works the box out again)
+    if (!d.wait) d.wait = setTimeout(() => { d.wait = null; if (drag === d) sendClay(); }, 100);
+    draw();
+  }
+  // (while the page builds the Sculpt that was just put in, it does not know its strokes yet: they go when it is built)
+  function sendClay(text) {
+    const d = drag; if (!d) return;
+    const v = text ?? [d.before, JSON.stringify(strokeOf(d.stroke))].filter(Boolean).join('\n');
+    // (a Sculpt just put in: wait until its build has begun and ended, or 3 s)
+    const waits = () => { if (api.building?.()) { d.seen = true; return true; } return d.fresh && !d.seen && performance.now() - d.t0 < 3000; };
+    if (!waits()) { api.set(d.id, 'strokes', v); return; }
+    clearTimeout(d.built); d.built = setTimeout(function again() { if (waits()) { d.built = setTimeout(again, 100); return; } d.built = null; api.set(d.id, 'strokes', v); if (d.over) { api.done(d.id); api.kept?.(); } }, 100);
+  }
   // Slide a part: its middle moves with the mouse in the plane of the screen and back onto the surface it sits on.
   function startSlide(e, got) {
     const p = got.part, n = api.editor().graph.nodes[p.id], on = supportOf(got.ps, p);
@@ -176,9 +324,45 @@ export function createModelSpace(api) {
     let delta = plus(now, d.grip, -1), Q, note = d.on ? `slides over ${nameOf(d.on)}` : 'moves with the screen';
     if (e.shiftKey) { const i = [0, 1, 2].reduce((a, b) => (Math.abs(delta[b]) > Math.abs(delta[a]) ? b : a), 0); delta = delta.map((v, k) => (k === i ? v : 0)); Q = plus(d.P0, delta); note = `along ${'xyz'[i]}`; }
     else Q = slide(d.P0, delta, d.on, d.d0);
-    if (e.ctrlKey) { const s = snapPlace(Q, ps, d.id); Q = s.Q; note += s.why.length ? ` · ${s.why.join(', ')}` : ' · steps of 5 cm'; }
-    write(d.id, placeParams(Q, f.w / f.h));
+    if (e.ctrlKey) { d.guides = null; Q = snapPlace(Q, [], d.id, { near: 0, mirror: false }).Q; note += ' · steps of 5 cm'; }
+    else { const s = snapMove(Q, d, ps, eye, f, e.shiftKey ? [0, 1, 2].find((i) => delta[i] !== 0) : null); Q = s.Q; if (s.note) note += ` · against ${s.note}`; }
+    write(d.id, placeParams(Q, WH(f)));
     say(`x ${cm(Q[0])} · y ${cm(-Q[1])} · z ${cm(Q[2])} · ${note}`.replace(/(\d) (cm|mm) ·/g, '$1 $2 ·'), e);
+  }
+  // Snapping (snap.js): the part clicks onto the faces, corners and middles of the other parts and onto the mirror plane,
+  // axis by axis, when it comes within 7 pixels. On a surface only along it, and then back onto it, so it keeps touching
+  // what it sits on. X held down, or "Stop snapping shapes" in the menu of the picture, switches it off; Ctrl is steps
+  // of 5 only. only: the one axis Shift keeps. d.guides: what clicked, for the lines in draw().
+  function snapMove(Q, d, ps, eye, f, only = null) {
+    d.guides = null;
+    if (keysHeld.x || api.snapping?.() === false) return { Q, note: '' };
+    const here = eye.to(Q), me = { ...d.p, P: Q };
+    if (!here) return { Q, note: '' };
+    const s0 = toScreen(f, here.at), pxPer = (a) => { const q = eye.to(plus(Q, a)); if (!q) return 0; const s1 = toScreen(f, q.at); return Math.hypot(s1[0] - s0[0], s1[1] - s0[1]); };
+    const N = d.on ? normal(d.on, Q) : null, others = ps.filter((o) => o.id !== d.id && !o.model);
+    const axes = [['x', [1, 0, 0]], ['y', [0, 1, 0]], ['z', [0, 0, 1]]].filter(([, a], i) => (only == null || only === i) && (!N || Math.abs(dot(a, N)) < 0.7));
+    if (!axes.length) return { Q, note: '' };
+    const r = snapAxes(axes.map(([name, a]) => ({ name, moving: solidAlong(me, a, ''),
+      targets: [...others.flatMap((o) => solidAlong(o, a, nameOf(o))), planeTarget([0, 0, 0], [1, 0, 0], a, 'the mirror plane')], reach: 7 / Math.max(pxPer(a), 0.25) })));
+    if (!r.hits.length) return { Q, note: '' };
+    let Q2 = Q;
+    for (const [name, a] of axes) Q2 = plus(Q2, a, r.by[name] || 0);
+    if (d.on && only == null) for (let i = 0; i < 3; i++) Q2 = plus(Q2, normal(d.on, Q2), d.d0 - sdf(d.on, Q2)); // (back to as far from the surface as it was; Shift keeps its one axis)
+    d.guides = r.hits.map((h) => ({ ...h, a: axes.find(([name]) => name === h.axis)[1], me: { ...me, P: Q2 } }));
+    return { Q: Q2, note: [...new Set(r.hits.map(snapWords))].join(', ') };
+  }
+  // The lines of a snap: in the plane the two share, across the screen, over both parts and a little past them.
+  function guideLines(eye, f) {
+    const out = [];
+    for (const h of drag?.guides || []) {
+      const on = (P) => plus(P, h.a, h.target.v - dot(P, h.a)), l = eye.look, a3 = h.a;
+      const c = [a3[1] * l[2] - a3[2] * l[1], a3[2] * l[0] - a3[0] * l[2], a3[0] * l[1] - a3[1] * l[0]], cl = Math.hypot(...c);
+      const u = cl > 1e-3 ? c.map((x) => x / cl) : Math.abs(a3[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const ends = [[h.me.P, reachAlong(h.me, u)], ...(h.target.part ? [[h.target.part.P, reachAlong(h.target.part, u)]] : [])].flatMap(([P, R]) => [-1, 1].map((k) => plus(on(P), u, k * (R + 3))));
+      const along = ends.map((E) => dot(E, u)), A = eye.to(ends[along.indexOf(Math.min(...along))]), B = eye.to(ends[along.indexOf(Math.max(...along))]);
+      if (A && B) out.push([toScreen(f, A.at), toScreen(f, B.at)]);
+    }
+    return out;
   }
   // Write what a hand gives, slider by slider (not those a wire or a Drive moves).
   function write(id, patch) {
@@ -207,14 +391,64 @@ export function createModelSpace(api) {
     let u = Math.max(0, d.u0 + ((r - d.r0) / Math.max(d.px, 1e-6)) * 2);
     if (e.ctrlKey) u = Math.round(u * 2) / 2;
     if (typed != null && typed !== '') u = +typed || 0;
-    write(d.id, { [d.k]: unitsToPx(u, f.css[1]) });
+    write(d.id, { [d.k]: unitsToPx(u, HPX(f)) });
     say(typed != null ? `blend = ${typed}▍ cm  Enter` : `blend ${cm(u)}${e.ctrlKey ? ' · steps of 5 mm' : ''}`, e);
+  }
+  // Draw an outline (modeloutline.js): begun on a part, on the plane that touches its surface there; begun on nothing,
+  // on the plane across the view through the middle of the model. Every move adds the place where the ray meets it.
+  function startOutline(e, got) {
+    const f = F(), ps = parts(), eye = got?.eye || eyeFor(ps);
+    if (!eye) return false;
+    const p = local(e, f);
+    // (on nothing: the plane across the way the view looks, through the middle of the model)
+    const N = got ? normal(got.part, got.Q) : norm3(rayAt(f, eye, [f.l + f.w / 2, f.t + f.h / 2]).d.map((v) => -v)), P0 = got?.Q || [0, 0, 0];
+    drag = { kind: 'outline', eye, f, N, P0, on: got?.part || null, Q: [], screen: [], cut: false, ps, rays: [], hits: [] };
+    addOutline(p);
+    return true;
+  }
+  function addOutline(p) {
+    const d = drag, ray = rayAt(d.f, d.eye, p), dir = norm3(ray.d), at = dot(d.N, dir);
+    if (Math.abs(at) < 1e-4) return;
+    const t = dot(d.N, plus(d.P0, ray.o, -1)) / at, last = d.screen[d.screen.length - 1];
+    if (t < 0 || (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 3)) return;
+    d.Q.push(plus(ray.o, dir, t)); d.screen.push(p);
+    // (begun on a part: where the ray meets the surface too, for the plane through all of it, modeloutline.js fitted)
+    if (d.on) { d.rays.push({ o: ray.o, d: dir }); d.hits.push(pick(d.ps, ray)?.Q || null); }
+  }
+  function moveOutline(e) {
+    const f = F(); addOutline(local(e, f)); drag.cut = e.ctrlKey || e.metaKey;
+    say(`Outline · ${drag.on ? `on ${nameOf(drag.on)}` : 'in the plane of the view'} · ${drag.cut ? 'cuts in' : 'adds (Ctrl: cuts in)'} · let go to swell it`, e);
+    draw();
+  }
+  // A point of an outline, dragged over the plane of the part: the outline follows, with its grips along (draw.js).
+  function startAnchor(e, p, k, i) {
+    if (e.button !== 0 || e.altKey) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const ps = parts(), eye = eyeFor(ps);
+    if (!eye) return;
+    const text = String(p.param('outline') ?? '');
+    drag = { kind: 'anchor', id: p.id, p, eye, k, i, paths: anchorsOf(text), before: text, text, moved: false };
+    try { api.graph.setPointerCapture(e.pointerId); } catch { /* gone */ }
+    say('Drag the point; Escape puts it back', e); draw();
+  }
+  function moveAnchor(e) {
+    const d = drag, f = F(), ray = rayAt(f, d.eye, local(e, f)), dir = norm3(ray.d), N = turned([0, 0, 1], d.p.turn), at = dot(N, dir);
+    if (Math.abs(at) < 1e-4) return;
+    const t = dot(N, plus(d.p.P, ray.o, -1)) / at, Q = plus(ray.o, dir, t), q = unturned(plus(Q, d.p.P, -1), d.p.turn);
+    const x = Math.min(98, Math.max(2, 50 * (q[0] / Math.max(d.p.h[0], 1e-6) + 1))), y = Math.min(98, Math.max(2, 50 * (q[1] / Math.max(d.p.h[1], 1e-6) + 1)));
+    const a = d.paths[d.k].pts[d.i], dx = x - a.x, dy = y - a.y;
+    a.x += dx; a.y += dy; a.ix += dx; a.iy += dy; a.ox += dx; a.oy += dy;
+    d.text = writePen(d.paths); d.moved = true;
+    api.set(d.id, 'outline', d.text);
+    say('Outline point', e); draw();
   }
   // Draw a part: from the place on the surface where the press was, as large as the drag.
   function startDraw(e, got) {
     const N = normal(got.part, got.Q), c = got.eye.to(got.Q);
     if (!c) return false;
     drag = { kind: 'draw', id: null, Q0: got.Q, N, on: got.part, c: toScreen(got.f, c.at), px: (c.s * got.f.h) / 100, r: 0, cut: false, moved: false };
+    // (where it starts clicks onto the middles, faces and corners of the other parts, along the surface)
+    if (!e.ctrlKey && !e.metaKey) { const s = snapMove(got.Q, { ...drag, p: { id: null, P: got.Q, h: [0, 0, 0], shape: 'sphere' }, d0: 0 }, parts(), got.eye, got.f); drag.Q0 = s.Q; drag.snapped = s.note; }
     return true;
   }
   function moveDraw(e) {
@@ -222,20 +456,44 @@ export function createModelSpace(api) {
     d.r = Math.hypot(p[0] - d.c[0], p[1] - d.c[1]) / Math.max(d.px, 1e-6);
     if (e.ctrlKey) d.r = Math.round(d.r * 2) / 2;
     d.cut = e.ctrlKey || e.metaKey;
-    say(`${drawing === 'sphere' ? 'Ball' : drawing[0].toUpperCase() + drawing.slice(1)} ⌀ ${cm(2 * d.r)} · ${d.cut ? 'cuts in' : 'adds (Ctrl: cuts in)'}`, e);
+    say(`${drawing === 'sphere' ? 'Ball' : drawing[0].toUpperCase() + drawing.slice(1)} ⌀ ${cm(2 * d.r)} · ${d.cut ? 'cuts in' : 'adds (Ctrl: cuts in)'}${d.snapped ? ` · at ${d.snapped}` : ''}`, e);
     draw();
   }
   // What a drawn part is: its shape, its middle a little out of the surface (in, for a cut), stood up along the surface.
   function made(d) {
     const f = F(), r = d.r, C = plus(d.Q0, d.N, d.cut ? -r * 0.15 : r * 0.15), turn = uprightTo(d.N), colour = d.on.param('colour');
     const size = drawing === 'sphere' ? { width: 2 * r, height: 2 * r, depth: 2 * r } : drawing === 'box' ? { width: 2 * r, height: r, depth: 2 * r } : { width: 2 * r, height: r, depth: 2 * r };
-    const params = { shape: drawing, ...placeParams(C, f.w / f.h), ...size, ...(drawing === 'sphere' ? {} : turn), ...(colour ? { colour } : {}) };
+    const params = { shape: drawing, ...placeParams(C, WH(f)), ...size, ...(drawing === 'sphere' ? {} : turn), ...(colour ? { colour } : {}) };
     for (const [k, v] of Object.entries(params)) if (typeof v === 'number') params[k] = Math.round(v * 100) / 100;
-    return { node: { type: 'shape3d', params }, how: { op: d.cut ? 'subtract' : 'union', blend: Math.round(unitsToPx(r * 0.3, f.css[1]) * 10) / 10, near: d.on.of || null } };
+    return { node: { type: 'shape3d', params }, how: { op: d.cut ? 'subtract' : 'union', blend: Math.round(unitsToPx(r * 0.3, HPX(f)) * 10) / 10, near: d.on.of || null } };
   }
-  function end(cancel = false) {
+  function end(cancel = false, e = null) {
     const d = drag; drag = null; typed = null;
     if (!d) return;
+    if (d.kind === 'clay') {
+      clearTimeout(d.wait); drag = d; sendClay(cancel ? d.before : undefined); drag = null;
+      api.done(d.id); d.over = !cancel; if (!cancel && !d.built) api.kept?.();
+      // (a stroke only the page works out: the ring reads the clay back once it is cooked)
+      if (!cancel && NEAR_BRUSHES.includes(d.stroke.brush)) { const t = String(api.editor().graph.nodes[d.id]?.params?.strokes ?? ''); if (nearIn(t)) readClay(d.id, t); }
+      say(''); draw(); return;
+    }
+    if (d.kind === 'anchor') {
+      if (cancel && d.moved) api.set(d.id, 'outline', d.before);
+      if (d.moved) api.done(d.id);
+      say(''); draw(); return;
+    }
+    if (d.kind === 'outline') {
+      // (on a part: on the plane through all the places where the drag met its surface; the rim then lies on it, so the
+      // middle is not sunk further)
+      const fit = d.on && fitted(d.rays, d.hits, d.N);
+      const params = !cancel && (fit ? partOf(fit.Q, fit.N, WH(F()), { sunk: 0 }) : partOf(d.Q, d.N, WH(F()), { sunk: d.on ? 0.35 : 0 }));
+      if (params) {
+        const colour = d.on?.param('colour'), cut = e?.ctrlKey || e?.metaKey || d.cut;
+        const got = api.addPart({ type: 'shape3d', params: { ...params, ...(colour ? { colour } : {}) } }, { op: cut ? 'subtract' : 'union', blend: Math.round(unitsToPx(params.width * 0.06, HPX(F())) * 10) / 10, near: d.on?.of || null });
+        if (got) api.editor().select(got.id); else say('Every input of the Volume Combine is taken: add a Volume Combine for more parts');
+      } else if (!cancel) say('Draw a loop: the outline of the part');
+      draw(); return;
+    }
     if (d.kind === 'draw') {
       if (!cancel && d.r >= 0.5) { const { node, how } = made(d), got = api.addPart(node, how); if (got) api.editor().select(got.id); else say('Every input of the Volume Combine is taken: add a Volume Combine for more parts'); }
       say(''); draw(); return;
@@ -244,13 +502,13 @@ export function createModelSpace(api) {
       const n = api.editor().graph.nodes[d.id]; say('');
       if (!cancel && d.moved && n) {
         const copy = structuredClone(n); delete copy.x; delete copy.y;
-        write(d.id, placeParams(d.P0, F().w / F().h)); api.done(d.id);
+        write(d.id, placeParams(d.P0, WH(F()))); api.done(d.id);
         const made = api.addPart(copy, { op: d.p.op || 'union', blend: d.p.blend ?? 20, near: d.p.of });
         if (made) api.editor().select(made.id); else say('Every input of the Volume Combine is taken: add a Volume Combine for more parts');
-      } else if (d.moved) { write(d.id, placeParams(d.P0, F().w / F().h)); api.done(d.id); }
+      } else if (d.moved) { write(d.id, placeParams(d.P0, WH(F()))); api.done(d.id); }
       draw(); return;
     }
-    if (cancel && d.moved) { if (d.kind === 'blend') write(d.id, { [d.k]: unitsToPx(d.u0, F().css[1]) }); else if (d.kind === 'turn') write(d.id, { turn: d.t0.turn, tilt: d.t0.tilt }); else write(d.id, placeParams(d.P0, F().w / F().h)); }
+    if (cancel && d.moved) { if (d.kind === 'blend') write(d.id, { [d.k]: unitsToPx(d.u0, HPX(F())) }); else if (d.kind === 'turn') write(d.id, { turn: d.t0.turn, tilt: d.t0.tilt }); else write(d.id, placeParams(d.P0, WH(F()))); }
     if (d.moved) api.done(d.id);
     say(''); draw();
   }
@@ -261,8 +519,8 @@ export function createModelSpace(api) {
     const f = F(), k = Math.exp(-(e.deltaY || 0) * (e.deltaMode === 1 ? 0.05 : 0.0015));
     if (e.altKey) {
       if (!p.op || !p.of || api.wired(p.of, 'blend' + p.input)) return false;
-      const u = Math.max(0, pxToUnits(p.blend, f.css[1]) - (e.deltaY || 0) * (e.deltaMode === 1 ? 0.3 : 0.01));
-      api.set(p.of, 'blend' + p.input, Math.round(unitsToPx(u, f.css[1]) * 100) / 100);
+      const u = Math.max(0, pxToUnits(p.blend, HPX(f)) - (e.deltaY || 0) * (e.deltaMode === 1 ? 0.3 : 0.01));
+      api.set(p.of, 'blend' + p.input, Math.round(unitsToPx(u, HPX(f)) * 100) / 100);
       say(`blend ${cm(u)}`, e);
       runOf(p.of);
     } else {
@@ -287,17 +545,20 @@ export function createModelSpace(api) {
   const mineOrRing = (e) => api.active() && (empty(e.target) || !!e.target.closest?.('.modelspace .mring'));
   api.graph.addEventListener('pointermove', (e) => {
     if (drag) return;
-    if (!mine(e) || e.buttons) { if (hover) { hover = null; say(''); draw(); } return; }
+    if (!mine(e) || e.buttons) { if (hover || cursor) { hover = null; cursor = null; say(''); draw(); } return; }
     const got = under(e);
+    if (mode === 'clay') { cursor = got ? aimAt(got) : null; hover = null; if (got) say(clayWords(brushOf(e), invertOf(e)), e); else if (!wheelRun) say(''); draw(); return; }
     if ((got?.part.id ?? null) !== (hover?.id ?? null)) { hover = got ? { id: got.part.id } : null; draw(); }
     if (got) say(words(got.part), e); else if (!wheelRun) say('');
   }, true);
   api.graph.addEventListener('pointerleave', () => { if (!drag && hover) { hover = null; say(''); draw(); } });
   api.graph.addEventListener('pointerdown', (e) => {
-    if (!mine(e) || e.button !== 0 || e.altKey || e.metaKey) return; // (Alt: the view camera, studio.js)
+    if (!mine(e) || e.button !== 0 || e.altKey || (e.metaKey && mode !== 'clay')) return; // (Alt: the view camera, studio.js)
     const got = under(e);
     e.preventDefault(); e.stopImmediatePropagation();
     api.graph.focus({ preventScroll: true });
+    if (mode === 'clay') { if (got && startClay(e, got)) try { api.graph.setPointerCapture(e.pointerId); } catch { /* gone */ } draw(); return; }
+    if (mode === 'shape' && drawing === 'outline') { if (startOutline(e, got)) try { api.graph.setPointerCapture(e.pointerId); } catch { /* gone */ } return; }
     if (!got) { if (api.editor().selected) api.editor().deselect(); return; }
     if (mode === 'shape' && drawing) { if (startDraw(e, got)) try { api.graph.setPointerCapture(e.pointerId); } catch { /* gone */ } return; }
     if (api.editor().selected !== got.part.id) api.editor().select(got.part.id);
@@ -315,8 +576,8 @@ export function createModelSpace(api) {
     if (startSlide(e, got)) { drag.kind = 'copy'; try { api.graph.setPointerCapture(e.pointerId); } catch { /* gone */ } }
     say(`a copy of ${nameOf(p)}`, e); draw();
   }, true);
-  const moveAny = (e) => { if (!drag || pair) return; e.stopImmediatePropagation(); if (drag.kind === 'blend') moveBlend(e); else if (drag.kind === 'draw') moveDraw(e); else moveSlide(e); };
-  const upAny = (e) => { if (!drag) return; e.stopImmediatePropagation(); end(); };
+  const moveAny = (e) => { if (!drag || pair) return; e.stopImmediatePropagation(); if (drag.kind === 'blend') moveBlend(e); else if (drag.kind === 'draw') moveDraw(e); else if (drag.kind === 'outline') moveOutline(e); else if (drag.kind === 'anchor') moveAnchor(e); else if (drag.kind === 'clay') moveClay(e); else moveSlide(e); };
+  const upAny = (e) => { if (!drag) return; e.stopImmediatePropagation(); end(false, e); };
   for (const t of [api.graph, svg]) { t.addEventListener('pointermove', moveAny, true); t.addEventListener('pointerup', upAny, true); t.addEventListener('pointercancel', () => end(true), true); }
   api.graph.addEventListener('dblclick', (e) => {
     if (!mine(e)) return;
@@ -359,6 +620,13 @@ export function createModelSpace(api) {
     if (!mineOrRing(e) || e.ctrlKey) return;
     const got = under(e);
     if (got && mode === 'shape' && wheel(e, got)) { e.preventDefault(); e.stopImmediatePropagation(); draw(); return; }
+    // over the clay: the size of the brush, with Alt its strength
+    if (got && mode === 'clay') {
+      const k = Math.exp(-Math.sign(e.deltaY || e.deltaX) * 0.1);
+      if (e.altKey) brush.strength = Math.min(1, Math.max(0.05, Math.round(brush.strength * k * 100) / 100)); else brush.radius = Math.min(60, Math.max(0.3, Math.round(brush.radius * k * 100) / 100));
+      cursor = aimAt(got); say(clayWords(brushOf(e), invertOf(e)), e);
+      e.preventDefault(); e.stopImmediatePropagation(); draw(); return;
+    }
     if (e.altKey) return; // (the Alt + wheel of the view)
     e.preventDefault(); e.stopImmediatePropagation();
     api.nav({ phase: 'wheel', deltaY: e.deltaY, deltaX: e.deltaX, pinch: false, line: e.deltaMode === 1, deltaMode: e.deltaMode, shift: e.shiftKey, alt: false, x: e.clientX, y: e.clientY });
@@ -369,7 +637,7 @@ export function createModelSpace(api) {
     const key = e.key.toLowerCase();
     if (drag?.kind === 'blend' && (/^[0-9.]$/.test(e.key) || e.key === 'Backspace' || e.key === 'Enter' || e.key === 'Escape')) {
       if (e.key === 'Escape') end(true);
-      else if (e.key === 'Enter') { if (typed) { write(drag.id, { [drag.k]: unitsToPx(+typed || 0, F().css[1]) }); } end(); }
+      else if (e.key === 'Enter') { if (typed) { write(drag.id, { [drag.k]: unitsToPx(+typed || 0, HPX(F())) }); } end(); }
       else { typed = e.key === 'Backspace' ? (typed || '').slice(0, -1) : (typed || '') + e.key; say(`blend = ${typed}▍ cm  Enter`); }
       e.preventDefault(); e.stopImmediatePropagation(); return;
     }
@@ -381,6 +649,9 @@ export function createModelSpace(api) {
     if (e.key === 'Escape') { if (api.editor().selected) api.editor().deselect(); else api.editor().leave(); e.preventDefault(); e.stopImmediatePropagation(); draw(); return; }
     const m = MODES.find((x) => x.key === e.key);
     if (m) { if (!m.later) setMode(m.id); }
+    // (in Clay the letters are its brushes: G, S and X are not the arrows, the sizes and snapping off there)
+    else if (mode === 'clay' && KINDS[key] && !e.shiftKey) { brush.kind = KINDS[key]; say(clayWords(brush.kind)); }
+    else if (mode === 'clay' && (e.key === '[' || e.key === ']')) { brush.radius = Math.min(60, Math.max(0.3, Math.round(brush.radius * (e.key === ']' ? 1.25 : 0.8) * 100) / 100)); say(clayWords(brush.kind)); }
     else if (key === 'w' || key === 'g') { arrows = !arrows; turning = false; api.redraw(); }
     else if (key === 'r') { turning = !turning; arrows = false; api.redraw(); say(turning ? 'Turn: drag a part (Ctrl: steps of 15°), R again to slide' : ''); }
     else if (key === 's' && !e.shiftKey) { sizes = !sizes; api.redraw(); }
@@ -395,10 +666,18 @@ export function createModelSpace(api) {
     // unless S hid them, and no ring at every other shape (the hover does that here)
     arrows: () => api.active() && mode === 'shape' && arrows,
     sizes: () => !api.active() || (mode === 'shape' && sizes),
+    brush, get cursor() { return cursor; },
     get turning() { return turning; }, get drawing() { return drawing; }, setDrawing(shape) { drawing = shape; mode = 'shape'; draw(); },
     get busy() { return !!drag; },
     parts, facts, // (for the tests)
     // where a part is on the screen (its middle, in pixels of the window), for the tests
+    // (where a place in space is on the page, for tests: the snaps are a few pixels wide)
+    // the way the view looks, through the middle of the picture (towards the scene)
+    looking() { const ps = parts(), eye = eyeFor(ps), f = F(); return eye ? norm3(rayAt(f, eye, [f.l + f.w / 2, f.t + f.h / 2]).d) : null; },
+        // the clay read back from the page (for how many strokes, and how often it was read)
+    clayRead: () => ({ text: clayRead?.text.length ?? 0, reads }),
+        screenAt(Q) { const ps = parts(), eye = eyeFor(ps), f = F(), q = eye?.to(Q); return q ? toScreen(f, q.at).map((v, i) => v + (i ? f.oy : f.ox)) : null; },
+    guides: () => (drag?.guides || []).map((h) => ({ axis: h.axis, what: h.target.what, label: h.target.label })),
     screenOf(id) { const ps = parts(), eye = eyeFor(ps), p = ps.find((q) => q.id === id), f = F(), q = p && eye?.to(p.P); return q ? toScreen(f, q.at).map((v, i) => v + (i ? f.oy : f.ox)) : null; },
     ring: () => { const ps = parts(), eye = eyeFor(ps), f = F(), r = eye && ringOf(ps, eye, f); if (!r) return null; const m = eye.to(r.p.P), mc = m ? toScreen(f, m.at) : r.c, far = r.pts.reduce((a, q) => (Math.hypot(q[0] - mc[0], q[1] - mc[1]) > Math.hypot(a[0] - mc[0], a[1] - mc[1]) ? q : a)); return { c: [r.c[0] + f.ox, r.c[1] + f.oy], at: [far[0] + f.ox, far[1] + f.oy], units: r.units }; }, // (at: the point of the ring furthest from the part, where it is not behind it)
     hovered: () => hover?.id ?? null, label: () => (tag.hidden ? '' : tag.textContent),

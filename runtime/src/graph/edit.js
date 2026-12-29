@@ -32,7 +32,9 @@ import { CODED, CODE_DEFAULTS, reslot, leftSlots, readSlots, writeSlots } from '
 import { varyWrong } from './vary.js';
 import { shownComp } from './project.js';
 import { defOf, insideOf, ends, flatten, flatOut, levelAt, safeName, emptySubnet, target, PATH } from './subnet.js';
-import { modelNode, moveStep as moveModelStep, addPart as addModelPart } from './model.js';
+import { modelNode, moveStep as moveModelStep, addPart as addModelPart, addClay as addModelClay } from './model.js';
+import { strokesOf, strokesText, strokeOf } from './sculptstrokes.js';
+import { modelToCm } from './modelcm.js';
 
 export const PLUS = '+';        // the last port of a Subnet Input or Output: a wire there makes a new port
 export const NODE_WIDE = 172;   // how wide the studio draws a node: what is added beside one keeps clear of it
@@ -191,6 +193,19 @@ export function moveStep(at, id, to) {
 export function addPart(at, node, how = {}) {
   if (at.locked || at.owner?.kind !== 'model') return null;
   return addModelPart(at.g, (n) => defOf(n, at.library), node, { ...how, newId });
+}
+// A Model made before it was in cm: every number inside it into cm of its own (modelcm.js), as it stands on a canvas of W
+// by H now, so it stays where it is there and is the same shape on any other. Gives whether anything changed.
+export function modelInCm(at, id, W, H) {
+  const n = at.g.nodes[id];
+  if (at.locked || n?.type !== 'subnet' || n.kind !== 'model' || n.space === 'cm' || !(W > 0 && H > 0)) return false;
+  at.g.nodes[id] = modelToCm(n, at.library, W, H);
+  return true;
+}
+// The Sculpt of the Model shown (the clay of its Klei mode): the one there, or a new one at the end of its trunk.
+export function addClay(at) {
+  if (at.locked || at.owner?.kind !== 'model') return null;
+  return addModelClay(at.g, { newId });
 }
 export function connect(at, from, to) {
   const { g, library, owner } = at;
@@ -1179,4 +1194,20 @@ export function validate(root, library) {
     }
   })([]);
   return found;
+}
+
+// ---------------------------------------------------------------- strokes of a Sculpt
+// A stroke more on a Sculpt (sculpt.js), after the others: what a drag of the Klei mode and "stroke" of tools/agent.mjs
+// write. undoStroke takes the last one away. Both give how many strokes there are now.
+export function addStroke(node, stroke) {
+  const list = strokesOf(node.params?.strokes);
+  list.push(strokeOf(stroke));
+  (node.params ||= {}).strokes = strokesText(list);
+  return list.length;
+}
+export function undoStroke(node) {
+  const list = strokesOf(node.params?.strokes);
+  list.pop();
+  (node.params ||= {}).strokes = strokesText(list);
+  return list.length;
 }

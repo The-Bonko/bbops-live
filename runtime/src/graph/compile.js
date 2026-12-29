@@ -35,10 +35,13 @@
 // is a solver like the others. Everything between the two then runs once per
 // step on what the End held, and "iterations" on the End runs it more often.
 
+import { toCanvas } from './modelcm.js';
+import { resolveBakes } from './modelbake.js';
 import { oscName } from '../core/osc.js';
 import { PINCH } from './view.js';
 import { screensOf } from '../core/screens.js';
 import { resolveCameras, isCamera } from './camerarig.js';
+import { viewSwitch } from './viewswitch.js';
 import { FLOOR, askFloor, isFloor, layFloor } from './floor.js';
 import { resolveLights } from './lightrig.js';
 import { resolveFogAir } from './fog.js';
@@ -89,6 +92,8 @@ import { PIX_ROWS, PIX_SIDE, PIX_W, readPlaces, seesOf } from './pixeltrackers.j
 import { resolveLampSum, resolveLightMemory, SETTLED, STILL_PASSES } from './lightmemory.js';
 import { PASSES_LIVE } from './pathtrace.js';
 import { resolveCaustics } from './caustics.js';
+import { resolveSmokeMap } from './smokemap.js';
+import { resolveFogMap } from './fogmap.js';
 import { resolveAroundLight } from './aroundlight.js';
 import { resolvePointShadows } from './pointshadow.js';
 import { resolveLines } from './lineslight.js';
@@ -101,6 +106,9 @@ import { BLOCK_POINTS as POOL_ROOM } from './mpm.js';
 import { splatGrid, splatBandsGrid, splatAngles } from './splatin.js';
 import { triGrid, objGrid, matGrid, texGrid, cdfGrid, glowGrid } from '../core/meshtris.js';
 import { cacheGrid } from '../core/cachefile.js';
+import { dabGrid } from './sculptstrokes.js';
+import { ROW } from './sculptbricks.js';
+import { OUTLINE_N, BEAN } from './outline.js';
 import { resolveWorldCache } from './worldcache.js';
 import { atlasOf, atlasReader, plainRow, resolveCombines, resolveDetailSkip, resolveExtrudes, resolveHeights } from './volume.js';
 import { resolvePillars } from './volumepillars.js';
@@ -379,13 +387,14 @@ function unmuted(g) {
   const nodes = Object.fromEntries(Object.entries(g.nodes || {}).map(([id, n]) => [id, n?.type === 'subnet' && hasMuted(n.graph) ? { ...n, graph: unmuted(n.graph) } : n]));
   return { ...g, nodes, wires: (g.wires || []).filter((w) => !w.mute) };
 }
-function build(graph, { listen = null, watch: watchClicks = false, previews = false, floor = false, meters = false, awake = null, level = 'high', clear = false, proxy = false, sight = { on: false }, jitter = false, points = 1, skins = false, paired: pairs = true, shared: sharing = true } = {}, cuts = []) {
+function build(graph, { listen = null, watch: watchClicks = false, previews = false, floor = false, meters = false, awake = null, level = 'high', clear = false, proxy = false, sight = { on: false }, jitter = false, points = 1, skins = false, paired: pairs = true, shared: sharing = true, size = null } = {}, cuts = []) {
   // jitter: a render that shifts the picture by a part of a pixel for every sample (studio/render.js), so the pictures of
   // a motion blur are the samples of a smooth edge too. Only then a kernel reads U.renderJitter (x and y, in pixels). It
   // shifts the place the picture is asked at, so all that is worked out per pixel there moves with it; a held picture
   // (a Volume Surface, a Shade) is read there between its texels, so it moves the same way, a little softer.
   const J = jitter ? ' + U.renderJitter.xy' : '';
   const woken = new Set(awake || []);
+  const viewLive = graph?.viewLive; // the view camera of the studio, as live numbers (viewswitch.js): only the studio asks
   // An older graph: read it as today's, and leave the graph itself as it was given.
   if (graph && outdated(graph, LIBRARY)) { graph = structuredClone(graph); migrate(graph, LIBRARY); }
   // A muted wire (the Motion view) is left out, so the slider it went into has its own number again.
@@ -400,6 +409,13 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   const fineSkins = hasFineSkins(graph);
   if (skins) graph = coarserSkins(graph);
   if (graph && hasSubnets(graph, LIBRARY)) graph = flatten(graph, LIBRARY);
+  graph = resolveBakes(graph, level); // (a Volume to Mesh with "output" live, baked or auto, and a Model baked: modelbake.js)
+  // A Model in cm: every number inside it as its node takes it on this canvas (modelcm.js). size: [W, H] in CSS pixels of
+  // the canvas it is built for (the page that mounts it knows), else the format of the Output, else 1280 x 720.
+  if (graph?.models?.some((m) => m.space === 'cm')) {
+    const out = Object.values(given?.nodes || {}).find((n) => n?.type === 'output'), f = (size?.[0] > 0 && size?.[1] > 0 ? size : null) || (out && formatOf(out)?.split('x').map(Number)) || [1280, 720];
+    graph = toCanvas(graph, LIBRARY, f[0], f[1]);
+  }
   // A library node that stands for an engine of the round of 25 December becomes that engine first (fronts.js EARLY).
   graph = resolveFronts(graph, LIBRARY, inferTypes, true);
   // An Onset on a plain number remembers; on sound it does not (audio.js).
@@ -421,6 +437,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   if (graph?.view && isCamera(graph.nodes?.[graph.camera])) { try { graph = withPreview(graph, inferTypes(graph, LIBRARY)); } catch { /* a graph that does not type yet: the later pass tells */ } }
   // A Camera apart from the points becomes the older Camera in front of its Render Points.
   graph = resolveCameras(floor ? askFloor(graph) : graph);
+  if (viewLive) graph = viewSwitch(graph, viewLive);
   // A Render Points whose "motion" is read remembers where its points were.
   graph = resolvePaint(resolveMotion(graph));
   // A Shade with "secondary" on cached gets the world of its secondary rays in a box of cells.
@@ -430,6 +447,9 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   graph = resolveLampSum(graph, level);
   // The light that glass bends together gets its map.
   graph = resolveCaustics(graph);
+  // The smoke between the lamps and a Shade gets a map per lamp.
+  graph = resolveSmokeMap(graph);
+  graph = resolveFogMap(graph, level);
   // A panorama that is a lamp too gets its map.
   graph = resolveAroundLight(graph);
   if (floor) graph = layFloor(graph, LIBRARY, inferTypes);
@@ -576,6 +596,8 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   const films = [];          // Film In and Camera In nodes that take part: each has a texture the runtime fills (core/films.js)
   const audios = [], columns = [], spectra = []; // Audio In nodes that take part, and the columns of the grid "audio" (graph/audio.js, core/audio.js)
   const caches = new Map();  // Cache In nodes that take part -> how many points each
+  const outlines = new Set(); // Shape 3D nodes on "outline" (outline.js, core/outlines.js)
+  const sculpts = new Map(); // Sculpt nodes that take part -> how many dabs at most (sculpt.js, core/sculpts.js)
   const trimeshes = new Map(); // Mesh In nodes whose triangles are read (the wire "mesh") -> how many triangles their grid holds (core/meshtris.js)
   const cookGrids = new Map(); // cooked mesh nodes (cook.js) whose triangles the GPU reads -> how many their grid holds (core/cookgeo.js)
   const areas = new Set();      // … of which the area of the triangles is read too (Scatter on Surface)
@@ -637,7 +659,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
   // An Adjust node with Points wired in works on one number of every point (perpoint.js).
   const perPoint = (id) => { const d = NODES[nodes[id]?.type]; return !!d?.perPoint && types.into(id, d.in[0].name)?.type === 'points'; };
   const isNull = (id) => nodes[id]?.type === 'null'; // it hands on whatever comes in, points too (the ports of a subnet are Nulls)
-  const pointsIn = (id) => (NODES[nodes[id].type].in || []).find((i) => i.type === 'points' && !i.aside)?.name ?? (perPoint(id) ? NODES[nodes[id].type].in[0].name : isNull(id) && types.into(id, 'source')?.type === 'points' ? 'source' : undefined);
+  const pointsIn = (id) => (NODES[nodes[id].type].in || []).find((i) => i.type === 'points' && !i.aside)?.name ?? (perPoint(id) ? NODES[nodes[id].type].in[0].name : isNull(id) && ['points', 'mesh'].includes(types.into(id, 'source')?.type) ? 'source' : undefined) // (a mesh too: the port "mesh" of a Model is a Null, and what draws it counts its triangles through it);
   const named = new Map();
   const namesOf = (id, seen = new Set()) => {
     if (named.has(id)) return named.get(id);
@@ -1034,7 +1056,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
     seen.add(id);
     if (def.room && follows(id)) return Math.min(def.room(param(id)), pointCount(id, pointsIn(id), o, seen)); // (what comes in past the room of the block is left out)
     if (node.share && node.share !== 1 && def.count && !node.bypass && !follows(id)) return Math.min(def.room?.(param(id)) ?? Infinity, Math.max(1, Math.floor((o?.[`${id}_count`] ?? param(id)('count')) * node.share + 0.5)));
-    if (def.count && !node.bypass && !follows(id)) return Math.max(0, Math.floor(def.count((k) => o?.[`${id}_${k}`] ?? node.params?.[k] ?? def.params[k].v, (input) => pointCount(id, input, o, new Set(seen)), level)));
+    if (def.count && !node.bypass && !follows(id)) return Math.max(0, Math.floor(def.count((k) => o?.[`${id}_${k}`] ?? node.params?.[k] ?? def.params[k]?.v, (input) => pointCount(id, input, o, new Set(seen)), level)));
     const input = (!node.bypass && rowsIn(id)) || pointsIn(id), other = widens(id);
     return Math.max(input ? pointCount(id, input, o, new Set(seen)) : 0, other ? pointCount(id, other, o, new Set(seen)) : 0) * (repeats(id) ? o?.[id + '_again'] ?? 1 : 1);
   };
@@ -1269,6 +1291,10 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       // with the colour by the angle (sh, splatin.js).
       // The grid of a Cache In: a few pictures of its simulation at a time, n points each (core/caches.js).
       cached(n) { const g = 'cache_' + own; caches.set(own, n); now().reads.add(g); return g; },
+      // The grid of a Sculpt: the dabs of its strokes, as the runtime puts them there (core/sculpts.js), most at most.
+      // The grid of a Shape 3D on "outline": the balls of its outline, as core/outlines.js bakes them (outline.js).
+      outlined() { const g = 'outline_' + own; outlines.add(own); now().reads.add(g); return g; },
+      dabbed(most, bricks = null) { const g = 'sculpt_' + own; sculpts.set(own, { most, bricks }); now().reads.add(g); return g; }, // (bricks: the tables of "cook: bricks", sculptbricks.js)
       // The grids of the triangles of a Mesh In (core/meshtris.js), as the runtime fills them: most triangles at most.
       meshAreas() { areas.add(own); now().reads.add('meshcdf_' + own); return 'meshcdf_' + own; },
       // (the parts that glow, meshglow.js: the model is loaded for them too, without reading its triangles here)
@@ -1417,6 +1443,9 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       // Of the mesh wired into an input: the triangle a number from 0 to 1 falls on when every triangle is as likely as
       // it is large (fn(u: f32) -> u32), and how many triangles it has, as a number of the kernel (fn(i: u32) -> f32).
       trisPick(name) { const from = wired.get(id + '.' + name); return from ? call(meshMore(from[0], from[1], 'pick')) : (c.lib('nopick'), 'noPick'); },
+      // Does the mesh into this input come (past Nulls, the ports of a subnet) from a cooked node (cook.js)? Its grid has
+      // room for more triangles than it holds, so a copy of it must not be counted by that room.
+      cookedIn(name) { let from = wired.get(id + '.' + name); const seen = new Set(); while (from && isNull(from[0]) && !seen.has(from[0])) { seen.add(from[0]); from = wired.get(from[0] + '.source'); } return !!(from && NODES[nodes[from[0]]?.type]?.cook && !nodes[from[0]].bypass); },
       trisMany(name) { const from = wired.get(id + '.' + name); return from ? `${call(meshMore(from[0], from[1], 'many'))}(0u)` : '0.0'; },
       // and where the objects with the numbers q.x to q.y stand in the world, the copy q.z of them (0: the first),
       // fn(q: vec4f) -> vec4f: xyz the middle of their boxes, w 1 when there are any (see objectpick.js, "place").
@@ -1663,7 +1692,7 @@ function build(graph, { listen = null, watch: watchClicks = false, previews = fa
       // A function of the code of a node (a helper an agent wrote beside its code): at the top of the kernel, named after
       // the node. uses: the helpers it calls (so they come first).
       helperName: (name) => `n_${id}_${name}`,
-      helper: (name, args, type, body, uses = []) => call(emit(`n_${id}_${name}`, args, type, () => { for (const u of uses) call(`n_${id}_${u}`); return body; })),
+      helper: (name, args, type, body, uses = []) => call(emit(`n_${id}_${name}`, args, type, () => { for (const u of uses) call(`n_${id}_${u}`); return typeof body === 'function' ? body() : body; })), // (body: text, or a function that makes it, so what it calls counts for the helper)
       // All the shared kernel text there is, for the names a code may use (plaincode.js).
       libText: () => K_COMMON + Object.values(ALL_LIBS).join('\n'),
       fail: (message) => fail(`${nodes[id]?.title || title(id)}: ${message}`, id),
@@ -2582,7 +2611,12 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
         passes[pair] = { kind: 'cells', to: g, fn: pair, ...kernel(pair) };
         sees.push(pair);
       }
-      if (list.some((st) => st.above)) unneeded[id] = (k, o) => list[k].above >= pointCount(id, list[k].count, o);
+      // "within": a step that may be left out at this size of the grid of the canvas, [width, height] in cells (Flood Fill:
+      // the jumps that would reach beyond the canvas).
+      const above = list.some((st) => st.above), within = list.some((st) => st.within);
+      // (skip: a step that the numbers of the run leave out, such as the groups of strokes a Sculpt does not have)
+      const skips = list.some((st) => st.skip);
+      if (above || within || skips) unneeded[id] = (k, o, size) => (above && list[k].above >= pointCount(id, list[k].count, o)) || (within && !!size && !!list[k].within && list[k].within(size)) || (skips && !!list[k].skip?.(o, id));
       if (sees.length) lead[id] = sees.length;
       runs[id] = list.map((st, k) => {
         if (st.again !== undefined) return `h_${id}_${st.again}`;
@@ -2651,6 +2685,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   if (tables.size) grids.keytable = { prec: 'f32', size: [TABLE_W, tables.size * 2] };
   for (const [id, n] of meshes) grids[(n.splats ? 'splat_' : 'mesh_') + id] = n.splats ? { prec: 'f32', size: splatGrid(n.splats) } : { prec: 'f16', size: atlasOf(n).size };
   for (const [id, n] of caches) grids['cache_' + id] = { prec: 'f32', size: cacheGrid(n) };
+  for (const id of outlines) grids['outline_' + id] = { prec: 'f32', size: [OUTLINE_N, OUTLINE_N] };
+  for (const [id, { most, bricks }] of sculpts) grids['sculpt_' + id] = { prec: 'f32', size: bricks ? [ROW, bricks.rows] : dabGrid(most) };
   for (const [id, most] of trimeshes) Object.assign(grids, { ['meshtri_' + id]: { prec: 'f32', size: triGrid(most) }, ['meshobj_' + id]: { prec: 'f32', size: objGrid() }, ['meshmat_' + id]: { prec: 'f32', size: matGrid() } });
   if (trimeshes.size || [...used].some((id) => nodes[id].type === 'rendermesh')) grids.meshtex = { prec: 'f16', size: texGrid() }; // the pictures of every Mesh In of the graph, in slots (a graph without one, such as a Copy to Points with nothing wired yet: empty)
   for (const [id, most] of cookGrids) grids['cook_' + id] = { prec: 'f32', size: [COOK_CELLS * COOK_ACROSS, cookRows(most)] };
@@ -2756,7 +2792,10 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
   // A node with memory that says itself how many rounds a step takes (state.rounds), from its sliders and its cells in CSS pixels.
   const inRounds = (id) => !!NODES[nodes[id].type].state?.rounds;
   const roundsOf = (id, o) => NODES[nodes[id].type].state.rounds((k) => +(o?.[`${id}_${k}`] ?? nodes[id].params?.[k] ?? NODES[nodes[id].type].params[k].v), (o?.cell || 3) * stateScale(id));
-  const rounds = (id, o) => { const k = NODES[nodes[id].type].pool ? 'substeps' : NODES[nodes[id].type].state?.turns || 'iterations'; return Math.round(Math.min(Math.max(+(o?.[`${id}_${k}`] ?? nodes[id].params?.[k] ?? 1) || 1, 1), 32)); };
+  // A node that takes small steps of its own and says itself how many, from its sliders and its cells (state.turnsBy: Fluid 2D).
+  const turnsBy = (id) => !!NODES[nodes[id].type].state?.turnsBy;
+  const turnsOf = (id, o) => Math.round(Math.min(Math.max(NODES[nodes[id].type].state.turnsBy((k) => +(o?.[`${id}_${k}`] ?? nodes[id].params?.[k] ?? NODES[nodes[id].type].params[k].v), (o?.cell || 3) * stateScale(id)) || 1, 1), 32));
+  const rounds = (id, o) => { if (turnsBy(id)) return turnsOf(id, o); const k = NODES[nodes[id].type].pool ? 'substeps' : NODES[nodes[id].type].state?.turns || 'iterations'; return Math.round(Math.min(Math.max(+(o?.[`${id}_${k}`] ?? nodes[id].params?.[k] ?? 1) || 1, 1), 32)); };
   // What a solver reads has to be there at every step; what only the picture
   // reads is worked out once per picture.
   // A memory of light is none of the graph: it may start again at any moment (lightmemory.js), so it does not keep the
@@ -3260,6 +3299,9 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
       inputs: audios.map((id) => { const v = (k) => String(nodes[id].params?.[k] ?? NODES.audioin.params[k].v); return { id, src: v('src'), end: v('end'), hear: v('hear'), from: v('from') }; }) } : null,
     // The simulations of the Cache In nodes, for core/caches.js.
     caches: [...caches].map(([id, n]) => ({ id, grid: 'cache_' + id, n, src: String(nodes[id].params?.src ?? ''), end: String(nodes[id].params?.end ?? NODES.cachein.params.end.v) })),
+    // The strokes of the Sculpt nodes, for core/sculpts.js.
+    ...(outlines.size ? { outlines: [...outlines].map((id) => ({ id, grid: 'outline_' + id, path: String(nodes[id].params?.outline ?? BEAN) })) } : {}),
+    ...(sculpts.size ? { sculpts: [...sculpts].map(([id, { most, bricks }]) => ({ id, grid: 'sculpt_' + id, most, strokes: String(nodes[id].params?.strokes ?? ''), ...(bricks ? { bricks } : null) })) } : {}),
     // The models of the Mesh In nodes, for core/meshes.js.
     // The Object Picks, with the Mesh In whose objects they feel (through the Render Mesh their "id" comes from).
     // (and the Scatter on Surface nodes, whose "on" is a name in the same way)
@@ -3276,6 +3318,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     // The cooked mesh nodes, for core/cooks.js (sig of a still copy: a function of the numbers).
     ...(cookList.length ? { cooks: cookList } : null),
     ...(meshOuts.length ? { meshOuts } : null),
+    ...(graph.cmSize ? { cmSize: graph.cmSize, cmKeys: graph.cmKeys } : null), // (a Model in cm was built for a canvas of this size: index.js builds again when it is another)
     // The films and cameras, for core/films.js.
     films: films.map((id) => {
       const def = NODES[nodes[id].type], v = (k) => String(nodes[id].params?.[k] ?? def.params[k].v);
@@ -3312,7 +3355,8 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
         return text ? [{ key: id + '_m', count: (o) => o[`${text}_${of}s`] || 1 }] : [];
       }))
       .concat([...used].filter((id) => NODES[nodes[id].type].follows && !nodes[id].bypass && follows(id)).map((id) => ({ key: id + '_count', count: (o) => Math.max(1, countOf(id, o, new Set())) })))
-      .concat(solvers.filter(inRounds).map((id) => ({ key: id + '_n', count: (o) => roundsOf(id, o) }))),
+      .concat(solvers.filter(inRounds).map((id) => ({ key: id + '_n', count: (o) => roundsOf(id, o) })))
+      .concat(solvers.filter(turnsBy).map((id) => ({ key: id + '_n', count: (o) => turnsOf(id, o) }))),
     // The Block Ends that take part: index.js tells each one its first step.
     blocks,
     // Numbers that only change how the simulation looks, not what it holds (the sim cache keeps its copies for them),
@@ -3361,7 +3405,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
     // views: with a Scenes, what is in view at every step (scenes.js).
     // feed: only the picture a model is going to look at, and every held result in front of it.
     // still: (core/still.js) says which held results stand still, so their passes are left out, and hears what was run.
-    plan({ steps, present, o, inspect = -1, views = null, feed = null, still = null }) {
+    plan({ steps, present, o, inspect = -1, views = null, feed = null, still = null, size = null }) {
       const run = [];
       // The next sets of small pictures: everything they read is there already, made for the first.
       if (atlas && atlas.passes.indexOf(present) > 0) return [{ pass: present }];
@@ -3372,7 +3416,7 @@ ${set.at.map((i, x) => `  if (c.x == ${x}) { v = ${seen[i][1].text}; }`).join('\
           for (const [i, to] of views ? at(slot).show[id] : [[0, grid(id)]]) { const k = st.findIndex((x) => x.scene === i); run.push(k < 0 ? { clear: to } : { pass: runs[id][k], slot, to }); }
           return;
         }
-        for (const [k, pass] of runs[id].entries()) if (k < (lead[id] || 0) || !unneeded[id]?.(k - (lead[id] || 0), o)) run.push({ pass, slot, repeat: rounded.has(pass) ? rounded.get(pass) : shares.has(pass) ? partOf(shares.get(pass), o) : NODES[nodes[id].type].state?.repeat || again.has(pass) ? o.iters : inRounds(id) ? roundsOf(id, o) : 1, ...(counts[pass] ? { count: counts[pass](o) } : {}) });
+        for (const [k, pass] of runs[id].entries()) if (k < (lead[id] || 0) || !unneeded[id]?.(k - (lead[id] || 0), o, size)) run.push({ pass, slot, repeat: rounded.has(pass) ? rounded.get(pass) : shares.has(pass) ? partOf(shares.get(pass), o) : NODES[nodes[id].type].state?.repeat || again.has(pass) ? o.iters : inRounds(id) ? roundsOf(id, o) : 1, ...(counts[pass] ? { count: counts[pass](o) } : {}) });
       };
       // go, and tell still what ran; keep: it may be left out when what it reads stands still
       const went = (id, slot, keep = false) => {

@@ -365,7 +365,7 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
   const small = (w, h) => texture({ size: [w, h], format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
   const fineOf = (w, h) => (wantsFine ? picture(w * opt.cell * (api.fineK || 1), h * opt.cell * (api.fineK || 1)) : picture(1, 1));
   // masks false: only the grids (of the set that is in place, see enter). missing: only the grids that are not there.
-  function alloc(w, h, all = false, masks = true, missing = false) {
+  function alloc(w, h, all = false, masks = true, missing = false, kept = null) {
     api.allocW = w; api.allocH = h;
     if (masks) {
       drop(maskTex); drop(textTex); drop(fineTex);
@@ -376,6 +376,7 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
     for (const [name, g] of Object.entries(prog.grids)) {
       // A grid of a size of its own (points, a cell per button) does not depend on the page: it keeps what it holds when the page grows.
       if (missing ? grids[name] : g.size && grids[name] && !all) continue;
+      if (kept?.has(name) && g.size && grids[name]) continue; // (kept over a rewind: what it holds does not depend on the time, core/sculpts.js)
       const old = !all && !g.full && !g.size ? grids[name] : null; // what it holds stays, from the left top corner
       if (!old) grids[name]?.tex.forEach(drop);
       drop(grids[name]?.depth); drop(grids[name]?.was); drop(grids[name]?.mid);
@@ -414,10 +415,12 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) 
   // The picture made at a smaller size inside and brought to the canvas (core/upscale.js): only when a frame asks (f.up).
   // The last pass of the picture draws into "low"; EASU makes "mid" at the size of the canvas, RCAS draws that onto the
   // canvas (or the plain stretch draws "low" onto it at once).
-  const ups = { low: null, mid: null, pipes: {}, nums: {} };
+  const ups = { low: null, mid: null, pipes: {}, nums: {}, making: {} };
   function upPipe(kind, to) {
     const key = kind + '>' + to;
-    if (ups.pipes[key]) return ups.pipes[key];
+    return ups.pipes[key] ||= device.createRenderPipeline(upDesc(kind, to));
+  }
+  function upDesc(kind, to) {
     const module = device.createShaderModule({ code: FULL_VS + `
 @group(0) @binding(0) var src: texture_2d<f32>;
 @group(0) @binding(1) var<uniform> Q: array<vec4f, 2>;
@@ -431,8 +434,20 @@ ${UPSCALE_PASSES[kind]}
 ` });
     ups.nums[kind] ||= device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     own.add(ups.nums[kind]);
-    return ups.pipes[key] = device.createRenderPipeline({ layout: 'auto', vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'fs', targets: [{ format: to }] }, primitive: { topology: 'triangle-list' } });
+    return { layout: 'auto', vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'fs', targets: [{ format: to }] }, primitive: { topology: 'triangle-list' } };
   }
+  // Are the passes of an upscale (by: 'fsr' or 'bilinear') ready? If not, they are made beside the pictures, and the
+  // answer is yes once they are: the governor switches only then, so the picture never waits for them (index.js).
+  api.upReady = (by) => {
+    let all = true;
+    for (const [kind, to] of by === 'bilinear' ? [['stretch', format]] : [['easu', 'rgba8unorm'], ['rcas', format]]) {
+      const key = kind + '>' + to;
+      if (ups.pipes[key]) continue;
+      all = false;
+      ups.making[key] ||= device.createRenderPipelineAsync(upDesc(kind, to)).then((p) => { ups.pipes[key] = p; }, () => {});
+    }
+    return all;
+  };
   const upTex = (cur, w, h, fmt) => (cur && cur.width === w && cur.height === h ? cur : (drop(cur), texture({ size: [w, h], format: fmt, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING })));
   function upDraw(enc, kind, from, to, toFormat, inW, inH, outW, outH, sharp, timed) {
     const pipe = upPipe(kind, toFormat);
@@ -561,7 +576,8 @@ ${names.map((n, i) => `@group(0) @binding(${i + 1}) var ${n}: texture_2d<f32>;`)
       }
     },
     // Every grid as it was before the first step.
-    reset() { if (api.allocW) alloc(api.allocW, api.allocH, true); },
+    // Every grid made again, empty; but those in "kept" (a Set of names of grids of a size of their own) stay as they are.
+    reset(kept = null) { if (api.allocW) alloc(api.allocW, api.allocH, true, true, false, kept); },
     // The state of a simulation, for the sim cache (index.js): a copy of these grids (its memory) on the card, both halves and the
     // step before (was), card to card. restore puts one back into grids of the same size and says whether it could.
     keep(names = Object.keys(grids)) {

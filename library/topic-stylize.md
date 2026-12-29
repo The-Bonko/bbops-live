@@ -1,6 +1,7 @@
 # Stylize
 
 ## Recipes (small graphs to begin from)
+- "Highpass": The picture minus its Blur keeps only what is finer than the "radius" of the Blur; the Math adds 0.5, so flat is mid grey.
 - "Text that glows": The letters are lime on a deep blue (Blend, by the shape of the text), and only what is brighter than "threshold" of the Glow shines out: the …
 - "Brush strokes along a photo": An Edge Flow reads which way the lines of the photo run, also between them.
 - "Pixel sort along the picture": An Edge Flow says which way the lines of the photo run, and the Pixel Sort takes that as its "direction": every patch sorts its own way, so the …
@@ -52,3 +53,4 @@
 - "Slit Strip: one line of a picture, kept every step, as a picture of time": colour, shape, mix, text, blend, slitstrip
 - "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow": text, pointer, falloff, noise, warp, blur, ramp, glow
 - "Hatch: the coral drawn in crossing lines of ink": shape3d, volumenoise, volumecombine, cameraview, volumesurface, lightsrc, shade, hatch
+- "Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink": text, blur, shape, noise, math, colour, mix, fluid2d, blend

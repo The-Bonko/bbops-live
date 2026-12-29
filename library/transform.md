@@ -6,7 +6,7 @@ Moves, turns and scales the input around the middle of the canvas. A volume (a S
 ## In
 - source (any): what to move
 - mask (mono): where the node works: 1 is fully, 0 leaves the source as it was
-- every slider with a number, as "p:<name>"
+- every slider with a number, as "p:<name>", but seam
 
 ## Out
 - out (as its input)
@@ -21,6 +21,8 @@ Moves, turns and scales the input around the middle of the canvas. A volume (a S
 - spin = 0 (-180 to 180): a volume or points: turn around the upright axis, in degrees
 - tilt = 0 (-180 to 180): a volume or points: tilt forwards or backwards, in degrees
 - around = "canvas" (one of canvas | all | each shape): curves: the middle they turn and scale around: that of the canvas, of everything together, or each shape its own
+- edges = "hold" (one of hold | wrap | seamless): what comes in where the input is moved away: "hold" repeats its edge, "wrap" brings in what went out at the other side, so a pattern that tiles is moved and turned without a seam (Safe Transform). "seamless" also hides the seams of a picture that does not tile, by fading it into itself half a canvas further on (Make It Tile): a texture of your own that repeats
+- seam = 0.2 (0.02 to 0.5) [takes no wire] [only when edges is seamless]: "seamless": how wide the fade along each seam is, as a part of the canvas: wider hides more, and blurs more of the picture into itself
 
 ## Used in
 - recipe "Type around a cylinder"
@@ -34,4 +36,4 @@ Moves, turns and scales the input around the middle of the canvas. A volume (a S
 - example "Link map: point at a name and what it is wired to lights up; the wheel zooms, a drag moves the map"
 - example "Own cards: a card written in HTML and CSS, that shows less when it is small and lights up with what it is wired to"
 - example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"
-- example "Type drum: a band of words that turns in space"
+- example "Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across"

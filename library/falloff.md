@@ -59,3 +59,4 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light"
 - example "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes"
 - example "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes"
+- example "One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes"

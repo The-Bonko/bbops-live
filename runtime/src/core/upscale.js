@@ -202,3 +202,18 @@ export function upscaleOf(asked) {
 }
 // The size inside, for an output of w by h.
 export const insideOf = (up, w, h) => [Math.max(1, Math.round(w * up.scale)), Math.max(1, Math.round(h * up.scale))];
+
+// The governor of a phone may try the upscale by itself (index.js, govern): never for a graph that draws its own letters,
+// curves or thin lines, whose edges are what an upscale makes soft (plan/upscale-fsr1-28-dec-2026.md). HTML letters
+// stay sharp on top and do not count. These nodes draw lines or letters in a kernel; a Shape only as a ring or a line.
+export const LINE_NODES = new Set(['rendertype', 'renderlines', 'linklines', 'links', 'stripes', 'hatch', 'contourlines',
+  'textoncurve', 'curveduplicate', 'curvestyle', 'curvetransform', 'curvedeform', 'svgin', 'lottiein', 'draw', 'rasterize',
+  'rendersheet', 'barchart', 'swatchgraph', 'trackedlabels', 'cracks', 'ascii', 'halftone', 'dither', 'tiles', 'letterswap']);
+export function drawsLines(feature) {
+  if (feature.type?.length || feature.sheets?.length || feature.curves?.length || feature.comps?.length) return true;
+  const walk = (g) => Object.values(g?.nodes || {}).some((n) => LINE_NODES.has(n.type)
+    || (n.type === 'shape' && ['ring', 'line'].includes(n.params?.shape)) || (n.graph && walk(n.graph)));
+  return walk(feature.graph);
+}
+// What the governor tries: FSR 1 with 67 % inside, kept when a picture costs a fifth less with it.
+export const GOVERNOR_UPSCALE = { scale: 0.67, by: 'fsr', keep: 0.8, over: 25 };

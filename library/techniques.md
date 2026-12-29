@@ -1,6 +1,6 @@
 # Techniques
 
-109 recipes that show how something is made: a few more nodes, each with its graph.
+112 recipes that show how something is made: a few more nodes, each with its graph.
 
 - [Letters that drift apart](https://bbops.live/library/recipe-letters-that-drift-apart.md): Every letter is a point, and a stream in space carries it away.
 - [Letters one after another](https://bbops.live/library/recipe-letters-one-after-another.md): The Stagger gives every letter its own moment; the Point Style says where it comes from.
@@ -11,6 +11,9 @@
 - [Every third line the other way](https://bbops.live/library/recipe-every-third-line-the-other-way.md): The Point Attribute gives every third line -1 and the others 1, under the name "dir".
 - [Slope blur](https://bbops.live/library/recipe-slope-blur.md): The Slope of a second map (here a Noise) says at every place which way is up; the Vector Blur smears the picture along…
 - [Height blend](https://bbops.live/library/recipe-height-blend.md): The Blend on "height" lays b where it stands higher than a: here the bricks of a Tile Pattern come up through a Noise.
+- [Highpass](https://bbops.live/library/recipe-highpass.md): The picture minus its Blur keeps only what is finer than the "radius" of the Blur; the Math adds 0.5, so flat is mid…
+- [Bevel](https://bbops.live/library/recipe-bevel.md): The distance inside the letters (Mono to SDF) becomes a height that rises over "from low" pixels from the edge…
+- [Colour that spreads from shapes](https://bbops.live/library/recipe-colour-that-spreads-from-shapes.md): Every letter gets a colour of its own (Flood Fill), and the Mono to SDF carries that colour out to every place around…
 - [Text that wobbles](https://bbops.live/library/recipe-text-that-wobbles.md): The flow of a Noise pushes the picture of the text aside.
 - [Text that glows](https://bbops.live/library/recipe-text-that-glows.md): The letters are lime on a deep blue (Blend, by the shape of the text), and only what is brighter than "threshold" of…
 - [Text made of dust](https://bbops.live/library/recipe-text-made-of-dust.md): Points lie on the letters, and a noise makes them restless.

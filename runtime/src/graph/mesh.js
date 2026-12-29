@@ -404,7 +404,11 @@ export const meshShadow = {
   let lean: f32 = clamp(abs(dot(normalize(face), l)), 0.12, 1.0);
   let slope: f32 = sqrt(1.0 - lean * lean) / lean;
   let far: f32 = m.z + slope * min(4.0 / (m.w * ${side}.0) + 0.3, 1.5);
-  s.pos = vec4f(m.x, -m.y, far / (far + U.grid.y), 1.0); // (a row of the map runs down, as y of clip space runs up)
+  // (a row of the map runs down, as y of clip space runs up. The depth goes along with "far" in a straight line: the card
+  // lays it straight across a triangle, and a curve of it, such as far / (far + grid.y), bends it there, so that the middle
+  // of a large floor came out nearer than a block that stands on it, and covered it in the map. far * m.w lies within
+  // 0 and 8 for all that is within four times the room of the map)
+  s.pos = vec4f(m.x, -m.y, far * m.w * 0.0625, 1.0);
   s.col = vec4f(far, 0.0, 0.0, 1.0);
   return s;`;
       },

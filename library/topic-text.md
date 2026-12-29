@@ -8,6 +8,7 @@
 - "Ripple from the click": A click starts the Stagger, and "pressed at" of the Pointer is the place it starts from: the letters near it go first, the wave runs out from there …
 - "Dots that ripple from a click": A calm grid of dots.
 - "Every third line the other way": The Point Attribute gives every third line -1 and the others 1, under the name "dir".
+- "Colour that spreads from shapes": Every letter gets a colour of its own (Flood Fill), and the Mono to SDF carries that colour out to every place around the letters: each place takes …
 - "Solid letters in 3D": The Extrude gives the letters a thickness, a Camera looks at them from the side and a lamp lights them.
 - "A bottle from its outline": Two flat shapes joined make the outline of a bottle.
 - "Words that breathe and lean": Only drawn, so it costs nothing and the points stay where they are: every word sways slowly on its own ("breathe", in pixels), leans towards the …
@@ -28,6 +29,7 @@
 
 ## Nodes (inputs -> outputs)
 - text: Text (data, a, b, c, d -> out mono, ink color, points points). Real text on the canvas: drawn by the browser, so sharp at every size.
+- floodfill: Flood Fill (source -> out color, id mono, gradient mono, size vector, centre vector, place vector, distance mono, cells cells). Finds the islands of a mask: every patch that hangs together, across and up and down, is one, as every letter of a title, every blob of a …
 - trace: Trace (source -> out curves). The outlines in a picture, as curves: everything brighter than "level" gets a closed line around it, holes too.
 - edgepoints: Points on Edge (source -> out points). Puts points on the edge of a picture: where it crosses "level" (the outline of a Shape, of letters, a contour line of a Noise).
 - pointstyle: Point Style (points, drive -> out points). Reads one number of every point and makes a look of it.
@@ -66,6 +68,7 @@
 - "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "LOUDER: rows of type that swell with the music": audioin, text, pointattribute, rampgen, kernel, rendertype
 - "Drawn line: words that run along a line drawn with the pen": draw, text, textoncurve, rendertype
+- "Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own": noise, floodfill, ramp, blend, remap, colour
 - "A title as polygons that twists along its length, lit with sharp facets": text, extrude, meshdeform, cameraview, rendermesh, lightsrc, shade
 - "A title with a round bevel and a tube cut through it, cooked as polygons": text, trace, bevelextrude, shape3d, boolean, cameraview, rendermesh, lightsrc, shade
 - "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB": text, trace, bevelextrude, shape3d, boolean, audioin, spectrum, polyextrude, meshcolor

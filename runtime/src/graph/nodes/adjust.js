@@ -35,6 +35,74 @@ function shadertoyCode(c) {
   if (not.length) throw c.fail(`Shadertoy: ${not.slice(0, 4).map((n) => `line ${n.line}: ${n.what}`).join('; ')}${not.length > 4 ? ` and ${not.length - 4} more` : ''}`);
   return codeBody(code, c, { letter: 'n', around: KERNEL_AROUND, given: { U: 'U', p: 'vec2f' } });
 }
+
+// Where a Transform reads its input (at), by its "edges": as it is, wrapped around the canvas, or wrapped and faded into
+// itself half a canvas further on along every seam, so a picture that does not tile repeats without one.
+
+// Mono to SDF, the output "colour": inside the shape the colour that is wired in, outside it that colour at the nearest
+// place of the edge, a little inside (Distance with a source colour, of Substance Designer). The flood already knows that
+// place: the nearest cell inside ("cells"), or the nearest piece of the edge ("smooth"), in the second grid.
+function nearestColour(c) {
+  if (!c.wired('colour')) return '  return vec4f(0.0);';
+  c.read(c.gridB);
+  const smooth = c.choice('edge') === 'smooth';
+  return `  if (${c.in('source')}.x > ${c.u('threshold')}) { return ${c.in('colour')}; }
+  let last: vec2i = vec2i(ceil(U.grid / ${c.scale})) - vec2i(1);
+  let me: vec2f = p / ${c.scale} - vec2f(0.5);
+  let v: vec4f = ${c.gridB}Raw(clamp(vec2i(floor(p / ${c.scale})), vec2i(0), last));
+  if (v.x < -100000.0) { return vec4f(0.0); }
+${smooth ? `  let way: vec2f = v.zw - v.xy;
+  let e: vec2f = v.xy + way * clamp(dot(me - v.xy, way) / max(dot(way, way), 0.0000001), 0.0, 1.0);
+  let into: vec2f = (e - me) / max(length(e - me), 0.0001);
+  // A little inside, and further in where that still misses the shape. A place that lies on the piece itself has no way
+  // to it: then across the piece, either side.
+  let across: vec2f = vec2f(-way.y, way.x) / max(length(way), 0.0001);
+  var k: vec4f = vec4f(0.0);
+  for (var j: i32 = 0; j < 3; j++) {
+    var d: vec2f = into;
+    if (j == 1) { d = across; }
+    if (j == 2) { d = -across; }
+    var found: bool = false;
+    for (var i: i32 = 1; i <= 3; i++) {
+      let q: vec2f = (e + d * f32(i) * 0.75 + vec2f(0.5)) * ${c.scale};
+      if (${c.in('source', 'q')}.x > ${c.u('threshold')}) { k = ${c.in('colour', 'q')}; found = true; break; }
+    }
+    if (found) { break; }
+  }
+  return k;` : `  let q: vec2f = (v.xy + vec2f(0.5)) * ${c.scale};
+  return ${c.in('colour', 'q')};`}`;
+}
+
+
+// Blend on "normals": the detail b bent along the relief a (reoriented normal mapping), as much as amount and mask say.
+// Both are normals as a Height to Normal gives them, x and y from -1 to 1 and z towards you.
+const NORMALS = (c) => `  let a: vec4f = ${c.in('a')};
+  let b: vec4f = ${c.in('b')};
+  let k: f32 = clamp(${c.in('mask')}.x, 0.0, 1.0) * ${c.u('amount')};
+  let t: vec3f = a.xyz + vec3f(0.0, 0.0, 1.0);
+  let u: vec3f = normalize(mix(vec3f(0.0, 0.0, 1.0), b.xyz, k)) * vec3f(-1.0, -1.0, 1.0);
+  let n: vec3f = t * dot(t, u) / max(t.z, 0.0001) - u;
+  return vec4f(normalize(n), max(a.w, b.w));`;
+
+function EDGES(c, at) {
+  const edges = c.choice('edges');
+  if (edges !== 'wrap' && edges !== 'seamless') return `  return ${c.in('source', at)};`;
+  const wrap = (q) => `${q} - floor((${q}) / U.grid) * U.grid`;
+  if (edges === 'wrap') return `  let at: vec2f = ${at};\n  return ${c.in('source', wrap('at'))};`;
+  return `  let at: vec2f = ${wrap(at)};
+  let h: vec2f = U.grid * 0.5;
+  let e: vec2f = max(U.grid * ${c.u('seam')}, vec2f(0.0001));
+  let f: vec2f = vec2f(1.0) - smoothstep(vec2f(0.0), e, min(at, U.grid - at));
+  let s0: vec4f = ${c.in('source', 'at')};
+  let ax: vec2f = at + vec2f(h.x, 0.0);
+  let s1: vec4f = ${c.in('source', wrap('ax'))};
+  let ay: vec2f = at + vec2f(0.0, h.y);
+  let s2: vec4f = ${c.in('source', wrap('ay'))};
+  let axy: vec2f = at + h;
+  let s3: vec4f = ${c.in('source', wrap('axy'))};
+  return mix(mix(s0, s1, f.x), mix(s2, s3, f.x), f.y);`;
+}
+
 export const ADJUST = {
   math: {
     perPoint: {},
@@ -449,18 +517,19 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
     group: 'Combine', title: 'Blend', also: ['Composite', 'Over', 'Add', 'Multiply', 'Screen', 'Layer', 'Merge', 'Comp', 'Darken', 'Min', 'Mix', 'Lerp', 'Crossfade', 'Interpolate', 'Height Blend', 'Height mix', 'Height merge'],
     help: 'Lays b on top of a. "over" covers, "add" adds light, "multiply" darkens, "screen" brightens, "max" keeps the brightest, "pigment" mixes them as paint: blue and yellow give green, at amount 1 in equal parts. "min" keeps the darkest of the two, as ink that does not cover ink: feed a Blend in min back through a Feedback and a moving mark leaves a trail. ' +
       '"mask" says where b counts, the amount how much. "mix" goes from a to b in proportion (Mix): at amount 0.5 half of each, coverage and all; "mask" then says how far, per place, in the place of the amount. ' +
+      '"normals" lays the normal b over the normal a, as finer bumps on a larger relief (Normal Combine of Substance Designer, reoriented): two Height to Normals, or a normal of your own, with "amount" and "mask" for how much. ' +
       '"height" lays b on a where b stands higher, as stones that come up through sand (Height Blend of Substance Designer): a and b are heights, or pictures whose brightness is their height. "offset" lifts b, "contrast" makes the border hard. ' +
       'Of two heights the output is the height of both together; the output "which" is where b lies on top, for the "mask" of a second Blend that lays the colours of the two over each other the same way.',
     in: [{ name: 'a', help: 'below' }, { name: 'b', help: 'on top' }, { name: 'mask', type: 'mono', label: 'mask', default: 'vec4f(1.0)', help: 'where b counts; for "mix": how far from a to b, per place' }],
     types: { out: { widest: ['a', 'b'] }, which: { type: 'mono', label: 'mask' } },
     params: {
       // "mix" is the Mix (fronts.js), with "mask" as its "by".
-      mode: { v: 'over', choice: [...Object.keys(BLEND), 'mix', 'height'] },
+      mode: { v: 'over', choice: [...Object.keys(BLEND), 'mix', 'height', 'normals'] },
       amount: { v: 1, min: 0, max: 1, help: 'how much of b' },
       offset: { late: true, when: HEIGHT, show: HEIGHT, v: 0, min: -1, max: 1, help: 'height: lifts b above a (above 0) or sinks it (below 0), so more or less of it comes through' },
       contrast: { late: true, when: HEIGHT, show: HEIGHT, v: 0.9, min: 0, max: 1, help: 'height: how hard the border is where b comes through a. 0 is a soft fade over the whole range of heights, 1 a sharp edge' },
     },
-    out: { out: (c) => { if (c.choice('mode') === 'height') return `  let a: vec4f = ${c.in('a')};
+    out: { out: (c) => { if (c.choice('mode') === 'normals') return NORMALS(c); if (c.choice('mode') === 'height') return `  let a: vec4f = ${c.in('a')};
   let b: vec4f = ${c.in('b')};
   let k: f32 = ${heightWhich(c, 'a', 'b')};
   return mix(a, b, k);`; if (c.choice('mode') === 'pigment') c.lib('pigment'); return `  let a: vec4f = ${c.in('a')};
@@ -489,10 +558,13 @@ ${straight(c, 's', 'v')}  let r: vec4f = ${f};
       spin: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume or points: turn around the upright axis, in degrees' },
       tilt: { volume: true, pointsToo: true, wakes: true, late: true, v: 0, min: -180, max: 180, help: 'a volume or points: tilt forwards or backwards, in degrees' },
       around: { onType: ['curves'], v: 'canvas', choice: ['canvas', 'all', 'each shape'], help: 'curves: the middle they turn and scale around: that of the canvas, of everything together, or each shape its own' },
+      // (Safe Transform and Make It Tile of Substance Designer, 28 Dec: plan/atomics-28-dec-2026.md)
+      edges: { offType: ['volume', 'points', 'curves'], late: true, v: 'hold', choice: ['hold', 'wrap', 'seamless'], help: 'what comes in where the input is moved away: "hold" repeats its edge, "wrap" brings in what went out at the other side, so a pattern that tiles is moved and turned without a seam (Safe Transform). "seamless" also hides the seams of a picture that does not tile, by fading it into itself half a canvas further on (Make It Tile): a texture of your own that repeats' },
+      seam: { when: { edges: ['seamless'] }, offType: ['volume', 'points', 'curves'], late: true, v: 0.2, min: 0.02, max: 0.5, help: '"seamless": how wide the fade along each seam is, as a part of the canvas: wider hides more, and blurs more of the picture into itself' },
     },
     out: { out: (c) => `  let mid: vec2f = U.grid * 0.5;
   let v: vec2f = p - mid - vec2f(${c.u('x')}, ${c.u('y')}) * 0.01 * U.grid;
-${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TURN(c, 'v', c.u('turn'))}  return ${c.in('source', `mid + q / max(${c.u('scale')}, 0.001)`)};` },
+${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TURN(c, 'v', c.u('turn'))}${EDGES(c, `mid + q / max(${c.u('scale')}, 0.001)`)}` },
   },
   warp: {
     group: 'Filter', title: 'Warp', also: ['Distort', 'Displace', 'Distortion', 'Offset by noise', 'Ripple'], help: 'Shows the input pushed aside: at every place it looks up the input a bit further on, in the direction "by" gives.',
@@ -589,8 +661,9 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
     help: 'The distance to the edge of a shape, in pixels, negative inside: where a mono is above "threshold" is inside. ' +
       'It works it out afresh every picture in a few steps (jump flooding) at a resolution of its own: choose half or quarter for a large canvas. ' +
       'With "edge" on cells the edge is as sharp as the grid, so it has steps, and a quarter grid gives rough ones; on smooth it runs between the cells.',
-    in: [{ name: 'source', type: 'mono', label: 'mask', help: 'the shape: above "threshold" is inside' }],
-    types: { out: { type: 'mono', label: 'distance' } },
+    in: [{ name: 'source', type: 'mono', label: 'mask', help: 'the shape: above "threshold" is inside' },
+      { name: 'colour', type: 'color', help: 'for the output "colour": the colours of the shape, that it carries out to every place around it' }],
+    types: { out: { type: 'mono', label: 'distance' }, colour: 'color' }, onAsk: ['colour'], // (built only when read: older graphs keep their previews)
     mask: false,
     fresh: { edge: 'smooth' },
     params: {
@@ -624,7 +697,7 @@ ${c.has('stretch') ? `  v.y = v.y / max(${c.u('stretch')}, 0.001);\n` : ''}${TUR
         } },
       ]),
     },
-    out: { out: (c) => (c.choice('edge') === 'smooth' ? smoothAt(c) : `  return ${c.grid}At(p);`) },
+    out: { out: (c) => (c.choice('edge') === 'smooth' ? smoothAt(c) : `  return ${c.grid}At(p);`), colour: nearestColour },
   },
   edge: {
     group: 'Filter', title: 'Edge Detect', also: ['Edges', 'Sobel'],

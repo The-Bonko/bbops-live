@@ -33,6 +33,9 @@ import { readPlaces } from '../runtime/src/graph/pixeltrackers.js';
 import { alongLine, dot, eyeOf, onPlane, plus, turned } from './view3d.js';
 import { SIDES, cursorOf, inSteps, label, lockAxis, resize, rim } from './handles.js';
 import { SHAPE_HANDLES, circle } from '../runtime/src/graph/shapehandles.js';
+import { hitPart } from './modelparts.js';
+import { areaOf as polyArea, ordered, nextPick, picks } from './pickshape.js';
+import { snapAxes, rectFeatures, pointsFeatures, solidAlong, reachAlong, words, held as keysHeld, watchKeys } from './snap.js';
 import { anchorsOf, writePen, pointType, setPoint, setArm, canCut, cutAt, removeAt, joinEnds, closeEnds, samePlace } from '../runtime/src/graph/draw.js';
 export function createGizmos(host, api) {
   const svg = sv('svg', { class: 'gizmo' });
@@ -41,6 +44,7 @@ export function createGizmos(host, api) {
   measure.className = 'gizmo-measure';
   host.append(measure);
   let drag = null, editing = null;
+  watchKeys(window); // (X held down: no snapping while it is; before the key of the pick mode, which keeps X to itself)
 
   const val = (n, k) => n.node.params?.[k] ?? n.def.params[k]?.v;
   const lim = (n, k, v) => { const p = n.def.params[k]; return Math.min(p?.max ?? Infinity, Math.max(p?.min ?? -Infinity, v)); };
@@ -1110,13 +1114,17 @@ export function createGizmos(host, api) {
   function paint() {
     keysBar.hidden = true;
     if (picked && api.node()?.id !== picked.id) pick(null);
-    if (!api.visible()) { api.masks.rest(); api.askMasks(false); return; }
+    if (!api.visible()) { if (xmode) { xmode = false; host.classList.remove('picking'); } api.masks.rest(); api.askMasks(false); return; }
     const f = F();
     if (f.w < 8 || f.h < 8) return;
     const n = api.node(), spots = api.spots(), kind = n && n.def.gizmo && KINDS[n.def.gizmo.kind];
     stood = places(n, spots);
     api.askMasks(!!n && (kind === KINDS.layout || !!n.area));
     drawSpots(f, spots);
+    if (xmode && !api.canPick?.()) { xmode = false; host.classList.remove('picking'); }
+    if (xmode) { paintXmode(f); return; }
+    if (drag?.guides && drag.moved) paintGuides(drag.guides);
+    if (drag?.guides3 && drag.moved) paintGuides3(drag.guides3);
     if (kind !== KINDS.layout) api.masks.rest();
     if (!kind || Object.entries(n.def.gizmo.when || {}).some(([k, list]) => !list.includes(val(n, k)))) return; // (a Pointer only has a frame when its area is one)
     if (n.area) { // the block it stands in lights up
@@ -1178,11 +1186,314 @@ export function createGizmos(host, api) {
     if (body) body.addEventListener('dblclick', () => edit(cur.n));
   }
 
+  // ---------------------------------------------------------------- picking a shape in the picture
+  // Ctrl + click (Cmd + click on a Mac) on a shape in the picture selects its node, so its handles show; a click on the
+  // same spot again takes the one behind it (pickshape.js orders them). The shapes are those of the level shown that
+  // have handles of their own: a Shape, a Box, a Text, an Image, an HTML, a Comp, and in space a Shape 3D (hit by its
+  // real form, modelparts.js), a Mesh In and an Extrude (by the outline their handles draw). A copy of a Cloner or a
+  // Repeat is not one: the click takes the shape it is made from. Inside a Subnet only what it shows on its level.
+  const PICKS = new Set(['box', 'text', 'image', 'html', 'comp', 'space']), SOLIDS = new Set(['shape3d', 'meshin', 'extrude']);
+  const CLOSED = new Set(['polygon', 'rect', 'ellipse', 'circle', 'path']);
+  let probe = null, lastPick = null;
+  // Does p lie in what build() draws? The area of its outline (square pixels), or 0 for no.
+  function outlineHit(built, p) {
+    probe ||= sv('svg', { class: 'gprobe', style: 'position: fixed; left: 0; top: 0; width: 0; height: 0; overflow: visible; visibility: hidden; pointer-events: none' });
+    if (!probe.isConnected) document.body.append(probe); // (not in the svg of the handles: that one is not drawn during Play)
+    probe.replaceChildren(...built.shapes);
+    const pt = svg.createSVGPoint(); pt.x = p[0]; pt.y = p[1];
+    let box = null, got = 0;
+    for (const s of built.shapes) {
+      let b; try { b = s.getBBox(); } catch { continue; }
+      if (b.width <= 0 && b.height <= 0) continue;
+      box = box ? { l: Math.min(box.l, b.x), t: Math.min(box.t, b.y), r: Math.max(box.r, b.x + b.width), b: Math.max(box.b, b.y + b.height) } : { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height };
+      if (!got && CLOSED.has(s.tagName) && s.isPointInFill?.(pt)) got = Math.max(1, b.width * b.height);
+    }
+    // nothing closed (the lines of a cube around a Mesh In): the box all its lines lie in
+    if (!got && box && !built.shapes.some((s) => CLOSED.has(s.tagName)) && p[0] >= box.l && p[0] <= box.r && p[1] >= box.t && p[1] <= box.b) got = Math.max(1, polyArea([[box.l, box.t], [box.r, box.t], [box.r, box.b], [box.l, box.b]]));
+    probe.replaceChildren();
+    return got;
+  }
+  // A shape in space: how far along the ray of the eye it lies under p, or null.
+  function spaceHit(n, f, p) {
+    const view = api.view(n.id), sp = KINDS.space;
+    if (!view || view.lost) return null;
+    const P = sp.place(n, f);
+    const eye = eyeOf(view.cam);
+    let ray = sp.ray(f, eye, p);
+    if (!ray) return null;
+    if (ray.flat) ray = { ...ray, o: plus(ray.o, ray.d, -1e4 / (Math.hypot(...ray.d) || 1)) }; // (a flat view: from far in front)
+    if (n.node.type === 'shape3d') {
+      const part = { P, h: ['width', 'height', 'depth'].map((k) => (+val(n, k) || 0) / 2), turn: { turn: +val(n, 'turn') || 0, tilt: +val(n, 'tilt') || 0, roll: +val(n, 'roll') || 0 }, shape: val(n, 'shape') || 'sphere', round: +val(n, 'round') || 0 };
+      const t = hitPart(part, ray);
+      return t === null ? null : { depth: t };
+    }
+    if (!outlineHit(sp.build(n, f), p)) return null;
+    const len = Math.hypot(...ray.d) || 1;
+    return { depth: dot(plus(P, ray.o, -1), ray.d) / len };
+  }
+  // The shapes under the point (cx, cy) of the page, in the order a click takes them: their ids.
+  // The shapes of the level shown that can be picked: { id, n, name, area }.
+  function candidates(f) {
+    const list = [];
+    if (f.w < 8 || f.h < 8 || !api.levelIds) return list;
+    for (const id of api.levelIds()) {
+      let n = null;
+      try { n = api.nodeOf(id); } catch { n = null; }
+      const name = n?.def.gizmo?.kind;
+      if (!n || !PICKS.has(name)) continue;
+      if (Object.entries(n.def.gizmo.when || {}).some(([k, list]) => !list.includes(val(n, k)))) continue;
+      if (name === 'space' && !SOLIDS.has(n.node.type)) continue;
+      list.push({ id, n, name, area: areaOf(n, f) });
+    }
+    return list;
+  }
+  function shapesAt(cx, cy) {
+    const f = F(), p = [cx - f.ox, cy - f.oy], hits = [];
+    for (const { id, n, name, area } of candidates(f)) {
+      try {
+        if (name === 'space') { const h = spaceHit(n, area, p); if (h) hits.push({ id, depth: h.depth, area: null }); }
+        else { const a = outlineHit(KINDS[name].build(n, area), p); if (a) hits.push({ id, depth: null, area: a }); }
+      } catch { /* a node that can not be drawn now is not picked */ }
+    }
+    return ordered(hits);
+  }
+  // Select the shape under (cx, cy): the first, or after a click on the same spot the next. Gives its id or null.
+  function pickAt(cx, cy) {
+    const r = nextPick(lastPick, [cx, cy], shapesAt(cx, cy));
+    lastPick = r.id ? r : null;
+    if (r.id) { api.select(r.id); draw(); }
+    return r.id;
+  }
+  // The click itself, on the studio's side of the picture (the graph over it in "behind", the handles in "split"; a
+  // press inside the picture's own page is caught there: studio.js). Only a click: a press that moves stays what it was
+  // (Ctrl + drag on a handle: in steps). The press is not passed on, so the graph does not pan and the work gets nothing.
+  let press = null;
+  window.addEventListener('pointerdown', (e) => {
+    press = null;
+    if (e.button !== 0 || !picks(e) || !api.canPick?.() || !api.overPicture?.(e.target)) return;
+    const f = F(), x = e.clientX - f.ox, y = e.clientY - f.oy;
+    if (x < f.l || y < f.t || x > f.l + f.w || y > f.t + f.h) return;
+    const handle = !!e.target.closest?.('[data-h], .spot, .sheet');
+    press = { x: e.clientX, y: e.clientY, id: e.pointerId, handle };
+    if (!handle) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener('pointerup', (e) => {
+    const q = press; press = null;
+    if (!q || e.pointerId !== q.id || Math.hypot(e.clientX - q.x, e.clientY - q.y) > 4) return;
+    if (!q.handle) { e.preventDefault(); e.stopImmediatePropagation(); }
+    pickAt(e.clientX, e.clientY);
+  }, true);
+  window.addEventListener('pointercancel', () => { press = null; }, true);
+
+  // ---------------------------------------------------------------- the pick mode (key X)
+  // X shows a thin outline of every shape that can be picked; the one under the mouse lights up and a click picks it,
+  // which ends the mode, so its handles can be dragged at once. While it is on the work gets no pointer (a cover over the
+  // picture takes it, also where the picture lies next to the graph). X again or Esc leaves it. X held down while
+  // something is dragged does not switch it (that X is for the drag: snapping), and X in a field is a letter.
+  let xmode = false, xHover = null, xKey = null;
+  const inField = (t) => !!t?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
+  function setXmode(on) {
+    on = !!on && !!api.canPick?.() && api.visible();
+    if (on === xmode) return;
+    xmode = on; xHover = null; host.classList.toggle('picking', on); draw();
+  }
+  // The outline of a candidate, as lines to draw: what its handles draw around it, or for a Shape 3D the outline of the
+  // box it lies in (a ball: its circle), seen through the eye.
+  function outlineOf({ n, name, area: f }) {
+    if (name === 'space' && n.node.type === 'shape3d') {
+      const view = api.view(n.id);
+      if (!view || view.lost) return [];
+      const eye = eyeOf(view.cam), sp = KINDS.space, P = sp.place(n, f), h = ['width', 'height', 'depth'].map((k) => (+val(n, k) || 0) / 2);
+      if ((val(n, 'shape') || 'sphere') === 'sphere') { const q = eye.to(P); if (!q) return []; const c = sp.screen(f, q.at); return [sv('circle', { cx: c[0], cy: c[1], r: (h[0] * q.s * f.h) / 100 })]; }
+      const turn = { turn: +val(n, 'turn') || 0, tilt: +val(n, 'tilt') || 0, roll: +val(n, 'roll') || 0 }, pts = [];
+      for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) { const q = eye.to(plus(P, turned([a * h[0], b * h[1], c * h[2]], turn))); if (q) pts.push(sp.screen(f, q.at)); }
+      const hull = hullOf(pts);
+      return hull.length > 2 ? [sv('polygon', { points: hull.map((q) => q.join(',')).join(' ') })] : [];
+    }
+    try {
+      const built = (name === 'space' ? KINDS.space : KINDS[name]).build(n, f);
+      return built.shapes.filter((x) => CLOSED.has(x.tagName) || name === 'space');
+    } catch { return []; }
+  }
+  function hullOf(pts) { // (the convex hull, Andrew's monotone chain)
+    const q = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], hi = [];
+    for (const p of q) { while (lo.length > 1 && cross(lo.at(-2), lo.at(-1), p) <= 0) lo.pop(); lo.push(p); }
+    for (const p of q.reverse()) { while (hi.length > 1 && cross(hi.at(-2), hi.at(-1), p) <= 0) hi.pop(); hi.push(p); }
+    return [...lo.slice(0, -1), ...hi.slice(0, -1)];
+  }
+  function paintXmode(f) {
+    const cover = sv('rect', { x: f.l, y: f.t, width: f.w, height: f.h, class: 'gpickcover' }), g = sv('g', { class: 'gpicks' });
+    for (const c of candidates(f)) for (const x of outlineOf(c)) {
+      for (const k of ['class', 'data-h', 'data-spot']) x.removeAttribute(k);
+      x.setAttribute('class', 'gpick' + (c.id === xHover ? ' on' : ''));
+      g.append(x);
+    }
+    const t = sv('text', { x: f.l + 12, y: f.t + f.h - 16, class: 'gnote gpicklabel' }); // (below: the bars of the studio lie over the top)
+    t.textContent = xHover ? `Pick: ${api.nodeOf(xHover)?.node.title || api.nodeOf(xHover)?.def.title || xHover} · X or Esc to leave` : 'Pick a shape · X or Esc to leave';
+    out.append(g, cover, t);
+    cover.addEventListener('pointermove', (e) => { const id = shapesAt(e.clientX, e.clientY)[0] ?? null; if (id !== xHover) { xHover = id; draw(); } });
+    cover.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (e.button !== 0) return;
+      const id = pickAt(e.clientX, e.clientY);
+      if (id) setXmode(false);
+    });
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && xmode) { e.preventDefault(); e.stopImmediatePropagation(); setXmode(false); return; }
+    if (e.key.toLowerCase() !== 'x' || e.ctrlKey || e.metaKey || e.altKey || inField(e.target)) return;
+    if (e.repeat) { if (xKey) e.preventDefault(); return; }
+    if (!api.canPick?.() || !api.visible()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    xKey = { dragged: !!drag || !!press }; // (pressed while dragging: the drag's)
+  }, true);
+  window.addEventListener('keyup', (e) => {
+    if (e.key.toLowerCase() !== 'x' || !xKey) return;
+    const k = xKey; xKey = null;
+    if (!k.dragged && !e.ctrlKey && !e.metaKey && !e.altKey) setXmode(!xmode);
+  }, true);
+  window.addEventListener('blur', () => { xKey = null; });
+
+  // ---------------------------------------------------------------- snapping (snap.js)
+  // A flat shape that is moved, or whose side or corner is dragged, clicks onto the edges and middles of the other shapes
+  // of the level (and the corners of a turned one) when it comes within a few pixels: a guide line shows where, with what
+  // it lies against. Ctrl (steps) wins; X held down switches it off while it is down; the menu of the picture switches it
+  // off for good (api.snapping). Alt and Shift keep their meaning: the drag is made again from a pointer that is moved by
+  // as much as the snap, so "both sides" and "keep" still hold.
+  const SNAPS = new Set(['box', 'text', 'image', 'html']);
+  const titleOf = (c) => c.n.node.title || c.n.def.title || c.id;
+  // The values of what build() draws: its box, middle, and the corners of one outline of a few points.
+  function featuresOf(shapes, label) {
+    probe ||= sv('svg', { class: 'gprobe', style: 'position: fixed; left: 0; top: 0; width: 0; height: 0; overflow: visible; visibility: hidden; pointer-events: none' });
+    if (!probe.isConnected) document.body.append(probe);
+    probe.replaceChildren(...shapes);
+    let box = null, pts = null;
+    for (const x of shapes) {
+      let b; try { b = x.getBBox(); } catch { continue; }
+      if (b.width <= 0 && b.height <= 0) continue;
+      box = box ? { l: Math.min(box.l, b.x), t: Math.min(box.t, b.y), r: Math.max(box.r, b.x + b.width), b: Math.max(box.b, b.y + b.height) } : { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height };
+      if (x.tagName === 'polygon' && shapes.length === 1) pts = [...x.points].map((q) => [q.x, q.y]);
+    }
+    probe.replaceChildren();
+    if (!box) return null;
+    return pts && pts.length <= 8 ? pointsFeatures(pts, label) : rectFeatures(box, label);
+  }
+  const outlineNow = (c) => featuresOf(outlineOf(c).filter((x) => !x.classList?.contains('gnote')), titleOf(c));
+  function snapFlat(d, m, patch) {
+    d.guides = null;
+    const name = d.n.def.gizmo?.kind;
+    if (!SNAPS.has(name) || !(d.name === 'move' || SIDES[d.name]) || m.ctrlKey || keysHeld.x || api.snapping?.() === false) return patch;
+    const f = areaOf(d.n, F());
+    d.targets ||= candidates(F()).filter((c) => c.id !== d.id && c.name !== 'space').map(outlineNow).filter(Boolean);
+    if (!d.targets.length) return patch;
+    const at = (q) => ({ ...d.n, node: { ...d.n.node, params: { ...d.n.node.params, ...q } } });
+    const mine = outlineNow({ id: d.id, n: at(patch), name, area: f });
+    if (!mine) return patch;
+    // which of its values move with this handle: all of them for the middle, else the side or corner held
+    const dir = SIDES[d.name], pick = (list, s) => (!dir ? list : s ? list.filter((q) => q.what === 'side' && (s > 0 ? q.v === Math.max(...list.map((z) => z.v)) : q.v === Math.min(...list.map((z) => z.v)))) : []);
+    const r = snapAxes([{ name: 'x', moving: pick(mine.x, dir?.[0]), targets: d.targets.flatMap((t) => t.x) }, { name: 'y', moving: pick(mine.y, dir?.[1]), targets: d.targets.flatMap((t) => t.y) }]);
+    if (!r.hits.length) return patch;
+    const again = d.kind.move(d.n, f, d.name, [d.at[0] + r.by.x, d.at[1] + r.by.y], d.start, m);
+    const now = outlineNow({ id: d.id, n: at(again), name, area: f });
+    d.guides = { hits: r.hits, box: now ? { l: Math.min(...now.x.map((q) => q.v)), r: Math.max(...now.x.map((q) => q.v)), t: Math.min(...now.y.map((q) => q.v)), b: Math.max(...now.y.map((q) => q.v)) } : null };
+    return again;
+  }
+  // In space: a Shape 3D moved by its arrows, its squares or its middle, or one of its faces dragged, clicks onto the
+  // faces that are parallel, and onto the corners, middles and outermost points of the other solids of the level (a
+  // Shape 3D, and a Mesh In by the cube it lies in), along each axis it moves on. A few pixels on the screen, as many
+  // units as that is at its depth along that axis. Shift on a face (every size as much) and a typed number do not snap.
+  const SOLID = { shape3d: true, meshin: true };
+  function partOf(n, f) {
+    const sp = KINDS.space, turn = { turn: +val(n, 'turn') || 0, tilt: +val(n, 'tilt') || 0, roll: +val(n, 'roll') || 0 };
+    const h = n.node.type === 'meshin' ? [0, 0, 0].map(() => (+val(n, 'size') || 0) / 2) : ['width', 'height', 'depth'].map((k) => (+val(n, k) || 0) / 2);
+    return { P: sp.place(n, f), h, turn, shape: n.node.type === 'meshin' ? 'box' : val(n, 'shape') || 'sphere', round: +val(n, 'round') || 0 };
+  }
+  function snapSpace(d, m, patch) {
+    d.guides3 = null;
+    if (d.kind !== KINDS.space || d.n.node.type !== 'shape3d' || m.ctrlKey || keysHeld.x || api.snapping?.() === false || d.start.typed != null) return patch;
+    const sp = KINDS.space, view = api.view(d.id);
+    if (!view || view.lost) return patch;
+    const f = areaOf(d.n, F()), eye = eyeOf(view.cam), z = zOf(d.n);
+    const at = (q) => ({ ...d.n, node: { ...d.n.node, params: { ...d.n.node.params, ...q } } });
+    d.solids ||= candidates(F()).filter((c) => c.id !== d.id && c.name === 'space' && SOLID[c.n.node.type]).map((c) => ({ part: partOf(c.n, c.area), label: titleOf(c) }));
+    if (!d.solids.length) return patch;
+    const me = partOf(at(patch), f), here = eye.to(me.P);
+    if (!here) return patch;
+    // pixels per unit along a, where the shape stands
+    const pxPer = (a) => { const q = eye.to(plus(me.P, a)); return q ? Math.hypot(...[0, 1].map((i) => (q.at[i] - here.at[i]) * f.h / 100)) : 0; };
+    const reachOf = (a) => 7 / Math.max(pxPer(a), 0.25);
+    const held = d.start.held, face = held?.one?.kind === 'face';
+    let axes;
+    if (face) {
+      if (m.shiftKey || held.one.extent) return patch;
+      const N = held.N, sizeNow = +patch[held.one.param], c = dot(me.P, N), out = c + (Number.isFinite(sizeNow) ? sizeNow / 2 : me.h[held.i]);
+      axes = [{ name: 'face', a: N, moving: [{ v: out, what: 'face' }] }];
+    } else {
+      const moved = [['x', [1, 0, 0]], ['y', [0, 1, 0]], [z, [0, 0, 1]]].filter(([k]) => k in patch);
+      if (!moved.length) return patch;
+      axes = moved.map(([k, a]) => ({ name: k, a, moving: solidAlong(me, a, '') }));
+    }
+    const r = snapAxes(axes.map((x) => ({ name: x.name, moving: x.moving, targets: d.solids.flatMap((o) => solidAlong(o.part, x.a, o.label)), reach: reachOf(x.a) })));
+    if (!r.hits.length) return patch;
+    const out = { ...patch };
+    if (face) {
+      const by = r.by.face, both = !!m.altKey || sp.free(d.n).length !== 3, k = held.one.param;
+      out[k] = Math.max(0, (+patch[k] || 0) + (both ? 2 * by : by));
+      if (!both) { const P2 = plus(me.P, held.N, by / 2), q = sp.params(d.n, f, P2); for (const a of ['x', 'y', 'z']) out[a === 'z' ? z : a] = q[a]; }
+    } else {
+      let P2 = me.P;
+      for (const x of axes) P2 = plus(P2, x.a, r.by[x.name] || 0);
+      const q = sp.params(d.n, f, P2);
+      for (const x of axes) out[x.name] = q[x.name === z ? 'z' : x.name];
+    }
+    const after = partOf(at(out), f);
+    d.guides3 = { eye, f, hits: r.hits.map((h) => ({ ...h, a: axes.find((x) => x.name === h.axis).a, me: after })) };
+    return out;
+  }
+  // A guide in space: a line in the plane the two share, across the screen (square to the axis and to the eye), over
+  // both shapes and a little past them.
+  function paintGuides3({ eye, f, hits }) {
+    const sp = KINDS.space, said = new Set();
+    for (const h of hits) {
+      const o = h.target.part;
+      if (!o) continue;
+      const on = (P) => plus(P, h.a, h.target.v - dot(P, h.a));
+      const a3 = h.a, l = eye.look, c = [a3[1] * l[2] - a3[2] * l[1], a3[2] * l[0] - a3[0] * l[2], a3[0] * l[1] - a3[1] * l[0]], cl = Math.hypot(...c);
+      const u = cl > 1e-3 ? c.map((x) => x / cl) : Math.abs(a3[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const ends = [[h.me.P, reachAlong(h.me, u)], [o.P, reachAlong(o, u)]].flatMap(([P, R]) => [-1, 1].map((k) => plus(on(P), u, k * (R + 3))));
+      const along = ends.map((E) => dot(E, u)), lo = ends[along.indexOf(Math.min(...along))], hi = ends[along.indexOf(Math.max(...along))];
+      const A = eye.to(lo), B = eye.to(hi);
+      if (!A || !B) continue;
+      const a = sp.screen(f, A.at), b = sp.screen(f, B.at);
+      out.append(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'gsnap' }));
+      if (said.has(h.axis)) continue;
+      said.add(h.axis);
+      const top = a[1] < b[1] ? a : b, label = sv('text', { x: top[0] + 6, y: top[1] + 4, class: 'gnote gsnaplabel' }); // (at the end of the line, off the shapes)
+      label.textContent = words(h); out.append(label);
+    }
+  }
+  // The guide lines of a snap: along the line both shapes share, a little past both, and what it lies against.
+  function paintGuides(g) {
+    const said = new Set();
+    for (const h of g.hits) {
+      const t = h.target.box, m = g.box || t, v = h.target.v;
+      const line = h.axis === 'x' ? { x1: v, x2: v, y1: Math.min(t.t, m.t) - 8, y2: Math.max(t.b, m.b) + 8 } : { y1: v, y2: v, x1: Math.min(t.l, m.l) - 8, x2: Math.max(t.r, m.r) + 8 };
+      out.append(sv('line', { ...line, class: 'gsnap' }));
+      const text = words(h);
+      if (said.has(h.axis)) continue;
+      said.add(h.axis);
+      const label = sv('text', { x: h.axis === 'x' ? v + 6 : line.x2 + 6, y: h.axis === 'x' ? line.y1 - 4 : v - 6, class: 'gnote gsnaplabel' });
+      label.textContent = text; out.append(label);
+    }
+  }
+
   // Who gets a click where a handle and the graph lie on top of each other:
   // the points always win; the frame of a Text gives way to a node under it
   // (studio.css, "yield"), so a node can always be clicked.
   window.addEventListener('pointermove', (e) => {
-    if (drag || !svg.querySelector('.body, .spot, .sheet, .gside, .gface, .ghit')) return;
+    if (xKey && (drag || e.buttons)) xKey.dragged = true;
+    if (drag || !svg.querySelector('.body, .spot, .sheet, .gside, .gface, .ghit, .gpickcover')) return;
     const node = document.elementsFromPoint(e.clientX, e.clientY).some((x) => x.classList?.contains('node'));
     svg.classList.toggle('yield', node);
   });
@@ -1233,9 +1544,10 @@ export function createGizmos(host, api) {
     drag.moved = true;
     if (touches.size > 1) return; // two fingers: the view's
     drag.at = pointer(e); drag.e = { altKey: e.altKey, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey };
-    const patch = drag.kind.move(drag.n, areaOf(drag.n, F()), drag.name, drag.at, drag.start, mods(e));
+    const patch = snapSpace(drag, mods(e), snapFlat(drag, mods(e), drag.kind.move(drag.n, areaOf(drag.n, F()), drag.name, drag.at, drag.start, mods(e))));
     for (const [k, v] of Object.entries(patch)) if (Number.isFinite(v) || typeof v === 'string') api.set(drag.id, k, typeof v === 'string' ? v : lim(drag.n, k, v));
     draw();
+    api.dragOver?.(reach()); // (a panel the shape is dragged under lets it be seen: studio.js)
   });
   // A number typed while a handle is held, and Enter: that number exactly (the first of what the handle changes; a width
   // for a side, a radius as its width). Escape forgets it. The drag ends with it.
@@ -1277,6 +1589,7 @@ export function createGizmos(host, api) {
   const end = (e) => {
     if (turning) { turn('end', e); turning = null; return; }
     const d = drag; drag = null;
+    api.dragOver?.(null);
     if (d && !d.moved && e.type === 'pointerup' && d.kind.tap?.(d.n, d.name, areaOf(d.n, F()), e)) pressed = null;
     if (d?.moved) pressed = null; // (a drag is not half of a double click)
     if (d?.moved) { if (d.kind.drop) d.kind.drop(d.n, d.name); else api.done(d.id); draw(); }
@@ -1359,5 +1672,5 @@ export function createGizmos(host, api) {
     }
     return box;
   }
-  return { follow, middle, reach, point, pointDo, frame: F, nav: navigate, canNav: () => !!api.camera?.(), draw, edit: () => { const n = api.node(); if (n?.def.gizmo?.kind === 'text') edit(n); }, get busy() { return !!drag || !!editing; }, get shown() { return cur.n?.id ?? null; } }; // (shown: the node whose handles are drawn, for the tests)
+  return { follow, middle, reach, point, pointDo, shapesAt, pickAt, xmode: setXmode, get picking() { return xmode; }, frame: F, nav: navigate, canNav: () => !!api.camera?.(), draw, edit: () => { const n = api.node(); if (n?.def.gizmo?.kind === 'text') edit(n); }, get busy() { return !!drag || !!editing; }, get shown() { return cur.n?.id ?? null; } }; // (shown: the node whose handles are drawn, for the tests)
 }

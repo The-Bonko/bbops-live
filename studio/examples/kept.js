@@ -978,6 +978,49 @@ EXAMPLES.paintwindow = {
     { at: 'area', text: 'The round button changes the palette, and so the colour you appear in.' },
   ],
 };
+// Which points of the Face Tracker ("key points") burn: the two irises always, the two lips as wide as the mouth is open.
+const FIRE_SPOTS = `let j = @joint;
+let eye = select(0.0, 1.0, abs(j - 468.0) < 0.5 || abs(j - 473.0) < 0.5);
+let lip = select(0.0, 1.0, abs(j - 13.0) < 0.5 || abs(j - 14.0) < 0.5);
+q.size = (eye * {eyes 14 0 60} + lip * {mouth 30 0 120} * k1) / U.cell;`;
+EXAMPLES.firebreath = {
+  title: 'Face Tracker: fire from your eyes, and from your mouth when you open it',
+  short: 'Fire breath', added: '2026-12-28',
+  ledger: { technique: 'face tracker lights a smoke over the camera', ground: 'photo', composition: 'full-bleed', motion: 'flicker', input: 'camera' },
+  // The Face Tracker finds your irises and your lips. A Point Code keeps only those, and makes the lips as big as your
+  // mouth is open ("mouth" of the Face Tracker on k1). Render Points draws them as soft spots, and the spots are the
+  // source of a Smoke 2D that rises fast and fades quickly, so it burns rather than drifts. You are dimmed a little, and lit up as you breathe fire. A Ramp gives its heat the
+  // house colours (violet at the tips, orange in the body, lime in the core), a Glow blooms it, and it is added onto you.
+  // The first time, press Download in the panel of the Face Tracker: the model then stays in this browser.
+  graph: {
+    format: 2,
+    nodes: {
+      cam: { type: 'camerain', x: 40, y: 80 },
+      face: { type: 'facetracker', x: 300, y: 80, params: { points: 'key points' } },
+      spots: { type: 'pointcode', x: 560, y: 80, name: 'eyes and mouth', params: { code: FIRE_SPOTS } },
+      dots: { type: 'renderpoints', x: 820, y: 80, params: { shape: 'gaussian' } },
+      src: { type: 'convert', x: 1080, y: 80, params: { to: 'mono' } },
+      fire: { type: 'smoke', x: 1340, y: 80, params: { amount: 10, fade: 1.2, rise: 600, curl: 380, blow: 3, stir: 0.3 } },
+      hot: { type: 'math', x: 1600, y: 80, name: 'heat where there is smoke', params: { op: 'expression', expr: 'a * (0.35 + 0.65 * b)' } },
+      tint: { type: 'rampgen', x: 1860, y: 80, params: { stops: '5', interpolation: 'smooth',
+        low: [0, 0, 0], at0: 0, colour1: [0.35, 0.05, 0.12], at1: 0.12, colour2: HOUSE.orange, at2: 0.35, colour3: [1, 0.72, 0.25], at3: 0.6, high: HOUSE.lime, atHigh: 0.85 } },
+      bloom: { type: 'glow', x: 2120, y: 80, params: { radius: 120, exposure: 0.45, threshold: 0.45, falloff: 1.3, outer: HOUSE.orange } },
+      dusk: { type: 'hsv', x: 2120, y: 320, name: 'you, in the dark', params: { saturation: 0.75, value: 0.6 } },
+      onyou: { type: 'blend', x: 2380, y: 80, name: 'the fire on you', params: { mode: 'add' } },
+      o: { type: 'output', x: 2640, y: 80 },
+    },
+    wires: [w('cam', 'out', 'face', 'source'), w('face', 'points', 'spots', 'points'), { ...w('face', 'mouth', 'spots', 'p:k1'), range: [0, 1.4] },
+      w('spots', 'out', 'dots', 'points'), w('dots', 'out', 'src', 'source'), w('src', 'out', 'fire', 'source'),
+      w('fire', 'smoke', 'hot', 'a'), w('fire', 'heat', 'hot', 'b'), w('hot', 'out', 'tint', 'source'), w('tint', 'out', 'bloom', 'source'),
+      w('cam', 'out', 'dusk', 'source'), { ...w('face', 'mouth', 'dusk', 'p:value'), range: [0.55, 0.9] }, w('dusk', 'out', 'onyou', 'a'), w('bloom', 'out', 'onyou', 'b'), w('onyou', 'out', 'o', 'source')],
+  },
+  tips: [
+    { at: 'face', text: 'Allow the camera and press Download here once. Your eyes start to burn; open your mouth and breathe fire.' },
+    { at: 'spots', text: '"eyes" and "mouth" are how big the fire is at its source. The mouth goes by how far it is open (k1).' },
+    { at: 'fire', text: 'Fade is how long a flame lasts; rise is how fast it goes up. Longer fade gives smoke instead of fire.' },
+    { at: 'tint', text: 'Drag the stops to recolour the fire: the left end is where it is thin and cool, the right end its core.' },
+  ],
+};
 
 const LAYOUT = { weight: 900, leading: 0.86, colour: [0.086, 0.086, 0.1] }; // (the three Texts of "layouts")
 EXAMPLES.layouts = {

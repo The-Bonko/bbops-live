@@ -859,6 +859,56 @@ EXAMPLES.autolevels = {
   tips: [{ at: 'lv', text: '"ends: auto": the darkest of the pattern becomes 0 and the brightest 1, a step later. "low" and "high" cut into that range; try "ends: by hand" to see F2 go above 1.' }],
 };
 
+// The islands of a mask: a thresholded noise is cut into stones, and every stone gets a gradient of its own, each at
+// its own angle, and a colour from a Ramp on its number (Flood Fill of Substance Designer).
+EXAMPLES.floodstones = {
+  title: 'Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own',
+  short: 'Flood stones', added: '2026-12-28',
+  ledger: { technique: 'islands of a mask, a value per island', ground: 'ink', composition: 'all over', motion: 'drift', input: 'none' },
+  graph: { format: 2, detail: 'fine',
+    nodes: {
+      n: { type: 'noise', version: 2, x: 40, y: 80, params: { basis: 'simplex', scale: 110, detail: 0.5, layers: '2', speed: 0.05, seed: 4 } },
+      ff: { type: 'floodfill', x: 300, y: 80, params: { level: 0.6, vary: 1, angle: -60 } },
+      r: { type: 'ramp', x: 560, y: 220, params: { low: [0.35, 0.33, 0.45], high: [1, 1, 1] } },
+      c: { type: 'ramp', x: 560, y: 380, params: { low: BLUE, high: LILAC } },
+      m: { type: 'blend', x: 820, y: 220, params: { mode: 'multiply' } },
+      lv: { type: 'remap', x: 560, y: 560, params: { as: 'levels', low: 0.585, high: 0.615 } },
+      g: { type: 'colour', x: 820, y: 20, params: { colour: INK } },
+      cm: { type: 'blend', x: 1080, y: 120, params: { mode: 'mix' } },
+      out: { type: 'output', x: 1340, y: 120 },
+    },
+    wires: [w('n', 'out', 'ff', 'source'), w('ff', 'gradient', 'r', 'source'), w('ff', 'id', 'c', 'source'), w('r', 'out', 'm', 'a'), w('c', 'out', 'm', 'b'),
+      w('n', 'out', 'lv', 'source'), w('g', 'out', 'cm', 'a'), w('m', 'out', 'cm', 'b'), w('lv', 'out', 'cm', 'mask'), w('cm', 'out', 'out', 'source')],
+  },
+  tips: [
+    { at: 'ff', text: 'Every patch of the noise above "level" is an island. "gradient" rises across each one, "vary" 1 turns it any way per island; "id" is a number per island.' },
+    { at: 'c', text: 'A Ramp on the "id" gives each stone a colour from the ramp. "out" of the Flood Fill gives a random colour per island by itself.' },
+    { at: 'lv', text: 'The same noise cut at the same level, a little soft: the mask that keeps the edges of the stones smooth, at any grid of the Flood Fill.' },
+  ],
+};
+
+// A picture that does not tile, made to (Make It Tile of Substance Designer): the first Transform fades it into itself
+// along its seams, the second one shrinks it with "edges: wrap", so it repeats three times across without a seam.
+EXAMPLES.maketile = {
+  title: 'Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across',
+  short: 'Make it tile', added: '2026-12-28',
+  ledger: { technique: 'a seamless tile from any picture', ground: 'lavender', composition: 'all over', motion: 'still', input: 'none' },
+  graph: { format: 2, detail: 'fine',
+    nodes: {
+      n: { type: 'noise', version: 2, x: 40, y: 80, params: { basis: 'perlin', type: 'ridged', scale: 220, detail: 0.6, layers: '5', speed: 0, seed: 9 } },
+      s: { type: 'transform', x: 300, y: 80, params: { edges: 'seamless', seam: 0.25 } },
+      t: { type: 'transform', x: 560, y: 80, params: { edges: 'wrap', scale: 0.34, x: 12 } },
+      r: { type: 'ramp', x: 820, y: 80, params: { low: NIGHT, high: LAV } },
+      out: { type: 'output', x: 1080, y: 80 },
+    },
+    wires: [w('n', 'out', 's', 'source'), w('s', 'out', 't', 'source'), w('t', 'out', 'r', 'source'), w('r', 'out', 'out', 'source')],
+  },
+  tips: [
+    { at: 's', text: '"edges: seamless" fades the picture into itself half a canvas further on, along every seam: left meets right and top meets bottom. "seam" is how wide that fade is.' },
+    { at: 't', text: '"edges: wrap": what goes out at one side comes in at the other, so a scale of 0.34 lays the tile three times across, and "x" moves it without a seam (Safe Transform).' },
+  ],
+};
+
 // Stripes that follow the lines of a word, as the ridges of a finger: the Edge Flow of the text says at every place which
 // way its outline goes, also far from it, and the Line Pattern lays its stripes along that, a period apart.
 EXAMPLES.fingerprint = {

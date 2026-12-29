@@ -1,6 +1,6 @@
 # Showcase
 
-175 whole demos made in bbops live. Open one in the studio to take it apart.
+183 whole demos made in bbops live. Open one in the studio to take it apart.
 
 - [Rubber: rings of words that you pull open](https://bbops.live/library/example-rings.md): An example: 11 nodes.
 - [Water: waves that meet and run through each other](https://bbops.live/library/example-water.md): An example: 11 nodes.
@@ -83,6 +83,7 @@
 - [A moving dot as a sculpture of its way through time](https://bbops.live/library/example-timesculpture.md): An example: 8 nodes.
 - [Hand Tracker: paint over yourself with your fingers](https://bbops.live/library/example-selfpaint.md): An example: 27 nodes.
 - [Hand Tracker: paint yourself onto the paper](https://bbops.live/library/example-paintwindow.md): An example: 29 nodes.
+- [Face Tracker: fire from your eyes, and from your mouth when you open it](https://bbops.live/library/example-firebreath.md): An example: 11 nodes.
 - [Point Switch: a headline that sets itself anew on every tap](https://bbops.live/library/example-layouts.md): An example: 10 nodes.
 - [LOUDER: rows of type that swell with the music](https://bbops.live/library/example-louder.md): An example: 6 nodes.
 - [Tiles: a wall that turns over into another picture](https://bbops.live/library/example-tilewall.md): An example: 19 nodes.
@@ -104,14 +105,19 @@
 - [Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them](https://bbops.live/library/example-stonesinsand.md): An example: 14 nodes.
 - [Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text](https://bbops.live/library/example-worntype.md): An example: 20 nodes.
 - [Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest](https://bbops.live/library/example-autolevels.md): An example: 3 nodes.
+- [Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own](https://bbops.live/library/example-floodstones.md): An example: 8 nodes.
+- [Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across](https://bbops.live/library/example-maketile.md): An example: 4 nodes.
 - [Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns](https://bbops.live/library/example-fingerprint.md): An example: 6 nodes.
 - [Cobbles: rows of tiles that bend around a word, laid along the flow of its outline](https://bbops.live/library/example-cobbles.md): An example: 5 nodes.
 - [Render Mesh: a model drawn as triangles, lit like everything else](https://bbops.live/library/example-meshdrawn.md): An example: 9 nodes.
 - [Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light](https://bbops.live/library/example-panelcube.md): An example: 11 nodes.
 - [A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes](https://bbops.live/library/example-patternon.md): An example: 6 nodes.
 - [Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes](https://bbops.live/library/example-tower.md): An example: 15 nodes.
+- [One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes](https://bbops.live/library/example-mirrored.md): An example: 11 nodes.
 - [A title as polygons that twists along its length, lit with sharp facets](https://bbops.live/library/example-twistedtitle.md): An example: 7 nodes.
 - [Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall](https://bbops.live/library/example-jar.md): An example: 7 nodes.
+- [Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles](https://bbops.live/library/example-bakedfield.md): An example: 10 nodes.
+- [Sculpt: a face pushed into a lump of clay, stroke after stroke, and back](https://bbops.live/library/example-clay.md): An example: 7 nodes.
 - [A title with a round bevel and a tube cut through it, cooked as polygons](https://bbops.live/library/example-beveltitle.md): An example: 9 nodes.
 - [A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB](https://bbops.live/library/example-loud.md): An example: 18 nodes.
 - [A rock of distances made polygons with sharp facets, ready to save as a GLB](https://bbops.live/library/example-polyrock.md): An example: 8 nodes.
@@ -135,6 +141,8 @@
 - [Marbles: seven hundred balls of glass on the points of a Scatter, each one exact](https://bbops.live/library/example-marbles.md): An example: 8 nodes.
 - [Softbox: a cube with round edges in a studio that is not there](https://bbops.live/library/example-softbox.md): An example: 4 nodes.
 - [Flask: a drink that stays level in a swinging flask of glass](https://bbops.live/library/example-flask.md): An example: 10 nodes.
+- [Shafts: light from behind the letters, found in the picture](https://bbops.live/library/example-shafts.md): An example: 7 nodes.
+- [Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink](https://bbops.live/library/example-pour.md): An example: 13 nodes.
 - [Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender](https://bbops.live/library/example-halfhalf.md): An example: 14 nodes.
 - [Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender](https://bbops.live/library/example-paintbox.md): An example: 26 nodes.
 - [A photo engraved in lines](https://bbops.live/library/example-engraved.md): An example: 5 nodes.

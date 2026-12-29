@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across · bbops live library</title>
+<meta name="description" content="Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across: an example made in bbops live, with Noise, Transform, Colour ramp.">
+<link rel="canonical" href="https://bbops.live/library/example-maketile.html">
+<link rel="alternate" type="text/markdown" href="example-maketile.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across">
+<meta property="og:description" content="Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across: an example made in bbops live, with Noise, Transform, Colour ramp.">
+<meta property="og:url" content="https://bbops.live/library/example-maketile.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-maketile.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across","item":"https://bbops.live/library/example-maketile.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-noise.html">Noise</a>, <a href="topic-charts-and-icons.html">Charts and icons</a></p>
+<h1>Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across</h1>
+<p class="lead">A noise that does not repeat, faded into itself along its seams and laid three times across. A demo of 4 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-maketile.json">
+  <img src="pics/example-maketile.webp" alt="Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Fmaketile">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Transform</b> &quot;edges: seamless&quot; fades the picture into itself half a canvas further on, along every seam: left meets right and top meets bottom. &quot;seam&quot; is how wide that fade is.</li><li><b>Transform</b> &quot;edges: wrap&quot;: what goes out at one side comes in at the other, so a scale of 0.34 lays the tile three times across, and &quot;x&quot; moves it without a seam (Safe Transform).</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 -72 1252 212" style="width:max(100%, 776px)" role="img" aria-label="The graph: 5 nodes"><g class="wires"><path data-a="n" data-b="s" d="M212 100C256 100 256 100 300 100" stroke="#B8BEC9"/><path data-a="s" data-b="t" d="M472 100C516 100 516 100 560 100" stroke="#9a929c"/><path data-a="t" data-b="r" d="M732 100C776 100 776 100 820 100" stroke="#9a929c"/><path data-a="r" data-b="out" d="M992 100C1036 100 1036 100 1080 100" stroke="#F08AD2"/></g><a href="noise.html"><g class="gn" data-id="n" transform="translate(40 80)"><title>Noise: Soft noise between 0 and 1.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Noise</text></g></a><a href="transform.html"><g class="gn" data-id="s" transform="translate(300 80)"><title>Transform: Moves, turns and scales the input around the middle of the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Transform</text></g></a><a href="transform.html"><g class="gn" data-id="t" transform="translate(560 80)"><title>Transform: Moves, turns and scales the input around the middle of the canvas.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Transform</text></g></a><g class="gn" data-id="r" transform="translate(820 80)"><title>Colour ramp: Turns a value into a colour: 0 becomes the first colour, 1 the last, with up to six colours between them.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Colour ramp</text></g><g class="gn" data-id="out" transform="translate(1080 80)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(286 -52)"><path class="stem" d="M28 118 L28 132"/><rect width="200" height="118" rx="3"/><text x="10" y="22">&quot;edges: seamless&quot; fades the</text><text x="10" y="39">picture into itself half a</text><text x="10" y="56">canvas further on, along every</text><text x="10" y="73">seam: left meets right and top</text><text x="10" y="90">meets bottom. &quot;seam&quot; is how</text><text x="10" y="107">wide that fade is.</text></g><g class="note" transform="translate(546 -52)"><path class="stem" d="M28 118 L28 132"/><rect width="200" height="118" rx="3"/><text x="10" y="22">&quot;edges: wrap&quot;: what goes out</text><text x="10" y="39">at one side comes in at the</text><text x="10" y="56">other, so a scale of 0.34 lays</text><text x="10" y="73">the tile three times across,</text><text x="10" y="90">and &quot;x&quot; moves it without a</text><text x="10" y="107">seam (Safe Transform).</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="noise.html">Noise</a><span>Soft noise between 0 and 1.</span></li><li><a href="transform.html">Transform</a> <small>× 2</small><span>Moves, turns and scales the input around the middle of the canvas.</span></li><li><a href="#">Colour ramp</a><span>Turns a value into a colour: 0 becomes the first colour, 1 the last, with up to six colours between them.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-maketile.json">graphs/example-maketile.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="example-maketile.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

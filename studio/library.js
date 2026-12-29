@@ -107,7 +107,7 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
     if (favs.length) out.push(head('Favourites'), strip(...favs.map((e) => tileOf(e))));
     if (recent.length) out.push(head('Recent'), strip(...recent.map((e) => tileOf(e))));
     out.push(head('Browse'), topicList());
-    if (editor().exportMine) out.push(head('My nodes'), mineRow());
+    if (editor().exportMine) { const mine = all.filter((e) => e.kind === 'node' && pool[e.type]?.saved); out.push(head('My nodes'), ...(mine.length ? [strip(...mine.map((e) => tileOf(e)))] : []), mineRow()); } // (a saved Model with its picture)
     return out;
   }
   // My nodes live in this browser: as a file they go to another one (graph.js, exportMine and importMine).
@@ -128,7 +128,7 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
       };
       i.click();
     };
-    return el('div', { className: 'lmine' }, el('span', { textContent: mineSaid || (n ? `${n} saved in this browser` : 'None saved yet: Save on a subnet keeps one') }),
+    return el('div', { className: 'lmine' }, el('span', { textContent: mineSaid || (n ? `${n} saved in this browser` : 'None saved yet: Save on a subnet or a Model keeps one') }),
       b('Export', 'Write My nodes to a file, to take them to another browser or computer', exp, !n), b('Import', 'Add My nodes from a file', imp));
   }
   function topicList() {
@@ -197,7 +197,7 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
   // The line at the bottom: what the entry under the cursor is, in full.
   const rest = () => { if (!ghost) tell(held?.e || byId.get(rows[pick]?.dataset.id)); };
   function tell(e) {
-    const d = e && pool[e.type], src = d?.params && !d.saved && !e.chain ? thumbs.of(e) : '';
+    const d = e && pool[e.type], src = d?.saved?.picture || (d?.params && !d.saved && !e.chain ? thumbs.of(e) : '');
     const add = e && held?.e.id === e.id ? el('button', { type: 'button', className: 'ladd', textContent: 'Add', title: 'Add it (Enter, or a double click on it)', onclick: () => put(held.e, null, held.next) }) : '';
     words(e, d);
     about.prepend(...[src && el('img', { src, alt: '' }), add].filter(Boolean));
@@ -233,10 +233,26 @@ export function createLibrary({ host, thumbs, editor, back, onOpen, ask, starts 
         const img = el('img', { src: `./demos/${e.id.replace(/^example\//, '')}.webp`, alt: '' }), was = [...pic.childNodes];
         img.onerror = () => pic.replaceChildren(...was); pic.replaceChildren(img); continue;
       }
+      const saved = pool[e.type]?.saved;
+      if (e && saved?.kind === 'model' && !pic.querySelector('img')) { modelPicture(saved, (src) => { if (src && !pic.querySelector('img')) pic.replaceChildren(el('img', { src, alt: '' })); }); continue; }
       if (!e || pic.querySelector('img') || pool[e.type]?.saved || !pool[e.type]?.params) continue;
       const src = thumbs.of(e);
       if (src) pic.replaceChildren(el('img', { src, alt: '' }));
     }
+  }
+
+  // A Model of My nodes: its picture is kept with it (graph.js minePicture). It is made the first time the Model is shown,
+  // off screen and before other pictures: the Model by itself on a Volume Surface, live (no cook to wait for).
+  const picturing = new Set();
+  function modelPicture(saved, done) {
+    if (saved.picture) { done(saved.picture); return; }
+    if (picturing.has(saved.title)) return;
+    picturing.add(saved.title);
+    const inner = JSON.parse(JSON.stringify(saved.graph));
+    for (const m of Object.values(inner.nodes || {})) if (m.type === 'volumetomesh') m.params = { ...(m.params || {}), bake: 'live' };
+    const graph = { format: 2, detail: 'fine', nodes: { n: { type: 'subnet', kind: 'model', ...(saved.space ? { space: saved.space } : null), title: saved.title, params: saved.params || {}, refs: saved.refs || [], graph: inner, x: 0, y: 0 }, vs: { type: 'volumesurface', x: 300, y: 0 }, out: { type: 'output', x: 600, y: 0 } },
+      wires: [{ from: ['n', 'volume'], to: ['vs', 'volume'] }, { from: ['vs', 'out'], to: ['out', 'source'] }] };
+    thumbs.sheet('mine:' + saved.title, { graph, w: 224, h: 160, frames: 2 }, (src) => { picturing.delete(saved.title); if (src) { editor().minePicture?.(saved.title, src); saved.picture = src; } done(src); });
   }
 
   function mark() { rows.forEach((r, i) => { r.classList.toggle('on', i === pick); if (i === pick) r.scrollIntoView({ block: 'nearest' }); }); rest(); }

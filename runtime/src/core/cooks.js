@@ -12,7 +12,7 @@
 
 import { digest } from '../curves/geometry.js';
 import { MANIFOLD, engineBytes } from './models.js';
-import { COOK_ACROSS, F, cookRows } from './cookgeo.js';
+import { COOK_ACROSS, FIELD_ACROSS, F, cookRows } from './cookgeo.js';
 import { lookOf } from '../graph/cook.js';
 
 const KEEP = 48; // results kept for the page
@@ -27,7 +27,7 @@ const hash = (s) => { let a = 2166136261, b = 5381; for (let i = 0; i < s.length
 
 // list: "cooks" of the graph (compile.js), upstream first. run: the curves runner (its cook(id)). feed(pass, step): draw
 // one pass. view(): [w, h] of the canvas in CSS pixels. level: the quality.
-export function createCooks(list, { backend, opt, run, feed, view, level, changed, folders = [] }) {
+export function createCooks(list, { backend, opt, run, feed, view, level, changed, folders = [], busy = () => false }) {
   let dead = false, worker = null, running = null, jobs = 0, byHand = 0, retry = 0;
   const items = list.map((x) => ({ ...x, want: '', shown: '', busy: '', wrong: '', ms: 0, n: 0, left: 0, stills: new Map(), asked: null, at: 0 }));
   const byId = new Map(items.map((x) => [x.id, x]));
@@ -79,6 +79,7 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
       data[0] = Math.min(r.n, rows * COOK_ACROSS - 1);
       backend.writeRows(x.grid, rows, data);
       x.shown = key; x.n = r.n; x.left = r.left; x.from = r.from;
+      opt[`${x.id}_held`] = Math.max(r.n, 1); // (what draws it draws as many as there are: cook.js count)
     }
   }
   // The still copy of a live mesh, made again when its chain has other numbers.
@@ -86,6 +87,7 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
     const b = i.bake || i.field, s = x.stills.get(i.name), sig = b.sig(opt);
     if (s?.sig === sig) return s.busy ? null : s;
     if (s?.busy) return null;
+    if (busy()) { if (!retry) retry = setTimeout(() => { retry = 0; ask(step); }, 50); return null; } // (what comes in still cooks)
     const mine = { sig, busy: true, soup: null, key: '' };
     x.stills.set(i.name, mine);
     feed(b.pass, step);
@@ -141,10 +143,15 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
     if (running?.item === x) { worker?.terminate(); worker = null; running = null; }
     x.busy = '';
   }
+  // A still copy that is read on the video card (a baked volume, cook.js) goes in again from what was read back, after
+  // the grids were made again.
+  function refill() {
+    for (const x of items) for (const i of x.ins) { const s = i.field && x.stills.get(i.name); if (s?.soup && !s.busy) backend.writeGrid(i.field.grid, FIELD_ACROSS, i.field.rows, s.soup); }
+  }
   const pending = () => items.some((x) => x.busy || [...x.stills.values()].some((s) => s.busy));
 
   return {
-    touch() {}, film() {}, again() { for (const x of items) x.shown = ''; put(); }, update() {},
+    touch() {}, film() {}, again() { for (const x of items) x.shown = ''; refill(); put(); }, update() {},
     live(step) { if (!byHand) ask(step); },
     // Before a step that has to be exact: everything cooked for it.
     async exact(step) {
@@ -159,7 +166,7 @@ export function createCooks(list, { backend, opt, run, feed, view, level, change
       } finally { byHand--; }
     },
     // The grids were made again: what is shown goes in once more.
-    forget() { for (const x of items) x.shown = ''; put(); },
+    forget() { for (const x of items) x.shown = ''; refill(); put(); },
     loaded: () => Promise.resolve(),
     saved: async () => {},
     get problems() { return items.filter((x) => x.wrong).map((x) => [x.id, x.wrong]); },

@@ -34,6 +34,7 @@ Moves a range of values to another: "from low" becomes "to low" and "from high" 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
 
 ## Used in
+- recipe "Bevel"
 - recipe "Letters that melt together"
 - recipe "Dry mud"
 - recipe "Letters that grow near the mouse"
@@ -41,8 +42,7 @@ Always write these in a new graph, as the studio does (the start values above ar
 - example "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them"
 - example "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text"
 - example "Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest"
+- example "Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own"
 - example "Music as the grooves of a record"
 - example "Melting grid: one ball, repeated"
 - example "Coral from blocks: the same growth, built open"
-- example "Trail: a ball that draws a knot in the air"
-- example "Drift: a letter that is carried off on a flow"

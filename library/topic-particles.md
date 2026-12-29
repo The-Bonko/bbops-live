@@ -115,12 +115,15 @@
 - "Swarm: points that are pulled onto a ring and drift over it": pattern, shape3d, pointsbegin, pointforce, pointsend, lfo, cameraview, renderpoints
 - "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
+- "Face Tracker: fire from your eyes, and from your mouth when you open it": camerain, facetracker, pointcode, renderpoints, convert, smoke, math, rampgen, glow
 - "Points: a soft shadow on the floor under them": pattern, lfo, cameraview, renderpoints, floorshadow, colour, blend
 - "Plexus: drifting points, linked to their nearest as they move, with faint triangles; move the mouse through it": pattern, pointsbegin, pointer, pointforce, pointcollide, pointsend, links, linklines, renderlines
 - "Light through a cloud: a sphere falloff in space passes through points from back to front": pattern, lfo, falloff, pointstyle, cameraview, renderpoints
 - "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
 - "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes": pattern, falloff, pointcode, copytopoints, renderpoints
 - "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes": shape3d, meshgroup, polyextrude, meshcompact, falloff, meshcolor, meshmerge, cameraview, rendermesh
+- "One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes": shape3d, meshmirror, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
+- "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles": subnet, shape3d, pattern, pointcode, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Cracks: break through a palette of glass": shape, button, toggle, math, pointer, hold, counter, rampgen, noise
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
 - "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender": text, scatter, pointattribute, pointmerge, subnet, fluid3d, cameraview, colour, fluidsurface

@@ -9,6 +9,7 @@ Makes polygons of a volume: its surface in a box, with sharp edges where the vol
 
 ## Out
 - mesh (mesh)
+- volume (volume)
 
 ## Sliders (name = start value, range)
 - detail = "64" (one of 48 | 64 | 96 | 128 | 160): how many places each way it looks at the volume: more follows smaller things and gives more triangles (160 looks at 4 million places)
@@ -25,6 +26,8 @@ Makes polygons of a volume: its surface in a box, with sharp edges where the vol
 - rough = 0.4 (0.05 to 1) [takes no wire] [only when material is own]: for "own": how wide its highlight is: low is polished, high is dull
 - metal = 0 (0 to 1) [takes no wire] [only when material is own]: for "own": how much of a metal it is
 - triangles = "target" (one of target | 16384 | 65536 | 262144 | 1048576): how many triangles the result may have at most. "target" follows the target of the project: Web 65 536, Desktop 262 144, Render 1 048 576. A result with more says so
+- bake = "live" (one of live | baked | auto): what its output "volume" gives (in a Model: what the Model gives). "live": the volume as it comes in, worked out again at every step of every ray. "baked": the still copy it made its polygons from, read between its places: one look-up in place of the whole chain, and its mesh from the same copy; made again in the background when a number before it changes, the one before staying meanwhile. "auto": baked where that pays, live elsewhere: when its mesh is copied by a Copy to Points or a Scatter on Surface, and on a phone (the Web level on a small device)
+- lod = "full" (one of full | half | quarter | auto): how many places of the still copy the polygons are made from: "full" all of them ("detail" each way), "half" every second (a quarter of the triangles), "quarter" every fourth (a sixteenth). "auto": full, half when its mesh is copied or on a phone, a quarter when both
 
 ## Used in
 - example "A rock of distances made polygons with sharp facets, ready to save as a GLB"

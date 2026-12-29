@@ -23,6 +23,7 @@
 - smoke: Smoke 2D (source, walls -> smoke mono, heat mono, flow vector). Smoke that wells up at "source", rises while it is warm, curls, and goes around "walls".
 - wave: Wave 2D (distance, age -> front mono, trail mono). A wave that travels over a distance field, worked out ("calculate") or as a surface that moves like water ("simulate").
 - wetpaint: Wet Paint (paint, push, flow -> out color, height mono, wet mono, painted mono, layer color, loop color). Paper that remembers paint: what comes into "paint" is wet, creeps until the paper stops it, mixes as pigment (blue and yellow give green), and …
+- fluid2d: Fluid 2D (source, walls, dye, flow -> dye color, density mono, velocity vector). A liquid in the plane of the picture: it pours out of "source", falls, runs around "walls" in thin threads and drops, and gathers into pools.
 - watersurface: Water Surface (under, push -> height mono, slope vector, light mono, out color). A thin film of water over the canvas: waves that run, bounce off the edges and fade.
 - livingpaint: Living Paint (points, stencil, flow -> out color, height mono, wet mono, painted mono). A canvas that never stands still: a swarm of brushes paints on it, and so does the mouse or a finger (switch on Play in the studio).
 

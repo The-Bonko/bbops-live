@@ -230,6 +230,9 @@ import { absorbNode } from './absorb.js';
 import { fuseNode } from './fuse.js';
 import { circlePackNode } from './circlepack.js';
 import { pointCellsNode } from './pointcells.js';
+import { floodFillNode } from './floodfill.js';
+import { fluid2dNode } from './fluid2d.js';
+import { meshMirror } from './meshmirror.js';
 import { model } from './model.js';
 import { meshOutNode } from './meshout.js';
 import { autoLevels } from './autolevels.js';
@@ -262,9 +265,12 @@ import { eventNode, labelEvents } from './event.js';
 import { SAYS } from './holes.js';
 import { DEFAULT_POINTS, METHODS, MOST_NUMBERS, MOST_POINTS, PLACE_PARAMS, SEG as BLEND_SEG, TRI as BLEND_TRI, blendKernel, liveKernel, piecesOf, placeOf, pointsOf, readNumbers } from './blendspace.js';
 import { FLOOR_LIB, floorNodes } from './floor.js';
+import { viewSwitchNodes } from './viewswitch.js';
 import { pointPath, pointTrace, traceWide } from './motion.js';
 import { FLUID_POINTS } from './mpm.js';
 import { glassCast } from './caustics.js';
+import { smokeMap } from './smokemap.js';
+import { fogMapNode } from './fogmap.js';
 import { aroundLit } from './aroundlight.js';
 import { SEEN_BY_LAMP, mapOf, pointShadow } from './pointshadow.js';
 import { standingWave } from './standingwave.js';
@@ -272,6 +278,7 @@ import { lampSoft, lampSoftHalf, lightAgain, lightAtrous, lightEye, lightFace, l
 import { LINEAR, LIT, TONE, lightOf, litLamps, onScreen, SEE, SEE_ID, SHADING, SURF, SURF_METAL, SURF_FILM, SURF_GLOWS, SURFACE_OUTS, SURFACE_TYPES, ballsMore, lendLine, lendMore, lendsStamp, cellOf, dotPart, ballsZ, extOf, cameraParts, depthComposite, panoramaNode, studioLightNode, pictureOfBalls, shadeNode, sheetOf, surfaceNode, surfaceOut, surfaceSteps } from './shade.js';
 import { mapNode } from './map.js';
 import { surfaceMasks } from './surfacemasks.js';
+import { modelFocus } from './modelfocus.js';
 import { STYLIZER_LIBS, STYLIZER_NODES } from './stylizers.js';
 import { FINISH_NODES } from './finishing.js';
 import { wetGlassNode } from './wetglass.js';
@@ -341,6 +348,7 @@ import { SOLVER } from './nodes/solver.js';
 import { POINTS } from './nodes/points.js';
 import { SUBNET } from './nodes/subnet.js';
 import { OUTPUT } from './nodes/output.js';
+import { sculptNode } from './sculpt.js';
 
 // What the nodes share (lightOf, the pieces of kernel text, …) is in nodekit.js, and comes along from here.
 export * from './nodekit.js';
@@ -1044,6 +1052,8 @@ NODES.pointpath = pointPath;
 Object.assign(NODES, { lighteye: lightEye, lightpass: lightPass, lightsum: lightSum, lightwhole: lightWhole, lampsoft: lampSoft, lampsofthalf: lampSoftHalf, lightstill: lightStill, lightface: lightFace, lightfront: lightFront, lightrays: lightRays, lightprobe: lightProbe, lightmet: lightMet, lightgrain: lightGrain, lightmoved: lightMoved, lightmemory: lightMemory, lightsoft: lightSoft, lightwide: lightWide, lightspot: lightSpot, lightagain: lightAgain, lightatrous: lightAtrous });
 // Internal: the light of a lamp through glass, as that lamp sees it (put in by resolveCaustics).
 NODES.glasscast = glassCast;
+NODES.smokemap = smokeMap;
+
 // Internal: the soft light a panorama gives, for every way a surface can face (put in by resolveAroundLight).
 NODES.aroundlit = aroundLit;
 NODES.pointshadow = pointShadow;
@@ -1349,6 +1359,8 @@ NODES.studiolight = studioLightNode;
 NODES.surface = surfaceNode;
 NODES.map = mapNode;
 NODES.surfacemasks = surfaceMasks;
+NODES.sculpt = sculptNode;
+NODES.modelfocus = modelFocus;
 NODES.meshin = meshIn;
 NODES.rendermesh = renderMesh;
 NODES.objectpick = objectPick;
@@ -1406,6 +1418,7 @@ Object.assign(NODES, { brush: brushNode, wetpaint: wetPaintNode, growth: growthN
 Object.assign(NODES, RECIPE_NODES, { conductor: CONDUCTOR });
 for (const [type, list] of Object.entries(PRESETS)) if (NODES[type]) NODES[type].presets = list; // (a slim library has only some: tools/slim.mjs)
 Object.assign(NODES, floorNodes); // only the studio puts these in, for the moment
+Object.assign(NODES, viewSwitchNodes); // the view camera of the studio (viewswitch.js)
 
 // A pyramid of grids for Light Spread and Glow: grid 0 is the node's own grid, every next one ("d1", "d2" ...)
 // is half as fine, each texel the mean of 4 x 4 texels of the one before (overlapping, so nothing flickers).
@@ -1767,6 +1780,9 @@ NODES.pointneighbours = pointNeighboursNode; // (a flock, and a number that spre
 NODES.pointrelax = pointRelaxNode; // (points that keep their distance, with the neighbour grid: pointrelax.js, near.js)
 NODES.pointspheres = pointSpheresNode; // (every point an exact ball, with the neighbour grid: pointspheres.js)
 NODES.pointcells = pointCellsNode; // (cells from your own points: pointcells.js)
+NODES.floodfill = floodFillNode; // (the islands of any mask: floodfill.js)
+NODES.fluid2d = fluid2dNode; // (a liquid in the plane, one bit per cell: fluid2d.js)
+NODES.meshmirror = meshMirror; // (a mesh mirrored over X, Y and Z or a plane: meshmirror.js)
 NODES.model = model; // (a Subnet that starts as a solid of shapes: model.js)
 NODES.meshout = meshOutNode; // (a mesh as a GLB or OBJ file: meshout.js)
 NODES.autolevels = autoLevels; // (the engine of a Remap on levels with "ends: auto": autolevels.js)
@@ -1843,6 +1859,7 @@ NODES.voltransform = volumeTransform(NODES.transform); // Transform on a volume,
 NODES.pointtransform = pointTransform(NODES.transform); // Transform on points, an engine (fronts.js)
 NODES.volumerender = volumeRenderNode(lampsOf);
 NODES.fog = fogNode(lampsOf);
+NODES.fogmap = fogMapNode(lampsOf);
 NODES.fogair = fogAir;
 // A Wave with mode "simulate" while building (see ripple.js).
 NODES.ripple = rippleNode({ params: NODES.wave.params, help: NODES.wave.help, ports: { group: NODES.wave.group, title: NODES.wave.title, in: NODES.wave.in, types: NODES.wave.types } });

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluid 2D, a simulate node · bbops live library</title>
+<meta name="description" content="A liquid in the plane of the picture: it pours out of &quot;source&quot;, falls, runs around &quot;walls&quot; in thin threads and drops, and gathers into pools.">
+<link rel="canonical" href="https://bbops.live/library/fluid2d.html">
+<link rel="alternate" type="text/markdown" href="fluid2d.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Fluid 2D, a simulate node">
+<meta property="og:description" content="A liquid in the plane of the picture: it pours out of &quot;source&quot;, falls, runs around &quot;walls&quot; in thin threads and drops, and gathers into pools.">
+<meta property="og:url" content="https://bbops.live/library/fluid2d.html">
+<meta property="og:image" content="https://bbops.live/library/share/fluid2d.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Fluid 2D, a simulate node","item":"https://bbops.live/library/fluid2d.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Simulate node · <a href="topic-water-and-smoke.html">Water and smoke</a>, <a href="topic-interaction.html">Interaction</a></p>
+<h1>Fluid 2D</h1>
+<p class="lead">A liquid in the plane of the picture: it pours out of <code>source</code>, falls, runs around <code>walls</code> in thin threads and drops, and gathers into pools. Nothing of it gets lost, and every cell holds one bit of it with its own place inside the cell, so a thread one pixel wide stays one. The pointer stirs it. <code>dye</code> is the liquid in the colour it was poured in (a picture with coverage), <code>density</code> how much liquid there is (a mask), <code>velocity</code> how fast it goes (pixels per second), for a Trail, a Warp or a Light Cast.</p>
+<figure class="live" data-graph="graphs/fluid2d.json">
+  <img src="pics/fluid2d.webp" alt="What Fluid 2D makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=fluid2d">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>where liquid wells up: a Shape, the letters of a Text. It fills its cells at <code>emit</code> while it is there: fade it out (an Envelope on its opacity) to pour once</span></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small><span>what the liquid runs around: every place above 0.5. A soft edge (a Blur in front) gives it a smoother way around</span></li><li><i class="w w-color" title="color wire"></i><b>dye</b> <small>color</small><span>the colour of what wells up at each place; without it, <code>color</code></span></li><li><i class="w w-vector" title="vector wire"></i><b>flow</b> <small>vector</small><span>a stream that takes the liquid along (see <code>drag</code>), and the speed that new liquid starts with, in pixels per second: a Noise, a Smoke</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-color" title="color wire"></i><b>dye</b> <small>color</small></li><li><i class="w w-mono" title="mono wire"></i><b>mask</b> <small>mono</small></li><li><i class="w w-vector" title="vector wire"></i><b>flow</b> <small>vector</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-gravity"><td><code>gravity</code></td><td>500</td><td>-5000 to 5000</td><td>how hard it is pulled down, in pixels per second per second; below 0 it falls up</td></tr>
+<tr id="p-pressure"><td><code>pressure</code></td><td>1</td><td>0 to 4</td><td>how hard it keeps its volume: low is soft and squashes into thin sheets, high is water that splashes</td></tr>
+<tr id="p-cohesion"><td><code>cohesion</code></td><td>0.25</td><td>0 to 1</td><td>how much it holds together where it is pulled apart: more makes long threads and round drops, 0 falls apart into spray</td></tr>
+<tr id="p-viscosity"><td><code>viscosity</code></td><td>0.1</td><td>0 to 1</td><td>how thick it is: 0 is water, 0.5 is oil, 1 is honey</td></tr>
+<tr id="p-spread"><td><code>spread</code></td><td>0.1</td><td>0 to 1</td><td>how much it smears out in every step: 0 keeps the finest threads, 1 is soft and blurred</td></tr>
+</tbody></table>
+<h3>Liquid</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-rest"><td><code>rest</code></td><td>1</td><td>0.3 to 3</td><td>how full it wants to be, against how full the source fills it: above 1 it draws together into threads and drops, below 1 it spreads out wide and thin</td></tr>
+<tr id="p-limit"><td><code>limit</code></td><td>3000</td><td>50 to 20000</td><td>how fast it may go at most, in pixels per second. The grid sets a limit of its own as well: more <code>substeps</code> lets it go faster</td></tr>
+</tbody></table>
+<h3>Pointer</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-stir"><td><code>stir</code></td><td>1</td><td>0 to 1</td><td>how much the pointer takes the liquid along where it moves</td></tr>
+<tr id="p-radius"><td><code>radius</code></td><td>60</td><td>5 to 600</td><td>how far around the pointer it stirs, in pixels</td></tr>
+</tbody></table>
+<h3>Source</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-emit"><td><code>emit</code></td><td>1</td><td>0 to 1</td><td>how fast the source fills up: 1 at once, lower lets it come out thinner</td></tr>
+<tr id="p-color"><td><code>color</code></td><td><span class="swatch" style="background:rgb(212,255,61)"></span></td><td></td><td>the colour of the liquid where no <code>dye</code> is wired</td></tr>
+<tr id="p-drag"><td><code>drag</code></td><td>0.2</td><td>0 to 1</td><td>with <code>flow</code> wired: how much the stream takes the liquid along in every small step</td></tr>
+<tr id="p-clear"><td><code>clear</code></td><td>0</td><td>0 to 1</td><td>an empty canvas while it is above 0.5: wire the <code>held</code> of a Key into it</td></tr>
+</tbody></table>
+<h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-edges"><td><code>edges</code></td><td><code>walls</code></td><td><code>walls</code> <code>open bottom</code> <code>open</code></td><td>what the edges of the canvas do: <code>walls</code> hold the liquid, <code>open bottom</code> lets it run out at the bottom (for a source that keeps pouring), <code>open</code> lets it go everywhere</td></tr>
+<tr id="p-substeps"><td><code>substeps</code></td><td>3</td><td>1 to 8</td><td>small steps in a step, at a cell of 3 pixels: more is steadier and lets it go faster, and costs as many times the work. A finer grid or quality takes more by itself, so it pours as fast on every grid</td></tr>
+<tr id="p-grid"><td><code>grid</code></td><td><code>full</code></td><td><code>fine</code> <code>full</code> <code>half</code></td><td>how fine the liquid is: <code>fine</code> has twice as many cells across, for threads half as thin, at four times the work; <code>half</code> is cheap</td></tr>
+</tbody></table>
+<h2>Kinds and presets</h2>
+<h3 id="ink">Ink</h3><p>thin threads that hold together and drip</p><p class="small"> · also found as Ink</p>
+<h3 id="water">Water</h3><p>it splashes and flows apart</p><p class="small"><code>pressure</code> 2 · <code>cohesion</code> 0.05 · <code>viscosity</code> 0.02 · <code>rest</code> 1 · also found as Water</p>
+<h3 id="honey">Honey</h3><p>thick and slow, it folds over itself</p><p class="small"><code>viscosity</code> 0.85 · <code>cohesion</code> 0.5 · <code>gravity</code> 300 · <code>pressure</code> 0.6 · also found as Honey</p>
+<h3 id="mercury">Mercury</h3><p>it pulls itself into beads that roll</p><p class="small"><code>rest</code> 1.8 · <code>cohesion</code> 0.8 · <code>pressure</code> 1.5 · <code>viscosity</code> 0.05 · also found as Mercury</p>
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/pour"><a href="example-pour.html" title="Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg></i><img src="pics/example-pour.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Pour</b><small>Orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink</small></a></li></ul>
+<h2>More for Water and smoke</h2><p class="near"><a href="surfacesmooth.html">Surface Smooth</a> <a href="inkdrop.html">Ink Drop</a> <a href="inkcomb.html">Ink Comb</a> <a href="colorregions.html">Color Regions</a> <a href="pointflow.html">Point Flow</a> <a href="fluidsurface.html">Fluid Surface</a> <a href="fluid3d.html">Fluid 3D</a> <a href="cloud.html">Cloud</a> <a href="pointstovolume.html">Points to Volume</a> <a href="smoke3d.html">Smoke 3D</a> <a href="volumedetail.html">Volume Detail</a> <a href="volumerender.html">Volume Render</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="fluid2d.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

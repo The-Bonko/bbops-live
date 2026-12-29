@@ -33,7 +33,7 @@
 - map: Map (source, surface, camera -> out as its input). Lays a texture on a surface, so it stays in place when the camera moves.
 - surfacemasks: Surface Masks (surface -> edges mono, cavities mono, above mono). Finds the edges, the hollows and the top of a solid, each as a mask from 0 to 1: for worn edges, dirt in the corners and dust.
 - glowlamps: Glow Lamps (mesh -> out points). The parts of a model that glow, as points: one at the middle of every part whose material gives light of itself (the emission of the glTF), the …
-- fog: Fog (source, depth, world, camera, glow, light -> out color, air color). Air you can see, between the camera and what stands in the picture.
+- fog: Fog (source, depth, world, camera, glow, light, opening -> out color, air color). Air you can see, between the camera and what stands in the picture.
 - pattern: Point Pattern (nothing -> out points). Makes points in a pattern.
 - renderpoints: Render Points (points, stamp, camera -> out color, surface surface, depth mono, normal color, thickness mono, motion vector, id mono). Draws points as a picture: every point a dot of its own size and colour.
 - cameraview: Camera (nothing -> out camera). A camera to look through, apart from the points: wire it into the "camera" input of a Render Points.
@@ -55,18 +55,20 @@
 - revolve: Revolve (curves -> mesh mesh). Turns a profile of curves around an upright axis into a solid: a vase, a bottle, a ring, a chess piece.
 - sweep: Sweep (profile, path -> mesh mesh). Carries a profile of curves along a path of curves: a tube along a line, a neon sign from a handwritten word, a ribbon that twists.
 - smooth: Smooth (mesh -> mesh mesh). Makes a mesh round by Catmull-Clark: every face splits into quads and every corner moves towards the mean of those around it, levels times.
-- volumetomesh: Volume to Mesh (volume -> mesh mesh). Makes polygons of a volume: its surface in a box, with sharp edges where the volume has them (dual contouring).
+- volumetomesh: Volume to Mesh (volume -> mesh mesh, volume volume). Makes polygons of a volume: its surface in a box, with sharp edges where the volume has them (dual contouring).
 - meshcompact: Mesh Compact (mesh -> mesh mesh). Keeps only the triangles a mesh really has, packed tight: what a Poly Extrude on a group left empty (its walls of the faces outside the group), what …
 - splatin: Splat In (nothing -> out points). A Gaussian splat capture from outside (a .ply, .splat or .spz file you choose, or an address), as points: every splat a point with its place, colour …
 - cachein: Cache In (nothing -> out points). A simulation that was worked out somewhere else, played back from a file: a .bbcache, with every picture of the simulation in it.
 - fluidsurface: Fluid Surface (points, behind, camera, light, around -> out color, surface surface, depth mono, normal color, thickness mono, mask mono, material mono). Makes one liquid skin out of points: water, paint, goo.
 - screento3d: Screen to 3D (pos, camera, depth -> x value, y value, z value, hit value). Where a place on the screen lies in space: a ray from the Camera through "pos", and where it lands.
 - depthtopoints: Depth to Points (depth, source, mask -> out points). Puts a point at every place of a depth, so a flat picture stands in space: look at it through a Camera.
+- meshmirror: Mesh Mirror (mesh -> mesh mesh). Mirrors a mesh over the planes of X, Y and Z through a point, any of them at once (two, four or eight copies), or over a plane of its own.
 - meshout: Mesh Out (mesh -> mesh mesh). Saves the mesh that comes in as a file for another program: GLB (glTF, with colours, normals and uv, for Blender, Cinema 4D, a web page or a game …
 - strangeattractor: Strange Attractor (points, mask -> out points). Lets points fly along one tangled orbit, between Points Begin and Points End: every point takes its speed from where it is, by three short formulas, …
 - shapesheet: Shape to Sheet (distance, colour -> out points). Makes a closed skin of points out of a flat shape: a front and a back that are sewn together along the edge.
 - rendersheet: Render Sheet (points, picture, camera -> out color, surface surface, depth mono, normal color). Draws a grid of points as one closed surface with a picture on it.
 - fluid3d: Fluid 3D (source, world -> out points). Turns points into water that moves in space: it falls, splashes, flows around things and comes to rest.
+- sculpt: Sculpt (volume -> out volume). Clay that strokes push out, carve in, smooth, inflate, pinch, flatten, groove and drag: the volume that goes in, with every stroke on it, in order.
 - meshin: Mesh In (nothing -> out volume, mesh mesh). A 3D model from outside, as a solid volume: a glTF or GLB file you choose, or an address.
 - volumecode: Volume Code (volume -> out volume). Your own shape, written as a distance: a few lines of WGSL that say how far a place is from its surface.
 - volumenoise: Volume Noise (inside -> out volume). A solid made of a noise itself: every place where the noise is below "level" is rock, so there is no shape underneath and it never ends.
@@ -143,8 +145,11 @@
 - "Poly Extrude: the panels of a cube rise where a Falloff passes, sharp in one light": shape3d, meshgroup, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
 - "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes": pattern, falloff, pointcode, copytopoints, renderpoints
 - "Groups by name: extrude, extrude the tops, every other top again, a tower that grows where a Falloff passes": shape3d, meshgroup, polyextrude, meshcompact, falloff, meshcolor, meshmerge, cameraview, rendermesh
+- "One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes": shape3d, meshmirror, falloff, polyextrude, meshcolor, meshmerge, cameraview, rendermesh, lightsrc
 - "A title as polygons that twists along its length, lit with sharp facets": text, extrude, meshdeform, cameraview, rendermesh, lightsrc, shade
 - "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall": subnet, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles": subnet, shape3d, pattern, pointcode, copytopoints, cameraview, rendermesh, lightsrc, shade
+- "Sculpt: a face pushed into a lump of clay, stroke after stroke, and back": sculpt, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "A title with a round bevel and a tube cut through it, cooked as polygons": text, trace, bevelextrude, shape3d, boolean, cameraview, rendermesh, lightsrc, shade
 - "A bevelled title cut by a tube, its front faces pushed out by the sound, moss growing on it, ready to save as a GLB": text, trace, bevelextrude, shape3d, boolean, audioin, spectrum, polyextrude, meshcolor
 - "A rock of distances made polygons with sharp facets, ready to save as a GLB": shape3d, volumedisplace, volumetomesh, meshout, cameraview, rendermesh, lightsrc, shade
@@ -167,6 +172,7 @@
 - "Marbles: seven hundred balls of glass on the points of a Scatter, each one exact": scatter, pointspheres, shape3d, volumecombine, cameraview, volumesurface, shade
 - "Softbox: a cube with round edges in a studio that is not there": shape3d, cameraview, volumesurface, shade
 - "Flask: a drink that stays level in a swinging flask of glass": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Shafts: light from behind the letters, found in the picture": text, extrude, cameraview, volumesurface, lightsrc, shade, fog
 - "Half and half: matte orange paint and lime pearl that pour into one glass and mix, on lavender": text, scatter, pointattribute, pointmerge, subnet, fluid3d, cameraview, colour, fluidsurface
 - "Paint box: cyan, yellow, magenta and a covering white that a stick stirs, mixing as paint does and not as light, on lavender": text, shape, scatter, pointmerge, pointattribute, idlepointer, shape3d, volumecombine, fluid3d
 - "Motion blur: a camera that sweeps past": text, extrude, shape3d, volumecombine, cameraview, volumesurface, shade, cameramotion, vectorblur

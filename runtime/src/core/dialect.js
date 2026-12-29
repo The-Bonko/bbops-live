@@ -306,6 +306,8 @@ const list = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
 const UNROLLED = +(globalThis.location && new URLSearchParams(globalThis.location.search).get('unrolled')) || 16;
 
 export function toGLSL(src) {
+  const ints = selectOfInts(src);
+  if (ints.length) throw Object.assign(new Error('bbops live: kernel outside the dialect: ' + ints[0].message), { wrong: ints });
   const out = src
     .replace(/\/\/[^\n]*/g, '')
     .replace(/\bvar<private>/g, 'var') // (one of its own for every pixel: a global of GLSL)
@@ -327,6 +329,29 @@ export function toGLSL(src) {
   if (left) {
     const line = out.slice(0, left.index).split('\n').length;
     throw Object.assign(new Error('bbops live: kernel outside the dialect: ' + left[0]), { wrong: [mistake(out, line, 'WebGL2 asks for a type here, as in let x: f32 = …')] });
+  }
+  return out;
+}
+
+// The select() calls of a WGSL kernel on whole numbers or bools (u32, i32, bool, or vectors of those): GLSL_SELECT has
+// them only for f32 and its vectors, so WebGL2 would fail on them, and only in the browser. As mistake() gives them, one per
+// call: what it reads is the first value of the call, a number like 1u, true, a cast (u32(…)), a sum of bits (& | ^ << >>, outside a call),
+// or a name declared u32, i32 or bool and never as anything else in the kernel. Write an if instead.
+const closing = (a) => { let d = 0; for (let k = 0; k < a.length; k++) { if (a[k] === '(') d++; else if (a[k] === ')' && !--d) return k; } return -1; };
+export function selectOfInts(src) {
+  const code = src.replace(/\/\/[^\n]*/g, (c) => ' '.repeat(c.length)), INT = '(?:u32|i32|bool|vec[234][iu]|vec[234]<(?:u32|i32|bool)>)';
+  const typed = new Map(), whole = new RegExp('^' + INT + '$'), cast = new RegExp('^' + INT + '\\s*\\(');
+  for (const m of code.matchAll(/\b(\w+)\s*:\s*([\w<>]+)/g)) { const int = whole.test(m[2]); typed.set(m[1], typed.has(m[1]) && typed.get(m[1]) !== int ? null : int); }
+  const out = [];
+  for (const m of code.matchAll(/\bselect\s*\(/g)) {
+    let depth = 0, k = m.index + m[0].length, arg = '';
+    for (; k < code.length; k++) { const ch = code[k]; if (ch === '(') depth++; else if (ch === ')') { if (!depth) break; depth--; } else if (ch === ',' && !depth) break; arg += ch; }
+    const a = arg.trim();
+    // (bits count outside brackets only, as those may go into a cast; brackets around the whole value are taken off first)
+    let top = (/^\(/.test(a) && closing(a) === a.length - 1 ? a.slice(1, -1) : a).replace(/&&|\|\|/g, ' ');
+    while (/\([^()]*\)/.test(top)) top = top.replace(/\([^()]*\)/g, ' ');
+    const int = /^\d+[ui]$/.test(a) || /^(?:true|false)$/.test(a) || cast.test(a) || /<<|>>|[&|^]/.test(top) || (/^\w+$/.test(a) && typed.get(a) === true);
+    if (int) out.push(mistake(code, code.slice(0, m.index).split('\n').length, `WebGL2 has select() only for f32 and its vectors, not for "${a.slice(0, 60)}": write an if`));
   }
   return out;
 }

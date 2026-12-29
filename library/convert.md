@@ -20,4 +20,5 @@ Turns one type into another. To mono: the brightness of a picture, or x of a dir
 ## Used in
 - recipe "A picture in dots"
 - example "Volumes: the fire in house colours"
+- example "Face Tracker: fire from your eyes, and from your mouth when you open it"
 - example "A photo engraved in lines"

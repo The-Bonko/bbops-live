@@ -31,3 +31,4 @@ Smoke that wells up at "source", rises while it is warm, curls, and goes around 
 - recipe "Smoke that rises"
 - recipe "Smoke from the mouse"
 - example "Smoke: light smoke that rises around two lime shapes, on deep green"
+- example "Face Tracker: fire from your eyes, and from your mouth when you open it"

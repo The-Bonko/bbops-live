@@ -40,6 +40,7 @@
 // gives: depth, normal and a mask, by the agreement on the camera (shade.js), for a Shade or a Depth Composite.
 // Volume Render looks at the row "density" instead: smoke, which has no surface.
 
+import { outlineSdf, BEAN } from './outline.js';
 import { LENS, NOTHING, TONE, VIEW_PARTS, lightOf, linear, litLamps, onScreen, onScreenOver } from './shade.js';
 import { UNIT, boxOf } from './box.js';
 import { EDGE } from './smoothedge.js';
@@ -204,6 +205,8 @@ const SHAPES3D = {
   return vec4f(length(d - vec2f(w, hc)));`,
 };
 SHAPES3D.superquadric = SUPERQUADRIC;
+// A flat outline blown up into a soft solid, thin where it is thin (outline.js): width and height stretch the outline, depth is how far it swells towards you.
+SHAPES3D.outline = (c) => outlineSdf(c.outlined());
 export const PLACE = {
   x: { tab: 'Place', v: 50, min: -100, max: 200, soft: [0, 100], help: 'the middle, in % of the canvas width' },
   y: { tab: 'Place', v: 50, min: -100, max: 200, soft: [0, 100], help: 'the middle, in % of the canvas height' },
@@ -264,7 +267,7 @@ const shape3d = {
   fresh: { zero: 'nothing', fieldat: 'each' },
   params: {
     shape: { tab: 'Shape', v: 'sphere', choice: Object.keys(SHAPES3D), help: 'which solid. A sphere is as wide as "width"; a capsule, a cylinder and a cup stand upright; a cup is open at the top, to hold a Fluid 3D; a torus (a ring, a donut) faces you, with "width" across the whole ring and "depth" as the thickness of its tube, so the hole is width minus twice depth. ' +
-      'A superquadric goes from a ball to a box with one slider ("square"). A cone, a round cone and a pyramid stand on their base ("top" makes a cone blunt); an octahedron and a cut sphere (a dome) are as wide as "width"; a frame is only the edges of a box; a link is a link of a chain that faces you' },
+      'A superquadric goes from a ball to a box with one slider ("square"). A cone, a round cone and a pyramid stand on their base ("top" makes a cone blunt); an octahedron and a cut sphere (a dome) are as wide as "width"; a frame is only the edges of a box; a link is a link of a chain that faces you; an outline is a flat shape ("outline") blown up into a soft solid, thin where it is thin, as in Monster Mash' },
     ...PLACE,
     width: { tab: 'Place', v: 40, min: 0, max: 400, soft: [0, 100], help: 'in % of the canvas height' },
     height: { tab: 'Place', v: 40, min: 0, max: 400, soft: [0, 100], help: 'in % of the canvas height' },
@@ -273,6 +276,7 @@ const shape3d = {
     tilt: { tab: 'Place', v: 0, min: -180, max: 180, help: 'forwards or backwards, in degrees' },
     roll: { tab: 'Place', v: 0, min: -180, max: 180, help: 'in the plane of the canvas, in degrees' },
     round: { show: { shape: ['box'] }, tab: 'Shape', v: 0, min: 0, max: 1, help: 'rounds the corners and edges of a box' },
+    outline: { show: { shape: ['outline'] }, tab: 'Shape', v: BEAN, text: true, asset: true, help: 'for an outline: the flat shape that is blown up, as SVG path data (M, C, L, Z, as Draw keeps it), places in % of the box of the shape (x from its left side, y from its top). A thin part stays thin, a wide one gets fat; "depth" is how far it swells. Draw it in the workspace of a Model, or write it' },
     square: { show: { shape: ['superquadric'] }, when: { shape: ['superquadric'] }, tab: 'Shape', late: true, port: true, v: 0.86, min: 0, max: 1, help: 'for a superquadric: 0 is a ball, 1 a box, and in between a box whose faces bulge and whose edges are round all the way, as a pebble or the case of a phone' },
     wall: { show: { shape: ['cup', 'frame'] }, tab: 'Shape', late: true, wakes: true, v: 4, min: 0.1, max: 100, soft: [1, 20], help: 'for a cup: how thick its wall and bottom are; for a frame: how thick its bars are. In % of the canvas height' },
     top: { show: { shape: ['cone', 'round cone'] }, when: { shape: ['cone', 'round cone'] }, tab: 'Shape', late: true, port: true, v: 0, min: 0, max: 1, help: 'for a cone: how wide it is at the top, as a part of the bottom: 0 is a point, 1 as wide as below' },

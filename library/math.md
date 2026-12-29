@@ -31,6 +31,8 @@ Always write these in a new graph, as the studio does (the start values above ar
 
 ## Used in
 - recipe "Dots that ripple from a click"
+- recipe "Highpass"
+- recipe "Histogram select"
 - recipe "Moves to the music"
 - recipe "Recursive grid"
 - recipe "Loops that turn, with light running through"
@@ -40,5 +42,3 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Scratches"
 - example "Water: waves that meet and run through each other"
 - example "Smoke: light smoke that rises around two lime shapes, on deep green"
-- example "Feedback in a block: a square that repeats itself into a tunnel"
-- example "Points with memory: a crowd that makes room"

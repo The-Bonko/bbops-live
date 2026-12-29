@@ -54,14 +54,35 @@ const solid = (soup, name, q, corners) => {
   return { s, m };
 };
 
+// A field of N by N by N (4 numbers a place, x fastest) on a coarser grid of the same box: n = about N / s places each
+// way, each read between the eight places around it, so the spacing stays even. { field, n }. The outer layer is outside,
+// as the field had it.
+export function everyNth(f, N, s) {
+  if (s <= 1) return { field: f, n: N };
+  const n = Math.max(2, Math.round((N - 1) / s) + 1), r = (N - 1) / (n - 1), out = new Float32Array(n * n * n * 4);
+  const F = (x, y, z, k) => f[4 * (x + N * (y + N * z)) + k];
+  for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const g = [x * r, y * r, z * r], i = g.map((v) => Math.min(N - 2, Math.floor(v))), t = g.map((v, a) => v - i[a]), to = 4 * (x + n * (y + n * z));
+    for (let k = 0; k < 4; k++) {
+      let v = 0;
+      for (let c = 0; c < 8; c++) { const o = [c & 1, (c >> 1) & 1, c >> 2], w = o.reduce((m, on, a) => m * (on ? t[a] : 1 - t[a]), 1); if (w) v += w * F(i[0] + o[0], i[1] + o[1], i[2] + o[2], k); }
+      out[to + k] = v;
+    }
+    if (x === 0 || y === 0 || z === 0 || x === n - 1 || y === n - 1 || z === n - 1) out[to] = Math.max(out[to], 0.001);
+  }
+  return { field: out, n };
+}
+
 // A job as cookworker.js has it, M: the module of Manifold (or a function that gives it, for the jobs that need it).
 export async function cookJob(j, manifold) {
   const p = j.params, at = { face: 0, col: j.look?.col, look: j.look?.look }, tol = j.tol || 0.2, g = j.groups || {};
   const near = j.view[1] / 100; // (CSS pixels in a unit)
   switch (j.kind) {
     case 'volumetomesh': {
-      const f = j.fields?.volume, N = +p.detail;
-      if (!f) return meshOf(new Float32Array(40));
+      const whole = j.fields?.volume, N0 = +p.detail;
+      if (!whole) return meshOf(new Float32Array(40));
+      // (a level of detail: every second or fourth place of the still copy, the outer layer still outside; modelbake.js)
+      const { field: f, n: N } = everyNth(whole, N0, { half: 2, quarter: 4 }[p.lod] || 1);
       const mid = [(p.x - 50) * j.view[0] / j.view[1], p.y - 50, p.z], one = p.colours === 'one' || f[1] < 0; // (-1: the volume has no colours)
       return dualContour(f, N, [p.width, p.height, p.depth], mid, { at: { ...at, col: one ? at.col : [1, 1, 1, 1] }, colours: !one });
     }

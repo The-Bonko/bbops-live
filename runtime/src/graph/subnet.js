@@ -47,6 +47,7 @@
 //
 // The display flag of a graph (graph.view) is a path: 'n5/n3'.
 
+import { placeOf } from './modelcm.js';
 import { PORT, portable } from './types.js';
 import { channelName, channelParams, channelsOf, conductorIn, conductorInside, TEMPO, tempoOf } from './conductor.js';
 import { named } from './delay.js';
@@ -81,6 +82,16 @@ export function ends(g) {
   return r;
 }
 
+// The refs of a subnet. A Model (model.js) shows besides its own the "output" and "level of detail" of the Volume to
+// Mesh that gives its mesh (modelbake.js), so every Model has them, an old one too.
+function refsIn(node, g) {
+  const own = node.refs || [];
+  if (node.kind !== 'model' || !g) return own;
+  const { outn, oid } = ends(g), w = (g.wires || []).find((x) => x.to[0] === oid && x.to[1] === 'mesh'), id = w?.from[0];
+  if (!outn || g.nodes?.[id]?.type !== 'volumetomesh') return own;
+  const more = [{ name: 'output', node: id, param: 'bake', tab: 'Bake' }, { name: 'lod', node: id, param: 'lod', tab: 'Bake' }].filter((r) => !own.some((x) => x.name === r.name));
+  return [...own, ...more];
+}
 // The parameter a subnet shows for one of its refs: that of the node inside.
 function refParam(g, ref, library) {
   const n = g.nodes?.[ref.node], d = n && defOf(n, library);
@@ -136,7 +147,7 @@ function bareDef(node, library) {
   const g = insideOf(node, library), { inn, outn } = ends(g);
   const params = {};
   for (const k of inn?.knobs || []) params[k.name] = { v: k.v, min: k.min, max: k.max, help: k.help || '', ...(k.tab ? { tab: k.tab } : {}), ...(k.step ? { step: k.step } : {}), ...(k.soft ? { soft: k.soft } : {}), ...shownAs(k), knob: true };
-  for (const r of node.refs || []) { const p = refParam(g, r, library); if (p) params[r.name] = p; }
+  for (const r of refsIn(node, g)) { const p = refParam(g, r, library); if (p) params[r.name] = p; }
   const place = (k) => { const i = inn?.order ? inn.order.indexOf(k) : -1; return i < 0 ? Infinity : i; }; // a new one goes last
   const shown = inn?.order ? Object.fromEntries(Object.entries(params).sort(([a], [b]) => (place(a) === place(b) ? 0 : place(a) - place(b)))) : params;
   const outs = (outn?.ports || []).map((p) => p.name);
@@ -250,6 +261,7 @@ export function flatten(root, library) {
         if (first && inside.has(first)) for (const p of outn?.ports || []) out.wires.push({ from: [P + iid + SEP + first, 'out'], to: [P + oid + SEP + p.name, 'source'] });
         continue;
       }
+      if (n.kind === 'model') (out.models ||= []).push({ prefix: P, volume: P + oid + SEP + 'volume', ...(n.space === 'cm' ? { space: 'cm', iid, oid, place: placeOf(n) } : null) }); // (modelbake.js: what a baked Model gives)
       expand(inner, P, inside, depth + 1, bpm);
     }
     for (const w of wires) {
@@ -288,7 +300,7 @@ function plainTarget(prefix, g, id, k, library, stateAt) {
   if (n.type === 'subnet') {
     const inner = insideOf(n, library), { iid, inn } = ends(inner);
     if (inn?.knobs?.some((x) => x.name === k)) return { node: n, param: k, key: prefix + id + SEP + iid + SEP + k + '_value', knob: true, flat: prefix + id };
-    const r = (n.refs || []).find((x) => x.name === k);
+    const r = refsIn(n, inner).find((x) => x.name === k);
     return r ? target(prefix + id + SEP, inner, r.node, r.param, library, stateAt) : null;
   }
   // A node of the library that opens: its parameters are the knobs inside it.

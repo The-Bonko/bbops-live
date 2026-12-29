@@ -79,11 +79,12 @@ export function indexHtml(title) {
   // Made with bbops live (https://bbops.live). README.txt says how to put this on a site of your own.
   import { embed } from './runtime/src/embed.js';
   // (urlParams: ?backend=webgl2 or ?q=low in the address, to try another backend or quality)
-  const work = await embed('#stage', 'project.live.json', { urlParams: true });
+  // (a work that cannot be built here: embed() says what is wrong in the console and one quiet line in the stage)
+  const work = await embed('#stage', 'project.live.json', { urlParams: true }).catch(() => null);
   window.work = work; // (to try things in the console of the browser)
 
   // What the work publishes, and the names it listens to and tells:
-  console.log('bbops live: controls', work.controls.map((c) => c.name), 'inputs', work.inputs, 'events', work.events);
+  if (work) console.log('bbops live: controls', work.controls.map((c) => c.name), 'inputs', work.inputs, 'events', work.events);
   // work.set('glow', 0.8);          a control by its name
   // work.input('scene', 2);         a number for every Page In called "scene"
   // work.on('done', (e) => {});     every time an Event Out called "done" fires

@@ -50,6 +50,7 @@
 - "A photo under water that the hand stirs, made of blocks": image, pond
 - "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
+- "Face Tracker: fire from your eyes, and from your mouth when you open it": camerain, facetracker, pointcode, renderpoints, convert, smoke, math, rampgen, glow
 - "Fingerprint: stripes that flow around a word, a period apart, splitting where the flow turns": text, edgeflow, stripes, colour, blend
 - "Cobbles: rows of tiles that bend around a word, laid along the flow of its outline": text, edgeflow, tiles, ramp, blend
 - "Exact shapes: seven solids, each with a material of its own, under one lamp": shape3d, volumecombine, cameraview, volumesurface, shade, depthoffield

@@ -138,20 +138,8 @@ export function seamOf(p, on) {
   const r = Math.max(1, Math.min(...p.h.filter((v) => v > 0)) * 0.8);
   return { K, N, r };
 }
-// The places a part's middle snaps to with Ctrl, per axis: steps of "grid", the middles of the other parts, and the
-// mirror plane x = 0 (a Volume Deform with mirror, behind a Volume Combine, mirrors around the middle of the canvas).
-// Gives the place and which snaps held.
-export function snapPlace(Q, parts, self, { grid = 5, near = 2.5, mirror = true } = {}) {
-  const out = [...Q], why = [];
-  for (let i = 0; i < 3; i++) {
-    const marks = [];
-    if (mirror && i === 0) marks.push({ v: 0, why: 'on the mirror' });
-    for (const p of parts) if (p.id !== self) marks.push({ v: p.P[i], why: `middle of ${p.title || p.shape}` });
-    const hit = marks.filter((m) => Math.abs(m.v - Q[i]) < near).sort((a, b) => Math.abs(a.v - Q[i]) - Math.abs(b.v - Q[i]))[0];
-    if (hit) { out[i] = hit.v; why.push(`${'xyz'[i]} ${hit.why}`); } else out[i] = Math.round(Q[i] / grid) * grid;
-  }
-  return { Q: out, why };
-}
+// snapPlace moved to snap.js (the snapping of the whole studio); here for what imported it from this file.
+export { snapPlace } from './snap.js';
 // A circle of radius r around K, across the way N: 40 points in space.
 export function ringAround(K, N, r) {
   const a = norm(Math.abs(N[1]) < 0.9 ? [N[2], 0, -N[0]] : [0, N[2], -N[1]]), b = [N[1] * a[2] - N[2] * a[1], N[2] * a[0] - N[0] * a[2], N[0] * a[1] - N[1] * a[0]];
@@ -215,7 +203,9 @@ export function checkModel(parts, { mirror = 'off', shell = 0, round = 0, floor 
 // Everything Look and an agent read of the graph g of a Model: its parts and its checks. outer: the graph around it (a
 // floor there is the widest flat box: its top counts as the floor); hpx: the canvas height in pixels (shell, round and
 // blends are pixels of the canvas).
-export function modelFacts(g, def, wh, { outer = null, hpx = 1080, now } = {}) {
+// place: { x, y, z, scale } of a Model in cm (modelcm.js), whose level is a space of its own (wh 1, hpx 100): a floor
+// around it is then read in that space.
+export function modelFacts(g, def, wh, { outer = null, hpx = 1080, now, place = null } = {}) {
   const parts = partsOf(g, def, wh, now), dn = Object.values(g?.nodes || {}).find((n) => n.type === 'volumedeform' && !n.bypass), dp = dn?.params || {};
   let floor = null;
   for (const n of Object.values(outer?.nodes || {})) {
@@ -223,6 +213,7 @@ export function modelFacts(g, def, wh, { outer = null, hpx = 1080, now } = {}) {
     const q = n.params, w = +q.width || 0, h = +(q.height ?? 0), d = +(q.depth ?? 0);
     if (w >= 10 * h && d >= 10 * h && h > 0 && (floor === null || w > floor.w)) floor = { w, top: (+(q.y ?? 50) - 50) - h / 2 };
   }
+  if (floor && place) floor.top = (floor.top - (place.y - 50)) / place.scale;
   const checks = checkModel(parts, { mirror: dp.mirror || 'off', shell: pxToUnits(dp.shell, hpx), round: pxToUnits(dp.round, hpx), floor: floor?.top ?? null, hpx });
   return { parts, checks };
 }

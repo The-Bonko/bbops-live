@@ -630,7 +630,7 @@ export function dualContour(field, N, size, mid, { at = {}, colours = true } = {
     if (colours) { // (the colour of the nearest corner of the cell that lies inside: outside a volume it may have none)
       let best = -1, bd = Infinity;
       for (let k = 0; k < 8; k++) { const X = x + (k & 1), Y = y + ((k >> 1) & 1), Z = z + (k >> 2), c = P(X, Y, Z), dd = (c[0] - q[0]) ** 2 + (c[1] - q[1]) ** 2 + (c[2] - q[2]) ** 2; if (D(X, Y, Z) < 0 && dd < bd) { bd = dd; best = 4 * S(X, Y, Z); } }
-      colourAt.push([field[best + 1], field[best + 2], field[best + 3]]);
+      colourAt.push([1, 2, 3].map((k) => Math.max(field[best + k], 0) ** 2.2)); // (the volume gives it as it is shown; a mesh holds it in linear light, as glTF and lookOf do)
     }
   }
   // the quads: an edge from inside to outside along an axis, the four cells around it, the way round that faces outwards

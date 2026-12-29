@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesh Mirror, a points node · bbops live library</title>
+<meta name="description" content="Mirrors a mesh over the planes of X, Y and Z through a point, any of them at once (two, four or eight copies), or over a plane of its own.">
+<link rel="canonical" href="https://bbops.live/library/meshmirror.html">
+<link rel="alternate" type="text/markdown" href="meshmirror.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Mesh Mirror, a points node">
+<meta property="og:description" content="Mirrors a mesh over the planes of X, Y and Z through a point, any of them at once (two, four or eight copies), or over a plane of its own.">
+<meta property="og:url" content="https://bbops.live/library/meshmirror.html">
+<meta property="og:image" content="https://bbops.live/library/share/meshmirror.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Mesh Mirror, a points node","item":"https://bbops.live/library/meshmirror.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Points node · <a href="topic-3d.html">3D</a></p>
+<h1>Mesh Mirror</h1>
+<p class="lead">Mirrors a mesh over the planes of X, Y and Z through a point, any of them at once (two, four or eight copies), or over a plane of its own. Model one half, or a quarter, and the rest follows as you change it, live. The mirrored triangles face outwards as the originals do, with their normals mirrored, and are in the group <code>mirror</code>. <code>weld</code> puts the corners near a plane onto it on both sides, so the seam is closed and the light runs smoothly over it; the corners stay two (a weld into one is a cook: a Mesh Compact after it). With <code>only</code> it mirrors the faces of one group alone. What crosses a plane is mirrored as it is: cut it first, or let <code>weld</code> close a seam that touches.</p>
+<figure class="live" data-graph="graphs/meshmirror.json">
+  <img src="pics/meshmirror.webp" alt="What Mesh Mirror makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=meshmirror">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small><span>the triangles: the <code>mesh</code> of a Shape 3D, an Extrude, a Mesh In or another mesh node</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-plane"><td><code>plane</code></td><td><code>axes</code></td><td><code>axes</code> <code>own</code></td><td><code>axes</code>: over the planes of X, Y and Z through the point below, those that are on. <code>own</code>: over one plane through the point, turned by <code>turn</code> and <code>tilt</code></td></tr>
+<tr id="p-x"><td><code>x</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td>mirror left to right (over the plane upright through the point, across the canvas) <small>(only when {&quot;plane&quot;:[&quot;axes&quot;]})</small></td></tr>
+<tr id="p-y"><td><code>y</code></td><td><code>off</code></td><td><code>on</code> <code>off</code></td><td>mirror top to bottom <small>(only when {&quot;plane&quot;:[&quot;axes&quot;]})</small></td></tr>
+<tr id="p-z"><td><code>z</code></td><td><code>off</code></td><td><code>on</code> <code>off</code></td><td>mirror front to back (towards you and away) <small>(only when {&quot;plane&quot;:[&quot;axes&quot;]})</small></td></tr>
+<tr id="p-turn"><td><code>turn</code></td><td>0</td><td>-360 to 360</td><td>for <code>own</code>: the way the plane faces, around the upright axis, in degrees (0: as X) <small>(only when {&quot;plane&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-tilt"><td><code>tilt</code></td><td>0</td><td>-90 to 90</td><td>for <code>own</code>: how far the way it faces tips up or down, in degrees <small>(only when {&quot;plane&quot;:[&quot;own&quot;]})</small></td></tr>
+<tr id="p-keep"><td><code>keep</code></td><td><code>on</code></td><td><code>on</code> <code>off</code></td><td><code>on</code>: the mesh as it comes in and its mirror. <code>off</code>: only what is mirrored</td></tr>
+<tr id="p-px"><td><code>px</code><br><small>point x</small></td><td>50</td><td>-100 to 200</td><td>where the planes go through, in % of the canvas width</td></tr>
+<tr id="p-py"><td><code>py</code><br><small>point y</small></td><td>50</td><td>-100 to 200</td><td>in % of the canvas height</td></tr>
+<tr id="p-pz"><td><code>pz</code><br><small>point z</small></td><td>0</td><td>-400 to 400</td><td>in % of the canvas height, above 0 towards you</td></tr>
+<tr id="p-distance"><td><code>distance</code></td><td>0</td><td>-200 to 200</td><td>how far each plane is moved from the point along the way it faces, in % of the canvas height (as the distance of Houdini&#39;s Mirror)</td></tr>
+<tr id="p-weld"><td><code>weld</code></td><td>0</td><td>0 to 10</td><td>corners nearer to a plane than this (in % of the canvas height) are put on it, on both sides, and their smooth normals lie along it: the seam closes. 0 leaves them</td></tr>
+<tr id="p-flipuv"><td><code>flipuv</code><br><small>flip uv</small></td><td><code>off</code></td><td><code>off</code> <code>on</code></td><td><code>on</code>: a mirrored triangle has its picture mirrored too (u becomes 1 - u), so a word on it reads backwards as in a mirror. <code>off</code>: the same picture, read the right way</td></tr>
+<tr id="p-only"><td><code>only</code></td><td><code>all</code></td><td><code>all</code> <code>group</code> <code>name</code></td><td><code>all</code>: every face. <code>name</code>: only the faces of the group <code>named</code> (made by a Mesh Group, or by a node itself: <code>top</code> and <code>side</code> of a Poly Extrude, <code>front</code>, <code>back</code>, <code>bevel</code> and <code>side</code> of a Bevel Extrude, <code>cut</code> of a Boolean, <code>caps</code> of a Revolve or Sweep). <code>group</code>: only those of a group by its number, 1 to 32</td></tr>
+<tr id="p-bit"><td><code>bit</code><br><small>group</small></td><td>1</td><td>1 to 32</td><td>which group, 1 to 32 (as a Mesh Group says it) <small>(only when {&quot;only&quot;:[&quot;group&quot;]})</small></td></tr>
+<tr id="p-named"><td><code>named</code></td><td><code></code></td><td></td><td>the name of the group: one a node before it makes (the list) or a Mesh Group wrote <small>(only when {&quot;only&quot;:[&quot;name&quot;]})</small></td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/mirrored"><a href="example-mirrored.html" title="One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes"><span class="pic"><i></i><img src="pics/example-mirrored.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Mirrored</b><small>One block modelled, mirrored over X and Z into four, its panels pushed out where a Falloff passes</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="meshmirror.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

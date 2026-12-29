@@ -4,6 +4,8 @@
 - "Letters that drift apart": Every letter is a point, and a stream in space carries it away.
 - "Slope blur": The Slope of a second map (here a Noise) says at every place which way is up; the Vector Blur smears the picture along it, on "stream" so the …
 - "Height blend": The Blend on "height" lays b where it stands higher than a: here the bricks of a Tile Pattern come up through a Noise.
+- "Highpass": The picture minus its Blur keeps only what is finer than the "radius" of the Blur; the Math adds 0.5, so flat is mid grey.
+- "Histogram select": A band around one height: 1 where the picture is within 0.05 of "0.5" in the Math, and soft over 0.04 more.
 - "Text that wobbles": The flow of a Noise pushes the picture of the text aside.
 - "Text made of dust": Points lie on the letters, and a noise makes them restless.
 - "A morph that wipes through": A Volume Combine on "morph" goes from a bar to a ring, but only inside its "mask": a hidden ball that an Oscillator moves from left to right and back.
@@ -54,8 +56,11 @@
 - "Near the mouse: one Falloff read per pixel by a Warp, a Blur and a Glow": text, pointer, falloff, noise, warp, blur, ramp, glow
 - "Stones in sand: two heights laid over each other by how high they stand, with worn rims and dirt between them": noise, remap, cellular, invert, blend, colour, cache, heighttonormal
 - "Auto levels: a pattern that runs above 1, stretched to 0 and 1 by its own darkest and brightest": cellular, remap, ramp
+- "Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own": noise, floodfill, ramp, blend, remap, colour
+- "Make it tile: a noise that does not repeat, faded into itself along its seams and laid three times across": noise, transform, ramp
 - "A forest on the island: points on the land, a tree on every point": meshin, noise, scatteronsurface, copytopoints, cameraview, rendermesh, lightsrc, shade
 - "Volume Pillars: a field of columns that rises and falls with a noise": cameraview, volumesurface, lightsrc, shade, noise, ramp, volumepillars
+- "Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink": text, blur, shape, noise, math, colour, mix, fluid2d, blend
 - "Melting grid: one ball, repeated": shape3d, noise, function, remap, volumerepeat, cameraview, studiolook
 - "Mushrooms: a shape written as code": volumecode, volumerepeat, lfo, cameraview, studiolook
 - "Coral from blocks: the same growth, built open": text, extrude, remap, rampgen, blockbegin, noise, function, math, volumecombine

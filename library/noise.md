@@ -55,6 +55,8 @@ Always write these in a new graph, as the studio does (the start values above ar
 ## Used in
 - recipe "Slope blur"
 - recipe "Height blend"
+- recipe "Highpass"
+- recipe "Histogram select"
 - recipe "Text that wobbles"
 - recipe "Words around a blob"
 - recipe "Fireflies"
@@ -63,5 +65,3 @@ Always write these in a new graph, as the studio does (the start values above ar
 - recipe "Marble"
 - recipe "Cracks that grow where you click"
 - recipe "Colours that flow"
-- recipe "Kaleidoscope"
-- recipe "Recursive grid"

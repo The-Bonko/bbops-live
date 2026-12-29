@@ -335,12 +335,12 @@ export const EXTRUDE_MESH_PARAMS = {
 };
 
 // --------------------------------------------------------------------------------------------- on the wire
-const MESH_IN = { name: 'mesh', type: 'mesh', help: 'the triangles: the "mesh" of a Shape 3D, an Extrude, a Mesh In or another mesh node' };
+export const MESH_IN = { name: 'mesh', type: 'mesh', help: 'the triangles: the "mesh" of a Shape 3D, an Extrude, a Mesh In or another mesh node' };
 const passPick = { mesh: (c) => `  return ${c.trisPick('mesh')}(u);` };
 const passMany = { mesh: (c) => `  return ${c.trisMany('mesh')};` };
 const passPlace = { mesh: (c) => `  return ${c.trisPlace('mesh')}(q);` };
 const same = (get, input) => input('mesh');
-const SOP = { sop: true, rule: 'verb', added: '2026-12-28', topics: ['3D'] };
+export const SOP = { sop: true, rule: 'verb', added: '2026-12-28', topics: ['3D'] };
 
 // A turn of a vector with three angles in degrees times w (as a Shape 3D turns).
 const turnBy = (v, w) => `meshTurn(${v}, radians(TURN.x) * ${w}, radians(TURN.y) * ${w}, radians(TURN.z) * ${w})`;
@@ -503,15 +503,15 @@ export const subdivide = {
 
 // (named groups: groups.js, apart so that the studio reads it without the library)
 // The mask of a name as a WGSL number, 0u when the graph does not know it.
-const maskOf = (c, name) => { const b = c.groupBit?.(name) || 0; return b ? `${(2 ** (b - 1)) >>> 0}u` : '0u'; };
+export const maskOf = (c, name) => { const b = c.groupBit?.(name) || 0; return b ? `${(2 ** (b - 1)) >>> 0}u` : '0u'; };
 
 // How much a node works on a face: 1, or only on the faces of a group, times a mask read at the middle of the face.
-const GROUP_PARAMS = {
+export const GROUP_PARAMS = {
   only: { v: 'all', choice: ['all', 'group', 'name'], help: '"all": every face. "name": only the faces of the group "named" (made by a Mesh Group, or by a node itself: "top" and "side" of a Poly Extrude, "front", "back", "bevel" and "side" of a Bevel Extrude, "cut" of a Boolean, "caps" of a Revolve or Sweep). "group": only those of a group by its number, 1 to 32' },
   bit: { label: 'group', when: { only: ['group'] }, v: 1, min: 1, max: 32, step: 1, port: false, help: 'which group, 1 to 32 (as a Mesh Group says it)' },
   named: { label: 'named', when: { only: ['name'] }, v: '', text: true, groups: true, help: 'the name of the group: one a node before it makes (the list) or a Mesh Group wrote' },
 };
-const groupTest = (c) => (c.choice('only') === 'group' ? `((t.group >> (u32(${c.u('bit')} + 0.5) - 1u)) & 1u) == 1u` : c.choice('only') === 'name' ? `(t.group & ${maskOf(c, c.choice('named'))}) != 0u` : 'true');
+export const groupTest = (c) => (c.choice('only') === 'group' ? `((t.group >> (u32(${c.u('bit')} + 0.5) - 1u)) & 1u) == 1u` : c.choice('only') === 'name' ? `(t.group & ${maskOf(c, c.choice('named'))}) != 0u` : 'true');
 const weightOf = (c, at) => `${c.choice('only') === 'all' ? '1.0' : `select(0.0, 1.0, ${groupTest(c)})`}${c.wired('amount') ? ` * ${c.in('amount', `${at}.xy`, at)}.x` : ''}`;
 
 // Poly Extrude: every face pushed out along the way it faces, as far as "distance", with a wall on each of its outer edges.

@@ -8,6 +8,11 @@
 //   lit air   the air shows the light of the lamps that reaches it. What is wired into "world" keeps light out of the
 //             air behind it, so beams stand between shapes; a picture in "gobo" of a Light is a stencil in front of
 //             that lamp, so its beams take that shape and colour; and near a lamp the air glows.
+//   screen    the air of "depth", and beams that are found in the picture itself (light shafts): every place looks
+//             along the picture towards where each lamp stands in it, and counts how much of that way is open (the
+//             sky where the depth says nothing stands, a picture in "opening", or what is bright in the picture). No
+//             walk through the world, so it costs the same whatever stands in the picture; the beams only come from
+//             what is in the picture.
 //
 // Nothing is left to chance. Every ray starts a part of a step further than its neighbour, in a pattern of two by two
 // cells that is the same in every picture, and the picture takes the mean of the four cells around a place. How many
@@ -16,11 +21,14 @@
 // outline of what stands in front.
 
 import { LENS, NOTHING, TONE, VIEW_PARTS, lightOf, linear, litLamps, onScreenOver } from './shade.js';
+import { FOG_LAMPS, fogMapLit } from './fogmap.js';
 
 const CENTRE = 'vec3f(U.grid * 0.5, 0.0)';
 const OWN_LIGHT = { free: 'light', tab: 'Default light' };
 const LIT = { show: { mode: ['lit air'] } };
 const lit = (c) => c.choice('mode') === 'lit air';
+const SCREEN = { when: { mode: ['screen'] } };
+const screen = (c) => c.choice('mode') === 'screen';
 const rows = (c) => (c.wired('row0') ? VIEW_PARTS.slice(1).map((k) => `  let ${k}: vec4f = ${c.in(k, 'U.grid * 0.5')};\n`).join('')
   : '  let row0: vec4f = vec4f(1.0, 0.0, 0.0, 0.0);\n  let row1: vec4f = vec4f(0.0, 1.0, 0.0, 0.0);\n  let row2: vec4f = vec4f(0.0, 0.0, 1.0, 0.0);\n');
 // The ray of a place of the canvas in front of the camera: from "ov" along "dv".
@@ -64,6 +72,71 @@ const thickOf = (c) => c.fn('airThick', 'f32', () => `  var d: f32 = 1.0;
   }
   return d;`, ', at: vec3f');
 
+// "screen": the beams at a place of the picture (cell c of the grid, for the pattern of the starts). Of every lamp the
+// place where it stands in the picture (or, for a sun beside the camera, the way it lies); from p towards that place
+// "length" of the way, the open parts counted, the near ones the most.
+const shaftsOf = (lampsOf) => (c) => c.fn('airShafts', 'vec3f', () => {
+  const { first, list } = litLamps(c, lampsOf(c, '0.3')), own = !c.wired('lamp0a');
+  c.lib('lights');
+  const open = (q) => {
+    const parts = [];
+    if (c.wired('depth')) parts.push(`select(0.0, 1.0, ${c.in('depth', q)}.x >= ${NOTHING} * 0.1)`);
+    if (c.wired('opening')) parts.push(`clamp(${c.in('opening', q)}.x, 0.0, 1.0)`);
+    if (!parts.length) parts.push(`dot(bright(${c.in('source', q)}, clamp(${c.u('threshold')}, 0.0, 0.999)), vec3f(0.3333))`);
+    return parts.join(' * ');
+  };
+  return `${RAY(c)}${rows(c)}${first}  let much: f32 = max(${c.u('shafts')}, 0.0);
+  if (much <= 0.0) { return vec3f(0.0); }
+  let reach: f32 = clamp(${c.u('length')}, 1.0, 100.0) * 0.01;
+  let many: i32 = clamp(i32(U.shadow * 0.5 * max(${c.u('detail')}, 0.1)), 4, 256);
+  let shift: f32 = (f32((cell.x & 1) * 2 + (cell.y & 1) * 3 - (cell.x & 1) * (cell.y & 1) * 4) + 0.5) * 0.25;
+  var all: vec3f = vec3f(0.0);
+${list.map(([a, b, cc], k) => `  {
+    let la: vec4f = ${a};
+    let lb: vec4f = ${b};
+    let lc: vec4f = ${cc};
+    // (where the lamp is, as the camera sees it: v, or for a sun the way to it)
+    let sun: bool = la.w > 0.5;
+    var v: vec3f = vec3f(0.0);
+    if (sun) {
+      let l: vec3f = lampAt(la, lb, lc, vec3f(0.0)).xyz;
+      v = ${own ? 'l' : 'vec3f(dot(row0.xyz, l), dot(row1.xyz, l), dot(row2.xyz, l))'};
+    } else {
+      let w: vec3f = vec3f(la.xyz) - ${CENTRE};
+      v = vec3f(dot(row0.xyz, w) + row0.w, dot(row1.xyz, w) + row1.w, dot(row2.xyz, w) + row2.w);
+    }
+    var to: vec2f = vec2f(0.0);
+    var facing: f32 = 1.0;
+    var along: bool = false; // (the lamp stands nowhere in the picture: its light comes along a way)
+    if (lens.z > 0.5) {
+      let ahead: f32 = select(lens.x - v.z, -v.z, sun);
+      facing = clamp(ahead / max(length(v - select(vec3f(0.0, 0.0, lens.x), vec3f(0.0), sun)), 0.0001) * 4.0, 0.0, 1.0);
+      to = U.grid * 0.5 + v.xy * lens.x / max(ahead, 0.0001) * lens.y;
+    } else if (sun) {
+      along = true;
+      facing = length(v.xy);
+      to = p + v.xy / max(length(v.xy), 0.0001) * U.grid.y;
+    } else {
+      to = U.grid * 0.5 + v.xy * lens.y;
+    }
+    if (facing > 0.0) {
+      var sum: f32 = 0.0;
+      var weigh: f32 = 0.0;
+      for (var j: i32 = 0; j < many; j++) {
+        let f: f32 = (f32(j) + shift) / f32(many);
+        let q: vec2f = clamp(p + (to - p) * (f * reach), vec2f(0.5), U.grid - vec2f(0.5));
+        let w: f32 = 1.0 - f;
+        sum = sum + ${open('q')} * w;
+        weigh = weigh + w;
+      }
+      // (brightest near the lamp, as the air there is lit the most)
+      let off: f32 = select(length(to - p), 0.0, along) / (reach * U.grid.y * 0.3);
+      all = all + lb.rgb * (facing * sum / max(weigh, 0.0001) / (1.0 + off * off));
+    }
+  }
+`).join('')}  return all * much;`;
+}, ', cell: vec2i');
+
 // The air along the ray of one cell: its light (times how much of it is seen), and how much of the picture it covers.
 const airBody = (lampsOf) => (c) => {
   const g = c.grid, air = lit(c), { first, list } = air ? litLamps(c, lampsOf(c, '0.3')) : { first: '', list: [] };
@@ -71,13 +144,14 @@ const airBody = (lampsOf) => (c) => {
   if (air) c.lib('lights');
   c.read(g + '_d');
   const picked = (s) => list.map((_, k) => (k ? `      if (k == ${k}) { ${s} = l${s[1]}${k}; }\n` : '')).join('');
-  return `${RAY(c)}${rows(c)}  let o: vec3f = row0.xyz * (ov.x - row0.w) + row1.xyz * (ov.y - row1.w) + row2.xyz * (ov.z - row2.w) + ${CENTRE};
+  const shafts = screen(c) ? `  let shafts: vec3f = ${shaftsOf(lampsOf)(c)}(p, c);\n` : '';
+  return `${shafts}${RAY(c)}${rows(c)}  let o: vec3f = row0.xyz * (ov.x - row0.w) + row1.xyz * (ov.y - row1.w) + row2.xyz * (ov.z - row2.w) + ${CENTRE};
   let d: vec3f = row0.xyz * dv.x + row1.xyz * dv.y + row2.xyz * dv.z;
   let start: f32 = 0.02 * lens.x * lens.z;
   let end: f32 = ${g}_dRaw(c).x;
   let colour: vec3f = ${lightOf(c, c.u('colour'))};
   let loss: f32 = max(${c.u('amount')}, 0.0) / U.grid.y;
-  if (end <= start || loss <= 0.0) { return vec4f(0.0); }
+  if (end <= start || loss <= 0.0) { return vec4f(${shafts ? 'shafts' : '0.0'}${shafts ? ', 0.0' : ''}); }
   let many: i32 = clamp(i32(U.shadow * 0.5 * max(${c.u('detail')}, 0.1)), 4, 512);
   let stride: f32 = (end - start) / f32(many);
   // (two by two cells, each a quarter of a step further: the picture takes the mean of four of them)
@@ -106,7 +180,11 @@ ${picked('la')}${picked('lb')}${picked('lc')}${own ? `      var l: vec4f = lampA
 ${world ? `      if (lc.y > 0.5) {
         var far: f32 = 2.0 * (U.grid.x + U.grid.y);
         if (la.w < 0.5) { far = distance(vec3f(la.xy, la.z), at); }
-        gets = gets * mix(1.0, ${shadowOf(c)}(p, at, l.xyz, far, 0.02 + 0.5 * max(lc.x, 0.0)), clamp(${c.u('shadows')}, 0.0, 1.0));
+${c.wired('fogMap') ? `        // ("beam shadows" on map: what the lamp sees of the world, fogmap.js)
+        var open: f32 = 1.0;
+        if (k < ${FOG_LAMPS}) { open = ${fogMapLit(c)}(p, at, la, lc, k); }
+        else { open = ${shadowOf(c)}(p, at, l.xyz, far, 0.02 + 0.5 * max(lc.x, 0.0)); }
+        gets = gets * mix(1.0, open, clamp(${c.u('shadows')}, 0.0, 1.0));` : `        gets = gets * mix(1.0, ${shadowOf(c)}(p, at, l.xyz, far, 0.02 + 0.5 * max(lc.x, 0.0)), clamp(${c.u('shadows')}, 0.0, 1.0));`}
       }
 ` : ''}${gobos.map((k) => `      if (k == ${k}) {
         // Its stencil lies in the canvas: the line from the lamp through this place of the air meets it somewhere.
@@ -119,7 +197,7 @@ ${c.wired('glow') ? `    light = light + ${lightOf(c, `${c.vol('glow', 'color')}
 ` : ''}    sum = sum + light * (left * (1.0 - lets));
 ` : '    sum = sum + colour * (left * (1.0 - lets));\n'}    left = left * lets;
   }
-  return vec4f(sum, 1.0 - left);`;
+  return vec4f(sum${shafts ? ' + shafts' : ''}, 1.0 - left);`;
 };
 
 // The mean of the cells around a cell, each as far as its neighbours shifted its start: three by three with the middle
@@ -155,16 +233,18 @@ export const fogNode = (lampsOf) => ({
     { name: 'world', type: 'volume', help: 'for "lit air": solid shapes that keep the light out of the air behind them, so beams stand between them. The same volume as in "world" of the Shade' },
     { name: 'camera', type: 'camera', help: 'the Camera the depth was made with. Nothing wired: the one the picture in front of this node was made with' },
     { name: 'glow', type: 'volume', help: 'for "lit air": the light of many points, gathered in space (a Light Gather): every spark gets a halo in the air' },
-    { name: 'light', type: 'light', help: 'for "lit air": a Light, or a row of Lights. Nothing wired: the default light of this node' }],
+    { name: 'light', type: 'light', help: 'for "lit air" and "screen": a Light, or a row of Lights. Nothing wired: the default light of this node' },
+    { name: 'opening', type: 'mono', help: 'for "screen": where the light comes into the picture (white), such as a window or the sky. Nothing wired: where the depth says nothing stands, or without a depth what is bright in the picture' }],
   types: { out: 'color', air: 'color' },
-  fresh: { tone: 'film' },
+  fresh: { tone: 'film', beamShadows: 'map' },
   params: {
-    mode: { v: 'depth', choice: ['depth', 'lit air'], help: '"depth": the air has one colour, and what is far fades into it. "lit air": the air shows the light of the lamps, with beams past the shapes in "world" and through the stencil of a Light (its "gobo")' },
+    mode: { v: 'depth', choice: ['depth', 'lit air', 'screen'], help: '"depth": the air has one colour, and what is far fades into it. "lit air": the air shows the light of the lamps, with beams past the shapes in "world" and through the stencil of a Light (its "gobo"). "screen": the air of "depth", with beams found in the picture itself, from where it is open towards each lamp (the sky, a window in "opening"): cheap, whatever stands in the picture, but only from what is in it' },
     amount: { v: 1, min: 0, max: 50, soft: [0, 4], help: 'how thick the air is: at 1 about a third is left of what lies one canvas height away' },
     colour: { v: [0.75, 0.8, 0.9], help: 'the colour of the air' },
     reach: { v: 100, min: 0, max: 2000, soft: [0, 400], help: 'how far the air goes on behind the canvas, in % of its height: where nothing stands, that is how much air you look into' },
     ambient: { ...LIT, tab: 'Light', v: 0.08, min: 0, max: 3, soft: [0, 1], help: 'how bright the air is where no lamp reaches it' },
     glow: { ...LIT, tab: 'Light', v: 0.35, min: -0.9, max: 0.9, help: 'how much the air glows around a lamp you look towards: 0 is as bright from every side, higher gives a glow around the lamp and brighter beams that come towards you' },
+    beamShadows: { label: 'beam shadows', tab: 'Light', when: { mode: ['lit air'] }, needs: 'world', late: true, fixed: true, v: 'walk', choice: ['walk', 'map'], help: 'how the air finds out where the shapes of "world" keep the light out. "walk": every step of the air walks to every lamp. "map": every lamp looks once at the world for a map of how far its light gets, and the air reads that: the same beams for a fraction of the work, the edges as soft as a cell of the map. Lamps after the fourth still walk. Only with a Light wired' },
     shadows: { ...LIT, tab: 'Light', needs: 'world', v: 1, min: 0, max: 1, help: 'how dark the air is behind the shapes of "world": this is what makes beams. A Light can be set to cast none' },
     layer: { tab: 'Layer', v: 0, min: 0, max: 400, soft: [0, 100], help: 'how thick the layer of fog on the floor is, in % of the canvas height: above it the air thins out. 0 is the same air everywhere' },
     floor: { tab: 'Layer', v: 100, min: -400, max: 400, soft: [0, 100], help: 'where the floor is for "layer", in % of the canvas height from the top: 100 is the bottom of the canvas' },
@@ -177,6 +257,9 @@ export const fogNode = (lampsOf) => ({
     angle: { ...OWN_LIGHT, v: -135, min: -180, max: 180, help: 'where the light comes from, in degrees: 0 is from the right, -90 from above, -135 from the top left' },
     elevation: { ...OWN_LIGHT, v: 30, min: 1, max: 90, help: 'how far the light stands in front of the canvas, in degrees: 90 shines from where you look' },
     intensity: { ...OWN_LIGHT, v: 1.5, min: 0, max: 10, help: 'how bright' },
+    shafts: { ...SCREEN, tab: 'Light', late: true, v: 1, min: 0, max: 20, soft: [0, 4], help: 'how bright the beams are, against the light of the lamp' },
+    length: { ...SCREEN, tab: 'Light', late: true, v: 60, min: 1, max: 100, help: 'how far every place looks towards the lamp for an opening, in % of the way: longer beams, softer' },
+    threshold: { ...SCREEN, tab: 'Light', late: true, v: 0.8, min: 0, max: 1, help: 'with nothing in "opening" and no depth: how bright the picture has to be to let light through' },
   },
   hold: {
     prec: 'f16',
@@ -230,7 +313,7 @@ const airAt = (c) => c.fn('airAt', 'vec4f', () => {
 const AIR = ['mode', 'amount', 'colour', 'ambient'];
 export const fogAir = {
   title: 'Fog Air', hidden: true, group: 'Utility', help: 'The air of a Fog, for the Shade in front of it.', in: [], types: { out: 'value' },
-  params: { mode: { v: 'depth', choice: ['depth', 'lit air'] }, amount: { v: 1, min: 0, max: 50 }, colour: { v: [0.75, 0.8, 0.9] }, ambient: { v: 0.08, min: 0, max: 3 } },
+  params: { mode: { v: 'depth', choice: ['depth', 'lit air', 'screen'] }, amount: { v: 1, min: 0, max: 50 }, colour: { v: [0.75, 0.8, 0.9] }, ambient: { v: 0.08, min: 0, max: 3 } },
   out: { out: (c) => `  return vec4f(${c.u('colour')}${c.choice('mode') === 'lit air' ? ` * ${c.u('ambient')}` : ''}, max(${c.u('amount')}, 0.0) / U.grid.y);` },
 };
 export function resolveFogAir(graph) {

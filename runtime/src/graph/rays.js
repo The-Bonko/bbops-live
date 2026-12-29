@@ -15,6 +15,7 @@
 import { VIEW_PARTS, ambientOf, aroundOf, lightOf, metallic, panesOf, straightOf } from './shade.js';
 import { boxOf } from './box.js';
 import { CAST_FIND, CAST_MAP, CAST_RAYS } from './caustics.js';
+import { SMOKE_LAMPS, smokeMapLens } from './smokemap.js';
 import { AROUND, LAMP_WALK } from './lampwalk.js';
 
 // A Render: how far over the lamp a ray is sent (of how wide it is), and how wide an edge the one ray still finds itself.
@@ -699,8 +700,10 @@ ${panes.map(({ look, vol }) => `  if (${still(look)}.w > 0.0 && ${c.vol(vol)}(pl
     let o${k}: vec3f = ${toWorld()}(p, vec4f(at + n, 1.0));
     var gone${k}: f32 = ${reach};
     if (la${k}.w < 0.5) { gone${k} = distance(vec3f(la${k}.xyz), o${k}); }
-    l${k}.w = l${k}.w * ${c.has('caustics') ? lens() : smoke()}(p, o${k}, ${toWorld()}(p, vec4f(l${k}.xyz, 0.0)), gone${k});
-  }
+${c.wired('smokeMap') && c.has('caustics') && k < SMOKE_LAMPS ? `    // ("smoke light" on map: the caustics read from the smoke as this lamp sees it, smokemap.js)
+    l${k}.w = l${k}.w * ${smokeMapLens(c, smoke(true))}(p, o${k}, ${toWorld()}(p, vec4f(l${k}.xyz, 0.0)), la${k}, lc${k}, ${k}, gone${k});
+` : `    l${k}.w = l${k}.w * ${c.has('caustics') ? lens() : smoke()}(p, o${k}, ${toWorld()}(p, vec4f(l${k}.xyz, 0.0)), gone${k});
+`}  }
 `,
     // The light of a lamp that arrives: l is the way to it and lamp its place, both in front of the camera.
     // For a Render (resolveLampSum in lightmemory.js): every time the picture is drawn again the ray goes to another place

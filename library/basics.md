@@ -1,7 +1,8 @@
 # Basics
 
-13 recipes of a few nodes: the way into bbops live. Open one in the studio and change it.
+14 recipes of a few nodes: the way into bbops live. Open one in the studio and change it.
 
+- [Histogram select](https://bbops.live/library/recipe-histogram-select.md): A band around one height: 1 where the picture is within 0.05 of "0.5" in the Math, and soft over 0.04 more.
 - [Words that breathe and lean](https://bbops.live/library/recipe-words-that-breathe-and-lean.md): Only drawn, so it costs nothing and the points stay where they are: every word sways slowly on its own ("breathe", in…
 - [Cracks](https://bbops.live/library/recipe-cracks.md): A Cracks: old paint, rock or broken glass.
 - [Colours that flow](https://bbops.live/library/recipe-colours-that-flow.md): A slow Noise, mapped to the colours of a Ramp: night, lilac, lavender and lime.

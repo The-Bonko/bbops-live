@@ -1242,8 +1242,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
   const MINE = 'bbops-live-studio:mynodes', MY = 'my:';
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const savedNodes = () => stored(MINE).filter((e) => e && typeof e.title === 'string' && e.graph);
-  const mineEntries = () => savedNodes().map((e) => [MY + e.title, { ...defOf({ type: 'subnet', graph: e.graph, refs: e.refs, params: e.params }, library),
-    title: e.title, group: 'My nodes', help: e.help || 'A subnet you saved. Add it and it is a copy of its own.', also: [], saved: e }]);
+  const mineEntries = () => savedNodes().map((e) => [MY + e.title, { ...defOf({ type: 'subnet', ...(e.kind ? { kind: e.kind } : null), ...(e.space ? { space: e.space } : null), graph: e.graph, refs: e.refs, params: e.params }, library),
+    title: e.title, group: 'My nodes', help: e.help || (e.kind === 'model' ? 'A Model you saved: its knobs and presets. Add it and it is a copy of its own.' : 'A subnet you saved. Add it and it is a copy of its own.'), also: [], saved: e }]);
   // A frame and a note are in the palette too, on a shelf of their own.
   const NOTE = 'note:';
   const noteEntries = () => [
@@ -1254,11 +1254,15 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const n = graph.nodes[id];
     if (!n || n.type !== 'subnet' || locked) return null;
     const title = (n.title || 'Subnet').trim() || 'Subnet';
-    keep(MINE, [...savedNodes().filter((e) => e.title !== title), { title, help: n.help || '', params: clone(n.params || {}), ...motion(n), refs: clone(n.refs || []), graph: clone(n.graph) }]);
+    // (a Model keeps its kind, so it comes back as a Model, with its workspace and its Bake tab; its picture is made by
+    // the library the first time it is shown, and made again when it is saved again: library.js)
+    keep(MINE, [...savedNodes().filter((e) => e.title !== title), { title, ...(n.kind ? { kind: n.kind } : null), ...(n.space ? { space: n.space } : null), help: n.help || '', params: clone(n.params || {}), ...motion(n), refs: clone(n.refs || []), graph: clone(n.graph) }]);
     return title;
   }
   // My nodes as a file, to take them to another browser or computer. Importing adds them; one with a name that is there
   // already and is not the same gets a number, so nothing that is saved here is written over.
+  // The picture of a saved Model, made by the library (library.js modelPicture) and kept with it.
+  function minePicture(title, src) { const all = savedNodes(), e = all.find((x) => x.title === title); if (!e || e.picture === src) return; e.picture = src; keep(MINE, all); }
   const MINE_KIND = 'bbops-live-mynodes';
   const exportMine = () => JSON.stringify({ kind: MINE_KIND, version: 1, nodes: savedNodes() }, null, 1);
   function importMine(text) {
@@ -1534,7 +1538,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     const id = edit.addNode(here, type.startsWith(MY) ? 'subnet' : type, menuAt[0] - (wire && !wire.fromOut ? W : 0), menuAt[1] - HEAD - PAD - ROW / 2, params);
     if (type.startsWith(MY)) {
       const e = savedNodes().find((x) => MY + x.title === type);
-      if (e) Object.assign(graph.nodes[id], { title: e.title, help: e.help || undefined, params: clone(e.params || {}), ...motion(e), refs: e.refs?.length ? clone(e.refs) : undefined, graph: clone(e.graph) });
+      if (e) Object.assign(graph.nodes[id], { ...(e.kind ? { kind: e.kind } : null), ...(e.space ? { space: e.space } : null), title: e.title, help: e.help || undefined, params: clone(e.params || {}), ...motion(e), refs: e.refs?.length ? clone(e.refs) : undefined, graph: clone(e.graph) });
     }
     const d = def(id);
     onNew(graph.nodes[id]);
@@ -1993,6 +1997,11 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       { label: 'Dive in', key: 'Enter', title: 'Show what is inside this node', ...act(() => enter(id), !one || !opens(id)) },
       { label: 'Help in library', title: 'The page of this node in the library: what it does, its inputs and parameters', ...act(() => tools.help(id), !one || !tools.help || end) },
       ...(one && n?.type === 'meshout' && tools.saveMesh ? [{ label: 'Save mesh file', title: 'The mesh that comes in, as a GLB or OBJ file (as "format" says)', ...act(() => tools.saveMesh(id)) }] : []),
+      // A Model as a file: the mesh it cooked, 1 cm of the Model a centimetre in the file (index.js meshFile)
+      ...(one && n?.type === 'subnet' && n.kind === 'model' && tools.saveMesh ? [
+        ...(n.space !== 'cm' && tools.canvasSize ? [{ label: 'Convert to cm', title: 'Made before a Model was in cm: its parts, blends and strokes into cm of its own, as it stands on this canvas now, so it is the same shape and the same file on any canvas (one step of undo)', ...act(() => { const [w, h] = tools.canvasSize(); if (edit.modelInCm(here, id, w, h)) changed(true); }) }] : []),
+        { label: 'Save as GLB', title: 'Its mesh as a glTF file with its colours, for Blender, a web page or a game engine: in cm as the Model reads them', ...act(() => tools.saveMesh(id, { format: 'glb' })) },
+        { label: 'Save as OBJ', title: 'Its mesh as an OBJ file (colours after each corner), for a 3D printer or almost any program: in cm as the Model reads them', ...act(() => tools.saveMesh(id, { format: 'obj' })) }] : []),
       { sep: true },
       { label: bypassed ? 'Bypass off' : 'Bypass', key: 'Q', title: 'Pass the first input on unchanged', ...act(() => toggleBypass(ids), locked || !flaggable) },
       { label: 'Reset all parameters', title: 'Every parameter back to where a new node starts (files, wires and keys stay)', ...act(() => { if (edit.resetParams(here, ids)) changed(true); }, locked || !ids.some((x) => Object.keys(graph.nodes[x]?.params || {}).length)) },
@@ -2001,7 +2010,7 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       { label: 'Copy', key: 'Ctrl C', ...act(() => { hold(); copy(); }) },
       { label: 'Fold into subnet', key: 'Ctrl G', title: 'Put what is selected into a subnet of its own', ...act(() => { hold(); collapse(); }, locked || end) },
       { label: 'Frame around', key: 'G', title: 'A frame around what is selected', ...act(() => { hold(); addNote('frame', [n.x, n.y]); }, locked) },
-      { label: 'Save to My nodes', title: 'Keep this subnet under "My nodes" in the Tab search, in this browser', ...act(() => saveMine(id), !one || n.type !== 'subnet' || locked) },
+      { label: 'Save to My nodes', title: n?.kind === 'model' ? 'Keep this Model under "My nodes" in the Tab search and the library, in this browser: its knobs, presets and a picture' : 'Keep this subnet under "My nodes" in the Tab search, in this browser', ...act(() => saveMine(id), !one || n.type !== 'subnet' || locked) },
       { sep: true },
       { label: 'Delete', key: 'Del', ...act(() => { if (only) { sel.clear(); sel.add(id); selWire = null; } remove(); }, locked || ids.every((x) => isEnd(graph.nodes[x]))) },
     ];
@@ -2078,6 +2087,8 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
       { label: 'Frame', key: 'G', title: 'A frame here, or around what is selected', ...act(() => addNote('frame', p), locked) },
       { label: 'Tidy', key: 'L', title: 'Lay the nodes out in columns', ...act(tidy, locked) },
       { label: 'Fit view', key: 'F', title: 'The whole graph in view', ...act(() => fit()) },
+      // (over the picture behind the graph: the shape under the mouse, as Ctrl + click takes it: studio/gizmo.js)
+      ...(tools.shapeHere?.(cx, cy) || []),
     ];
   }
   function pasteAt([x, y]) {
@@ -2182,12 +2193,13 @@ export function createEditor(root, { library, onChange, onSelect, onDraw = () =>
     // Where the shown level is: the path of subnets, as ids and as titles, the
     // prefix its nodes have in the runtime, and the subnet node around it.
     get level() { return { path: [...path], titles: crumbs(), prefix, owner, locked }; },
-    saveMine, exportMine, importMine, mineCount: () => savedNodes().length, def, enter, leave, collapse, makeEditable, promote, promoted, endPort, panel, savePreset,
+    saveMine, minePicture, exportMine, importMine, mineCount: () => savedNodes().length, def, enter, leave, collapse, makeEditable, promote, promoted, endPort, panel, savePreset,
     opens,
     togglePort, link, openDrive, pullKeys, numbers, conductor,
     // Inside a Model: a step of its trunk to another place (the strip at the bottom, modelstrip.js).
     moveStep(id, to) { const done = edit.moveStep(here, id, to); if (done) changed(true); return done; },
     addPart(node, how) { const done = edit.addPart(here, node, how); if (done) changed(true); return done; },
+    addClay() { const done = edit.addClay(here); if (done) changed(true); return done; },
     // Every node of the whole graph that takes a field at the middle where it could per pixel: read it per pixel (one step back undoes it).
     fieldsPerPixel() { const ids = edit.fieldsPerPixel(edit.levelOf(whole, [], library)); if (ids.length) changed(true); return ids; },
     // A wire from an output of this level into a slider, as dropping it there does (the channels of Motion).

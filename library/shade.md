@@ -60,6 +60,7 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 - glassShadow = "solid" (one of solid | clear) [only when glass is real]: the shadow of clear shapes of the world. "clear": light goes through them, as much as "clear" says, and takes on their colour, deeper where they are thicker (see "reach"). It goes straight on, so it draws no bright lines. "solid": they cast the shadow of something closed, as older graphs do. A surface that takes "clear" from a map stays solid
 - glassCaustics = 0 (0 to 4) [takes no wire] [only when glassShadow is clear]: how much of the light that clear shapes of the world bend together is shown: the bright spots and lines in the shadow of glass, and next to it. 0 is none, 1 is as much as there is. The light of the first Light is followed from the lamp through the glass (see "index") to where it lands on the shapes of the world. It needs "glass shadow" on clear and a Light
 - smokeDensity = 3 (0 to 200): how dark the shadow of the smoke is: the same number as "density" of the Volume Render that shows it
+- smokeLight = "rays" (one of rays | map): with "caustics": how the light of a lamp finds out how the smoke in its way bends it. "rays": every pixel walks to the lamp five times. "map": every lamp walks once through the smoke for a map of what it meets, and the pixels walk once for the shadow and read the rest from the map: the same shadow, about the same caustics for less than half the work, the patterns a little rounder. Lamps after the fourth still walk. Only with a Light wired
 - caustics = 0 (0 to 50): how much what is wired into "smoke" bends the light, as water and glass do: bright lines and spots in its shadow, where the light is drawn together. Wire the points of a fluid through a Points to Density into "smoke"; with "smoke" at 0 it bends the light without a shadow
 - reflections = 0 (0 to 1): how much of a mirror the surface is: the world shows in it, and where there is none the colour of "environment"
 - matte = 0 (0 to 1): how matte the mirror and the glass are: 0 is sharp, 1 is as dull as "rough" says. Near things then show clearer than far ones, as in brushed metal or frosted glass. It needs "reflections" or "clear"
@@ -80,7 +81,7 @@ Lights what has depth. Wire the "surface" of a Render Points or a Fluid Surface 
 - elevation = 40 (1 to 90): how far the light stands in front of the canvas, in degrees: 90 shines from where you look
 - intensity = 1.2 (0 to 10): how bright
 
-Always write these in a new graph, as the studio does (the start values above are for older graphs): {"matte":1,"denoise":1,"tone":"film","glass":"real","glassShadow":"clear","edges":"smooth","softShadows":"whole lamp","softOnWeb":"on","bounceFilter":"edges","glowLamps":"asked","fieldat":"each"}
+Always write these in a new graph, as the studio does (the start values above are for older graphs): {"matte":1,"denoise":1,"tone":"film","glass":"real","glassShadow":"clear","edges":"smooth","softShadows":"whole lamp","softOnWeb":"on","bounceFilter":"edges","glowLamps":"asked","smokeLight":"map","fieldat":"each"}
 
 ## Used in
 - recipe "Solid letters in 3D"

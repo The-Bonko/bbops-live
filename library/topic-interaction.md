@@ -48,6 +48,7 @@
 - counter: Counter (event, reset -> out value). Counts events: "add" is added each time something happens in "event" (see Toggle).
 - hold: Hold (source, event -> out value). Keeps a number until it is time for a new one.
 - brush: Brush (points -> out color, fresh color, push vector). Draws the way that points go, as strokes of a brush with hairs: thin where it is fast, and drier the further it goes.
+- fluid2d: Fluid 2D (source, walls, dye, flow -> dye color, density mono, velocity vector). A liquid in the plane of the picture: it pours out of "source", falls, runs around "walls" in thin threads and drops, and gathers into pools.
 - watersurface: Water Surface (under, push -> height mono, slope vector, light mono, out color). A thin film of water over the canvas: waves that run, bounce off the edges and fade.
 - elastic: Elastic (source, pos, hold, on -> out color, move vector, strain mono, grow mono). Makes a picture a sheet of rubber.
 - pointer: Pointer (nothing -> pos vector, x value, y value, down value, click value, release value, speed value, inside value, pressure value, tilt vector, pressed vector, glow mono, motion vector). The mouse or a finger as numbers.
@@ -116,6 +117,7 @@
 - "Foil letters that shine as the pointer moves over them": text, noise, pointer, holo
 - "Hand Tracker: paint over yourself with your fingers": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
 - "Hand Tracker: paint yourself onto the paper": camerain, handtracker, idlepointer, pointer, counter, shape, button, invert, math
+- "Face Tracker: fire from your eyes, and from your mouth when you open it": camerain, facetracker, pointcode, renderpoints, convert, smoke, math, rampgen, glow
 - "Point Switch: a headline that sets itself anew on every tap": text, pointer, counter, pointswitch, pointdelay, rendertype, colour, blend
 - "Tiles: a wall that turns over into another picture": colour, shape, mix, stripes, pointer, time, math, hold, tiles
 - "Director: hover and click the button, it opens and springs back (a small state machine)": shape, button, director, follow, colour, mix, text, blend

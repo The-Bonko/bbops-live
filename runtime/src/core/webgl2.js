@@ -441,7 +441,7 @@ void main() {
   const small = (w, h) => tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
   const fineOf = (w, h) => (wantsFine ? tex(w * opt.cell * (api.fineK || 1), h * opt.cell * (api.fineK || 1), gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE) : tex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)));
   // masks false: only the grids (of the set that is in place, see enter). missing: only the grids that are not there.
-  function alloc(w, h, all = false, masks = true, missing = false) {
+  function alloc(w, h, all = false, masks = true, missing = false, kept = null) {
     api.allocW = w; api.allocH = h;
     if (masks) {
       if (maskTex) gl.deleteTexture(maskTex);
@@ -453,6 +453,7 @@ void main() {
     for (const [name, g] of Object.entries(prog.grids)) {
       // A grid of a size of its own (points, a cell per button) does not depend on the page: it keeps what it holds when the page grows.
       if (missing ? grids[name] : g.size && grids[name] && !all) continue;
+      if (kept?.has(name) && g.size && grids[name]) continue; // (kept over a rewind: what it holds does not depend on the time, core/sculpts.js)
       const old = !all && !g.full && !g.size ? grids[name] : null; // what it holds stays, from the left top corner
       if (!old) { grids[name]?.tex.forEach((t) => gl.deleteTexture(t)); grids[name]?.fbo.forEach((f) => gl.deleteFramebuffer(f)); }
       for (const x of [grids[name]?.was, grids[name]?.mid]) if (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); }
@@ -483,8 +484,24 @@ void main() {
   // The picture made at a smaller size inside and brought to the canvas (core/upscale.js): only when a frame asks (f.up).
   // The last pass of the picture draws into "low"; EASU makes "mid" at the size of the canvas, RCAS draws that onto the
   // canvas (or the plain stretch draws "low" onto it at once). The same kernel text as WebGPU, through toGLSL.
-  const ups = { low: null, mid: null, progs: {} };
-  const upProg = (kind) => (ups.progs[kind] ||= program(VS_FULL, `#version 300 es
+  const ups = { low: null, mid: null, progs: {}, begun: {} };
+  const upProg = (kind) => (ups.progs[kind] ||= ups.begun[kind] ? finished(ups.begun[kind].b) : program(...upSrc(kind)));
+  // Are the programs of an upscale ready? If not, they are handed to the browser, and the answer is yes once it says
+  // they are built (KHR_parallel_shader_compile), or, where it cannot say (the S24), 1.5 s later: asked then, they
+  // hold the page up for little or nothing. The governor switches only then (index.js).
+  api.upReady = (by) => {
+    let all = true;
+    for (const kind of by === 'bilinear' ? ['stretch'] : ['easu', 'rcas']) {
+      if (ups.progs[kind]) continue;
+      const x = ups.begun[kind] ||= { b: begun(...upSrc(kind)), at: performance.now(), done: false };
+      if (x.failed) { all = false; continue; }
+      if (beside && !x.waits) x.waits = whenDone(x.b).then(() => { x.done = true; });
+      if (beside ? x.done : performance.now() - x.at > 1500) { try { upProg(kind); } catch { all = false; x.failed = true; } }
+      else all = false;
+    }
+    return all;
+  };
+  const upSrc = (kind) => [VS_FULL, `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
@@ -494,7 +511,7 @@ out vec4 o0;
 ${GLSL_SELECT}
 vec4 fromRaw(ivec2 c) { return texelFetch(r_from, clamp(c, ivec2(0), ivec2(P[0].xy) - 1), 0); }
 ${toGLSL(UPSCALE_PASSES[kind])}
-void main() { o0 = upMain(floor(gl_FragCoord.xy), P[0].xy, P[0].zw, P[1].x); }`, 'upscale ' + kind, ['from']));
+void main() { o0 = upMain(floor(gl_FragCoord.xy), P[0].xy, P[0].zw, P[1].x); }`, 'upscale ' + kind, ['from']];
   function upTarget(cur, w, h) {
     if (cur && cur.w === w && cur.h === h) return cur;
     if (cur) { gl.deleteTexture(cur.t); gl.deleteFramebuffer(cur.f); }
@@ -577,7 +594,8 @@ void main() {
       }
     },
     // Every grid as it was before the first step.
-    reset() { if (api.allocW) alloc(api.allocW, api.allocH, true); },
+    // Every grid made again, empty; but those in "kept" (a Set of names of grids of a size of their own) stay as they are.
+    reset(kept = null) { if (api.allocW) alloc(api.allocW, api.allocH, true, true, false, kept); },
     // The state of a simulation, for the sim cache (index.js): a copy of these grids (its memory), both halves and the step before
     // (was), on the card. restore puts one back into grids of the same size and says whether it could.
     keep(names = Object.keys(grids)) {

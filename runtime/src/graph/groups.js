@@ -6,7 +6,7 @@
 // group of before (a number, 1 up) stays where it was. Nodes that make faces name them themselves (GROUPS_MADE): a Poly
 // Extrude its "top" and "side". Only a name somebody reads is written: a graph without names keeps its kernel text. A Mesh
 // Out with "groups" on parts reads them all, so the file has them.
-export const GROUPS_MADE = { polyextrude: ['top', 'side'], bevelextrude: ['front', 'back', 'bevel', 'side'], boolean: ['cut'], revolve: ['caps'], sweep: ['caps'] };
+export const GROUPS_MADE = { polyextrude: ['top', 'side'], bevelextrude: ['front', 'back', 'bevel', 'side'], boolean: ['cut'], revolve: ['caps'], sweep: ['caps'], meshmirror: ['mirror'] };
 export const MOST_GROUPS = 32;
 export const nameOf = (v) => String(v ?? '').trim();
 // The names a node speaks of, as its parameters stand (get(k): its value).

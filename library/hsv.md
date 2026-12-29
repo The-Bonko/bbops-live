@@ -19,3 +19,6 @@ Changes a colour as hue, saturation and value: "hue" turns the colours round the
 - drive = 1 (-2 to 2): how strongly the input "drive" steers "hue": 0 is off, 1 is "hue" times drive, negative turns it around
 
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"fieldat":"each"}
+
+## Used in
+- example "Face Tracker: fire from your eyes, and from your mouth when you open it"

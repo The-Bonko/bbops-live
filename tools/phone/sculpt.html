@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bbops live: what sculpting costs on this device</title>
+<link rel="icon" href="data:,">
+<style>
+  html { background: #08090b; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
+  body { margin: 0; padding: 16px; max-width: 620px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { color: #aab; margin: 6px 0; }
+  button { font: inherit; font-weight: 600; padding: 16px 20px; border: 0; border-radius: 12px; background: #c8f03c; color: #08090b; width: 100%; margin: 12px 0; }
+  button:disabled { opacity: .5; }
+  pre { background: #14161a; padding: 12px; border-radius: 8px; white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.35; }
+  canvas { width: 100%; aspect-ratio: 3 / 4; display: block; border-radius: 8px; background: #000; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>Sculpt: bricks of clay, on this device</h1>
+<p>What the Sculpt node would cost here. A lump of clay is kept as a sparse grid: only the bricks of 8 x 8 x 8 distances
+  around its surface are stored. It measures, on WebGL2 and on WebGPU when there is one, at three sizes of the grid: how
+  long it takes to update the bricks that one stroke touches (add, carve, smooth), to replay 40 strokes (what a change
+  upstream asks for), and to draw the clay with light and a shadow at the Web size. Keep the phone still and plugged in;
+  it takes about a minute.</p>
+<p>Then the node itself, as the studio runs it (Sculpt on "bricks", a Volume Surface and a Shade, at 128 and 256 cells):
+  a stroke added while drawing, the last stroke drawn on, an undo, a replay of 40 strokes in the background (how many
+  pictures, and how long the old clay stays), and a picture with nothing changed.</p>
+<button id="go">Start the measurement</button>
+<button id="copy" style="background:#2a2d34;color:#fff" disabled>Copy result</button>
+<pre id="out">Not started.</pre>
+<canvas id="view"></canvas>
+<script type="module">
+// The measurements of plan/modelling-step-3 (the Sculpt node). Nothing of the runtime is used: the page holds the smallest
+// version of the design, the same on both backends, so the numbers say what the bricks cost and nothing else.
+//
+//   the clay     a ball with bumps in a box from -1 to 1. B bricks along each side, of 8 voxels each: 128, 256, 512 voxels
+//                across. A brick is stored only where the surface may pass (|distance| < its half diagonal); elsewhere the
+//                index says "outside" or "inside" and a ray steps half a brick.
+//   a stroke     16 dabs along a line on the surface (a radius of 0.1), at most 1024 bricks. The bricks it touches are found on the CPU, then
+//                every voxel of them is worked out again on the GPU into a scratch, and copied back (smooth reads its
+//                neighbours, so it cannot write in place). Add and carve are a smooth min and max with a ball per dab.
+//   the picture  a ray per pixel through the bricks (128 steps at most), a normal from 4 looks, a light and a shadow ray (32
+//                steps): about what a Volume Surface and a Shade at Web quality ask. One pixel per CSS pixel.
+//   the times    each a mean over several in a row, then wait for the GPU (WebGPU: onSubmittedWorkDone; WebGL2: read one
+//                pixel back), less what that wait costs alone.
+const out = document.getElementById('out'), go = document.getElementById('go'), copy = document.getElementById('copy'), view = document.getElementById('view');
+const lines = [];
+const show = (extra) => { out.textContent = lines.concat(extra ? [extra] : []).join('\n'); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+copy.onclick = async () => { try { await navigator.clipboard.writeText(out.textContent); copy.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNode(out); getSelection().removeAllRanges(); getSelection().addRange(r); } };
+
+const SIZES = [16, 32, 64], MAXK = 1024, COLS = 64, DABS = 16, R = 0.1;
+// ------------------------------------------------------------------ the clay on the CPU: which bricks, their first distances
+const ball = (x, y, z) => Math.hypot(x, y, z) - 0.6 + 0.04 * Math.sin(9 * x) * Math.sin(7 * y + 1) * Math.sin(8 * z + 2);
+function clay(B) {
+  const s = 2 / B, v = s / 8, half = s * 0.87, index = new Int32Array(B * B * B), cells = [];
+  for (let z = 0; z < B; z++) for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
+    const d = ball(-1 + (x + 0.5) * s, -1 + (y + 0.5) * s, -1 + (z + 0.5) * s), i = (z * B + y) * B + x;
+    if (Math.abs(d) < half + 0.04) { index[i] = cells.length; cells.push([x, y, z]); } else index[i] = d > 0 ? -1 : -2;
+  }
+  const atlas = new Float32Array(cells.length * 512);
+  cells.forEach(([bx, by, bz], k) => { for (let i = 0; i < 512; i++) { const lx = i & 7, ly = (i >> 3) & 7, lz = i >> 6; atlas[k * 512 + i] = ball(-1 + bx * s + (lx + 0.5) * v, -1 + by * s + (ly + 0.5) * v, -1 + bz * s + (lz + 0.5) * v); } });
+  return { B, s, v, index, cells, atlas };
+}
+// A stroke: 16 dabs along a short line over the ball, turned around it by n. Which stored bricks they touch (at most MAXK).
+function stroke(c, n) {
+  const a = n * 2.39996, t = 0.6 + 0.5 * Math.sin(n * 1.7), dabs = [];
+  for (let k = 0; k < DABS; k++) {
+    const u = a + (k / (DABS - 1) - 0.5) * 0.9, th = t + 0.2 * Math.sin(u * 3), r = 0.6;
+    dabs.push([r * Math.sin(th) * Math.cos(u), r * Math.cos(th), r * Math.sin(th) * Math.sin(u), R]);
+  }
+  const touched = [], reach = R + c.s * 0.87 + 0.02;
+  c.cells.forEach(([bx, by, bz], k) => { if (touched.length >= MAXK) return; const x = -1 + (bx + 0.5) * c.s, y = -1 + (by + 0.5) * c.s, z = -1 + (bz + 0.5) * c.s; if (dabs.some((d) => Math.hypot(x - d[0], y - d[1], z - d[2]) < reach)) touched.push([k, bx, by, bz]); });
+  return { dabs, touched };
+}
+const BRUSHES = ['add', 'carve', 'smooth'];
+
+// ------------------------------------------------------------------ the kernels, written once as WGSL (WebGL2 below)
+const COMMON = (decl) => `${decl}
+fn cellOf(b: vec3i) -> i32 { let n: i32 = i32(U.size.x); if (any(b < vec3i(0)) || any(b >= vec3i(n))) { return -1; } return indexAt((b.z * n + b.y) * n + b.x); }
+fn voxel(slot: i32, l: vec3i) -> f32 { let q: vec3i = clamp(l, vec3i(0), vec3i(7)); return atlasAt(slot * 512 + (q.z * 8 + q.y) * 8 + q.x); }
+fn dist(p: vec3f) -> f32 {
+  let s: f32 = U.size.y;
+  let box: f32 = length(max(abs(p) - vec3f(1.0), vec3f(0.0)));
+  if (box > 0.0) { return box + 0.5 * s; } // (outside the box of the clay: straight to it)
+  let q: vec3f = (p + 1.0) / s;
+  let b: vec3i = vec3i(floor(q));
+  let slot: i32 = cellOf(b);
+  if (slot < 0) { return select(0.5 * s, -0.5 * s, slot == -2); }
+  let l: vec3f = (q - vec3f(b)) * 8.0 - 0.5;
+  let i: vec3i = vec3i(floor(l));
+  let f: vec3f = l - floor(l);
+  let a: f32 = mix(mix(voxel(slot, i), voxel(slot, i + vec3i(1, 0, 0)), f.x), mix(voxel(slot, i + vec3i(0, 1, 0)), voxel(slot, i + vec3i(1, 1, 0)), f.x), f.y);
+  let c: f32 = mix(mix(voxel(slot, i + vec3i(0, 0, 1)), voxel(slot, i + vec3i(1, 0, 1)), f.x), mix(voxel(slot, i + vec3i(0, 1, 1)), voxel(slot, i + vec3i(1, 1, 1)), f.x), f.y);
+  return mix(a, c, f.z);
+}
+fn smin(a: f32, b: f32, k: f32) -> f32 { let h: f32 = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+// The new distance of one voxel (at p, now d) after the dabs of a stroke.
+fn brushed(p: vec3f, d: f32) -> f32 {
+  var e: f32 = d;
+  let v: f32 = U.size.y / 8.0;
+  for (var k: i32 = 0; k < ${DABS}; k++) {
+    let dab: vec4f = U.dabs[k];
+    let to: f32 = length(p - dab.xyz) - dab.w * 0.35;
+    if (U.size.z < 0.5) { e = smin(e, to, dab.w * 0.3); }
+    else if (U.size.z < 1.5) { e = -smin(-e, to, dab.w * 0.3); }
+    else {
+      let w: f32 = clamp(1.0 - length(p - dab.xyz) / dab.w, 0.0, 1.0);
+      if (w > 0.0) {
+        let n: f32 = (dist(p + vec3f(v, 0.0, 0.0)) + dist(p - vec3f(v, 0.0, 0.0)) + dist(p + vec3f(0.0, v, 0.0)) + dist(p - vec3f(0.0, v, 0.0)) + dist(p + vec3f(0.0, 0.0, v)) + dist(p - vec3f(0.0, 0.0, v))) / 6.0;
+        e = mix(e, n, 0.5 * w);
+      }
+    }
+  }
+  return e;
+}
+fn shade(px: vec2f) -> vec4f {
+  let uv: vec2f = (px - 0.5 * U.res) / U.res.y;
+  let ang: f32 = U.size.w;
+  let eye: vec3f = vec3f(2.6 * sin(ang), 0.5, 2.6 * cos(ang));
+  let fw: vec3f = normalize(-eye);
+  let rt: vec3f = normalize(cross(fw, vec3f(0.0, 1.0, 0.0)));
+  let up: vec3f = cross(rt, fw);
+  let d: vec3f = normalize(fw * 1.6 + rt * uv.x - up * uv.y);
+  let near: f32 = U.size.y / 16.0;
+  var t: f32 = 1.2;
+  var hit: bool = false;
+  for (var k: i32 = 0; k < 128; k++) {
+    let g: f32 = dist(eye + d * t);
+    if (g < near) { hit = true; break; }
+    t = t + g;
+    if (t > 4.2) { break; }
+  }
+  if (!hit) { return vec4f(0.07, 0.08, 0.1, 1.0); }
+  let p: vec3f = eye + d * t;
+  let e: f32 = U.size.y / 8.0;
+  let n: vec3f = normalize(vec3f(1.0, -1.0, -1.0) * dist(p + vec3f(1.0, -1.0, -1.0) * e) + vec3f(-1.0, -1.0, 1.0) * dist(p + vec3f(-1.0, -1.0, 1.0) * e) + vec3f(-1.0, 1.0, -1.0) * dist(p + vec3f(-1.0, 1.0, -1.0) * e) + vec3f(1.0, 1.0, 1.0) * dist(p + vec3f(1.0, 1.0, 1.0) * e));
+  let l: vec3f = normalize(vec3f(0.6, 0.9, 0.4));
+  var lit: f32 = 1.0;
+  var s: f32 = 4.0 * e;
+  for (var k: i32 = 0; k < 32; k++) {
+    let g: f32 = dist(p + n * 2.0 * e + l * s);
+    lit = min(lit, clamp(8.0 * g / s, 0.0, 1.0));
+    if (g < near * 0.5 || s > 2.0) { break; }
+    s = s + max(g, e);
+  }
+  let c: vec3f = vec3f(0.82, 0.62, 0.48) * (0.18 + 0.82 * max(dot(n, l), 0.0) * lit);
+  return vec4f(pow(c, vec3f(1.0 / 2.2)), 1.0);
+}`;
+const UNI = `struct Uni { res: vec2f, pad: vec2f, size: vec4f, dabs: array<vec4f, ${DABS}> };`; // size: bricks along, brick size, brush, view angle
+
+// ------------------------------------------------------------------ WebGPU
+async function gpuOf(canvas) {
+  if (!navigator.gpu) return null;
+  const adapter = await navigator.gpu.requestAdapter(); if (!adapter) return null;
+  const device = await adapter.requestDevice({ requiredLimits: { maxStorageBufferBindingSize: Math.min(adapter.limits.maxStorageBufferBindingSize, 1 << 28), maxBufferSize: Math.min(adapter.limits.maxBufferSize, 1 << 28) } });
+  const ctx = canvas.getContext('webgpu'), format = navigator.gpu.getPreferredCanvasFormat();
+  ctx.configure({ device, format, alphaMode: 'opaque' });
+  const decl = `${UNI}
+@group(0) @binding(0) var<uniform> U: Uni;
+@group(0) @binding(1) var<storage, read> index: array<i32>;
+@group(0) @binding(2) var<storage, read> atlas: array<f32>;
+@group(0) @binding(3) var<storage, read_write> scratch: array<f32>;
+@group(0) @binding(4) var<storage, read> touched: array<vec4i>;
+fn indexAt(i: i32) -> i32 { return index[i]; }
+fn atlasAt(i: i32) -> f32 { return atlas[i]; }`;
+  const code = COMMON(decl) + `
+@compute @workgroup_size(64) fn work(@builtin(global_invocation_id) id: vec3u) {
+  let i: i32 = i32(id.x); let k: i32 = i / 512; let l: i32 = i % 512;
+  if (k >= i32(U.pad.x)) { return; }
+  let t: vec4i = touched[k];
+  let lv: vec3i = vec3i(l & 7, (l >> 3) & 7, l >> 6);
+  let p: vec3f = vec3f(-1.0) + (vec3f(t.yzw) * 8.0 + vec3f(lv) + 0.5) * (U.size.y / 8.0);
+  scratch[i] = brushed(p, atlas[t.x * 512 + l]);
+}
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { let x: f32 = f32((i << 1u) & 2u); let y: f32 = f32(i & 2u); return vec4f(x * 2.0 - 1.0, 1.0 - y * 2.0, 0.0, 1.0); }
+@fragment fn fs(@builtin(position) q: vec4f) -> @location(0) vec4f { return shade(q.xy); }`;
+  const back = `${UNI}
+@group(0) @binding(0) var<uniform> U: Uni;
+@group(0) @binding(1) var<storage, read_write> atlas: array<f32>;
+@group(0) @binding(2) var<storage, read> scratch: array<f32>;
+@group(0) @binding(3) var<storage, read> touched: array<vec4i>;
+@compute @workgroup_size(64) fn put(@builtin(global_invocation_id) id: vec3u) {
+  let i: i32 = i32(id.x); let k: i32 = i / 512;
+  if (k >= i32(U.pad.x)) { return; }
+  atlas[touched[k].x * 512 + i % 512] = scratch[i];
+}`;
+  const mod = device.createShaderModule({ code }), modBack = device.createShaderModule({ code: back });
+  const info = await mod.getCompilationInfo(); const bad = info.messages.filter((m) => m.type === 'error'); if (bad.length) throw new Error('WGSL: ' + bad[0].message);
+  const work = device.createComputePipeline({ layout: 'auto', compute: { module: mod, entryPoint: 'work' } });
+  const put = device.createComputePipeline({ layout: 'auto', compute: { module: modBack, entryPoint: 'put' } });
+  const draw = device.createRenderPipeline({ layout: 'auto', vertex: { module: mod, entryPoint: 'vs' }, fragment: { module: mod, entryPoint: 'fs', targets: [{ format }] }, primitive: { topology: 'triangle-list' } });
+  const uni = device.createBuffer({ size: 32 + 16 + DABS * 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const scratch = device.createBuffer({ size: MAXK * 512 * 4, usage: GPUBufferUsage.STORAGE });
+  const list = device.createBuffer({ size: MAXK * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+  let index, atlas, groups;
+  const u = new Float32Array(8 + DABS * 4);
+  return {
+    name: 'WebGPU', what: adapter.info ? `${adapter.info.vendor} ${adapter.info.architecture} ${adapter.info.description}`.trim() : '',
+    load(c) {
+      index?.destroy(); atlas?.destroy();
+      index = device.createBuffer({ size: c.index.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }); device.queue.writeBuffer(index, 0, c.index);
+      atlas = device.createBuffer({ size: Math.max(c.atlas.byteLength, 4), usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }); device.queue.writeBuffer(atlas, 0, c.atlas);
+      groups = {
+        work: device.createBindGroup({ layout: work.getBindGroupLayout(0), entries: [uni, index, atlas, scratch, list].map((buffer, binding) => ({ binding, resource: { buffer } })) }),
+        put: device.createBindGroup({ layout: put.getBindGroupLayout(0), entries: [uni, atlas, scratch, list].map((buffer, binding) => ({ binding, resource: { buffer } })) }),
+        draw: device.createBindGroup({ layout: draw.getBindGroupLayout(0), entries: [[0, uni], [1, index], [2, atlas]].map(([binding, buffer]) => ({ binding, resource: { buffer } })) }),
+      };
+    },
+    uniforms(c, brush, angle, dabs, k) {
+      u.set([canvas.width, canvas.height, k, 0, c.B, c.s, brush, angle]); dabs.forEach((d, i) => u.set(d, 8 + i * 4));
+      device.queue.writeBuffer(uni, 0, u);
+    },
+    stroke(c, brush, { dabs, touched }) {
+      this.uniforms(c, brush, 0.7, dabs, touched.length);
+      device.queue.writeBuffer(list, 0, new Int32Array(touched.flat()));
+      const enc = device.createCommandEncoder(), n = Math.ceil(touched.length * 512 / 64);
+      let p = enc.beginComputePass(); p.setPipeline(work); p.setBindGroup(0, groups.work); p.dispatchWorkgroups(n); p.end();
+      p = enc.beginComputePass(); p.setPipeline(put); p.setBindGroup(0, groups.put); p.dispatchWorkgroups(n); p.end();
+      device.queue.submit([enc.finish()]);
+    },
+    draw(c, angle) {
+      this.uniforms(c, 0, angle, [], 0);
+      const enc = device.createCommandEncoder();
+      const pass = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }] });
+      pass.setPipeline(draw); pass.setBindGroup(0, groups.draw); pass.draw(3); pass.end();
+      device.queue.submit([enc.finish()]);
+    },
+    wait: () => device.queue.onSubmittedWorkDone(),
+    destroy() { index?.destroy(); atlas?.destroy(); scratch.destroy(); list.destroy(); uni.destroy(); device.destroy(); },
+  };
+}
+
+// ------------------------------------------------------------------ WebGL2: the same text, turned into GLSL by hand
+// (the few words that differ: types, vec constructors, select, loops; the runtime does this with core/dialect.js)
+const toGLSL = (w) => w
+  .replace(/struct Uni \{[^}]*\};/, '')
+  .replace(/fn (\w+)\(([^)]*)\) -> (\w+)/g, (all, name, args, type) => `${type} ${name}(${args.split(',').filter((a) => a.trim()).map((a) => { const [n, t] = a.split(':').map((x) => x.trim()); return `${t} ${n}`; }).join(', ')})`)
+  .replace(/\bvar (\w+): (\w+) =/g, '$2 $1 =').replace(/\blet (\w+): (\w+) =/g, '$2 $1 =')
+  .replace(/\bvec3i\(/g, 'ivec3(').replace(/\bvec4i\b/g, 'ivec4').replace(/\bvec3i\b/g, 'ivec3')
+  .replace(/\bf32\(/g, 'float(').replace(/\bi32\(/g, 'int(').replace(/\bf32\b/g, 'float').replace(/\bi32\b/g, 'int')
+  .replace(/\bvec([234])f\b/g, 'vec$1')
+  .replace(/for \(var k: int = 0;/g, 'for (int k = 0;').replace(/for \(var k: i32 = 0;/g, 'for (int k = 0;')
+  .replace(/select\(([^,]+), ([^,]+), ([^)]+)\)/g, '(($3) ? ($2) : ($1))')
+  .replace(/any\(b < ivec3\(0\)\) \|\| any\(b >= ivec3\(n\)\)/, 'any(lessThan(b, ivec3(0))) || any(greaterThanEqual(b, ivec3(n)))')
+  .replace(/U\.dabs\[k\]/g, 'Udabs[k]').replace(/\bU\.(\w+)/g, 'U_$1');
+async function glOf(canvas) {
+  const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: false });
+  if (!gl) return null;
+  const half = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
+  if (!half) throw new Error('no float render targets (EXT_color_buffer_float)');
+  const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  const decl = `#version 300 es
+precision highp float; precision highp int; precision highp isampler3D; precision highp sampler3D;
+uniform vec2 U_res; uniform vec2 U_pad; uniform vec4 U_size; uniform vec4 Udabs[${DABS}];
+uniform highp isampler3D indexTex; uniform highp sampler3D atlasTex; uniform highp isampler2D listTex;
+uniform int atlasW, atlasH;
+int indexAt(int i) { int n = int(U_size.x); return texelFetch(indexTex, ivec3(i % n, (i / n) % n, i / (n * n)), 0).x; }
+float atlasAt(int i) { int slot = i / 512, l = i % 512; ivec3 b = ivec3(slot % atlasW, (slot / atlasW) % atlasH, slot / (atlasW * atlasH)); return texelFetch(atlasTex, b * 8 + ivec3(l & 7, (l >> 3) & 7, l >> 6), 0).x; }
+out vec4 o;`;
+  const body = toGLSL(COMMON('')).replace(/\bshade\(px: vec2\)/, 'shade(vec2 px)');
+  const vs = `#version 300 es
+void main() { float x = float((gl_VertexID << 1) & 2), y = float(gl_VertexID & 2); gl_Position = vec4(x * 2.0 - 1.0, 1.0 - y * 2.0, 0.0, 1.0); }`;
+  const fsDraw = `${decl}\n${body}\nvoid main() { o = shade(vec2(gl_FragCoord.x, U_res.y - gl_FragCoord.y)); }`;
+  // one fragment per voxel of the touched bricks: brick k at column k % COLS and row k / COLS, then x = its x, y = its z * 8 + its y
+  const fsWork = `${decl}\n${body}\nvoid main() {
+  ivec2 at = ivec2(gl_FragCoord.xy); int k = (at.y / 64) * ${COLS} + at.x / 8;
+  if (k >= int(U_pad.x)) { discard; }
+  ivec2 q = ivec2(at.x % 8, at.y % 64);
+  ivec4 t = texelFetch(listTex, ivec2(k % ${COLS}, k / ${COLS}), 0);
+  ivec3 lv = ivec3(q.x, q.y % 8, q.y / 8);
+  vec3 p = vec3(-1.0) + (vec3(t.yzw) * 8.0 + vec3(lv) + 0.5) * (U_size.y / 8.0);
+  o = vec4(brushed(p, atlasAt(t.x * 512 + (lv.z * 8 + lv.y) * 8 + lv.x)), 0.0, 0.0, 1.0);
+}`;
+  const prog = (fs) => {
+    const p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('GLSL: ' + gl.getShaderInfoLog(s).slice(0, 300)); gl.attachShader(p, s); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
+    return p;
+  };
+  const draw = prog(fsDraw), work = prog(fsWork);
+  const scratch = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, scratch); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R32F, COLS * 8, (MAXK / COLS) * 64);
+  const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, scratch, 0);
+  const into = gl.createFramebuffer(); // (the atlas, one layer at a time, for the blits back)
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('R32F cannot be drawn into here');
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const list = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, list); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32I, COLS, MAXK / COLS);
+  const nearest = (target) => { for (const t of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(target, t, gl.NEAREST); }; // (integer and 32 bit float textures are read with texelFetch only)
+  nearest(gl.TEXTURE_2D); gl.bindTexture(gl.TEXTURE_2D, scratch); nearest(gl.TEXTURE_2D);
+  let indexTex, atlasTex, aw = 1, ah = 1;
+  const set = (p, c, brush, angle, dabs, k) => {
+    gl.useProgram(p);
+    gl.uniform2f(gl.getUniformLocation(p, 'U_res'), canvas.width, canvas.height); gl.uniform2f(gl.getUniformLocation(p, 'U_pad'), k, 0);
+    gl.uniform4f(gl.getUniformLocation(p, 'U_size'), c.B, c.s, brush, angle);
+    const d = new Float32Array(DABS * 4); dabs.forEach((x, i) => d.set(x, i * 4)); gl.uniform4fv(gl.getUniformLocation(p, 'Udabs'), d);
+    gl.uniform1i(gl.getUniformLocation(p, 'atlasW'), aw); gl.uniform1i(gl.getUniformLocation(p, 'atlasH'), ah);
+    for (const [name, unit, tex, target] of [['indexTex', 0, indexTex, gl.TEXTURE_3D], ['atlasTex', 1, atlasTex, gl.TEXTURE_3D], ['listTex', 2, list, gl.TEXTURE_2D]]) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(target, tex); gl.uniform1i(gl.getUniformLocation(p, name), unit); }
+  };
+  const px = new Uint8Array(4);
+  return {
+    name: 'WebGL2', what: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '',
+    load(c) {
+      if (indexTex) { gl.deleteTexture(indexTex); gl.deleteTexture(atlasTex); }
+      indexTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, indexTex); gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R32I, c.B, c.B, c.B);
+      gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, c.B, c.B, c.B, gl.RED_INTEGER, gl.INT, c.index); nearest(gl.TEXTURE_3D);
+      const n = Math.max(c.cells.length, 1); aw = Math.min(64, n); ah = Math.min(64, Math.ceil(n / aw)); const ad = Math.ceil(n / (aw * ah));
+      const data = new Float32Array(aw * ah * ad * 512);
+      // (slot k lies at brick (k % aw, (k / aw) % ah, k / (aw ah)) of the atlas)
+      for (let k = 0; k < c.cells.length; k++) { const bx = k % aw, by = Math.floor(k / aw) % ah, bz = Math.floor(k / (aw * ah)); for (let i = 0; i < 512; i++) { const x = bx * 8 + (i & 7), y = by * 8 + ((i >> 3) & 7), z = bz * 8 + (i >> 6); data[(z * ah * 8 + y) * aw * 8 + x] = c.atlas[k * 512 + i]; } }
+      atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, atlasTex); gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R32F, aw * 8, ah * 8, ad * 8);
+      gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, aw * 8, ah * 8, ad * 8, gl.RED, gl.FLOAT, data);
+      nearest(gl.TEXTURE_3D);
+    },
+    stroke(c, brush, { dabs, touched }) {
+      const K = touched.length;
+      const rows = Math.ceil(K / COLS), flat = new Int32Array(rows * COLS * 4); flat.set(touched.flat());
+      gl.bindTexture(gl.TEXTURE_2D, list); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, COLS, rows, gl.RGBA_INTEGER, gl.INT, flat);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, COLS * 8, rows * 64);
+      set(work, c, brush, 0.7, dabs, K); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // back into the atlas: a blit of 8 x 8 per slice of every brick, layer by layer of the atlas (a copy of a float
+      // texture into a 3D one, copyTexSubImage3D, is done on the processor by ANGLE on Direct3D: 60 ms for 40 bricks)
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, into);
+      const byLayer = new Map();
+      for (let k = 0; k < K; k++) { const s = touched[k][0], bz = Math.floor(s / (aw * ah)); for (let z = 0; z < 8; z++) { const L = bz * 8 + z; if (!byLayer.has(L)) byLayer.set(L, []); byLayer.get(L).push([k, s, z]); } }
+      for (const [L, list] of byLayer) {
+        gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, atlasTex, 0, L);
+        for (const [k, s, z] of list) { const bx = s % aw, by = Math.floor(s / aw) % ah, sx = (k % COLS) * 8, sy = Math.floor(k / COLS) * 64 + z * 8;
+          gl.blitFramebuffer(sx, sy, sx + 8, sy + 8, bx * 8, by * 8, bx * 8 + 8, by * 8 + 8, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    },
+    draw(c, angle) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); set(draw, c, 0, angle, [], 0); gl.drawArrays(gl.TRIANGLES, 0, 3); },
+    wait: async () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); },
+    destroy() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
+  };
+}
+
+// ------------------------------------------------------------------ the measurement
+async function timed(be, n, fn) {
+  await be.wait(); let t = performance.now(); await be.wait(); const idle = performance.now() - t;
+  t = performance.now(); for (let i = 0; i < n; i++) fn(i); await be.wait();
+  return Math.max(0, performance.now() - t - idle) / n;
+}
+async function measure(make, label) {
+  const canvas = document.createElement('canvas'); canvas.width = Math.round(innerWidth); canvas.height = Math.round(innerWidth * 4 / 3);
+  let be;
+  try { be = await make(canvas); } catch (e) { lines.push('', `${label}: FAILED ${e.message}`); return; }
+  if (!be) { lines.push('', `${label}: not on this device`); return; }
+  view.replaceWith(canvas); canvas.id = 'view';
+  lines.push('', `${be.name}  ${be.what}`.trim(), `picture ${canvas.width} x ${canvas.height}`);
+  for (const B of SIZES) {
+    show(`${be.name}: the grid of ${B * 8}, building ...`); await frame();
+    const c = clay(B), mb = (c.cells.length * 512 * 4 + c.index.byteLength) / 1048576;
+    try {
+      be.load(c);
+      lines.push(`  grid ${B * 8} voxels across: ${c.cells.length} bricks, ${mb.toFixed(1)} MB`);
+      be.draw(c, 0.7); await be.wait();
+      const drawMs = await timed(be, 12, (i) => be.draw(c, 0.7 + i * 0.02));
+      lines.push(`    picture        ${drawMs.toFixed(1).padStart(6)} ms`);
+      for (const [b, brush] of BRUSHES.entries()) {
+        show(`${be.name}: grid ${B * 8}, ${brush} ...`); await frame();
+        const s = stroke(c, 3 + b), ms = await timed(be, 8, () => be.stroke(c, b, s));
+        lines.push(`    stroke ${brush.padEnd(7)} ${ms.toFixed(2).padStart(6)} ms  (${s.touched.length}${s.touched.length >= MAXK ? '+, capped' : ''} bricks)`);
+      }
+      show(`${be.name}: grid ${B * 8}, 40 strokes ...`); await frame();
+      const t0 = performance.now(), forty = Array.from({ length: 40 }, (_, n) => stroke(c, n)), pick = performance.now() - t0;
+      const all = await timed(be, 1, () => forty.forEach((s, n) => be.stroke(c, n % 3, s)));
+      lines.push(`    40 strokes     ${all.toFixed(1).padStart(6)} ms  (+ ${pick.toFixed(0)} ms to find their bricks on the CPU, ${Math.round(forty.reduce((a, s) => a + s.touched.length, 0) / 40)} bricks a stroke)`);
+      be.draw(c, 0.7); await be.wait();
+      show(); await sleep(300);
+    } catch (e) { lines.push(`  grid ${B * 8}: FAILED ${e.message}`); }
+  }
+  be.destroy();
+}
+// ------------------------------------------------------------------ the node itself (runtime/src/graph/sculpt.js on bricks)
+const J = JSON.stringify;
+const dab = (n) => { const a = n * 2.39996, r = 0.82; return [50 + 22 * Math.cos(a) * r, 50 + 22 * Math.sin(a) * 0.9, 18 * Math.sin(a * 0.7)]; };
+const strokeAt = (n, brush = n % 5 === 4 ? 'smooth' : n % 3 === 2 ? 'carve' : 'add', len = 6) => J({ brush, radius: 4, strength: 1, points: Array.from({ length: len }, (_, i) => { const p = dab(n); return [p[0] + i * 0.8, p[1] + i * 0.3, p[2], 1, i / 30]; }) });
+async function nodeMeasure(backend) {
+  const { mount } = await import('../../runtime/src/core/live.js');
+  const host = document.createElement('div'); host.style.cssText = 'width:100%;aspect-ratio:3/4;border-radius:8px;overflow:hidden;margin-top:10px';
+  view.replaceWith(host); host.id = 'view';
+  lines.push('', `the node on ${backend}`);
+  for (const cells of ['128', '256']) {
+    show(`the node on ${backend}, ${cells} cells ...`); await frame();
+    const strokes = Array.from({ length: 40 }, (_, n) => strokeAt(n));
+    const graph = { format: 2, detail: 'fine', nodes: { s: { type: 'sculpt', params: { cook: 'bricks', cells, pace: '16', lump: 60, strokes: strokes.slice(0, 20).join('\n') } }, vs: { type: 'volumesurface' }, sh: { type: 'shade' }, o: { type: 'output' } },
+      wires: [{ from: ['s', 'out'], to: ['vs', 'volume'] }, { from: ['vs', 'out'], to: ['sh', 'source'] }, { from: ['sh', 'out'], to: ['o', 'source'] }] };
+    let l;
+    try {
+      l = await mount({ into: host, graph, backend, paused: true, governor: false });
+      if (l.st.wrong?.length) throw new Error(l.st.wrong[0].message);
+      await l.run(3);
+      const step = async (o) => { const t = performance.now(); if (o) l.set(o); await l.run(1); return performance.now() - t; };
+      const mean = async (n, f) => { let t = 0; for (let i = 0; i < n; i++) t += await f(i); return t / n; };
+      const still = await mean(6, () => step());
+      let have = strokes.slice(0, 20);
+      const add = await mean(6, (i) => { have = [...have, strokeAt(20 + i)]; return step({ s_strokes: have.join('\n') }); });
+      const on = await mean(6, (i) => { have = [...have.slice(0, -1), strokeAt(25, 'add', 8 + i * 2)]; return step({ s_strokes: have.join('\n') }); });
+      const undo = await step({ s_strokes: have.slice(0, -1).join('\n') });
+      // a replay: the first stroke other, 40 strokes, 16 a picture
+      await step({ s_strokes: strokes.join('\n') }); while (l.sculpting().length) await step();
+      const t0 = performance.now(); let n = 0;
+      await step({ s_strokes: [strokeAt(0, 'add', 9), ...strokes.slice(1)].join('\n') });
+      while (l.sculpting().length && n < 400) { await step(); n++; }
+      const replay = performance.now() - t0;
+      lines.push(`  ${cells} cells: picture ${still.toFixed(1)} ms; a new stroke ${(add - still).toFixed(1)} ms more, drawing on the last ${(on - still).toFixed(1)} ms more, undo ${(undo - still).toFixed(1)} ms more;`,
+        `    replay of 40 strokes: ${n + 1} pictures, ${replay.toFixed(0)} ms (the old clay in sight until then)`);
+    } catch (e) { lines.push(`  ${cells} cells: FAILED ${e.message}`); }
+    l?.destroy?.();
+    show(); await sleep(300);
+  }
+}
+go.onclick = async () => {
+  go.disabled = true; lines.length = 0;
+  let awake = null; try { awake = await navigator.wakeLock?.request('screen'); } catch {}
+  lines.push(navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 120), `Screen ${innerWidth} x ${innerHeight} CSS px, ${devicePixelRatio} px each. One pixel per CSS pixel, as the Web quality.`);
+  await measure(glOf, 'WebGL2');
+  await measure(gpuOf, 'WebGPU');
+  await nodeMeasure('webgl2');
+  if (navigator.gpu) await nodeMeasure('webgpu');
+  lines.push('', 'Done. Take a screenshot, or press Copy result and paste it into the chat.');
+  show(); copy.disabled = false; go.disabled = false; go.textContent = 'Measure again';
+  try { await awake?.release(); } catch {}
+};
+</script>
+</body>
+</html>

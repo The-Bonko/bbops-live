@@ -51,6 +51,13 @@
   const src = (name, extra) => `../graph.html?feature=example:${name}&backend=webgl2&paused=1&nogov=1${extra}&x=${Date.now()}`;
   copy.onclick = async () => { try { await navigator.clipboard.writeText(out.textContent); copy.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNode(out); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Select and copy by hand'; } };
 
+  // Where the time of a build went (B's second run on the S24, 28 Dec 2026: one build of 55 s among builds of 1 to 5 s):
+  // the page itself (until its load), the kernels (until the runtime is ready), the first picture and its readback, how
+  // long this page was hidden meanwhile (a screen that went off, another app), and the slowest program the driver built.
+  let hiddenFrom = document.hidden ? performance.now() : 0, hiddenMs = 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenFrom = performance.now(); else if (hiddenFrom) { hiddenMs += performance.now() - hiddenFrom; hiddenFrom = 0; } });
+  const hiddenNow = () => hiddenMs + (hiddenFrom ? performance.now() - hiddenFrom : 0);
+  const sec = (ms) => (ms / 1000).toFixed(1);
   async function liveIn(frame, t0) {
     let live = null;
     while (!(live = frame.contentWindow?.bbopsLive) || live.st.backend === 'loading') {
@@ -75,13 +82,17 @@
       let base = null;
       for (const [label, extra] of SETTINGS) {
         show(`Measuring ${name}, ${label} ...`);
-        const t0 = performance.now();
+        const t0 = performance.now(), h0 = hiddenNow();
+        let loadedAt = 0; frame.onload = () => { loadedAt ||= performance.now(); };
         frame.src = src(name, extra);
         await sleep(50);
         try {
-          const live = await liveIn(frame, t0);
+          const live = await liveIn(frame, t0), readyAt = performance.now();
           await live.run(1); await live.checksum();
-          const built = performance.now() - t0;
+          const built = performance.now() - t0, hid = hiddenNow() - h0;
+          const progs = live._buildMs ? Object.entries(live._buildMs()) : [], slowest = progs.sort((a, b) => b[1] - a[1])[0];
+          const steps = `page ${sec((loadedAt || readyAt) - t0)}, kernels ${sec(readyAt - (loadedAt || readyAt))}, first picture ${sec(performance.now() - readyAt)}`
+            + (hid > 50 ? `, hidden ${sec(hid)}` : '') + (slowest && slowest[1] > 1000 ? `, slowest program ${slowest[0]} ${sec(slowest[1])}` : '');
           await live.run(20); await live.checksum();
           const each = [];
           for (let k = 0; k < 3; k++) {
@@ -93,7 +104,7 @@
           const ms = each.sort((a, b) => a - b)[1], st = live.st, up = st.upscale;
           if (!extra) base = ms;
           const size = up ? `${up.inside.join('x')} -> ${up.outside.join('x')}` : `${st.renderW}x${st.renderH}`;
-          lines.push(`  ${label.padEnd(13)} ${ms.toFixed(1).padStart(6)} ms  ${base ? Math.round((ms / base) * 100) + ' %' : ''}  ${size}  (built ${(built / 1000).toFixed(1)} s${st.backend === 'webgl2' ? '' : ', NOT webgl2'})`);
+          lines.push(`  ${label.padEnd(13)} ${ms.toFixed(1).padStart(6)} ms  ${base ? Math.round((ms / base) * 100) + ' %' : ''}  ${size}  (built ${(built / 1000).toFixed(1)} s${built > 8000 ? ': ' + steps : ''}${st.backend === 'webgl2' ? '' : ', NOT webgl2'})`);
         } catch (e) { lines.push(`  ${label}: FAILED ${e.message}`); }
         frame.src = 'about:blank';
         await sleep(400);

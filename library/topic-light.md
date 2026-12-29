@@ -1,6 +1,7 @@
 # Light
 
 ## Recipes (small graphs to begin from)
+- "Bevel": The distance inside the letters (Mono to SDF) becomes a height that rises over "from low" pixels from the edge (Remap), and the Light Cast lights it …
 - "Text that glows": The letters are lime on a deep blue (Blend, by the shape of the text), and only what is brighter than "threshold" of the Glow shines out: the …
 - "Fireflies": Six points wander over the canvas (Point Noise, "along" on "flat" so they stay at their height), and the Light hangs a lamp at each of them: …
 - "Sparks that light a word": A hundred and sixty sparks drift around solid letters, and every one of them is a small lamp: a Light Gather adds their light up in a box of cells …
@@ -29,7 +30,7 @@
 - lightspread: Light Spread (source, emission, occluder, mask -> out color, light color). What glows is the light: everything on "emission" shines over the picture, fades with distance and is held back by what stands on "occluder", which …
 - glow: Glow (source, mask -> out color). The glow around bright parts, as a lamp or a screen has it: everything brighter than "threshold" shines out over "radius".
 - glowlamps: Glow Lamps (mesh -> out points). The parts of a model that glow, as points: one at the middle of every part whose material gives light of itself (the emission of the glTF), the …
-- fog: Fog (source, depth, world, camera, glow, light -> out color, air color). Air you can see, between the camera and what stands in the picture.
+- fog: Fog (source, depth, world, camera, glow, light, opening -> out color, air color). Air you can see, between the camera and what stands in the picture.
 - surfacefilter: Surface Filter (volume, source -> out volume). Blurs, grows or shrinks a mask over the surface of a shape, in space: it follows the shape round its edges and never bleeds through a thin wall.
 - surfaceflow: Surface Flow (volume, source -> out volume). What "from" makes wet runs down over the surface of a shape, in streaks, and dries: rust streaks under edges, rain down a statue, paint that drips.
 - volumerender: Volume Render (volume, behind, depth, glow, world, camera, light -> out color, smoke color, depth mono). Shows smoke: the density of a volume, lit by lamps that shine into it and weakened by the smoke in between, so a cloud has a light and a dark side.
@@ -55,6 +56,7 @@
 - "Worn type: embossed letters whose paint chips off the rims and whose feet gather dust, from the height of the text": text, blur, heighttonormal, noise, math, remap, transform, ramp, blend
 - "Render Mesh: a model drawn as triangles, lit like everything else": meshin, shape3d, volumecombine, cameraview, rendermesh, volumesurface, lightsrc, shade
 - "Model: a jar of shapes with two handles, a carved band and a cutaway that shows its wall": subnet, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Sculpt: a face pushed into a lump of clay, stroke after stroke, and back": sculpt, shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
 - "A rock of distances made polygons with sharp facets, ready to save as a GLB": shape3d, volumedisplace, volumetomesh, meshout, cameraview, rendermesh, lightsrc, shade
 - "A low-poly island: turn it with the mouse, the lighthouse answers the pointer": meshin, cameraview, rendermesh, objectpick, follow, lightsrc, shade
 - "Walk on the island: click the lighthouse, the houses and the boat": meshin, cameraview, rendermesh, noise, scatteronsurface, copytopoints, lightsrc, shade, fog
@@ -68,3 +70,4 @@
 - "Froth: a ball of bubble skins from worley cells, turned with the mouse": shape3d, volumenoise, pointer, cameraview, volumesurface, shade, lightsrc
 - "Endless: one block repeated to the horizon, each cell its own size, turn and colour": shape3d, volumerepeat, cameraview, volumesurface, lightsrc, shade, blend
 - "Flask: a drink that stays level in a swinging flask of glass": shape3d, volumecombine, cameraview, volumesurface, lightsrc, shade
+- "Shafts: light from behind the letters, found in the picture": text, extrude, cameraview, volumesurface, lightsrc, shade, fog

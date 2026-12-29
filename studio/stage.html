@@ -19,12 +19,14 @@
   import { mount } from '../runtime/src/core/live.js';
   // ?src=some.live.json shows a saved canvas on its own, for a screen without the studio.
   const q = new URLSearchParams(location.search), src = q.get('src');
+  // ?backend=webgpu or webgl2 (the studio passes on its own): that backend; anything else, the usual choice.
+  const backend = ['webgpu', 'webgl2'].includes(q.get('backend')) ? q.get('backend') : undefined;
   // ?render: an offline render of the studio drives this page by hand (studio/render.js),
   // so it is the same page, with the same background and fonts, as the canvas you work on.
   if (q.has('render')) window.bbopsMount = mount;
   // In the studio the empty canvas is held, not built: the studio sends the graph it opens at once (the one made here last,
   // or an example), and only that one is built (plan/first-picture-27-dec-2026.md).
-  else mount(src ? { src } : { graph: { nodes: { n1: { type: 'output', x: 520, y: 120 } }, wires: [] }, held: window.parent !== window });
+  else mount(src ? { src, backend } : { graph: { nodes: { n1: { type: 'output', x: 520, y: 120 } }, wires: [] }, held: window.parent !== window, backend });
 </script>
 </body>
 </html>

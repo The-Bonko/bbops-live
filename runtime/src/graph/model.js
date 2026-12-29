@@ -14,6 +14,8 @@
 // "a" of a Volume Combine, the "volume" of a Volume Deform). (It imports nothing of the library: studio/modelstrip.js loads it first.) The shapes that join a step of the trunk from its other
 // inputs (b, c, …) are its parts, listed just before it.
 
+import { PLACE_KNOBS } from './modelcm.js';
+
 export const isModel = (n) => n?.type === 'subnet' && n.kind === 'model';
 
 // What a new Model holds: a sphere with a box that joins it softly, through a Deform that does nothing yet.
@@ -25,7 +27,7 @@ export function modelGraph() {
       part: { type: 'shape3d', x: 0, y: 220, params: { shape: 'box', x: 62, y: 44, width: 22, height: 22, depth: 22, round: 0.3, colour: [0.74, 0.57, 0.82] } },
       join: { type: 'volumecombine', x: 260, y: 0, params: { opb: 'union', blendb: 20 } },
       shape: { type: 'volumedeform', x: 520, y: 0, params: { twist: 0 } },
-      mesh: { type: 'volumetomesh', x: 780, y: 220 },
+      mesh: { type: 'volumetomesh', x: 780, y: 220, params: { detail: '128' } }, // (fine enough that a baked Model looks as it does live: modelbake.js)
       out: { type: 'subout', x: 1040, y: 0, ports: [{ name: 'volume' }, { name: 'mesh' }] },
     },
     wires: [
@@ -35,8 +37,28 @@ export function modelGraph() {
     ],
   };
 }
-// The node itself, as addNode (edit.js) and "add" of tools/agent.mjs make it.
-export const modelNode = () => ({ type: 'subnet', kind: 'model', title: 'Model', graph: modelGraph() });
+// The node itself, as addNode (edit.js) and "add" of tools/agent.mjs make it: in cm of its own (modelcm.js), so it is the
+// same shape, and the same file, on any canvas. The same two parts as modelGraph: the box 21 cm right of the middle and
+// 6 cm up, a blend of 2.5 cm (what x 62 and 20 pixels were on a canvas of 1280 by 720).
+export function modelNode() {
+  const graph = modelGraph();
+  graph.nodes.in.knobs = PLACE_KNOBS.map((k) => ({ ...k }));
+  graph.nodes.part.params = { ...graph.nodes.part.params, x: 71, y: 44 };
+  graph.nodes.join.params = { ...graph.nodes.join.params, blendb: 2.5 };
+  return { type: 'subnet', kind: 'model', title: 'Model', space: 'cm', graph };
+}
+
+// A Model by itself, for its mesh as a file (step 4, part F: "Save as GLB" in the studio, export of tools/agent.mjs):
+// the Model, a Mesh Out on its mesh and a Render Mesh that draws it, so its mesh is cooked even when nothing in the
+// graph it came from reads it. 1 % of the canvas height is 1 cm of a Model, and "metres" 1 makes it 1 cm in the file.
+// node: the Model node as it is in its graph (ids inside it stay as they are). Gives { graph, id } (id: the Mesh Out).
+export function modelFileGraph(node) {
+  const n = JSON.parse(JSON.stringify(node));
+  if (n.space === 'cm') n.params = { ...n.params, x: 50, y: 50, z: 0, scale: 1 }; // (in its own cm, wherever it stands on the canvas: modelcm.js)
+  for (const m of Object.values(n.graph?.nodes || {})) if (m.type === 'volumetomesh' && m.params?.lod === 'auto') m.params = { ...m.params, lod: 'full' }; // (auto: the file at its full detail, a level asked for stays)
+  return { id: 'file_out', graph: { format: 2, detail: 'fine', nodes: { m: { ...n, x: 0, y: 0 }, file_out: { type: 'meshout', x: 300, y: 0, params: { metres: 1 } }, file_draw: { type: 'rendermesh', x: 600, y: 0 }, out: { type: 'output', x: 900, y: 0 } },
+    wires: [{ from: ['m', 'mesh'], to: ['file_out', 'mesh'] }, { from: ['file_out', 'mesh'], to: ['file_draw', 'mesh'] }, { from: ['file_draw', 'out'], to: ['out', 'source'] }] } };
+}
 
 // The library entry: what the Tab search finds. The node it makes is a Subnet (edit.js, addNode).
 export const model = {
@@ -126,4 +148,20 @@ export function addPart(g, defOf, node, { op = 'union', blend = 20, near = null,
   g.wires.push({ from: [id, 'out'], to: [slot.of, slot.input] });
   at.params = { ...at.params, ['op' + slot.input]: op, ['blend' + slot.input]: blend };
   return { id, ...slot };
+}
+
+// The clay of a Model: the Sculpt (sculpt.js) its strokes go on. It stands at the end of the trunk, just before the
+// output "volume", so it sculpts on everything the steps made, and what the trunk fed (the output, a Volume to Mesh)
+// gets the clay instead. With one there already, that one. Gives its id, or null when the Model has no output volume.
+export const clayOf = (g) => Object.keys(g?.nodes || {}).find((id) => g.nodes[id].type === 'sculpt' && !g.nodes[id].bypass) || null;
+export function addClay(g, { newId }) {
+  const have = clayOf(g);
+  if (have) return have;
+  const out = Object.keys(g.nodes).find((id) => g.nodes[id].type === 'subout'), into = out && g.wires.find((w) => w.to[0] === out && w.to[1] === 'volume');
+  if (!into) return null;
+  const from = into.from, end = g.nodes[from[0]], id = newId(g);
+  g.nodes[id] = { type: 'sculpt', x: (end?.x ?? 0) + 130, y: (end?.y ?? 0) + 130, params: { cook: 'bricks' } }; // (as a Sculpt made in the library: only the bricks the strokes reach)
+  for (const w of g.wires) if (w.from[0] === from[0] && w.from[1] === from[1] && g.nodes[w.to[0]]?.type !== 'sculpt') w.from = [id, 'out'];
+  g.wires.push({ from: [...from], to: [id, 'volume'] });
+  return id;
 }

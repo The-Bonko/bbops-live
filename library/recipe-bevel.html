@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bevel · bbops live library</title>
+<meta name="description" content="The distance inside the letters (Mono to SDF) becomes a height that rises over &quot;from low&quot; pixels from the edge (Remap), and the Light Cast lights it as a…">
+<link rel="canonical" href="https://bbops.live/library/recipe-bevel.html">
+<link rel="alternate" type="text/markdown" href="recipe-bevel.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Bevel">
+<meta property="og:description" content="The distance inside the letters (Mono to SDF) becomes a height that rises over &quot;from low&quot; pixels from the edge (Remap), and the Light Cast lights it as a…">
+<meta property="og:url" content="https://bbops.live/library/recipe-bevel.html">
+<meta property="og:image" content="https://bbops.live/library/share/recipe-bevel.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Bevel","item":"https://bbops.live/library/recipe-bevel.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="recipe">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Recipe · <a href="topic-light.html">Light</a></p>
+<h1>Bevel</h1>
+<p class="lead">The distance inside the letters (Mono to SDF) becomes a height that rises over <code>from low</code> pixels from the edge (Remap), and the Light Cast lights it as a relief.</p>
+<figure class="live" data-graph="graphs/recipe-bevel.json">
+  <img src="pics/recipe-bevel.webp" alt="Bevel" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=recipe%2FBevel">Open in the studio</a>
+</figure>
+
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 -7 1180 140" style="width:max(100%, 732px)" role="img" aria-label="The graph: 5 nodes"><g class="wires"><path data-a="t" data-b="s" d="M212 60C252 60 242 60 282 60" stroke="#B8BEC9"/><path data-a="s" data-b="r" d="M454 60C494 60 484 60 524 60" stroke="#B8BEC9"/><path data-a="r" data-b="l" d="M696 60C736 60 726 33 766 33" stroke="#9a929c"/><path data-a="t" data-b="l" d="M212 60C489 60 489 33 766 33" stroke="#B8BEC9"/><path data-a="l" data-b="o" d="M938 33C978 33 968 93 1008 93" stroke="#F08AD2"/></g><a href="text.html"><g class="gn" data-id="t" transform="translate(40 40)"><title>Text: Real text on the canvas: drawn by the browser, so sharp at every size.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Text</text></g></a><a href="monosdf.html"><g class="gn" data-id="s" transform="translate(282 40)"><title>Mono to SDF: The distance to the edge of a shape, in pixels, negative inside: where a mono is above &quot;threshold&quot; is inside.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Mono to SDF</text></g></a><a href="remap.html"><g class="gn" data-id="r" transform="translate(524 40)"><title>Remap: Moves a range of values to another: &quot;from low&quot; becomes &quot;to low&quot; and &quot;from high&quot; becomes &quot;to high&quot;, with everything…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Remap</text></g></a><a href="lightcast.html"><g class="gn" data-id="l" transform="translate(766 13)"><title>Light Cast: Lights a flat picture as if it had relief: &quot;height&quot; says how high every place stands (white is high), and the node…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#E1BD91"/><text x="14" y="25">Light Cast</text></g></a><g class="gn" data-id="o" transform="translate(1008 73)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="text.html">Text</a><span>Real text on the canvas: drawn by the browser, so sharp at every size.</span></li><li><a href="monosdf.html">Mono to SDF</a><span>The distance to the edge of a shape, in pixels, negative inside: where a mono is above &quot;threshold&quot; is inside.</span></li><li><a href="remap.html">Remap</a><span>Moves a range of values to another: &quot;from low&quot; becomes &quot;to low&quot; and &quot;from high&quot; becomes &quot;to high&quot;, with everything between in proportion.</span></li><li><a href="lightcast.html">Light Cast</a><span>Lights a flat picture as if it had relief: &quot;height&quot; says how high every place stands (white is high), and the node works out the slopes,…</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/recipe-bevel.json">graphs/recipe-bevel.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="recipe-bevel.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

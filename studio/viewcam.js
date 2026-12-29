@@ -173,14 +173,16 @@ export function createViewCam(api) {
   const state = { get active() { return !!pose; }, get pose() { return pose; } };
   const changed = (rebuild) => {
     const sig = pose ? (pose.flat ? 'flat' : 'deep') : '';
-    if (rebuild || sig !== built) { built = sig; api.rebuild(); } else api.set(paramsOf(pose));
+    // A page that takes the view as live numbers (a View Switch) builds nothing: not the first time, not for Flat.
+    if (api.live?.() && !rebuild) { built = sig; api.set(paramsOf(pose)); }
+    else if (rebuild || sig !== built) { built = sig; api.rebuild(); } else api.set(paramsOf(pose));
     api.drawn();
   };
   const begin = () => {
     if (!pose) { const r = api.real(); pose = poseOf(r?.node.params ? r.node.params : null); built = ''; }
     return pose;
   };
-  function back() { if (!pose) return; pose = null; built = ''; api.rebuild(); api.drawn(); }
+  function back() { if (!pose) return; pose = null; built = ''; if (api.live?.()) api.set(null); else api.rebuild(); api.drawn(); }
   // The screen, in % of the canvas height from its middle, of a place in pixels of the studio window.
   const screenAt = (x, y) => { const b = api.box(); return [((x - b.left - b.width / 2) / b.height) * 100, ((y - b.top - b.height / 2) / b.height) * 100]; };
   const middle = () => { const b = api.box(); return [b.left + b.width / 2, b.top + b.height / 2]; };

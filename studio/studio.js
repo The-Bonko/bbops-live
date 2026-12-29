@@ -29,6 +29,7 @@ import { DELAY_MOST, stepsOf } from '../runtime/src/graph/delay.js';
 import { advise } from '../runtime/src/graph/advice.js';
 import { softened } from '../runtime/src/graph/hints.js';
 import { beyondLive, renderOnly } from '../runtime/src/graph/live.js';
+import { viewNumbers } from '../runtime/src/graph/viewswitch.js';
 import { presetNow, presetValues, presetable, startOf } from '../runtime/src/graph/presets.js';
 import { createDrives } from './drive.js';
 import { createSounds, fileStep, hubIn, listenersOf } from './sound.js';
@@ -101,7 +102,8 @@ import { createModelStrip } from './modelstrip.js';
 import { createModelSpace } from './modelspace.js';
 import { createTrack, drawTracks } from './trackpanel.js';
 import { readPlaces, writePlaces } from '../runtime/src/graph/pixeltrackers.js';
-import { settingsOf, isStill, jobsOf, memoryOf } from './render.js';
+import { settingsOf, isStill, jobsOf, memoryOf, openStage } from './render.js';
+import { isModel, modelFileGraph } from '../runtime/src/graph/model.js';
 import { createKeys } from './keys.js';
 import { createThumbs, graphAround } from './thumbs.js';
 import { createEvolve } from './evolve.js';
@@ -121,6 +123,7 @@ import { AGAIN, baseOf, blockList, blocksFor, blocksOf, classOf, hasTablet, keyO
 import { closeMenu as closeContext, menuOpen, onMenu, quietBrowserMenu, showMenu } from './menu.js';
 import { popup, watchPicture, watchStudio } from './away.js';
 import { whoMade } from './pixelnode.js';
+import { picks, isMac } from './pickshape.js';
 let studioTitle; // the title in the tab: that of studio/index.html, with ● while there are changes that are not saved
 
 let floats = null; // the panels that can float (float.js), made at the end
@@ -195,7 +198,7 @@ let costTimer = 0, costBytes = 0; // (the cost of the destination: drawCost, fur
 // Everything the canvas is told; the wall of formats (wall.js) hears it too.
 // posterNext: a still that the next mount shows until it is built, where the page has no picture yet (an example that the
 // address opens: its poster, tools/posters.mjs; a canvas kept in this browser: its snapshot). Sent once.
-const say = (type, data) => { if (type === 'mount' && data?.graph && data.graph === S.graph) viewCam?.reset(); if (type === 'mount' && S.posterNext) { data = { ...data, poster: S.posterNext }; S.posterNext = ''; } if (type === 'step') letGo(); if (type === 'mount' && data?.graph) costLater(data.graph); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
+const say = (type, data) => { if (type === 'mount' && data?.graph && (data.graph === S.graph || data.graph === viewedPlain)) viewCam?.reset(); if (type === 'mount' && S.posterNext) { data = { ...data, poster: S.posterNext }; S.posterNext = ''; } if (type === 'step') letGo(); if (type === 'mount' && data?.graph) costLater(data.graph); const m = { bbopsLive: type, ...data, ...(type === 'mount' && data?.graph ? { proxy: proxyWanted(data.quality) } : null), ...(type === 'mount' ? { format: madeFor(), look: S.project?.style || undefined, seed: S.project?.seed || undefined } : null), ...(type === 'mount' && data?.graph && JSON.stringify(data.graph).includes('"type":"comp"') ? { comps: project().comps.filter((c) => c.id !== S.comp || data.graph !== S.graph && data.graph !== viewedLast) } : null) }; if (m.bbopsLive === 'mount' && m.graph) { clearTimeout(viewLater); if (!m.graph.viewLive) viewUpgraded = false; if (!m.gently) S.viewUpgrading = false; } /* a graph sent without the switch of the view camera gets it again later (viewSoon) */ frame.contentWindow?.postMessage(m, S.origin); wallHear?.(m); };
 let wallHear = null; // (the wall is made further down)
 
 // The studio's own empty canvas, and the graph last made on it.
@@ -243,8 +246,15 @@ const ownPage = (text) => {
 };
 
 let liveRoom = null; // the live room (room.js), made once the studio is there
+// ?backend=webgpu or webgl2 in the address of the studio: the canvas uses that backend (stage.html); anything else, the
+// usual choice (WebGPU where there is one).
+const BACKEND = ['webgpu', 'webgl2'].find((b) => new URLSearchParams(location.search).get('backend') === b) || '';
+function withBackend(url) {
+  if (!BACKEND || !url) return url;
+  try { const u = new URL(url, location.href); if (u.pathname !== STAGE || u.searchParams.has('backend')) return url; u.searchParams.set('backend', BACKEND); return u.origin === location.origin ? u.pathname + u.search + u.hash : u.href; } catch { return url; }
+}
 function load(text, keepFile = false) {
-  const url = normalise(text);
+  const url = withBackend(normalise(text));
   if (!url) return;
   S.url = url; S.page = null; S.origin = '*'; S.fresh = true; S.booted = false; S.project = null;
   $('address').hidden = isStage();
@@ -336,6 +346,9 @@ window.addEventListener('message', (e) => {
     case 'roles': S.roles = m.roles; drawRoles(); drawExamples(); break;
     case 'error':
       S.building = false;
+      // The build that put in the switch of the view camera could not be made: the work runs on as it was, and the view
+      // camera builds a copy when it moves, as without the switch.
+      if (S.viewUpgrading) { S.viewUpgrading = false; viewUpgraded = false; viewRefused = true; console.warn('bbops live: the view camera stays without live numbers:', m.message); break; }
       // The canvas that was kept here could not be built (a loop, a node that
       // is gone). Show it anyway, with what is wrong, instead of losing it.
       if (S.booted && !S.page && isStage()) { S.broken = { graph: savedCanvas(), why: m.message.replace(/^bbops live: /, ''), nodes: m.nodes || [] }; say('hello'); break; }
@@ -421,8 +434,19 @@ function onState(m, origin) {
   // The page may tell about its own empty canvas once more while ours is on its way. Taken for the answer, it
   // would be shown, and kept in this browser over the canvas that was there.
   if (S.fresh && S.booted && !S.page && !S.broken && isStage() && !m.answered) return;
-  S.page = m; S.building = false;
-  navPlain = null; queueMicrotask(sayNavPlain); queueMicrotask(() => sendView()); // (a page that was built again knows nothing yet)
+  const quiet = S.viewUpgrading && !!m.graph; // (the answer to the quiet build of the switch: nothing else changed)
+  S.page = m; S.building = false; S.viewUpgrading = false;
+  // The answer to the quiet build that put in the switch of the view camera (viewSoon): the graph, its panels and its
+  // errors are what they were, so only what the page now holds is taken. Drawing every panel again held the picture,
+  // which runs in this same thread, for a moment.
+  if (quiet) {
+    S.paused = !!m.paused; S.clock = { frame: m.frame || 0, at: performance.now(), paused: !!m.paused }; S.values = { ...m.values };
+    stops.again(); editor?.setMemory(m.memory || null); motion.again(); reader.again();
+    queueMicrotask(() => sendView());
+    return;
+  }
+  navPlain = null; queueMicrotask(sayNavPlain); queueMicrotask(() => sendView());
+  if (viewAssumed && viewCam?.active && !viewLiveNow()) { viewAssumed = false; queueMicrotask(() => sendGraph()); } else viewSoon(); // (the page could not take the view as live numbers) // (a page that was built again knows nothing yet)
   S.paused = !!m.paused;
   S.clock = { frame: m.frame || 0, at: performance.now(), paused: !!m.paused };
   S.seeking = null;
@@ -441,6 +465,7 @@ function onState(m, origin) {
   if (S.mode === 'graph' && (S.fresh || !S.graph || !wasGraph)) {
     // The page came with a graph of its own (a preset made with nodes).
     S.graph = S.broken?.graph || structuredClone(m.graph);
+    delete S.graph.viewLive; // (the studio's, never the work's)
     if (!S.project && m.style) { S.project = readProject({ graph: S.graph, style: m.style }); S.comp = S.project.main; }
     S.pin = null; context.clear(); motion?.clear(); editor.set(S.graph);
     past.list = []; past.at = -1; pushHistory();
@@ -721,25 +746,36 @@ function studioCommands() {
 }
 // Mesh Out (graph/meshout.js): the page makes the file, the studio saves it where you say.
 let meshAsked = null;
-function askMeshFile(id) {
+function askMeshFile(id, extra = {}) {
   const n = editor?.graph?.nodes?.[id];
-  say('meshfile', { id: editor.level.prefix + id, ask: { ...(n?.params || {}) } });
+  if (isModel(n)) return modelMeshFile(n, extra);
+  say('meshfile', { id: editor.level.prefix + id, ask: { ...(n?.params || {}), ...extra } });
   return new Promise((done) => { meshAsked = done; });
 }
-async function gotMeshFile(m) {
-  const done = meshAsked; meshAsked = null;
-  if (m.wrong || !m.file) { done?.(false); alert('The mesh file could not be made: ' + (m.wrong || 'nothing came back')); return; }
-  done?.(true);
-  const { bytes, name, type } = m.file, blob = new Blob([bytes], { type }), ext = name.split('.').pop();
+// A Model as a file ("Save as GLB" or "Save as OBJ" on it): the Model by itself with a Mesh Out on its mesh (model.js
+// modelFileGraph), built off screen on a canvas of the size of this one (a part placed in % of the width is as far out
+// as it is seen here), cooked, and written as a Mesh Out writes it: 1 cm of the Model is 1 cm in the file.
+async function modelMeshFile(n, extra) {
+  try { const file = await modelFile(n, extra); await gotMeshFile(file ? { file } : { wrong: 'its mesh was not made' }); return !!file; }
+  catch (e) { await gotMeshFile({ wrong: String(e?.message || e) }); return false; }
+}
+// The file itself: { bytes, name, type, triangles, w, h } (w, h: the canvas it was made on). Also for tools/modelasset.mjs.
+async function modelFile(n, extra = {}) {
+  const { graph, id } = modelFileGraph(n), [w, h] = canvasSize();
+  const stage = await openStage({ graph, w, h, ratio: 1, quality: 'high', backend: !S.page || S.page.backend === 'none' ? 'auto' : S.page.backend });
   try {
-    if (window.showSaveFilePicker) { const h = await showSaveFilePicker({ id: 'bbops-live-mesh', suggestedName: name, types: [{ description: ext === 'obj' ? 'OBJ mesh' : 'glTF binary', accept: { [type]: ['.' + ext] } }] }); const w = await h.createWritable(); await w.write(blob); await w.close(); return; }
-  } catch (e) { if (e?.name === 'AbortError') return; }
-  const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    const l = stage.live;
+    for (let i = 0; i < 600 && (!l.cooks().length || l.cooks().some((k) => k.cooking || !k.tris)); i++) { await l.run(1); await new Promise((r) => setTimeout(r, 25)); }
+    const file = await l.meshFile(id, { name: (n.title || 'model').trim() || 'model', ...extra });
+    return file && { ...file, w, h };
+  } finally { stage.close(); }
 }
 // What only the studio can do, for the menus of a right click in the graph (graph.js, contextOf).
 const editorTools = {
-  saveMesh: (id) => askMeshFile(id),
+  saveMesh: (id, extra) => askMeshFile(id, extra),
+  canvasSize: () => canvasSize(), // (the canvas drawn on now: Convert to cm on a Model keeps it where it is there)
   pin: (id) => togglePin(id), pinned: (id) => id === pinHere(),
+  shapeHere: (cx, cy) => (UI.layout === 'behind' ? pictureItems([0, 0], [cx, cy]).items.filter((it) => it.label === 'Select the shape here' && !it.off) : []),
   help: (id) => { const d = editor?.def(id); if (d) { if (shelves.isOpen) shelves.toggle(); shelves.toggle(d.title); } },
   inspect: (s) => { context.pick('inspect'); inspectWire(s); },
   pinOutput: (s) => { context.pin(s); context.pick('inspect'); },
@@ -1234,7 +1270,7 @@ function floorKey(e) {
 $('b-floor').onclick = flipFloor;
 // The menu of the browser never shows in the studio, also not over the picture, except in a text field (studio/menu.js).
 quietBrowserMenu(document);
-frame.addEventListener('load', () => { try { quietBrowserMenu(frame.contentDocument); pictureMenu(frame.contentWindow); awayFromPicture(frame.contentWindow); } catch { /* another address */ } });
+frame.addEventListener('load', () => { try { quietBrowserMenu(frame.contentDocument); pictureMenu(frame.contentWindow); awayFromPicture(frame.contentWindow); pickInPicture(frame.contentWindow); } catch { /* another address */ } });
 // A click on the picture closes whatever popup is open, as a click on the graph does: one rule for every popup, in
 // studio/away.js. The picture is a window of its own, so the studio's own listeners never hear that click, and the blur
 // of the studio window does not come when the work keeps the focus (a camera that orbits, a shape that is dragged).
@@ -1258,6 +1294,32 @@ function navAt(m) {
   const f = frame.getBoundingClientRect(), k = m.h ? f.height / m.h : 1;
   return { ...m, x: f.left + m.cx * k, y: f.top + m.cy * k, dx: (m.dx || 0) * k, dy: (m.dy || 0) * k };
 }
+// Ctrl + click (Cmd + click on a Mac) in the picture's own page (the picture next to the graph, or Play): the shape under
+// it is selected (gizmo.js pickAt) and the work does not get the press, its click or its mouse events. Another press
+// goes on as always, so a Button in the work keeps working.
+function pickInPicture(win) {
+  let q = null;
+  const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+  win.addEventListener('pointerdown', (e) => { q = null; if (e.button !== 0 || !picks(e) || !canPick()) return; eat(e); q = { x: e.clientX, y: e.clientY, id: e.pointerId }; }, true);
+  win.addEventListener('pointerup', (e) => {
+    const p = q; q = null;
+    if (!p || e.pointerId !== p.id) return;
+    eat(e);
+    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4) return;
+    const r = frame.getBoundingClientRect();
+    gizmos.pickAt(r.left + e.clientX, r.top + e.clientY);
+  }, true);
+  for (const t of ['mousedown', 'mouseup', 'click', 'dblclick', 'auxclick']) win.addEventListener(t, (e) => { if (e.button === 0 && picks(e) && canPick()) eat(e); }, true);
+  // X (the pick mode, gizmo.js) and Esc while it is on, pressed while the picture has the focus: the studio's (not in a
+  // field of the work).
+  const pass = (e) => {
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable) return;
+    if (e.key.toLowerCase() !== 'x' && !(e.key === 'Escape' && gizmos.picking)) return;
+    const { key, code, repeat, ctrlKey, metaKey, altKey, shiftKey } = e;
+    window.dispatchEvent(new KeyboardEvent(e.type, { key, code, repeat, ctrlKey, metaKey, altKey, shiftKey }));
+  };
+  win.addEventListener('keydown', pass, true); win.addEventListener('keyup', pass, true);
+}
 function awayFromPicture(win) { watchPicture(win, { play: () => !!UI.play, eaten: (alt) => { navEaten = alt; } }); }
 // Over the picture the studio draws its own handles (#gizmos), and around the canvas lies the stage: a press there is
 // a press on the picture too. A handle of the selected node is that node's own: its panel stays.
@@ -1273,14 +1335,19 @@ function pictureMenu(win) {
     e.preventDefault();
     const f = frame.getBoundingClientRect(), b = box.getBoundingClientRect(), cx = f.left + e.clientX, cy = f.top + e.clientY;
     const at = [(cx - b.left) / b.width, (cy - b.top) / b.height].map((v) => Math.min(1, Math.max(0, v)));
-    const m = pictureItems(at);
+    const m = pictureItems(at, [cx, cy]);
     showMenu(document, cx, cy, m.items, m);
   });
 }
-function pictureItems(at) {
+function pictureItems(at, client) {
   const graph = S.mode === 'graph' && !!editor && !!S.graph, picked = graph && editor.selected;
+  const under = client && canPick() ? gizmos.shapesAt(...client) : [];
   const colour = () => { const c = canvasNow(); if (!c) return null; const d = c.getContext('2d').getImageData(Math.min(c.width - 1, Math.floor(at[0] * c.width)), Math.min(c.height - 1, Math.floor(at[1] * c.height)), 1, 1).data; return '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join(''); };
   return { head: `Picture at ${Math.round(at[0] * 100)} %, ${Math.round(at[1] * 100)} %`, items: [
+    { label: 'Select the shape here', key: isMac() ? '⌘ click' : 'Ctrl click', title: under.length > 1 ? `The shape under the mouse, and its handles (${under.length} lie here: a click with ${isMac() ? 'Cmd' : 'Ctrl'} on the same spot takes the next)` : 'The shape under the mouse, and its handles', off: !under.length,
+      run: () => gizmos.pickAt(...client) },
+    { label: UI.shapeSnap === false ? 'Snap shapes to each other' : 'Stop snapping shapes', title: UI.shapeSnap === false ? 'Shapes that are dragged click onto the edges, corners and middles of the others again' : 'Shapes that are dragged no longer click onto the others (X held down during a drag does this for a moment)', off: !graph,
+      run: () => { UI.shapeSnap = UI.shapeSnap === false; keepUI(); } },
     { label: 'Go to the node that made this', title: 'Walk back from the picture and select the node this pixel comes from (flat pictures; a 3D render stops at the node that renders)', off: !graph || !editor.pixelStart(),
       run: async () => { const r = await whoMade({ editor, reader, at }); if (r.made) editor.focus(r.made); S.madeBy = r; } },
     { label: 'Probe here', title: picked ? 'What every node on the way to the picture is at this point (the summary of the selected node)' : 'Select a node first: the probe follows its chain', off: !picked,
@@ -1354,7 +1421,7 @@ function showViewing() {
 // top level a click on it renames it.
 let pathNow = '', allNets = false;
 // Inside a Model: its steps as a strip along the lower edge of the graph (modelstrip.js).
-const modelStrip = createModelStrip($('g-model'), () => (S.mode === 'graph' ? editor : null), () => S.page?.library);
+const modelStrip = createModelStrip($('g-model'), () => (S.mode === 'graph' ? editor : null), () => S.page?.library, { set: (id, k, v) => gizmoSet(id, k, v), done: (id) => gizmoDone(id), cooking: () => { try { return frame.contentWindow?.bbopsLive?.sculpting?.() || []; } catch { return []; } }, changed: () => { pushHistory(); drawExport(); editor.draw(); } });
 function drawPath() {
   const host = $('g-path');
   if (!editor || S.mode !== 'graph') { host.hidden = true; pathNow = ''; return; }
@@ -2352,11 +2419,22 @@ function lookByHand(t, v) {
   return true;
 }
 // The graph the page shows: the graph itself, or a copy with the camera where the hand put it.
-let viewedLast = null; // (the copy stands for the comp it was made of: see say)
+let viewedLast = null, viewedPlain = null; // (the copy stands for the comp it was made of: see say)
 function viewed(g) {
-  const shaping = g === S.graph && modelOpen() && needsShaping() ? editor.level.path : null;
-  if ((!byEye && !viewCam?.active && !shaping) || g !== S.graph) return g;
+  if (g !== S.graph) return g;
+  const shaping = modelOpen() && needsShaping() ? editor.level.path : null;
+  const focus = modelOpen() ? focusOf(g) : null;
+  // (without a hand, a view and a Model to shape or focus: the graph itself, with the switch of the view camera once it has it)
+  if (!byEye && !viewCam?.active && !shaping && !focus) return viewUpgraded && S.mode === 'graph' && hasType(g, VIEW_CAMS) ? (viewedLast = viewedPlain = { ...g, viewLive: viewNumbers(null) }) : g;
   const copy = viewedLast = structuredClone(g);
+  // In the workspace the picture outside the Model is dimmed: a Model Focus in front of the Output (modelfocus.js).
+  if (focus) {
+    // (an id without two underscores in a row: GLSL keeps those for itself, and the kernels are named after the ids)
+    let fid = 'modelfocus'; while (copy.nodes[fid]) fid += 'x';
+    copy.nodes[fid] = { type: 'modelfocus', params: {} };
+    copy.wires = [...copy.wires.filter((w) => !(w.to[0] === focus.o && w.to[1] === 'source')), { from: focus.from, to: [fid, 'source'] },
+      { from: [focus.m, 'volume'], to: [fid, 'volume'] }, { from: [focus.vs, 'hit'], to: [fid, 'hit'] }, { from: [fid, 'out'], to: [focus.o, 'source'] }];
+  }
   // In the workspace of a Model the joins of its parts stay rounded at a blend of 0 (volume.js, "shaping"): a hand that
   // takes a blend up from 0 then changes a number and builds nothing. Back out of it, the exact join comes back.
   if (shaping) { let at = copy; for (const id of shaping) at = at?.nodes?.[id]?.graph; (function mark(h) { for (const n of Object.values(h?.nodes || {})) { if (n.type === 'volumecombine') n.shaping = true; if (n.graph) mark(n.graph); } })(at); }
@@ -2370,7 +2448,16 @@ function viewed(g) {
       if (n.graph && m?.graph) walk(n.graph, m.graph);
     }
   })(g, copy);
-  viewKeys = viewCam?.active ? viewCopy(copy, viewCam.params(), { mute: setMute, port: PORT, sep: SEP, deep: viewDeep() }) : [];
+  // With a Camera the copy carries the view as live numbers (runtime/src/graph/viewswitch.js): moving it, going back to
+  // the Camera and Flat build nothing. A copy of its own, with the Camera set to the view, only where the page could not
+  // do that (a camera that turns points, or no Camera at all).
+  // The first build of a graph has no switch (it would make that build slower on WebGL2): it comes a moment after the
+  // first picture, in a quiet build of its own (viewSoon), and from then on in every build of that graph. The page puts
+  // a switch only where a camera gives its parts to what draws with a depth.
+  const cams = S.mode === 'graph' && hasType(g, VIEW_CAMS);
+  if (cams && (viewUpgraded || viewCam?.active)) { copy.viewLive = viewNumbers(viewCam?.active ? viewCam.params() : null); viewUpgraded = true; }
+  viewAssumed = cams && !!viewCam?.active && viewLiveNow();
+  viewKeys = viewCam?.active && !viewAssumed ? viewCopy(copy, viewCam.params(), { mute: setMute, port: PORT, sep: SEP, deep: viewDeep() }) : [];
   return copy;
 }
 // Give the camera back to its animation.
@@ -2570,23 +2657,43 @@ function realCamera() {
   }
   return id ? { id, node: atNow(id, editor.graph.nodes[id]), def: editor.def(id), raw: editor.graph.nodes[id], aim: (k) => aim(id, k), take: direct.includes(id) ? null : () => editor.setCamera(id) } : null;
 }
+function canPick() { return S.mode === 'graph' && !!S.graph && !!editor && !editor.level.locked && !modelOpen(); }
+// What the handles know of node id (gizmo.js api.node): its numbers now, what is wired into it, where it stands.
+function gizmoNode(id) {
+  const node = S.mode === 'graph' && S.graph && id && editor.graph.nodes[id], def = node && spaceGizmo(node, editor.def(id));
+  // The default light of a Light Cast has its arrow only while no Light is wired in.
+  if (def?.gizmo?.kind === 'sun' && editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === 'light')) return null;
+  // With the floor grid a flat picture stands in space as a card, so the handles of a flat node would be in the wrong place.
+  if (UI.floor && camShown() && !['camera', 'sun', 'light', 'space'].includes((def?.gizmo || promotedGizmo(id)?.def.gizmo)?.kind)) return null;
+  // wired: the inputs that have a wire (a Light whose "pos" is wired is not dragged by hand)
+  if (!def || editor.level.locked) return null;
+  const wired = new Set(editor.graph.wires.filter((w) => w.to[0] === id && !w.add).map((w) => w.to[1]));
+  const found = def.gizmo ? { id, node: atNow(id, node), def } : promotedGizmo(id), n = found && { ...found, wired, area: areaOf(found.node), ...(found.node.type === 'layout' ? (({ inTall, second }) => ({ tall: inTall, second }))(layoutsLive().find((l) => l.id === editor.level.prefix + id) || {}) : null) };
+  return n && hand?.id === id ? { ...n, node: { ...n.node, params: { ...n.node.params, ...hand.values } } } : n;
+}
 const gizmos = createGizmos($('gizmos'), {
   masks,
   frame: () => { const r = box.getBoundingClientRect(), v = canvasView(); return { left: r.left, top: r.top, width: r.width, height: r.height, cssWidth: v.w, cssHeight: v.h }; },
   // How high the block of an HTML node is on the page, in CSS pixels of the canvas (its height is what its HTML needs)
   htmlHeight: (id) => { try { return frame.contentDocument?.querySelector(`[data-live-html="${CSS.escape(id)}"]`)?.offsetHeight || 0; } catch { return 0; } },
-  node: () => {
-    const id = editor?.selected, node = S.mode === 'graph' && S.graph && id && editor.graph.nodes[id], def = node && spaceGizmo(node, editor.def(id));
-    // The default light of a Light Cast has its arrow only while no Light is wired in.
-    if (def?.gizmo?.kind === 'sun' && editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === 'light')) return null;
-    // With the floor grid a flat picture stands in space as a card, so the handles of a flat node would be in the wrong place.
-    if (UI.floor && camShown() && !['camera', 'sun', 'light', 'space'].includes((def?.gizmo || promotedGizmo(id)?.def.gizmo)?.kind)) return null;
-    // wired: the inputs that have a wire (a Light whose "pos" is wired is not dragged by hand)
-    if (!def || editor.level.locked) return null;
-    const wired = new Set(editor.graph.wires.filter((w) => w.to[0] === id && !w.add).map((w) => w.to[1]));
-    const found = def.gizmo ? { id, node: atNow(id, node), def } : promotedGizmo(id), n = found && { ...found, wired, area: areaOf(found.node), ...(found.node.type === 'layout' ? (({ inTall, second }) => ({ tall: inTall, second }))(layoutsLive().find((l) => l.id === editor.level.prefix + id) || {}) : null) };
-    return n && hand?.id === id ? { ...n, node: { ...n.node, params: { ...n.node.params, ...hand.values } } } : n;
+  node: () => gizmoNode(editor?.selected),
+  // Any node of the level shown, as node() gives the selected one (for picking a shape in the picture: pickshape.js).
+  nodeOf: (id) => gizmoNode(id),
+  // Picking a shape in the picture (Ctrl/Cmd + click): in the graph, on a level that can be changed, not in the workspace
+  // of a Model (it picks its parts with a plain click); over the picture: the empty graph over it, the handles, the stage.
+  canPick,
+  // While a handle is dragged the panels stay where they are (so they do not jump); a panel the handles come under goes
+  // see-through and lets the pointer pass, until the drag ends (then placeFloat moves it aside).
+  dragOver: (box) => {
+    for (const id of ['nodefloat', 'pinfloat']) {
+      const e = $(id), r = !e.hidden && box && e.getBoundingClientRect();
+      e.classList.toggle('seethrough', !!r && r.left < box[2] && r.right > box[0] && r.top < box[3] && r.bottom > box[1]);
+    }
   },
+  snapping: () => UI.shapeSnap !== false, // (snapping of shapes to each other: the menu of the picture switches it)
+  overPicture: (t) => !!t?.closest?.('#gizmos, #stage') || (UI.layout === 'behind' && (t === $('graph') || (!!t?.closest?.('#graph') && ['world', 'nodes', 'frames', 'wires', 'graph'].some((k) => t.classList?.contains(k))))),
+  // (only what reaches the picture that is shown: a shape that goes nowhere is chosen by its node)
+  levelIds: () => (S.mode === 'graph' && S.graph && editor && !editor.level.locked ? Object.keys(editor.graph.nodes).filter((id) => !editor.graph.nodes[id].bypass && !editor.isIdle(id)) : []),
   view: viewOf, askMasks, masksNow: (n) => S.masksNow?.[editor.level.prefix + n.id],
   hug: hugNow,
   byHand: (id) => hand?.id === id,
@@ -2664,12 +2771,42 @@ const hasType = (g, list) => Object.values(g?.nodes || {}).some((n) => list.incl
 function viewDeep() { return S.mode === 'graph' && !!S.graph && !!editor && !realCamera() && hasType(S.graph, DEEP3D); }
 let viewKeys = []; // the names of the numbers of the Cameras in the copy the page has (viewCopy)
 // The numbers of the view go to the page only when it has built the copy they belong to; else they wait for it.
-let viewWaiting = null;
+let viewWaiting = null, viewAssumed = false;
+// viewUpgraded: the builds of this graph carry the switch of the view camera; viewRefused: the page could not build it.
+let viewUpgraded = false, viewRefused = false, viewLater = 0;
+// A moment after the first picture of a graph with a camera, while nothing else is asked, the same graph is built once
+// more with the switch, beside the picture that runs (the page keeps it running until the new kernels are there, and
+// keeps what its blocks held). It hands the kernels to the browser one per picture (gently), and S.building stays as
+// it is: a slider that is moved meanwhile still goes to the page. Moving the view before it is there builds a copy
+// with the switch, as before.
+const VIEW_SOON = 1500;
+function viewSoon() {
+  clearTimeout(viewLater);
+  viewLater = setTimeout(() => {
+    if (viewUpgraded || viewRefused || S.building || S.viewUpgrading || S.mode !== 'graph' || !S.graph || !S.page?.mounted || S.page.backend === 'none') return;
+    if (!hasType(S.graph, VIEW_CAMS) || S.graph.nodes?.[VIEW_ID] || viewLiveNow()) return;
+    if (document.hidden) { viewSoon(); return; }
+    viewUpgraded = true; S.viewUpgrading = true;
+    say('mount', { floor: UI.floor, graph: tinted(viewed(S.graph), tintSent), awake: [...awake], quality: S.page.qualityAsked, frame: Math.floor(frameNow()), gently: true });
+  }, VIEW_SOON);
+}
+// The numbers of the View Switch: the view, or "on" 0 for the Camera itself.
+const LIVE = /_vsw_([a-z]+)$/;
+const VIEW_CAMS = ['cameraview', 'cameramix', 'camera'];
+const liveKeys = () => Object.keys(S.page?.values || {}).filter((k) => LIVE.test(k));
+// Does the page the studio has now move the view with live numbers?
+function viewLiveNow() { return liveKeys().some((k) => k.endsWith('_vsw_on')); } // (while it builds: the page before, whose numbers wait)
 function sendView() {
   if (!viewWaiting || S.building || !S.page?.values) return;
+  if (viewLiveNow()) {
+    const v = viewNumbers(viewWaiting.p); viewWaiting = null;
+    say('set', { params: Object.fromEntries(liveKeys().map((k) => [k, v[LIVE.exec(k)[1]]]).filter(([, x]) => x !== undefined)) });
+    return;
+  }
+  if (!viewWaiting.p) { viewWaiting = null; return; }
   const keys = viewKeys.filter((k) => k in S.page.values);
   if (!keys.length) return;
-  const p = viewWaiting; viewWaiting = null;
+  const p = viewWaiting.p; viewWaiting = null;
   say('set', { params: Object.fromEntries(keys.map((k) => [k, p[k.slice(k.lastIndexOf('_') + 1)]])) });
 }
 // Does the work read the wheel itself? Then the plain wheel and two fingers stay its own, and Alt + wheel is the view's.
@@ -2703,7 +2840,8 @@ const viewCam = createViewCam({
   locked: () => !!UI.viewLock,
   on: () => S.mode === 'graph' && !!S.graph && !!editor && !UI.play,
   rebuild: () => sendGraph(),
-  set: (p) => { viewWaiting = p; sendView(); },
+  set: (p) => { viewWaiting = { p }; sendView(); }, // (p null: the Camera itself again)
+  live: () => viewLiveNow(),
   things: () => viewThings(), chosen: () => { const l = viewThings(true); return l.length ? l : null; },
   box: () => box.getBoundingClientRect(),
   drawn: () => { gizmos.draw(); drawViewLabel(); modelSpace?.draw(); },
@@ -2744,7 +2882,9 @@ const modelSpace = createModelSpace({
   host: $('gizmos'), graph: $('graph'),
   active: modelOpen, editor: () => editor, def: (n) => defOf(n, S.page.library), frame: () => gizmos.frame(),
   view: (id) => viewOf(id), now: (id, n) => atNow(id, n),
-  set: (id, k, v) => gizmoSet(id, k, v), done: (id) => gizmoDone(id),
+  clay: async (id) => { try { return await frame.contentWindow?.bbopsLive?.sculptClay?.(id); } catch { return null; } }, cooking: () => { try { return frame.contentWindow?.bbopsLive?.sculpting?.() || []; } catch { return []; } },
+  set: (id, k, v) => gizmoSet(id, k, v), done: (id) => gizmoDone(id), kept: () => { pushHistory(); drawExport(); editor.draw(); }, // (a stroke of Clay is one undo)
+  snapping: () => UI.shapeSnap !== false, // (the menu of the picture: "Stop snapping shapes")
   wired: (id, k) => { const n = editor.graph.nodes[id]; return !n || editor.graph.wires.some((w) => w.to[0] === id && w.to[1] === PORT + k) || !!(n.drives?.[k] && !n.drives[k].add); },
   nav: (m) => gizmos.nav({ ...m, h: box.offsetHeight }), building: () => !!S.building,
   changed: (on) => {
@@ -2752,10 +2892,11 @@ const modelSpace = createModelSpace({
     // camera where it is, and given back on the way out (viewcam.js).
     if (on && !viewCam.active && !UI.viewLock) { const h = box.offsetHeight; for (const phase of ['start', 'move', 'end']) viewCam.nav({ phase, button: 0, dx: 0, dy: 0, h }); heldView = viewCam.active; }
     if (!on && heldView) { heldView = false; if (viewCam.active) viewCam.back(); }
-    const need = on && needsShaping(); if (need || shapedCopy) sendGraph(); shapedCopy = need; gizmos.draw();
+    const need = on && (needsShaping() || !!focusOf(S.graph)); if (need || shapedCopy) sendGraph(); shapedCopy = need; gizmos.draw();
   },
   redraw: () => gizmos.draw(), rebuild: () => sendGraph(),
   addPart: (node, how) => editor.addPart(node, how),
+  addClay: () => editor.addClay(),
   outer: () => { let g = S.graph; for (const id of editor.level.path.slice(0, -1)) g = g?.nodes?.[id]?.graph; return g; },
 });
 { const tick = () => { if (S.mode === 'graph' && editor && S.page?.library) modelSpace.draw(); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
@@ -2777,6 +2918,16 @@ $('gizmos').append(viewBox);
       b('vcside', 'Side', 'The view camera from the side', () => viewCam.view('side')),
       b('vcframe', 'Frame', 'The selected shape, or the whole work, in view (F over the picture)', () => viewCam.frame())));
   viewBox.addEventListener('pointerdown', (e) => e.stopPropagation());
+}
+// What the workspace dims by (viewed): a Model on the top level, a Volume Surface that shows it, and the Output. null: none.
+function focusOf(g) {
+  const path = editor?.level.path || [], m = path[0], wires = g?.wires || [];
+  if (path.length !== 1 || g?.nodes?.[m]?.kind !== 'model') return null;
+  const from = (id) => wires.filter((w) => w.to[0] === id).map((w) => w.from[0]);
+  const holds = (id, seen = new Set()) => id === m || (!seen.has(id) && (seen.add(id), from(id).some((k) => holds(k, seen))));
+  const vs = Object.keys(g.nodes).find((id) => g.nodes[id].type === 'volumesurface' && !g.nodes[id].bypass && holds(id));
+  const o = Object.keys(g.nodes).find((id) => g.nodes[id].type === 'output'), w = o && wires.find((x) => x.to[0] === o && x.to[1] === 'source');
+  return vs && w ? { m, vs, o, from: w.from } : null;
 }
 // Whether the view, as it is before you navigate, is flat.
 function poseFlat() { const r = realCamera(), p = r?.node.params || {}; return !r || ((p.mode ?? 'orbit') === 'free' ? p.ortho === 'on' : p.projection === 'flat'); }
@@ -3302,6 +3453,9 @@ function drawPanel(id, host, float) {
       if (begins) walks = true;
       if (old || begins || sig !== spaceWas) { spaceWas = sig; sendGraph(); return; }
     }
+    // The place and scale of a Model in cm: every number inside it stands elsewhere on the canvas (graph/modelcm.js), so it
+    // is built again (the same kernels, other numbers).
+    if (node.space === 'cm' && ['x', 'y', 'z', 'scale'].includes(k)) { sendGraph(); return; }
     if (node.type === 'layout') { // the blocks on the canvas go along
       gizmos.draw(); sketches?.refresh();
       // Another block has numbers of its own in the kernels: they are built again, with it.
@@ -4752,7 +4906,7 @@ floats = createFloats({
   changed: () => drawNodePanel(), // its button, and its place
 });
 floats.sync();
-window.studio = { S, UI, viewCam, modelSpace, preset, load, say, seek, context, stops, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, projects, rememberWork, room: liveRoom, get editor() { return editor; }, get floats() { return floats; } };
+window.studio = { S, UI, shelves, modelFile, viewCam, modelSpace, preset, load, say, seek, context, stops, sendGraph, applyPreset, renders, thumbs, keys, gizmos, compare, wall, sounds, motion, drives, keep, assets, projects, rememberWork, room: liveRoom, get editor() { return editor; }, get floats() { return floats; } };
 
 // ------------------------------------------------------------------- start
 $('address').onsubmit = (e) => { e.preventDefault(); load($('url').value); };

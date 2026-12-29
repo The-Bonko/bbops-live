@@ -121,7 +121,8 @@ export const copyToPoints = {
       if (c.wired('shape')) return '  return noTri(i);'; // (points in "shape": those are copied, the mesh is left out)
       return `  let n: u32 = max(u32(${c.trisMany('mesh')} + 0.5), 1u);
   let k: u32 = i / n;
-  let p: Point = ${pts}(k);
+${c.cookedIn('mesh') ? `  if (k >= ${c.many('points')}) { return noTri(i); } // (a cooked mesh holds fewer triangles than its room: no copies past the last point)
+` : ''}  let p: Point = ${pts}(k);
   if (p.size <= 0.0 || p.life < 0.0) { return noTri(i); }
   var t: Tri = ${tri}(i - k * n);
 ${frame(c)}  let mid: vec3f = vec3f(U.grid * 0.5, 0.0);

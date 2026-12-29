@@ -399,7 +399,7 @@ export async function createInstances({ feature, comps, backend, create, canvas,
     i.films?.update(at, !!env.playing, view?.runs || null, env.turn);
     i.orders?.send(); i.meshes?.send();
     d.prog.lay.pack(U, o, o.cell);
-    b.frame({ params: [U], run: f.plan({ steps, present: true, o, views: view ? [view] : null }).filter((it) => it.pass !== 'image'), gridW: gw, gridH: gh, activeN: 0, rw, rh });
+    b.frame({ params: [U], run: f.plan({ steps, present: true, o, views: view ? [view] : null, size: [gw, gh] }).filter((it) => it.pass !== 'image'), gridW: gw, gridH: gh, activeN: 0, rw, rh });
     if (steps && i.clock) { i.clock.read(); for (const k of i.pages.keys()) if (k < at - 600) i.pages.delete(k); }
     if (steps) { i.age += 1; if (view) for (const blk of view.runs) i.fresh.delete(blk); else i.fresh.clear(); }
     i.shown = true;

@@ -14,6 +14,7 @@
 //     dot   a point at(h, param) that moves along "along" (in its own space), to(Q, h, param) the value for the place Q
 //           it was moved to; "step" is the step of Ctrl (none: no steps), "small": hidden below so many pixels
 // A kind that is not here is held as the box it lies in.
+import { ringsOf, BEAN } from './outline.js';
 const AXIS = { x: 0, y: 1, z: 2 };
 // A circle in the plane across the axis "around", at "at" along it, of radius r: 48 points, the first one again at the end.
 export const circle = (around, r, at = 0, part = [0, 1]) => {
@@ -43,6 +44,8 @@ const TOP = { param: 'top', kind: 'dot', along: [1, 0, 0], at: (h, p) => [h[0] *
 export const SHAPE_HANDLES = {
   sphere: { silhouette: true, handles: [{ param: 'width', kind: 'ring', silhouette: true }] },
   box: { outline: boxLines, handles: [...FACES, ROUND] },
+  // an outline that swells (outline.js): its line, in the plane across the middle
+  outline: { outline: (h, p) => ringsOf(String(p('outline') ?? BEAN)).map((r) => [...r, r[0]].map(([x, y]) => [x * h[0], y * h[1], 0])), handles: FACES },
   frame: { outline: boxLines, handles: [...FACES, { ...WALL, at: (h, p) => { const e = Math.min(+p('wall') || 0, ...h); return [h[0] - e, -h[1], h[2]]; } }] },
   capsule: { outline: (h) => { const r = Math.min(h[0], h[1]), y = Math.max(h[1] - r, 0); return [circle('y', r, y), circle('y', r, -y), ...uprights([r, y, r], r, r), circle('z', r, 0, [0.5, 1]).map(([x, yy, z]) => [x, yy - y, z]), circle('z', r, 0, [0, 0.5]).map(([x, yy, z]) => [x, yy + y, z])]; },
     handles: [{ ...RADIUS, r: (h) => Math.min(h[0], h[1]) }, CAPS] },

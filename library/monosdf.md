@@ -5,10 +5,12 @@ The distance to the edge of a shape, in pixels, negative inside: where a mono is
 
 ## In
 - source (mono) "mask": the shape: above "threshold" is inside
+- colour (color): for the output "colour": the colours of the shape, that it carries out to every place around it
 - every slider with a number, as "p:<name>"
 
 ## Out
 - out (mono) "distance"
+- colour (color)
 
 ## Sliders (name = start value, range)
 - threshold = 0.5 (0 to 1): above this value is inside the shape
@@ -18,6 +20,8 @@ The distance to the edge of a shape, in pixels, negative inside: where a mono is
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"edge":"smooth"}
 
 ## Used in
+- recipe "Bevel"
+- recipe "Colour that spreads from shapes"
 - recipe "Solid letters in 3D"
 - recipe "Sparks that light a word"
 - recipe "One solid, two letters"

@@ -23,6 +23,7 @@ import { FINER } from '../core/dialect.js';
 import { SHADOW_SLOTS, combOf, veilOf } from './pointshadow.js';
 import { meshVeilText } from './meshlamps.js';
 import { FIELD_AT } from './fieldat.js';
+import { smokeRays } from './smokemap.js';
 import { pivoted, PIVOT } from './camerahand.js';
 
 export const NOTHING = '1000000000.0';
@@ -504,7 +505,7 @@ export const shadeNode = (lampsOf) => ({
   grow: { names: SURFACE_SLOTS, min: 1 }, tabs: { [DEFAULT_LOOK]: true, 'All surfaces': true, Environment: true, Rays: true, Tone: true },
   types: { out: 'color', depth: { type: 'mono', label: 'depth' } },
   // What a Shade made in the editor starts with: its mirror goes by "rough", it adds up in light, its glass is real and lets light through its shadow. An older graph keeps what it had.
-  fresh: { matte: 1, denoise: 1, tone: 'film', glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked', fieldat: 'each' },
+  fresh: { matte: 1, denoise: 1, tone: 'film', glass: 'real', glassShadow: 'clear', edges: 'smooth', softShadows: 'whole lamp', softOnWeb: 'on', bounceFilter: 'edges', glowLamps: 'asked', smokeLight: 'map', fieldat: 'each' },
   params: {
     // The look of what has no Surface of its own: one section, that goes when everything in this light has one ("look", see nodes.js).
     diffuse: { tab: 'All surfaces', v: 1, min: 0, max: 4, help: 'how much light of the lamps the surface scatters' },
@@ -537,6 +538,7 @@ export const shadeNode = (lampsOf) => ({
     glassShadow: { label: 'glass shadow', tab: 'Rays', needs: 'world', when: { glass: ['real'] }, v: 'solid', choice: ['solid', 'clear'], help: 'the shadow of clear shapes of the world. "clear": light goes through them, as much as "clear" says, and takes on their colour, deeper where they are thicker (see "reach"). It goes straight on, so it draws no bright lines. "solid": they cast the shadow of something closed, as older graphs do. A surface that takes "clear" from a map stays solid' },
     glassCaustics: { label: 'glass caustics', tab: 'Rays', needs: 'world', when: { glassShadow: ['clear'] }, wakes: true, late: true, v: 0, min: 0, max: 4, soft: [0, 2], help: 'how much of the light that clear shapes of the world bend together is shown: the bright spots and lines in the shadow of glass, and next to it. 0 is none, 1 is as much as there is. The light of the first Light is followed from the lamp through the glass (see "index") to where it lands on the shapes of the world. It needs "glass shadow" on clear and a Light' },
     smokeDensity: { label: 'smoke', tab: 'Rays', needs: 'smoke', late: true, v: 3, min: 0, max: 200, soft: [0, 20], help: 'how dark the shadow of the smoke is: the same number as "density" of the Volume Render that shows it' },
+    smokeLight: { label: 'smoke light', tab: 'Rays', needs: 'smoke', late: true, fixed: true, v: 'rays', choice: ['rays', 'map'], help: 'with "caustics": how the light of a lamp finds out how the smoke in its way bends it. "rays": every pixel walks to the lamp five times. "map": every lamp walks once through the smoke for a map of what it meets, and the pixels walk once for the shadow and read the rest from the map: the same shadow, about the same caustics for less than half the work, the patterns a little rounder. Lamps after the fourth still walk. Only with a Light wired' },
     caustics: { tab: 'Rays', needs: 'smoke', wakes: true, late: true, v: 0, min: 0, max: 50, soft: [0, 10], help: 'how much what is wired into "smoke" bends the light, as water and glass do: bright lines and spots in its shadow, where the light is drawn together. Wire the points of a fluid through a Points to Density into "smoke"; with "smoke" at 0 it bends the light without a shadow' },
     reflections: { ...RAYS, v: 0, min: 0, max: 1, help: 'how much of a mirror the surface is: the world shows in it, and where there is none the colour of "environment"' },
     matte: { ...RAYS, v: 0, min: 0, max: 1, help: 'how matte the mirror and the glass are: 0 is sharp, 1 is as dull as "rough" says. Near things then show clearer than far ones, as in brushed metal or frosted glass. It needs "reflections" or "clear"' },
@@ -579,6 +581,8 @@ export const shadeNode = (lampsOf) => ({
     sharp: shadeBody(lampsOf, 'sharp'), pane: shadeBody(lampsOf, 'pane'), // for the Render target, per pixel (pathtrace.js)
     // The rays of the first lamp through the glass, for caustics.js.
     castRays: (c) => { c.lib('lights'); const [a, , cc] = lampsOf(c, '0.3')[0]; return worldOf(c, lampsOf).cast(a, cc); },
+    // The rays of every lamp through the smoke, for smokemap.js.
+    smokeRays: (c) => { c.lib('lights'); return smokeRays(c, lampsOf(c, '0.3'), c.vol('smoke', 'density')); },
     castFind: (c) => { c.lib('lights'); const [a, , cc] = lampsOf(c, '0.3')[0]; return worldOf(c, lampsOf).find(a, cc); },
     quiet: (c) => `  return vec4f(clamp(${c.u('denoise')}, 0.0, 1.0));` }, // "denoise", for the filter in there
 });

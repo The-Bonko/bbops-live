@@ -73,7 +73,9 @@ try {
     if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); }
     if (d.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(d.params.type)) errors.push(d.params.args.map((a) => a.value ?? a.description).join(' '));
     if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
-    if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') errors.push(d.params.entry.text);
+    // (not a file of models/ that is not there: the runtime asks the local copy first and then fetches it from its CDN, models.js;
+    // a checkout without models/manifold/ failed every example with a cooked mesh on that alone, with the right checksum)
+    if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/\/models\/[^?#]+$/.test(d.params.entry.url || '')) errors.push(d.params.entry.text);
   };
   ws.onclose = () => { for (const [, f] of waiting) f({ error: { message: 'the browser went away' } }); waiting.clear(); };
   const send = (method, params = {}) => inTime(new Promise((res, rej) => { // (it has to answer in time: gpulock.mjs)

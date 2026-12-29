@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sculpt, a volume node · bbops live library</title>
+<meta name="description" content="Clay that strokes push out, carve in, smooth, inflate, pinch, flatten, groove and drag: the volume that goes in, with every stroke on it, in order.">
+<link rel="canonical" href="https://bbops.live/library/sculpt.html">
+<link rel="alternate" type="text/markdown" href="sculpt.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Sculpt, a volume node">
+<meta property="og:description" content="Clay that strokes push out, carve in, smooth, inflate, pinch, flatten, groove and drag: the volume that goes in, with every stroke on it, in order.">
+<meta property="og:url" content="https://bbops.live/library/sculpt.html">
+<meta property="og:image" content="https://bbops.live/library/share/sculpt.jpg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="360">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Sculpt, a volume node","item":"https://bbops.live/library/sculpt.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="node">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Volume node · <a href="topic-3d.html">3D</a></p>
+<h1>Sculpt</h1>
+<p class="lead">Clay that strokes push out, carve in, smooth, inflate, pinch, flatten, groove and drag: the volume that goes in, with every stroke on it, in order. Draw them in the workspace of a Model with the Klei mode (key 2): a ring on the surface shows the brush, a drag is a stroke; A add, X carve, S smooth, I inflate, P pinch, F flatten, G groove, D drag, Shift smooths for a moment, Ctrl turns the brush round, [ and ] size it. The strokes are kept as text in <code>strokes</code>, one a line, so an agent writes one as a curve (node tools/agent.mjs sculpt), and <code>played</code> turns them back to watch the sculpt being made. Without a volume in it starts from a lump of clay. It is kept in a box of cells (tab Box): a smaller box is sharper for the same work.</p>
+<figure class="live" data-graph="graphs/sculpt.json">
+  <img src="pics/sculpt.webp" alt="What Sculpt makes" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=sculpt">Open in the studio</a>
+</figure>
+
+<h2>In and out</h2>
+<div class="ports">
+<div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>what to sculpt on: a Model, a Shape 3D or any volume. Without one it is a lump of clay as large as <code>lump</code></span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
+<div><h3>Out</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>out</b> <small>volume</small></li></ul></div>
+</div>
+<h2>Sliders</h2>
+<h3>Strokes</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-strokes"><td><code>strokes</code></td><td><code></code></td><td></td><td>the strokes, one a line as JSON: {<code>brush</code>:<code>add</code>,<code>radius</code>:3,<code>strength</code>:0.5,<code>points</code>:[[x,y,z,pressure,time], …]}, with <code>invert</code>:true to turn the brush round and <code>mirror</code>:<code>x</code> for both sides of the middle. The brushes: add, carve, smooth, inflate, pinch, flatten, groove, drag (from its first place to its last). x in % of the canvas width, y, z and the radius in % of the canvas height. The Klei mode and agents write it; a change needs no new build</td></tr>
+<tr id="p-most"><td><code>most</code></td><td><code>4096</code></td><td><code>1024</code> <code>4096</code> <code>16384</code></td><td>how many dabs at most: a stroke is a dab every quarter of its radius. Later dabs are left out</td></tr>
+</tbody></table>
+<table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-played"><td><code>played</code></td><td>1</td><td>0 to 1</td><td>how much of the strokes count, in their order: 1 all of them, 0.5 the first half of their dabs, 0 none. Give it keys to watch the sculpt being made</td></tr>
+<tr id="p-lump"><td><code>lump</code></td><td>40</td><td>1 to 200</td><td>without a volume in: how large the ball of clay is, in % of the canvas height</td></tr>
+<tr id="p-resolution"><td><code>resolution</code></td><td><code>64</code></td><td><code>32</code> <code>48</code> <code>64</code> <code>96</code> <code>128</code></td><td>how many cells the box has each way: more is sharper, and eight times the work for twice the number. All of them are worked out again after a stroke <small>(only when {&quot;cook&quot;:[&quot;whole&quot;]})</small></td></tr>
+</tbody></table>
+<h3>Box</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-cook"><td><code>cook</code></td><td><code>whole</code></td><td><code>whole</code> <code>bricks</code></td><td>how the clay is worked out: <code>bricks</code> keeps only the bricks of 8 x 8 x 8 cells that the strokes reach, works out only the stroke that changed, and replays the strokes in the background when what goes in changes, while the old clay stays in sight; <code>whole</code> works the whole box out again after every change (as before 28 Dec)</td></tr>
+<tr id="p-cells"><td><code>cells</code></td><td><code>128</code></td><td><code>64</code> <code>128</code> <code>256</code> <code>512</code></td><td>with bricks: how many cells the box has each way. More is sharper; it costs memory only where the strokes are <small>(only when {&quot;cook&quot;:[&quot;bricks&quot;]})</small></td></tr>
+<tr id="p-bricks"><td><code>bricks</code></td><td><code>4096</code></td><td><code>1024</code> <code>4096</code> <code>16384</code></td><td>with bricks: how many bricks at most are kept (each 8 x 8 x 8 cells; 4096 are 24 MB a copy, and there are three). Strokes after the last that fits are left out <small>(only when {&quot;cook&quot;:[&quot;bricks&quot;]})</small></td></tr>
+<tr id="p-pace"><td><code>pace</code></td><td><code>16</code></td><td><code>4</code> <code>16</code> <code>64</code></td><td>with bricks: how many strokes a picture a replay works out, while the old clay stays in sight (a render does them all at once) <small>(only when {&quot;cook&quot;:[&quot;bricks&quot;]})</small></td></tr>
+<tr id="p-width"><td><code>width</code></td><td>100</td><td>5 to 400</td><td>how wide the box is, in % of the canvas width, around the middle of the canvas. A smaller box is sharper with the same cells</td></tr>
+<tr id="p-height"><td><code>height</code></td><td>100</td><td>5 to 400</td><td>how high the box is, in % of the canvas height</td></tr>
+<tr id="p-depth"><td><code>depth</code></td><td>100</td><td>5 to 400</td><td>how deep the box is, in % of the canvas height: half in front of the canvas and half behind it</td></tr>
+</tbody></table>
+
+<h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/clay"><a href="example-clay.html" title="Sculpt: a face pushed into a lump of clay, stroke after stroke, and back"><span class="pic"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-5 3-9 7-9s7 4 7 9z"/><path d="M14 4l4 4-5 5-4-4z"/><path d="M9 13l-2 2"/></svg></i><img src="pics/example-clay.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Clay face</b><small>A face pushed into a lump of clay, stroke after stroke, and back</small></a></li></ul>
+<h2>More for 3D</h2><p class="near"><a href="depthcomposite.html">Depth Composite</a> <a href="lightsrc.html">Light</a> <a href="shade.html">Shade</a> <a href="panorama.html">Panorama</a> <a href="surface.html">Surface</a> <a href="map.html">Map</a> <a href="surfacemasks.html">Surface Masks</a> <a href="glowlamps.html">Glow Lamps</a> <a href="fog.html">Fog</a> <a href="pattern.html">Point Pattern</a> <a href="renderpoints.html">Render Points</a> <a href="cameraview.html">Camera</a></p>
+
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="sculpt.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -534,7 +534,7 @@ export function connect({ origin, mount, features, contract, live, options }) {
           // keeps what its blocks and solvers held.
           const keep = !!m.graph && m.frame !== undefined && m.seek === undefined;
           const ran = keep && !!live()?.graph;
-          await again({ feature, held: !!m.held, poster: m.poster || undefined, graph: m.graph || undefined, comps: m.comps || undefined, look: m.look || undefined, seed: m.seed || undefined, fresh: false, ...('format' in m ? { format: m.format } : null), quality: m.quality, proxy: (proxied = !!m.proxy), params: m.params || {}, keep, was: m.was, floor: !!m.floor, awake: m.awake || [],
+          await again({ feature, held: !!m.held, poster: m.poster || undefined, graph: m.graph || undefined, comps: m.comps || undefined, look: m.look || undefined, seed: m.seed || undefined, fresh: false, ...('format' in m ? { format: m.format } : null), quality: m.quality, proxy: (proxied = !!m.proxy), params: m.params || {}, keep, was: m.was, floor: !!m.floor, awake: m.awake || [], gently: !!m.gently,
             stale: () => id !== mounting }); // a newer graph came while this one waited or was built: only that one is built
           const was = ran && live() ? live().st.from : null; // the step it really was at when it went: it ran on while this one was built
           if (id === mounting) {

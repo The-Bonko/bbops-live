@@ -68,7 +68,7 @@
 <h2>In and out</h2>
 <div class="ports">
 <div><h3>In</h3><ul><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small><span>the volume to make polygons of: its surface, where the distance is 0</span></li></ul><p class="small">Every slider with a number takes a wire too.</p></div>
-<div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li></ul></div>
+<div><h3>Out</h3><ul><li><i class="w w-mesh" title="mesh wire"></i><b>mesh</b> <small>mesh</small></li><li><i class="w w-volume" title="volume wire"></i><b>volume</b> <small>volume</small></li></ul></div>
 </div>
 <h2>Sliders</h2>
 <table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
@@ -92,6 +92,10 @@
 </tbody></table>
 <h3>Advanced</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
 <tr id="p-triangles"><td><code>triangles</code></td><td><code>target</code></td><td><code>target</code> <code>16384</code> <code>65536</code> <code>262144</code> <code>1048576</code></td><td>how many triangles the result may have at most. <code>target</code> follows the target of the project: Web 65 536, Desktop 262 144, Render 1 048 576. A result with more says so</td></tr>
+</tbody></table>
+<h3>Bake</h3><table class="sliders"><thead><tr><th>Name</th><th>Starts at</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr id="p-bake"><td><code>bake</code><br><small>output</small></td><td><code>live</code></td><td><code>live</code> <code>baked</code> <code>auto</code></td><td>what its output <code>volume</code> gives (in a Model: what the Model gives). <code>live</code>: the volume as it comes in, worked out again at every step of every ray. <code>baked</code>: the still copy it made its polygons from, read between its places: one look-up in place of the whole chain, and its mesh from the same copy; made again in the background when a number before it changes, the one before staying meanwhile. <code>auto</code>: baked where that pays, live elsewhere: when its mesh is copied by a Copy to Points or a Scatter on Surface, and on a phone (the Web level on a small device)</td></tr>
+<tr id="p-lod"><td><code>lod</code><br><small>level of detail</small></td><td><code>full</code></td><td><code>full</code> <code>half</code> <code>quarter</code> <code>auto</code></td><td>how many places of the still copy the polygons are made from: <code>full</code> all of them (<code>detail</code> each way), <code>half</code> every second (a quarter of the triangles), <code>quarter</code> every fourth (a sixteenth). <code>auto</code>: full, half when its mesh is copied or on a phone, a quarter when both</td></tr>
 </tbody></table>
 
 <h2>Used in</h2><ul class="tiles"><li class="tile" style="--c:#08090B" data-id="example/polyrock"><a href="example-polyrock.html" title="A rock of distances made polygons with sharp facets, ready to save as a GLB"><span class="pic"><i></i><img src="pics/example-polyrock.webp" alt="" loading="lazy" width="320" height="180" onerror="this.remove()"></span><b>Poly rock</b><small>A rock of distances made polygons with sharp facets, ready to save as a GLB</small></a></li></ul>

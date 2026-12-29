@@ -40,6 +40,7 @@ Lights a flat picture as if it had relief: "height" says how high every place st
 Always write these in a new graph, as the studio does (the start values above are for older graphs): {"tone":"film","sky":0.07,"intensity":1.6}
 
 ## Used in
+- recipe "Bevel"
 - recipe "Fireflies"
 - recipe "A thousand sparks light a wall"
 - recipe "Dry mud"

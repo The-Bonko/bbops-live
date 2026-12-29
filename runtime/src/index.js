@@ -19,7 +19,8 @@ import { connectOsc, oscName } from './core/osc.js';
 import { createScreens } from './core/screens.js';
 import { createStill } from './core/still.js';
 import { linesAgain, noteLines } from './graph/textoncurve.js';
-import { pane } from './core/pane.js';
+import { pane, viewOf } from './core/pane.js';
+import { keysToCanvas as cmToCanvas } from './graph/modelcm.js';
 import { DT, P_COUNT, compile, packCommon } from './core/dialect.js';
 import { isProject, mainGraph, mainOf, readProject, showComps } from './graph/project.js';
 import { dress, readStyle, useMode } from './graph/style.js';
@@ -51,7 +52,7 @@ import { withRemedy } from './graph/remedy.js';
 import { flow } from './features/flow.js';
 import { smoke } from './features/smoke.js';
 import { spread } from './features/spread.js';
-import { upscaleOf, insideOf } from './core/upscale.js';
+import { upscaleOf, insideOf, drawsLines, GOVERNOR_UPSCALE } from './core/upscale.js';
 
 export const CONTRACT = '0.1'; // version of the roles contract in ROLES.md
 export const features = { flow, smoke, spread };
@@ -125,6 +126,7 @@ function setParam(opt, k, v, quiet = false) {
 //   stale      a function: when it says true, this mount is not done (a newer one has overtaken it). It is asked
 //              before the kernels are built and again after
 //   later      true: what only the studio needs (the small pictures) may come after the picture
+//   gently     true: the kernels go to the browser one per picture, beside a graph that runs (a quiet build of the studio)
 //   floor      true: while a graph shows a Camera, the floor grid of the studio
 //              is drawn in the picture (see graph/floor.js)
 //   offline    true: for a render. Nothing runs by itself (no frames of the
@@ -237,7 +239,7 @@ async function raise(feature, options, { qs, qName, tone, opt }) {
     try {
       const { create } = await backends[name]();
       mark('bbops:compiled');
-      const backend = await create(canvas, prog, opt, false, !!options.later, false, options.later || options.offline ? null : restAtStart(feature, opt));
+      const backend = await create(canvas, prog, opt, false, !!options.later, !!options.gently, options.later || options.offline ? null : restAtStart(feature, opt));
       mark('bbops:built');
       return { prog, backend, canvas, create, tried, wrong };
     } catch (e) {
@@ -255,9 +257,21 @@ async function raise(feature, options, { qs, qName, tone, opt }) {
 // What the page or the studio says of a slider, for every node it reaches: the copies in a repeated block, and a seed as far on
 // as the project moved it. keyed: these are tracks.
 function toAll(feature, params, keyed = false) {
+  if (feature.cmKeys) params = cmToCanvas(feature.cmKeys, params, keyed); // (a number inside a Model in cm is said in cm: graph/modelcm.js)
   if (feature.repeats) params = spreadRepeats(feature.repeats, params, keyed);
   return feature.seeds && !keyed ? spreadSeeds(feature, params) : params;
 }
+// The size the pane will have for these options, in its own CSS pixels, before it is set up (a Model in cm needs it to
+// be built). An offline render is as large as its page (pane.format(null) below).
+function sizeAhead(options) {
+  if (typeof document === 'undefined') return null;
+  const el = typeof options.into === 'string' ? document.querySelector(options.into) : options.into || null;
+  const w = el ? Math.max(1, el.clientWidth) : innerWidth, h = el ? Math.max(1, el.clientHeight) : innerHeight;
+  const out = Object.values(options.graph?.nodes || {}).find((n) => n?.type === 'output')?.params || {};
+  const v = viewOf(options.offline ? null : options.format ?? (out.format === 'custom' ? `${Math.round(out.width ?? 1920)}x${Math.round(out.height ?? 1080)}` : out.format) ?? options.made, w, h);
+  return [v.w, v.h];
+}
+
 async function mountNow(options) {
   // The video card wakes while the project comes and is compiled, not after: asking for it takes from 30 ms (a browser
   // that already draws with it) to 600 ms (one that just started). core/webgpu.js keeps the one device for the page.
@@ -313,7 +327,10 @@ async function mountNow(options) {
     if (seed) options = { ...options, seed, graph: { ...options.graph, seed }, comps: options.comps?.map((c) => ({ ...c, graph: { ...c.graph, seed } })) };
     showComps(options.comps); // (the knobs of the comps that Comp nodes show are numbers of those nodes)
     mark('bbops:read'); // (marks of the start, for who measures a first visit: tools/phone/homes.html)
-    try { feature = compileGraph(grounding(options.graph), { listen: namesHeard(options.graph, options.comps), watch: !!options.watch, previews: !!options.previews, meters: !!options.previews, floor: !!options.floor && !options.offline, awake: options.awake, level: levelOf(options), points: shareOf(options), skins: !!options._skin, proxy: options.proxy ?? !options.offline, jitter: !!options.offline && !!options.jitter, ...(options.paired === false || new URLSearchParams(options.urlParams ? location.search : '').get('paired') === '0' ? { paired: false } : null), ...(options.shared === false || new URLSearchParams(options.urlParams ? location.search : '').get('shared') === '0' ? { shared: false } : null) }); } catch (e) { throw Object.assign(new Error('bbops live: ' + e.message), { nodes: e.nodes }); }
+    // A Model in cm is built for the canvas it is drawn on (graph/modelcm.js): its size in CSS pixels of the pane, as
+    // pane.w and pane.h will be once it is in its place.
+    const cmSize = (await import('./graph/modelcm.js')).hasCm(options.graph) ? sizeAhead(options) : null;
+    try { feature = compileGraph(grounding(options.graph), { ...(cmSize ? { size: cmSize } : null), listen: namesHeard(options.graph, options.comps), watch: !!options.watch, previews: !!options.previews, meters: !!options.previews, floor: !!options.floor && !options.offline, awake: options.awake, level: levelOf(options), points: shareOf(options), skins: !!options._skin, proxy: options.proxy ?? !options.offline, jitter: !!options.offline && !!options.jitter, ...(options.paired === false || new URLSearchParams(options.urlParams ? location.search : '').get('paired') === '0' ? { paired: false } : null), ...(options.shared === false || new URLSearchParams(options.urlParams ? location.search : '').get('shared') === '0' ? { shared: false } : null) }); } catch (e) { throw Object.assign(new Error('bbops live: ' + e.message), { nodes: e.nodes }); }
   } else {
     feature = typeof options.feature === 'object' ? options.feature : features[options.feature || 'flow'];
     if (!feature) throw new Error(`bbops live: no feature "${options.feature}" (there is ${Object.keys(features).join(', ')})`);
@@ -415,6 +432,8 @@ async function mountNow(options) {
   if (curves) await Promise.all(curves.files().map(([id, src]) => (src.startsWith('data:') ? curves.load(id, src) : far.push([id, src]))));
   const filmKit = feature.films?.length ? await import('./core/films.js') : null; // only graphs with a film or a camera load it
   const cacheKit = feature.caches?.length ? await import('./core/caches.js') : null; // … or a Cache In
+  const sculptKit = feature.sculpts?.length ? await import('./core/sculpts.js') : null; // … or a Sculpt
+  const outlineKit = feature.outlines?.length ? await import('./core/outlines.js') : null; // … or a Shape 3D blown up from an outline
   const meshKit = feature.meshes?.length ? await import('./core/meshes.js') : null; // … or a Mesh In this
   const depthKit = feature.models?.length ? await import('./core/depths.js') : null; // and only those with a Live Depth this
   const pixelKit = feature.pixels?.length ? await import('./core/pixeltrackers.js') : null; // … a Point Tracker or a Blob Tracker this
@@ -475,7 +494,10 @@ async function mountNow(options) {
   // The picture made at a smaller size inside and brought to the size of the canvas (core/upscale.js): off unless asked,
   // by ?upscale=0.67 (with ?upscaler=bilinear and ?sharp=0.2), by the mount option "upscale" or by "upscale" of the graph.
   // Never in a render, nor for HTML letters on points (their pictures wait for their numbers at the size of the canvas).
-  const upscale = offline || feature.type?.length ? null : upscaleOf(qs.has('upscale') ? { scale: qs.get('upscale'), by: qs.get('upscaler'), sharp: qs.get('sharp') ?? undefined } : options.upscale ?? options.graph?.upscale ?? null);
+  // On a phone the governor may also try it by itself (see govern); what it found goes along when it builds again
+  // (_upscale: the setting it kept, or false). One that is asked for always wins, also "off".
+  const upAsked = qs.has('upscale') || options.upscale !== undefined || options.graph?.upscale !== undefined;
+  let upscale = offline || feature.type?.length ? null : upscaleOf(upAsked ? (qs.has('upscale') ? { scale: qs.get('upscale'), by: qs.get('upscaler'), sharp: qs.get('sharp') ?? undefined } : options.upscale ?? options.graph?.upscale) : options._upscale || null);
   // The letters a kernel draws are kept at one texel per CSS pixel; a render at more pixels keeps
   // them at more, as far as a texture goes (8192). Letters that become a solid with a smooth edge get three at least:
   // what is left of the pixels in that edge shows in a mirror.
@@ -540,6 +562,7 @@ async function mountNow(options) {
   let scene = { lamp: null, sources: [] };
   let pulses = input.pulses, levels = input.audio.level, lastItems = [];
 
+  let cmAgain = false; // (a Model in cm is being built again for the size the canvas has now)
   let sizedAgain = false; // the canvas changed size under a graph that starts again then (feature.restarts)
   function buildMask(items) {
     const cell = opt.cell;
@@ -550,6 +573,8 @@ async function mountNow(options) {
     sendText();
     if (feature.restarts && st.gridW && (st.gridW !== gw || st.gridH !== gh)) sizedAgain = true; // (rewound in lay(), once the mask is in)
     st.gridW = gw; st.gridH = gh;
+    // a Model in cm was built for a canvas of another shape or size: built again for this one (the same kernels)
+    if (feature.cmSize && !cmAgain && (Math.abs(pane.w - feature.cmSize[0]) > 1 || Math.abs(pane.h - feature.cmSize[1]) > 1)) { cmAgain = true; rebuildHere({ keep: true }); }
     st.letterEls = mask.stats.letterEls; st.fontErr = mask.stats.fontErr;
   }
   // The letters of the Texts, as a picture for the kernels.
@@ -602,6 +627,9 @@ async function mountNow(options) {
   const meshes = meshKit?.createMeshes(feature.meshes, { backend, opt, picks: feature.picks, changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } }) || null;
   // The simulations of the Cache In nodes (core/caches.js): the pictures a step looks at are put in their grids before it.
   const caches = cacheKit?.createCaches(feature.caches, { backend, opt, DT, value: (k, step) => (tracks.has(k) ? valueAt(tracks.get(k), step, bounds(k)) : opt[k]), changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } }) || null;
+  // The strokes of the Sculpt nodes (core/sculpts.js): their dabs go into the grid of each before the steps of a frame.
+  const outlines = outlineKit?.createOutlines(feature.outlines, { backend, changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } }) || null;
+  const sculpts = sculptKit?.createSculpts(feature.sculpts, { backend, opt, still, prog, offline, aspect: () => pane.w / Math.max(pane.h, 1), changed: () => { if (st.paused || st.still) { redraw = true; schedule(); } } }) || null;
   // In a take with the picture of a live camera that camera is the film the take made: the same pictures at the same steps.
   const filmList = (feature.films || []).map((l) => (l.kind === 'camera' && takeNow?.cams?.[l.id] ? { ...l, kind: 'film', src: takeNow.cams[l.id], end: 'hold', fixed: true } : l));
   const films = feature.films?.length ? filmKit.createFilms(filmList, { opt, backend, offline, changed: () => { depths?.film(); if (st.paused || st.still) { redraw = true; schedule(); } } }) : null;
@@ -615,7 +643,9 @@ async function mountNow(options) {
   const runs = { ...beside, playing: () => !st.paused && !st.still, phone: qName === 'low' && !offline && coarseNow(), overlap: options.trackerOverlap !== false }, pixels = pixelKit?.createPixelTrackers(feature.pixels, runs) || null;
   // The cooked meshes: cooked beside the frames as well (core/cooks.js); a still copy of a live mesh is drawn by its own pass.
   const cooks = cookKit?.createCooks(feature.cooks, { backend, opt, run: curves, level: qName, view: () => [pane.w, pane.h], folders: [options.models, new URL('/models/manifold/', location.href).href].filter(Boolean),
-    feed: (pass, step) => { if (!sigView) lay(step); simFrame(0, 0, null, step, pass); }, changed: () => { redraw = true; schedule(); } }) || null;
+    feed: (pass, step) => { if (!sigView) lay(step); simFrame(0, 0, null, step, pass); }, changed: () => { redraw = true; schedule(); },
+    // (a still copy waits while a Sculpt on bricks cooks its strokes: else it would keep the clay halfway)
+    busy: () => !!sculpts?.cooking().length }) || null;
   const lookers = [depthKit?.createDepths(feature.models, beside), feature.trackers?.length ? trackKit.createTrackers(feature.trackers, runs) : null, pixels, traceKit?.createTraces(feature.traces, { ...runs, seen: (id, read) => curves?.seen(id, read) }) || null, cooks].filter(Boolean);
   const depths = lookers.length > 1 ? together(lookers) : lookers[0] || null;
 
@@ -849,11 +879,11 @@ async function mountNow(options) {
   const endAt = () => (input.recording ? Infinity : range ? range[1] : st.loop && st.duration > 0 && feature.graph && !offline ? Math.round(st.duration / DT) : Infinity);
   // Back to step 0 as after a new mount, without building anything again.
   function rewind() {
-    backend.reset();
+    backend.reset(sculpts?.kept());
     st.frame = 0; st.settled = false; st.watched = false; acc = 0; lastNow = 0; pendingShift = 0;
     (feature.blocks || []).forEach((b) => fresh.add(b)); carried = []; warm = false;
     evLast.clear(); sigView = ''; // the mask went with the grids
-    curves?.forget(); tableSent = ''; lettersSent = ''; orders?.forget(); meshes?.forget(); caches?.forget();
+    curves?.forget(); tableSent = ''; lettersSent = ''; orders?.forget(); meshes?.forget(); caches?.forget(); sculpts?.forget(true); outlines?.forget();
     scenes?.reset(); directors?.reset(); input.unsay(); menus?.reset(); modes?.reset(); sayLogs?.reset(); mixers?.reset(); depths?.again(); instances?.reset();
   }
 
@@ -883,7 +913,7 @@ async function mountNow(options) {
     st.frame = e.step; st.settled = true; acc = 0; lastNow = 0; pendingShift = 0;
     fresh.clear(); for (const b of e.cpu.fresh) fresh.add(b); carried = e.cpu.carried; warm = e.cpu.warm;
     evLast.clear(); sigView = ''; // (as rewind: what was drawn from the page is drawn again)
-    curves?.forget(); tableSent = ''; lettersSent = ''; orders?.forget(); meshes?.forget(); caches?.forget(); depths?.again();
+    curves?.forget(); tableSent = ''; lettersSent = ''; orders?.forget(); meshes?.forget(); caches?.forget(); sculpts?.forget(); outlines?.forget(); depths?.again();
     redraw = true;
   }
   // The same, also from a copy on disk (async: it is read first).
@@ -980,6 +1010,7 @@ async function mountNow(options) {
     audio?.update(filmStep, !manual && !st.paused && !st.still && !offline);
     sendTable(); sendLetters(); sendWalks(); orders?.send(); meshes?.send();
     caches?.send(Array.from({ length: asks?.length || Math.max(steps, 1) }, (_, s) => at + (dt > 0 ? s : 0)));
+    sculpts?.send(); outlines?.send();
     if (instances && !feed) {
       for (const [k, track] of tracks) if (instances.knobs.has(k)) opt[k] = valueAt(track, at, bounds(k)); // the keys on their knobs, for this step
       if (blocked) spreadBlocks(at); // the size of the blocks they stand in
@@ -1010,6 +1041,7 @@ async function mountNow(options) {
       if (feature.inputs) { if (again) pageIn(st.frame * DT, at * DT); else pageIn((at + (dt > 0 ? s : 0)) * DT); }
       audio?.at(at + (dt > 0 ? s : 0));
       caches?.at(at + (dt > 0 ? s : 0));
+      if (s === 0) sculpts?.cook(U); // (a Sculpt on bricks: which strokes this picture works out)
       menus?.at(at + (dt > 0 ? s : 0), input);
       directors?.at(at + (dt > 0 ? s : 0));
       modes?.at(at + (dt > 0 ? s : 0));
@@ -1034,14 +1066,14 @@ async function mountNow(options) {
     if (steps > 0) pendingShift = 0;
     if (asks) { // first every held result, as before a picture; then each wire into the probe grid, and a copy of it on its way out before the next
       const size = { gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh };
-      backend.frame({ params, run: feature.plan({ steps: 0, present: 'probe', o: opt, views }), ...size });
+      backend.frame({ params, run: feature.plan({ steps: 0, present: 'probe', o: opt, views, size: [st.gridW, st.gridH] }), ...size });
       return asks.map((i, slot) => { backend.frame({ params, run: [{ pass: feature.probe.passOf(i), slot }], ...size }); return backend.readLater('probe'); });
     }
     // HTML letters on points: the picture waits for their numbers. With every picture still on its way this one is left out.
     let hold = null;
     if (present === true && type?.wants(inView)) { hold = type.take(); if (!hold) present = false; }
     const keeps = still && present === true && !feed && !tilesAcross ? { same: (id, items) => still.same(id, items, (k) => params[Math.min(k, params.length - 1)], `${rw}x${rh},${st.gridW}x${st.gridH},${n},${opt.iters},${opt.scale}`, (p) => backend.waits(p)), wrote: (items) => still.wrote(items) } : still ? { same: () => false, wrote: (items) => still.wrote(items) } : null;
-    backend.frame({ ...(hold ? { hold: hold.i } : null), params, run: feature.plan({ steps, present, o: opt, inspect: tilesAcross ? -1 : st.inspect, views, feed, still: keeps }), gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh , ...(up ? { up } : null) });
+    backend.frame({ ...(hold ? { hold: hold.i } : null), params, run: feature.plan({ steps, present, o: opt, inspect: tilesAcross ? -1 : st.inspect, views, feed, still: keeps, size: [st.gridW, st.gridH] }), gridW: st.gridW, gridH: st.gridH, activeN: n, rw, rh , ...(up ? { up } : null) });
     if (hold) type.sent(hold, inView, manual); else if (present) fitCanvas();
     // The watch grids hold numbers once they were written for a picture of this graph; before that they hold zeros
     // (a pass that is still being built is left out of the run as well).
@@ -1103,7 +1135,10 @@ async function mountNow(options) {
   // Quality "ultra" is made for a render: every picture is the next step, however long it takes.
   // So nothing is skipped and nothing is turned down; played live it may stutter or run slow.
   const everyStep = qName === 'ultra';
-  const gov = { win: [], sum: 0, seen: 0, start: 0, base: 0, slow: 0, most: Math.min(4, Math.max(1, Math.round(+qs.get('steps')) || options._most || 4)), taken: 0, pics: 0, off: offline || everyStep || qs.has('nogov') || options.governor === false, floor: backend.N * 0.25, scale: opt.scale };
+  const gov = { win: [], sum: 0, seen: 0, start: 0, base: 0, slow: 0, most: Math.min(4, Math.max(1, Math.round(+qs.get('steps')) || options._most || 4)), taken: 0, pics: 0, off: offline || everyStep || qs.has('nogov') || options.governor === false, floor: backend.N * 0.25, scale: opt.scale,
+    // up: '' (may try the upscale), 'trying', 'kept', 'tried' (it did not save enough) or 'never' (asked for, a render,
+    // or a graph that draws its own letters or lines)
+    up: upAsked || offline || drawsLines(feature) ? 'never' : options._upscale ? 'kept' : options._upscale === false ? 'tried' : '' };
   const onAuto = !!options.graph && !offline && !['low', 'high', 'ultra'].includes(qs.get('q') || options.quality || 'auto');
   const autoLevel = onAuto && qName === 'high', byMemory = onAuto && qName === 'low' && !coarseNow() && !slowHere;
   const SOFTEST = 0.5; // the fewest pixels per CSS pixel, each way
@@ -1118,7 +1153,7 @@ async function mountNow(options) {
     const was = pageOptions, scale = opt.scale;
     setTimeout(() => {
       if (current !== api) return;
-      mount({ ...was, params: { ...was.params, ...given }, _scale: scale, _most: gov.most, stale: () => current !== api, ...extra })
+      mount({ ...was, params: { ...was.params, ...given }, _scale: scale, _most: gov.most, ...(gov.up ? { _upscale: gov.up === 'kept' ? GOVERNOR_UPSCALE : false } : null), stale: () => current !== api, ...extra })
         .then((next) => { if (next && next !== api && next.st) { if (extra.keep) next.st.frame = Math.max(next.st.frame, st.frame); if (Object.keys(given).length) next.set({ ...given }, true); } })
         .catch(() => {});
     }, 0);
@@ -1133,9 +1168,19 @@ async function mountNow(options) {
     const mid = gov.win.sort((a, b) => a - b)[gov.win.length >> 1];
     const each = gov.pics ? gov.taken / gov.pics : 1; // steps of the simulation in a picture, over this window
     gov.win.length = 0; gov.sum = 0; gov.taken = 0; gov.pics = 0;
+    if (gov.up === 'trying') {
+      // The window with the upscale that was tried (the time of a whole picture, so with what the upscale costs itself):
+      // kept when a picture costs a fifth less, else off again, for good
+      // on this page (it goes along when the governor builds again), so it never goes to and fro.
+      if (mid <= gov.upFrom * GOVERNOR_UPSCALE.keep) { gov.up = 'kept'; st.govNote = `the picture at ${Math.round(GOVERNOR_UPSCALE.scale * 100)} % inside, brought to the canvas by FSR 1: ${gov.upFrom.toFixed(0)} ms a picture, now ${mid.toFixed(0)}`; }
+      else { gov.up = 'tried'; upscale = null; redraw = true; st.govNote = `no upscale: ${gov.upFrom.toFixed(0)} ms a picture without it, ${mid.toFixed(0)} with it`; }
+      return;
+    }
     if (byMemory && mid < 8 && opt.scale >= gov.scale * 0.99) rememberSlow(false); // (fast at the Web level: maybe not at Desktop)
     if (fewerByMemory && mid < 8 && opt.scale >= gov.scale * 0.99) { rememberFewer(pageOptions.graph, 1); pointsHere.set(simKey(pageOptions.graph), feature.fewer.share); } // (fast with less: maybe with all of it, on the next visit; on this page it stays)
     if (mid <= 21) { gov.slow = 0; return; }
+    // (a phone that may come to the upscale: its passes are made beside the pictures from the first slow window on)
+    if (!gov.up && coarseNow() && qName === 'low') backend.upReady?.(GOVERNOR_UPSCALE.by);
     // The first slow window within six seconds of the start gets a second look: on a first visit the video card still
     // builds what it draws for the first time and the pictures of the page still come in, and what is turned down for
     // that never comes back (the S24, 26 Dec 2026: 13 pictures a second on a first visit, 50 on the second).
@@ -1169,6 +1214,13 @@ async function mountNow(options) {
       // was (keep), where fewer points start it again. So before fewer points.
       gov.off = true; st.drops++; st.govNote = 'a coarser skin on the fluid: this device could not keep up';
       rebuildHere({ keep: true, _skin: true });
+    } else if (!gov.up && coarseNow() && qName === 'low' && mid > GOVERNOR_UPSCALE.over && current === api && backend.upReady?.(GOVERNOR_UPSCALE.by)) {
+      // A phone at the Web level that still misses the frame: the picture at two thirds of its pixels each way inside,
+      // brought to the canvas by FSR 1 (core/upscale.js). It changes nothing that is built and nothing that is held, so
+      // it is tried in place, and judged by the next window (above). It saves most where the cost is pixels (settle on
+      // the S24: 49 to 30 ms), nothing where the cost is a simulation, so it is measured and not assumed.
+      gov.up = 'trying'; gov.upFrom = mid; upscale = upscaleOf(GOVERNOR_UPSCALE); st.drops++; redraw = true;
+      st.govNote = `trying the picture at ${Math.round(GOVERNOR_UPSCALE.scale * 100)} % inside, with FSR 1`;
     } else if (fewerLeft && mid > 36 && current === api) {
       // At the Web level and still too slow, where the cost is points that pour into a Fluid 3D: half of them, then a
       // quarter, each larger, so they fill the same shape (weblimits.js fewerPoints). The simulation starts again with
@@ -1403,6 +1455,8 @@ async function mountNow(options) {
       if (films?.has(k)) { films.load(k, String(v)); continue; }
       if (meshes?.has(k)) { meshes.load(k, String(v)); continue; }
       if (caches?.has(k)) { caches.load(k, String(v)); continue; }
+      if (sculpts?.has(k)) { sculpts.load(k, String(v)); continue; }
+      if (outlines?.has(k)) { outlines.load(k, String(v)); continue; }
       if (pixels?.has(k)) { pixels.give(k, String(v)); continue; }
       if (audio?.has(k)) { audio.load(k, String(v)); continue; }
       if (curves?.isFile(k)) { curves.load(k, String(v), () => { redraw = true; schedule(); }); continue; }
@@ -1664,6 +1718,7 @@ async function mountNow(options) {
     // made, reused: how many depths came out of the model and how many were there already. kept: { count, bytes } of this film.
     models: () => depths?.status() || [],
     cooks: () => cooks?.cooks() || [], // the cooked mesh nodes: cooking now, the time of the last cook (core/cooks.js)
+    sculpting: () => sculpts?.cooking() || [], // the Sculpts on bricks that are still working strokes out: [{ id, done, of, full }] (core/sculpts.js)
     // The mesh that goes into a Mesh Out (graph/meshout.js) as a file: { bytes, name, type, triangles }, or null when there
     // is no such node. ask: { format ('glb' or 'obj'), name, metres, facets }, else the node's own; it is drawn once as it is now
     // and read back.
@@ -1845,6 +1900,11 @@ async function mountNow(options) {
     _menus: menus,
     _directors: directors, // … and where the Directors are
     _read: (grid) => backend.readGrid(grid), // for the tests: what a grid holds
+    _sculpts: sculpts, // for the tests: the Sculpts on bricks (core/sculpts.js)
+    // The clay of a Sculpt on bricks as shown, read back once (core/sculpts.js): null while it cooks.
+    sculptClay: (id) => sculpts?.readClay(id) ?? null,
+    _rewind: () => { rewind(); redraw = true; schedule(); }, // for the tests: what the end of a loop does
+    _outlines: outlines, // for the tests: the outlines of Shape 3D nodes on "outline" (core/outlines.js)
     _prog: prog, // … and the program the backend runs (tools/cpuproof.mjs runs its point kernels on the processor as well)
     _watch(f) { const frame = backend.frame.bind(backend); backend.frame = (x) => { f(x); return frame(x); }; }, // … and every frame the backend is given, before it runs it
     // Checksum over the whole state: two equal runs give the same number.

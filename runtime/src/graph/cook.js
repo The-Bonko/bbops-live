@@ -84,7 +84,10 @@ export const bakeBody = (c, name, n) => {
   return vec4f(${pack('t.ka')}, ${pack('t.kb')}, ${pack('t.kc')}, select(0.0, 1.0, t.obj > 0.5));`;
 };
 
-const count = (get, input, level) => triCount(get('triangles'), level);
+// How many triangles to draw: as many as the last cook made once it is there (core/cooks.js sets <node>_held among the
+// numbers of the runtime: no slider, so no place among the parameters), else its room. A
+// copy of it (Copy to Points) then draws its copies of those, not of the room (a Model copied 200 times, modelbake.js).
+const count = (get, input, level) => { const held = +get('held'); return held > 0 ? Math.min(held, triCount(get('triangles'), level)) : triCount(get('triangles'), level); };
 const out = { mesh: cookedMesh };
 // How many triangles the cook made (slot 0), for a Poly Extrude or a Subdivide after it, and anything that counts them.
 const many = { mesh: (c) => `  return ${c.cooked(triCount(c.choice('triangles'), c.level))}Raw(vec2i(0, 0)).x;` };
@@ -226,6 +229,27 @@ export const fieldBody = (c, name, N) => {
   return vec4f(d, ${col ? `${col}(p).rgb` : 'vec3f(-1.0)'});`;
 };
 export const RESOLUTIONS = ['48', '64', '96', '128', '160'];
+export const LODS = ['full', 'half', 'quarter'];
+// The still copy as a volume (the output "volume" when it is baked, modelbake.js): its distances between the eight places
+// around, as fieldBody laid them out; beyond the box the side of the box and the way to it.
+const bakedSdf = (c) => {
+  const N = +c.choice('detail'), g = `bake_${c.id}_volume`;
+  c.cooked(triCount(c.choice('triangles'), c.level)); // (so the node cooks, and its still copy is made: core/cooks.js)
+  c.read(g);
+  const F = (o) => `${g}Raw(vec2i((k${o}) % ${FIELD_ACROSS}, (k${o}) / ${FIELD_ACROSS})).x`;
+  return `  let unit: f32 = ${UNIT};
+  let mid: vec3f = vec3f(U.grid.x * ${c.u('x')} * 0.01, U.grid.y * ${c.u('y')} * 0.01, ${c.u('z')} * unit);
+  let size: vec3f = vec3f(${c.u('width')}, ${c.u('height')}, ${c.u('depth')}) * unit;
+  let lo: vec3f = mid - size * 0.5;
+  let b: vec3f = clamp(p, lo, lo + size);
+  let g: vec3f = (b - lo) / size * ${N - 1}.0;
+  let i: vec3i = clamp(vec3i(floor(g)), vec3i(0), vec3i(${N - 2}));
+  let t: vec3f = clamp(g - vec3f(i), vec3f(0.0), vec3f(1.0));
+  let k: i32 = i.x + ${N} * (i.y + ${N} * i.z);
+  let a: f32 = mix(mix(${F('')}, ${F(' + 1')}, t.x), mix(${F(` + ${N}`)}, ${F(` + ${N + 1}`)}, t.x), t.y);
+  let e: f32 = mix(mix(${F(` + ${N * N}`)}, ${F(` + ${N * N + 1}`)}, t.x), mix(${F(` + ${N * N + N}`)}, ${F(` + ${N * N + N + 1}`)}, t.x), t.y);
+  return vec4f(mix(a, e, t.z) * unit + length(p - b));`;
+};
 
 export const volumetomesh = {
   ...COOK, title: 'Volume to Mesh',
@@ -234,7 +258,7 @@ export const volumetomesh = {
     'It looks at the volume at "detail" places each way in the box, on the video card, and makes the polygons in the background. What moves in the volume by itself is taken as a still copy, made again when a number changes.',
   uses: ['a Volume Combine of soft shapes as a mesh, to save as a GLB for another program', 'a rock of Volume Noise with sharp facets, cut with a Boolean'],
   in: [{ name: 'volume', type: 'volume', help: 'the volume to make polygons of: its surface, where the distance is 0' }],
-  types: { mesh: 'mesh' },
+  types: { mesh: 'mesh', volume: 'volume' },
   params: {
     detail: { v: '64', choice: RESOLUTIONS, fixed: true, help: 'how many places each way it looks at the volume: more follows smaller things and gives more triangles (160 looks at 4 million places)' },
     x: { tab: 'Box', v: 50, min: -50, max: 150, help: 'the middle of the box, in % of the canvas width' },
@@ -247,10 +271,15 @@ export const volumetomesh = {
     colours: { tab: 'Material', v: 'of the volume', choice: ['of the volume', 'one'], help: '"of the volume": every corner takes the colour of the volume there (a volume with no colours of its own, such as a plain Shape 3D, takes "colour"). "one": the colour below' },
     ...LOOK,
     triangles: MOST,
+    bake: { label: 'output', tab: 'Bake', v: 'live', choice: ['live', 'baked', 'auto'], late: true, help: 'what its output "volume" gives (in a Model: what the Model gives). "live": the volume as it comes in, worked out again at every step of every ray. "baked": the still copy it made its polygons from, read between its places: one look-up in place of the whole chain, and its mesh from the same copy; made again in the background when a number before it changes, the one before staying meanwhile. "auto": baked where that pays, live elsewhere: when its mesh is copied by a Copy to Points or a Scatter on Surface, and on a phone (the Web level on a small device)' },
+    lod: { label: 'level of detail', tab: 'Bake', v: 'full', choice: [...LODS, 'auto'], late: true, help: 'how many places of the still copy the polygons are made from: "full" all of them ("detail" each way), "half" every second (a quarter of the triangles), "quarter" every fourth (a sixteenth). "auto": full, half when its mesh is copied or on a phone, a quarter when both' },
   },
   after: ['rendermesh', 'meshout', 'polyextrude'],
   icon: '<path d="M12 4a8 8 0 1 0 0.01 0"/><path d="M6 9l6-3 6 3v6l-6 3-6-3z"/>',
-  count, out, many,
+  count, many,
+  out: { ...out, volume: () => '' },
+  // (the output "volume": when it is live, modelbake.js wires what reads it to what comes in, so only a baked one is here)
+  volume: { through: 'volume', sdf: bakedSdf },
 };
 
 export const COOK_NODES = { boolean, bevelextrude, revolve, sweep, smooth, volumetomesh, meshcompact };

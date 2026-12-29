@@ -16,6 +16,44 @@ let col: vec3f = mix(vec3f(0.07, 0.13, 0.11), hue, s);
 return vec4f(mix(col, vec3f(0.867, 1.0, 0.459), clamp(b.x, 0.0, 1.0)), 1.0);`;
 
 export const EXAMPLES = {
+  pour: {
+    title: 'Pour: orange and lime liquid that pours over two lavender letters and runs off them in thin threads, on ink',
+    short: 'Pour', added: '2026-12-28',
+    ledger: { technique: 'liquid in the plane (reintegration tracking)', ground: 'ink', composition: 'word under a lip', motion: 'pour', input: 'pointer' },
+    wall: { at: 6 },
+    // A Fluid 2D holds one bit of liquid in every cell, with its own place inside the cell, so it runs in threads one
+    // pixel thin and nothing of it gets lost. It pours from a lip at the top where a moving Noise lets it through, runs
+    // around the letters (their mask, softened, is "walls") and out at the bottom. Its colour comes in with it: orange or
+    // lime by slow bands. The letters themselves are real HTML on top. Move the mouse through the liquid to stir it.
+    graph: {
+      format: 2, detail: 'fine', duration: 20, ground: '#08090b',
+      nodes: {
+        t1: { type: 'text', x: 40, y: 60, why: 'The word the liquid runs over, as real letters', params: { text: 'bb', font: 'Anybody, system-ui, sans-serif', size: 46, weight: 800, y: 60, colour: [0.925, 0.886, 0.922], letters: 'always' } },
+        soft: { type: 'blur', x: 300, y: 60, why: 'A soft edge, so the liquid finds a smooth way around the letters', params: { radius: 4 } },
+        bar: { type: 'shape', x: 40, y: 300, why: 'The lip it pours from, above the letters', params: { shape: 'box', x: 50, y: 2, width: 60, height: 2.5, edge: 1 } },
+        gush: { type: 'noise', x: 40, y: 480, why: 'Moving gaps along the lip, so it pours in ropes and drips', params: { scale: 60, speed: 0.6 } },
+        pour: { type: 'math', x: 300, y: 360, why: 'The lip, only where the noise is high', params: { op: 'expression', expr: 'a * smoothstep(0.55, 0.62, b)' } },
+        hue: { type: 'noise', x: 300, y: 620, why: 'Slow bands that decide the colour of what pours', params: { scale: 260, speed: 0.15 } },
+        band: { type: 'math', x: 560, y: 620, why: 'Hard borders between the bands, so the two colours stay apart as streaks', params: { op: 'expression', expr: 'smoothstep(0.47, 0.53, a)' } },
+        c1: { type: 'colour', x: 300, y: 800, params: { colour: [1, 0.36, 0.2] } },
+        c2: { type: 'colour', x: 300, y: 940, params: { colour: [0.867, 1, 0.459] } },
+        ink: { type: 'mix', x: 560, y: 760, why: 'Orange or lime, by the slow bands' },
+        f1: { type: 'fluid2d', x: 820, y: 160, why: 'The liquid: one bit per cell, so it runs in threads one pixel thin', params: { edges: 'open bottom' } },
+        bg: { type: 'colour', x: 820, y: 440, params: { colour: [0.031, 0.035, 0.043] } },
+        lay: { type: 'blend', x: 1080, y: 160, why: 'The liquid over the dark ground' },
+        out: { type: 'output', x: 1340, y: 160 },
+      },
+      wires: [w('t1', 'out', 'soft', 'source'), w('soft', 'out', 'f1', 'walls'), w('bar', 'out', 'pour', 'a'), w('gush', 'out', 'pour', 'b'), w('pour', 'out', 'f1', 'source'),
+        w('c1', 'out', 'ink', 'a'), w('c2', 'out', 'ink', 'b'), w('hue', 'out', 'band', 'a'), w('band', 'out', 'ink', 'by'), w('ink', 'out', 'f1', 'dye'),
+        w('bg', 'out', 'lay', 'a'), w('f1', 'dye', 'lay', 'b'), w('lay', 'out', 'out', 'source')],
+      style: { colours: { ground: '#08090b', text: '#ece2eb', accent: '#ff5c33' }, type: { title: { font: 'Anybody, system-ui, sans-serif', weight: 800, stretch: 'normal' } } },
+    },
+    tips: [
+      { at: 'f1', text: 'The liquid. "cohesion" and "rest" make the threads: more of either and it draws together into strings and drops. Try the presets Water, Honey and Mercury. "density" and "velocity" are there for a Light Cast or a Trail.' },
+      { at: 'pour', text: 'Where it pours: the lip, only where the moving Noise is high. Wire the bar straight into "source" for one sheet of liquid.' },
+      { at: 'soft', text: 'The letters as walls. A soft edge gives the liquid a smoother way around them; the letters you see are the real HTML of the Text.' },
+    ],
+  },
   smoke: {
     title: 'Smoke: light smoke that rises around two lime shapes, on deep green',
     ledger: { technique: 'smoke in the plane', ground: 'deep green', composition: 'rising', motion: 'flow', input: 'pointer' },

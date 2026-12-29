@@ -1,5 +1,44 @@
 # Changelog
 
+## 29 December 2026
+
+**Clay**
+- A Sculpt node: a volume with strokes on it, kept as data and played in their order. Example Clay face: a face pushed into a lump of clay, stroke after stroke, and back.
+- Key 2 in the workspace of a Model is Clay: a ring on the surface is the brush and a drag is a stroke. Brushes add (A), carve (X), smooth (S), inflate (I), pinch (P), flatten (F), groove (G) and drag (D); [ and ] size the brush, Shift smooths, Ctrl inverts, and a stroke can be mirrored.
+- The ring lies on the clay as it is, also after a smooth, pinch, flatten or drag, so a second stroke goes over the first.
+- The strip of a Model says how many strokes its Sculpt has, and a slider beside it turns them back. Each stroke is one undo.
+- Only the bricks a stroke reaches are kept and worked out again; over a loop of the timeline nothing is worked out twice.
+- tools/phone/sculpt.html measures the Sculpt on a phone.
+
+**Modelling**
+- Draw an outline in the workspace and it swells into a soft part, on the surface or facing the view (Ctrl cuts it in); its points can be dragged after. Shape 3D has the same outline as a solid.
+- Parts click onto the faces, corners and middles of the other parts and the mirror plane while they slide, are copied or drawn, with guide lines; hold X or use the menu to switch it off.
+- In the workspace of a Model everything outside it is dimmed.
+- A Model can be live, baked or auto: baked, its mesh is made once and drawn as triangles. Example Baked mushrooms: two hundred copies of one Model.
+- Save as GLB or OBJ on a Model (right click), at 1 cm a centimetre. My nodes keep a Model as a Model.
+- A Model is in cm of its own: the same shape and file on any canvas. Convert to cm for older Models; a wire into a number inside it counts in cm too.
+
+**Picking and snapping**
+- Ctrl + click (Cmd + click on a Mac) in the picture selects the shape under the mouse; the same spot again the one behind it. The menu has Select the shape here.
+- Key X is a pick mode with thin outlines of every shape; a click picks one.
+- Flat shapes snap to each other's edges, corners and middles while dragged; a Shape 3D snaps to the faces, corners and middles of the other solids, with a guide across the shared plane.
+
+**New nodes and examples**
+- Flood Fill: the islands of a mask, each with a gradient and a colour of its own (example Flood stones). Transform has edges wrap and seamless (example Make it tile), Mono to SDF has a colour, Blend has normals; four recipes.
+- Mesh Mirror: a mesh mirrored over X, Y and Z at once or a plane of its own, live, with weld (example Mirrored).
+- Fluid 2D: a liquid in the plane that keeps its mass and runs off in thin threads (example Pour).
+- Fire breath: fire from your eyes, and from your mouth when you open it (Face Tracker into a Smoke 2D).
+- Fog has a mode screen, light shafts found in the picture (example Shafts), and the shadows of its beams come from a map per lamp, about three times faster with four lamps.
+- The caustics of water are read from a map per lamp, faster for the same picture.
+
+**Fixes**
+- The floor shadow of the sun no longer has holes on a large floor (Group tower).
+- On a phone the governor tries a smaller picture, upscaled, when a scene stays slow, and keeps it only when it helps.
+- A work that cannot be built on a page of your own says so in the console and with one quiet line, and embed() rejects.
+- The cooked mesh nodes load their geometry engine from bbops.live itself.
+- ?backend=webgpu or webgl2 in the address of the studio chooses the backend of its canvas.
+- Two library recipes have their pictures again.
+
 ## 28 December 2026, evening
 
 **Shape handles in the picture**

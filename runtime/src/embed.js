@@ -17,6 +17,10 @@
 //   work.destroy()
 //
 // options: anything mount() takes (quality, format, tone, backend, …), and values: { name: value } to start with.
+// A work that cannot be built (a name that is nowhere in a Kernel, a loop, a file that is not there) leaves the rest of
+// the page as it is: what is wrong goes to the console (console.error, with the node and the line), the stage keeps what
+// it holds (a picture of your own in it stays) or else gets one quiet line, and embed() rejects with that error
+// (error.nodes: the nodes it is about), so a page of your own can answer it.
 // One work per page: the runtime draws one graph at a time. When the GPU goes away (a driver update, a sleeping
 // laptop) the work starts again by itself, after 1, 2, 4 … up to 30 seconds.
 
@@ -33,6 +37,18 @@ export function namesOf(value, type, out = new Set()) {
   return out;
 }
 
+// What a visitor sees of a work that cannot be built: the stage as it was when it holds something (a picture of your
+// own), else one quiet line. The details are for the console only. As text, never as HTML: the names come from the work.
+const QUIET = 'This work cannot be shown here.';
+function cannotBuild(host, e) {
+  console.error(`bbops live: this work cannot be built here. ${String(e?.message || e).replace(/^bbops live: /, '')}`, ...(e?.nodes?.length ? [{ nodes: e.nodes }] : []));
+  if (host.querySelector('.live-cannot') || [...host.children].some((c) => c.nodeName !== 'CANVAS')) return;
+  const p = document.createElement('p');
+  p.className = 'live-cannot'; p.textContent = QUIET;
+  p.style.cssText = 'margin:0;height:100%;min-height:3em;box-sizing:border-box;padding:1em;display:flex;align-items:center;justify-content:center;text-align:center;font:14px/1.4 system-ui,sans-serif;color:#8a8f98';
+  host.append(p);
+}
+
 export async function embed(into, src, options = {}) {
   const host = typeof into === 'string' ? document.querySelector(into) : into;
   if (!host) throw new Error(`bbops live: there is no element ${into} on this page`);
@@ -45,7 +61,9 @@ export async function embed(into, src, options = {}) {
 
   async function start() {
     if (gone) return;
-    api = await mount({ ...rest, into: host, src, values, onLost: () => { api = null; retry = setTimeout(start, Math.min(30000, 1000 * 2 ** tries++)); } });
+    try {
+      api = await mount({ ...rest, into: host, src, values, onLost: () => { api = null; retry = setTimeout(() => start().catch(() => {}), Math.min(30000, 1000 * 2 ** tries++)); } });
+    } catch (e) { cannotBuild(host, e); throw e; }
     if (gone) { api.destroy(); return; }
     tries = 0;
     panel = published(api.graph, describe());
@@ -73,6 +91,6 @@ export async function embed(into, src, options = {}) {
     },
     destroy() { gone = true; clearTimeout(retry); document.removeEventListener('bbops-live:event', onEvent); api?.destroy(); api = null; },
   };
-  await start();
+  try { await start(); } catch (e) { document.removeEventListener('bbops-live:event', onEvent); throw e; }
   return work;
 }

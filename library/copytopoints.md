@@ -24,6 +24,7 @@ Puts the mesh on every point: its triangles once for each point, moved to the po
 
 ## Used in
 - example "A pattern on a pattern: a line of points copied onto every point of a grid, each turned and grown where a Falloff passes"
+- example "Model baked: two hundred copies of one mushroom, its mesh made once and drawn as triangles"
 - example "A forest on the island: points on the land, a tree on every point"
 - example "Walk on the island: click the lighthouse, the houses and the boat"
 - example "Dusk on the island: the lighthouse lights the trees, and every lamp throws sharp shadows"

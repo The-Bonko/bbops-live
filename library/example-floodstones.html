@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own · bbops live library</title>
+<meta name="description" content="Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own: an example made in bbops live, with Noise, Flood Fill, Colour ramp, Blend.">
+<link rel="canonical" href="https://bbops.live/library/example-floodstones.html">
+<link rel="alternate" type="text/markdown" href="example-floodstones.md">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own">
+<meta property="og:description" content="Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own: an example made in bbops live, with Noise, Flood Fill, Colour ramp, Blend.">
+<meta property="og:url" content="https://bbops.live/library/example-floodstones.html">
+<meta property="og:image" content="https://bbops.live/library/share/example-floodstones.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="bbops live">
+<link rel="stylesheet" href="library.css">
+<link rel="icon" href="/studio/icons/studio-192.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"bbops live","item":"https://bbops.live/"},{"@type":"ListItem","position":2,"name":"Library","item":"https://bbops.live/library/"},{"@type":"ListItem","position":3,"name":"Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own","item":"https://bbops.live/library/example-floodstones.html"}]}</script>
+<script src="/studio/count.js" async></script>
+</head>
+<body class="example">
+<header class="bar">
+  <span class="home"><a class="mark" href="/" title="bbops live home">bbops</a><a href="index.html">Library</a></span>
+  <form class="find" action="index.html" role="search"><input type="search" name="q" placeholder="Search nodes, recipes and demos" aria-label="Search the library" autocomplete="off"><div class="hits" hidden></div></form>
+  <a class="go" href="/studio/">Open the studio</a>
+</header>
+<div class="frame">
+<nav class="topics" aria-label="Topics">
+  <a href="index.html">Library</a>
+  <a class="part" href="basics.html">Basics</a>
+  <a class="part" href="nodes.html">Nodes</a>
+  <a class="part" href="techniques.html">Techniques</a>
+  <a class="part" href="showcase.html">Showcase</a>
+  <a class="part" href="backgrounds.html">Backgrounds</a>
+  <p class="label">Topics</p>
+  <a href="topic-text.html">Text</a>
+  <a href="topic-layout.html">Layout</a>
+  <a href="topic-noise.html">Noise</a>
+  <a href="topic-patterns.html">Patterns</a>
+  <a href="topic-motion.html">Motion</a>
+  <a href="topic-particles.html">Particles</a>
+  <a href="topic-water-and-smoke.html">Water and smoke</a>
+  <a href="topic-dynamics.html">Dynamics</a>
+  <a href="topic-cloth.html">Cloth</a>
+  <a href="topic-hair-and-lines.html">Hair and lines</a>
+  <a href="topic-3d.html">3D</a>
+  <a href="topic-light.html">Light</a>
+  <a href="topic-film-and-camera.html">Film and camera</a>
+  <a href="topic-charts-and-icons.html">Charts and icons</a>
+  <a href="topic-stylize.html">Stylize</a>
+  <a href="topic-recipes.html">Recipes</a>
+  <a href="topic-interaction.html">Interaction</a>
+</nav>
+<main>
+<article>
+<p class="kicker">Example · <a href="topic-noise.html">Noise</a>, <a href="topic-text.html">Text</a></p>
+<h1>Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own</h1>
+<p class="lead">The islands of a thresholded noise, each with a gradient and a colour of its own. A demo of 8 nodes: open it in the studio to take it apart.</p>
+<figure class="live" data-graph="graphs/example-floodstones.json">
+  <img src="pics/example-floodstones.webp" alt="Flood stones: the islands of a thresholded noise, each with a gradient and a colour of its own" width="640" height="360" loading="lazy" onerror="this.remove()">
+  <a class="open" href="/studio/?open=example%2Ffloodstones">Open in the studio</a>
+</figure>
+<h2>Try this</h2>
+<ul class="tips"><li><b>Flood Fill</b> Every patch of the noise above &quot;level&quot; is an island. &quot;gradient&quot; rises across each one, &quot;vary&quot; 1 turns it any way per island; &quot;id&quot; is a number per island.</li><li><b>Colour ramp</b> A Ramp on the &quot;id&quot; gives each stone a colour from the ramp. &quot;out&quot; of the Flood Fill gives a random colour per island by itself.</li><li><b>Remap</b> The same noise cut at the same level, a little soft: the mask that keeps the edges of the stones smooth, at any grid of the Flood Fill.</li></ul>
+<h2>The graph</h2>
+<figure class="graph"><svg viewBox="20 -72 1512 692" style="width:max(100%, 937px)" role="img" aria-label="The graph: 9 nodes"><g class="wires"><path data-a="n" data-b="ff" d="M212 100C256 100 256 100 300 100" stroke="#B8BEC9"/><path data-a="ff" data-b="r" d="M472 100C516 100 516 240 560 240" stroke="#B8BEC9"/><path data-a="ff" data-b="c" d="M472 100C516 100 516 400 560 400" stroke="#B8BEC9"/><path data-a="r" data-b="m" d="M732 240C776 240 776 240 820 240" stroke="#F08AD2"/><path data-a="c" data-b="m" d="M732 400C776 400 776 240 820 240" stroke="#F08AD2"/><path data-a="n" data-b="lv" d="M212 100C386 100 386 580 560 580" stroke="#B8BEC9"/><path data-a="g" data-b="cm" d="M992 40C1036 40 1036 140 1080 140" stroke="#F08AD2"/><path data-a="m" data-b="cm" d="M992 240C1036 240 1036 140 1080 140" stroke="#9a929c"/><path data-a="lv" data-b="cm" d="M732 580C906 580 906 140 1080 140" stroke="#9a929c"/><path data-a="cm" data-b="out" d="M1252 140C1296 140 1296 140 1340 140" stroke="#9a929c"/></g><a href="noise.html"><g class="gn" data-id="n" transform="translate(40 80)"><title>Noise: Soft noise between 0 and 1.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Noise</text></g></a><a href="floodfill.html"><g class="gn" data-id="ff" transform="translate(300 80)"><title>Flood Fill: Finds the islands of a mask: every patch that hangs together, across and up and down, is one, as every letter of a…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#BD91D2"/><text x="14" y="25">Flood Fill</text></g></a><g class="gn" data-id="r" transform="translate(560 220)"><title>Colour ramp: Turns a value into a colour: 0 becomes the first colour, 1 the last, with up to six colours between them.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Colour ramp</text></g><g class="gn" data-id="c" transform="translate(560 380)"><title>Colour ramp: Turns a value into a colour: 0 becomes the first colour, 1 the last, with up to six colours between them.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Colour ramp</text></g><a href="blend.html"><g class="gn" data-id="m" transform="translate(820 220)"><title>Blend: Lays b on top of a.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#D3A5C0"/><text x="14" y="25">Blend</text></g></a><a href="remap.html"><g class="gn" data-id="lv" transform="translate(560 560)"><title>Remap: Moves a range of values to another: &quot;from low&quot; becomes &quot;to low&quot; and &quot;from high&quot; becomes &quot;to high&quot;, with everything…</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#B8A7B9"/><text x="14" y="25">Remap</text></g></a><a href="colour.html"><g class="gn" data-id="g" transform="translate(820 20)"><title>Colour: One colour, the same everywhere.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#85C4A8"/><text x="14" y="25">Colour</text></g></a><a href="blend.html"><g class="gn" data-id="cm" transform="translate(1080 120)"><title>Blend: Lays b on top of a.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#D3A5C0"/><text x="14" y="25">Blend</text></g></a><g class="gn" data-id="out" transform="translate(1340 120)"><title>Output: What reaches the canvas: the picture as it comes in, colour with its coverage.</title><rect width="172" height="40" rx="5"/><rect class="fam" width="4" height="40" fill="#939AA7"/><text x="14" y="25">Output</text></g><g class="note" transform="translate(286 -52)"><path class="stem" d="M28 118 L28 132"/><rect width="200" height="118" rx="3"/><text x="10" y="22">Every patch of the noise above</text><text x="10" y="39">&quot;level&quot; is an island.</text><text x="10" y="56">&quot;gradient&quot; rises across each</text><text x="10" y="73">one, &quot;vary&quot; 1 turns it any way</text><text x="10" y="90">per island; &quot;id&quot; is a number</text><text x="10" y="107">per island.</text></g><g class="note" transform="translate(546 265)"><path class="stem" d="M28 101 L28 115"/><rect width="200" height="101" rx="3"/><text x="10" y="22">A Ramp on the &quot;id&quot; gives each</text><text x="10" y="39">stone a colour from the ramp.</text><text x="10" y="56">&quot;out&quot; of the Flood Fill gives</text><text x="10" y="73">a random colour per island by</text><text x="10" y="90">itself.</text></g><g class="note" transform="translate(546 445)"><path class="stem" d="M28 101 L28 115"/><rect width="200" height="101" rx="3"/><text x="10" y="22">The same noise cut at the same</text><text x="10" y="39">level, a little soft: the mask</text><text x="10" y="56">that keeps the edges of the</text><text x="10" y="73">stones smooth, at any grid of</text><text x="10" y="90">the Flood Fill.</text></g></svg><figcaption>Point at a node to see its wires; click it for its page.</figcaption></figure>
+<h2>The nodes in it</h2>
+<ul class="parts"><li><a href="noise.html">Noise</a><span>Soft noise between 0 and 1.</span></li><li><a href="floodfill.html">Flood Fill</a><span>Finds the islands of a mask: every patch that hangs together, across and up and down, is one, as every letter of a title, every blob of a…</span></li><li><a href="#">Colour ramp</a> <small>× 2</small><span>Turns a value into a colour: 0 becomes the first colour, 1 the last, with up to six colours between them.</span></li><li><a href="blend.html">Blend</a> <small>× 2</small><span>Lays b on top of a.</span></li><li><a href="remap.html">Remap</a><span>Moves a range of values to another: &quot;from low&quot; becomes &quot;to low&quot; and &quot;from high&quot; becomes &quot;to high&quot;, with everything between in proportion.</span></li><li><a href="colour.html">Colour</a><span>One colour, the same everywhere.</span></li></ul>
+<p class="small">The graph itself, as JSON: <a href="graphs/example-floodstones.json">graphs/example-floodstones.json</a>. Open it in the studio to change it, or take it into your own graph.</p>
+</article>
+</main>
+</div>
+<footer class="foot">
+  <p>bbops live: node-based live visuals. Runs in your browser. Ships to web, screens and desktop. This library is made from the studio itself, so it says what the studio has today. <a href="example-floodstones.md">This page as Markdown</a> · <a href="/llms.txt">llms.txt</a> · <a href="catalogue.json">catalogue.json</a></p>
+  <p><a href="https://github.com/The-Bonko/bbops-live">bbops live on GitHub</a> · We count visits anonymously with GoatCounter, no cookies.</p>
+  <p><a href="https://tally.so/r/Ar8dQy" target="_blank" rel="noopener">Get updates ↗</a></p>
+</footer>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -542,6 +542,14 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .gizmo .sheet { fill: transparent; pointer-events: all; cursor: crosshair; }
 .gizmo.yield .sheet { pointer-events: none; } /* (a node over the picture can still be clicked) */
 .gizmo .spot:hover { fill: var(--accent); }
+/* the pick mode (key X): thin outlines of the shapes, the one under the mouse lit, a cover that keeps the pointer from the work */
+.gizmo .gpick { fill: none; stroke: rgba(221, 255, 117, 0.55); stroke-width: 1; pointer-events: none; }
+.gizmo .gpick.on { stroke: var(--accent); stroke-width: 2; fill: rgba(221, 255, 117, 0.08); }
+.gizmo .gpickcover { fill: transparent; pointer-events: all; cursor: crosshair; }
+/* snapping: the line two shapes share while one is dragged onto the other (snap.js) */
+.gizmo .gsnap { stroke: #ff6fd8; stroke-width: 1; pointer-events: none; }
+.gizmo .gsnaplabel { fill: #ff9be5; font-size: 11px; }
+.gizmo.yield .gpickcover { pointer-events: none; } /* (a node over the picture can still be clicked) */
 .gizmo.yield .spot { pointer-events: none; }
 .gizmo-measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
 .gizmo-edit { position: absolute; z-index: 7; outline: 2px solid var(--accent); outline-offset: 4px; background: rgba(10, 11, 14, 0.82); cursor: text; }
@@ -591,6 +599,21 @@ rect.frame { fill: rgba(221, 255, 117, 0.05); stroke: rgba(221, 255, 117, 0.5); 
 .gizmos .modelbar button.draw { padding: 3px 6px; } .gizmos .modelbar button.draw[hidden] { display: none; }
 .gizmos .modelbar button.draw svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .modelspace .mpart.cut { stroke: #ff8a5c; stroke-width: 2; stroke-dasharray: 4 3; }
+.modelspace .manchor { fill: #1b1a1f; stroke: var(--accent); stroke-width: 2; cursor: move; pointer-events: all; }
+.modelspace .manchor:hover, .modelspace .manchor.on { fill: var(--accent); }
+.modelspace .mguide { stroke: #ff6fd8; stroke-width: 1; vector-effect: non-scaling-stroke; } /* the line of a snap (snap.js, as .gsnap) */
+/* the strokes of a Sculpt in the strip of a Model, with the slider that turns them back */
+.modelstrip .clay, #g-model .clay { display: inline-flex; align-items: center; gap: 4px; }
+#g-model .clay .played { width: 90px; accent-color: var(--accent); }
+#g-model .cooking { color: #f0b54a; }
+/* the brush of Clay: lime to add, orange to carve, white to smooth */
+.modelspace .mbrush { fill: none; stroke: var(--accent); stroke-width: 2; pointer-events: none; }
+.modelspace .mbrush.carve { stroke: #ff8a5c; }
+.modelspace .mbrush.smooth { stroke: #fff; stroke-dasharray: 3 3; }
+.modelspace .mbrush.inverted, .modelspace .mbrush.groove { stroke: #ff8a5c; } .modelspace .mbrush.carve.inverted { stroke: var(--accent); } /* Ctrl turns a brush round: what takes clay away is orange */
+.modelspace .mbrush.pinch, .modelspace .mbrush.drag, .modelspace .mbrush.flatten { stroke: #9fd8ff; } .modelspace .mbrush.inflate { stroke: var(--accent); stroke-dasharray: 8 3; }
+.gizmos .modelbar .kinds { display: flex; gap: 1px; } .gizmos .modelbar .kinds[hidden] { display: none; } /* the brushes of Clay, by key */
+.gizmos .modelbar button.kind { padding: 3px 6px; font-size: 11px; } .gizmos .modelbar button.kind kbd { opacity: 0.6; }
 .work.modelspace .graph.drawing { cursor: crosshair; }
 .gizmos .modelbar .cooking[hidden] { display: none; }
 .gizmos .modellook { position: absolute; z-index: 8; transform: translateX(-100%); min-width: 230px; max-width: 320px; padding: 8px 10px; pointer-events: auto; background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 9px; font-size: 12px; display: grid; gap: 4px; }
@@ -1737,3 +1760,6 @@ button.wall-tag:hover { opacity: 1; color: var(--accent); }
 .gizmos .viewcam button[hidden] { display: none; }
 .gizmos .viewcam .vcviews { display: none; align-items: center; gap: 2px; border-left: 1px solid var(--line); margin-left: 2px; padding-left: 2px; }
 .gizmos .viewcam:hover .vcviews { display: flex; }
+
+/* a panel that a dragged handle comes under (gizmo.js dragOver): see-through until the drag ends */
+#nodefloat.seethrough, #pinfloat.seethrough { opacity: 0.2; pointer-events: none; transition: opacity 0.12s; }

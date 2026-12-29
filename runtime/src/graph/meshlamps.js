@@ -132,7 +132,7 @@ ${Array.from({ length: n }, (_, k) => `  ${k ? '} else ' : ''}if (k == ${k}u) { 
     let far: f32 = m.z + slope * min(4.0 / (m.w * ${S}.0) + 0.3, 1.5);
     // (a row of the grid runs down, as y of clip space runs up)
     let px: vec2f = at + (m.xy * 0.5 + 0.5) * ${S}.0;
-    s.pos = vec4f(px.x / ${W}.0 * 2.0 - 1.0, 1.0 - px.y / ${H}.0 * 2.0, far / (far + U.grid.y), 1.0);
+    s.pos = vec4f(px.x / ${W}.0 * 2.0 - 1.0, 1.0 - px.y / ${H}.0 * 2.0, far * m.w * 0.0625, 1.0); // (a depth in a straight line: see mesh.js)
     s.col = vec4f(far, 0.0, 0.0, 1.0);
     s.more = vec4f(m.xy, 1.0, 0.0);
     return s;
